@@ -1,0 +1,611 @@
+#!/usr/bin/env python3
+"""Tests for T11.112.3 two complementary protected evaluation populations.
+
+All witness/receipt/classification fixtures are created under temporary
+directories. No real proof file, proof tree or benchmark object is accessed.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ROOT / "tools"
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
+
+import reserve_populations as rp  # noqa: E402
+import reserve_scope  # noqa: E402
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def verdict_line(theorem: str) -> str:
+    return (
+        f"===VERDICT=== status=checked theorem={theorem} "
+        "conclusion_sha256=1111111111111111111111111111111111111111111111111111111111111111 "
+        "hyp=0 frees=0 axiom_mask=1,2,3 "
+        "object_sha256=2222222222222222222222222222222222222222222222222222222222222222"
+    )
+
+
+def fixture_tasks() -> list[str]:
+    return [f"x86.op{i:02d}.T{i:02d}_CORRECT" for i in range(33)]
+
+
+def write_json(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+class Fixture:
+    """A self-contained 33-id protected reserve fixture (no real proofs)."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.tasks = fixture_tasks()
+        axis_a = root / "research/axis-a"
+        axis_a.mkdir(parents=True, exist_ok=True)
+        (root / "research/receipts").mkdir(parents=True, exist_ok=True)
+        (root / "research/experiments/xcii678").mkdir(parents=True, exist_ok=True)
+        (root / "research/sealed").mkdir(parents=True, exist_ok=True)
+
+        task_list_sha = sha256_bytes(("\n".join(self.tasks) + "\n").encode("utf-8"))
+        reserve = {
+            "schema": "tekmerion.sealed-reserve.v1",
+            "generated_for": "fixture",
+            "seed": "fixture",
+            "seed_sha256": "0" * 64,
+            "size": len(self.tasks),
+            "algorithm": "fixture",
+            "filter": "fixture",
+            "tasks": self.tasks,
+            "sha256": task_list_sha,
+        }
+        self.reserve_path = axis_a / "sealed-reserve.json"
+        write_json(self.reserve_path, reserve)
+        reserve_raw = self.reserve_path.read_bytes()
+        self.reserve_file_sha = sha256_bytes(reserve_raw)
+        self.task_list_sha = task_list_sha
+
+        spent = {
+            "schema": "tekmerion.sealed-reserve-spent/v1",
+            "generated_for": "fixture",
+            "active_size": len(self.tasks),
+            "active_file_sha256": self.reserve_file_sha,
+            "active_task_list_sha256": self.task_list_sha,
+            "spent": {
+                "x86.spent_fixture.SPENT_FIXTURE_CORRECT": "fixture spent id (not active)"
+            },
+        }
+        self.spent_path = axis_a / "sealed-reserve-spent.json"
+        write_json(self.spent_path, spent)
+
+        self.classes = ["shape_alpha", "shape_beta"]
+        rows = []
+        for index, task in enumerate(self.tasks):
+            shape = "shape_alpha" if index < 5 else "shape_beta"
+            rows.append(
+                {
+                    "task": task,
+                    "arch": "x86",
+                    "op": f"op{index:02d}",
+                    "family": "",
+                    "query_shape_class": shape,
+                    "query_sha256": sha256_bytes((task + " public query").encode("utf-8")),
+                }
+            )
+        self.classification_path = (
+            root / "research/experiments/xcii678/reserve-classification.json"
+        )
+        write_json(
+            self.classification_path,
+            {
+                "schema": "fixture-classification",
+                "generated_by": "fixture",
+                "rows": rows,
+            },
+        )
+        self.witnesses_path = axis_a / "reserve-shape-witnesses.json"
+        self.write_witnesses({})
+        self.registry_path = root / "research/sealed/reserve-populations.json"
+
+    def write_witnesses(self, entries: dict[str, list[dict]]) -> None:
+        classes = {}
+        for shape in self.classes:
+            witnesses = entries.get(shape, [])
+            classes[shape] = {
+                "typed_query_shape": f"fixture typed query shape {shape}",
+                "witnesses": witnesses,
+                "reason": "fixture class" if not witnesses else "fixture witnesses",
+            }
+        write_json(
+            self.witnesses_path,
+            {"schema": reserve_scope.SCHEMA, "classes": classes},
+        )
+
+    def make_witness(
+        self,
+        shape: str,
+        *,
+        source_class: str = "exposed",
+        task: str | None = None,
+        routine: str | None = None,
+        theorem: str | None = None,
+        arch: str = "x86",
+        human_proof_consulted: bool | None = None,
+        verdict: str = "checked",
+    ) -> dict:
+        tag = f"{shape}_{source_class}".replace("_", "")
+        if task is None:
+            task = f"x86.{source_class}_routine_{shape}.{tag.upper()}_CORRECT"
+        if theorem is None:
+            theorem = task.split(".")[-1]
+        if routine is None:
+            routine = task.rsplit(".", 1)[0]
+        line = verdict_line(theorem)
+        receipt_rel = f"research/receipts/fixture-{tag}-{abs(hash(task))}.md"
+        receipt_path = self.root / receipt_rel
+        receipt_path.write_text(
+            f"# Fixture receipt\n\n```text\n{line}\n```\n", encoding="utf-8"
+        )
+        witness = {
+            "task": task,
+            "routine": routine,
+            "theorem": theorem,
+            "source_class": source_class,
+            "arch": arch,
+            "verdict": verdict,
+            "verdict_line": line,
+            "verdict_receipt": receipt_rel,
+            "verdict_receipt_sha256": sha256_file(receipt_path),
+        }
+        if human_proof_consulted is not None:
+            witness["human_proof_consulted"] = human_proof_consulted
+        return witness
+
+    def build_and_write(self, preserve_existing: bool = False) -> dict:
+        existing = None
+        if preserve_existing and self.registry_path.is_file():
+            existing = json.loads(self.registry_path.read_text(encoding="utf-8"))
+        doc = rp.build_registry(self.root, existing=existing)
+        self.registry_path.write_text(rp.canonical_text(doc), encoding="utf-8")
+        return doc
+
+    def make_b_protocol(self, name: str = "population-b-protocol") -> Path:
+        protocol_path = self.root / f"research/sealed/{name}.json"
+        anchor_rel = f"research/sealed/{name}.json.ots"
+        anchor_path = self.root / anchor_rel
+        anchor_path.write_bytes(b"fixture-ots-anchor\n")
+        write_json(
+            protocol_path,
+            {
+                "schema": rp.B_PROTOCOL_SCHEMA,
+                "population": "B",
+                "status": "preregistered",
+                "preregistered_before_run": True,
+                "registry_sha256": sha256_file(self.registry_path),
+                "reserve_file_sha256": self.reserve_file_sha,
+                "reserve_task_list_sha256": self.task_list_sha,
+                "anchor": {
+                    "ots_path": anchor_rel,
+                    "ots_sha256": sha256_file(anchor_path),
+                },
+            },
+        )
+        return protocol_path
+
+
+class ReservePopulationFixtureTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.fixture = Fixture(self.root)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_33_remaining_preserved_and_wrong_size_refused(self) -> None:
+        doc = self.fixture.build_and_write()
+        self.assertEqual(doc["counts"]["total"], 33)
+        self.assertEqual(len(doc["partition"]["A"]) + len(doc["partition"]["B"]), 33)
+        self.assertEqual(doc["partition"]["total"], 33)
+        self.assertTrue(doc["partition"]["disjoint"])
+        self.assertTrue(doc["partition"]["exhaustive"])
+        self.assertEqual(doc["sources"]["reserve"]["size"], 33)
+        self.assertEqual(doc["sources"]["spent"]["spent_count"], 1)
+        self.assertFalse(doc["spend"]["reserve_spent"])
+        self.assertEqual(doc["counts"]["reserve_spent_this_operation"], 0)
+
+        # A 32-id reserve is refused: the rule preserves exactly the 33 remaining ids.
+        reserve = json.loads(self.fixture.reserve_path.read_text(encoding="utf-8"))
+        reserve["tasks"] = reserve["tasks"][:32]
+        reserve["size"] = 32
+        reserve["sha256"] = sha256_bytes(
+            ("\n".join(reserve["tasks"]) + "\n").encode("utf-8")
+        )
+        write_json(self.fixture.reserve_path, reserve)
+        with self.assertRaises(rp.PopulationError):
+            rp.load_reserve(self.root)
+
+    def test_partition_is_deterministic_and_all_held_without_witness(self) -> None:
+        doc1 = self.fixture.build_and_write()
+        text1 = self.fixture.registry_path.read_bytes()
+        doc2 = self.fixture.build_and_write()
+        text2 = self.fixture.registry_path.read_bytes()
+        self.assertEqual(text1, text2)
+        self.assertEqual(rp.canonical_text(doc1), rp.canonical_text(doc2))
+        self.assertEqual(doc1["partition"]["A"], [])
+        self.assertEqual(doc1["partition"]["B"], sorted(self.fixture.tasks))
+        self.assertEqual(doc1["counts"]["assigned_A"], 0)
+        self.assertEqual(doc1["counts"]["assigned_B"], 33)
+        self.assertEqual(doc1["counts"]["eligible_A"], 0)
+        self.assertEqual(doc1["counts"]["eligible_B"], 0)
+        self.assertEqual(doc1["counts"]["spendable_total"], 0)
+        for row in doc1["rows"]:
+            self.assertEqual(row["assigned_population"], "B")
+            self.assertFalse(row["shape_supported_at_registration"])
+            self.assertFalse(row["shape_supported_now"])
+            self.assertFalse(row["eligibility"]["eligible"])
+            self.assertIs(row["spendable"], False)
+        checked = rp.verify_registry(self.root, self.fixture.registry_path)
+        self.assertEqual(checked["counts"]["total"], 33)
+
+    def test_population_a_selection_requires_same_shape_witness(self) -> None:
+        # No witness -> A selects nothing and does not spend.
+        self.fixture.build_and_write()
+        empty = rp.select_population("A", root=self.root)
+        self.assertEqual(empty["eligible_ids_sorted"], [])
+        self.assertEqual(empty["selected_task_ids"], [])
+        self.assertFalse(empty["spend_permitted"])
+        self.assertFalse(empty["spent"])
+
+        # A same-shape exposed witness makes the five shape_alpha ids eligible A.
+        witness = self.fixture.make_witness("shape_alpha", source_class="exposed")
+        self.fixture.write_witnesses({"shape_alpha": [witness]})
+        doc = self.fixture.build_and_write()
+        expected_a = sorted(self.fixture.tasks[:5])
+        self.assertEqual(doc["partition"]["A"], expected_a)
+        self.assertEqual(doc["partition"]["B"], sorted(self.fixture.tasks[5:]))
+        self.assertEqual(doc["counts"]["eligible_A"], 5)
+        for row in doc["rows"]:
+            if row["task"] in expected_a:
+                self.assertEqual(row["assigned_population"], "A")
+                self.assertTrue(row["eligibility"]["eligible"])
+                self.assertTrue(row["spendable"])
+            else:
+                self.assertEqual(row["assigned_population"], "B")
+                self.assertFalse(row["eligibility"]["eligible"])
+                self.assertFalse(row["spendable"])
+
+        selected = rp.select_population("A", root=self.root)
+        self.assertEqual(selected["eligible_ids_sorted"], expected_a)
+        self.assertEqual(selected["selected_task_ids"], expected_a[:4])
+        self.assertTrue(selected["spend_permitted"])
+        self.assertFalse(selected["spent"])
+        selected_two = rp.select_population("A", root=self.root, cap=2)
+        self.assertEqual(selected_two["selected_task_ids"], expected_a[:2])
+        selected_zero = rp.select_population("A", root=self.root, cap=0)
+        self.assertEqual(selected_zero["selected_task_ids"], [])
+        with self.assertRaises(rp.SelectionRefused):
+            rp.select_population("A", root=self.root, cap=5)
+        with self.assertRaises(rp.SelectionRefused):
+            rp.select_population("A", root=self.root, cap=-1)
+
+        # An arch-mismatched witness does not give scope.
+        arm_witness = self.fixture.make_witness(
+            "shape_alpha", source_class="exposed", arch="arm"
+        )
+        self.fixture.write_witnesses({"shape_alpha": [arm_witness]})
+        doc_arm = self.fixture.build_and_write()
+        self.assertEqual(doc_arm["counts"]["eligible_A"], 0)
+        self.assertEqual(rp.select_population("A", root=self.root)["selected_task_ids"], [])
+
+    def test_population_b_refuses_without_private_dev_witness_or_protocol(self) -> None:
+        self.fixture.build_and_write()
+        with self.assertRaises(rp.SelectionRefused):
+            rp.select_population("B", root=self.root)
+
+        protocol = self.fixture.make_b_protocol()
+        # No witness at all, even with a protocol -> refused.
+        with self.assertRaises(rp.SelectionRefused):
+            rp.select_population("B", root=self.root, b_protocol_path=protocol)
+        with self.assertRaises(rp.SelectionRefused):
+            rp.select_population(
+                "B", root=self.root, b_protocol_path=protocol, cap=5
+            )
+
+        # An exposed benchmark witness is not a Population B private/dev witness.
+        exposed = self.fixture.make_witness("shape_beta", source_class="exposed")
+        self.fixture.write_witnesses({"shape_beta": [exposed]})
+        self.fixture.build_and_write(preserve_existing=True)
+        protocol = self.fixture.make_b_protocol("population-b-protocol-v2")
+        with self.assertRaises(rp.SelectionRefused):
+            rp.select_population("B", root=self.root, b_protocol_path=protocol)
+
+        # A private-dev witness with human_proof_consulted != false is rejected.
+        bad_private = self.fixture.make_witness(
+            "shape_beta",
+            source_class="private_dev_corpus",
+            human_proof_consulted=True,
+        )
+        self.fixture.write_witnesses({"shape_beta": [exposed, bad_private]})
+        doc_bad = self.fixture.build_and_write(preserve_existing=True)
+        self.assertEqual(doc_bad["counts"]["private_dev_witness_ready_B"], 0)
+        protocol = self.fixture.make_b_protocol("population-b-protocol-v3")
+        with self.assertRaises(rp.SelectionRefused):
+            rp.select_population("B", root=self.root, b_protocol_path=protocol)
+
+        # A witness naming a reserve target itself is rejected.
+        self_referential = self.fixture.make_witness(
+            "shape_beta",
+            source_class="private_dev_corpus",
+            task=self.fixture.tasks[5],
+            human_proof_consulted=False,
+        )
+        self.fixture.write_witnesses({"shape_beta": [exposed, self_referential]})
+        doc_self = self.fixture.build_and_write(preserve_existing=True)
+        self.assertEqual(doc_self["counts"]["private_dev_witness_ready_B"], 0)
+
+        # A valid private/dev same-shape witness is recorded, but assignments stay B
+        # (no silent migration). Population B still refuses without protocol.
+        private = self.fixture.make_witness(
+            "shape_beta",
+            source_class="private_dev_corpus",
+            human_proof_consulted=False,
+        )
+        self.fixture.write_witnesses({"shape_beta": [exposed, private]})
+        doc_private = self.fixture.build_and_write(preserve_existing=True)
+        self.assertEqual(doc_private["partition"]["A"], [])
+        self.assertEqual(doc_private["counts"]["assigned_B"], 33)
+        self.assertEqual(doc_private["counts"]["private_dev_witness_ready_B"], 28)
+        self.assertEqual(doc_private["counts"]["eligible_B"], 0)
+        for row in doc_private["rows"]:
+            if row["task"] in self.fixture.tasks[5:]:
+                self.assertEqual(row["assigned_population"], "B")
+                self.assertTrue(row["private_dev_witness_ready"])
+                self.assertTrue(row["migration_blocked"])
+                self.assertFalse(row["eligibility"]["eligible"])
+                self.assertFalse(row["spendable"])
+        # Population A selection does not see these B ids.
+        self.assertEqual(rp.select_population("A", root=self.root)["selected_task_ids"], [])
+        with self.assertRaises(rp.SelectionRefused):
+            rp.select_population("B", root=self.root)
+
+        protocol = self.fixture.make_b_protocol("population-b-protocol-final")
+        selected = rp.select_population(
+            "B", root=self.root, b_protocol_path=protocol, cap=3
+        )
+        expected_b = sorted(self.fixture.tasks[5:])
+        self.assertEqual(selected["eligible_ids_sorted"], expected_b)
+        self.assertEqual(selected["selected_task_ids"], expected_b[:3])
+        self.assertTrue(selected["spend_permitted"])
+        self.assertFalse(selected["spent"])
+
+        # Stale protocol hash is refused.
+        protocol_doc = json.loads(protocol.read_text(encoding="utf-8"))
+        protocol_doc["registry_sha256"] = "0" * 64
+        write_json(protocol, protocol_doc)
+        with self.assertRaises(rp.SelectionRefused):
+            rp.select_population("B", root=self.root, b_protocol_path=protocol)
+
+    def test_tamper_and_drift_rejection(self) -> None:
+        self.fixture.build_and_write()
+        rp.verify_registry(self.root, self.fixture.registry_path)
+
+        # Tamper a row's assigned population.
+        doc = json.loads(self.fixture.registry_path.read_text(encoding="utf-8"))
+        doc["rows"][0]["assigned_population"] = "A"
+        self.fixture.registry_path.write_text(rp.canonical_text(doc), encoding="utf-8")
+        with self.assertRaises(rp.PopulationError):
+            rp.verify_registry(self.root, self.fixture.registry_path)
+        with self.assertRaises(rp.PopulationError):
+            rp.select_population("A", root=self.root)
+
+        # Rebuild and tamper spendable.
+        self.fixture.build_and_write()
+        doc = json.loads(self.fixture.registry_path.read_text(encoding="utf-8"))
+        doc["rows"][0]["spendable"] = True
+        self.fixture.registry_path.write_text(rp.canonical_text(doc), encoding="utf-8")
+        with self.assertRaises(rp.PopulationError):
+            rp.verify_registry(self.root, self.fixture.registry_path)
+
+        # Rebuild and drift a source (witness document changed afterwards).
+        self.fixture.build_and_write()
+        witness = self.fixture.make_witness("shape_alpha", source_class="exposed")
+        self.fixture.write_witnesses({"shape_alpha": [witness]})
+        with self.assertRaises(rp.PopulationError):
+            rp.verify_registry(self.root, self.fixture.registry_path)
+        with self.assertRaises(rp.PopulationError):
+            rp.select_population("A", root=self.root)
+
+    def test_selection_and_registration_do_not_mutate_state(self) -> None:
+        self.fixture.build_and_write()
+        protocol = self.fixture.make_b_protocol()
+        watched = [
+            self.fixture.reserve_path,
+            self.fixture.spent_path,
+            self.fixture.witnesses_path,
+            self.fixture.classification_path,
+            self.fixture.registry_path,
+        ]
+        before = {path: sha256_file(path) for path in watched}
+        rp.select_population("A", root=self.root)
+        with self.assertRaises(rp.SelectionRefused):
+            rp.select_population("B", root=self.root, b_protocol_path=protocol)
+        self.fixture.build_and_write(preserve_existing=True)
+        after = {path: sha256_file(path) for path in watched}
+        self.assertEqual(before, after)
+
+    def test_json_schema_shape_and_protocol_fields(self) -> None:
+        doc = self.fixture.build_and_write()
+        for key in (
+            "schema",
+            "generated_for",
+            "generated_by",
+            "protocol_version",
+            "freeze_policy",
+            "sources",
+            "partition",
+            "populations",
+            "rules",
+            "counts",
+            "spend",
+            "rows",
+        ):
+            self.assertIn(key, doc)
+        self.assertEqual(doc["schema"], rp.SCHEMA)
+        for population in ("A", "B"):
+            pop = doc["populations"][population]
+            for key in (
+                "label",
+                "purpose",
+                "definition",
+                "assigned_ids_sorted",
+                "assigned_count",
+                "eligibility_rule",
+                "selection_rule",
+                "ordering",
+                "max_targets",
+                "current_eligible_ids_sorted",
+                "current_eligible_count",
+                "spendable_ids_sorted",
+                "spend_permitted",
+                "spend_statement",
+            ):
+                self.assertIn(key, pop, f"{population}.{key}")
+            self.assertEqual(pop["max_targets"], 4)
+            self.assertFalse(pop["spend_permitted"])
+        self.assertTrue(doc["populations"]["B"]["requires_private_dev_corpus_witness"])
+        self.assertTrue(
+            doc["populations"]["B"]["requires_separate_preregistered_protocol"]
+        )
+        self.assertEqual(
+            doc["populations"]["B"]["separate_protocol_schema"], rp.B_PROTOCOL_SCHEMA
+        )
+        row_fields = {
+            "task",
+            "arch",
+            "op",
+            "family",
+            "query_shape_class",
+            "query_sha256",
+            "assigned_population",
+            "assignment_reason",
+            "shape_supported_at_registration",
+            "shape_supported_now",
+            "eligibility",
+            "spendable",
+            "spend_block_reason",
+        }
+        for row in doc["rows"]:
+            self.assertTrue(row_fields.issubset(row))
+            self.assertFalse(row["spendable"])
+        rules = doc["rules"]
+        for key in (
+            "ordering",
+            "batch_cap",
+            "no_retry",
+            "no_cherry_pick",
+            "no_rerun",
+            "no_spend_without_witness",
+            "no_silent_migration",
+            "static_classification_no_human_proofs",
+            "result_schema",
+            "exposure_accounting",
+            "preflight_gates",
+            "isolation_rules",
+        ):
+            self.assertIn(key, rules)
+        columns = rules["result_schema"]["columns"]
+        self.assertIn("emitted", columns)
+        self.assertIn("kernel_verdict", columns)
+        self.assertIn("session_count", columns)
+        self.assertEqual(rules["result_schema"]["kernel_verdict_default"], "not-run")
+        self.assertIn("session_count", rules["result_schema"]["session_count_note"])
+        self.assertIn("Never sum A+B", rules["result_schema"]["reporting_rule"])
+        freeze = doc["freeze_policy"]
+        self.assertTrue(freeze["registry_has_no_self_hash"])
+        joined = " ".join(freeze["anchor_sequence"]).lower()
+        self.assertIn("before preflight", joined)
+        self.assertIn("never edit", joined)
+        self.assertIn("ots", joined)
+
+    def test_witness_validator_rejects_non_private_and_human_consulted(self) -> None:
+        exposed = self.fixture.make_witness("shape_beta", source_class="exposed")
+        ok, reason = rp.validate_private_dev_witness(
+            exposed,
+            set(self.fixture.tasks),
+            set(self.fixture.tasks),
+            self.fixture.tasks[5],
+            self.root,
+        )
+        self.assertFalse(ok)
+        self.assertIn("private_dev_corpus", reason)
+
+        private = self.fixture.make_witness(
+            "shape_beta",
+            source_class="private_dev_corpus",
+            human_proof_consulted=False,
+        )
+        ok, reason = rp.validate_private_dev_witness(
+            private,
+            set(self.fixture.tasks),
+            set(self.fixture.tasks),
+            self.fixture.tasks[5],
+            self.root,
+        )
+        self.assertTrue(ok, reason)
+
+        no_flag = dict(private)
+        no_flag.pop("human_proof_consulted")
+        ok, reason = rp.validate_private_dev_witness(
+            no_flag,
+            set(self.fixture.tasks),
+            set(self.fixture.tasks),
+            self.fixture.tasks[5],
+            self.root,
+        )
+        self.assertFalse(ok)
+        self.assertIn("human_proof_consulted", reason)
+
+
+class CommittedReservePopulationTests(unittest.TestCase):
+    def test_committed_registry_preserves_33_with_no_spend(self) -> None:
+        reserve = json.loads(
+            (ROOT / "research/axis-a/sealed-reserve.json").read_text(encoding="utf-8")
+        )
+        registry_path = ROOT / "research/sealed/reserve-populations.json"
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(reserve["tasks"]), 33)
+        self.assertEqual(registry["schema"], rp.SCHEMA)
+        self.assertEqual(registry["counts"]["total"], 33)
+        part = registry["partition"]
+        self.assertFalse(set(part["A"]) & set(part["B"]))
+        self.assertEqual(sorted(part["A"] + part["B"]), sorted(reserve["tasks"]))
+        self.assertFalse(registry["spend"]["reserve_spent"])
+        self.assertEqual(registry["counts"]["spendable_total"], 0)
+        for row in registry["rows"]:
+            self.assertIs(row["spendable"], False)
+        checked = rp.verify_registry(ROOT, registry_path)
+        self.assertEqual(checked["counts"]["reserve_spent_this_operation"], 0)
+        selected_a = rp.select_population("A", root=ROOT)
+        self.assertEqual(selected_a["selected_task_ids"], [])
+        self.assertFalse(selected_a["spend_permitted"])
+        with self.assertRaises(rp.SelectionRefused):
+            rp.select_population("B", root=ROOT)
+
+
+if __name__ == "__main__":
+    unittest.main()

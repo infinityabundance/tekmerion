@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1911 open items in `TODO.md` (90 in review-intake sections; 4 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1910 open items in `TODO.md` (89 in review-intake sections; 3 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -91,7 +91,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
-| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 4 | 1 | 2 | 0 | 0 | 4 |
+| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 3 | 0 | 2 | 0 | 0 | 3 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -102,10 +102,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 #### T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)
-
-- **T11.112.3 (P0; [ ] todo)** Two complementary protected evaluation populations. Design/preregister two distinct evaluation populations: (A) supported specification shapes (reliability/implementation generalisation) and (B) previously unsupported shapes (mathematical discovery/algorithmic generalisation), preserving the remaining 33 protected reserve tasks and the shape-tested rule. Do not spend reserve ids until a kernel-checked same-shape witness exists; record the design and exact selection policy
-  - **Acceptance:** design/preregistration document/script with tests; no spend without witnesses; honest limits.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.112.6 (P1; [ ] todo)** Montmul capture cost: preloaded HOL Light helper image. ~623 s of each ~650–695 s capture is loading/evaluating `mont_help`. Build a checkpointed/saved HOL Light image (native image or process checkpoint as s2n-bignum does) with the helpers preloaded, verify identical verdicts, and measure before/after wall time; use capped commands, keep sources tracked and deterministic
   - **Acceptance:** reproducible image/script + before/after timing evidence; no cap raise; receipt.

@@ -24278,15 +24278,31 @@ often; no human proofs.
   tree locked/exposure 0. Receipt
   `research/receipts/xcii700-mont-unguarded-primitives.md`. No coverage claim.
 
-- [ ] **T11.112.3 (P0) Two complementary protected evaluation populations.**
-  Design/preregister two distinct evaluation populations: (A) supported
-  specification shapes (reliability/implementation generalisation) and (B)
-  previously unsupported shapes (mathematical discovery/algorithmic
-  generalisation), preserving the remaining 33 protected reserve tasks and the
-  shape-tested rule. Do not spend reserve ids until a kernel-checked same-shape
-  witness exists; record the design and exact selection policy. *Acceptance:*
-  design/preregistration document/script with tests; no spend without
-  witnesses; honest limits.
+- [x] **T11.112.3 (P0) Two complementary protected evaluation populations.**
+  Done XCII.705: deterministic registry
+  `research/sealed/reserve-populations.json` (schema
+  `tekmerion.reserve-populations/v1`) partitions all **33 remaining** protected
+  reserve ids disjointly/exhaustively with assignments frozen; current honest
+  result **A 0/33, B 33/33** (all 33 shapes unsupported at registration; no
+  fabricated supported ids), `eligible_A=0`, `eligible_B=0`,
+  `spendable_total=0`, **no reserve spent** (reserve/spent/targets/coverage
+  unchanged). `tools/reserve_populations.py` implements `--write`, `--check`,
+  `--select A` (witness-gated same-shape rule via `tools/reserve_scope.py`,
+  sorted, cap 4, selects nothing today) and `--select B` (refuses without a
+  separately preregistered protocol and a valid non-benchmark private/dev
+  `source_class=private_dev_corpus`, `human_proof_consulted=false` same-shape
+  witness; none today; B held under current frozen constructors). Protocol
+  records ordering/cap/no-retry/no-cherry-pick/no-rerun, no-silent-migration,
+  freeze/hash/OTS-anchor-before-preflight sequence with no post-anchor edit,
+  isolation/preflight gates, `emitted`/`kernel_verdict`/`session_count` result
+  columns, separate-population reporting (never sum A+B), and exposure
+  accounting. Design: `research/sealed/reserve-populations.md` and decision
+  `research/decisions/0004-two-protected-evaluation-populations.md`. Tests
+  `tests/test_reserve_populations.py` 9/9; full Python suite 141/141 under 6G
+  cap. Honest limits recorded (B cannot demonstrate discovery until a real
+  private/dev same-shape witness exists; static classification reads public
+  statements only). Receipt
+  `research/receipts/xcii705-two-reserve-populations.md`.
 
 - [x] **T11.112.4 (P0) Proof-access lock review fixes.** Done XCII.699:
   (a) all tests refactored to temporary fixtures/no real proof access (committed
