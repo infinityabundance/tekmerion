@@ -52,6 +52,32 @@
 #   tools/session_budget.py reads such a ledger and emits the session count and
 #   elapsed total for a receipt.
 #
+# SINGLE HEAVY-SESSION LOCK
+#   At most one capped heavy session may run at a time for this repository.
+#   `flock -n` on `.bench/.heavy.lock` (or, when `flock` is absent or
+#   CAP_GUARD_FORCE_MKDIR_LOCK=1, an atomic `mkdir .bench/.heavy.lock.d` with a
+#   PID file and stale-PID cleanup) guards the session. A concurrent second
+#   invocation refuses before launching anything with exit status 75 and a
+#   clear `heavy-session lock busy` message. A nested `cap.sh` invoked by the
+#   already-running capped tree reuses the outer session lock (identified by
+#   TEKMERION_CAP_LOCK_OWNER_PID/TEKMERION_CAP_LOCK_REPO and ancestor check),
+#   so existing wrapper chains such as `cap.sh -- sealed_capture.sh` (which
+#   calls `cap.sh` internally) keep working without opening a second session.
+#   The lock file descriptor is closed in the child so descendants cannot keep
+#   the lock after this wrapper exits.
+#
+# PREFLIGHT MEMORY AVAILABILITY
+#   Before launching, available memory is read from `free -g` (or /proc/meminfo
+#   MemAvailable as fallback). If available < 3 x requested cap (AGENTS.md §7a;
+#   the same safety factor as tools/mem_guard.sh), the wrapper refuses with
+#   exit status 3 and runs nothing. The decision is printed on stderr as
+#   `cap.sh: preflight memory available_gb=... requested_cap_kb=...
+#   required_available_kb=... safety_factor=3 verdict=<allow|refuse|override_allow>
+#   override=<0|1>`. Tests may substitute `CAP_GUARD_FREE=<cmd>` (invoked with
+#   `-g`, like tools/mem_guard.sh's MEMGUARD_FREE). `CAP_GUARD_OVERRIDE=1` is a
+#   documented TEST-ONLY override of the memory preflight; it never bypasses
+#   the heavy-session lock.
+#
 # Enforcement is RLIMIT_AS via `ulimit -v`. Fail-closed: bad arguments or a
 # missing mechanism exit non-zero and run nothing. A raised cap is a decision,
 # recorded in the brief that asks for it -- never a convenience.
@@ -128,6 +154,173 @@ case "$unit" in
 esac
 [ "$kb" -gt 0 ] || { echo "cap.sh: limit must be positive" >&2; exit 2; }
 
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+heavy_lock_file="$repo_root/.bench/.heavy.lock"
+heavy_lock_dir="$repo_root/.bench/.heavy.lock.d"
+lock_held=""
+lock_mode=""
+tmpdir=""
+
+release_lock() {
+  if [ -z "$lock_held" ]; then
+    return 0
+  fi
+  case "$lock_mode" in
+    flock)
+      flock -u 9 2>/dev/null || true
+      exec 9>&- || true
+      ;;
+    mkdir)
+      if [ -d "$heavy_lock_dir" ]; then
+        lock_owner="$(cat "$heavy_lock_dir/pid" 2>/dev/null || true)"
+        if [ "$lock_owner" = "$$" ]; then
+          rm -rf "$heavy_lock_dir" 2>/dev/null || true
+        fi
+      fi
+      ;;
+  esac
+  lock_held=""
+  lock_mode=""
+}
+
+cleanup() {
+  if [ -n "$tmpdir" ]; then
+    rm -rf "$tmpdir"
+  fi
+  release_lock
+}
+trap cleanup EXIT
+
+is_ancestor() {
+  local target="$1" cur="$$" i=0 parent=""
+  while [ "$i" -lt 200 ]; do
+    parent="$(ps -o ppid= -p "$cur" 2>/dev/null | tr -d '[:space:]')"
+    case "$parent" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$parent" -le 1 ] && return 1
+    [ "$parent" -eq "$target" ] && return 0
+    cur="$parent"
+    i=$((i + 1))
+  done
+  return 1
+}
+
+# ---- single heavy-session lock --------------------------------------------
+mkdir -p "$repo_root/.bench" 2>/dev/null || {
+  echo "cap.sh: cannot create lock directory $repo_root/.bench; refusing to run without a heavy-session lock" >&2
+  exit 3
+}
+
+lock_nested=0
+owner_pid="${TEKMERION_CAP_LOCK_OWNER_PID:-}"
+case "$owner_pid" in
+  ''|*[!0-9]*) ;;
+  *)
+    if [ "${TEKMERION_CAP_LOCK_REPO:-}" = "$repo_root" ] &&
+       kill -0 "$owner_pid" 2>/dev/null &&
+       is_ancestor "$owner_pid"; then
+      lock_nested=1
+      lock_mode="nested"
+    fi
+    ;;
+esac
+
+if [ "$lock_nested" -eq 0 ]; then
+  if [ "${CAP_GUARD_FORCE_MKDIR_LOCK:-0}" = "1" ] || ! command -v flock >/dev/null 2>&1; then
+    lock_try=0
+    while [ "$lock_try" -lt 5 ]; do
+      if mkdir "$heavy_lock_dir" 2>/dev/null; then
+        printf '%s\n' "$$" > "$heavy_lock_dir/pid" 2>/dev/null || true
+        lock_held=1
+        lock_mode="mkdir"
+        break
+      fi
+      holder="$(cat "$heavy_lock_dir/pid" 2>/dev/null || true)"
+      case "$holder" in
+        ''|*[!0-9]*)
+          sleep 0.1
+          lock_try=$((lock_try + 1))
+          ;;
+        *)
+          if kill -0 "$holder" 2>/dev/null; then
+            echo "cap.sh: heavy-session lock busy: $heavy_lock_dir is held by pid $holder; refusing to launch (one heavy session at a time)" >&2
+            exit 75
+          fi
+          rm -rf "$heavy_lock_dir" 2>/dev/null || true
+          lock_try=$((lock_try + 1))
+          ;;
+      esac
+    done
+    if [ "$lock_held" != "1" ]; then
+      holder="$(cat "$heavy_lock_dir/pid" 2>/dev/null || true)"
+      echo "cap.sh: heavy-session lock busy: $heavy_lock_dir is held (pid ${holder:-unknown}); refusing to launch (one heavy session at a time)" >&2
+      exit 75
+    fi
+  else
+    exec 9>>"$heavy_lock_file" || {
+      echo "cap.sh: cannot open heavy-session lock $heavy_lock_file; refusing to run" >&2
+      exit 3
+    }
+    if ! flock -n 9; then
+      exec 9>&- || true
+      echo "cap.sh: heavy-session lock busy: $heavy_lock_file is held by another capped run; refusing to launch (one heavy session at a time)" >&2
+      exit 75
+    fi
+    lock_held=1
+    lock_mode="flock"
+  fi
+fi
+
+# ---- preflight memory availability ----------------------------------------
+guard_free_cmd="${CAP_GUARD_FREE:-free}"
+available_kb=""
+available_gb=""
+if command -v "$guard_free_cmd" >/dev/null 2>&1; then
+  guard_free_out="$("$guard_free_cmd" -g 2>/dev/null || true)"
+  if printf '%s\n' "$guard_free_out" | sed -n '1p' | grep -q 'available'; then
+    guard_avail_gb="$(printf '%s\n' "$guard_free_out" | awk '$1=="Mem:" { print $NF; exit }')"
+    case "$guard_avail_gb" in
+      ''|*[!0-9]*) : ;;
+      *) available_gb="$guard_avail_gb"; available_kb=$((available_gb * 1024 * 1024)) ;;
+    esac
+  fi
+fi
+if [ -z "$available_kb" ] && [ -r /proc/meminfo ]; then
+  guard_avail_kb="$(awk '/^MemAvailable:/ { print $2; exit }' /proc/meminfo 2>/dev/null || true)"
+  case "$guard_avail_kb" in
+    ''|*[!0-9]*) : ;;
+    *) available_kb="$guard_avail_kb"; available_gb=$((available_kb / 1024 / 1024)) ;;
+  esac
+fi
+
+guard_safety_factor=3
+guard_need_kb=$((kb * guard_safety_factor))
+guard_override=0
+if [ "${CAP_GUARD_OVERRIDE:-0}" = "1" ]; then
+  guard_override=1
+fi
+
+if [ -z "$available_kb" ]; then
+  if [ "$guard_override" -eq 1 ]; then
+    echo "cap.sh: WARNING: CAP_GUARD_OVERRIDE=1 skips the memory-availability preflight (test-only)" >&2
+    echo "cap.sh: preflight memory available_gb=unknown requested_cap_kb=$kb required_available_kb=$guard_need_kb safety_factor=$guard_safety_factor verdict=override_allow override=1" >&2
+  else
+    echo "cap.sh: REFUSE: cannot determine available memory (no usable free -g and no /proc/meminfo MemAvailable); refusing to launch" >&2
+    echo "cap.sh: preflight memory available_gb=unknown requested_cap_kb=$kb required_available_kb=$guard_need_kb safety_factor=$guard_safety_factor verdict=refuse override=0" >&2
+    exit 3
+  fi
+elif [ "$available_kb" -lt "$guard_need_kb" ]; then
+  if [ "$guard_override" -eq 1 ]; then
+    echo "cap.sh: WARNING: CAP_GUARD_OVERRIDE=1 skips the memory-availability preflight (available=${available_gb}G < required=$guard_need_kb kB; test-only)" >&2
+    echo "cap.sh: preflight memory available_gb=$available_gb requested_cap_kb=$kb required_available_kb=$guard_need_kb safety_factor=$guard_safety_factor verdict=override_allow override=1" >&2
+  else
+    echo "cap.sh: REFUSE: available=${available_gb}G (${available_kb} kB) < ${guard_safety_factor}x requested cap (${kb} kB; need ${guard_need_kb} kB); stop and report instead of running (CAP_GUARD_OVERRIDE=1 is test-only)" >&2
+    echo "cap.sh: preflight memory available_gb=$available_gb requested_cap_kb=$kb required_available_kb=$guard_need_kb safety_factor=$guard_safety_factor verdict=refuse override=0" >&2
+    exit 3
+  fi
+else
+  echo "cap.sh: preflight memory available_gb=$available_gb requested_cap_kb=$kb required_available_kb=$guard_need_kb safety_factor=$guard_safety_factor verdict=allow override=$guard_override" >&2
+fi
+
 # Sanity: prove the mechanism works in this shell before trusting it.
 if ! ( ulimit -v "$kb" 2>/dev/null ); then
   echo "cap.sh: cannot set RLIMIT_AS to ${kb}K; refusing to run uncapped" >&2
@@ -149,8 +342,6 @@ peakfile="$tmpdir/peak"
 hwmfile="$tmpdir/hwm"
 : > "$peakfile"
 : > "$hwmfile"
-cleanup() { rm -rf "$tmpdir"; }
-trap cleanup EXIT
 
 pgid=""
 on_signal() {
@@ -166,9 +357,14 @@ trap on_signal INT TERM
 # execs the command; every descendant inherits both the group and RLIMIT_AS.
 # Keep the caller's stdin when it is open (an async command would otherwise get
 # /dev/null); fall back to /dev/null rather than failing on a closed fd 0.
+# Close the lock fd 9 in the child so descendants cannot keep the lock alive.
+if [ "$lock_held" = "1" ]; then
+  export TEKMERION_CAP_LOCK_OWNER_PID="$$" TEKMERION_CAP_LOCK_REPO="$repo_root"
+fi
 if [ -e /dev/fd/0 ]; then
   setsid -w bash -c '
     pgfile=$1; kb=$2; shift 2
+    exec 9>&- || true
     echo "$BASHPID" > "$pgfile"
     ulimit -v "$kb" || { echo "cap.sh: ulimit failed" >&2; exit 3; }
     exec "$@"
@@ -176,6 +372,7 @@ if [ -e /dev/fd/0 ]; then
 else
   setsid -w bash -c '
     pgfile=$1; kb=$2; shift 2
+    exec 9>&- || true
     echo "$BASHPID" > "$pgfile"
     ulimit -v "$kb" || { echo "cap.sh: ulimit failed" >&2; exit 3; }
     exec "$@"
@@ -202,6 +399,7 @@ if [ -n "$pgid" ]; then
     # outlives the command would hold the caller's pipe open and delay EOF
     # until it exits. That inflated every wall-clock measured through a pipe.
     exec >/dev/null 2>&1
+    exec 9>&- || true
     peak=0
     hwm=0
     while kill -0 "$pgid" 2>/dev/null; do
@@ -230,6 +428,7 @@ if [ -n "$timeout_secs" ] && [ -n "$pgid" ]; then
     # Same reason as the sampler: the watchdog's `sleep` must not keep the
     # caller's pipe open after the command has finished.
     exec >/dev/null 2>&1
+    exec 9>&- || true
     sleep "$timeout_secs"
     : > "$flagfile"
     kill -TERM -- "-$pgid" 2>/dev/null || true

@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1916 open items in `TODO.md` (95 in review-intake sections; 9 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1915 open items in `TODO.md` (94 in review-intake sections; 8 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -91,7 +91,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
-| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 9 | 4 | 4 | 0 | 0 | 9 |
+| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 8 | 3 | 4 | 0 | 0 | 8 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -102,10 +102,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 #### T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)
-
-- **T11.112.1 (P0; [ ] todo)** OOM prevention: incident analysis and hard guard. The 21:17 host OOM killed `zed-editor` (60,069,832 kB anon RSS) while a full-suite run was starting (`.bench/xcii697/fulltest.final.log`); an earlier ledgers show a 3.9 GB group peak and a 901 s session. Establish and enforce a hard guard: all cargo/test/python-heavy commands through `tools/cap.sh` with `CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1` and bounded test threads (`RUST_TEST_THREADS=1` for full suites), low caps (<=6G for cargo, <=8G for HOL, one HOL process at a time), mandatory `free -g` + `tools/mem_guard.sh` preflight and recorded ledger; no concurrent subagents or foreground heavy builds; add/record an explicit incident receipt and any guard script/tests
-  - **Acceptance:** incident receipt with journal evidence, enforced guard/tool or documented wrapper, no raw-cargo violation in this session's logs, memory checks recorded.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.112.2 (P0; [ ] todo)** Extract unguarded Montgomery proof operations into typed reusable primitives. The ~683 added lines around `MontReductionPlan::unguarded`, `MONT_UNGUARDED_MASK_TACTIC` and `MONT_UNGUARDED_CONDITIONAL_TACTIC` in `src/tools/emit.rs` embed reusable mathematics: mask identity `val(x & (-b)) = val(x)*b` for `b in {0,1}`, conditional selection, weighted carry-chain reconstruction, expression normalisation, correction-bound derivation. Extract them into typed, proof-producing first-class operators with tests, no task/modulus/register literal keys; preserve all emitted answers byte-identically (30/30 baseline, deamont answers) and existing ledger; refresh derived census identity-only if source changes
   - **Acceptance:** typed primitives + tests + byte-identical emissions + receipt; no claim of new coverage.

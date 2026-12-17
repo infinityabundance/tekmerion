@@ -579,18 +579,6 @@
         "title": "Residual executable-refinement code-to-model and G3. Discharge the remaining `RustEvalRefinesModel` assumption (extract/interpret or verified-translate `src/native/logic.rs` evaluator against the Lean model in `verification/tnps/EvalRefinement.lean`) and the remaining A1–A11/G3 obligations (byte/text encoding, certificate/LRAT grammar, premise order, bit-blaster refinement, digest agreement, LRAT semantic match, Rust runtime trust, I/O/statement binding, name/parser refinement, full Rust checker refinement)"
       },
       {
-        "acceptance": "incident receipt with journal evidence, enforced guard/tool or documented wrapper, no raw-cargo violation in this session's logs, memory checks recorded.",
-        "id": "T11.112.1",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "OOM prevention: incident analysis and hard guard. The 21:17 host OOM killed `zed-editor` (60,069,832 kB anon RSS) while a full-suite run was starting (`.bench/xcii697/fulltest.final.log`); an earlier ledgers show a 3.9 GB group peak and a 901 s session. Establish and enforce a hard guard: all cargo/test/python-heavy commands through `tools/cap.sh` with `CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1` and bounded test threads (`RUST_TEST_THREADS=1` for full suites), low caps (<=6G for cargo, <=8G for HOL, one HOL process at a time), mandatory `free -g` + `tools/mem_guard.sh` preflight and recorded ledger; no concurrent subagents or foreground heavy builds; add/record an explicit incident receipt and any guard script/tests"
-      },
-      {
         "acceptance": "typed primitives + tests + byte-identical emissions + receipt; no claim of new coverage.",
         "id": "T11.112.2",
         "latest_progress": null,
@@ -894,13 +882,13 @@
         "blocked": 0,
         "heading": "T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)",
         "in_progress": 0,
-        "open": 9,
-        "p0": 4,
+        "open": 8,
+        "p0": 3,
         "p1": 4,
-        "todo": 9
+        "todo": 8
       }
     ],
-    "open_items_in_review_intakes": 95,
+    "open_items_in_review_intakes": 94,
     "priority_ordering": {
       "items": [
         {
@@ -1005,6 +993,6 @@
     },
     "source": "TODO.md",
     "total_items": 3307,
-    "total_open_items": 1916
+    "total_open_items": 1915
   }
 }

@@ -24246,19 +24246,20 @@ This intake records every remaining ask from the 2026-12-17 review and the
 OOM incident. One subagent at a time; every heavy command capped; push ultra
 often; no human proofs.
 
-- [ ] **T11.112.1 (P0) OOM prevention: incident analysis and hard guard.** The
-  21:17 host OOM killed `zed-editor` (60,069,832 kB anon RSS) while a full-suite
-  run was starting (`.bench/xcii697/fulltest.final.log`); an earlier ledgers show
-  a 3.9 GB group peak and a 901 s session. Establish and enforce a hard guard:
-  all cargo/test/python-heavy commands through `tools/cap.sh` with
-  `CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1` and
-  bounded test threads (`RUST_TEST_THREADS=1` for full suites), low caps
-  (<=6G for cargo, <=8G for HOL, one HOL process at a time), mandatory
-  `free -g` + `tools/mem_guard.sh` preflight and recorded ledger; no concurrent
-  subagents or foreground heavy builds; add/record an explicit incident receipt
-  and any guard script/tests. *Acceptance:* incident receipt with journal
-  evidence, enforced guard/tool or documented wrapper, no raw-cargo violation in
-  this session's logs, memory checks recorded.
+- [x] **T11.112.1 (P0) OOM prevention: incident analysis and hard guard.** Done
+  XCII.698: incident receipt records verbatim journal/ledger evidence
+  (zed-editor killed at 60,069,832 kB anon RSS; service 87.4G memory peak;
+  two rustc ~490MB each from an uncapped/parallel cargo start; no proof
+  running). `tools/cap.sh` now takes a single heavy-session `flock`
+  (`.bench/.heavy.lock`, refusal rc=75 with mkdir stale fallback), performs
+  a memory preflight (refuse rc=3 below 3× cap; `CAP_GUARD_FREE` mock/test
+  override `CAP_GUARD_OVERRIDE=1`), and keeps the existing cap summary line.
+  Added `tools/cap_cargo.sh` with bounded defaults (`CARGO_PROFILE_DEV_DEBUG=0
+  CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1`) and new
+  shell tests `tests/cap_preflight.sh` 6/6, `tests/cap_heavy_lock.sh` 7/7;
+  `tests/cap_group_kill.sh` PASS, `tests/mem_guard.sh` 4/4, Python 117/117 and
+  tools 66/66. Proof tree locked/exposure 0. Receipt
+  `research/receipts/xcii698-oom-incident-and-guard.md`.
 
 - [ ] **T11.112.2 (P0) Extract unguarded Montgomery proof operations into typed
   reusable primitives.** The ~683 added lines around
