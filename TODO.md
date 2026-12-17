@@ -24546,3 +24546,13 @@ blocked by the historical blob recorded in T11.112.7).
   bound: T11.113.5 (XCII.713; carry bound and typed pre-flight done, production
   emit wiring blocked on `canonical-relational-preflight-unsupported-route-subset`).
   Keep these pointers current; do not mark done without evidence.
+
+- [x] **T11.113.9 (P0) Hugging Face Xet-backed staging sync.** Direct canonical
+  push remained blocked by the historical 14.8 MiB raw blob even with
+  `git-xet 0.2.1` installed. Replayed the 29 canonical commits
+  (`74e39b51..cff7f13c`) individually onto the aligned HF mirror history with
+  union `.gitattributes` (including `*.image`) and LFS/Xet pointers, then
+  pushed fast-forward `374f0921..6f62b503` to HF. Verified HF staging
+  `6f62b503…`, main `ee5e93b7…`, zero tags, HF raw receipt retrieval HTTP 200;
+  canonical history unchanged. Recorded decision 0008 and receipt
+  `research/receipts/xcii714-hf-xet-sync.md`.
