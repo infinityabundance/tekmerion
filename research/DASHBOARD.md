@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync); T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure); T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1917 open items in `TODO.md` (96 in review-intake sections; 11 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1916 open items in `TODO.md` (95 in review-intake sections; 10 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -93,7 +93,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
 | T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 1 | 1 | 0 | 0 | 0 | 1 |
-| T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks) | 9 | 3 | 6 | 0 | 0 | 9 |
+| T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks) | 8 | 2 | 6 | 0 | 0 | 8 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -111,10 +111,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **References:** `T11.111.7` (open)
 
 #### T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)
-
-- **T11.114.1 (P0; [ ] todo)** Private-corpus forward Montgomery conversion (`tomont`) constructor and Population A same-shape witness. The 33 remaining reserve targets are all in Population B (previously unsupported shapes); none is spendable. Build private/development-corpus `tomont` routine(s) from committed synthetic sources using the `tools/dev_corpus_mont.py` and `research/dev-corpus/mont/` conventions, without reading or touching any benchmark proof. Implement a generic decoded constructor for the forward Montgomery conversion shape `z = (R * a) MOD p` (the three reserve queries are `arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT`, `arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT`, and `x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT`). Kernel-check the private routine(s) sequentially via `tools/sealed_capture.sh` under the required cap and record the actual verdict. Extend the reserve-population tooling so a same-shape private-corpus kernel witness makes those three ids eligible in Population A without spending them or reading benchmark proofs. Report honest eligibility counts; do not update coverage without sanctioned admission
-  - **Acceptance:** typed generic route, private-corpus object/kernel receipt with `hyps=0` verdict (or named blocker), updated witness registry and tests, receipt, TODO mark, canonical commits pushed to Gitea/Bitbucket and mirrored to HF.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.114.2 (P1; [ ] todo)** Private-corpus constant multiply mod (`cmul`) constructor and same-shape witness. Build private synthetic fixed-width `cmul` routine(s) for `(val c * a) MOD p` with `a < p` on x86 (and ARM if the shape is natural), following the existing dev-corpus conventions and no proof consultation. Kernel-check sequentially under the cap and record a same-shape private witness for `x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT` and `x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT`. Inspect the variable-length Montgomery reduction reserve row (exact id) and record either a generic route or an explicit named blocker; do not invent coverage
   - **Acceptance:** generic decoded constructor, private-corpus tests/kernel receipt, witness registry update and honest eligibility count, receipt, TODO mark, pushed and mirrored.
@@ -147,7 +143,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 - **T11.114.9 (P1; [ ] todo)** Remaining XCII.714 review integration asks and pointers. Track explicitly without marking open research
   - **Acceptance:** pointer audit plus small implementable demos/measurements with receipts where performed; no coverage or frontier claim without evidence. Pushed and mirrored.
   - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.108.5` (open), `T11.111.7` (open), `T11.113.5` (done), `T11.114.1` (open), `T11.114.6` (open)
+  - **References:** `T11.108.5` (open), `T11.111.7` (open), `T11.113.5` (done), `T11.114.1` (done), `T11.114.6` (open)
 
 ## Dependency relationships
 
@@ -159,7 +155,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | `T11.114.9` | `T11.108.5` | open |
 | `T11.114.9` | `T11.111.7` | open |
 | `T11.114.9` | `T11.113.5` | done |
-| `T11.114.9` | `T11.114.1` | open |
+| `T11.114.9` | `T11.114.1` | done |
 | `T11.114.9` | `T11.114.6` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)

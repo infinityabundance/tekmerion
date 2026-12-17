@@ -596,18 +596,6 @@
         "title": "Residual executable Rust↔Lean refinement (tracked as T11.111.7). The review repeatedly names executable checker soundness as foundational; keep this open and point to the existing A1–A11/G3 item rather than duplicating it"
       },
       {
-        "acceptance": "typed generic route, private-corpus object/kernel receipt with `hyps=0` verdict (or named blocker), updated witness registry and tests, receipt, TODO mark, canonical commits pushed to Gitea/Bitbucket and mirrored to HF.",
-        "id": "T11.114.1",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Private-corpus forward Montgomery conversion (`tomont`) constructor and Population A same-shape witness. The 33 remaining reserve targets are all in Population B (previously unsupported shapes); none is spendable. Build private/development-corpus `tomont` routine(s) from committed synthetic sources using the `tools/dev_corpus_mont.py` and `research/dev-corpus/mont/` conventions, without reading or touching any benchmark proof. Implement a generic decoded constructor for the forward Montgomery conversion shape `z = (R * a) MOD p` (the three reserve queries are `arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT`, `arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT`, and `x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT`). Kernel-check the private routine(s) sequentially via `tools/sealed_capture.sh` under the required cap and record the actual verdict. Extend the reserve-population tooling so a same-shape private-corpus kernel witness makes those three ids eligible in Population A without spending them or reading benchmark proofs. Report honest eligibility counts; do not update coverage without sanctioned admission"
-      },
-      {
         "acceptance": "generic decoded constructor, private-corpus tests/kernel receipt, witness registry update and honest eligibility count, receipt, TODO mark, pushed and mirrored.",
         "id": "T11.114.2",
         "latest_progress": null,
@@ -712,7 +700,7 @@
           },
           {
             "to": "T11.114.1",
-            "to_status": "open"
+            "to_status": "done"
           },
           {
             "to": "T11.114.6",
@@ -755,7 +743,7 @@
       {
         "from": "T11.114.9",
         "to": "T11.114.1",
-        "to_status": "open"
+        "to_status": "done"
       },
       {
         "from": "T11.114.9",
@@ -993,13 +981,13 @@
         "blocked": 0,
         "heading": "T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)",
         "in_progress": 0,
-        "open": 9,
-        "p0": 3,
+        "open": 8,
+        "p0": 2,
         "p1": 6,
-        "todo": 9
+        "todo": 8
       }
     ],
-    "open_items_in_review_intakes": 96,
+    "open_items_in_review_intakes": 95,
     "priority_ordering": {
       "items": [
         {
@@ -1104,6 +1092,6 @@
     },
     "source": "TODO.md",
     "total_items": 3325,
-    "total_open_items": 1917
+    "total_open_items": 1916
   }
 }
