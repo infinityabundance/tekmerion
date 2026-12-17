@@ -84,15 +84,15 @@
       }
     },
     "emit": {
-      "bytes": 1991057,
-      "lines": 43797,
+      "bytes": 2017370,
+      "lines": 44357,
       "macro_rules": 0,
       "path": "src/tools/emit.rs",
-      "proof_string_blocks": 78,
-      "proof_string_bytes": 367828,
+      "proof_string_blocks": 82,
+      "proof_string_bytes": 385893,
       "pub_const_str": 20,
-      "raw_string_blocks": 205,
-      "raw_string_bytes": 427071
+      "raw_string_blocks": 210,
+      "raw_string_bytes": 445557
     },
     "refusals": [],
     "source": "tools/arith_boundary.py"
@@ -584,11 +584,11 @@
       "sha256": "f8f092f338b75d9fc330a34b46b0d8256ef22bd17b7447bd9f33d06c8589eaa0"
     },
     {
-      "bytes": 13646,
+      "bytes": 14238,
       "path": "tools/arith_boundary_baseline.json",
       "present": true,
       "role": "arithmetic boundary baseline",
-      "sha256": "182437eb2acdd130fcff02357a8731d3cae54af46d58d6c402e4e250fa68db09"
+      "sha256": "041689cb7ebe6e3c0c7054eda94739a6c4ca299be9aa9ab5a2798449e36ed8a3"
     }
   ],
   "task": "T11.112.9"

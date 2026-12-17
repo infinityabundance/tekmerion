@@ -82,7 +82,7 @@ Refusal demonstrations:
 
 Check: `ok`; refusals: `0`.
 
-`src/tools/emit.rs`: lines `43797`, bytes `1991057`, raw string blocks `205` (`427071` B), opaque proof-string blocks `78` (`367828` B), `macro_rules!` `0`.
+`src/tools/emit.rs`: lines `44357`, bytes `2017370`, raw string blocks `210` (`445557` B), opaque proof-string blocks `82` (`385893` B), `macro_rules!` `0`.
 
 | dedicated module | lines | bytes | raw blocks | proof blocks | proof bytes | pub const &str | macro_rules |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -104,4 +104,4 @@ All `arith_derive` files: `58` files, `80690` lines, `3197197` bytes, proof-stri
 | `research/experiments/xcii695/scaling.json` | XCII.695 measured scaling | 30306 | `842302690c547201d3912c0382677a18de91e23c226f5529d4d7d38cb638387a` |
 | `research/receipts/xcii706-montmul-preloaded-image.md` | XCII.706 preloaded image timing | 25101 | `aaabaaa1163b3775dfdd9f930838c471fbed55216df230a693308466bf00caf6` |
 | `research/experiments/xcii708/prototype-report.txt` | XCII.708 prototype output | 5057 | `f8f092f338b75d9fc330a34b46b0d8256ef22bd17b7447bd9f33d06c8589eaa0` |
-| `tools/arith_boundary_baseline.json` | arithmetic boundary baseline | 13646 | `182437eb2acdd130fcff02357a8731d3cae54af46d58d6c402e4e250fa68db09` |
+| `tools/arith_boundary_baseline.json` | arithmetic boundary baseline | 14238 | `041689cb7ebe6e3c0c7054eda94739a6c4ca299be9aa9ab5a2798449e36ed8a3` |

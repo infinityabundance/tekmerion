@@ -24501,16 +24501,14 @@ blocked by the historical blob recorded in T11.112.7).
   reference CLI, not a live reasoning service or network service; no new
   authority. Full Python suite 199 tests OK (6G cap).
 
-- [ ] **T11.113.4 (P0) Production Montgomery generalisation (0/80 classified
-  set).** The 80 unsupported production `montmul`/`montsqr`/`amontmul`/
-  `amontsqr` rows are classified (XCII.694) but 0 are emitted. Choose the
-  highest-leverage refusal cluster and implement a generic decoded/typed
-  constructor extension (e.g. Karatsuba/product split, modulus propagation/n',
-  typed `NatAMontSqr`, or variable-length induction), or record the exact
-  named blocker with tests. *Acceptance:* deterministic selection and
-  before/after classification, typed tests, kernel-checked development
-  instance or exact blocker, receipt; no coverage claim without sanctioned
-  admission.
+- [x] **T11.113.4 (P0) Production Montgomery generalisation (0/80 classified
+  set).** Implemented typed `NatAMontSqr` parsing and generic almost-Montgomery
+  square routes (ARM/x86 word-carry 4/6 limbs) from the 14-row
+  `unrecognised-postcondition-equality-shape` cluster; before/after
+  classification shows 4 emitted (one development sealed kernel check:
+  `arm.bignum_montsqr_p256_alt...`), 8 ARM and 2 x86 named shape refusals, and
+  the other 66 rows unchanged. No coverage/admission claim. Receipt
+  `research/receipts/xcii712-amontsqr-production-generalisation.md`.
 
 - [ ] **T11.113.5 (P1) Obstruction-directed carry-bound discovery and canonical
   relational IR-driven emission.** Verify/extend the existing typed

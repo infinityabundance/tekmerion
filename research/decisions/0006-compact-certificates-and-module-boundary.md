@@ -114,3 +114,36 @@ principal architectural constraint as coverage approaches 898/898.
 - The boundary audit is a deterministic source-text audit (scanned raw string
   literals and module registration); it does not measure runtime memory or
   prove that a typed module's proof text is mathematically correct.
+
+## Amendment — XCII.712 almost-Montgomery square closes
+
+- **Date:** 2026-12-17
+- **Receipt:** `research/receipts/xcii712-amontsqr-production-generalisation.md`
+- **Base commit:** `b1d21bc6c0452f080d7584066c2eafa5b0a02a87`
+- **Reason:** T11.113.4 adds the generic typed `NatAMontSqr` route and four
+  ported almost-Montgomery square close proof strings in `src/tools/emit.rs`
+  (ARM p256/p384, x86 p256/p384, 4/6-limb word-carry `_alt` objects), selected
+  structurally by `(idiom, limbs, op=sqr, almost=true)`.  No `macro_rules!`,
+  foreign proof include or new `arith_derive` module was added; the dedicated
+  typed modules are unchanged.  The measured baseline is therefore refreshed
+  with the freshly measured values below (the baseline's allowlist admits the
+  four new opaque proof blocks by digest+bytes).
+
+| metric | amended baseline value |
+|---|---:|
+| `src/tools/emit.rs` lines | 44,357 |
+| `src/tools/emit.rs` bytes | 2,017,370 |
+| `src/tools/emit.rs` raw string blocks | 210 |
+| `src/tools/emit.rs` raw string bytes | 445,557 |
+| `src/tools/emit.rs` opaque proof-string blocks | 82 |
+| `src/tools/emit.rs` opaque proof-string bytes | 385,893 |
+| `src/tools/emit.rs` `macro_rules!` | 0 |
+| `src/tools/emit.rs` foreign proof includes (`.ml`/`.tactic`/`.proof`) | 0 |
+| dedicated typed modules (8 files) | 13,778 lines / 543,099 bytes / 6 proof-string blocks (10,047 B) |
+| all `src/tools/arith_derive/*.rs` (58 files) | 80,690 lines / 3,197,197 bytes / 8 proof-string blocks (29,005 B) |
+
+Four new opaque proof-string blocks (bytes / sha256):
+`3737 d931854f1c28d7e057abae8174c0d76266014f295a9ceef3594a04cca6c4f894`,
+`4866 2617d7bd917fbfc2b26d04a535dfde40b88359d4588c5d540920a68ab5883817`,
+`3777 dcd48e1bbb493659becb6860f00ba7b06fcf3b6151cae87162f98cc5041b4baf`,
+`5685 730ba48b7a8a63daa8987d9b9040860ccfd18aad011b08cfa852a7a048b2e54d`.

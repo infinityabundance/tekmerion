@@ -8860,6 +8860,11 @@ mod tests {
             .expect("almost montgomery plan");
         assert_eq!(plan.idiom, MontIdiom::WordCarry);
         assert!(plan.almost);
+        let square = classify_mont(&mont_word_slice(), ModMulOp::Sqr, 4, true)
+            .expect("almost montgomery square plan");
+        assert_eq!(square.op, ModMulOp::Sqr);
+        assert_eq!(square.idiom, MontIdiom::WordCarry);
+        assert!(square.almost);
         // The default entry point keeps the reduced-equality variant.
         let reduced = classify_montmul(&mont_word_slice(), ModMulOp::Mul, 4).expect("plan");
         assert!(!reduced.almost);

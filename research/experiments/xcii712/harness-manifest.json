@@ -1,0 +1,19 @@
+{
+  "generated_by": "research/experiments/xcii712 manifest (public query/object digests only)",
+  "protocol": "tekmerion-sealed",
+  "source_queries": "public query text; no human proof path",
+  "source_targets": ".bench/problems.json",
+  "synthetic": false,
+  "tasks": [
+    {
+      "arch": "arm",
+      "object_path": "../../../.bench/s2n-bignum/arm/p256/bignum_montsqr_p256_alt.o",
+      "object_sha256": "e6733ba2e1e3e5026b3f8fc912f979d78da2842deecde335ff0e9a010e24103a",
+      "statement_path": "queries/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.txt",
+      "statement_sha256": "ceddcb2c19e9bad59980798063ae9c386dd4f12e9cbd6dc95bfa63cf66575f09",
+      "status": "valid",
+      "task": "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"
+    }
+  ],
+  "version": 1
+}
