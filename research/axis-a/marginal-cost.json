@@ -7276,12 +7276,12 @@
     "construction_receipts_without_measured_footer": 48,
     "coverage_rows": 898,
     "measured_sessions_total": {
-      "elapsed_s": "93672.252",
-      "kernel_sessions": 2191,
+      "elapsed_s": "93690.011",
+      "kernel_sessions": 2195,
       "max_session_s": "901.026",
       "nonzero_rc": 457
     },
-    "receipts_with_measured_footer": 32,
+    "receipts_with_measured_footer": 33,
     "skipped_marker_blocks": 2,
     "statuses": {
       "official_accepted": 279,
@@ -7747,6 +7747,15 @@
         "measured-receipt-footer"
       ],
       "sha256": "b73539aede12624c884ab76fc2996f66b941524befb439d75e7dd6d34b166f64"
+    },
+    {
+      "commit": null,
+      "path": "research/receipts/xcii701-hf-direct-lfs-sync.md",
+      "ref": "HEAD",
+      "roles": [
+        "measured-receipt-footer"
+      ],
+      "sha256": "682af615e08bb0170c72d569bea78a72c41547e673e2ebbedb435748bb42906e"
     },
     {
       "commit": null,
@@ -8311,7 +8320,7 @@
     "construction_records_missing_exposure_class": 1,
     "historical_session_time_note": "tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b).",
     "new_mathematical_primitives_note": "Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists.",
-    "receipts_with_measured_footer": 32,
+    "receipts_with_measured_footer": 33,
     "skipped_marker_blocks": 2,
     "windows_total": 9,
     "windows_with_construction_linked_measured_receipt": [
@@ -9125,6 +9134,29 @@
         "path": "research/receipts/xcii700-mont-unguarded-primitives.md",
         "recorded_footer": null,
         "sha256": "b73539aede12624c884ab76fc2996f66b941524befb439d75e7dd6d34b166f64",
+        "status": "measured",
+        "window": "v0.5.6..HEAD"
+      },
+      {
+        "accepted_rows_referencing": [],
+        "components": [
+          {
+            "elapsed_s": "17.759",
+            "kernel_sessions": 4,
+            "label": null,
+            "max_session_s": "16.221",
+            "nonzero_rc": 0
+          }
+        ],
+        "correction_receipt": null,
+        "elapsed_s": "17.759",
+        "introduced_commit": "dc37e60dae0f7598c0e8936f386c0cb6defc2f09",
+        "kernel_sessions": 4,
+        "max_session_s": "16.221",
+        "nonzero_rc": 0,
+        "path": "research/receipts/xcii701-hf-direct-lfs-sync.md",
+        "recorded_footer": null,
+        "sha256": "682af615e08bb0170c72d569bea78a72c41547e673e2ebbedb435748bb42906e",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       }
@@ -12497,12 +12529,12 @@
       "added_by_family": {},
       "added_by_op": {},
       "all_measured_receipts_in_window": {
-        "elapsed_s": "17630.885",
-        "kernel_sessions": 547,
+        "elapsed_s": "17648.644",
+        "kernel_sessions": 551,
         "marginal_elapsed_s_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": "17630.885",
+          "numerator": "17648.644",
           "numerator_field": "measured_elapsed_s",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
@@ -12511,14 +12543,14 @@
         "marginal_kernel_sessions_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": 547,
+          "numerator": 551,
           "numerator_field": "measured_kernel_sessions",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
           "value": null
         },
         "max_session_s": "901.026",
-        "measured_receipt_count": 13,
+        "measured_receipt_count": 14,
         "measured_receipts": [
           "research/receipts/xcii686-release-0.5.6.md",
           "research/receipts/xcii687-obstruction-relationship-classes.md",
@@ -12532,7 +12564,8 @@
           "research/receipts/xcii697-relational-constant-time.md",
           "research/receipts/xcii698-oom-incident-and-guard.md",
           "research/receipts/xcii699-proof-access-review-fixes.md",
-          "research/receipts/xcii700-mont-unguarded-primitives.md"
+          "research/receipts/xcii700-mont-unguarded-primitives.md",
+          "research/receipts/xcii701-hf-direct-lfs-sync.md"
         ],
         "nonzero_rc": 75,
         "reason": "sum over receipts introduced in the window that carry a parseable footer; receipts without a footer and earlier unrecorded sessions are not counted",
