@@ -7154,7 +7154,7 @@
     },
     "path": "research/axis-a/current-emission.csv",
     "rows": 279,
-    "sha256": "284791c53d8f63212461a8ffd251fff9bae55b71ed66ea2408ecd40a39f7a29b",
+    "sha256": "f9b0a28d9d2d325e206be43abe316c1342a99855aac9f6e2d9a37b708a4a7e41",
     "tasks_equal_accepted_set": true
   },
   "current_summary": {
@@ -7276,12 +7276,12 @@
     "construction_receipts_without_measured_footer": 48,
     "coverage_rows": 898,
     "measured_sessions_total": {
-      "elapsed_s": "93083.053",
-      "kernel_sessions": 2173,
+      "elapsed_s": "93672.252",
+      "kernel_sessions": 2191,
       "max_session_s": "901.026",
-      "nonzero_rc": 456
+      "nonzero_rc": 457
     },
-    "receipts_with_measured_footer": 31,
+    "receipts_with_measured_footer": 32,
     "skipped_marker_blocks": 2,
     "statuses": {
       "official_accepted": 279,
@@ -7316,7 +7316,7 @@
         "hand-choices-ledger",
         "hand-choices-ledger-snapshot"
       ],
-      "sha256": "8c14cc98dfe95c22eadcfbb20bb61d48960240ee59db05d4a2bd0ae0548b6a9b"
+      "sha256": "8689fb48c188064c22b6e5a231b17bb1a2ce9aa2b040c755a0b282b3a96729bb"
     },
     {
       "commit": null,
@@ -7336,7 +7336,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "39fcb0c6c57e03f098bfa52eeae56d2d266804f36ba2b47830d04fe670a45846"
+      "sha256": "d9d6b62423b0309860647fc587cc0a555d532d0eabd320ef5b8e668dbf7f3cd5"
     },
     {
       "commit": null,
@@ -7346,7 +7346,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "a22db71b4602059f83a9241b64934e5cae2be9cd68050f0b5b8947c262f83202"
+      "sha256": "471325d97981a1d722a19e78a1a7a3aca2631e74aa24c618073509aad55acc96"
     },
     {
       "commit": null,
@@ -7356,7 +7356,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "c397ff00c98dc57ae1d3e4756e107fa79c5b708523c243873d40c2bc3f198391"
+      "sha256": "9eb95d335c1329ee30e6c8203f0a83c47e65bd9debaa66f71123fabc14aa3db5"
     },
     {
       "commit": null,
@@ -7366,7 +7366,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "c2425753afdca086712cc1c8ff56d0c098b4ad2b8f0552d434c56f6c812cda01"
+      "sha256": "0eefe40a3a974092ac20152e8992a06b951f2e003b1c378cd798543b095a82c3"
     },
     {
       "commit": null,
@@ -7376,7 +7376,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "67ef270b97aa00cad70d44a6734d4410b4f34c39efb18c02af86b618a40b1a98"
+      "sha256": "09835c10596332e8a4781f12d49211f46000509790ba6b86503e21d429ac2556"
     },
     {
       "commit": null,
@@ -7404,7 +7404,7 @@
       "roles": [
         "current-emission-census"
       ],
-      "sha256": "284791c53d8f63212461a8ffd251fff9bae55b71ed66ea2408ecd40a39f7a29b"
+      "sha256": "f9b0a28d9d2d325e206be43abe316c1342a99855aac9f6e2d9a37b708a4a7e41"
     },
     {
       "commit": null,
@@ -7738,6 +7738,15 @@
         "measured-receipt-footer"
       ],
       "sha256": "9d7e2f83c405d3fc2b889ecc2daa2cc28fc2a5774d1432bcb8a8d16a475e8b46"
+    },
+    {
+      "commit": null,
+      "path": "research/receipts/xcii700-mont-unguarded-primitives.md",
+      "ref": "HEAD",
+      "roles": [
+        "measured-receipt-footer"
+      ],
+      "sha256": "b73539aede12624c884ab76fc2996f66b941524befb439d75e7dd6d34b166f64"
     },
     {
       "commit": null,
@@ -8302,7 +8311,7 @@
     "construction_records_missing_exposure_class": 1,
     "historical_session_time_note": "tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b).",
     "new_mathematical_primitives_note": "Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists.",
-    "receipts_with_measured_footer": 31,
+    "receipts_with_measured_footer": 32,
     "skipped_marker_blocks": 2,
     "windows_total": 9,
     "windows_with_construction_linked_measured_receipt": [
@@ -9093,6 +9102,29 @@
         "path": "research/receipts/xcii699-proof-access-review-fixes.md",
         "recorded_footer": null,
         "sha256": "9d7e2f83c405d3fc2b889ecc2daa2cc28fc2a5774d1432bcb8a8d16a475e8b46",
+        "status": "measured",
+        "window": "v0.5.6..HEAD"
+      },
+      {
+        "accepted_rows_referencing": [],
+        "components": [
+          {
+            "elapsed_s": "589.199",
+            "kernel_sessions": 18,
+            "label": null,
+            "max_session_s": "245.935",
+            "nonzero_rc": 1
+          }
+        ],
+        "correction_receipt": null,
+        "elapsed_s": "589.199",
+        "introduced_commit": "77ea4d088dbeaec8c2e89ef0a254b542a4760ee9",
+        "kernel_sessions": 18,
+        "max_session_s": "245.935",
+        "nonzero_rc": 1,
+        "path": "research/receipts/xcii700-mont-unguarded-primitives.md",
+        "recorded_footer": null,
+        "sha256": "b73539aede12624c884ab76fc2996f66b941524befb439d75e7dd6d34b166f64",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       }
@@ -12465,12 +12497,12 @@
       "added_by_family": {},
       "added_by_op": {},
       "all_measured_receipts_in_window": {
-        "elapsed_s": "17041.686",
-        "kernel_sessions": 529,
+        "elapsed_s": "17630.885",
+        "kernel_sessions": 547,
         "marginal_elapsed_s_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": "17041.686",
+          "numerator": "17630.885",
           "numerator_field": "measured_elapsed_s",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
@@ -12479,14 +12511,14 @@
         "marginal_kernel_sessions_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": 529,
+          "numerator": 547,
           "numerator_field": "measured_kernel_sessions",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
           "value": null
         },
         "max_session_s": "901.026",
-        "measured_receipt_count": 12,
+        "measured_receipt_count": 13,
         "measured_receipts": [
           "research/receipts/xcii686-release-0.5.6.md",
           "research/receipts/xcii687-obstruction-relationship-classes.md",
@@ -12499,9 +12531,10 @@
           "research/receipts/xcii696-rust-refinement-progress.md",
           "research/receipts/xcii697-relational-constant-time.md",
           "research/receipts/xcii698-oom-incident-and-guard.md",
-          "research/receipts/xcii699-proof-access-review-fixes.md"
+          "research/receipts/xcii699-proof-access-review-fixes.md",
+          "research/receipts/xcii700-mont-unguarded-primitives.md"
         ],
-        "nonzero_rc": 74,
+        "nonzero_rc": 75,
         "reason": "sum over receipts introduced in the window that carry a parseable footer; receipts without a footer and earlier unrecorded sessions are not counted",
         "status": "measured-partial"
       },
