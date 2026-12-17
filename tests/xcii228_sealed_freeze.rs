@@ -419,7 +419,7 @@ fn the_guard_refuses_a_proof_as_the_object() {
 
     // And a proof supplied as the object is refused directly.
     let task = "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT";
-    let proof = ".bench/s2n-bignum/arm/proofs/bignum_amontredc.ml";
+    let proof = "tests/fixtures/sealed/arm/proofs/bignum_amontredc.ml";
     let refused = Command::new("sh")
         .arg(&script)
         .arg("--task")

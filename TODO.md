@@ -24284,17 +24284,21 @@ often; no human proofs.
   design/preregistration document/script with tests; no spend without
   witnesses; honest limits.
 
-- [ ] **T11.112.4 (P0) Proof-access lock review fixes.** (a) The two adapter
-  tests currently unlock the real tree and log to temporary logs; make tests use
-  isolated temporary fixtures only, never the real tree, and require any real
-  tree access to log to the real `research/axis-a/proof-consultations.jsonl`.
-  (b) `tools/proof_access.py status` must derive lock state from actual file
-  modes (no reliance on the git-ignored state manifest; fresh checkout must be
-  accurate). (c) Add an isolated development environment/jail in which proof
-  files are physically absent for construction work (or a concrete tested
-  wrapper/decision if host constraints prevent containerization). *Acceptance:*
-  tests use fixtures only, status reads real modes, isolation mechanism or exact
-  blocker documented; proof tree stays locked; tests green.
+- [x] **T11.112.4 (P0) Proof-access lock review fixes.** Done XCII.699:
+  (a) all tests refactored to temporary fixtures/no real proof access (committed
+  `research/sealed/proof-spec-digests.json` 12 path→sha entries from targets.json
+  lets the selector reproduce `4437f90f…` locked; `tests/bound_observation_fixture.py`,
+  `--observations`/`--semantics-root` fixture overrides, `tests/fixtures/derive_human_accsteps.txt`;
+  no unlock calls outside `tests/test_proof_access.py` temp-repo fixtures);
+  (b) `tools/proof_access.py status` derives `locked` from actual `os.lstat`
+  modes with manifest counts labelled `state-manifest-hint` and
+  `state_manifest_used_for_locked:false`; fresh/no-manifest and mode-flip tests
+  added; (c) `tools/dev_jail.sh` with `unshare -r -m` (verified), bwrap
+  fallback, fail-closed, and `tests/test_dev_jail.py` 3/3 prove proof roots are
+  absent inside, selector still matches, host mode 000 stays locked. Full Rust
+  suite under dev jail 205 result lines RC=0, Python 122/122 (3 nested tests
+  skip), focused adapted Rust tests pass, receipt_lint 0, exposure log 0.
+  Receipt `research/receipts/xcii699-proof-access-review-fixes.md`.
 
 - [ ] **T11.112.5 (P1) Fresh-seed cmadd register rerun on the final engine and
   substitution gap.** XCII.692's seed 6921 was first run under an earlier build

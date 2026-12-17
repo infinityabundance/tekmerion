@@ -18,7 +18,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::{Mutex, MutexGuard};
 
 use sha2::{Digest, Sha256};
 
@@ -64,39 +63,13 @@ fn script() -> PathBuf {
     repo().join("tools/select_sealed_targets.py")
 }
 
-static PROOF_ACCESS_LOCK: Mutex<()> = Mutex::new(());
-
-fn proof_access() -> PathBuf {
-    repo().join("tools/proof_access.py")
-}
-
-/// Serializes proof access in this test binary and restores the default-deny
-/// lock on drop, including when a test panics while unlocked.
-struct ProofAccessGuard {
-    _guard: MutexGuard<'static, ()>,
-}
-
-impl ProofAccessGuard {
-    fn acquire() -> ProofAccessGuard {
-        ProofAccessGuard {
-            _guard: PROOF_ACCESS_LOCK.lock().unwrap_or_else(|e| e.into_inner()),
-        }
-    }
-}
-
-impl Drop for ProofAccessGuard {
-    fn drop(&mut self) {
-        let _ = Command::new("python3")
-            .arg(proof_access())
-            .arg("relock")
-            .current_dir(repo())
-            .output();
-    }
+fn exposure_log_text() -> String {
+    fs::read_to_string(repo().join("research/axis-a/proof-consultations.jsonl")).unwrap_or_default()
 }
 
 fn assert_locked() {
     let status = Command::new("python3")
-        .arg(proof_access())
+        .arg(repo().join("tools/proof_access.py"))
         .arg("status")
         .current_dir(repo())
         .output()
@@ -109,27 +82,16 @@ fn assert_locked() {
     );
 }
 
-/// Run generation through the sanctioned logged `unlock-run` path with a
-/// temporary exposure log (the selector hashes the default-deny locked proof
-/// specs).  The tree is re-locked before this returns.
-fn generate_unlocked(log: &Path, out: &Path) -> std::process::Output {
+/// Run generation directly (no proof-access unlock).  When the live specs are
+/// locked/unavailable the selector uses the committed digest snapshot.
+fn generate(out: &Path) -> std::process::Output {
     Command::new("python3")
-        .arg(proof_access())
-        .arg("--log")
-        .arg(log)
-        .arg("unlock-run")
-        .arg("--reason")
-        .arg("unit test: selector generation reproduces the frozen manifest")
-        .arg("--operator")
-        .arg("test-suite")
-        .arg("--")
-        .arg("python3")
         .arg(script())
         .arg("--out")
         .arg(out)
         .current_dir(repo())
         .output()
-        .unwrap_or_else(|e| panic!("running proof_access unlock-run: {e}"))
+        .unwrap_or_else(|e| panic!("running selector: {e}"))
 }
 
 #[test]
@@ -215,22 +177,22 @@ fn recheck_passes_and_generation_reproduces_the_frozen_manifest() {
         "plain --recheck did not report the selection unchanged"
     );
 
-    let _guard = ProofAccessGuard::acquire();
+    let log_before = exposure_log_text();
     let dir = temp_dir("regenerate");
     let regenerated = dir.join("targets.json");
-    let log = dir.join("proof-consultations.jsonl");
-    let gen = generate_unlocked(&log, &regenerated);
+    let gen = generate(&regenerated);
     assert!(
         gen.status.success(),
         "generation failed: {}\n{}",
         String::from_utf8_lossy(&gen.stdout),
         String::from_utf8_lossy(&gen.stderr)
     );
-    let log_text = fs::read_to_string(&log).expect("read temporary exposure log");
-    let records: Vec<&str> = log_text.lines().filter(|l| !l.trim().is_empty()).collect();
-    assert_eq!(records.len(), 1, "one exposure record is required");
-    assert!(records[0].contains("\"human_proof_access\":true"));
-    assert!(records[0].contains("\"operator\":\"test-suite\""));
+    assert_eq!(
+        exposure_log_text(),
+        log_before,
+        "no exposure record may be added"
+    );
+    assert!(!exposure_log_text().contains("\"operator\":\"test-suite\""));
     assert_locked();
 
     let produced = fs::read(&regenerated).expect("read regenerated manifest");

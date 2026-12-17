@@ -1065,7 +1065,9 @@ def _safe_name(task: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.-]+", "_", task)
 
 
-def substitution_control(task: str, dimensions: str, keys: str) -> int:
+def substitution_control(
+    task: str, dimensions: str, keys: str, observations: str = OBSERVATIONS
+) -> int:
     dim_rows = read_csv(dimensions)
     key_rows = read_csv(keys)
     dim_row = next(
@@ -1085,7 +1087,7 @@ def substitution_control(task: str, dimensions: str, keys: str) -> int:
         return 2
 
     observation_path = os.path.join(
-        OBSERVATIONS, task.replace(".", "__"), "observation.json"
+        observations, task.replace(".", "__"), "observation.json"
     )
     if not os.path.isfile(observation_path):
         print(
@@ -1344,6 +1346,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="evidence-keys.csv (default: committed table)",
     )
     parser.add_argument(
+        "--observations",
+        default=OBSERVATIONS,
+        help="bound-observation store root (default: research/axis-a/observations); "
+        "override for fixture-only tests",
+    )
+    parser.add_argument(
         "--out",
         default=OUT,
         help="completeness CSV path for --audit (default: committed "
@@ -1359,7 +1367,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.self_test:
         return run_self_test()
     return substitution_control(
-        args.substitution_control, args.dimensions, args.keys
+        args.substitution_control, args.dimensions, args.keys, args.observations
     )
 
 

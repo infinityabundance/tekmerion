@@ -60,10 +60,12 @@ fn fixture_root() -> PathBuf {
     repo().join("tests/fixtures/provenance")
 }
 
-fn bench_root() -> PathBuf {
+/// The opt-in live-corpus audit requires an explicit benchmark root rather
+/// than defaulting to the locked human-proof tree.
+fn opt_in_bench_root() -> Option<PathBuf> {
     match std::env::var_os(BENCH_ROOT_ENV) {
-        Some(p) if !p.is_empty() => PathBuf::from(p),
-        _ => repo().join(".bench/s2n-bignum"),
+        Some(p) if !p.is_empty() => Some(PathBuf::from(p)),
+        _ => None,
     }
 }
 
@@ -1124,7 +1126,14 @@ fn real_objects_audit_matches_the_ledger() {
     }
     assert_eq!(accepted.len(), 121, "accepted set is pinned at 121");
 
-    let corpus = Corpus::load(&bench_root()).expect("live corpus loads");
+    let Some(bench_root) = opt_in_bench_root() else {
+        eprintln!(
+            "skipping: TEKMERION_BENCH_ROOT is not set; the opt-in live corpus \
+             audit does not default to the real proof tree"
+        );
+        return;
+    };
+    let corpus = Corpus::load(&bench_root).expect("live corpus loads");
     let dir = std::env::temp_dir().join(format!(
         "tekmerion-xcii22-{}-{}",
         std::process::id(),

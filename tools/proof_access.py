@@ -8,8 +8,12 @@ Default-denied roots (relative to ``--repo``):
 
 ``lock`` sets every directory and file in those roots to mode ``000`` using
 filesystem permissions.  The running user owns the tree, so ``open`` fails with
-``PermissionError``.  ``status`` reports lock state and counts from metadata
-and the state manifest only; it never opens a proof file.
+``PermissionError``.  ``status`` derives ``locked`` only from actual
+filesystem metadata (``os.lstat`` of each root, and entries where reachable);
+it never opens a proof file.  The git-ignored state manifest is never the
+source of ``locked`` and is used only as an explicitly labelled count hint
+(``counts_source: "state-manifest-hint"``) for mode-000 roots that cannot be
+traversed; with no manifest the counts are reported as unknown.
 
 Every access grant (``unlock-run`` or persistent ``unlock``) must carry a
 non-empty reason and operator.  Before any permission is relaxed, a JSONL
@@ -458,7 +462,68 @@ def unlock_persistent(
     return 0
 
 
+def _walk_metadata(root: Path) -> dict:
+    """Count entries and inspect modes under a reachable root, metadata only.
+
+    Never opens a file.  Returns ``files``/``dirs`` (None when a directory
+    cannot be listed) and ``entries_all_locked`` (whether every reachable entry
+    has mode 000).
+    """
+    files = 0
+    dirs = 0
+    symlinks = 0
+    other = 0
+    entries_all_locked = True
+    reachable = True
+    stack = [root]
+    while stack:
+        current = stack.pop()
+        try:
+            st = os.lstat(current)
+        except OSError:
+            reachable = False
+            break
+        mode = stat.S_IMODE(st.st_mode)
+        if mode != 0:
+            entries_all_locked = False
+        if stat.S_ISLNK(st.st_mode):
+            symlinks += 1
+            continue
+        if stat.S_ISDIR(st.st_mode):
+            dirs += 1
+            try:
+                with os.scandir(current) as iterator:
+                    children = sorted(iterator, key=lambda entry: entry.name)
+            except OSError:
+                reachable = False
+                continue
+            for child in reversed(children):
+                stack.append(Path(child.path))
+        elif stat.S_ISREG(st.st_mode):
+            files += 1
+        else:
+            other += 1
+    return {
+        "files": files if reachable else None,
+        "dirs": dirs if reachable else None,
+        "symlinks": symlinks if reachable else None,
+        "other": other if reachable else None,
+        "entries_all_locked": entries_all_locked if reachable else None,
+        "reachable": reachable,
+    }
+
+
 def status(repo: Path, state_path: Path, roots: list[Path] | None = None) -> dict:
+    """Report lock state from actual filesystem metadata.
+
+    ``locked`` is derived only from ``os.lstat`` of each proof root (and, where
+    reachable, the entries beneath it).  The state manifest is never consulted
+    for ``locked``; when present it is used only as an explicitly labelled
+    count hint (``counts_source: "state-manifest-hint"``) for mode-000 roots
+    that cannot be traversed.  With no manifest, an unreachable locked root
+    reports ``files``/``dirs`` as ``None`` (JSON null) and
+    ``counts_source: "unknown-locked"``.
+    """
     repo = repo.resolve()
     roots = roots if roots is not None else default_roots(repo)
     state = None
@@ -468,54 +533,75 @@ def status(repo: Path, state_path: Path, roots: list[Path] | None = None) -> dic
         state = None
     entries = state["entries"] if state else []
     roots_info = []
-    all_locked = bool(roots)
+    # An empty root set means there is no reachable human-proof tree (for a
+    # fresh checkout with no .bench): report it as default-denied.
+    all_locked = True
+    counts_known = True
     total_files = 0
     total_dirs = 0
     for root in roots:
         rel_root = _label(repo, root)
-        if not root.exists():
+        try:
+            st = os.lstat(root)
+        except FileNotFoundError:
             roots_info.append(
                 {
                     "path": rel_root,
                     "exists": False,
                     "locked": False,
                     "mode": None,
-                    "files": 0,
-                    "dirs": 0,
+                    "files": None,
+                    "dirs": None,
+                    "counts_source": "missing",
+                    "entries_all_locked": None,
                 }
             )
             all_locked = False
+            counts_known = False
             continue
-        st = os.lstat(root)
         mode = stat.S_IMODE(st.st_mode)
         locked = mode == 0
         if not locked:
             all_locked = False
-        matching = [
-            entry
-            for entry in entries
-            if entry.get("path") == rel_root
-            or str(entry.get("path", "")).startswith(rel_root.rstrip("/") + "/")
-        ]
-        if matching:
-            files = sum(1 for entry in matching if entry.get("kind") == "file")
-            dirs = sum(1 for entry in matching if entry.get("kind") == "dir")
-            counts_source = "state-manifest"
-        elif not locked:
-            files = 0
-            dirs = 0
-            for current, dirnames, filenames in os.walk(root, followlinks=False):
-                dirs += 1
-                files += len(filenames)
-            counts_source = "metadata-walk"
+        if locked:
+            # A mode-000 root cannot be traversed for counts.  Counts may be
+            # shown only as a labelled hint from the state manifest; the hint
+            # never changes `locked`.
+            matching = [
+                entry
+                for entry in entries
+                if entry.get("path") == rel_root
+                or str(entry.get("path", "")).startswith(
+                    rel_root.rstrip("/") + "/"
+                )
+            ]
+            if matching:
+                files = sum(
+                    1 for entry in matching if entry.get("kind") == "file"
+                )
+                dirs = sum(1 for entry in matching if entry.get("kind") == "dir")
+                counts_source = "state-manifest-hint"
+            else:
+                files = None
+                dirs = None
+                counts_source = "unknown-locked"
+            entries_all_locked = None
         else:
-            files = None
-            dirs = None
-            counts_source = "unknown-locked"
+            walk = _walk_metadata(root)
+            files = walk["files"]
+            dirs = walk["dirs"]
+            entries_all_locked = walk["entries_all_locked"]
+            counts_source = (
+                "metadata-walk" if walk["reachable"] else "unknown-unreadable"
+            )
         if isinstance(files, int):
             total_files += files
+        else:
+            counts_known = False
         if isinstance(dirs, int):
             total_dirs += dirs
+        else:
+            counts_known = False
         roots_info.append(
             {
                 "path": rel_root,
@@ -525,6 +611,7 @@ def status(repo: Path, state_path: Path, roots: list[Path] | None = None) -> dic
                 "files": files,
                 "dirs": dirs,
                 "counts_source": counts_source,
+                "entries_all_locked": entries_all_locked,
             }
         )
     return {
@@ -532,8 +619,12 @@ def status(repo: Path, state_path: Path, roots: list[Path] | None = None) -> dic
         "repo": str(repo),
         "locked": all_locked,
         "roots": roots_info,
-        "counts": {"files": total_files, "dirs": total_dirs},
+        "counts": {
+            "files": total_files if counts_known else None,
+            "dirs": total_dirs if counts_known else None,
+        },
         "state_file": _label(repo, state_path),
+        "state_manifest_used_for_locked": False,
         "exposure_log": DEFAULT_LOG_REL,
         "content_read": False,
     }

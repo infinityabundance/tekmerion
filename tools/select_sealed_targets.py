@@ -95,6 +95,12 @@ RECEIPTS = REPO / "research/receipts"
 SEALED_DIR = REPO / "research/sealed"
 OBJECT_ROOT = REPO / ".bench/s2n-bignum"
 DEFAULT_OUT = REPO / "research/sealed/targets.json"
+# Committed path -> sha256 snapshot of the upstream proof-spec digests already
+# recorded in research/sealed/targets.json.  It contains digests only (never
+# proof content) and is used only when the live spec file is absent/unreadable
+# (for example, a default-deny mode-000 proof tree), so the frozen manifest can
+# still be reproduced without unlocking the human proof tree.
+PROOF_SPEC_DIGESTS = SEALED_DIR / "proof-spec-digests.json"
 # XCII.321: freeze-epoch selection inputs.  The pilot was frozen at XCII.218;
 # the live ledger and receipts are allowed to move afterwards (later admissions,
 # later receipt appends), so the selection reads the frozen ledger snapshot and
@@ -299,16 +305,59 @@ def resolve_object(arch: str, base: str) -> Path | None:
     return hits[0] if hits else None
 
 
+def load_proof_spec_digests() -> dict[str, str]:
+    """The committed proof-spec digest snapshot (path -> sha256), if present."""
+    if not PROOF_SPEC_DIGESTS.is_file():
+        return {}
+    try:
+        document = json.loads(PROOF_SPEC_DIGESTS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(document, dict):
+        return {}
+    digests: dict[str, str] = {}
+    for path, digest in document.items():
+        if not isinstance(path, str) or not isinstance(digest, str):
+            continue
+        value = digest.strip().lower()
+        if len(value) == 64 and all(ch in "0123456789abcdef" for ch in value):
+            digests[path] = value
+    return digests
+
+
 def resolve_spec(arch: str, base: str) -> Path | None:
     direct = OBJECT_ROOT / arch / "proofs" / f"{base}.ml"
-    if direct.is_file():
-        return direct
-    hits = sorted((OBJECT_ROOT / arch / "proofs").glob(f"**/{base}.ml"))
-    return hits[0] if hits else None
+    try:
+        if direct.is_file():
+            return direct
+    except OSError:
+        pass
+    try:
+        hits = sorted((OBJECT_ROOT / arch / "proofs").glob(f"**/{base}.ml"))
+        if hits:
+            return hits[0]
+    except OSError:
+        pass
+    candidate = OBJECT_ROOT / arch / "proofs" / f"{base}.ml"
+    if rel(candidate) in load_proof_spec_digests():
+        return candidate
+    return None
 
 
 def rel(path: Path | None) -> str | None:
     return path.relative_to(REPO).as_posix() if path is not None else None
+
+
+def sha256_spec(path: Path, digests: dict[str, str] | None = None) -> str:
+    """Hash a live spec file, or fall back to its committed recorded digest."""
+    try:
+        return sha256_file(path)
+    except OSError:
+        snapshot = digests if digests is not None else load_proof_spec_digests()
+        key = rel(path)
+        if key is not None and key in snapshot:
+            return snapshot[key]
+        raise
 
 
 def select(
@@ -423,6 +472,7 @@ def build_manifest(
         return receipt_mentions(op, receipts)
 
     targets = []
+    proof_spec_digests = load_proof_spec_digests()
     for candidate in selected:
         obj = candidate["object"]
         spec = candidate["spec"]
@@ -437,7 +487,9 @@ def build_manifest(
                 "object": rel(obj),
                 "object_sha256": sha256_file(obj),
                 "spec": rel(spec),
-                "spec_sha256": sha256_file(spec) if spec is not None else None,
+                "spec_sha256": (
+                    sha256_spec(spec, proof_spec_digests) if spec is not None else None
+                ),
                 "receipt_mentions": mentions(str(candidate["op"])),
                 "excluded_reason": None,
             }

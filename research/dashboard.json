@@ -603,18 +603,6 @@
         "title": "Two complementary protected evaluation populations. Design/preregister two distinct evaluation populations: (A) supported specification shapes (reliability/implementation generalisation) and (B) previously unsupported shapes (mathematical discovery/algorithmic generalisation), preserving the remaining 33 protected reserve tasks and the shape-tested rule. Do not spend reserve ids until a kernel-checked same-shape witness exists; record the design and exact selection policy"
       },
       {
-        "acceptance": "tests use fixtures only, status reads real modes, isolation mechanism or exact blocker documented; proof tree stays locked; tests green.",
-        "id": "T11.112.4",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Proof-access lock review fixes. (a) The two adapter tests currently unlock the real tree and log to temporary logs; make tests use isolated temporary fixtures only, never the real tree, and require any real tree access to log to the real `research/axis-a/proof-consultations.jsonl`. (b) `tools/proof_access.py"
-      },
-      {
         "acceptance": "fresh per-variant verdict table, receipt; no coverage/synthesis claim.",
         "id": "T11.112.5",
         "latest_progress": null,
@@ -882,13 +870,13 @@
         "blocked": 0,
         "heading": "T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)",
         "in_progress": 0,
-        "open": 8,
-        "p0": 3,
+        "open": 7,
+        "p0": 2,
         "p1": 4,
-        "todo": 8
+        "todo": 7
       }
     ],
-    "open_items_in_review_intakes": 94,
+    "open_items_in_review_intakes": 93,
     "priority_ordering": {
       "items": [
         {
@@ -993,6 +981,6 @@
     },
     "source": "TODO.md",
     "total_items": 3307,
-    "total_open_items": 1915
+    "total_open_items": 1914
   }
 }

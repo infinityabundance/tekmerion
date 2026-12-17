@@ -41,39 +41,18 @@ use std::sync::{Mutex, MutexGuard};
 
 use sha2::{Digest, Sha256};
 
-static PROOF_ACCESS_LOCK: Mutex<()> = Mutex::new(());
+static RUN_LOCK: Mutex<()> = Mutex::new(());
 
-/// Serializes every generator/proof-reading command in this test binary and
-/// restores the default-deny lock on drop (including on panic).
+/// Serializes generator commands in this test binary.  It never touches the
+/// real proof tree and never locks/unlocks anything.
 struct ProofAccessLock {
     _guard: MutexGuard<'static, ()>,
-    relock: bool,
 }
 
 impl ProofAccessLock {
     fn acquire() -> ProofAccessLock {
         ProofAccessLock {
-            _guard: PROOF_ACCESS_LOCK.lock().unwrap_or_else(|e| e.into_inner()),
-            relock: false,
-        }
-    }
-
-    fn acquire_for_unlock() -> ProofAccessLock {
-        ProofAccessLock {
-            _guard: PROOF_ACCESS_LOCK.lock().unwrap_or_else(|e| e.into_inner()),
-            relock: true,
-        }
-    }
-}
-
-impl Drop for ProofAccessLock {
-    fn drop(&mut self) {
-        if self.relock {
-            let _ = Command::new("python3")
-                .arg(proof_access())
-                .arg("relock")
-                .current_dir(repo())
-                .output();
+            _guard: RUN_LOCK.lock().unwrap_or_else(|e| e.into_inner()),
         }
     }
 }
@@ -116,29 +95,28 @@ fn assert_locked() {
     );
 }
 
-/// Run the generator through the sanctioned logged `unlock-run` path with a
-/// temporary exposure log (the bound-observation check reads a proof-semantics
-/// digest from the default-deny locked tree).  The tree is re-locked before
-/// this returns.
-fn run_unlocked(dir: &Path, reason: &str, args: &[&str]) -> std::process::Output {
-    let _lock = ProofAccessLock::acquire_for_unlock();
-    let log = dir.join("proof-consultations.jsonl");
-    Command::new("python3")
-        .arg(proof_access())
-        .arg("--log")
-        .arg(&log)
-        .arg("unlock-run")
-        .arg("--reason")
-        .arg(reason)
-        .arg("--operator")
-        .arg("test-suite")
-        .arg("--")
-        .arg("python3")
-        .arg(generator())
-        .args(args)
+/// Build a small synthetic bound-observation fixture under `dir` using
+/// `tests/bound_observation_fixture.py`.  The fixture's semantics model and all
+/// referenced artifacts live in the temp directory; the real proof tree is
+/// never read or unlocked.
+fn bound_observation_fixture(dir: &Path, task: &str) -> PathBuf {
+    let root = dir.join("bound-fixture");
+    let out = Command::new("python3")
+        .arg(repo().join("tests/bound_observation_fixture.py"))
+        .arg("--root")
+        .arg(&root)
+        .arg("--task")
+        .arg(task)
         .current_dir(repo())
         .output()
-        .unwrap_or_else(|e| panic!("running proof_access unlock-run: {e}"))
+        .unwrap_or_else(|e| panic!("running bound_observation_fixture.py: {e}"));
+    assert!(
+        out.status.success(),
+        "bound observation fixture failed: {}\n{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    root.join("observation.json")
 }
 
 fn text(out: &std::process::Output) -> String {
@@ -224,16 +202,6 @@ fn promotion_entry(dimension: &str, policy: &str, evidence: Option<&str>) -> Str
     }
     json.push_str("}]");
     json
-}
-
-fn observations_dir() -> PathBuf {
-    repo().join("research/axis-a/observations")
-}
-
-fn observation_record(task: &str) -> PathBuf {
-    observations_dir()
-        .join(task.replace('.', "__"))
-        .join("observation.json")
 }
 
 // ---------------------------------------------------------------------------
@@ -602,12 +570,14 @@ fn a_genuine_promotion_with_a_bound_observation_passes() {
     let dir = temp_dir("genuine");
     let authoritative =
         dimension_fixture(&dir, "authoritative.csv", OBSERVATION_TASK, "yes", "no", "");
-    let record = observation_record(OBSERVATION_TASK);
+    let record = bound_observation_fixture(&dir, OBSERVATION_TASK);
     assert!(
         record.is_file(),
-        "the bound-observation fixture is missing: {}",
+        "the synthetic bound-observation fixture is missing: {}",
         record.display()
     );
+    let exposure_log = repo().join("research/axis-a/proof-consultations.jsonl");
+    let exposure_before = fs::read(&exposure_log).unwrap_or_default();
     let evidence = format!(
         "{{\"kind\":\"observation-record\",\"path\":{:?},\"sha256\":\"{}\"}}",
         record.display().to_string(),
@@ -626,22 +596,18 @@ fn a_genuine_promotion_with_a_bound_observation_passes() {
         "yes",
         &policy_cell(&entry),
     );
-    let out = run_unlocked(
-        &dir,
-        "unit test: bound-observation promotion evidence check",
-        &[
-            "--check-dimensions",
-            &regenerated.display().to_string(),
-            "--authoritative-dimensions",
-            &authoritative.display().to_string(),
-        ],
+    let out = run(&[
+        "--check-dimensions",
+        &regenerated.display().to_string(),
+        "--authoritative-dimensions",
+        &authoritative.display().to_string(),
+    ]);
+    let exposure_after = fs::read(&exposure_log).unwrap_or_default();
+    assert_eq!(
+        exposure_after, exposure_before,
+        "no exposure record may be added by a fixture-only test"
     );
-    let log = dir.join("proof-consultations.jsonl");
-    let log_text = fs::read_to_string(&log).expect("read temporary exposure log");
-    let records: Vec<&str> = log_text.lines().filter(|l| !l.trim().is_empty()).collect();
-    assert_eq!(records.len(), 1, "one exposure record is required");
-    assert!(records[0].contains("\"human_proof_access\":true"));
-    assert!(records[0].contains("\"operator\":\"test-suite\""));
+    assert!(!String::from_utf8_lossy(&exposure_after).contains("test-suite"));
     assert_locked();
     let report = text(&out);
     assert!(

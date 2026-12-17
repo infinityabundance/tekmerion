@@ -5061,6 +5061,8 @@ def parse_args(argv: list[str]):
         "artifacts": ARTIFACTS,
         "evidence_keys_out": EVIDENCE_KEYS,
         "frozen": FROZEN,
+        "expected_statements": EXPECTED_STATEMENTS,
+        "semantics_root": SEMANTICS_ROOT,
         "check_admission": None,
         "admit_strict": None,
         "recompute_records": None,
@@ -5109,6 +5111,12 @@ def parse_args(argv: list[str]):
             i += 2
         elif key == "--frozen":
             opts["frozen"] = argv[i + 1]
+            i += 2
+        elif key == "--expected-statements":
+            opts["expected_statements"] = argv[i + 1]
+            i += 2
+        elif key == "--semantics-root":
+            opts["semantics_root"] = argv[i + 1]
             i += 2
         elif key == "--check-admission":
             opts["check_admission"] = argv[i + 1]
@@ -8362,6 +8370,10 @@ def self_test() -> int:
 
 def main(argv: list[str]) -> int:
     opts = parse_args(argv)
+    # Explicit fixture-root overrides (defaults are the committed paths).
+    globals()["FROZEN"] = opts["frozen"]
+    globals()["EXPECTED_STATEMENTS"] = opts["expected_statements"]
+    globals()["SEMANTICS_ROOT"] = opts["semantics_root"]
 
     if opts["self_test"]:
         return self_test()

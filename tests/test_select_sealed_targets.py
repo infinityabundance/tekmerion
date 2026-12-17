@@ -61,37 +61,12 @@ def run_selector(*args: str) -> subprocess.CompletedProcess:
     )
 
 
-def run_selector_unlocked(
-    log_path: str, *args: str
-) -> subprocess.CompletedProcess:
-    """Run the selector through the logged proof-access unlock.
-
-    The default selector hashes the upstream proof-spec files to reproduce the
-    frozen manifest.  Those trees are locked by default (T11.110.4), so the
-    test uses the sanctioned ``unlock-run`` path with a temporary exposure log
-    and asserts the record was written; the tree is re-locked before return.
-    """
-    return subprocess.run(
-        [
-            sys.executable,
-            PROOF_ACCESS,
-            "--log",
-            log_path,
-            "unlock-run",
-            "--reason",
-            "unit test: default selector reproduces the frozen manifest",
-            "--operator",
-            "test-suite",
-            "--",
-            sys.executable,
-            SCRIPT,
-            *args,
-        ],
-        cwd=ROOT,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
+def exposure_log_text() -> str:
+    path = os.path.join(ROOT, "research", "axis-a", "proof-consultations.jsonl")
+    if not os.path.isfile(path):
+        return ""
+    with open(path, encoding="utf-8") as handle:
+        return handle.read()
 
 
 def exposed() -> tuple[list[str], set[str]]:
@@ -112,23 +87,21 @@ def fixture_receipts(tmp: str) -> str:
 
 class DefaultSelectionTest(unittest.TestCase):
     def test_default_run_reproduces_the_frozen_manifest(self) -> None:
+        # Runs directly, without unlocking: when the live proof specs are
+        # inaccessible the selector uses the committed digest snapshot
+        # research/sealed/proof-spec-digests.json (digests only, no proof read).
+        log_before = exposure_log_text()
         with tempfile.TemporaryDirectory() as tmp:
             first = os.path.join(tmp, "first.json")
             second = os.path.join(tmp, "second.json")
-            log_path = os.path.join(tmp, "proof-consultations.jsonl")
             for out in (first, second):
-                completed = run_selector_unlocked(log_path, "--out", out)
+                completed = run_selector("--out", out)
                 self.assertEqual(
                     completed.returncode,
                     0,
                     f"selector failed:\n{completed.stdout}\n{completed.stderr}",
                 )
-            with open(log_path, encoding="utf-8") as handle:
-                records = [json.loads(line) for line in handle if line.strip()]
-            self.assertEqual(len(records), 2)
-            for record in records:
-                self.assertTrue(record["human_proof_access"])
-                self.assertEqual(record["operator"], "test-suite")
+            self.assertEqual(exposure_log_text(), log_before, "no exposure record")
             status = subprocess.run(
                 [sys.executable, PROOF_ACCESS, "status"],
                 cwd=ROOT,

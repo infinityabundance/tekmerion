@@ -12,52 +12,26 @@
 //!    is inside it);
 //! 4. the selector is deterministic: two runs into temp paths are byte-identical
 //!    to each other and to the committed manifest;
-//! 5. every hashed object exists and rehashes to the recorded SHA-256 (and the
-//!    same for the upstream spec hashes).
+//! 5. every hashed object exists and rehashes to the recorded SHA-256, and every
+//!    spec digest agrees with the committed snapshot
+//!    `research/sealed/proof-spec-digests.json` (digests only; no proof read).
 //!
-//! The tests hash the upstream `.ml` files; they never inspect their content.
+//! Fixture-only: the tests never open or unlock the human proof tree.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::{Mutex, MutexGuard};
 
 use sha2::{Digest, Sha256};
 
-static UNLOCK_LOCK: Mutex<()> = Mutex::new(());
-
-fn proof_access() -> PathBuf {
-    repo().join("tools/proof_access.py")
-}
-
-/// Serializes proof access in this test binary and restores the default-deny
-/// lock on drop, including when a test panics while unlocked.
-struct UnlockGuard {
-    _guard: MutexGuard<'static, ()>,
-}
-
-impl UnlockGuard {
-    fn acquire() -> UnlockGuard {
-        UnlockGuard {
-            _guard: UNLOCK_LOCK.lock().unwrap_or_else(|e| e.into_inner()),
-        }
-    }
-}
-
-impl Drop for UnlockGuard {
-    fn drop(&mut self) {
-        let _ = Command::new("python3")
-            .arg(proof_access())
-            .arg("relock")
-            .current_dir(repo())
-            .output();
-    }
+fn exposure_log_text() -> String {
+    fs::read_to_string(repo().join("research/axis-a/proof-consultations.jsonl")).unwrap_or_default()
 }
 
 fn assert_locked() {
     let status = Command::new("python3")
-        .arg(proof_access())
+        .arg(repo().join("tools/proof_access.py"))
         .arg("status")
         .current_dir(repo())
         .output()
@@ -70,49 +44,16 @@ fn assert_locked() {
     );
 }
 
-/// Run the selector through the sanctioned logged `unlock-run` path with a
-/// temporary exposure log (the selector hashes the default-deny locked proof
-/// specs).  The tree is re-locked before this returns.
-fn selector_unlocked(log: &Path, out: &Path) -> std::process::Output {
+/// Run the selector directly (no proof-access unlock).  When the live specs are
+/// locked/unavailable the selector uses the committed digest snapshot.
+fn run_selector(out: &Path) -> std::process::Output {
     Command::new("python3")
-        .arg(proof_access())
-        .arg("--log")
-        .arg(log)
-        .arg("unlock-run")
-        .arg("--reason")
-        .arg("unit test: selector reproduces the frozen sealed manifest")
-        .arg("--operator")
-        .arg("test-suite")
-        .arg("--")
-        .arg("python3")
         .arg(repo().join("tools/select_sealed_targets.py"))
         .arg("--out")
         .arg(out)
         .current_dir(repo())
         .output()
-        .unwrap_or_else(|e| panic!("running proof_access unlock-run: {e}"))
-}
-
-fn sha256_specs_unlocked(log: &Path, paths: &[PathBuf]) -> std::process::Output {
-    let mut command = Command::new("python3");
-    command
-        .arg(proof_access())
-        .arg("--log")
-        .arg(log)
-        .arg("unlock-run")
-        .arg("--reason")
-        .arg("unit test: sealed target spec digests")
-        .arg("--operator")
-        .arg("test-suite")
-        .arg("--")
-        .arg("sha256sum");
-    for path in paths {
-        command.arg(path);
-    }
-    command
-        .current_dir(repo())
-        .output()
-        .unwrap_or_else(|e| panic!("running proof_access unlock-run sha256sum: {e}"))
+        .unwrap_or_else(|e| panic!("running selector: {e}"))
 }
 use tekmerion::tools::json::{parse, Json};
 
@@ -347,11 +288,10 @@ fn the_script_is_deterministic() {
     let dir = temp_dir("determinism");
     let first = dir.join("first.json");
     let second = dir.join("second.json");
-    let log = dir.join("proof-consultations.jsonl");
-    let _guard = UnlockGuard::acquire();
+    let log_before = exposure_log_text();
 
     for out in [&first, &second] {
-        let output = selector_unlocked(&log, out);
+        let output = run_selector(out);
         assert!(
             output.status.success(),
             "selector failed: {}\n{}",
@@ -359,13 +299,12 @@ fn the_script_is_deterministic() {
             String::from_utf8_lossy(&output.stderr)
         );
     }
-    let log_text = fs::read_to_string(&log).expect("read temporary exposure log");
-    let records: Vec<&str> = log_text.lines().filter(|l| !l.trim().is_empty()).collect();
-    assert_eq!(records.len(), 2, "two exposure records are required");
-    for record in records {
-        assert!(record.contains("\"human_proof_access\":true"));
-        assert!(record.contains("\"operator\":\"test-suite\""));
-    }
+    assert_eq!(
+        exposure_log_text(),
+        log_before,
+        "no exposure record may be added"
+    );
+    assert!(!exposure_log_text().contains("\"operator\":\"test-suite\""));
     assert_locked();
 
     let first_bytes = fs::read(&first).expect("first manifest");
@@ -381,10 +320,16 @@ fn the_script_is_deterministic() {
 }
 
 #[test]
-fn every_hashed_object_exists_and_rehashes() {
+fn every_hashed_object_rehashes_and_specs_match_the_committed_snapshot() {
     let manifest = manifest();
     let targets = as_array(&manifest, "targets");
-    let mut specs: Vec<(String, PathBuf, String)> = Vec::new();
+    let snapshot_bytes = fs::read(repo().join("research/sealed/proof-spec-digests.json"))
+        .expect("read research/sealed/proof-spec-digests.json");
+    let snapshot_doc = parse(&snapshot_bytes).expect("snapshot parses as strict JSON");
+    let snapshot = snapshot_doc
+        .as_obj()
+        .expect("snapshot is a path -> sha256 object");
+    let mut specs: Vec<(String, String, String)> = Vec::new();
     for target in targets {
         let task = as_str(target, "task").to_string();
         let object = repo().join(as_str(target, "object"));
@@ -401,43 +346,28 @@ fn every_hashed_object_exists_and_rehashes() {
         match target.get("spec") {
             Some(Json::Str(spec)) => specs.push((
                 task,
-                repo().join(spec),
+                spec.clone(),
                 as_str(target, "spec_sha256").to_string(),
             )),
             Some(Json::Null) => {}
             _ => panic!("{task}: spec must be a string or null"),
         }
     }
-
-    let dir = temp_dir("spec-digests");
-    let log = dir.join("proof-consultations.jsonl");
-    let paths: Vec<PathBuf> = specs.iter().map(|(_, path, _)| path.clone()).collect();
-    let _guard = UnlockGuard::acquire();
-    let output = sha256_specs_unlocked(&log, &paths);
-    assert!(
-        output.status.success(),
-        "sha256sum failed: {}\n{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
+    assert_eq!(
+        snapshot.len(),
+        specs.len(),
+        "the snapshot must cover exactly the frozen target specs"
     );
-    let log_text = fs::read_to_string(&log).expect("read temporary exposure log");
-    let records: Vec<&str> = log_text.lines().filter(|l| !l.trim().is_empty()).collect();
-    assert_eq!(records.len(), 1, "one exposure record is required");
-    assert!(records[0].contains("\"human_proof_access\":true"));
-    assert!(records[0].contains("\"operator\":\"test-suite\""));
+    for (task, spec, expected) in specs {
+        let recorded = snapshot
+            .get(&spec)
+            .and_then(Json::as_str)
+            .unwrap_or_else(|| panic!("{task}: spec {spec} is absent from the snapshot"));
+        assert!(is_hex64(recorded), "{task}: snapshot digest is 64 hex");
+        assert_eq!(
+            recorded, expected,
+            "{task}: spec digest disagrees with manifest"
+        );
+    }
     assert_locked();
-
-    let mut digests: HashMap<PathBuf, String> = HashMap::new();
-    for line in String::from_utf8_lossy(&output.stdout).lines() {
-        if let Some((digest, path)) = line.split_once("  ") {
-            digests.insert(PathBuf::from(path.trim()), digest.trim().to_string());
-        }
-    }
-    for (task, spec_path, expected) in specs {
-        let actual = digests
-            .get(&spec_path)
-            .unwrap_or_else(|| panic!("{task}: spec {} is absent", spec_path.display()));
-        assert_eq!(actual, &expected, "{task}: spec digest");
-    }
-    let _ = fs::remove_dir_all(&dir);
 }

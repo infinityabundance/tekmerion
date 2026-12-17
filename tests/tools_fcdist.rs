@@ -1,19 +1,16 @@
 //! Tests for the Rust port of `fcdist.py`.
 //!
-//! The classification rule, the masking and the statistics are exercised on a
-//! synthetic checkout. When the pinned s2n-bignum checkout is present, the full
-//! report is compared byte-for-byte with the output recorded from the Python
-//! tool (`tests/fixtures/fcdist_report.{txt,json}`).
+//! The classification rule, the masking and the statistics are exercised on
+//! synthetic checkouts in temporary directories.  The tests never read or unlock
+//! the real human-proof tree; the old live-checkout differential fixture
+//! (`tests/fixtures/fcdist_report.{txt,json}`) is retained as historical data.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Mutex, MutexGuard};
 
 use tekmerion::tools::fcdist::{bench_classify, mask_source, render};
-
-const PINNED_COMMIT: &str = "5e0fc782ae6d587c2ae40faf2c2c4d0b637e6240";
 
 static SEQ: AtomicU32 = AtomicU32::new(0);
 
@@ -37,76 +34,6 @@ impl Drop for Tmp {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
-}
-
-fn manifest_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-}
-
-static PROOF_ACCESS_LOCK: Mutex<()> = Mutex::new(());
-
-fn proof_access() -> PathBuf {
-    manifest_dir().join("tools/proof_access.py")
-}
-
-/// Serializes proof access in this test binary and restores the default-deny
-/// lock on drop, including when a test panics while unlocked.
-struct ProofAccessGuard {
-    _guard: MutexGuard<'static, ()>,
-}
-
-impl ProofAccessGuard {
-    fn acquire() -> ProofAccessGuard {
-        ProofAccessGuard {
-            _guard: PROOF_ACCESS_LOCK.lock().unwrap_or_else(|e| e.into_inner()),
-        }
-    }
-}
-
-impl Drop for ProofAccessGuard {
-    fn drop(&mut self) {
-        let _ = Command::new("python3")
-            .arg(proof_access())
-            .arg("relock")
-            .current_dir(manifest_dir())
-            .output();
-    }
-}
-
-fn assert_locked() {
-    let status = Command::new("python3")
-        .arg(proof_access())
-        .arg("status")
-        .current_dir(manifest_dir())
-        .output()
-        .unwrap_or_else(|e| panic!("running proof_access status: {e}"));
-    assert!(status.status.success(), "proof_access status failed");
-    assert!(
-        String::from_utf8_lossy(&status.stdout).contains("\"locked\": true"),
-        "the proof tree must be locked; status: {}",
-        String::from_utf8_lossy(&status.stdout)
-    );
-}
-
-/// Run the compiled fcdist binary through the sanctioned logged `unlock-run`
-/// path with a temporary exposure log (the real-checkout report reads the
-/// default-deny locked proof sources).  The tree is re-locked before return.
-fn run_fcdist_unlocked(log: &Path, args: &[&str]) -> std::process::Output {
-    Command::new("python3")
-        .arg(proof_access())
-        .arg("--log")
-        .arg(log)
-        .arg("unlock-run")
-        .arg("--reason")
-        .arg("unit test: pinned fcdist report comparison")
-        .arg("--operator")
-        .arg("test-suite")
-        .arg("--")
-        .arg(env!("CARGO_BIN_EXE_fcdist"))
-        .args(args)
-        .current_dir(manifest_dir())
-        .output()
-        .unwrap_or_else(|e| panic!("running proof_access unlock-run: {e}"))
 }
 
 const PROOFS: &str = "\
@@ -247,75 +174,88 @@ fn json_output_is_parseable_and_has_the_expected_keys() {
     );
 }
 
-fn normalise(text: &str) -> String {
-    let cwd = std::env::current_dir().unwrap();
-    let s2n = cwd.join(".bench/s2n-bignum").to_string_lossy().into_owned();
-    let problems = cwd
-        .join(".bench/problems.json")
-        .to_string_lossy()
-        .into_owned();
-    text.replace(&problems, "<PROBLEMS>").replace(&s2n, "<S2N>")
-}
-
-/// Differential check against the recorded Python output. Skips when the
-/// benchmark checkout is absent or not at the pinned revision.
+/// Fixture-only binary check: the compiled CLI renders and emits JSON for an
+/// isolated temporary checkout (no real proof tree, no unlock, no exposure log).
 #[test]
-fn pinned_checkout_matches_the_recorded_python_report() {
-    let checkout = Path::new(".bench/s2n-bignum");
-    if !checkout.join("arm/proofs").is_dir() {
-        eprintln!("skipping: .bench/s2n-bignum is absent");
-        return;
-    }
+fn binary_report_on_a_synthetic_checkout_is_parseable_and_self_consistent() {
+    let t = checkout("binary");
+    let problems = t.path().join("problems.json");
+    fs::write(
+        &problems,
+        concat!(
+            "{\n",
+            "  \"arm.bignum_add.BIGNUM_ADD_CORRECT\": {\n",
+            "    \"category\": \"functional_correctness_arm\",\n",
+            "    \"json\": {\"filename\": \"arm/proofs/straight.ml\"},\n",
+            "    \"legacy_id\": \"arm.bignum_add.BIGNUM_ADD_CORRECT\"\n",
+            "  },\n",
+            "  \"arm.bignum_extra.BIGNUM_EXTRA_CORRECT\": {\n",
+            "    \"category\": \"functional_correctness_arm\",\n",
+            "    \"json\": {\"filename\": \"arm/proofs/straight.ml\"},\n",
+            "    \"legacy_id\": \"arm.bignum_extra.BIGNUM_EXTRA_CORRECT\"\n",
+            "  }\n",
+            "}\n",
+        ),
+    )
+    .unwrap();
 
-    let _access = ProofAccessGuard::acquire();
-    let log_dir = Tmp::new("unlock-log");
-    let log = log_dir.path().join("proof-consultations.jsonl");
-    let human_out = run_fcdist_unlocked(
-        &log,
-        &[".bench/s2n-bignum", "--corpus", ".bench/problems.json"],
-    );
+    let text_out = Command::new(env!("CARGO_BIN_EXE_fcdist"))
+        .arg(t.path())
+        .arg("--corpus")
+        .arg(&problems)
+        .output()
+        .expect("run fcdist binary");
     assert!(
-        human_out.status.success(),
+        text_out.status.success(),
         "fcdist failed: {}\n{}",
-        String::from_utf8_lossy(&human_out.stdout),
-        String::from_utf8_lossy(&human_out.stderr)
+        String::from_utf8_lossy(&text_out.stdout),
+        String::from_utf8_lossy(&text_out.stderr)
     );
-    let human = String::from_utf8_lossy(&human_out.stdout).into_owned();
-    let mut expected_records = 1;
-    if !human.starts_with(&format!("s2n-bignum commit: {PINNED_COMMIT}")) {
-        eprintln!("skipping: checkout is not at the pinned commit");
-    } else {
-        let expected =
-            fs::read_to_string(manifest_dir().join("tests/fixtures/fcdist_report.txt")).unwrap();
-        assert_eq!(normalise(&human), expected, "human report differs");
+    let text = String::from_utf8_lossy(&text_out.stdout).into_owned();
+    assert!(text.contains("files scanned:     1"), "{text}");
+    assert!(text.contains("top-level decls:   3"), "{text}");
+    assert!(text.contains("  total FC: 2"), "{text}");
+    assert!(text.contains("  matched (file, theorem): 1"), "{text}");
+    assert!(text.contains("  only direct: 1   only corpus: 1"), "{text}");
 
-        let json_out = run_fcdist_unlocked(
-            &log,
-            &[
-                ".bench/s2n-bignum",
-                "--corpus",
-                ".bench/problems.json",
-                "--json",
-            ],
-        );
-        assert!(
-            json_out.status.success(),
-            "fcdist --json failed: {}\n{}",
-            String::from_utf8_lossy(&json_out.stdout),
-            String::from_utf8_lossy(&json_out.stderr)
-        );
-        expected_records = 2;
-        let json = String::from_utf8_lossy(&json_out.stdout).into_owned();
-        let expected_json =
-            fs::read_to_string(manifest_dir().join("tests/fixtures/fcdist_report.json")).unwrap();
-        assert_eq!(normalise(&json), expected_json, "JSON report differs");
-    }
-    let log_text = fs::read_to_string(&log).expect("read temporary exposure log");
-    let records: Vec<&str> = log_text.lines().filter(|l| !l.trim().is_empty()).collect();
-    assert_eq!(records.len(), expected_records, "exposure record count");
-    for record in records {
-        assert!(record.contains("\"human_proof_access\":true"));
-        assert!(record.contains("\"operator\":\"test-suite\""));
-    }
-    assert_locked();
+    let json_out = Command::new(env!("CARGO_BIN_EXE_fcdist"))
+        .arg(t.path())
+        .arg("--corpus")
+        .arg(&problems)
+        .arg("--json")
+        .output()
+        .expect("run fcdist binary --json");
+    assert!(
+        json_out.status.success(),
+        "fcdist --json failed: {}\n{}",
+        String::from_utf8_lossy(&json_out.stdout),
+        String::from_utf8_lossy(&json_out.stderr)
+    );
+    let parsed = tekmerion::tools::json::parse(&json_out.stdout).expect("JSON parse");
+    assert_eq!(
+        parsed.get("all_declarations"),
+        Some(&tekmerion::tools::json::Json::Num(3.0))
+    );
+    assert_eq!(
+        parsed.get("all_files_scanned"),
+        Some(&tekmerion::tools::json::Json::Num(1.0))
+    );
+    let direct = parsed.get("direct").expect("direct");
+    assert_eq!(
+        direct.get("fc_total"),
+        Some(&tekmerion::tools::json::Json::Num(2.0))
+    );
+    let corpus = parsed.get("corpus").expect("corpus");
+    assert_eq!(
+        corpus.get("matched"),
+        Some(&tekmerion::tools::json::Json::Num(1.0))
+    );
+    assert_eq!(
+        corpus.get("only_direct"),
+        Some(&tekmerion::tools::json::Json::Num(1.0))
+    );
+    assert_eq!(
+        corpus.get("only_corpus"),
+        Some(&tekmerion::tools::json::Json::Num(1.0))
+    );
 }

@@ -1,0 +1,8 @@
+# Human ARM_ACCSTEPS_TAC reference calls for the p256 add/sub/neg tests.
+# Copied from the committed receipt research/receipts/w1-accsteps-gate.json
+# (human_calls / human_list) and w1-accsteps-gate.md ("Human simulation calls").
+# These are test reference data; no human proof tree is read at test time.
+add: ARM_ACCSTEPS_TAC BIGNUM_ADD_P256_EXEC [3;4;7;8;10;12;13;15;16] (1--22)
+sub: ARM_ACCSTEPS_TAC BIGNUM_SUB_P256_EXEC (1--8) (1--8)
+sub: ARM_ACCSTEPS_TAC BIGNUM_SUB_P256_EXEC (10--17) (10--17)
+neg: ARM_ACCSTEPS_TAC BIGNUM_NEG_P256_EXEC [8;10;11;13] (1--15)

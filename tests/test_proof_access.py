@@ -105,6 +105,79 @@ class ProofAccessTests(unittest.TestCase):
         for root in document["roots"]:
             self.assertTrue(root["locked"])
             self.assertEqual(root["mode"], "0000")
+            self.assertEqual(root["counts_source"], "state-manifest-hint")
+        self.assertFalse(document["state_manifest_used_for_locked"])
+
+    def test_status_without_state_manifest_uses_actual_metadata(self) -> None:
+        # A fresh checkout carries no .bench/proof-access-state.json (it is
+        # git-ignored).  With the roots actually mode 000, status must still
+        # report locked=true from lstat, and counts must be unknown rather than
+        # guessed from a manifest.
+        self.assertEqual(self.run_tool("lock").returncode, 0)
+        self.assertTrue(self.state.exists())
+        self.state.unlink()
+        status = self.run_tool("status")
+        self.assertEqual(status.returncode, 0, status.stderr)
+        document = json.loads(status.stdout)
+        self.assertTrue(document["locked"])
+        self.assertFalse(document["state_manifest_used_for_locked"])
+        self.assertIsNone(document["counts"]["files"])
+        self.assertIsNone(document["counts"]["dirs"])
+        for root in document["roots"]:
+            self.assertTrue(root["locked"])
+            self.assertEqual(root["mode"], "0000")
+            self.assertIsNone(root["files"])
+            self.assertIsNone(root["dirs"])
+            self.assertEqual(root["counts_source"], "unknown-locked")
+
+        # An empty fresh checkout with no .bench at all has no reachable proof
+        # tree: default-denied (locked=true), no roots to traverse.
+        with tempfile.TemporaryDirectory() as empty:
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    str(TOOL),
+                    "--repo",
+                    empty,
+                    "--state",
+                    os.path.join(empty, ".bench/proof-access-state.json"),
+                    "status",
+                ],
+                capture_output=True,
+                text=True,
+                cwd=str(ROOT),
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            empty_doc = json.loads(completed.stdout)
+            self.assertTrue(empty_doc["locked"])
+            self.assertEqual(empty_doc["roots"], [])
+
+    def test_status_does_not_trust_manifest_when_actual_mode_changes(self) -> None:
+        self.assertEqual(self.run_tool("lock").returncode, 0)
+        self.assertTrue(self.state.is_file())
+        locked = json.loads(self.run_tool("status").stdout)
+        self.assertTrue(locked["locked"])
+        # Flip one root back to 0755 while the (git-ignored) manifest still
+        # records the locked modes.  status must not claim locked.
+        os.chmod(self.proofs, 0o755)
+        try:
+            changed = self.run_tool("status")
+            self.assertNotEqual(changed.returncode, 0)
+            document = json.loads(changed.stdout)
+            self.assertFalse(document["locked"])
+            proof_root = next(
+                root
+                for root in document["roots"]
+                if root["path"] == ".bench/s2n-bignum/arm/proofs"
+            )
+            self.assertFalse(proof_root["locked"])
+            self.assertEqual(proof_root["mode"], "0755")
+            self.assertEqual(proof_root["counts_source"], "metadata-walk")
+            self.assertFalse(proof_root["entries_all_locked"])
+        finally:
+            os.chmod(self.proofs, 0)
+        restored = json.loads(self.run_tool("status").stdout)
+        self.assertTrue(restored["locked"])
 
     def test_unlock_run_logs_record_then_relocks(self) -> None:
         self.assertEqual(self.run_tool("lock").returncode, 0)

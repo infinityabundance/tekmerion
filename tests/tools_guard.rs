@@ -317,11 +317,12 @@ fn sealed_refuses_sealed_proof_file() {
     let tmp = Tmp::new("sealed-proof");
     let (policy, _repo) = sealed_policy(&tmp, &NINE);
 
-    let proof = s2n().join("x86/proofs/bignum_add_p25519.ml");
-    assert!(policy.check_proof(&proof, Some(&s2n())).is_err());
+    // Fixture-only path: the guard is lexical and never needs the real proof.
+    let proof = tmp.path().join("x86/proofs/bignum_add_p25519.ml");
+    assert!(policy.check_proof(&proof, Some(tmp.path())).is_err());
 
     // The guard's generic entry point must not treat a .ml as an object.
-    assert!(policy.check_path(&proof, Some(&s2n())).is_err());
+    assert!(policy.check_path(&proof, Some(tmp.path())).is_err());
 
     // The --mode dev proof-read path is refused for a listed task as well.
     assert!(
@@ -677,12 +678,12 @@ fn spent_allows_listed_object_and_refuses_unlisted() {
 fn spent_refuses_listed_proof_files() {
     let tmp = Tmp::new("spent-proof");
     let policy = spent_policy(&tmp, &NINE);
-    let proof = s2n().join("x86/proofs/bignum_add_p25519.ml");
-    match policy.check_proof(&proof, Some(&s2n())) {
+    let proof = tmp.path().join("x86/proofs/bignum_add_p25519.ml");
+    match policy.check_proof(&proof, Some(tmp.path())) {
         Err(e) => assert!(e.to_string().contains("never readable"), "{e}"),
         Ok(_) => panic!("a spent proof file was readable"),
     }
-    assert!(policy.check_path(&proof, Some(&s2n())).is_err());
+    assert!(policy.check_path(&proof, Some(tmp.path())).is_err());
 
     // The emitters' --mode dev proof-read path is refused for a spent id too.
     assert!(
@@ -705,7 +706,7 @@ fn spent_refuses_listed_proof_files() {
     );
 
     // A proof file is never accepted as an object in spent mode either.
-    assert!(policy.check_object(&proof, Some(&s2n())).is_err());
+    assert!(policy.check_object(&proof, Some(tmp.path())).is_err());
 }
 
 #[test]
@@ -867,8 +868,8 @@ fn real_spent_manifest_lists_the_eighteen_r4_arm_ids() {
     assert!(policy
         .check_task("x86.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT")
         .is_err());
-    let proof = s2n().join("arm/proofs/bignum_add_p256k1.ml");
-    match policy.check_proof(&proof, Some(&s2n())) {
+    let proof = Path::new("arm/proofs/bignum_add_p256k1.ml");
+    match policy.check_proof(proof, None) {
         Err(e) => assert!(e.to_string().contains("never readable"), "{e}"),
         Ok(_) => panic!("a spent ARM proof file was readable"),
     }

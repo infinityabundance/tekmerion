@@ -27,8 +27,10 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import dependency_closure as dc  # noqa: E402
+import bound_observation_fixture as bound_fixture  # noqa: E402
 
 TOOL = os.path.join(ROOT, "tools", "dependency_closure.py")
 PROOF_ACCESS = os.path.join(ROOT, "tools", "proof_access.py")
@@ -46,12 +48,8 @@ COMMITTED_JSON = os.path.join(
 LEGACY_CSV = os.path.join(ROOT, "research", "axis-a", "dependency-closure.csv")
 LEGACY_MD = os.path.join(ROOT, "research", "axis-a", "dependency-closure.md")
 OBSERVATIONS = os.path.join(ROOT, "research", "axis-a", "observations")
-OBSERVATION = os.path.join(
-    OBSERVATIONS,
-    "arm__bignum_add__BIGNUM_ADD_CORRECT",
-    "observation.json",
-)
 ADMITTED_TASK = "arm.bignum_add.BIGNUM_ADD_CORRECT"
+EXPOSURE_LOG = os.path.join(ROOT, "research", "axis-a", "proof-consultations.jsonl")
 
 
 def read_table(path):
@@ -416,118 +414,93 @@ class SelfTestTests(unittest.TestCase):
 
 class SubstitutionControlTests(unittest.TestCase):
     def test_substitution_control_is_a_required_negative_control(self):
-        if not os.path.isdir(OBSERVATIONS):
-            self.skipTest(
-                "LOUD SKIP: certificate-substitution control not exercised "
-                f"because the observation store {OBSERVATIONS} is absent"
-            )
-        if not os.path.isfile(OBSERVATION):
-            self.skipTest(
-                "LOUD SKIP: certificate-substitution control not exercised "
-                f"because {OBSERVATION} is absent"
-            )
-        before = file_sha256(OBSERVATION)
-        # The baseline observation binds a proof-semantics digest read from the
-        # locked human-proof tree, so run the control through the sanctioned
-        # logged unlock with a temporary exposure log; the tree is re-locked
-        # before the subprocess returns.
+        # Synthetic temp fixture only: a small bound observation and a small
+        # temp semantics file (under <root>/<arch>/proofs/base.ml).  The real
+        # human-proof tree is never opened or unlocked.
         with tempfile.TemporaryDirectory() as tmp:
-            log_path = os.path.join(tmp, "proof-consultations.jsonl")
-            result = subprocess.run(
-                [
-                    sys.executable,
-                    PROOF_ACCESS,
-                    "--log",
-                    log_path,
-                    "unlock-run",
-                    "--reason",
-                    "unit test: substitution control baseline evidence recomputation",
-                    "--operator",
-                    "test-suite",
-                    "--",
-                    sys.executable,
-                    TOOL,
-                    "--substitution-control",
-                    ADMITTED_TASK,
-                ],
+            root = os.path.join(tmp, "fixture")
+            obs_root = os.path.join(tmp, "observations")
+            observation_path = bound_fixture.build(
+                root, ADMITTED_TASK, observations_root=obs_root
+            )
+            before = file_sha256(observation_path)
+            log_before = read_text(EXPOSURE_LOG) if os.path.isfile(EXPOSURE_LOG) else ""
+            result = run_tool(
+                "--substitution-control",
+                ADMITTED_TASK,
+                "--observations",
+                obs_root,
+            )
+            log_after = read_text(EXPOSURE_LOG) if os.path.isfile(EXPOSURE_LOG) else ""
+            self.assertEqual(log_after, log_before, "no exposure record may be added")
+            self.assertNotIn("test-suite", log_after)
+            status = subprocess.run(
+                [sys.executable, PROOF_ACCESS, "status"],
                 cwd=ROOT,
                 capture_output=True,
                 text=True,
                 check=False,
             )
-            with open(log_path, encoding="utf-8") as handle:
-                records = [json.loads(line) for line in handle if line.strip()]
-            self.assertEqual(len(records), 1)
-            self.assertTrue(records[0]["human_proof_access"])
-            self.assertEqual(records[0]["operator"], "test-suite")
-        status = subprocess.run(
-            [sys.executable, PROOF_ACCESS, "status"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(status.returncode, 0, status.stderr)
-        self.assertTrue(json.loads(status.stdout)["locked"])
-        # A required control passes only when the substitution is refused.
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        match = re.search(
-            r"^substitution_control accepted=(true|false)$",
-            result.stdout,
-            re.MULTILINE,
-        )
-        self.assertIsNotNone(match)
-        self.assertEqual(
-            match.group(1),
-            "false",
-            "the required negative control accepted a substituted certificate",
-        )
-
-        # The refusal must be the adjudication-event mismatch, not a checksum.
-        self.assertIn("adjudication:answer_sha256-mismatch", result.stdout)
-        refusal_lines = [
-            line
-            for line in result.stdout.splitlines()
-            if line.startswith("  refuse ")
-        ]
-        self.assertTrue(refusal_lines)
-        self.assertTrue(
-            any(
-                "adjudication:answer_sha256-mismatch" in line
-                for line in refusal_lines
-            ),
-            refusal_lines,
-        )
-
-        # The evidence copy lives under /tmp and the original observation is
-        # byte-identical afterwards: the control never writes into the evidence
-        # tree.
-        tampered = re.search(r"^tampered_copy (.+)$", result.stdout, re.MULTILINE)
-        self.assertIsNotNone(tampered)
-        tampered_path = tampered.group(1)
-        self.assertTrue(
-            tampered_path.startswith("/tmp/tekmerion-substitution-control/")
-        )
-        self.assertFalse(
-            os.path.abspath(tampered_path).startswith(
-                os.path.join(ROOT, "research", "axis-a", "observations")
+            self.assertEqual(status.returncode, 0, status.stderr)
+            self.assertTrue(json.loads(status.stdout)["locked"])
+            # A required control passes only when the substitution is refused.
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            match = re.search(
+                r"^substitution_control accepted=(true|false)$",
+                result.stdout,
+                re.MULTILINE,
             )
-        )
-        self.assertEqual(file_sha256(OBSERVATION), before)
-
-        # The result document records exactly the same outcome.
-        result_path = os.path.join(os.path.dirname(tampered_path), "result.json")
-        self.assertTrue(os.path.isfile(result_path))
-        with open(result_path, "r", encoding="utf-8") as handle:
-            document = json.load(handle)
-        self.assertIs(document["accepted"], False)
-        self.assertTrue(document["refusal"])
-        self.assertTrue(
-            any(
-                "adjudication:answer_sha256-mismatch" in line
-                for line in document["refusal"]
+            self.assertIsNotNone(match)
+            self.assertEqual(
+                match.group(1),
+                "false",
+                "the required negative control accepted a substituted certificate",
             )
-        )
+
+            # The refusal must be the adjudication-event mismatch, not a checksum.
+            self.assertIn("adjudication:answer_sha256-mismatch", result.stdout)
+            refusal_lines = [
+                line
+                for line in result.stdout.splitlines()
+                if line.startswith("  refuse ")
+            ]
+            self.assertTrue(refusal_lines)
+            self.assertTrue(
+                any(
+                    "adjudication:answer_sha256-mismatch" in line
+                    for line in refusal_lines
+                ),
+                refusal_lines,
+            )
+
+            # The evidence copy lives under /tmp and the fixture observation is
+            # byte-identical afterwards: the control never writes into evidence.
+            tampered = re.search(r"^tampered_copy (.+)$", result.stdout, re.MULTILINE)
+            self.assertIsNotNone(tampered)
+            tampered_path = tampered.group(1)
+            self.assertTrue(
+                tampered_path.startswith("/tmp/tekmerion-substitution-control/")
+            )
+            self.assertFalse(
+                os.path.abspath(tampered_path).startswith(
+                    os.path.join(ROOT, "research", "axis-a", "observations")
+                )
+            )
+            self.assertEqual(file_sha256(observation_path), before)
+
+            # The result document records exactly the same outcome.
+            result_path = os.path.join(os.path.dirname(tampered_path), "result.json")
+            self.assertTrue(os.path.isfile(result_path))
+            with open(result_path, "r", encoding="utf-8") as handle:
+                document = json.load(handle)
+            self.assertIs(document["accepted"], False)
+            self.assertTrue(document["refusal"])
+            self.assertTrue(
+                any(
+                    "adjudication:answer_sha256-mismatch" in line
+                    for line in document["refusal"]
+                )
+            )
 
     def test_substitution_control_rejects_an_unknown_task(self):
         result = run_tool("--substitution-control", "no.such.TASK")
