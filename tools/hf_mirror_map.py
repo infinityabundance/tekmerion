@@ -1,24 +1,36 @@
 #!/usr/bin/env python3
-"""tools/hf_mirror_map.py — canonical -> Hugging Face mirror commit map.
+"""tools/hf_mirror_map.py — HISTORICAL canonical -> Hugging Face mirror map.
 
-The canonical history is the unrewritten local/Gitea commit graph.  The
-Hugging Face repository is a deterministic rewritten mirror (excluded
+STATUS: retained for the audit trail of the rewritten-mirror era; superseded
+by research/decisions/0003-hf-direct-canonical-sync.md and
+research/receipts/xcii701-hf-direct-lfs-sync.md.  The active policy is direct
+canonical refs (`tools/hf_direct_sync.py`): Hugging Face staging must equal
+canonical staging by commit hash, with no mirror map or rewrite for future
+history.  The committed map `research/hf-mirror-map.json` and its `.ots`
+anchor are deliberately left byte-identical as historical artefacts; do not
+generate new mapping rounds.
+
+The historical mirror was a deterministic rewritten graph (excluded
 historical xz blob, LFS pointers, normalised identity, stripped
-Co-authored-by trailers), so its commit hashes differ.  This tool verifies
-that canonical `refs/heads/staging` and mirror `refs/heads/staging` have the
-same commit count, that both histories align one-to-one in
-`git rev-list --reverse` order (subjects and parent chains), and writes a
-deterministic JSON map (fixed key order, indent 2, no timestamps).
+Co-authored-by trailers), so its commit hashes differed from canonical hashes.
+This tool verifies that canonical `refs/heads/staging` and mirror
+`refs/heads/staging` have the same commit count, that both histories align
+one-to-one in `git rev-list --reverse` order (subjects and parent chains), and
+writes a deterministic JSON map (fixed key order, indent 2, no timestamps).
 
 Usage:
 
     python3 tools/hf_mirror_map.py
     python3 tools/hf_mirror_map.py --mirror /tmp/hf-rebuild2
     python3 tools/hf_mirror_map.py --check research/hf-mirror-map.json
+    python3 tools/hf_mirror_map.py --verify-direct --remote huggingface
 
-`--check` regenerates the map in memory and compares it with the existing
-file; it also re-verifies every pair against the two repositories.  The
-mirror working clone is read-only here.
+`--check` regenerates the historical map in memory and compares it with the
+existing file; it also re-verifies every pair against the two repositories.
+The mirror working clone is read-only here.  `--verify-direct` is the active
+replacement check: it verifies remote `staging` equals canonical `staging` and
+the remote has only `main` and `staging` with zero tags (delegates to
+`tools/hf_direct_sync.py`, usable with fixture remotes in tests).
 """
 
 from __future__ import annotations
@@ -39,6 +51,8 @@ DEFAULT_CANONICAL_MAIN_REF = "refs/heads/main"
 DEFAULT_MIRROR_MAIN_REF = "refs/remotes/hf/main"
 SCHEMA = "tekmerion.hf-mirror-map/1"
 DECISION_RECORD = "research/decisions/0001-canonical-history-and-mirror-provenance.md"
+SUPERSEDED_BY = "research/decisions/0003-hf-direct-canonical-sync.md"
+DEFAULT_REMOTE = "huggingface"
 
 
 class MapError(RuntimeError):
@@ -295,9 +309,56 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check",
         metavar="PATH",
-        help="check an existing map instead of writing one",
+        help="check an existing historical map instead of writing one",
     )
+    parser.add_argument(
+        "--verify-direct",
+        action="store_true",
+        help=(
+            "active direct-sync check: remote staging equals canonical staging, "
+            "only main+staging, zero tags (delegates to hf_direct_sync)"
+        ),
+    )
+    parser.add_argument(
+        "--remote",
+        default=DEFAULT_REMOTE,
+        help="git remote name or URL used by --verify-direct",
+    )
+    parser.add_argument("--timeout", type=int, default=900)
     args = parser.parse_args(argv)
+    if args.verify_direct:
+        import importlib.util
+
+        direct_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hf_direct_sync.py")
+        spec = importlib.util.spec_from_file_location("hf_direct_sync", direct_path)
+        direct = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        spec.loader.exec_module(direct)
+        try:
+            result = direct.verify_remote(
+                args.canonical,
+                remote=args.remote,
+                staging_ref=args.canonical_staging_ref,
+                main_ref=args.canonical_main_ref,
+                timeout=args.timeout,
+            )
+        except direct.SyncError as exc:
+            print(f"hf_mirror_map: direct-check FAIL: {exc}", file=sys.stderr)
+            return 2
+        if result["ok"]:
+            print(
+                f"hf_mirror_map: direct-check OK canonical_staging={result['canonical_staging']} "
+                f"remote_staging={result['remote_staging']} remote_main={result['remote_main']} "
+                f"heads={[ref for _, ref in result['heads']]} tags=0"
+            )
+            return 0
+        print(
+            "hf_mirror_map: direct-check FAIL "
+            f"canonical_staging={result['canonical_staging']} "
+            f"remote_staging={result['remote_staging']} "
+            f"errors={' | '.join(result['errors'])}"
+        )
+        return 1
     anchor_canonical = args.anchor_canonical
     anchor_hf = args.anchor_hf
     if args.check:
@@ -357,7 +418,8 @@ def main(argv: list[str] | None = None) -> int:
             f"hf_mirror_map: OK pairs={document['pairs_count']} "
             f"mapped_canonical={mapped['canonical']} "
             f"mapped_hf={mapped['hf']} "
-            f"tree_equals={str(document['main_mapping']['tree_equals_filtered_canonical_tree']).lower()}"
+            f"tree_equals={str(document['main_mapping']['tree_equals_filtered_canonical_tree']).lower()} "
+            f"historical=true superseded_by={SUPERSEDED_BY}"
         )
         return 0
     write_atomic(args.output, text)
@@ -367,7 +429,8 @@ def main(argv: list[str] | None = None) -> int:
         f"pairs={document['pairs_count']} "
         f"mapped_canonical={mapped['canonical']} "
         f"mapped_hf={mapped['hf']} "
-        f"tree_equals={str(document['main_mapping']['tree_equals_filtered_canonical_tree']).lower()}"
+        f"tree_equals={str(document['main_mapping']['tree_equals_filtered_canonical_tree']).lower()} "
+        f"historical=true superseded_by={SUPERSEDED_BY}"
     )
     return 0
 

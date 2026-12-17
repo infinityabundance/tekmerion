@@ -1,6 +1,6 @@
 # 0001 — Canonical history, mirror provenance, and agent involvement
 
-- **Status:** Accepted
+- **Status:** Accepted; amended in part by 0003 (`research/decisions/0003-hf-direct-canonical-sync.md`) — the rewritten-mirror/map clauses (Decision 1 mirror description and Decision 2 mirror rewrite/map allowance) are superseded prospectively for future HF sync; the canonical-history definition, never-rewrite-canonical rule, publishing priority and Decision 3 remain in force
 - **Date:** 2026-12-15
 - **Author:** Riaan de Beer `<rdebeer.infinityabundance@gmail.com>` (record drafted with agent assistance on 2026-12-15; no session identifier or model name is recorded in the repository for that drafting session)
 - **Decision record:** `research/decisions/0001-canonical-history-and-mirror-provenance.md`

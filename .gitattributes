@@ -1,0 +1,18 @@
+# Canonical-side Git LFS tracking for large binary formats.
+#
+# Existing committed artefacts (*.gz, *.xz, *.o, *.out, *.proof, *.bin, *.ots,
+# *.crate) stay as raw git blobs: converting them to LFS pointers in canonical
+# history would either require a canonical history rewrite (forbidden by
+# research/decisions/0001-canonical-history-and-mirror-provenance.md) or break
+# the secondary mirrors (Gitea returns HTTP 502 for the 14.8 MiB historical xz
+# LFS object; Bitbucket has no usable LFS endpoint/credentials).  The
+# historical 14.8 MiB blob also blocks a direct Hugging Face push under its
+# 10 MiB non-LFS limit.  See research/decisions/0003-hf-direct-canonical-sync.md
+# and research/receipts/xcii701-hf-direct-lfs-sync.md.
+*.safetensors filter=lfs diff=lfs merge=lfs -text
+*.gguf filter=lfs diff=lfs merge=lfs -text
+*.parquet filter=lfs diff=lfs merge=lfs -text
+*.arrow filter=lfs diff=lfs merge=lfs -text
+*.pt filter=lfs diff=lfs merge=lfs -text
+*.pth filter=lfs diff=lfs merge=lfs -text
+*.onnx filter=lfs diff=lfs merge=lfs -text

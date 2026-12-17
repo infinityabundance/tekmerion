@@ -24321,14 +24321,27 @@ often; no human proofs.
   deterministic. *Acceptance:* reproducible image/script + before/after timing
   evidence; no cap raise; receipt.
 
-- [ ] **T11.112.7 (P1) HF primary mirror: canonical refs directly with LFS.**
-  Stop the single-commit-diff replay and mirror rewrite: configure Git LFS on
-  the canonical side for the large files, push canonical refs directly to HF,
-  verify HF staging hashes equal canonical hashes and only main+staging/zero
-  tags, update/retire the mirror map honestly, and record the transition
-  (including any conflict with decision 0001 and the exact handling). *Acceptance:*
-  direct canonical push mechanism + verification; no further hash rewrite;
-  receipt/decision update.
+- [x] **T11.112.7 (P1) HF primary mirror: canonical refs directly with LFS.**
+  Done XCII.701 as a named blocked outcome: direct canonical push
+  `staging:refs/heads/staging` was attempted and HF pre-receive rejected it
+  because the historical 14.8 MiB non-LFS blob
+  `research/evidence/x86.bignum_madd/historical/adjudicate-54a47815.xz`
+  (blob `6b97e0217eaa7b837ffec3566ef3bf2ae36d224d`) exceeds HF's 10 MiB limit
+  in pushed history (a local-only tip-LFS-pointer retry was rejected with the
+  same message; Gitea returned HTTP 502 for that LFS object and Bitbucket has
+  no usable LFS endpoint, so those exploratory commits were dropped). HF refs
+  left healthy at main `ee5e93b7…` / staging `374f0921…`, zero tags; canonical
+  history not rewritten; no replay/map update run. Added
+  `tools/hf_direct_sync.py` (preflight blocker scan, direct fast-forward push,
+  explicit transition lease, post-push equality/ref/tag verification),
+  `tests/test_hf_direct_sync.py` (10 tests), canonical `.gitattributes` LFS
+  config for future large formats, historical-map retirement notes plus
+  `tools/hf_mirror_map.py --verify-direct`, and decision
+  `research/decisions/0003-hf-direct-canonical-sync.md` (amends 0001 mirror
+  clauses; never-rewrite-canonical retained). Receipt
+  `research/receipts/xcii701-hf-direct-lfs-sync.md`. Minimal next action is a
+  human policy choice on the historical blob (canonical rewrite or HF
+  exemption); direct sync remains blocked by preflight while it is reachable.
 
 - [ ] **T11.112.8 (P1) `lg`/`adx` independent carry-chain dependency graph.**
   The review's next Montgomery target: represent `ADCX`/`ADOX` independent carry

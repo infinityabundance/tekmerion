@@ -615,18 +615,6 @@
         "title": "Montmul capture cost: preloaded HOL Light helper image. ~623 s of each ~650–695 s capture is loading/evaluating `mont_help`. Build a checkpointed/saved HOL Light image (native image or process checkpoint as s2n-bignum does) with the helpers preloaded, verify identical verdicts, and measure before/after wall time; use capped commands, keep sources tracked and deterministic"
       },
       {
-        "acceptance": "direct canonical push mechanism + verification; no further hash rewrite; receipt/decision update.",
-        "id": "T11.112.7",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "HF primary mirror: canonical refs directly with LFS. Stop the single-commit-diff replay and mirror rewrite: configure Git LFS on the canonical side for the large files, push canonical refs directly to HF, verify HF staging hashes equal canonical hashes and only main+staging/zero tags, update/retire the mirror map honestly, and record the transition (including any conflict with decision 0001 and the exact handling)"
-      },
-      {
         "acceptance": "typed graph/obligations with tests and at least one concrete decoded/development instance or exact named blocker; no unsupported coverage claim.",
         "id": "T11.112.8",
         "latest_progress": null,
@@ -858,13 +846,13 @@
         "blocked": 0,
         "heading": "T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)",
         "in_progress": 0,
-        "open": 6,
+        "open": 5,
         "p0": 1,
-        "p1": 4,
-        "todo": 6
+        "p1": 3,
+        "todo": 5
       }
     ],
-    "open_items_in_review_intakes": 92,
+    "open_items_in_review_intakes": 91,
     "priority_ordering": {
       "items": [
         {
@@ -969,6 +957,6 @@
     },
     "source": "TODO.md",
     "total_items": 3307,
-    "total_open_items": 1913
+    "total_open_items": 1912
   }
 }
