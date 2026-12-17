@@ -594,43 +594,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Residual executable Rust↔Lean refinement (tracked as T11.111.7). The review repeatedly names executable checker soundness as foundational; keep this open and point to the existing A1–A11/G3 item rather than duplicating it"
-      },
-      {
-        "acceptance": "No explicit *Acceptance:* line recorded.",
-        "id": "T11.113.8",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [
-          {
-            "to": "T11.104.16",
-            "to_status": "open"
-          },
-          {
-            "to": "T11.104.18",
-            "to_status": "done"
-          },
-          {
-            "to": "T11.108.3",
-            "to_status": "done"
-          },
-          {
-            "to": "T11.108.5",
-            "to_status": "open"
-          },
-          {
-            "to": "T11.113.5",
-            "to_status": "done"
-          },
-          {
-            "to": "T11.77.24",
-            "to_status": "open"
-          }
-        ],
-        "section": "T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Remaining review asks already tracked open. n25519 instruction-level obligations: T11.77.24 / T11.104.18; hand-authored tactic text: T11.104.16 / T11.108.3; next reserve run: T11.108.5 (currently no eligible witness); canonical relational IR emission and obstruction carry bound: T11.113.5 (XCII.713; carry bound and typed pre-flight"
       }
     ],
     "current_window": [
@@ -643,36 +606,6 @@
       {
         "from": "T11.113.7",
         "to": "T11.111.7",
-        "to_status": "open"
-      },
-      {
-        "from": "T11.113.8",
-        "to": "T11.104.16",
-        "to_status": "open"
-      },
-      {
-        "from": "T11.113.8",
-        "to": "T11.104.18",
-        "to_status": "done"
-      },
-      {
-        "from": "T11.113.8",
-        "to": "T11.108.3",
-        "to_status": "done"
-      },
-      {
-        "from": "T11.113.8",
-        "to": "T11.108.5",
-        "to_status": "open"
-      },
-      {
-        "from": "T11.113.8",
-        "to": "T11.113.5",
-        "to_status": "done"
-      },
-      {
-        "from": "T11.113.8",
-        "to": "T11.77.24",
         "to_status": "open"
       }
     ],
@@ -897,13 +830,13 @@
         "blocked": 0,
         "heading": "T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)",
         "in_progress": 0,
-        "open": 2,
+        "open": 1,
         "p0": 1,
-        "p1": 1,
-        "todo": 2
+        "p1": 0,
+        "todo": 1
       }
     ],
-    "open_items_in_review_intakes": 88,
+    "open_items_in_review_intakes": 87,
     "priority_ordering": {
       "items": [
         {
@@ -1008,6 +941,6 @@
     },
     "source": "TODO.md",
     "total_items": 3315,
-    "total_open_items": 1909
+    "total_open_items": 1908
   }
 }

@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync); T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1909 open items in `TODO.md` (88 in review-intake sections; 3 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1908 open items in `TODO.md` (87 in review-intake sections; 2 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -92,7 +92,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
 | T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 2 | 1 | 1 | 0 | 0 | 2 |
+| T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 1 | 1 | 0 | 0 | 0 | 1 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -109,11 +109,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
   - **References:** `T11.111.7` (open)
 
-- **T11.113.8 (P1; [ ] todo)** Remaining review asks already tracked open. n25519 instruction-level obligations: T11.77.24 / T11.104.18; hand-authored tactic text: T11.104.16 / T11.108.3; next reserve run: T11.108.5 (currently no eligible witness); canonical relational IR emission and obstruction carry bound: T11.113.5 (XCII.713; carry bound and typed pre-flight
-  - **Acceptance:** No explicit *Acceptance:* line recorded.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.104.16` (open), `T11.104.18` (done), `T11.108.3` (done), `T11.108.5` (open), `T11.113.5` (done), `T11.77.24` (open)
-
 ## Dependency relationships
 
 ### Cross-references from current open items
@@ -121,12 +116,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | Source item | Referenced item | Referenced status in TODO |
 | --- | --- | --- |
 | `T11.113.7` | `T11.111.7` | open |
-| `T11.113.8` | `T11.104.16` | open |
-| `T11.113.8` | `T11.104.18` | done |
-| `T11.113.8` | `T11.108.3` | done |
-| `T11.113.8` | `T11.108.5` | open |
-| `T11.113.8` | `T11.113.5` | done |
-| `T11.113.8` | `T11.77.24` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 

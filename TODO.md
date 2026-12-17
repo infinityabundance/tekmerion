@@ -24539,7 +24539,7 @@ blocked by the historical blob recorded in T11.112.7).
   than duplicating it. *Acceptance:* as T11.111.7; no unconditional claim until
   discharged.
 
-- [ ] **T11.113.8 (P1) Remaining review asks already tracked open.** n25519
+- [x] **T11.113.8 (P1) Remaining review asks already tracked open (pointer audit complete).** n25519
   instruction-level obligations: T11.77.24 / T11.104.18; hand-authored tactic
   text: T11.104.16 / T11.108.3; next reserve run: T11.108.5 (currently no
   eligible witness); canonical relational IR emission and obstruction carry
