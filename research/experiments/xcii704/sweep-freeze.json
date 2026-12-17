@@ -1,0 +1,359 @@
+{
+  "experiment": "XCII.704",
+  "task": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+  "base_commit": "0b5bf6e4b52ebb1af6be1e1f58024ee68066fe01",
+  "frozen_json": {
+    "path": "research/sealed/frozen.json",
+    "sha256": "144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d"
+  },
+  "engine_binaries": [
+    {
+      "label": "emit_x86",
+      "path": "target/release/emit_x86",
+      "expected_sha256": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+      "live_sha256": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+      "expected_bytes": 6282952,
+      "live_bytes": 6282952,
+      "match": true
+    },
+    {
+      "label": "emit",
+      "path": "target/release/emit",
+      "expected_sha256": "04f3aac95a6333fc807150b04dd975b718ee6a6c286ea381409eca8229ee1feb",
+      "live_sha256": "04f3aac95a6333fc807150b04dd975b718ee6a6c286ea381409eca8229ee1feb",
+      "expected_bytes": 6136960,
+      "live_bytes": 6136960,
+      "match": true
+    },
+    {
+      "label": "Cargo.lock",
+      "path": "Cargo.lock",
+      "expected_sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+      "live_sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+      "expected_bytes": 2392,
+      "live_bytes": 2392,
+      "match": true
+    }
+  ],
+  "freeze_check_map": {
+    "emit_x86": {
+      "path": "target/release/emit_x86",
+      "sha256": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+      "bytes": 6282952
+    },
+    "emit": {
+      "path": "target/release/emit",
+      "sha256": "04f3aac95a6333fc807150b04dd975b718ee6a6c286ea381409eca8229ee1feb",
+      "bytes": 6136960
+    },
+    "Cargo.lock": {
+      "path": "Cargo.lock",
+      "sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+      "bytes": 2392
+    }
+  },
+  "cargo_lock": {
+    "path": "Cargo.lock",
+    "sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+    "bytes": 2392
+  },
+  "baseline_answer": {
+    "path": ".bench/xcii704/answer/original.answer",
+    "sha256": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+    "bytes": 249701,
+    "expected_sha256": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+    "expected_bytes": 249701,
+    "match": true
+  },
+  "mem_guard": {
+    "mem_guard_rc": 0,
+    "mem_guard": "mem_guard: available_gb=65 full_avg10=0.00 class=custom class_cap_gb=8 recommended_gb=21 chosen_gb=8 verdict=allow reason=ok",
+    "free_g": "total        used        free      shared  buff/cache   available\nMem:             125          59          41           1          17          65\nSwap:            125           8         117",
+    "allow": true
+  },
+  "caps": {
+    "cap": "8G",
+    "timeout_s": 900
+  },
+  "library_dir": ".bench/xcii34/gen",
+  "ledger": ".bench/xcii704/sessions.jsonl",
+  "ledger_records_before": 2,
+  "generator_manifest": {
+    "path": "research/experiments/xcii704/generator-manifest.json",
+    "sha256": "2da2d77586811859e6f2e15f6343cc293c2c3cc35913516a1ad01173da97803a"
+  },
+  "variants": [
+    {
+      "operator": "register_permutation",
+      "index": 0,
+      "candidate_index": 4,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r11",
+        "r": "r12"
+      },
+      "save_slot": "r12",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_000.o",
+      "object_sha256": "f20025f4e0ea8bc4a944d2f0a77c35c425c5690504ff34261bdfc8a5a8293bbe",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_000.query",
+      "query_sha256": "9ce82768f661614393598861ee8398dd478b3c1173ab422519b4eb237f7b4c58",
+      "answer": ".bench/xcii704/answer/register_permutation_000.generated.answer",
+      "answer_sha256": "f6438122d552eb008e1e6b085f9ee5ef8a3fdb609a68d418eaa0176e36573599",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R12"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 1,
+      "candidate_index": 7,
+      "seed": 6923,
+      "role_map": {
+        "i": "r11",
+        "h": "r15",
+        "r": "r10"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_001.o",
+      "object_sha256": "0e3831027e8798f375a1a74d073232ddbbd821b16913676522c91ce1e6c010b6",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_001.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "answer": ".bench/xcii704/answer/register_permutation_001.generated.answer",
+      "answer_sha256": "f4dd47f87902c696dfc0e4bd5269698023811a122ffedd153d017e30a04a6256",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 2,
+      "candidate_index": 13,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r11",
+        "r": "r14"
+      },
+      "save_slot": "r14",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_002.o",
+      "object_sha256": "9aaa00a84aecd8be80911047192b19e3c403e4045ddf5eb412be2e916e48fe15",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_002.query",
+      "query_sha256": "88464ebcdbccf8f3b3299fa93964e25f9d1290ca72e057bd0b07f6d0f854dfdd",
+      "answer": ".bench/xcii704/answer/register_permutation_002.generated.answer",
+      "answer_sha256": "a1abc32bceb2ac52faa0db3a3af03fac61a946bed24add4d10ac04a83229ec3c",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R14"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 3,
+      "candidate_index": 17,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r15",
+        "r": "r11"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_003.o",
+      "object_sha256": "f05821fdae7f8751dbe513f11a34615f762cbd581ad24dbe983047f97db5fd67",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_003.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "answer": ".bench/xcii704/answer/register_permutation_003.generated.answer",
+      "answer_sha256": "136324ab83eeab0a35250d529f0c5891720408b86d1f32b2b0e28e47afcf1252",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 4,
+      "candidate_index": 20,
+      "seed": 6923,
+      "role_map": {
+        "i": "r13",
+        "h": "r10",
+        "r": "r11"
+      },
+      "save_slot": "r13",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_004.o",
+      "object_sha256": "92773289fa0cea59e63acb90e1bcf3db3fc44e415bd20fefc4986cb288e76777",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_004.query",
+      "query_sha256": "1e8068c8be46d4317f0ac3727726dcd2ad97fb26bbcf998be58bc45828584626",
+      "answer": ".bench/xcii704/answer/register_permutation_004.generated.answer",
+      "answer_sha256": "92af947945af914c9dc32f7bdb6b6a0de7a28728dcc1fe13c5a083afc276cd5f",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R13"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 5,
+      "candidate_index": 21,
+      "seed": 6923,
+      "role_map": {
+        "i": "r15",
+        "h": "r10",
+        "r": "r11"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_005.o",
+      "object_sha256": "b8249f3fcf26c4d25495814803c9a6b0b1a7dece0d61f9970e5e8acbdd73ee48",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_005.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "answer": ".bench/xcii704/answer/register_permutation_005.generated.answer",
+      "answer_sha256": "6ede8e807f67ef2bc5f6dbf9f11aca919ac484203f42fdc6c2a2edb7ea9b6784",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 6,
+      "candidate_index": 22,
+      "seed": 6923,
+      "role_map": {
+        "i": "r14",
+        "h": "r11",
+        "r": "r10"
+      },
+      "save_slot": "r14",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_006.o",
+      "object_sha256": "361ffe24672b38e945f8e203122432acebe8320a0bfd12e3248d2d5cd9b41d19",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_006.query",
+      "query_sha256": "88464ebcdbccf8f3b3299fa93964e25f9d1290ca72e057bd0b07f6d0f854dfdd",
+      "answer": ".bench/xcii704/answer/register_permutation_006.generated.answer",
+      "answer_sha256": "73ceb0417e56a0b557f8437a0405711168a07738b5f91a036bc686a7ee0fa3a9",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R14"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 7,
+      "candidate_index": 23,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r11",
+        "r": "r15"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_007.o",
+      "object_sha256": "0e3243064c269d8f40a9a174bc3b61349f13028c52e283887095463e9b2ab8a1",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_007.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "answer": ".bench/xcii704/answer/register_permutation_007.generated.answer",
+      "answer_sha256": "f56938825c5a7c181bc7dc17a7e9466fa161ff0c48fd9ddfa6f79d8d0685ad9e",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    }
+  ],
+  "written_before_any_kernel_check": true,
+  "freeze_after": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d",
+    "git_revision": "0b5bf6e4b52ebb1af6be1e1f58024ee68066fe01",
+    "checks": [
+      {
+        "label": "emit_x86",
+        "path": "target/release/emit_x86",
+        "expected_sha256": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+        "live_sha256": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+        "expected_bytes": 6282952,
+        "live_bytes": 6282952,
+        "match": true
+      },
+      {
+        "label": "emit",
+        "path": "target/release/emit",
+        "expected_sha256": "04f3aac95a6333fc807150b04dd975b718ee6a6c286ea381409eca8229ee1feb",
+        "live_sha256": "04f3aac95a6333fc807150b04dd975b718ee6a6c286ea381409eca8229ee1feb",
+        "expected_bytes": 6136960,
+        "live_bytes": 6136960,
+        "match": true
+      },
+      {
+        "label": "Cargo.lock",
+        "path": "Cargo.lock",
+        "expected_sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+        "live_sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+        "expected_bytes": 2392,
+        "live_bytes": 2392,
+        "match": true
+      }
+    ],
+    "match": true
+  },
+  "freeze_unchanged": true,
+  "ledger_records_after": 34,
+  "stop": "completed all 8 variants",
+  "capped": false
+}

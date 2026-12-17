@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1912 open items in `TODO.md` (91 in review-intake sections; 5 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1911 open items in `TODO.md` (90 in review-intake sections; 4 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -91,7 +91,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
-| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 5 | 1 | 3 | 0 | 0 | 5 |
+| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 4 | 1 | 2 | 0 | 0 | 4 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -105,10 +105,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 - **T11.112.3 (P0; [ ] todo)** Two complementary protected evaluation populations. Design/preregister two distinct evaluation populations: (A) supported specification shapes (reliability/implementation generalisation) and (B) previously unsupported shapes (mathematical discovery/algorithmic generalisation), preserving the remaining 33 protected reserve tasks and the shape-tested rule. Do not spend reserve ids until a kernel-checked same-shape witness exists; record the design and exact selection policy
   - **Acceptance:** design/preregistration document/script with tests; no spend without witnesses; honest limits.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.112.5 (P1; [ ] todo)** Fresh-seed cmadd register rerun on the final engine and substitution gap. XCII.692's seed 6921 was first run under an earlier build before the compatibility fix, even though rerun fully under the final digest; run one more fresh seed (e.g. 6923) once on the final engine with 8 register variants, report honest rates/verdicts. Also address the substitution open item: 5/8 variants not emitted at close and 1 residual (`test -> and` tail); fix generically if possible or record exact named blockers
-  - **Acceptance:** fresh per-variant verdict table, receipt; no coverage/synthesis claim. *Prerequisite refreeze done in XCII.702* (`research/receipts/xcii702-engine-refreeze-current-head.md`): release engine refrozen deterministically at `679e584c` (emit `60ded2b7…`, emit_x86 `9a07c3db…`), artifacts stored/verified, baseline/regression unchanged, census identity-only (279 rows, 233/46). *Substitution gap addressed in XCII.703* (`research/receipts/xcii703-cmadd-substitution-gap.md`): generic decoder/lift fixes for equivalent zeroing, unit-`lea`, `test`/`and` and `sub`→`neg`+`add` forms; release engine refrozen at `c9d9572e` (emit `04f3aac9…`, emit_x86 `7c916d32…`); all 8 development-exposed XCII.691 substitution variants re-emitted and kernel-checked (`checked`, hyp=0, frees=0, axiom_mask=1,2,3), 0 caps, baseline/regression unchanged. The 8 variants are not held-out and make no coverage claim. This item remains open only for the fresh seed 6923 rerun on the final engine.
   - **Latest progress:** None recorded in the open item.
 
 - **T11.112.6 (P1; [ ] todo)** Montmul capture cost: preloaded HOL Light helper image. ~623 s of each ~650–695 s capture is loading/evaluating `mont_help`. Build a checkpointed/saved HOL Light image (native image or process checkpoint as s2n-bignum does) with the helpers preloaded, verify identical verdicts, and measure before/after wall time; use capped commands, keep sources tracked and deterministic

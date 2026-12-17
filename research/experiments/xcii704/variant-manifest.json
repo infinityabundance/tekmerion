@@ -1,0 +1,850 @@
+{
+  "manifest": "research/experiments/xcii704/variant-manifest.json",
+  "experiment": "XCII.704",
+  "source_generator_manifest": "research/experiments/xcii704/generator-manifest.json",
+  "source_generator_manifest_sha256": "2da2d77586811859e6f2e15f6343cc293c2c3cc35913516a1ad01173da97803a",
+  "sweep_freeze": "research/experiments/xcii704/sweep-freeze.json",
+  "sweep_freeze_sha256": "ac3b968a2fa5bc8ef58569a3cd23f583fa7c356e17791823af3ef7ca7eae51e4",
+  "seeds": {
+    "register_permutation": 6923,
+    "prior_seeds": [
+      464,
+      4641,
+      4661,
+      5331,
+      5332,
+      5333,
+      5334,
+      5335,
+      5336,
+      6551,
+      6552,
+      6553,
+      6641,
+      6642,
+      6643,
+      6661,
+      6662,
+      6663,
+      6691,
+      6692,
+      6721,
+      6911,
+      6912,
+      6921,
+      6922
+    ],
+    "fresh_seed_note": "seed 6923 distinct from all prior madd/cmadd seeds in the experiment manifests and the brief: {464, 4641, 4661, 5331-5336, 6551-6553, 6641-6643, 6661-6663, 6691, 6692, 6721, 6911, 6912, 6921, 6922}"
+  },
+  "operators_order": [
+    "register_permutation"
+  ],
+  "freeze_before": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d",
+    "git_revision": "0b5bf6e4b52ebb1af6be1e1f58024ee68066fe01",
+    "checks": [
+      {
+        "label": "emit_x86",
+        "path": "target/release/emit_x86",
+        "expected_sha256": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+        "live_sha256": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+        "expected_bytes": 6282952,
+        "live_bytes": 6282952,
+        "match": true
+      },
+      {
+        "label": "emit",
+        "path": "target/release/emit",
+        "expected_sha256": "04f3aac95a6333fc807150b04dd975b718ee6a6c286ea381409eca8229ee1feb",
+        "live_sha256": "04f3aac95a6333fc807150b04dd975b718ee6a6c286ea381409eca8229ee1feb",
+        "expected_bytes": 6136960,
+        "live_bytes": 6136960,
+        "match": true
+      },
+      {
+        "label": "Cargo.lock",
+        "path": "Cargo.lock",
+        "expected_sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+        "live_sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+        "expected_bytes": 2392,
+        "live_bytes": 2392,
+        "match": true
+      }
+    ],
+    "match": true
+  },
+  "freeze_after": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d",
+    "git_revision": "0b5bf6e4b52ebb1af6be1e1f58024ee68066fe01",
+    "checks": [
+      {
+        "label": "emit_x86",
+        "path": "target/release/emit_x86",
+        "expected_sha256": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+        "live_sha256": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+        "expected_bytes": 6282952,
+        "live_bytes": 6282952,
+        "match": true
+      },
+      {
+        "label": "emit",
+        "path": "target/release/emit",
+        "expected_sha256": "04f3aac95a6333fc807150b04dd975b718ee6a6c286ea381409eca8229ee1feb",
+        "live_sha256": "04f3aac95a6333fc807150b04dd975b718ee6a6c286ea381409eca8229ee1feb",
+        "expected_bytes": 6136960,
+        "live_bytes": 6136960,
+        "match": true
+      },
+      {
+        "label": "Cargo.lock",
+        "path": "Cargo.lock",
+        "expected_sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+        "live_sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+        "expected_bytes": 2392,
+        "live_bytes": 2392,
+        "match": true
+      }
+    ],
+    "match": true
+  },
+  "freeze_unchanged": true,
+  "ledger": {
+    "path": ".bench/xcii704/sessions.jsonl",
+    "records_before": 2,
+    "records_after": 34,
+    "records_added_by_sweep": 32
+  },
+  "stop": "completed all 8 variants",
+  "counts": {
+    "register_permutation": {
+      "total": 8,
+      "emitted": 8,
+      "not_emitted": 0,
+      "kernel_checked": 8,
+      "kernel_not_checked": 0,
+      "tactic_failed": 0,
+      "residual_goals": 0,
+      "capped": 0,
+      "no_verdict": 0,
+      "compile_or_link_failed": 0,
+      "not_run": 0
+    }
+  },
+  "overall_counts": {
+    "total": 8,
+    "emitted": 8,
+    "not_emitted": 0,
+    "kernel_checked": 8,
+    "kernel_not_checked": 0,
+    "tactic_failed": 0,
+    "residual_goals": 0,
+    "capped": 0,
+    "no_verdict": 0,
+    "compile_or_link_failed": 0,
+    "not_run": 0
+  },
+  "pass_rates": {
+    "register_permutation": {
+      "emitted_over_total": "8/8",
+      "emitted_percent": 100.0,
+      "kernel_checked_over_total": "8/8",
+      "kernel_checked_over_total_percent": 100.0,
+      "kernel_checked_over_emitted": "8/8",
+      "kernel_checked_over_emitted_percent": 100.0
+    },
+    "overall": {
+      "emitted_over_total": "8/8",
+      "emitted_percent": 100.0,
+      "kernel_checked_over_total": "8/8",
+      "kernel_checked_over_total_percent": 100.0,
+      "kernel_checked_over_emitted": "8/8",
+      "kernel_checked_over_emitted_percent": 100.0
+    }
+  },
+  "admission_class_counts": {
+    "ConclusionMismatch": 8
+  },
+  "normalisation_groups": {
+    "register_permutation": {
+      "distinct_answer_hashes": 8,
+      "groups": {
+        "136324ab83eeab0a35250d529f0c5891720408b86d1f32b2b0e28e47afcf1252": {
+          "indices": [
+            3
+          ],
+          "size": 1
+        },
+        "6ede8e807f67ef2bc5f6dbf9f11aca919ac484203f42fdc6c2a2edb7ea9b6784": {
+          "indices": [
+            5
+          ],
+          "size": 1
+        },
+        "73ceb0417e56a0b557f8437a0405711168a07738b5f91a036bc686a7ee0fa3a9": {
+          "indices": [
+            6
+          ],
+          "size": 1
+        },
+        "92af947945af914c9dc32f7bdb6b6a0de7a28728dcc1fe13c5a083afc276cd5f": {
+          "indices": [
+            4
+          ],
+          "size": 1
+        },
+        "a1abc32bceb2ac52faa0db3a3af03fac61a946bed24add4d10ac04a83229ec3c": {
+          "indices": [
+            2
+          ],
+          "size": 1
+        },
+        "f4dd47f87902c696dfc0e4bd5269698023811a122ffedd153d017e30a04a6256": {
+          "indices": [
+            1
+          ],
+          "size": 1
+        },
+        "f56938825c5a7c181bc7dc17a7e9466fa161ff0c48fd9ddfa6f79d8d0685ad9e": {
+          "indices": [
+            7
+          ],
+          "size": 1
+        },
+        "f6438122d552eb008e1e6b085f9ee5ef8a3fdb609a68d418eaa0176e36573599": {
+          "indices": [
+            0
+          ],
+          "size": 1
+        }
+      }
+    }
+  },
+  "variants": [
+    {
+      "operator": "register_permutation",
+      "index": 0,
+      "candidate_index": 4,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r11",
+        "r": "r12"
+      },
+      "save_slot": "r12",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_000.o",
+      "object_sha256": "f20025f4e0ea8bc4a944d2f0a77c35c425c5690504ff34261bdfc8a5a8293bbe",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_000.query",
+      "query_sha256": "9ce82768f661614393598861ee8398dd478b3c1173ab422519b4eb237f7b4c58",
+      "query_equals_frozen": false,
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R12"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R12"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_000.generated.answer",
+      "answer_sha256": "f6438122d552eb008e1e6b085f9ee5ef8a3fdb609a68d418eaa0176e36573599",
+      "answer_bytes": 250286,
+      "kernel_status": "checked",
+      "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_CMADD_CORRECT conclusion_sha256=99fbbdda0130c9bd5ce03b76f49738156437e0631a8fdfdc42900da4e6f20b79 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=f20025f4e0ea8bc4a944d2f0a77c35c425c5690504ff34261bdfc8a5a8293bbe",
+      "status": "checked",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "99fbbdda0130c9bd5ce03b76f49738156437e0631a8fdfdc42900da4e6f20b79",
+      "verdict_object_sha256": "f20025f4e0ea8bc4a944d2f0a77c35c425c5690504ff34261bdfc8a5a8293bbe",
+      "object_bound": true,
+      "checked": true,
+      "admission_class": "ConclusionMismatch",
+      "rejection_line": "Rejection: ConclusionMismatch { expected: \"ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e\", found: \"99fbbdda0130c9bd5ce03b76f49738156437e0631a8fdfdc42900da4e6f20b79\" }",
+      "closed": true,
+      "residual_marker": true,
+      "tactic_exception": false,
+      "sealed_rc": 5,
+      "kernel_rc": 0,
+      "kernel_cap_line": "cap.sh: group=616118 rc=0 sampled_group_peak_rss_kb=364736 max_process_vmhwm_kb=364736 elapsed_s=119.574",
+      "outer_cap_line": "cap.sh: group=613402 rc=5 sampled_group_peak_rss_kb=39800 max_process_vmhwm_kb=6180 elapsed_s=133.166",
+      "cap_lines": [
+        "cap.sh: preflight memory available_gb=65 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=616118 rc=0 sampled_group_peak_rss_kb=364736 max_process_vmhwm_kb=364736 elapsed_s=119.574",
+        "cap.sh: preflight memory available_gb=65 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=613402 rc=5 sampled_group_peak_rss_kb=39800 max_process_vmhwm_kb=6180 elapsed_s=133.166"
+      ],
+      "elapsed_s": 133.17,
+      "log": ".bench/xcii704/logs/kernel_reg_000.log",
+      "transcript_sha256": "a7e46924541efa2ff6589ac5211e1bddcdf012931eb8b2a31227d8163aa4d90c",
+      "workdir": ".bench/xcii704/sealed_reg_000",
+      "memory_before": {
+        "mem_guard_rc": 0,
+        "mem_guard": "mem_guard: available_gb=65 full_avg10=0.00 class=custom class_cap_gb=8 recommended_gb=21 chosen_gb=8 verdict=allow reason=ok",
+        "free_g": "total        used        free      shared  buff/cache   available\nMem:             125          59          41           1          17          65\nSwap:            125           8         117",
+        "allow": true
+      },
+      "note": null
+    },
+    {
+      "operator": "register_permutation",
+      "index": 1,
+      "candidate_index": 7,
+      "seed": 6923,
+      "role_map": {
+        "i": "r11",
+        "h": "r15",
+        "r": "r10"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_001.o",
+      "object_sha256": "0e3831027e8798f375a1a74d073232ddbbd821b16913676522c91ce1e6c010b6",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_001.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "query_equals_frozen": false,
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R15"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_001.generated.answer",
+      "answer_sha256": "f4dd47f87902c696dfc0e4bd5269698023811a122ffedd153d017e30a04a6256",
+      "answer_bytes": 250286,
+      "kernel_status": "checked",
+      "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_CMADD_CORRECT conclusion_sha256=8074c5733b1f497121f16bde2b6c085fd080b92ef18c27d9a81fb6395be5b336 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=0e3831027e8798f375a1a74d073232ddbbd821b16913676522c91ce1e6c010b6",
+      "status": "checked",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "8074c5733b1f497121f16bde2b6c085fd080b92ef18c27d9a81fb6395be5b336",
+      "verdict_object_sha256": "0e3831027e8798f375a1a74d073232ddbbd821b16913676522c91ce1e6c010b6",
+      "object_bound": true,
+      "checked": true,
+      "admission_class": "ConclusionMismatch",
+      "rejection_line": "Rejection: ConclusionMismatch { expected: \"ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e\", found: \"8074c5733b1f497121f16bde2b6c085fd080b92ef18c27d9a81fb6395be5b336\" }",
+      "closed": true,
+      "residual_marker": true,
+      "tactic_exception": false,
+      "sealed_rc": 5,
+      "kernel_rc": 0,
+      "kernel_cap_line": "cap.sh: group=650727 rc=0 sampled_group_peak_rss_kb=365344 max_process_vmhwm_kb=365344 elapsed_s=110.253",
+      "outer_cap_line": "cap.sh: group=649799 rc=5 sampled_group_peak_rss_kb=40092 max_process_vmhwm_kb=6204 elapsed_s=123.814",
+      "cap_lines": [
+        "cap.sh: preflight memory available_gb=65 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=650727 rc=0 sampled_group_peak_rss_kb=365344 max_process_vmhwm_kb=365344 elapsed_s=110.253",
+        "cap.sh: preflight memory available_gb=65 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=649799 rc=5 sampled_group_peak_rss_kb=40092 max_process_vmhwm_kb=6204 elapsed_s=123.814"
+      ],
+      "elapsed_s": 123.819,
+      "log": ".bench/xcii704/logs/kernel_reg_001.log",
+      "transcript_sha256": "8ce23b2700e89d30012ad114a6082b893c73cf53e84b3c52fc0d42d7ac9e35d8",
+      "workdir": ".bench/xcii704/sealed_reg_001",
+      "memory_before": {
+        "mem_guard_rc": 0,
+        "mem_guard": "mem_guard: available_gb=65 full_avg10=0.00 class=custom class_cap_gb=8 recommended_gb=21 chosen_gb=8 verdict=allow reason=ok",
+        "free_g": "total        used        free      shared  buff/cache   available\nMem:             125          59          35           1          24          65\nSwap:            125           8         117",
+        "allow": true
+      },
+      "note": null
+    },
+    {
+      "operator": "register_permutation",
+      "index": 2,
+      "candidate_index": 13,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r11",
+        "r": "r14"
+      },
+      "save_slot": "r14",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_002.o",
+      "object_sha256": "9aaa00a84aecd8be80911047192b19e3c403e4045ddf5eb412be2e916e48fe15",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_002.query",
+      "query_sha256": "88464ebcdbccf8f3b3299fa93964e25f9d1290ca72e057bd0b07f6d0f854dfdd",
+      "query_equals_frozen": false,
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R14"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R14"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_002.generated.answer",
+      "answer_sha256": "a1abc32bceb2ac52faa0db3a3af03fac61a946bed24add4d10ac04a83229ec3c",
+      "answer_bytes": 250286,
+      "kernel_status": "checked",
+      "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_CMADD_CORRECT conclusion_sha256=166cad466d0e2fcd55171f5dff42e2b26164e0e274bca2f0aedd72f41b962e1a hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=9aaa00a84aecd8be80911047192b19e3c403e4045ddf5eb412be2e916e48fe15",
+      "status": "checked",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "166cad466d0e2fcd55171f5dff42e2b26164e0e274bca2f0aedd72f41b962e1a",
+      "verdict_object_sha256": "9aaa00a84aecd8be80911047192b19e3c403e4045ddf5eb412be2e916e48fe15",
+      "object_bound": true,
+      "checked": true,
+      "admission_class": "ConclusionMismatch",
+      "rejection_line": "Rejection: ConclusionMismatch { expected: \"ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e\", found: \"166cad466d0e2fcd55171f5dff42e2b26164e0e274bca2f0aedd72f41b962e1a\" }",
+      "closed": true,
+      "residual_marker": true,
+      "tactic_exception": false,
+      "sealed_rc": 5,
+      "kernel_rc": 0,
+      "kernel_cap_line": "cap.sh: group=658835 rc=0 sampled_group_peak_rss_kb=364576 max_process_vmhwm_kb=364576 elapsed_s=110.047",
+      "outer_cap_line": "cap.sh: group=657900 rc=5 sampled_group_peak_rss_kb=39808 max_process_vmhwm_kb=6196 elapsed_s=123.601",
+      "cap_lines": [
+        "cap.sh: preflight memory available_gb=66 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=658835 rc=0 sampled_group_peak_rss_kb=364576 max_process_vmhwm_kb=364576 elapsed_s=110.047",
+        "cap.sh: preflight memory available_gb=66 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=657900 rc=5 sampled_group_peak_rss_kb=39808 max_process_vmhwm_kb=6196 elapsed_s=123.601"
+      ],
+      "elapsed_s": 123.605,
+      "log": ".bench/xcii704/logs/kernel_reg_002.log",
+      "transcript_sha256": "dfc2a9c17eb8d87d29d6eea0112e06284e0e4b4948fd439e68caf582335fe5a9",
+      "workdir": ".bench/xcii704/sealed_reg_002",
+      "memory_before": {
+        "mem_guard_rc": 0,
+        "mem_guard": "mem_guard: available_gb=66 full_avg10=0.00 class=custom class_cap_gb=8 recommended_gb=22 chosen_gb=8 verdict=allow reason=ok",
+        "free_g": "total        used        free      shared  buff/cache   available\nMem:             125          59          34           1          25          66\nSwap:            125           8         117",
+        "allow": true
+      },
+      "note": null
+    },
+    {
+      "operator": "register_permutation",
+      "index": 3,
+      "candidate_index": 17,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r15",
+        "r": "r11"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_003.o",
+      "object_sha256": "f05821fdae7f8751dbe513f11a34615f762cbd581ad24dbe983047f97db5fd67",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_003.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "query_equals_frozen": false,
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R15"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_003.generated.answer",
+      "answer_sha256": "136324ab83eeab0a35250d529f0c5891720408b86d1f32b2b0e28e47afcf1252",
+      "answer_bytes": 250286,
+      "kernel_status": "checked",
+      "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_CMADD_CORRECT conclusion_sha256=8074c5733b1f497121f16bde2b6c085fd080b92ef18c27d9a81fb6395be5b336 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=f05821fdae7f8751dbe513f11a34615f762cbd581ad24dbe983047f97db5fd67",
+      "status": "checked",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "8074c5733b1f497121f16bde2b6c085fd080b92ef18c27d9a81fb6395be5b336",
+      "verdict_object_sha256": "f05821fdae7f8751dbe513f11a34615f762cbd581ad24dbe983047f97db5fd67",
+      "object_bound": true,
+      "checked": true,
+      "admission_class": "ConclusionMismatch",
+      "rejection_line": "Rejection: ConclusionMismatch { expected: \"ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e\", found: \"8074c5733b1f497121f16bde2b6c085fd080b92ef18c27d9a81fb6395be5b336\" }",
+      "closed": true,
+      "residual_marker": true,
+      "tactic_exception": false,
+      "sealed_rc": 5,
+      "kernel_rc": 0,
+      "kernel_cap_line": "cap.sh: group=666220 rc=0 sampled_group_peak_rss_kb=363920 max_process_vmhwm_kb=363920 elapsed_s=109.430",
+      "outer_cap_line": "cap.sh: group=665298 rc=5 sampled_group_peak_rss_kb=40012 max_process_vmhwm_kb=6284 elapsed_s=123.158",
+      "cap_lines": [
+        "cap.sh: preflight memory available_gb=65 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=666220 rc=0 sampled_group_peak_rss_kb=363920 max_process_vmhwm_kb=363920 elapsed_s=109.430",
+        "cap.sh: preflight memory available_gb=66 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=665298 rc=5 sampled_group_peak_rss_kb=40012 max_process_vmhwm_kb=6284 elapsed_s=123.158"
+      ],
+      "elapsed_s": 123.163,
+      "log": ".bench/xcii704/logs/kernel_reg_003.log",
+      "transcript_sha256": "02d8775cde919b1287de64a2d8feb76ab7017e1faf0f49f889433188a76e1296",
+      "workdir": ".bench/xcii704/sealed_reg_003",
+      "memory_before": {
+        "mem_guard_rc": 0,
+        "mem_guard": "mem_guard: available_gb=66 full_avg10=0.00 class=custom class_cap_gb=8 recommended_gb=22 chosen_gb=8 verdict=allow reason=ok",
+        "free_g": "total        used        free      shared  buff/cache   available\nMem:             125          59          34           1          25          66\nSwap:            125           8         117",
+        "allow": true
+      },
+      "note": null
+    },
+    {
+      "operator": "register_permutation",
+      "index": 4,
+      "candidate_index": 20,
+      "seed": 6923,
+      "role_map": {
+        "i": "r13",
+        "h": "r10",
+        "r": "r11"
+      },
+      "save_slot": "r13",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_004.o",
+      "object_sha256": "92773289fa0cea59e63acb90e1bcf3db3fc44e415bd20fefc4986cb288e76777",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_004.query",
+      "query_sha256": "1e8068c8be46d4317f0ac3727726dcd2ad97fb26bbcf998be58bc45828584626",
+      "query_equals_frozen": false,
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R13"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R13"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_004.generated.answer",
+      "answer_sha256": "92af947945af914c9dc32f7bdb6b6a0de7a28728dcc1fe13c5a083afc276cd5f",
+      "answer_bytes": 250286,
+      "kernel_status": "checked",
+      "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_CMADD_CORRECT conclusion_sha256=e652cd0d2285789da9a0183c0753c9682c4356be54bffb7053a909132d721afe hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=92773289fa0cea59e63acb90e1bcf3db3fc44e415bd20fefc4986cb288e76777",
+      "status": "checked",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "e652cd0d2285789da9a0183c0753c9682c4356be54bffb7053a909132d721afe",
+      "verdict_object_sha256": "92773289fa0cea59e63acb90e1bcf3db3fc44e415bd20fefc4986cb288e76777",
+      "object_bound": true,
+      "checked": true,
+      "admission_class": "ConclusionMismatch",
+      "rejection_line": "Rejection: ConclusionMismatch { expected: \"ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e\", found: \"e652cd0d2285789da9a0183c0753c9682c4356be54bffb7053a909132d721afe\" }",
+      "closed": true,
+      "residual_marker": true,
+      "tactic_exception": false,
+      "sealed_rc": 5,
+      "kernel_rc": 0,
+      "kernel_cap_line": "cap.sh: group=673520 rc=0 sampled_group_peak_rss_kb=367500 max_process_vmhwm_kb=367500 elapsed_s=110.125",
+      "outer_cap_line": "cap.sh: group=672594 rc=5 sampled_group_peak_rss_kb=40092 max_process_vmhwm_kb=6268 elapsed_s=123.881",
+      "cap_lines": [
+        "cap.sh: preflight memory available_gb=65 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=673520 rc=0 sampled_group_peak_rss_kb=367500 max_process_vmhwm_kb=367500 elapsed_s=110.125",
+        "cap.sh: preflight memory available_gb=66 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=672594 rc=5 sampled_group_peak_rss_kb=40092 max_process_vmhwm_kb=6268 elapsed_s=123.881"
+      ],
+      "elapsed_s": 123.885,
+      "log": ".bench/xcii704/logs/kernel_reg_004.log",
+      "transcript_sha256": "78494138a5d9118002ebd2503d2637189b6bd1cb66c006503bc672568e53641a",
+      "workdir": ".bench/xcii704/sealed_reg_004",
+      "memory_before": {
+        "mem_guard_rc": 0,
+        "mem_guard": "mem_guard: available_gb=66 full_avg10=0.00 class=custom class_cap_gb=8 recommended_gb=22 chosen_gb=8 verdict=allow reason=ok",
+        "free_g": "total        used        free      shared  buff/cache   available\nMem:             125          59          34           1          25          66\nSwap:            125           8         117",
+        "allow": true
+      },
+      "note": null
+    },
+    {
+      "operator": "register_permutation",
+      "index": 5,
+      "candidate_index": 21,
+      "seed": 6923,
+      "role_map": {
+        "i": "r15",
+        "h": "r10",
+        "r": "r11"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_005.o",
+      "object_sha256": "b8249f3fcf26c4d25495814803c9a6b0b1a7dece0d61f9970e5e8acbdd73ee48",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_005.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "query_equals_frozen": false,
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R15"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_005.generated.answer",
+      "answer_sha256": "6ede8e807f67ef2bc5f6dbf9f11aca919ac484203f42fdc6c2a2edb7ea9b6784",
+      "answer_bytes": 250286,
+      "kernel_status": "checked",
+      "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_CMADD_CORRECT conclusion_sha256=8074c5733b1f497121f16bde2b6c085fd080b92ef18c27d9a81fb6395be5b336 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b8249f3fcf26c4d25495814803c9a6b0b1a7dece0d61f9970e5e8acbdd73ee48",
+      "status": "checked",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "8074c5733b1f497121f16bde2b6c085fd080b92ef18c27d9a81fb6395be5b336",
+      "verdict_object_sha256": "b8249f3fcf26c4d25495814803c9a6b0b1a7dece0d61f9970e5e8acbdd73ee48",
+      "object_bound": true,
+      "checked": true,
+      "admission_class": "ConclusionMismatch",
+      "rejection_line": "Rejection: ConclusionMismatch { expected: \"ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e\", found: \"8074c5733b1f497121f16bde2b6c085fd080b92ef18c27d9a81fb6395be5b336\" }",
+      "closed": true,
+      "residual_marker": true,
+      "tactic_exception": false,
+      "sealed_rc": 5,
+      "kernel_rc": 0,
+      "kernel_cap_line": "cap.sh: group=682059 rc=0 sampled_group_peak_rss_kb=364180 max_process_vmhwm_kb=364180 elapsed_s=109.494",
+      "outer_cap_line": "cap.sh: group=681126 rc=5 sampled_group_peak_rss_kb=39848 max_process_vmhwm_kb=6272 elapsed_s=123.220",
+      "cap_lines": [
+        "cap.sh: preflight memory available_gb=65 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=682059 rc=0 sampled_group_peak_rss_kb=364180 max_process_vmhwm_kb=364180 elapsed_s=109.494",
+        "cap.sh: preflight memory available_gb=65 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=681126 rc=5 sampled_group_peak_rss_kb=39848 max_process_vmhwm_kb=6272 elapsed_s=123.220"
+      ],
+      "elapsed_s": 123.224,
+      "log": ".bench/xcii704/logs/kernel_reg_005.log",
+      "transcript_sha256": "a44cd937b76227e83d7c83355c5f23bee10e4e543eb9476c01102f5e09fd0a1a",
+      "workdir": ".bench/xcii704/sealed_reg_005",
+      "memory_before": {
+        "mem_guard_rc": 0,
+        "mem_guard": "mem_guard: available_gb=65 full_avg10=0.00 class=custom class_cap_gb=8 recommended_gb=21 chosen_gb=8 verdict=allow reason=ok",
+        "free_g": "total        used        free      shared  buff/cache   available\nMem:             125          59          33           1          25          65\nSwap:            125           8         117",
+        "allow": true
+      },
+      "note": null
+    },
+    {
+      "operator": "register_permutation",
+      "index": 6,
+      "candidate_index": 22,
+      "seed": 6923,
+      "role_map": {
+        "i": "r14",
+        "h": "r11",
+        "r": "r10"
+      },
+      "save_slot": "r14",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_006.o",
+      "object_sha256": "361ffe24672b38e945f8e203122432acebe8320a0bfd12e3248d2d5cd9b41d19",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_006.query",
+      "query_sha256": "88464ebcdbccf8f3b3299fa93964e25f9d1290ca72e057bd0b07f6d0f854dfdd",
+      "query_equals_frozen": false,
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R14"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R14"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_006.generated.answer",
+      "answer_sha256": "73ceb0417e56a0b557f8437a0405711168a07738b5f91a036bc686a7ee0fa3a9",
+      "answer_bytes": 250286,
+      "kernel_status": "checked",
+      "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_CMADD_CORRECT conclusion_sha256=166cad466d0e2fcd55171f5dff42e2b26164e0e274bca2f0aedd72f41b962e1a hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=361ffe24672b38e945f8e203122432acebe8320a0bfd12e3248d2d5cd9b41d19",
+      "status": "checked",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "166cad466d0e2fcd55171f5dff42e2b26164e0e274bca2f0aedd72f41b962e1a",
+      "verdict_object_sha256": "361ffe24672b38e945f8e203122432acebe8320a0bfd12e3248d2d5cd9b41d19",
+      "object_bound": true,
+      "checked": true,
+      "admission_class": "ConclusionMismatch",
+      "rejection_line": "Rejection: ConclusionMismatch { expected: \"ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e\", found: \"166cad466d0e2fcd55171f5dff42e2b26164e0e274bca2f0aedd72f41b962e1a\" }",
+      "closed": true,
+      "residual_marker": true,
+      "tactic_exception": false,
+      "sealed_rc": 5,
+      "kernel_rc": 0,
+      "kernel_cap_line": "cap.sh: group=689457 rc=0 sampled_group_peak_rss_kb=361888 max_process_vmhwm_kb=361888 elapsed_s=109.921",
+      "outer_cap_line": "cap.sh: group=688523 rc=5 sampled_group_peak_rss_kb=40176 max_process_vmhwm_kb=6264 elapsed_s=123.607",
+      "cap_lines": [
+        "cap.sh: preflight memory available_gb=65 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=689457 rc=0 sampled_group_peak_rss_kb=361888 max_process_vmhwm_kb=361888 elapsed_s=109.921",
+        "cap.sh: preflight memory available_gb=65 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=688523 rc=5 sampled_group_peak_rss_kb=40176 max_process_vmhwm_kb=6264 elapsed_s=123.607"
+      ],
+      "elapsed_s": 123.611,
+      "log": ".bench/xcii704/logs/kernel_reg_006.log",
+      "transcript_sha256": "e2cda214a98c34c1dd4da64de996bbc8bd3800ceed00f8f2001a12dd458fd2e7",
+      "workdir": ".bench/xcii704/sealed_reg_006",
+      "memory_before": {
+        "mem_guard_rc": 0,
+        "mem_guard": "mem_guard: available_gb=65 full_avg10=0.00 class=custom class_cap_gb=8 recommended_gb=21 chosen_gb=8 verdict=allow reason=ok",
+        "free_g": "total        used        free      shared  buff/cache   available\nMem:             125          59          33           1          25          65\nSwap:            125           8         117",
+        "allow": true
+      },
+      "note": null
+    },
+    {
+      "operator": "register_permutation",
+      "index": 7,
+      "candidate_index": 23,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r11",
+        "r": "r15"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_007.o",
+      "object_sha256": "0e3243064c269d8f40a9a174bc3b61349f13028c52e283887095463e9b2ab8a1",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_007.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "query_equals_frozen": false,
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R15"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_007.generated.answer",
+      "answer_sha256": "f56938825c5a7c181bc7dc17a7e9466fa161ff0c48fd9ddfa6f79d8d0685ad9e",
+      "answer_bytes": 250286,
+      "kernel_status": "checked",
+      "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_CMADD_CORRECT conclusion_sha256=8074c5733b1f497121f16bde2b6c085fd080b92ef18c27d9a81fb6395be5b336 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=0e3243064c269d8f40a9a174bc3b61349f13028c52e283887095463e9b2ab8a1",
+      "status": "checked",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "8074c5733b1f497121f16bde2b6c085fd080b92ef18c27d9a81fb6395be5b336",
+      "verdict_object_sha256": "0e3243064c269d8f40a9a174bc3b61349f13028c52e283887095463e9b2ab8a1",
+      "object_bound": true,
+      "checked": true,
+      "admission_class": "ConclusionMismatch",
+      "rejection_line": "Rejection: ConclusionMismatch { expected: \"ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e\", found: \"8074c5733b1f497121f16bde2b6c085fd080b92ef18c27d9a81fb6395be5b336\" }",
+      "closed": true,
+      "residual_marker": true,
+      "tactic_exception": false,
+      "sealed_rc": 5,
+      "kernel_rc": 0,
+      "kernel_cap_line": "cap.sh: group=697037 rc=0 sampled_group_peak_rss_kb=365016 max_process_vmhwm_kb=365016 elapsed_s=109.279",
+      "outer_cap_line": "cap.sh: group=696058 rc=5 sampled_group_peak_rss_kb=40044 max_process_vmhwm_kb=6280 elapsed_s=122.953",
+      "cap_lines": [
+        "cap.sh: preflight memory available_gb=65 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=697037 rc=0 sampled_group_peak_rss_kb=365016 max_process_vmhwm_kb=365016 elapsed_s=109.279",
+        "cap.sh: preflight memory available_gb=65 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=696058 rc=5 sampled_group_peak_rss_kb=40044 max_process_vmhwm_kb=6280 elapsed_s=122.953"
+      ],
+      "elapsed_s": 122.958,
+      "log": ".bench/xcii704/logs/kernel_reg_007.log",
+      "transcript_sha256": "6a13ec416e6fb710cb1e835fe328939cc5a946fc518f3ee9c4457515dd5b7ad5",
+      "workdir": ".bench/xcii704/sealed_reg_007",
+      "memory_before": {
+        "mem_guard_rc": 0,
+        "mem_guard": "mem_guard: available_gb=65 full_avg10=0.00 class=custom class_cap_gb=8 recommended_gb=21 chosen_gb=8 verdict=allow reason=ok",
+        "free_g": "total        used        free      shared  buff/cache   available\nMem:             125          59          33           1          25          65\nSwap:            125           8         117",
+        "allow": true
+      },
+      "note": null
+    }
+  ]
+}

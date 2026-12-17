@@ -24304,7 +24304,7 @@ often; no human proofs.
   skip), focused adapted Rust tests pass, receipt_lint 0, exposure log 0.
   Receipt `research/receipts/xcii699-proof-access-review-fixes.md`.
 
-- [ ] **T11.112.5 (P1) Fresh-seed cmadd register rerun on the final engine and
+- [x] **T11.112.5 (P1) Fresh-seed cmadd register rerun on the final engine and
   substitution gap.** XCII.692's seed 6921 was first run under an earlier build
   before the compatibility fix, even though rerun fully under the final digest;
   run one more fresh seed (e.g. 6923) once on the final engine with 8 register
@@ -24322,8 +24322,16 @@ often; no human proofs.
   `04f3aac9…`, emit_x86 `7c916d32…`); all 8 development-exposed XCII.691
   substitution variants re-emitted and kernel-checked (`checked`, hyp=0,
   frees=0, axiom_mask=1,2,3), 0 caps, baseline/regression unchanged. The 8
-  variants are not held-out and make no coverage claim. This item remains open
-  only for the fresh seed 6923 rerun on the final engine.
+  variants are not held-out and make no coverage claim. The fresh seed 6923
+  rerun was still open at XCII.703 and is completed by XCII.704
+  (`research/receipts/xcii704-cmadd-fresh-seed-6923.md`, experiment
+  `research/experiments/xcii704/`): seed 6923 on the final engine skipped 16
+  prior-manifest duplicate objects and selected 8 fresh distinct register
+  variants; 8/8 emitted and 8/8 kernel-checked (`checked`, hyp=0, frees=0,
+  axiom_mask=1,2,3, object-bound), 0 caps, 0 residual, expected
+  `ConclusionMismatch` from the adapted statement, baseline `316f7887…`/249,701 B
+  unchanged. Seed 6923 and these 8 variants are development-exposed by the run;
+  no coverage or synthesis claim is made.
 
 - [ ] **T11.112.6 (P1) Montmul capture cost: preloaded HOL Light helper image.**
   ~623 s of each ~650–695 s capture is loading/evaluating `mont_help`. Build a

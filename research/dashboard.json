@@ -591,18 +591,6 @@
         "title": "Two complementary protected evaluation populations. Design/preregister two distinct evaluation populations: (A) supported specification shapes (reliability/implementation generalisation) and (B) previously unsupported shapes (mathematical discovery/algorithmic generalisation), preserving the remaining 33 protected reserve tasks and the shape-tested rule. Do not spend reserve ids until a kernel-checked same-shape witness exists; record the design and exact selection policy"
       },
       {
-        "acceptance": "fresh per-variant verdict table, receipt; no coverage/synthesis claim. *Prerequisite refreeze done in XCII.702* (`research/receipts/xcii702-engine-refreeze-current-head.md`): release engine refrozen deterministically at `679e584c` (emit `60ded2b7…`, emit_x86 `9a07c3db…`), artifacts stored/verified, baseline/regression unchanged, census identity-only (279 rows, 233/46). *Substitution gap addressed in XCII.703* (`research/receipts/xcii703-cmadd-substitution-gap.md`): generic decoder/lift fixes for equivalent zeroing, unit-`lea`, `test`/`and` and `sub`→`neg`+`add` forms; release engine refrozen at `c9d9572e` (emit `04f3aac9…`, emit_x86 `7c916d32…`); all 8 development-exposed XCII.691 substitution variants re-emitted and kernel-checked (`checked`, hyp=0, frees=0, axiom_mask=1,2,3), 0 caps, baseline/regression unchanged. The 8 variants are not held-out and make no coverage claim. This item remains open only for the fresh seed 6923 rerun on the final engine.",
-        "id": "T11.112.5",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Fresh-seed cmadd register rerun on the final engine and substitution gap. XCII.692's seed 6921 was first run under an earlier build before the compatibility fix, even though rerun fully under the final digest; run one more fresh seed (e.g. 6923) once on the final engine with 8 register variants, report honest rates/verdicts. Also address the substitution open item: 5/8 variants not emitted at close and 1 residual (`test -> and` tail); fix generically if possible or record exact named blockers"
-      },
-      {
         "acceptance": "reproducible image/script + before/after timing evidence; no cap raise; receipt.",
         "id": "T11.112.6",
         "latest_progress": null,
@@ -846,13 +834,13 @@
         "blocked": 0,
         "heading": "T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)",
         "in_progress": 0,
-        "open": 5,
+        "open": 4,
         "p0": 1,
-        "p1": 3,
-        "todo": 5
+        "p1": 2,
+        "todo": 4
       }
     ],
-    "open_items_in_review_intakes": 91,
+    "open_items_in_review_intakes": 90,
     "priority_ordering": {
       "items": [
         {
@@ -957,6 +945,6 @@
     },
     "source": "TODO.md",
     "total_items": 3307,
-    "total_open_items": 1912
+    "total_open_items": 1911
   }
 }
