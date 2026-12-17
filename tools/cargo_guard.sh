@@ -3,15 +3,25 @@
 #
 # Usage from ~/.bashrc, ~/.zshrc or ~/.profile (interactive shells only):
 #
-#   . /mnt/1tb_kingston/Tekmerion/tools/cargo_guard.sh
+#   . <repo>/tools/cargo_guard.sh
 #
 # The function is not exported, so non-interactive scripts, rust-analyzer and
 # tools/cap_cargo.sh itself keep resolving the real cargo binary from PATH.
-# The target path is absolute and hard-coded on purpose: the guard does not
-# depend on the current working directory.
+# The helper path is resolved from TEKMERION_REPO when set, otherwise from the
+# sourced file's own location (bash BASH_SOURCE / zsh %N), so this tracked
+# script carries no machine-specific absolute path.
 
-if [ -x /mnt/1tb_kingston/Tekmerion/tools/cap_cargo_direct.sh ]; then
+_tek_cargo_guard_here=""
+if [ -n "${TEKMERION_REPO:-}" ]; then
+  _tek_cargo_guard_here="${TEKMERION_REPO}/tools"
+elif [ -n "${BASH_SOURCE:-}" ]; then
+  _tek_cargo_guard_here="$(cd "$(dirname "${BASH_SOURCE}")" 2>/dev/null && pwd)"
+elif [ -n "${ZSH_VERSION:-}" ]; then
+  _tek_cargo_guard_here="$(cd "$(dirname "${(%):-%N}")" 2>/dev/null && pwd)"
+fi
+
+if [ -n "$_tek_cargo_guard_here" ] && [ -x "$_tek_cargo_guard_here/cap_cargo_direct.sh" ]; then
   cargo() {
-    /mnt/1tb_kingston/Tekmerion/tools/cap_cargo_direct.sh "$@"
+    "$_tek_cargo_guard_here/cap_cargo_direct.sh" "$@"
   }
 fi
