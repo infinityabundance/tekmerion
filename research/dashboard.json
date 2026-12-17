@@ -301,31 +301,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "04a9bed5e7f361adc1ed63548f43817eeca85c94": 279
+      "f195d7dd704cc2392b387524f6a7336e8c652c32": 279
     },
     "emission_path": {
       "standard": 279
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "94598bf7417aa55dc3d5ddb036de95cd0432111de94e21d097e1d68676919b56",
+        "emitter_sha256": "670c78471b67bd2e88b71c7d9e45a4cf3b988285bb5c1c68f8f8a33375462537",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "0bd6b0bd771736e0bf25fa68907494e3232d189e4aed1aa104286e7c0fb3c723",
+        "emitter_sha256": "97f3dc90585f7331a9986f5c2ec91b3edec5c12cebf6cbe581052ec86b3ad164",
         "rows": 151
       }
     },
     "emitter_bytes_sha256": {
-      "0bd6b0bd771736e0bf25fa68907494e3232d189e4aed1aa104286e7c0fb3c723": 151,
-      "94598bf7417aa55dc3d5ddb036de95cd0432111de94e21d097e1d68676919b56": 128
+      "670c78471b67bd2e88b71c7d9e45a4cf3b988285bb5c1c68f8f8a33375462537": 128,
+      "97f3dc90585f7331a9986f5c2ec91b3edec5c12cebf6cbe581052ec86b3ad164": 151
     },
     "emitter_sha256": {
-      "0bd6b0bd771736e0bf25fa68907494e3232d189e4aed1aa104286e7c0fb3c723": 151,
-      "94598bf7417aa55dc3d5ddb036de95cd0432111de94e21d097e1d68676919b56": 128
+      "670c78471b67bd2e88b71c7d9e45a4cf3b988285bb5c1c68f8f8a33375462537": 128,
+      "97f3dc90585f7331a9986f5c2ec91b3edec5c12cebf6cbe581052ec86b3ad164": 151
     },
     "emitter_source_sha256": {
-      "a701f1ea76d2ae5e1c9e5df0331284cf53a6a5238517c29c0e07f98eadfbef56": 279
+      "7b1ff4c5d80abb3da39b237f8cd5aea21df29bcd35d9781d890ca73611ecb1b5": 279
     },
     "matches": {
       "no": 46,
@@ -798,13 +798,13 @@
         "blocked": 0,
         "heading": "T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)",
         "in_progress": 0,
-        "open": 1,
+        "open": 0,
         "p0": 0,
         "p1": 0,
-        "todo": 1
+        "todo": 0
       }
     ],
-    "open_items_in_review_intakes": 87,
+    "open_items_in_review_intakes": 86,
     "priority_ordering": {
       "items": [
         {
@@ -909,6 +909,6 @@
     },
     "source": "TODO.md",
     "total_items": 3307,
-    "total_open_items": 1908
+    "total_open_items": 1907
   }
 }

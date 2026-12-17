@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 279 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 233 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `94598bf7417aa55dc3d5ddb036de95cd0432111de94e21d097e1d68676919b56` (128 rows); x86 `0bd6b0bd771736e0bf25fa68907494e3232d189e4aed1aa104286e7c0fb3c723` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `04a9bed5e7f361adc1ed63548f43817eeca85c94`; emitter_source_sha256 `a701f1ea76d2ae5e1c9e5df0331284cf53a6a5238517c29c0e07f98eadfbef56` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `670c78471b67bd2e88b71c7d9e45a4cf3b988285bb5c1c68f8f8a33375462537` (128 rows); x86 `97f3dc90585f7331a9986f5c2ec91b3edec5c12cebf6cbe581052ec86b3ad164` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `f195d7dd704cc2392b387524f6a7336e8c652c32`; emitter_source_sha256 `7b1ff4c5d80abb3da39b237f8cd5aea21df29bcd35d9781d890ca73611ecb1b5` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1908 open items in `TODO.md` (87 in review-intake sections; 1 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1907 open items in `TODO.md` (86 in review-intake sections; 1 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -91,7 +91,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
-| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 1 | 0 | 0 | 0 | 0 | 1 |
+| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ### Current P0/P1 blockers (last four review intakes)
 

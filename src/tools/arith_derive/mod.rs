@@ -56,6 +56,7 @@ mod cmadd;
 mod cmadd_frame;
 mod cmadd_primitives;
 mod coarsen;
+mod compact_certificate;
 mod configs;
 mod construct;
 mod defect;
@@ -123,6 +124,13 @@ pub use cmadd_primitives::{
     render_bindings as render_cmadd_bindings, CaptureOperator, CmaddPrimitive,
 };
 pub use coarsen::*;
+pub use compact_certificate::{
+    build_synthetic_certificate, check_certificate, check_serialized, inverse_odd_u64,
+    synthetic_modulus, CertificateSizeAccounting, ChainCheckSummary, CheckedCompactCertificate,
+    CompactCertificate, CompactCertificateRefusal, LimbBoundary, LimbChainChecker,
+    LimbLocalOperation, LimbModulusRelation, LimbSideCondition, LocalLimbStep, LocalLinkObligation,
+    SparseCheckFootprint, CERTIFICATE_SCHEMA, LIMB_BASE, LIMB_BITS, LOCAL_CARRY_BOUND_LIMIT,
+};
 pub use configs::*;
 pub use construct::*;
 pub use defect::*;

@@ -24416,10 +24416,23 @@ often; no human proofs.
   Montgomery instance to validate a production switch. Refreeze/identity evidence
   re-run per XCII.702; no coverage or kernel-proof claim.
 
-- [ ] **T11.112.9 (P2) Structural certificate for RSA-sized widths and compiler
+- [x] **T11.112.9 (P2) Structural certificate for RSA-sized widths and compiler
   bloat control.** Record the rising local exponent (3.9 between widths 8–9)
   and plan a compact-certificate/checking path beyond 9 limbs (sparse
   per-limb local certificates rather than holding every derived theorem), and
   keep arithmetic primitives in dedicated typed modules so `emit.rs` does not
   become the architectural bottleneck. *Acceptance:* design/recorded plan with
   concrete interfaces/tests or prototype; no invented RSA memory claim.
+  **Done XCII.708** (`research/receipts/xcii708-rsa-compact-certificate-plan.md`;
+  decision `research/decisions/0006-compact-certificates-and-module-boundary.md`;
+  experiment `research/experiments/xcii708/report.md`): honest XCII.695 scaling
+  record (slope 2.828396, local exponent 3.904718 at 8→9; hypothetical
+  extrapolation labelled unmeasured, no RSA memory claim; XCII.706 preloaded
+  image is load wall time only 643.404→47.366 s with peak RSS 40,236→40,068 kB);
+  new typed sparse per-limb `compact_certificate.rs` (local obligations +
+  explicit links, streaming checker retaining one boundary and zero derived
+  theorems, canonical serialization/size accounting, 10 unit tests; widths 4..9
+  concrete, 10..16 structural data only); new `tools/arith_boundary.py` +
+  baseline/fixture tests freezing `emit.rs` opaque proof-string blocks at
+  78 / 367,828 B; release refreeze/artifacts/baseline 316f7887… 249,701 B /
+  30/30 diff=0 / 279-row identity-only census rerun per XCII.702.
