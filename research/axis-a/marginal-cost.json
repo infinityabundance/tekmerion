@@ -7154,7 +7154,7 @@
     },
     "path": "research/axis-a/current-emission.csv",
     "rows": 279,
-    "sha256": "0822f339b2eb63e27e4377bf5856df0c0672b12ab6d25e0c72bb3a58b53fd78d",
+    "sha256": "5d38ed586f001807522c14a184150d87da270d1c8f236b984086b97154d6a39d",
     "tasks_equal_accepted_set": true
   },
   "current_summary": {
@@ -7276,12 +7276,12 @@
     "construction_receipts_without_measured_footer": 48,
     "coverage_rows": 898,
     "measured_sessions_total": {
-      "elapsed_s": "98637.398",
-      "kernel_sessions": 2283,
+      "elapsed_s": "99402.560",
+      "kernel_sessions": 2317,
       "max_session_s": "901.026",
-      "nonzero_rc": 466
+      "nonzero_rc": 469
     },
-    "receipts_with_measured_footer": 36,
+    "receipts_with_measured_footer": 37,
     "skipped_marker_blocks": 2,
     "statuses": {
       "official_accepted": 279,
@@ -7404,7 +7404,7 @@
       "roles": [
         "current-emission-census"
       ],
-      "sha256": "0822f339b2eb63e27e4377bf5856df0c0672b12ab6d25e0c72bb3a58b53fd78d"
+      "sha256": "5d38ed586f001807522c14a184150d87da270d1c8f236b984086b97154d6a39d"
     },
     {
       "commit": null,
@@ -7783,6 +7783,15 @@
         "measured-receipt-footer"
       ],
       "sha256": "aaabaaa1163b3775dfdd9f930838c471fbed55216df230a693308466bf00caf6"
+    },
+    {
+      "commit": null,
+      "path": "research/receipts/xcii708-rsa-compact-certificate-plan.md",
+      "ref": "HEAD",
+      "roles": [
+        "measured-receipt-footer"
+      ],
+      "sha256": "10d1fca3cafd3d819071e727347645c3a92d5da1fde2394d730c32332d009f05"
     },
     {
       "commit": null,
@@ -8347,7 +8356,7 @@
     "construction_records_missing_exposure_class": 1,
     "historical_session_time_note": "tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b).",
     "new_mathematical_primitives_note": "Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists.",
-    "receipts_with_measured_footer": 36,
+    "receipts_with_measured_footer": 37,
     "skipped_marker_blocks": 2,
     "windows_total": 9,
     "windows_with_construction_linked_measured_receipt": [
@@ -9253,6 +9262,29 @@
         "path": "research/receipts/xcii706-montmul-preloaded-image.md",
         "recorded_footer": null,
         "sha256": "aaabaaa1163b3775dfdd9f930838c471fbed55216df230a693308466bf00caf6",
+        "status": "measured",
+        "window": "v0.5.6..HEAD"
+      },
+      {
+        "accepted_rows_referencing": [],
+        "components": [
+          {
+            "elapsed_s": "765.162",
+            "kernel_sessions": 34,
+            "label": null,
+            "max_session_s": "240.020",
+            "nonzero_rc": 3
+          }
+        ],
+        "correction_receipt": null,
+        "elapsed_s": "765.162",
+        "introduced_commit": "e565ba2b0b1e961ea6d176e3470dabed7c8fcff4",
+        "kernel_sessions": 34,
+        "max_session_s": "240.020",
+        "nonzero_rc": 3,
+        "path": "research/receipts/xcii708-rsa-compact-certificate-plan.md",
+        "recorded_footer": null,
+        "sha256": "10d1fca3cafd3d819071e727347645c3a92d5da1fde2394d730c32332d009f05",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       }
@@ -12625,12 +12657,12 @@
       "added_by_family": {},
       "added_by_op": {},
       "all_measured_receipts_in_window": {
-        "elapsed_s": "22596.031",
-        "kernel_sessions": 639,
+        "elapsed_s": "23361.193",
+        "kernel_sessions": 673,
         "marginal_elapsed_s_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": "22596.031",
+          "numerator": "23361.193",
           "numerator_field": "measured_elapsed_s",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
@@ -12639,14 +12671,14 @@
         "marginal_kernel_sessions_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": 639,
+          "numerator": 673,
           "numerator_field": "measured_kernel_sessions",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
           "value": null
         },
         "max_session_s": "901.026",
-        "measured_receipt_count": 17,
+        "measured_receipt_count": 18,
         "measured_receipts": [
           "research/receipts/xcii686-release-0.5.6.md",
           "research/receipts/xcii687-obstruction-relationship-classes.md",
@@ -12664,9 +12696,10 @@
           "research/receipts/xcii701-hf-direct-lfs-sync.md",
           "research/receipts/xcii704-cmadd-fresh-seed-6923.md",
           "research/receipts/xcii705-two-reserve-populations.md",
-          "research/receipts/xcii706-montmul-preloaded-image.md"
+          "research/receipts/xcii706-montmul-preloaded-image.md",
+          "research/receipts/xcii708-rsa-compact-certificate-plan.md"
         ],
-        "nonzero_rc": 84,
+        "nonzero_rc": 87,
         "reason": "sum over receipts introduced in the window that carry a parseable footer; receipts without a footer and earlier unrecorded sessions are not counted",
         "status": "measured-partial"
       },
