@@ -1,0 +1,42 @@
+{
+  "file_scan_exclusions": [
+    "**/.bench",
+    "**/.bench/**",
+    "**/target",
+    "**/target/**",
+    "**/.git",
+    "**/.git/**",
+    "**/research/sealed/artifacts",
+    "**/research/sealed/artifacts/**",
+    "**/research/evidence",
+    "**/research/evidence/**",
+    "**/research/axis-a/observations",
+    "**/research/axis-a/observations/**",
+    "**/__pycache__",
+    "**/__pycache__/**",
+    "**/.pytest_cache",
+    "**/.pytest_cache/**",
+    "**/node_modules",
+    "**/node_modules/**",
+    "..."
+  ],
+  "lsp": {
+    "rust-analyzer": {
+      "initialization_options": {
+        "files": {
+          "exclude": [
+            ".bench",
+            "target",
+            ".git",
+            "research/sealed/artifacts",
+            "research/evidence",
+            "research/axis-a/observations",
+            "__pycache__",
+            ".pytest_cache",
+            "node_modules"
+          ]
+        }
+      }
+    }
+  }
+}

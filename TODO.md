@@ -24445,14 +24445,19 @@ asks are worked one subagent at a time under AGENTS.md, with every heavy
 command capped and every push made to Gitea/Bitbucket (HF direct sync remains
 blocked by the historical blob recorded in T11.112.7).
 
-- [ ] **T11.113.1 (P0) OOM editor scoping and shell cargo guard.** The 21:17 OOM
+- [x] **T11.113.1 (P0) OOM editor scoping and shell cargo guard.** The 21:17 OOM
   killed `zed-editor` (~60 GB anon RSS; service peak 87.4 GB), not a proof.
   Exclude `.bench/`, `research/sealed/artifacts/`, `target/`, and other large
   generated trees from Zed file scanning and language servers; make the cargo
   guard hard to forget by wrapping/aliasing `cargo` to `tools/cap_cargo.sh` in
   the interactive shells. *Acceptance:* tracked Zed/project exclusion config
   and/or installed-config application verified, cargo wrapper/alias verified,
-  tests/receipt; no heavy proof runs.
+  tests/receipt; no heavy proof runs. Done: XCII.709 — tracked `.zed/settings.json`
+  plus live `~/.config/zed/settings.json` exclusions (Zed `file_scan_exclusions`
+  and rust-analyzer `files.exclude`), `tools/cap_cargo_direct.sh` +
+  `tools/cargo_guard.sh` installed in `~/.bashrc`/`~/.zshrc`/`~/.profile`,
+  `tests/test_cargo_guard.py`; receipt
+  `research/receipts/xcii709-oom-editor-scope-cargo-guard.md`.
 
 - [ ] **T11.113.2 (P0) Constant-time beyond straight-line: loop/conditional
   selection, explicit latency assumption, upstream baseline, auto event-trace

@@ -60,9 +60,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync); T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1907 open items in `TODO.md` (86 in review-intake sections; 1 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1913 open items in `TODO.md` (92 in review-intake sections; 7 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -92,6 +92,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
 | T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
+| T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 6 | 4 | 2 | 0 | 0 | 6 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -101,11 +102,47 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** a machine-checked refinement theorem with strictly fewer named assumptions, no sorry/extra axioms, receipt; no unconditional claim until all gaps close.
   - **Latest progress:** None recorded in the open item.
 
+#### T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)
+
+- **T11.113.2 (P0; [ ] todo)** Constant-time beyond straight-line: loop/conditional selection, explicit latency assumption, upstream baseline, auto event-trace generation. The XCII.697 `bignum_demont_dev_n4` instance is straight-line and easy. Aim the relational layer at a loop with secret-dependent selection (`cmov` or mask, e.g. madd or the `conditional_select` deamont recipe); record the fixed-latency policy for `mul`/`umulh` as an explicit named assumption/defeater, not a proved hardware fact; count how many upstream s2n-bignum routines already carry event-trace theorems; and prototype/genuine automatic event-trace theorem generation for routines lacking one
+  - **Acceptance:** typed obligations/tests for loop+secret-select, named assumption in the certificate/defeater record, measured upstream count with method, one development-corpus kernel-checked or named-blocker instance, receipt; no unsupported constant-time claim.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.113.3 (P0; [ ] todo)** AI-facing reference API exposure. The existing `tools/tekmerion_api.py` has nine read-only operations but does not expose exact certificate synthesis, proof checking, obstruction analysis, or structured verification diagnostics. Extend the reference API (schemas, operations, canonical JSON, stable refusals, tests, docs) to expose those existing capabilities without inventing a new authority or claiming a production network service
+  - **Acceptance:** new operations backed by shipped authorities/binaries, fixture tests incl. malformed/refusal paths, schema/ capability discovery, README/doc update, receipt.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.113.4 (P0; [ ] todo)** Production Montgomery generalisation (0/80 classified set). The 80 unsupported production `montmul`/`montsqr`/`amontmul`/ `amontsqr` rows are classified (XCII.694) but 0 are emitted. Choose the highest-leverage refusal cluster and implement a generic decoded/typed constructor extension (e.g. Karatsuba/product split, modulus propagation/n', typed `NatAMontSqr`, or variable-length induction), or record the exact named blocker with tests
+  - **Acceptance:** deterministic selection and before/after classification, typed tests, kernel-checked development instance or exact blocker, receipt; no coverage claim without sanctioned admission.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.113.5 (P1; [ ] todo)** Obstruction-directed carry-bound discovery and canonical relational IR-driven emission. Verify/extend the existing typed obstruction relationship discovery (XL/XCII.687) and shared state-transition normaliser (XCII.690) with a concrete carry-bound relationship candidate and a canonical-relational emission path or an exact named blocker; add tests and a receipt
+  - **Acceptance:** concrete dev-corpus instance/obligations, no new unsupported claim.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.113.7 (P0; [ ] todo)** Residual executable Rust↔Lean refinement (tracked as T11.111.7). The review repeatedly names executable checker soundness as foundational; keep this open and point to the existing A1–A11/G3 item rather than duplicating it
+  - **Acceptance:** as T11.111.7; no unconditional claim until discharged.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.111.7` (open)
+
+- **T11.113.8 (P1; [ ] todo)** Remaining review asks already tracked open. n25519 instruction-level obligations: T11.77.24 / T11.104.18; hand-authored tactic text: T11.104.16 / T11.108.3; next reserve run: T11.108.5 (currently no eligible witness); canonical relational IR emission and obstruction carry bound: T11.113.5. Keep these pointers current; do not mark
+  - **Acceptance:** No explicit *Acceptance:* line recorded.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.104.16` (open), `T11.104.18` (done), `T11.108.3` (done), `T11.108.5` (open), `T11.113.5` (open), `T11.77.24` (open)
+
 ## Dependency relationships
 
 ### Cross-references from current open items
 
-_No cross-references found in current open items._
+| Source item | Referenced item | Referenced status in TODO |
+| --- | --- | --- |
+| `T11.113.7` | `T11.111.7` | open |
+| `T11.113.8` | `T11.104.16` | open |
+| `T11.113.8` | `T11.104.18` | done |
+| `T11.113.8` | `T11.108.3` | done |
+| `T11.113.8` | `T11.108.5` | open |
+| `T11.113.8` | `T11.113.5` | open |
+| `T11.113.8` | `T11.77.24` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 
