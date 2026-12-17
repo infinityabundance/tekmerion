@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 279 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 233 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `cc9e25a89c540f2cdeb3cbed4294a0e9ecac7c33a0c4eae17836ee391b052442` (128 rows); x86 `48c86f396f28ca552b159eea0b65d1326f667cb492878f8bc8e64b1c6669eff8` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `cb7d571c4d094cecbcd1075fa89ee79e36043e0e`; emitter_source_sha256 `84f1ef5b2ef673146274bec003fe4a28144f03244cb7c6535fcd81aecb5e63b1` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `6c76f3b7e2b70db5a88c6cf8275cb1fd542dd86929ca575bc81fa43a816f02c3` (128 rows); x86 `8787f10f976c420ba0bedd9b8bdc696aa148ec4a20dfc051463ba5a2f748913c` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `f397d607d3c14f80518a187cfff03ba7c5941ba8`; emitter_source_sha256 `21ef014a94999271e48b2f1904657a60a29d710f8eba6bb6f22ba89b1ec2db69` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -60,9 +60,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync); T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync); T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure); T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1908 open items in `TODO.md` (87 in review-intake sections; 2 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1917 open items in `TODO.md` (96 in review-intake sections; 11 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -93,6 +93,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
 | T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 1 | 1 | 0 | 0 | 0 | 1 |
+| T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks) | 9 | 3 | 6 | 0 | 0 | 9 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -109,6 +110,45 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
   - **References:** `T11.111.7` (open)
 
+#### T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)
+
+- **T11.114.1 (P0; [ ] todo)** Private-corpus forward Montgomery conversion (`tomont`) constructor and Population A same-shape witness. The 33 remaining reserve targets are all in Population B (previously unsupported shapes); none is spendable. Build private/development-corpus `tomont` routine(s) from committed synthetic sources using the `tools/dev_corpus_mont.py` and `research/dev-corpus/mont/` conventions, without reading or touching any benchmark proof. Implement a generic decoded constructor for the forward Montgomery conversion shape `z = (R * a) MOD p` (the three reserve queries are `arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT`, `arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT`, and `x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT`). Kernel-check the private routine(s) sequentially via `tools/sealed_capture.sh` under the required cap and record the actual verdict. Extend the reserve-population tooling so a same-shape private-corpus kernel witness makes those three ids eligible in Population A without spending them or reading benchmark proofs. Report honest eligibility counts; do not update coverage without sanctioned admission
+  - **Acceptance:** typed generic route, private-corpus object/kernel receipt with `hyps=0` verdict (or named blocker), updated witness registry and tests, receipt, TODO mark, canonical commits pushed to Gitea/Bitbucket and mirrored to HF.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.114.2 (P1; [ ] todo)** Private-corpus constant multiply mod (`cmul`) constructor and same-shape witness. Build private synthetic fixed-width `cmul` routine(s) for `(val c * a) MOD p` with `a < p` on x86 (and ARM if the shape is natural), following the existing dev-corpus conventions and no proof consultation. Kernel-check sequentially under the cap and record a same-shape private witness for `x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT` and `x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT`. Inspect the variable-length Montgomery reduction reserve row (exact id) and record either a generic route or an explicit named blocker; do not invent coverage
+  - **Acceptance:** generic decoded constructor, private-corpus tests/kernel receipt, witness registry update and honest eligibility count, receipt, TODO mark, pushed and mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.114.3 (P0; [ ] todo)** Preloaded `Mont_help` image trust fence. Loading 118 `thm` values with OCaml `Marshal` bypasses LCF/kernel replay (same class as `Obj.magic`). Keep the 13.6× speed-up for development sweeps only; any admitted, sealed, or official-evaluator verdict must load helpers by kernel replay, never from the preloaded image. Add an enforceable guard/marker and tests separating the development image path from the trusted replay path. Add a periodic full-replay regeneration of the semantic table compared against the image's semantic table as a firing control for the image itself. Record decision 0009 (or amend 0005) and a receipt; do not weaken soundness claims
+  - **Acceptance:** code guard/refusal tests, documented full-replay control command and result, decision/receipt, TODO mark, pushed and mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.114.4 (P1; [ ] todo)** Fresh-seed `cmadd` substitution sweep on the final engine. Register permutation is already 8/8 on fresh seed 6923 with the final engine; substitution has not been run on a fresh seed against the final engine. Use the four-form/13-sound-candidate substitution catalogue from `research/experiments/xcii691/generate_cmadd_variants.py` and the XCII.704 fresh-seed harness, choose a fresh seed, dedupe against all prior manifests, emit 8 substitution variants with the frozen final `emit_x86`, run the kernel sweep sequentially under the cap, and report per-variant results, rates, and any failed variant defects. This is development/harness evidence, not a benchmark admission
+  - **Acceptance:** reproducible manifest/script, capped kernel table with actual verdicts, receipt, TODO mark, pushed and mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.114.5 (P0; [ ] todo)** Remaining almost-Montgomery square kernel checks and official evaluation. XCII.712 emitted four `_alt` rows but only `arm.bignum_montsqr_p256_alt` was kernel-checked. Kernel-check the other three sequentially under the cap, using only public objects/queries/answers: `arm.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT`, `x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT`, and `x86.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT`. Then run the official evaluator for all four and, only if accepted, follow the sanctioned admission cycle with exact receipts/ledger updates. If any step fails or is unavailable, record the exact result and blocker honestly
+  - **Acceptance:** four actual kernel/evaluator records or blockers, sanctioned admission only if valid, receipt, TODO mark, pushed and mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.114.6 (P1; [ ] todo)** Automatic nonnegativity/carry-bound witness derivation. `relationship_discovery.rs` currently requires the caller to supply a nonnegativity witness (`SuppliedNonnegativityWitness` / `MachineSemantics::with_nonnegativity`). Derive the nonnegativity/range witness automatically from decoded machine types/semantics (carries and borrows are bits/word masks; `0 <= atom <= bound`) so the concrete carry-bound path no longer relies on manual supply, while preserving false/unverified/ zero-effect refusals. Add unit/integration tests and a concrete decoded instance; no unsupported claim
+  - **Acceptance:** decoded derivation code, tests/refusals, receipt, TODO mark, pushed and mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.114.7 (P1; [ ] todo)** Reserve registry OpenTimestamps anchor and XCII.705 footer erratum. Stamp the exact bytes of `research/sealed/reserve-populations.json` with OpenTimestamps (the XCII.705 receipt says it is not yet stamped), using an available/installed `ots` client, verify/record the stamp
+  - **Acceptance:** `.ots` proof/stamp record and bytes check, erratum + tooling convention, tests if applicable, receipt, TODO mark, pushed and mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.114.8 (P1; [ ] todo)** Public constant-time event-trace target/generator report. XCII.710 established that 830 of 898 functional-correctness queries expose `MAYCHANGE [events]`, giving the event-trace generator a large public target. Run/extend `research/experiments/xcii710/gen_event_trace.py` against a safe public/dev query specification and produce a deterministic applicability and coverage report over the public event-exposing metadata (exact counts, method, limits), verifying the generated two-run event-trace theorem shape on one public/dev instance if feasible. Do not read proofs or change benchmark
+  - **Acceptance:** reproducible script/report with exact counts and one verified generator instance or named blocker, receipt, TODO mark, pushed and mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.114.9 (P1; [ ] todo)** Remaining XCII.714 review integration asks and pointers. Track explicitly without marking open research
+  - **Acceptance:** pointer audit plus small implementable demos/measurements with receipts where performed; no coverage or frontier claim without evidence. Pushed and mirrored.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.108.5` (open), `T11.111.7` (open), `T11.113.5` (done), `T11.114.1` (open), `T11.114.6` (open)
+
 ## Dependency relationships
 
 ### Cross-references from current open items
@@ -116,6 +156,11 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | Source item | Referenced item | Referenced status in TODO |
 | --- | --- | --- |
 | `T11.113.7` | `T11.111.7` | open |
+| `T11.114.9` | `T11.108.5` | open |
+| `T11.114.9` | `T11.111.7` | open |
+| `T11.114.9` | `T11.113.5` | done |
+| `T11.114.9` | `T11.114.1` | open |
+| `T11.114.9` | `T11.114.6` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 

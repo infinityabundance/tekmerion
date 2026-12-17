@@ -1,0 +1,36 @@
+{
+  "protocol": "tekmerion-sealed",
+  "version": 1,
+  "source_queries": "research/dev-corpus/tomont/ query files",
+  "source_targets": "private synthetic dev corpus (tools/dev_corpus_tomont.py)",
+  "synthetic": true,
+  "tasks": [
+    {
+      "arch": "arm",
+      "task": "arm.bignum_tomont_dev_n6.P_TOMONT_DEV_N6_CORRECT",
+      "object_path": "bignum_tomont_dev_n6.o",
+      "object_sha256": "04b3571a737780fe0444be83bfad979d9503186c6c91f2c290ccbb6477e42a4e",
+      "statement_path": "query_tomont_dev_n6.txt",
+      "statement_sha256": "85347c6fb07396cd8afa878770176c7e9524fe93405677fc55b6cbb35f3e168d",
+      "status": "valid"
+    },
+    {
+      "arch": "x86",
+      "task": "x86.bignum_tomont_x86_n6.P_TOMONT_X86_N6_CORRECT",
+      "object_path": "bignum_tomont_x86_n6.o",
+      "object_sha256": "778f3beec6d2afcbea69ac9e9bf34231fa360b8b5d77f774cadd93b301a266ff",
+      "statement_path": "query_x86_tomont_n6.txt",
+      "statement_sha256": "a718e0f8a09e36ee36ea5c3f2e29613d4f1181412be1bde80aa5004240074668",
+      "status": "valid"
+    },
+    {
+      "arch": "arm",
+      "task": "arm.bignum_tomont_dev_n9.P_TOMONT_DEV_N9_CORRECT",
+      "object_path": "bignum_tomont_dev_n9.o",
+      "object_sha256": "56e97e635f5ffd38e963d5210331d1c408347997080e669b7487593a77ef8d70",
+      "statement_path": "query_tomont_dev_n9.txt",
+      "statement_sha256": "000c7e22fa2f04dd052759f1f86e837a0a16f2c43579541f5b1d093963a5246d",
+      "status": "valid"
+    }
+  ]
+}

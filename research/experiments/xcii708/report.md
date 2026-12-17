@@ -82,7 +82,7 @@ Refusal demonstrations:
 
 Check: `ok`; refusals: `0`.
 
-`src/tools/emit.rs`: lines `44357`, bytes `2017370`, raw string blocks `210` (`445557` B), opaque proof-string blocks `82` (`385893` B), `macro_rules!` `0`.
+`src/tools/emit.rs`: lines `44514`, bytes `2023717`, raw string blocks `210` (`445557` B), opaque proof-string blocks `82` (`385893` B), `macro_rules!` `0`.
 
 | dedicated module | lines | bytes | raw blocks | proof blocks | proof bytes | pub const &str | macro_rules |
 |---|---:|---:|---:|---:|---:|---:|---:|

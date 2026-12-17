@@ -7,10 +7,14 @@ active reserve row against `research/axis-a/reserve-shape-witnesses.json` and
 only selects ids whose typed query shape has a valid kernel-checked witness on
 an exposed target or private/dev-corpus routine of the same shape.
 
-Historical `reserve1`/`reserve2` selectors are intentionally unmodified. No
-`targets.json` is written while the selected list is empty; on the current
-33-task active reserve `selected_task_ids` is empty, `spend_permitted` is false,
-and no spend is made.
+Historical `reserve1`/`reserve2` selectors are intentionally unmodified. After
+XCII.715 (T11.114.1) the canonical witness table contains three valid private
+`forward_montgomery_conversion` witnesses (ARM widths 6 and 9; x86 width 6), so
+the selector now reports the three tomont reserve ids in
+`selected_task_ids` (within the cap of 4). This is a selection-only report: no
+reserve id is spent, `targets.json` is not written, and no benchmark proof is
+read. Any actual run still requires the anchored preregistration/preflight
+protocol.
 
 ```
 python3 research/sealed/reserve3/select_reserve3.py

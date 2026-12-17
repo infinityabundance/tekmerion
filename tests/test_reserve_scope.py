@@ -207,7 +207,15 @@ class ReserveScopeWitnessTests(unittest.TestCase):
 
 
 class ReserveScopeCurrentReserveTests(unittest.TestCase):
-    def test_current_33_active_reserve_ids_have_zero_in_scope(self) -> None:
+    TOMONT_IDS = sorted(
+        [
+            "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+            "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+            "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+        ]
+    )
+
+    def test_current_33_active_reserve_ids_scope_matches_tomont_witnesses(self) -> None:
         reserve = json.loads((ROOT / "research/axis-a/sealed-reserve.json").read_text())
         self.assertEqual(len(reserve["tasks"]), 33)
         classifier_path = ROOT / "research/experiments/xcii678/classify_reserve.py"
@@ -225,14 +233,30 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
         document = reserve_scope.load_witnesses()
         in_scope, evaluated = reserve_scope.filter_in_scope(classification["rows"], document)
         self.assertEqual(len(evaluated), 33)
-        self.assertEqual(in_scope, [])
+        self.assertEqual(in_scope, self.TOMONT_IDS)
         self.assertEqual(
-            reserve_scope.select_reserve(classification["rows"], document, cap=4), []
+            reserve_scope.select_reserve(classification["rows"], document, cap=4),
+            self.TOMONT_IDS,
         )
         for item in evaluated:
-            self.assertFalse(item["witness_present"], item["task"])
-            self.assertFalse(item["in_scope"], item["task"])
-        # The only class with witnesses is the fixed-width x86 de-Montgomery class.
+            expected = item["task"] in self.TOMONT_IDS
+            self.assertEqual(item["witness_present"], expected, item["task"])
+            self.assertEqual(item["in_scope"], expected, item["task"])
+            if expected:
+                self.assertEqual(item["shape_class"], "forward_montgomery_conversion")
+        # The forward-Montgomery class now has the three private witnesses, and
+        # the fixed-width x86 de-Montgomery class retains its exposed witnesses.
+        self.assertTrue(
+            reserve_scope.evaluate_class(
+                "forward_montgomery_conversion", document
+            )["witness_present"]
+        )
+        self.assertEqual(
+            reserve_scope.evaluate_class(
+                "forward_montgomery_conversion", document
+            )["valid_witness_count"],
+            3,
+        )
         self.assertTrue(
             reserve_scope.evaluate_class(
                 "fixed_width_x86_demont_inverse_mod", document
@@ -245,7 +269,7 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
             3,
         )
 
-    def test_reserve3_selector_uses_scope_module_and_refuses_unwitnessed(self) -> None:
+    def test_reserve3_selector_uses_scope_module_and_reports_witness_backed_selection(self) -> None:
         selector_path = ROOT / "research/sealed/reserve3/select_reserve3.py"
         spec = importlib.util.spec_from_file_location("reserve3_selector_test", selector_path)
         assert spec is not None and spec.loader is not None
@@ -253,11 +277,13 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
         spec.loader.exec_module(selector)
         selector.require_scope_module()
         selection = selector.build_selection()
-        self.assertEqual(selection["selected_task_ids"], [])
-        self.assertFalse(selection["spend_permitted"])
-        self.assertIn("no reserve spend is permitted", selection["spend_statement"])
-        with self.assertRaises(SystemExit):
-            selector.build_targets(selection)
+        # The reserve3 selector now sees the same three private-witness-backed
+        # tomont ids through tools/reserve_scope.py.  It is a selection-only
+        # report; no spend is performed and no benchmark proof path is touched.
+        self.assertEqual(selection["selected_task_ids"], self.TOMONT_IDS)
+        self.assertEqual(selection["in_scope_ids_sorted"], self.TOMONT_IDS)
+        self.assertTrue(selection["spend_permitted"])
+        self.assertIn("witness-backed reserve id(s) selected", selection["spend_statement"])
 
 
 if __name__ == "__main__":

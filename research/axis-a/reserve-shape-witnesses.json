@@ -113,8 +113,48 @@
     },
     "forward_montgomery_conversion": {
       "typed_query_shape": "forward Montgomery conversion: bignum_from_memory (z,L) s = (2 EXP N * a) MOD p",
-      "witnesses": [],
-      "reason": "No kernel-checked success of the forward-Montgomery-conversion typed query shape exists in canonical coverage, observations, receipts, or private dev-corpus records: coverage.csv has 0 official_accepted tomont rows; the 223 checked observation transcripts contain no forward-Montgomery target; receipt ===VERDICT=== status=checked theorem names include no tomont target; research/dev-corpus/mont is inverse_mod de-Montgomery, not forward tomont. Recognised shape alone is not a witness."
+      "witnesses": [
+        {
+          "task": "arm.bignum_tomont_dev_n6.P_TOMONT_DEV_N6_CORRECT",
+          "routine": "arm.bignum_tomont_dev_n6",
+          "theorem": "P_TOMONT_DEV_N6_CORRECT",
+          "source_class": "private_dev_corpus",
+          "arch": "arm",
+          "human_proof_consulted": false,
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_DEV_N6_CORRECT conclusion_sha256=05f0145393c4ef37b18e4b15f825094bfb935312a1b3b171715547613740a646 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=04b3571a737780fe0444be83bfad979d9503186c6c91f2c290ccbb6477e42a4e",
+          "verdict_receipt": "research/receipts/xcii715-tomont-private-witness.md",
+          "verdict_receipt_sha256": "eeeeaa02c5c728b966e3bf79076199e1365f605bc2f27a2b53d58649cef94f61",
+          "evidence_pointer": "research/receipts/xcii715-tomont-private-witness.md section 3; private dev corpus research/dev-corpus/tomont/"
+        },
+        {
+          "task": "x86.bignum_tomont_x86_n6.P_TOMONT_X86_N6_CORRECT",
+          "routine": "x86.bignum_tomont_x86_n6",
+          "theorem": "P_TOMONT_X86_N6_CORRECT",
+          "source_class": "private_dev_corpus",
+          "arch": "x86",
+          "human_proof_consulted": false,
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_X86_N6_CORRECT conclusion_sha256=3004f3dab6d68fb4629171827467d0e4de0a13d68aff007b0f443db180474d65 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=778f3beec6d2afcbea69ac9e9bf34231fa360b8b5d77f774cadd93b301a266ff",
+          "verdict_receipt": "research/receipts/xcii715-tomont-private-witness.md",
+          "verdict_receipt_sha256": "eeeeaa02c5c728b966e3bf79076199e1365f605bc2f27a2b53d58649cef94f61",
+          "evidence_pointer": "research/receipts/xcii715-tomont-private-witness.md section 3; private dev corpus research/dev-corpus/tomont/"
+        },
+        {
+          "task": "arm.bignum_tomont_dev_n9.P_TOMONT_DEV_N9_CORRECT",
+          "routine": "arm.bignum_tomont_dev_n9",
+          "theorem": "P_TOMONT_DEV_N9_CORRECT",
+          "source_class": "private_dev_corpus",
+          "arch": "arm",
+          "human_proof_consulted": false,
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_DEV_N9_CORRECT conclusion_sha256=9993e1bdc7c0233e74b58cfcd9e62d75ee20af770cfa965282b9f3fea49a32e6 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=56e97e635f5ffd38e963d5210331d1c408347997080e669b7487593a77ef8d70",
+          "verdict_receipt": "research/receipts/xcii715-tomont-private-witness.md",
+          "verdict_receipt_sha256": "eeeeaa02c5c728b966e3bf79076199e1365f605bc2f27a2b53d58649cef94f61",
+          "evidence_pointer": "research/receipts/xcii715-tomont-private-witness.md section 3; private dev corpus research/dev-corpus/tomont/"
+        }
+      ],
+      "reason": "Three kernel-checked private/dev-corpus witnesses (ARM widths 6 and 9; x86 width 6) in research/dev-corpus/tomont/ match the forward-Montgomery-conversion typed query shape and cover ARM and x86 reserve candidates. No benchmark proof was consulted and no reserve target was spent."
     },
     "constant_multiply_mod": {
       "typed_query_shape": "constant multiply mod: bignum_from_memory (z,L) s = (val c * a) MOD p",

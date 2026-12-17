@@ -58,6 +58,7 @@ if str(TOOLS) not in sys.path:
 import reserve_scope  # noqa: E402
 
 SCHEMA = "tekmerion.reserve-populations/v1"
+SCHEMA_V2 = "tekmerion.reserve-populations/v2"
 B_PROTOCOL_SCHEMA = "tekmerion.reserve-population-b-protocol/v1"
 PROTECTED_RESERVE_SIZE = 33
 MAX_TARGETS = 4
@@ -70,6 +71,7 @@ WITNESSES_REL = "research/axis-a/reserve-shape-witnesses.json"
 CLASSIFICATION_REL = "research/experiments/xcii678/reserve-classification.json"
 SPENT_REL = "research/axis-a/sealed-reserve-spent.json"
 DEFAULT_REGISTRY_REL = "research/sealed/reserve-populations.json"
+DEFAULT_REGISTRY_V2_REL = "research/sealed/reserve-populations-v2.json"
 
 SELECTION_RULE_A = (
     "Among ids assigned Population A whose typed query shape has a valid "
@@ -94,6 +96,27 @@ ASSIGNMENT_RULE = (
     "typed query shape and arch (tools/reserve_scope.evaluate_candidate "
     "in_scope=true); otherwise it is assigned Population B. Assignments are "
     "frozen in this registry and never silently migrate when capability grows."
+)
+
+
+ASSIGNMENT_RULE_V2 = (
+    "At v2 preregistration an id is assigned Population A iff the canonical "
+    "witness table contains a valid kernel-checked same-shape witness for its "
+    "typed query shape and arch (tools/reserve_scope.evaluate_candidate "
+    "in_scope=true); otherwise it is assigned Population B. Assignments are "
+    "frozen in this v2 registry; v1 remains byte-identical and is not edited. "
+    "A v2 B id is never silently migrated later; any reassignment requires "
+    "another versioned preregistration."
+)
+
+MIGRATION_POLICY_V2 = (
+    "v1 assignments are frozen and are not edited. v2 is a new deterministic "
+    "preregistration whose own assigned_population snapshot is frozen once "
+    "written: capability reclassification may update shape_supported_now and "
+    "eligibility only. A v2 Population B id that later gains a witness is NOT "
+    "migrated to A; it stays B and requires the separate preregistered B "
+    "protocol. Any reassignment or partition change requires a new versioned "
+    "preregistration committed and anchored before any run, never a silent edit."
 )
 
 
@@ -349,7 +372,11 @@ def _assignment_snapshot_from_existing(existing: dict, tasks: list[str]) -> dict
     return snapshot
 
 
-def build_registry(root: Path = ROOT, existing: dict | None = None) -> dict:
+def build_registry(
+    root: Path = ROOT,
+    existing: dict | None = None,
+    witness_override: tuple[dict, bytes] | None = None,
+) -> dict:
     reserve_doc, reserve_raw, task_list_sha = load_reserve(root)
     tasks = list(reserve_doc["tasks"])
     reserve_tasks = set(tasks)
@@ -357,10 +384,13 @@ def build_registry(root: Path = ROOT, existing: dict | None = None) -> dict:
     classification_doc, classification_raw, class_rows = load_classification(root, tasks)
     classification_tasks = set(class_rows)
     witnesses_path = _resolve(root, WITNESSES_REL)
-    if not witnesses_path.is_file():
-        raise PopulationError(f"witness document missing: {WITNESSES_REL}")
-    witness_raw = witnesses_path.read_bytes()
-    witness_doc = reserve_scope.load_witnesses(witnesses_path)
+    if witness_override is not None:
+        witness_doc, witness_raw = witness_override
+    else:
+        if not witnesses_path.is_file():
+            raise PopulationError(f"witness document missing: {WITNESSES_REL}")
+        witness_raw = witnesses_path.read_bytes()
+        witness_doc = reserve_scope.load_witnesses(witnesses_path)
 
     snapshot = (
         _assignment_snapshot_from_existing(existing, tasks) if existing is not None else None
@@ -825,13 +855,46 @@ def build_registry(root: Path = ROOT, existing: dict | None = None) -> dict:
     return document
 
 
+def build_registry_v2(root: Path = ROOT, existing: dict | None = None) -> dict:
+    """Build the deterministic v2 preregistration.
+
+    v2 uses the same witness-backed Population A rule at registration time as
+    v1, but is a new versioned preregistration: it is generated from the
+    current canonical witness table and never mutates the frozen v1 file.
+    Passing an existing v2 registry preserves its frozen assignment snapshot
+    and recomputes capability fields (so --check works deterministically).
+    """
+    base = build_registry(root, existing=existing)
+    doc = json.loads(json.dumps(base))
+    doc["schema"] = SCHEMA_V2
+    doc["generated_for"] = (
+        "T11.114.1 (XCII.715) witness-backed v2 reserve-population preregistration"
+    )
+    doc["protocol_version"] = "reserve-populations/v2"
+    doc["freeze_policy"]["assignment_policy"] = ASSIGNMENT_RULE_V2
+    doc["freeze_policy"]["migration_policy"] = MIGRATION_POLICY_V2
+    doc["freeze_policy"]["supersedes_for_new_preregistration_only"] = (
+        "research/sealed/reserve-populations.json (v1 remains frozen and unchanged)"
+    )
+    doc["partition"]["rule"] = ASSIGNMENT_RULE_V2
+    doc["populations"]["A"]["assignment_rule"] = ASSIGNMENT_RULE_V2
+    doc["populations"]["B"]["assignment_rule"] = ASSIGNMENT_RULE_V2
+    doc["populations"]["A"]["version"] = "reserve-populations/v2"
+    doc["populations"]["B"]["version"] = "reserve-populations/v2"
+    doc["spend"]["statement"] = (
+        "Registering the v2 populations spends no reserve id. No targets.json, "
+        "spent record, coverage cell, v1 registry or reserve task list was modified."
+    )
+    return doc
+
+
 # ---------------------------------------------------------------------------
 # verification
 # ---------------------------------------------------------------------------
 
 
 def _validate_structure(doc: dict, reserve_doc: dict) -> None:
-    if doc.get("schema") != SCHEMA:
+    if doc.get("schema") not in (SCHEMA, SCHEMA_V2):
         raise PopulationError(f"registry schema mismatch: {doc.get('schema')!r}")
     tasks = list(reserve_doc["tasks"])
     rows = doc.get("rows")
@@ -893,7 +956,36 @@ def verify_registry(root: Path, registry_path: Path) -> dict:
         raise PopulationError(f"registry unreadable: {exc}") from exc
     reserve_doc, _reserve_raw, _task_list = load_reserve(root)
     _validate_structure(existing, reserve_doc)
-    expected = build_registry(root, existing=existing)
+    if existing.get("schema") == SCHEMA_V2:
+        expected = build_registry_v2(root, existing=existing)
+    else:
+        # A v1 registry is a frozen historical artifact.  If the live witness
+        # table has legitimately grown since v1 registration, verify integrity
+        # against the committed byte snapshot of the v1 witness source recorded
+        # in the registry's sources digest.  Fixture registries without a
+        # snapshot continue to use the live witness table, so witness drift is
+        # still rejected fail-closed.
+        recorded_witness_sha = existing.get("sources", {}).get("witnesses", {}).get(
+            "file_sha256"
+        )
+        live_witness_path = _resolve(root, WITNESSES_REL)
+        live_witness_sha = sha256_file(live_witness_path) if live_witness_path.is_file() else None
+        if recorded_witness_sha and live_witness_sha != recorded_witness_sha:
+            snapshot_path = _resolve(root, "research/sealed/reserve-populations-v1-witnesses.json")
+            if snapshot_path.is_file():
+                snapshot_raw = snapshot_path.read_bytes()
+                if sha256_bytes(snapshot_raw) != recorded_witness_sha:
+                    raise PopulationError(
+                        "frozen v1 witness snapshot does not match the v1 registry's recorded witness digest"
+                    )
+                snapshot_doc = json.loads(snapshot_raw.decode("utf-8"))
+                expected = build_registry(
+                    root, existing=existing, witness_override=(snapshot_doc, snapshot_raw)
+                )
+            else:
+                expected = build_registry(root, existing=existing)
+        else:
+            expected = build_registry(root, existing=existing)
     expected_text = canonical_text(expected)
     if raw != expected_text.encode("utf-8"):
         raise PopulationError(
@@ -1164,6 +1256,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--cap", type=int, default=None, help="batch cap (<= preregistered 4)")
     parser.add_argument("--b-protocol", default=None, help="Population B preregistered protocol")
+    parser.add_argument(
+        "--schema-version",
+        choices=["v1", "v2"],
+        default=None,
+        help="registry schema version to write (default: infer from existing registry/path; v1 otherwise)",
+    )
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
     registry_path = Path(args.registry) if args.registry else _resolve(root, DEFAULT_REGISTRY_REL)
@@ -1179,7 +1277,35 @@ def main(argv: list[str] | None = None) -> int:
                     existing = json.loads(registry_path.read_text(encoding="utf-8"))
                 except ValueError as exc:
                     raise PopulationError(f"existing registry unreadable: {exc}") from exc
-            doc = build_registry(root, existing=existing)
+            requested = args.schema_version
+            if requested is None:
+                if existing is not None:
+                    if existing.get("schema") == SCHEMA_V2:
+                        requested = "v2"
+                    elif existing.get("schema") == SCHEMA:
+                        requested = "v1"
+                    else:
+                        raise PopulationError(
+                            f"existing registry has unknown schema: {existing.get('schema')!r}"
+                        )
+                elif registry_path.name.endswith("-v2.json"):
+                    requested = "v2"
+                else:
+                    requested = "v1"
+            if existing is not None:
+                existing_schema = existing.get("schema")
+                if requested == "v1" and existing_schema != SCHEMA:
+                    raise PopulationError(
+                        "refusing to rewrite a non-v1 registry as v1; use --schema-version v2"
+                    )
+                if requested == "v2" and existing_schema != SCHEMA_V2:
+                    raise PopulationError(
+                        "refusing to overwrite a v1/frozen registry as v2; use a new v2 registry path"
+                    )
+            if requested == "v2":
+                doc = build_registry_v2(root, existing=existing)
+            else:
+                doc = build_registry(root, existing=existing)
             text = canonical_text(doc)
             registry_path.parent.mkdir(parents=True, exist_ok=True)
             registry_path.write_text(text, encoding="utf-8")
@@ -1202,6 +1328,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.check:
             doc = verify_registry(root, registry_path)
+            if doc.get("schema") == SCHEMA_V2:
+                print(f"schema {SCHEMA_V2}")
             print(
                 "check: OK "
                 f"total={doc['counts']['total']} "

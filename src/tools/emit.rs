@@ -417,6 +417,15 @@ pub enum Conclusion {
         right: String,
         modulus: String,
     },
+    /// `z = (2 EXP N * x) MOD p`: forward Montgomery conversion. The exponent
+    /// is checked against the decoded limb count (`N = 64 * limbs`); the route
+    /// derives the reduction constant `C = 2^N - p` from the modulus
+    /// definition and uses the modular-iteration reference close.
+    NatForwardMont {
+        operand: String,
+        exponent: u64,
+        modulus: String,
+    },
     /// A postcondition whose *shape* the parser can type, but for which no
     /// constructor is registered.  Refusing names the shape, its operands and
     /// the exact missing constructor; the emitter never turns this into a
@@ -868,6 +877,7 @@ impl Conclusion {
             | Conclusion::NatMontSqr { modulus, .. }
             | Conclusion::NatAMontSqr { modulus, .. }
             | Conclusion::NatAMontMul { modulus, .. }
+            | Conclusion::NatForwardMont { modulus, .. }
             | Conclusion::FixedWidthOptNeg { modulus, .. } => modulus,
             // The modulus-free multiplication slice, the byte-order
             // conversion, the limb select and the zero-test have no field
@@ -914,6 +924,7 @@ impl Conclusion {
             Conclusion::NatMontSqr { .. } => "nat_mont_sqr",
             Conclusion::NatAMontSqr { .. } => "nat_amont_sqr",
             Conclusion::NatAMontMul { .. } => "nat_amont_mul",
+            Conclusion::NatForwardMont { .. } => "nat_forward_mont",
             Conclusion::Constructive(shape) => shape.name(),
             Conclusion::ByteOrder { .. } => "byte_order",
             Conclusion::WordFunction(..) => "word_function",
@@ -1309,6 +1320,14 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
 
     let input_digits = refs.first().map(|r| r.digits);
     let conclusion = parse_conclusion(q, &no.result_ptr, input_digits)?;
+    if let Conclusion::NatForwardMont { exponent, .. } = &conclusion {
+        if no.digits == 0 || *exponent != (64 * no.digits) as u64 {
+            return Err(format!(
+                "forward Montgomery exponent {exponent} does not match 64 * {} result limbs",
+                no.digits
+            ));
+        }
+    }
 
     let guard_text = match find_guard(q) {
         Some(g) => g,
@@ -1329,6 +1348,7 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
                     | Conclusion::NatMontSqr { .. }
                     | Conclusion::NatAMontSqr { .. }
                     | Conclusion::NatAMontMul { .. }
+                    | Conclusion::NatForwardMont { .. }
                     | Conclusion::NatRemainder { .. }
                     | Conclusion::ByteOrder { .. }
                     | Conclusion::FixedWidthSelect { .. }
@@ -3462,6 +3482,25 @@ fn classify_nat_inner(inner: &str, modulus: String) -> Option<Conclusion> {
     let mut c = Cursor::at(s, 0);
     let first = c.word()?;
     c.skip_ws();
+    // Forward Montgomery conversion: `(2 EXP <N> * <operand>) MOD p`.
+    // The exponent is validated against `64 * limbs` after the surrounding
+    // fixed-width span is known; this branch only types the shape.
+    if first == "2" && c.eat_lit("EXP").is_some() {
+        c.skip_ws();
+        let exponent = c.digits()?.parse::<u64>().ok()?;
+        c.skip_ws();
+        c.eat(b'*')?;
+        c.skip_ws();
+        let operand = c.word_alpha()?;
+        if c.i != s.len() {
+            return None;
+        }
+        return Some(Conclusion::NatForwardMont {
+            operand,
+            exponent,
+            modulus,
+        });
+    }
     if c.eat(b'-').is_some() {
         c.skip_ws();
         let second = c.word()?;
@@ -5571,6 +5610,20 @@ fn post_text_guarded_triple_seed(state: &str, modulus: &str) -> String {
          CONV_TAC SYM_CONV THEN CONV_TAC(RAND_CONV BIGNUM_LEXPAND_CONV) THEN\n\
          ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"{state}\" THEN\n\
          BRIDGE_TRIPLE_RAW_REF_SEED_TAC (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}"
+    )
+}
+
+/// The unguarded forward-Montgomery post: the spec side is
+/// `(2 EXP W * B) MOD p`; `BRIDGE_FWD_MONT_REF_TAC` derives the reduction
+/// constant from the modulus definition, rewrites the factor and expands the
+/// iteration reference. It shares the tripling post's lexpand/SYM presentation.
+fn post_text_forward_mont(state: &str, modulus: &str) -> String {
+    format!(
+        "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+         RULE_ASSUM_TAC(REWRITE_RULE [REAL_BITVAL_NOT; ADD_CLAUSES; VAL_WORD_BITVAL]) THEN\n\
+         CONV_TAC SYM_CONV THEN CONV_TAC(RAND_CONV BIGNUM_LEXPAND_CONV) THEN\n\
+         ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"{state}\" THEN\n\
+         BRIDGE_FWD_MONT_REF_TAC (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}"
     )
 }
 
@@ -29746,6 +29799,11 @@ pub fn route_support_sources(tactic: &str) -> &'static [&'static str] {
         &["tools/bridge_signed.ml"]
     } else if tactic.contains("BRIDGE_ADD_SEEDED_ALG_TAC") {
         &["tools/bridge_seeded.ml"]
+    } else if tactic.contains("BRIDGE_FWD_MONT_REF_TAC") {
+        // The forward-Montgomery reference route: norm + C-1 modular additions,
+        // with the factor identity `(p+C)*b MOD p = C*b MOD p`. Inlined after
+        // bridge.ml, which supplies ref_add, ADD_REF_VAL and BRIDGE_FINISH_KEEP_TAC.
+        &["tools/bridge_fwd_mont.ml"]
     } else if tactic.contains("BRIDGE_TRIPLE_REF_TAC")
         || tactic.contains("BRIDGE_TRIPLE_RAW_REF_TAC")
         || tactic.contains("BRIDGE_TRIPLE_RAW_REF_SEED_TAC")
@@ -36784,7 +36842,22 @@ fn build_arm_with_spec_mode(
     // finishes the column sum.  The operands are read from the parsed
     // conclusion (`a EXP 2` or `a * b`), so the tail is limb-count and
     // operation agnostic; a square expands one operand, a product both.
-    let tactic = if let Some(result) = &byte_order {
+    let tactic = if matches!(spec.conclusion, Conclusion::NatForwardMont { .. }) {
+        emit_route_selection("forward-mont");
+        println!(
+            "ROUTE_REASON reason=forward-mont limbs={} last={last}",
+            spec.digits
+        );
+        [
+            format!("{} THEN", preamble(&spec)),
+            format!(
+                "{} THEN",
+                arm_simulation(backend, &exec_name, &accumulate, last)
+            ),
+            post_text_forward_mont(&format!("s{last}"), &modulus),
+        ]
+        .join("\n")
+    } else if let Some(result) = &byte_order {
         match result {
             Ok(sh) => {
                 last = sh.executed;
@@ -38858,7 +38931,19 @@ pub fn build_x86_with_spec(
     };
     let is_x86_schoolbook = matches!(mul_class, Some(shape::MulClass::Schoolbook));
     let is_x86_mulx = !is_x86_schoolbook && matches!(&mulx_plan, Some(Ok(_)));
-    let tactic = if let Some(result) = &byte_order {
+    let tactic = if matches!(spec.conclusion, Conclusion::NatForwardMont { .. }) {
+        emit_route_selection("forward-mont");
+        println!(
+            "ROUTE_REASON reason=forward-mont-x86 limbs={} last={last}",
+            spec.digits
+        );
+        [
+            format!("{} THEN", preamble(&spec)),
+            format!("{} THEN", x86_simulation(&exec_name, &accumulate, last)),
+            post_text_forward_mont(&format!("s{last}"), &modulus),
+        ]
+        .join("\n")
+    } else if let Some(result) = &byte_order {
         match result {
             Ok(sh) => {
                 last = sh.executed;
@@ -40462,6 +40547,78 @@ mod backend_tests {
         );
         // A sum postcondition is not a small multiple.
         assert_eq!(small_multiple_k("= (m + n) MOD p_25519)"), None);
+    }
+
+    #[test]
+    fn forward_montgomery_postcondition_is_typed_and_generic() {
+        let parsed = classify_nat_inner("2 EXP 384 * a", "p_384".to_string()).unwrap();
+        assert_eq!(
+            parsed,
+            Conclusion::NatForwardMont {
+                operand: "a".to_string(),
+                exponent: 384,
+                modulus: "p_384".to_string(),
+            }
+        );
+        assert_eq!(parsed.modulus(), "p_384");
+        assert_eq!(parsed.kind(), "nat_forward_mont");
+        assert_eq!(small_multiple_k("= (2 EXP 384 * a) MOD p_384)"), None);
+        // Malformed or different shapes are not silently classified.
+        assert_eq!(
+            classify_nat_inner("3 EXP 384 * a", "p_384".to_string()),
+            None
+        );
+        assert_eq!(
+            classify_nat_inner("2 EXP 384 * a * b", "p_384".to_string()),
+            None
+        );
+        assert_eq!(
+            classify_nat_inner("2 EXP * a", "p_384".to_string()),
+            None
+        );
+        assert_eq!(
+            classify_nat_inner("2 EXP 384 * 7", "p_384".to_string()),
+            None
+        );
+    }
+
+    #[test]
+    fn forward_montgomery_exponent_is_checked_against_result_limbs() {
+        let good = "`!z x a pc.\n\
+            nonoverlapping (word pc,0x10) (z,8 * 6)\n\
+            ==> ensures arm\n\
+                 (\\s. C_ARGUMENTS [z; x] s /\\\n\
+                      bignum_from_memory (x,6) s = a)\n\
+                 (\\s. bignum_from_memory (z,6) s =\n\
+                      (2 EXP 384 * a) MOD p_384)\n\
+                 (MAYCHANGE [PC] ,, MAYCHANGE [events])`";
+        let spec = parse_spec(good).expect("well-formed forward shape");
+        assert!(matches!(
+            spec.conclusion,
+            Conclusion::NatForwardMont {
+                exponent: 384,
+                ..
+            }
+        ));
+        let bad = good.replace("2 EXP 384", "2 EXP 383");
+        let err = parse_spec(&bad).expect_err("mismatched exponent is refused");
+        assert!(
+            err.contains("forward Montgomery exponent 383 does not match 64 * 6"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn forward_montgomery_route_support_is_registered_and_task_free() {
+        assert_eq!(
+            route_support_sources("BRIDGE_FWD_MONT_REF_TAC (CONV_TAC X) p"),
+            &["tools/bridge_fwd_mont.ml"]
+        );
+        let post = post_text_forward_mont("s70", "p_tomont_dev_n6");
+        assert!(post.contains("BRIDGE_FWD_MONT_REF_TAC"));
+        assert!(post.contains("p_tomont_dev_n6"));
+        assert!(!post.contains("BIGNUM_TOMONT_"));
+        assert_eq!(post.matches("unknown operation").count(), 0);
     }
 
     #[test]
