@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 279 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 233 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `51a2ffba850d68aed5592dfd8f22636c0af937311aa73c8802998901fa771771` (128 rows); x86 `c0d51b729bc61cf7a04f6341d83636fc4c65784a76ff3e7855eedbeaac05a0ed` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `679e584c6d2adf4eafde52746af5815fe412afe5`; emitter_source_sha256 `f3c47d7f640748dea3debde41a1d476cb1857ec56dc91d18c5793c90c7c9dbc3` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `4e6a3ffadb23fc746b60267fa8930b3e2b5661744f946937db6989f95aab987b` (128 rows); x86 `3d1179584712f43e342cb8dbdcc8591a0d6357617177da6edb4d6aa581b68b5d` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `c9d9572e3a3db0d9ea43a86dd272acb5c439cada`; emitter_source_sha256 `03fdfebfe49df37e5a50ef1af395672bc2d7546f86eac131db190f59424cc926` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -108,7 +108,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 - **T11.112.5 (P1; [ ] todo)** Fresh-seed cmadd register rerun on the final engine and substitution gap. XCII.692's seed 6921 was first run under an earlier build before the compatibility fix, even though rerun fully under the final digest; run one more fresh seed (e.g. 6923) once on the final engine with 8 register variants, report honest rates/verdicts. Also address the substitution open item: 5/8 variants not emitted at close and 1 residual (`test -> and` tail); fix generically if possible or record exact named blockers
-  - **Acceptance:** fresh per-variant verdict table, receipt; no coverage/synthesis claim.
+  - **Acceptance:** fresh per-variant verdict table, receipt; no coverage/synthesis claim. *Prerequisite refreeze done in XCII.702* (`research/receipts/xcii702-engine-refreeze-current-head.md`): release engine refrozen deterministically at `679e584c` (emit `60ded2b7…`, emit_x86 `9a07c3db…`), artifacts stored/verified, baseline/regression unchanged, census identity-only (279 rows, 233/46). *Substitution gap addressed in XCII.703* (`research/receipts/xcii703-cmadd-substitution-gap.md`): generic decoder/lift fixes for equivalent zeroing, unit-`lea`, `test`/`and` and `sub`→`neg`+`add` forms; release engine refrozen at `c9d9572e` (emit `04f3aac9…`, emit_x86 `7c916d32…`); all 8 development-exposed XCII.691 substitution variants re-emitted and kernel-checked (`checked`, hyp=0, frees=0, axiom_mask=1,2,3), 0 caps, baseline/regression unchanged. The 8 variants are not held-out and make no coverage claim. This item remains open only for the fresh seed 6923 rerun on the final engine.
   - **Latest progress:** None recorded in the open item.
 
 - **T11.112.6 (P1; [ ] todo)** Montmul capture cost: preloaded HOL Light helper image. ~623 s of each ~650–695 s capture is loading/evaluating `mont_help`. Build a checkpointed/saved HOL Light image (native image or process checkpoint as s2n-bignum does) with the helpers preloaded, verify identical verdicts, and measure before/after wall time; use capped commands, keep sources tracked and deterministic

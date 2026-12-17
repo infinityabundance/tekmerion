@@ -1,0 +1,95 @@
+{
+  "experiment": "XCII.703",
+  "task": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+  "manifest": "research/experiments/xcii703/reemit-manifest.json",
+  "manifest_sha256": "fb9985241a5a5b3ce70724702e49bc7eed926e409b4e0a16b47c0b60e1c8afda",
+  "freeze_before": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d",
+    "git_revision": "c9d9572e3a3db0d9ea43a86dd272acb5c439cada",
+    "checks": [
+      {
+        "label": "emit",
+        "path": "target/release/emit",
+        "expected_sha256": "04f3aac95a6333fc807150b04dd975b718ee6a6c286ea381409eca8229ee1feb",
+        "live_sha256": "04f3aac95a6333fc807150b04dd975b718ee6a6c286ea381409eca8229ee1feb",
+        "expected_bytes": 6136960,
+        "live_bytes": 6136960,
+        "match": true
+      },
+      {
+        "label": "emit_x86",
+        "path": "target/release/emit_x86",
+        "expected_sha256": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+        "live_sha256": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+        "expected_bytes": 6282952,
+        "live_bytes": 6282952,
+        "match": true
+      },
+      {
+        "label": "Cargo.lock",
+        "path": "Cargo.lock",
+        "expected_sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+        "live_sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+        "expected_bytes": 2392,
+        "live_bytes": 2392,
+        "match": true
+      }
+    ],
+    "match": true
+  },
+  "ledger": ".bench/xcii703/sessions.jsonl",
+  "ledger_records_before": 78,
+  "cap": "8G",
+  "timeout_s": 900,
+  "library_dir": ".bench/xcii34/gen",
+  "freeze_after": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d",
+    "git_revision": "c9d9572e3a3db0d9ea43a86dd272acb5c439cada",
+    "checks": [
+      {
+        "label": "emit",
+        "path": "target/release/emit",
+        "expected_sha256": "04f3aac95a6333fc807150b04dd975b718ee6a6c286ea381409eca8229ee1feb",
+        "live_sha256": "04f3aac95a6333fc807150b04dd975b718ee6a6c286ea381409eca8229ee1feb",
+        "expected_bytes": 6136960,
+        "live_bytes": 6136960,
+        "match": true
+      },
+      {
+        "label": "emit_x86",
+        "path": "target/release/emit_x86",
+        "expected_sha256": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+        "live_sha256": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+        "expected_bytes": 6282952,
+        "live_bytes": 6282952,
+        "match": true
+      },
+      {
+        "label": "Cargo.lock",
+        "path": "Cargo.lock",
+        "expected_sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+        "live_sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1",
+        "expected_bytes": 2392,
+        "live_bytes": 2392,
+        "match": true
+      }
+    ],
+    "match": true
+  },
+  "freeze_unchanged": true,
+  "ledger_records_after": 110,
+  "stop": "completed all 8 variants",
+  "capped": false,
+  "counts": {
+    "total": 8,
+    "run": 8,
+    "emitted": 8,
+    "kernel_checked": 8,
+    "residual_goals": 0,
+    "tactic_failed": 0,
+    "capped": 0,
+    "not_run": 0
+  }
+}

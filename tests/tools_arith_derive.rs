@@ -7379,6 +7379,8 @@ fn cmadd_original_order() -> tekmerion::tools::arith_derive::CmaddOrderRoles {
         body_mov_h: 8,
         body_inc_i: 9,
         body_dec_counter: 10,
+        body_len: 10,
+        body_sub_pair_add: None,
     }
 }
 
@@ -7450,6 +7452,7 @@ fn the_cmadd_register_roles_and_expansion_refuse_ambiguous_or_missing_roles() {
         guard_target: 0x7e,
         code_span: 128,
         order: &order,
+        normalizers: &[],
     };
     let expanded = cmadd_route_tactic_from_repo(root, &params)
         .expect("the committed template expands with valid roles");
@@ -7787,6 +7790,7 @@ fn xcii663_cmadd_order_roles_decode_zeroing_and_reordered_objects() {
             guard_target: 0x7e,
             code_span: 128,
             order,
+            normalizers: &[],
         }
     }
     let original_order = cmadd_original_order();
@@ -7918,6 +7922,7 @@ fn xcii665_cmadd_late_adc_preserves_destination_limb_steps() {
         guard_target: 0x7e,
         code_span: 128,
         order,
+        normalizers: &[],
     };
 
     let canonical_order = cmadd_original_order();
@@ -7998,6 +8003,7 @@ fn the_cmadd_code_span_bound_follows_the_decoded_statement_span() {
         guard_target: 0x7e,
         code_span: 128,
         order: &order,
+        normalizers: &[],
     };
     let params_127 = CmaddTacticParams {
         code_span: 127,
@@ -8142,6 +8148,7 @@ fn the_typed_cmadd_operators_reproduce_the_committed_answer() {
         guard_target: 0x7b,
         code_span: 128,
         order: &order,
+        normalizers: &[],
     };
     let expanded = cmadd_route_tactic_from_repo(root, &params)
         .expect("the committed template expands with canonical roles");
@@ -8246,6 +8253,7 @@ fn the_cmadd_kept_read_frame_is_derived_and_widens_for_r12_r15() {
         guard_target: 0x7b,
         code_span: 128,
         order: &order,
+        normalizers: &[],
     };
     let expanded = cmadd_route_tactic_from_repo(root, &params)
         .expect("the committed template expands with original roles");

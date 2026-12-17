@@ -24315,8 +24315,15 @@ often; no human proofs.
   *Prerequisite refreeze done in XCII.702* (`research/receipts/xcii702-engine-refreeze-current-head.md`):
   release engine refrozen deterministically at `679e584c` (emit `60ded2b7…`,
   emit_x86 `9a07c3db…`), artifacts stored/verified, baseline/regression
-  unchanged, census identity-only (279 rows, 233/46). This item remains open
-  for the fresh seed 6923 rerun and the substitution gap.
+  unchanged, census identity-only (279 rows, 233/46). *Substitution gap addressed
+  in XCII.703* (`research/receipts/xcii703-cmadd-substitution-gap.md`): generic
+  decoder/lift fixes for equivalent zeroing, unit-`lea`, `test`/`and` and
+  `sub`→`neg`+`add` forms; release engine refrozen at `c9d9572e` (emit
+  `04f3aac9…`, emit_x86 `7c916d32…`); all 8 development-exposed XCII.691
+  substitution variants re-emitted and kernel-checked (`checked`, hyp=0,
+  frees=0, axiom_mask=1,2,3), 0 caps, baseline/regression unchanged. The 8
+  variants are not held-out and make no coverage claim. This item remains open
+  only for the fresh seed 6923 rerun on the final engine.
 
 - [ ] **T11.112.6 (P1) Montmul capture cost: preloaded HOL Light helper image.**
   ~623 s of each ~650–695 s capture is loading/evaluating `mont_help`. Build a

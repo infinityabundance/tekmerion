@@ -111,6 +111,10 @@ pub enum ZeroingIdiom {
     SelfXor,
     /// `mov r, 0` / `movq r, 0`
     MoveZero,
+    /// `and r, 0` / `andq r, 0`
+    AndZero,
+    /// `sub r, r` / `subq r, r`
+    SelfSub,
 }
 
 impl ZeroingIdiom {
@@ -118,7 +122,21 @@ impl ZeroingIdiom {
         match self {
             ZeroingIdiom::SelfXor => "self-xor",
             ZeroingIdiom::MoveZero => "move-zero",
+            ZeroingIdiom::AndZero => "and-zero",
+            ZeroingIdiom::SelfSub => "self-sub",
         }
+    }
+
+    /// Whether the idiom writes the carry flag as a defined zero.  `xor r,r`,
+    /// `and r,0` and `sub r,r` all clear CF; `mov r,0` touches no flags.
+    pub fn clears_carry(self) -> bool {
+        !matches!(self, ZeroingIdiom::MoveZero)
+    }
+
+    /// Whether the instruction reads its destination operand before writing
+    /// it (a read-modify-write zeroing idiom).  `mov r,0` does not.
+    pub fn reads_destination(self) -> bool {
+        !matches!(self, ZeroingIdiom::MoveZero)
     }
 }
 
@@ -316,6 +334,13 @@ impl TransitionRelation {
                 writes_flags: true,
                 ..
             } => "target_after = 0; xor clears the carry flag to 0; every other state atom framed",
+            TransitionRelation::Zeroing {
+                idiom,
+                writes_flags: true,
+                ..
+            } if idiom.clears_carry() => {
+                "target_after = 0; the zeroing clears the carry flag to 0; every other state atom framed"
+            }
             TransitionRelation::Zeroing { .. } => {
                 "target_after = 0; every other state atom framed"
             }
@@ -417,12 +442,12 @@ impl TransitionRelation {
                 idiom,
                 writes_flags,
             } => {
-                if *idiom == ZeroingIdiom::SelfXor {
+                if idiom.reads_destination() {
                     atoms.insert(target.clone());
                 }
                 if *writes_flags {
-                    // Self-xor does not read the incoming carry; it clears it.
-                    let _ = target;
+                    // A flag-writing zeroing does not read the incoming carry;
+                    // it clears it.
                 }
             }
             TransitionRelation::CarryShift {
@@ -848,15 +873,20 @@ fn parse_zeroing_operand(
 /// * `xor r, r` -> [`ZeroingIdiom::SelfXor`] (canonical register equality
 ///   across width aliases), writing flags;
 /// * `mov r, 0` / `movq r, 0` (any all-zero decimal/hex immediate literal) ->
-///   [`ZeroingIdiom::MoveZero`], not writing flags.
+///   [`ZeroingIdiom::MoveZero`], not writing flags;
+/// * `and r, 0` / `andq r, 0` -> [`ZeroingIdiom::AndZero`], writing the flags
+///   with CF = 0 and ZF = 1 (an equivalent cleared-register idiom);
+/// * `sub r, r` / `subq r, r` -> [`ZeroingIdiom::SelfSub`] (canonical register
+///   equality across width aliases), writing the flags with CF = 0 and ZF = 1.
 ///
-/// A different-operand `xor` or a non-zero `mov` is `Ok(None)` (it is not a
-/// zeroing idiom).  A malformed or unparseable zeroing candidate is a typed
+/// A different-operand `xor`/`sub`, a non-zero `mov`, or an `and` whose source
+/// is not the zero immediate is `Ok(None)` (it is not a zeroing idiom).  A
+/// malformed or unparseable zeroing candidate is a typed
 /// [`TransitionRefusal::AmbiguousZeroing`].
 pub fn decode_zeroing_step(step: &Step) -> Result<Option<ZeroingEffect>, TransitionRefusal> {
     let mnemonic = step.mnemonic.trim().to_ascii_lowercase();
     match mnemonic.as_str() {
-        "xor" => {
+        "xor" | "xorq" => {
             if step.operands.len() != 2 {
                 return Err(TransitionRefusal::AmbiguousZeroing {
                     mnemonic,
@@ -902,6 +932,56 @@ pub fn decode_zeroing_step(step: &Step) -> Result<Option<ZeroingEffect>, Transit
                     target_operand: token,
                     idiom: ZeroingIdiom::MoveZero,
                     writes_flags: false,
+                })),
+                _ => Ok(None),
+            }
+        }
+        "and" | "andq" => {
+            if step.operands.len() != 2 {
+                return Err(TransitionRefusal::AmbiguousZeroing {
+                    mnemonic,
+                    detail: format!("and takes two operands, found {}", step.operands.len()),
+                });
+            }
+            let dest = parse_zeroing_operand(&step.operands[0], &mnemonic)?;
+            let source = parse_zeroing_operand(&step.operands[1], &mnemonic)?;
+            match (dest, source) {
+                (
+                    ParsedZeroingOperand::Register { canonical, token },
+                    ParsedZeroingOperand::Immediate { is_zero: true },
+                ) => Ok(Some(ZeroingEffect {
+                    target: canonical,
+                    target_operand: token,
+                    idiom: ZeroingIdiom::AndZero,
+                    writes_flags: true,
+                })),
+                _ => Ok(None),
+            }
+        }
+        "sub" | "subq" => {
+            if step.operands.len() != 2 {
+                return Err(TransitionRefusal::AmbiguousZeroing {
+                    mnemonic,
+                    detail: format!("sub takes two operands, found {}", step.operands.len()),
+                });
+            }
+            let left = parse_zeroing_operand(&step.operands[0], &mnemonic)?;
+            let right = parse_zeroing_operand(&step.operands[1], &mnemonic)?;
+            match (left, right) {
+                (
+                    ParsedZeroingOperand::Register {
+                        canonical: left_canonical,
+                        token: left_token,
+                    },
+                    ParsedZeroingOperand::Register {
+                        canonical: right_canonical,
+                        ..
+                    },
+                ) if left_canonical == right_canonical => Ok(Some(ZeroingEffect {
+                    target: left_canonical,
+                    target_operand: left_token,
+                    idiom: ZeroingIdiom::SelfSub,
+                    writes_flags: true,
                 })),
                 _ => Ok(None),
             }
@@ -1332,7 +1412,7 @@ fn apply_relation(
             writes_flags,
         } => {
             state.insert(target.clone(), SymbolicTerm::Zero);
-            if *writes_flags && *idiom == ZeroingIdiom::SelfXor {
+            if *writes_flags && idiom.clears_carry() {
                 state.insert(carry, SymbolicTerm::Zero);
             }
         }
@@ -1607,6 +1687,31 @@ mod tests {
         let nonzero =
             decode_zeroing_step(&step("mov", &["rax", "4"])).expect("nonzero mov is well formed");
         assert!(nonzero.is_none());
+
+        let and_zero = decode_zeroing_step(&step("and", &["r11", "0"]))
+            .expect("and-zero decodes")
+            .expect("and-zero is zeroing");
+        assert_eq!(and_zero.idiom, ZeroingIdiom::AndZero);
+        assert_eq!(and_zero.target, "r11");
+        assert!(and_zero.writes_flags);
+        assert!(and_zero.idiom.clears_carry());
+
+        let and_nonzero = decode_zeroing_step(&step("and", &["r11", "0xff"]))
+            .expect("nonzero and is well formed");
+        assert!(and_nonzero.is_none());
+        let and_regs = decode_zeroing_step(&step("and", &["rcx", "rcx"]))
+            .expect("self-and is not a zeroing idiom");
+        assert!(and_regs.is_none());
+
+        let self_sub = decode_zeroing_step(&step("sub", &["r11", "r11"]))
+            .expect("self-sub decodes")
+            .expect("self-sub is zeroing");
+        assert_eq!(self_sub.idiom, ZeroingIdiom::SelfSub);
+        assert_eq!(self_sub.target, "r11");
+        assert!(self_sub.writes_flags);
+        let sub_diff = decode_zeroing_step(&step("sub", &["rdx", "rbx"]))
+            .expect("ordinary sub is well formed");
+        assert!(sub_diff.is_none());
     }
 
     #[test]

@@ -17484,6 +17484,7 @@ fn cmadd_principal_answer_tactic(
         arith_derive::cmadd_register_roles(arch, plan, steps).map_err(EmitError::Other)?;
     let order =
         arith_derive::cmadd_order_roles(arch, plan, steps, &registers).map_err(EmitError::Other)?;
+    let normalizers = arith_derive::cmadd_kept_read_normalizers(steps).map_err(EmitError::Other)?;
     let params = arith_derive::CmaddTacticParams {
         roles: &roles,
         registers: &registers,
@@ -17495,6 +17496,7 @@ fn cmadd_principal_answer_tactic(
         guard_target,
         code_span: spec.code_bytes,
         order: &order,
+        normalizers: &normalizers,
     };
     arith_derive::cmadd_route_tactic_from_repo(repo, &params).map_err(EmitError::Other)
 }
@@ -39475,6 +39477,7 @@ fn cmadd_decoded_roles_and_frame(
 ) -> Result<(
     arith_derive::CmaddRegisterRoles,
     arith_derive::CmaddKeptReadFrame,
+    Vec<&'static str>,
 )> {
     let path = match object {
         Some(path) => path.to_path_buf(),
@@ -39514,7 +39517,9 @@ fn cmadd_decoded_roles_and_frame(
         arith_derive::cmadd_register_roles("x86", &plan, &steps).map_err(EmitError::Other)?;
     let frame = arith_derive::CmaddKeptReadFrame::from_decoded(&registers, &steps)
         .map_err(EmitError::Other)?;
-    Ok((registers, frame))
+    let normalizers =
+        arith_derive::cmadd_kept_read_normalizers(&steps).map_err(EmitError::Other)?;
+    Ok((registers, frame, normalizers))
 }
 
 fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
@@ -39583,13 +39588,14 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
             // marker names the route template's capture helper; every other
             // decoded shape takes the unchanged generic assembly.
             let roles = cmadd_roles(&info.spec, &info.query)?;
-            let (registers, frame) =
+            let (registers, frame, normalizers) =
                 cmadd_decoded_roles_and_frame(&info, args.object.as_deref(), repo)?;
-            arith_derive::cmadd_assembled_answer_with_frame_from_repo(
+            arith_derive::cmadd_assembled_answer_with_frame_and_normalizers_from_repo(
                 repo,
                 &roles,
                 &registers,
                 &frame,
+                &normalizers,
                 &info.tactic,
                 info.spec.code_bytes,
             )

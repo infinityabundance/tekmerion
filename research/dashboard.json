@@ -301,31 +301,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "679e584c6d2adf4eafde52746af5815fe412afe5": 279
+      "c9d9572e3a3db0d9ea43a86dd272acb5c439cada": 279
     },
     "emission_path": {
       "standard": 279
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "51a2ffba850d68aed5592dfd8f22636c0af937311aa73c8802998901fa771771",
+        "emitter_sha256": "4e6a3ffadb23fc746b60267fa8930b3e2b5661744f946937db6989f95aab987b",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "c0d51b729bc61cf7a04f6341d83636fc4c65784a76ff3e7855eedbeaac05a0ed",
+        "emitter_sha256": "3d1179584712f43e342cb8dbdcc8591a0d6357617177da6edb4d6aa581b68b5d",
         "rows": 151
       }
     },
     "emitter_bytes_sha256": {
-      "51a2ffba850d68aed5592dfd8f22636c0af937311aa73c8802998901fa771771": 128,
-      "c0d51b729bc61cf7a04f6341d83636fc4c65784a76ff3e7855eedbeaac05a0ed": 151
+      "3d1179584712f43e342cb8dbdcc8591a0d6357617177da6edb4d6aa581b68b5d": 151,
+      "4e6a3ffadb23fc746b60267fa8930b3e2b5661744f946937db6989f95aab987b": 128
     },
     "emitter_sha256": {
-      "51a2ffba850d68aed5592dfd8f22636c0af937311aa73c8802998901fa771771": 128,
-      "c0d51b729bc61cf7a04f6341d83636fc4c65784a76ff3e7855eedbeaac05a0ed": 151
+      "3d1179584712f43e342cb8dbdcc8591a0d6357617177da6edb4d6aa581b68b5d": 151,
+      "4e6a3ffadb23fc746b60267fa8930b3e2b5661744f946937db6989f95aab987b": 128
     },
     "emitter_source_sha256": {
-      "f3c47d7f640748dea3debde41a1d476cb1857ec56dc91d18c5793c90c7c9dbc3": 279
+      "03fdfebfe49df37e5a50ef1af395672bc2d7546f86eac131db190f59424cc926": 279
     },
     "matches": {
       "no": 46,
@@ -591,7 +591,7 @@
         "title": "Two complementary protected evaluation populations. Design/preregister two distinct evaluation populations: (A) supported specification shapes (reliability/implementation generalisation) and (B) previously unsupported shapes (mathematical discovery/algorithmic generalisation), preserving the remaining 33 protected reserve tasks and the shape-tested rule. Do not spend reserve ids until a kernel-checked same-shape witness exists; record the design and exact selection policy"
       },
       {
-        "acceptance": "fresh per-variant verdict table, receipt; no coverage/synthesis claim.",
+        "acceptance": "fresh per-variant verdict table, receipt; no coverage/synthesis claim. *Prerequisite refreeze done in XCII.702* (`research/receipts/xcii702-engine-refreeze-current-head.md`): release engine refrozen deterministically at `679e584c` (emit `60ded2b7…`, emit_x86 `9a07c3db…`), artifacts stored/verified, baseline/regression unchanged, census identity-only (279 rows, 233/46). *Substitution gap addressed in XCII.703* (`research/receipts/xcii703-cmadd-substitution-gap.md`): generic decoder/lift fixes for equivalent zeroing, unit-`lea`, `test`/`and` and `sub`→`neg`+`add` forms; release engine refrozen at `c9d9572e` (emit `04f3aac9…`, emit_x86 `7c916d32…`); all 8 development-exposed XCII.691 substitution variants re-emitted and kernel-checked (`checked`, hyp=0, frees=0, axiom_mask=1,2,3), 0 caps, baseline/regression unchanged. The 8 variants are not held-out and make no coverage claim. This item remains open only for the fresh seed 6923 rerun on the final engine.",
         "id": "T11.112.5",
         "latest_progress": null,
         "priority": "P1",

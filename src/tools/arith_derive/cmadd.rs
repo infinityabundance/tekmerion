@@ -103,6 +103,12 @@ pub struct CmaddOrderRoles {
     pub body_mov_h: usize,
     pub body_inc_i: usize,
     pub body_dec_counter: usize,
+    /// Total decoded body instruction count (`10` for the canonical body and
+    /// `11` when the sub is encoded as `neg r; add d, r`).
+    pub body_len: usize,
+    /// Position of the second instruction of the equivalent `neg r; add rdx, r`
+    /// encoding, when present; `None` for the single-instruction `sub rdx, r`.
+    pub body_sub_pair_add: Option<usize>,
 }
 
 /// Registers fixed by the x86 calling convention, the statement bindings or
@@ -168,6 +174,10 @@ pub struct CmaddTacticParams<'a> {
     /// Decoded positions of the preamble and principal-body instructions whose
     /// simulation states the route template asserts about.
     pub order: &'a CmaddOrderRoles,
+    /// Sound identity rewrites selected by the decoded equivalent instruction
+    /// forms (see [`cmadd_kept_read_normalizers`]).  Empty for the canonical
+    /// object, keeping its expanded tactic byte-identical.
+    pub normalizers: &'a [&'static str],
 }
 
 fn cmadd_x86_reg(operand: &str) -> Option<String> {
@@ -251,15 +261,15 @@ fn cmadd_induction_updates(body: &[Step]) -> (Vec<String>, Vec<String>) {
     let mut up = Vec::new();
     let mut down = Vec::new();
     for step in body {
-        let target = match step.mnemonic.as_str() {
-            "inc" | "incq" => &mut up,
-            "dec" | "decq" => &mut down,
-            _ => continue,
+        let Some((reg, direction)) = crate::tools::emit::shape::x86_unit_induction(step) else {
+            continue;
         };
-        if let Some(reg) = step.operands.first().and_then(|op| cmadd_x86_reg(op)) {
-            if !target.contains(&reg) {
-                target.push(reg);
-            }
+        let target = match direction {
+            crate::tools::emit::shape::LoopDirection::Up => &mut up,
+            crate::tools::emit::shape::LoopDirection::Down => &mut down,
+        };
+        if !target.contains(&reg) {
+            target.push(reg);
         }
     }
     (up, down)
@@ -455,7 +465,7 @@ pub fn cmadd_register_roles(
     // `sub rdx, r`.
     let mut sbb_self: Vec<String> = Vec::new();
     let mut sub_rdx_sources: Vec<String> = Vec::new();
-    for step in principal_body {
+    for (index, step) in principal_body.iter().enumerate() {
         let first = step.operands.first().and_then(|op| cmadd_x86_reg(op));
         let second = step.operands.get(1).and_then(|op| cmadd_x86_reg(op));
         match step.mnemonic.as_str() {
@@ -469,6 +479,19 @@ pub fn cmadd_register_roles(
             "sub" | "subq" => {
                 if let (Some("RDX"), Some(src)) = (first.as_deref(), second.as_deref()) {
                     if !sub_rdx_sources.contains(&src.to_string()) {
+                        sub_rdx_sources.push(src.to_string());
+                    }
+                }
+            }
+            "neg" | "negq" if step.operands.len() == 1 => {
+                if let (Some(src), Some(next)) = (first.as_deref(), principal_body.get(index + 1)) {
+                    let next_first = next.operands.first().and_then(|op| cmadd_x86_reg(op));
+                    let next_second = next.operands.get(1).and_then(|op| cmadd_x86_reg(op));
+                    if matches!(next.mnemonic.as_str(), "add" | "addq")
+                        && next_first.as_deref() == Some("RDX")
+                        && next_second.as_deref() == Some(src)
+                        && !sub_rdx_sources.contains(&src.to_string())
+                    {
                         sub_rdx_sources.push(src.to_string());
                     }
                 }
@@ -547,7 +570,17 @@ fn cmadd_classify_preamble(
         {
             Some(CmaddPreambleRole::Sub)
         }
-        "test" if ops.len() == 2 => Some(CmaddPreambleRole::Test),
+        "test" | "testq" if ops.len() == 2 => Some(CmaddPreambleRole::Test),
+        "and" | "andq"
+            if ops.len() == 2
+                && cmadd_64bit_reg(&ops[0]).is_some()
+                && cmadd_64bit_reg(&ops[0]) == cmadd_64bit_reg(&ops[1])
+                && !cmadd_source_is_immediate_zero(step) =>
+        {
+            // `and r, r` writes the same value and identical ZF/SF/PF/CF/OF
+            // as `test r, r` (AF undefined in both): an equivalent truth test.
+            Some(CmaddPreambleRole::Test)
+        }
         "je" | "jz" if ops.len() == 1 => Some(CmaddPreambleRole::Branch),
         "mov" | "movq" if ops.len() == 2 => {
             let dest = reg(0)?;
@@ -585,11 +618,36 @@ enum CmaddBodyRole {
     LoadRax,
     Mul,
     SubRdx,
+    SubRdxAdd,
     AddRaxH,
     StoreMem,
     MovH,
     IncI,
     DecCounter,
+}
+
+/// Canonical name of a decoded operand only when it is an exact 64-bit
+/// register token (a width alias such as `r11d` is rejected: its zero-extending
+/// semantics differ from the 64-bit word operation the route assumes).
+fn cmadd_64bit_reg(operand: &str) -> Option<String> {
+    let canonical = cmadd_x86_reg(operand)?;
+    let raw = operand.trim().trim_start_matches('%').to_ascii_uppercase();
+    (raw == canonical).then_some(canonical)
+}
+
+fn cmadd_immediate_is_zero(operand: &str) -> bool {
+    let text = operand
+        .trim()
+        .trim_start_matches('$')
+        .trim_start_matches('#');
+    text == "0" || text.eq_ignore_ascii_case("0x0") || text.eq_ignore_ascii_case("0x00")
+}
+
+fn cmadd_source_is_immediate_zero(step: &Step) -> bool {
+    step.operands
+        .get(1)
+        .map(|operand| cmadd_immediate_is_zero(operand))
+        .unwrap_or(false)
 }
 
 fn cmadd_classify_body(
@@ -599,6 +657,13 @@ fn cmadd_classify_body(
 ) -> Option<CmaddBodyRole> {
     let ops = &step.operands;
     let reg = |index: usize| ops.get(index).and_then(|op| cmadd_op_reg(op));
+    if let Some((reg, crate::tools::emit::shape::LoopDirection::Up)) =
+        crate::tools::emit::shape::x86_unit_induction(step)
+    {
+        if reg == registers.i {
+            return Some(CmaddBodyRole::IncI);
+        }
+    }
     match step.mnemonic.as_str() {
         "adc" | "adcq"
             if ops.len() == 2
@@ -637,15 +702,22 @@ fn cmadd_classify_body(
         {
             Some(CmaddBodyRole::SubRdx)
         }
+        "neg" | "negq" if ops.len() == 1 && reg(0).as_deref() == Some(registers.r.as_str()) => {
+            Some(CmaddBodyRole::SubRdx)
+        }
+        "add" | "addq"
+            if ops.len() == 2
+                && reg(0).as_deref() == Some("RDX")
+                && reg(1).as_deref() == Some(registers.r.as_str()) =>
+        {
+            Some(CmaddBodyRole::SubRdxAdd)
+        }
         "add" | "addq"
             if ops.len() == 2
                 && reg(0).as_deref() == Some("RAX")
                 && reg(1).as_deref() == Some(registers.h.as_str()) =>
         {
             Some(CmaddBodyRole::AddRaxH)
-        }
-        "inc" if ops.len() == 1 && reg(0).as_deref() == Some(registers.i.as_str()) => {
-            Some(CmaddBodyRole::IncI)
         }
         "dec" if ops.len() == 1 && reg(0).as_deref() == Some(counter) => {
             Some(CmaddBodyRole::DecCounter)
@@ -718,12 +790,6 @@ pub fn cmadd_order_roles(
         return Err(format!(
             "the cmadd preamble has {} decoded steps, expected 14",
             preamble.len()
-        ));
-    }
-    if body.len() != 10 {
-        return Err(format!(
-            "the principal cmadd body has {} decoded steps, expected 10",
-            body.len()
         ));
     }
     let mut roles = Vec::with_capacity(14);
@@ -863,6 +929,12 @@ pub fn cmadd_order_roles(
     let body_load_rax = body_position(CmaddBodyRole::LoadRax)?;
     let body_mul = body_position(CmaddBodyRole::Mul)?;
     let body_sub_rdx = body_position(CmaddBodyRole::SubRdx)?;
+    let body_sub_pair_add = body_roles
+        .iter()
+        .enumerate()
+        .filter(|(_, role)| **role == CmaddBodyRole::SubRdxAdd)
+        .map(|(index, _)| index + 1)
+        .next();
     let body_add_rax_h = body_position(CmaddBodyRole::AddRaxH)?;
     let body_store = body_position(CmaddBodyRole::StoreMem)?;
     let body_mov_h = body_position(CmaddBodyRole::MovH)?;
@@ -871,11 +943,43 @@ pub fn cmadd_order_roles(
     for role in body_catalog {
         let _ = body_position(role)?;
     }
+    if body_roles.len() != body_catalog.len() + usize::from(body_sub_pair_add.is_some()) {
+        return Err(format!(
+            "the principal cmadd body has {} decoded steps for {} roles",
+            body_roles.len(),
+            body_catalog.len() + usize::from(body_sub_pair_add.is_some())
+        ));
+    }
+    // The paired form must be exactly `neg r` immediately followed by
+    // `add rdx, r`; the single-instruction form must be `sub rdx, r` without a
+    // stray pair add.
+    let sub_step = &body[body_sub_rdx - 1];
+    match body_sub_pair_add {
+        Some(pair) => {
+            if pair != body_sub_rdx + 1
+                || !matches!(sub_step.mnemonic.as_str(), "neg" | "negq")
+                || !matches!(body[pair - 1].mnemonic.as_str(), "add" | "addq")
+            {
+                return Err(
+                    "the principal cmadd body neg/add borrow encoding is not the adjacent pair"
+                        .to_string(),
+                );
+            }
+        }
+        None => {
+            if !matches!(sub_step.mnemonic.as_str(), "sub" | "subq") {
+                return Err(
+                    "the principal cmadd body borrow step is not a single sub rdx, r".to_string(),
+                );
+            }
+        }
+    }
     if !(body_adc_h < body_sbb
         && body_load_rax < body_mul
         && body_mul < body_sub_rdx
         && body_sbb < body_sub_rdx
         && body_sub_rdx < body_add_rax_h
+        && body_sub_pair_add.map_or(true, |pair| pair < body_add_rax_h)
         && body_add_rax_h < body_store
         && body_sub_rdx < body_mov_h
         && body_add_rax_h < body_mov_h
@@ -910,6 +1014,8 @@ pub fn cmadd_order_roles(
         body_mov_h,
         body_inc_i,
         body_dec_counter,
+        body_len: body.len(),
+        body_sub_pair_add,
     })
 }
 
@@ -976,11 +1082,14 @@ fn cmadd_body_read_normalization(roles: &CmaddRoles, adc_h: usize) -> String {
 /// orthogonal to a write, the conversion fails closed.
 fn cmadd_body_steps(order: &CmaddOrderRoles, roles: &CmaddRoles) -> String {
     if order.body_adc_h <= 1 {
-        return "X86_VSTEPS_KEEP_TAC @@CMADD_EXEC@@ CMADD_REGS (1--10)".to_string();
+        return format!(
+            "X86_VSTEPS_KEEP_TAC @@CMADD_EXEC@@ CMADD_REGS (1--{})",
+            order.body_len
+        );
     }
     let memory = cmadd_body_memory_component(roles);
     let mut steps = String::new();
-    for step in 1..=10 {
+    for step in 1..=order.body_len {
         if step > 1 {
             steps.push_str(" THEN\n ");
         }
@@ -995,6 +1104,57 @@ fn cmadd_body_steps(order: &CmaddOrderRoles, roles: &CmaddRoles) -> String {
         }
     }
     steps
+}
+
+/// The sound identity rewrites the emitted `X86_STEP_KEEP_TAC` needs for the
+/// decoded equivalent instruction forms.  `test r, r` keeps its value without a
+/// write; `and r, r` writes `word_and x x`, which `WORD_AND_REFL` reduces to
+/// `x`.  `and r, 0` writes `word_and x (word 0)`, which `WORD_AND_0` reduces to
+/// `word 0`; `sub r, r` writes `word_sub x x`, which `WORD_SUB_REFL` reduces to
+/// `word 0`.  Only forms actually present in the decoded steps are returned; the
+/// canonical object yields an empty list and the emitted bytes are unchanged.
+pub fn cmadd_kept_read_normalizers(steps: &[Step]) -> Result<Vec<&'static str>, String> {
+    let mut lemmas: Vec<&'static str> = Vec::new();
+    let mut push = |lemma: &'static str| {
+        if !lemmas.contains(&lemma) {
+            lemmas.push(lemma);
+        }
+    };
+    for step in steps {
+        let mnemonic = step.mnemonic.trim().to_ascii_lowercase();
+        if matches!(mnemonic.as_str(), "and" | "andq") && step.operands.len() == 2 {
+            if let (Some(left), Some(right)) = (
+                cmadd_64bit_reg(&step.operands[0]),
+                cmadd_64bit_reg(&step.operands[1]),
+            ) {
+                if left == right {
+                    push("WORD_AND_REFL");
+                    continue;
+                }
+            }
+            if cmadd_64bit_reg(&step.operands[0]).is_some()
+                && cmadd_immediate_is_zero(&step.operands[1])
+            {
+                push("WORD_AND_0");
+            }
+            continue;
+        }
+        if let Ok(Some(effect)) = state_transition::decode_zeroing_step(step) {
+            let dest_is_64 = step
+                .operands
+                .first()
+                .and_then(|operand| cmadd_64bit_reg(operand))
+                .is_some();
+            if dest_is_64 {
+                match effect.idiom {
+                    state_transition::ZeroingIdiom::SelfSub => push("WORD_SUB_REFL"),
+                    state_transition::ZeroingIdiom::AndZero => push("WORD_AND_0"),
+                    _ => {}
+                }
+            }
+        }
+    }
+    Ok(lemmas)
 }
 
 /// Parse a committed script of `let ... ;;` phrases into the exact `let ... in`
@@ -1076,10 +1236,43 @@ pub fn cmadd_library_with_frame_from_repo(
     repo: &Path,
     frame: &CmaddKeptReadFrame,
 ) -> Result<String, String> {
+    cmadd_library_with_frame_and_normalizers_from_repo(repo, frame, &[])
+}
+
+/// Inline the library script with both the typed decoded kept-read frame and
+/// the sound identity rewrites needed by decoded equivalent instruction forms
+/// (see [`cmadd_kept_read_normalizers`]).  With an empty `normalizers` list the
+/// output is byte-identical to [`cmadd_library_with_frame_from_repo`].
+pub fn cmadd_library_with_frame_and_normalizers_from_repo(
+    repo: &Path,
+    frame: &CmaddKeptReadFrame,
+    normalizers: &[&str],
+) -> Result<String, String> {
     let source = read_script(repo, CMADD_LIBRARY_SCRIPT)?;
     let rendered = frame.render_definition()?;
+    let replace_assume = |line: &str| -> Result<Option<String>, String> {
+        let (body, ending) = if let Some(body) = line.strip_suffix("\r\n") {
+            (body, "\r\n")
+        } else if let Some(body) = line.strip_suffix('\n') {
+            (body, "\n")
+        } else {
+            (line, "")
+        };
+        if body == "           ASSUME_TAC th'') regs THEN" {
+            let mut rewrites = normalizers.to_vec();
+            rewrites.sort_unstable();
+            rewrites.dedup();
+            return Ok(Some(format!(
+                "           ASSUME_TAC (REWRITE_RULE[{}] th'')) regs THEN{ending}",
+                rewrites.join("; ")
+            )));
+        }
+        Ok(None)
+    };
     let mut out = String::with_capacity(source.len());
     let mut replaced = 0usize;
+    let mut normalised = 0usize;
+    let mut extended_word_conv = 0usize;
     for line in source.split_inclusive('\n') {
         let (body, ending) = if let Some(body) = line.strip_suffix("\r\n") {
             (body, "\r\n")
@@ -1092,13 +1285,41 @@ pub fn cmadd_library_with_frame_from_repo(
             out.push_str(&rendered);
             out.push_str(ending);
             replaced += 1;
+        } else if !normalizers.is_empty() && replace_assume(line)?.is_some() {
+            let replacement = replace_assume(line)?.unwrap();
+            out.push_str(&replacement);
+            normalised += 1;
         } else {
             out.push_str(line);
+            if body == "let () = Printexc.record_backtrace true;;"
+                && normalizers.contains(&"WORD_AND_0")
+            {
+                // The prelude's ASSEMBLER_SIMPLIFY_TAC rewrites WORD_XOR_REFL,
+                // WORD_AND_REFL and WORD_SUB_REFL but not WORD_AND_0.  Add it as
+                // an extra word conversion so a decoded `and r,0` state update
+                // reduces to `word 0` during symbolic stepping, exactly as the
+                // canonical `xor r,r` form does.  Emitted only for objects that
+                // actually contain the and-zero form.
+                out.push_str(
+                    "let () = extra_word_CONV := (GEN_REWRITE_CONV I (CONJUNCTS WORD_AND_0)) :: !extra_word_CONV;;\n",
+                );
+                extended_word_conv += 1;
+            }
         }
+    }
+    if !normalizers.is_empty() && normalizers.contains(&"WORD_AND_0") && extended_word_conv != 1 {
+        return Err(format!(
+            "the cmadd library script must initialize the backtrace exactly once for extra_word_CONV, found {extended_word_conv}"
+        ));
     }
     if replaced != 1 {
         return Err(format!(
             "the cmadd library script must define CMADD_REGS exactly once, found {replaced}"
+        ));
+    }
+    if !normalizers.is_empty() && normalised != 1 {
+        return Err(format!(
+            "the cmadd library script must define X86_STEP_KEEP_TAC's assume step exactly once, found {normalised}"
         ));
     }
     let_chain_from_script(&out)
@@ -1228,8 +1449,21 @@ pub fn cmadd_route_tactic_from_repo(
             cmadd_body_read_normalization(roles, order.body_adc_h)
         )
     };
-    let order_replacements: [(&str, String); 17] = [
+    let body_final_s = cmadd_s_state(order.body_len);
+    let body_sub_rel_prep = if order.body_sub_pair_add.is_some() {
+        let sub_in = cmadd_s_state(order.body_sub_rdx - 1);
+        let movh_in = cmadd_s_state(order.body_mov_h - 1);
+        format!(
+            "SUBGOAL_THEN `read RDX {movh_in} = word_sub (read RDX {sub_in}) (read {r} {sub_in})` (LABEL_TAC \"SUBREL_PAIR\") THENL [ ASM_REWRITE_TAC[WORD_NEG_NEG] THEN CONV_TAC WORD_RULE ; ALL_TAC ] THEN ",
+            r = registers.r.as_str()
+        )
+    } else {
+        String::new()
+    };
+    let order_replacements: [(&str, String); 19] = [
         ("@@CMADD_PINIT_FINAL_REWRITE@@", pinit_final_rewrite),
+        ("@@CMADD_BODY_FINAL_S@@", body_final_s),
+        ("@@CMADD_BODY_SUB_REL_PREP@@", body_sub_rel_prep),
         ("@@CMADD_M1_ZF_SIM@@", m1_zf_sim),
         ("@@CMADD_BODY_STEPS@@", body_steps),
         ("@@CMADD_BODY_NORM@@", body_norm),
@@ -1316,6 +1550,7 @@ pub fn cmadd_route_tactic_from_repo(
         ("@@CMADD_TRIP@@", guard_target.as_str()),
         ("@@CMADD_TEST_DEC@@", test_dec.as_str()),
         ("@@CMADD_TAIL_TEST_DEC@@", tail_test_dec.as_str()),
+        ("@@CMADD_ZEROING_REWRITE_TAC@@", "ASM_REWRITE_TAC[]"),
     ];
     for (placeholder, value) in dynamic {
         text = text.replace(placeholder, value);
@@ -1373,7 +1608,7 @@ pub fn cmadd_assembled_answer_from_repo(
     // in the expanded tactic determine the frame (byte-identical for the
     // original roles, and widened for tactics that use other roles).
     match CmaddKeptReadFrame::from_tactic_tokens(tactic) {
-        Ok(frame) => assemble_cmadd_answer(repo, roles, &frame, tactic, code_span),
+        Ok(frame) => assemble_cmadd_answer(repo, roles, &frame, &[], tactic, code_span),
         Err(_) => {
             // Tactic-shaped validation errors (e.g. an unexpanded placeholder)
             // must still be reported by the structured assembly, not masked by
@@ -1402,20 +1637,46 @@ pub fn cmadd_assembled_answer_with_frame_from_repo(
     tactic: &str,
     code_span: usize,
 ) -> Result<String, String> {
+    cmadd_assembled_answer_with_frame_and_normalizers_from_repo(
+        repo,
+        roles,
+        registers,
+        frame,
+        &[],
+        tactic,
+        code_span,
+    )
+}
+
+/// Assemble a complete cmadd answer using the decoded kept-read frame and the
+/// decoded equivalent-instruction normalizer lemmas.  With an empty
+/// `normalizers` list the bytes are identical to
+/// [`cmadd_assembled_answer_with_frame_from_repo`].
+#[allow(clippy::too_many_arguments)]
+pub fn cmadd_assembled_answer_with_frame_and_normalizers_from_repo(
+    repo: &Path,
+    roles: &CmaddRoles,
+    registers: &CmaddRegisterRoles,
+    frame: &CmaddKeptReadFrame,
+    normalizers: &[&str],
+    tactic: &str,
+    code_span: usize,
+) -> Result<String, String> {
     registers.validate()?;
     frame.validate_for(registers)?;
-    assemble_cmadd_answer(repo, roles, frame, tactic, code_span)
+    assemble_cmadd_answer(repo, roles, frame, normalizers, tactic, code_span)
 }
 
 fn assemble_cmadd_answer(
     repo: &Path,
     roles: &CmaddRoles,
     frame: &CmaddKeptReadFrame,
+    normalizers: &[&str],
     tactic: &str,
     code_span: usize,
 ) -> Result<String, String> {
     let span = cmadd_code_span(code_span)?;
-    let library = cmadd_library_with_frame_from_repo(repo, frame)?;
+    let library = cmadd_library_with_frame_and_normalizers_from_repo(repo, frame, normalizers)?;
     assemble_cmadd_parts(library, roles, tactic, span)
 }
 
@@ -1436,4 +1697,179 @@ fn assemble_cmadd_parts(
         tactic,
     )
     .render()
+}
+
+#[cfg(test)]
+mod substitution_tests {
+    use super::*;
+
+    fn step(mnemonic: &str, operands: &[&str]) -> Step {
+        Step::new(
+            0,
+            mnemonic,
+            operands.iter().map(|operand| operand.to_string()).collect(),
+        )
+    }
+
+    fn registers() -> CmaddRegisterRoles {
+        CmaddRegisterRoles {
+            i: "R10".to_string(),
+            h: "R11".to_string(),
+            r: "RBX".to_string(),
+        }
+    }
+
+    #[test]
+    fn preamble_accepts_test_and_equivalent_self_and_only() {
+        let registers = registers();
+        for mnemonic in ["test", "testq", "and", "andq"] {
+            assert_eq!(
+                cmadd_classify_preamble(&step(mnemonic, &["rdi", "rdi"]), &registers, "RDI"),
+                Some(CmaddPreambleRole::Test),
+                "{mnemonic} rdi,rdi is the equivalent truth test"
+            );
+        }
+        assert_eq!(
+            cmadd_classify_preamble(&step("xor", &["r11", "r11"]), &registers, "RDI"),
+            Some(CmaddPreambleRole::ZeroH)
+        );
+        assert_eq!(
+            cmadd_classify_preamble(&step("and", &["r11", "0"]), &registers, "RDI"),
+            Some(CmaddPreambleRole::ZeroH)
+        );
+        // Non-equivalent or wrong-width forms are refused as a truth test.
+        assert_eq!(
+            cmadd_classify_preamble(&step("and", &["rdi", "0"]), &registers, "RDI"),
+            None
+        );
+        assert_eq!(
+            cmadd_classify_preamble(&step("and", &["rdi", "rsi"]), &registers, "RDI"),
+            None
+        );
+        assert_eq!(
+            cmadd_classify_preamble(&step("and", &["edi", "edi"]), &registers, "RDI"),
+            None
+        );
+        assert_eq!(
+            cmadd_classify_preamble(&step("and", &["rdi", "0xff"]), &registers, "RDI"),
+            None
+        );
+    }
+
+    #[test]
+    fn body_accepts_unit_lea_and_neg_add_borrow_encoding_only() {
+        let registers = registers();
+        assert_eq!(
+            cmadd_classify_body(&step("lea", &["r10", "[r10+1]"]), &registers, "RDI"),
+            Some(CmaddBodyRole::IncI)
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("inc", &["r10"]), &registers, "RDI"),
+            Some(CmaddBodyRole::IncI)
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("lea", &["r10", "[r10-1]"]), &registers, "RDI"),
+            None
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("lea", &["r11", "[r11+1]"]), &registers, "RDI"),
+            None
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("lea", &["r10", "[r11+1]"]), &registers, "RDI"),
+            None
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("lea", &["r10", "[r10+2]"]), &registers, "RDI"),
+            None
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("neg", &["rbx"]), &registers, "RDI"),
+            Some(CmaddBodyRole::SubRdx)
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("negq", &["rbx"]), &registers, "RDI"),
+            Some(CmaddBodyRole::SubRdx)
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("neg", &["rcx"]), &registers, "RDI"),
+            None
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("add", &["rdx", "rbx"]), &registers, "RDI"),
+            Some(CmaddBodyRole::SubRdxAdd)
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("addq", &["rdx", "rbx"]), &registers, "RDI"),
+            Some(CmaddBodyRole::SubRdxAdd)
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("add", &["rdx", "rcx"]), &registers, "RDI"),
+            None
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("sub", &["rdx", "rbx"]), &registers, "RDI"),
+            Some(CmaddBodyRole::SubRdx)
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("add", &["rax", "r11"]), &registers, "RDI"),
+            Some(CmaddBodyRole::AddRaxH)
+        );
+        assert_eq!(
+            cmadd_classify_body(&step("dec", &["rdi"]), &registers, "RDI"),
+            Some(CmaddBodyRole::DecCounter)
+        );
+    }
+
+    #[test]
+    fn induction_updates_include_unit_lea_and_deduplicate() {
+        let body = vec![
+            step("inc", &["r10"]),
+            step("lea", &["r10", "[r10+1]"]),
+            step("dec", &["rdi"]),
+        ];
+        let (up, down) = cmadd_induction_updates(&body);
+        assert_eq!(up, vec!["R10"]);
+        assert_eq!(down, vec!["RDI"]);
+    }
+
+    #[test]
+    fn normalizers_are_selected_only_for_decoded_equivalent_forms() {
+        let normalizers_for = |steps: &[Step]| {
+            cmadd_kept_read_normalizers(steps).expect("normalizer selection is total")
+        };
+        assert!(normalizers_for(&[step("xor", &["r13", "r13"])]).is_empty());
+        assert!(normalizers_for(&[step("mov", &["r13", "0"])]).is_empty());
+        assert!(normalizers_for(&[step("test", &["rdi", "rdi"])]).is_empty());
+        assert_eq!(
+            normalizers_for(&[step("and", &["r13", "r13"])]),
+            vec!["WORD_AND_REFL"]
+        );
+        assert_eq!(
+            normalizers_for(&[step("andq", &["r13", "0"])]),
+            vec!["WORD_AND_0"]
+        );
+        assert_eq!(
+            normalizers_for(&[step("and", &["r13", "0x0"])]),
+            vec!["WORD_AND_0"]
+        );
+        assert_eq!(
+            normalizers_for(&[step("sub", &["r13", "r13"])]),
+            vec!["WORD_SUB_REFL"]
+        );
+        // Non-equivalent, non-zero, and width-alias forms select nothing.
+        assert!(normalizers_for(&[step("and", &["r13", "0xff"])]).is_empty());
+        assert!(normalizers_for(&[step("and", &["r13", "rdx"])]).is_empty());
+        assert!(normalizers_for(&[step("and", &["r13d", "r13d"])]).is_empty());
+        assert!(normalizers_for(&[step("sub", &["r13d", "r13d"])]).is_empty());
+        assert!(normalizers_for(&[step("sub", &["rdx", "rbx"])]).is_empty());
+        assert_eq!(
+            normalizers_for(&[
+                step("and", &["r13", "r13"]),
+                step("and", &["r13", "0"]),
+                step("sub", &["r13", "r13"]),
+            ]),
+            vec!["WORD_AND_REFL", "WORD_AND_0", "WORD_SUB_REFL"]
+        );
+    }
 }

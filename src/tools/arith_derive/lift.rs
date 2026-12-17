@@ -2340,6 +2340,10 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
     // can then fold `-c` into its own equation instead of treating the mask as
     // an unconstrained word (T11.77.18).
     let mut materialised: BTreeMap<String, CarryTerm> = BTreeMap::new();
+    // The positive carry word produced by negating a materialised mask
+    // (`sbb r,r; neg r` makes r hold the 0/1 carry instead of its two's
+    // complement).  Keyed by the SSA version of r.
+    let mut positive_carries: BTreeMap<String, CarryTerm> = BTreeMap::new();
     let mut equations = Vec::new();
     let mut equation_instructions = Vec::new();
     let mut widening = Vec::new();
@@ -2635,6 +2639,32 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
             });
             continue;
         }
+        // T11.112.5: `neg r` of a self-carry mask (`sbb r,r` produced `-c`)
+        // yields the positive 0/1 carry word.  The next arithmetic step consumes
+        // that versioned word as the digit's carry input.  A live machine CF
+        // would differ from the original borrow, so refuse rather than guess.
+        if arch == Arch::X86 && step.mnemonic == "neg" && step.operands.len() == 1 {
+            let source = source_symbol(&register_version, &step.operands[0]);
+            if let Some(carry) = materialised.get(&source).cloned() {
+                if carry.is_materialised()
+                    && !carry_live[instruction]
+                    && writes_carry_flag[instruction]
+                {
+                    let written = versioned_write(&mut register_version, &step.operands[0]);
+                    mention(&mut mentioned, &source);
+                    mention(&mut mentioned, &written);
+                    positive_carries.insert(written, carry);
+                    flags_mentioned = true;
+                    effects.push(StateEffect {
+                        instruction,
+                        kind: StateEffectKind::Arithmetic { equation: None },
+                        invalidation: None,
+                    });
+                    continue;
+                }
+                return Err(LiftRefusal::UnsupportedShape);
+            }
+        }
 
         let Some(dest) = info.dest else {
             // A flag-only arithmetic form: `cmp`/`cmn` (and the `ccmp`/`ccmn`
@@ -2735,8 +2765,19 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
         if mask_left.is_some() && mask_right.is_some() {
             return Err(LiftRefusal::UnsupportedShape);
         }
+        let positive_left = positive_carries.get(&left).cloned();
+        let positive_right = positive_carries.get(&right).cloned();
+        if positive_left.is_some() && positive_right.is_some() {
+            return Err(LiftRefusal::UnsupportedShape);
+        }
+        if (mask_left.is_some() || mask_right.is_some())
+            && (positive_left.is_some() || positive_right.is_some())
+        {
+            return Err(LiftRefusal::UnsupportedShape);
+        }
         let mask = mask_left.clone().or_else(|| mask_right.clone());
-        let consumes_materialisation = mask.is_some();
+        let positive = positive_left.clone().or_else(|| positive_right.clone());
+        let consumes_materialisation = mask.is_some() || positive.is_some();
         let reads_carry = info.reads_carry;
         let writes_carry = info.writes_carry;
         let carry_in_index = carry_writes;
@@ -2809,8 +2850,8 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
         // dead: the CF after `SUB d, mask` is the *complement* of the rewritten
         // add's carry, so a live CF would need the inverted encoding.  Refuse
         // rather than guess.
-        let (form, left, right, carry_in, carry_out) = match mask {
-            Some(mask_carry) => {
+        let (form, left, right, carry_in, carry_out) = match (mask, positive) {
+            (Some(mask_carry), None) => {
                 // The fold only applies to a term that really is the reconstructed
                 // mask carry.  A live machine flag must not silently satisfy this
                 // materialisation path; it must carry the materialised origin.
@@ -2838,13 +2879,39 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
                     carry_out,
                 )
             }
-            None => (
+            (None, Some(positive_carry)) => {
+                // `neg r` of the mask materialised the positive carry c, and
+                // `add d, r` computes d + c.  Only the addition form is exact;
+                // a live machine flag on the add would be a different encoding.
+                if !positive_carry.is_materialised()
+                    || info.form != Some(Form::Add)
+                    || reads_carry
+                    || carry_live[instruction]
+                {
+                    return Err(LiftRefusal::UnsupportedShape);
+                }
+                let other = if positive_left.is_some() { right } else { left };
+                flags_mentioned = true;
+                (
+                    Form::Add,
+                    other,
+                    "0".to_string(),
+                    Some(CarryTerm {
+                        register: positive_carry.register,
+                        encoding: positive_carry.encoding,
+                        origin: positive_carry.origin,
+                    }),
+                    carry_out,
+                )
+            }
+            (None, None) => (
                 info.form.expect("checked above"),
                 left,
                 right,
                 carry_in,
                 carry_out,
             ),
+            _ => return Err(LiftRefusal::UnsupportedShape),
         };
         let equation = equations.len();
         equations.push(StepEquation {
@@ -3266,5 +3333,82 @@ mod copy_propagation_tests {
         // The `add` overwrites r14, breaking the copy alias, so the final add
         // still reads r14 rather than resolving to r15.
         assert_eq!(out[2].operands, ["r13", "r14"]);
+    }
+}
+
+#[cfg(test)]
+mod positive_carry_tests {
+    use super::*;
+
+    fn step(index: usize, mnemonic: &str, operands: &[&str]) -> Step {
+        Step::new(
+            index,
+            mnemonic,
+            operands.iter().map(|operand| operand.to_string()).collect(),
+        )
+    }
+
+    #[test]
+    fn neg_of_a_materialised_mask_folds_into_the_next_add_as_a_positive_carry() {
+        let body = vec![
+            step(0, "sbb", &["rbx", "rbx"]),
+            step(1, "neg", &["rbx"]),
+            step(2, "add", &["rdx", "rbx"]),
+        ];
+        let lifted = lift_body_events(Arch::X86, &body).expect("the positive carry folds");
+        assert_eq!(lifted.equations.len(), 1);
+        let equation = &lifted.equations[0];
+        assert_eq!(equation.form, Form::Add);
+        assert_eq!(equation.result, "rdx@1");
+        assert_eq!(equation.left, "rdx@0");
+        assert_eq!(equation.right, "0");
+        let carry_in = equation.carry_in.as_ref().expect("folded carry input");
+        assert_eq!(carry_in.register, "c0");
+        assert!(carry_in.is_materialised());
+        let carry_out = equation.carry_out.as_ref().expect("carry output");
+        assert_eq!(carry_out.register, "c1");
+        // The negating instruction is recorded as a typed arithmetic effect
+        // without a digit equation; only the consuming add is an equation.
+        assert!(lifted.effects.iter().any(|effect| {
+            effect.instruction == 1
+                && matches!(
+                    effect.kind,
+                    StateEffectKind::Arithmetic { equation: None }
+                )
+        }));
+        assert!(lifted.effects.iter().any(|effect| {
+            effect.instruction == 2
+                && matches!(
+                    effect.kind,
+                    StateEffectKind::Arithmetic { equation: Some(0) }
+                )
+        }));
+    }
+
+    #[test]
+    fn a_live_carry_flag_on_the_neg_or_non_add_consumer_is_refused() {
+        // The neg writes CF; a following carry-reading adc makes that flag live,
+        // so the materialisation is not dead and must be refused rather than
+        // guessed.
+        let live = vec![
+            step(0, "sbb", &["rbx", "rbx"]),
+            step(1, "neg", &["rbx"]),
+            step(2, "adc", &["rdx", "rbx"]),
+        ];
+        assert_eq!(
+            lift_body_events(Arch::X86, &live),
+            Err(LiftRefusal::UnsupportedShape)
+        );
+        // The positive carry word is only exact as an addition; a subtraction
+        // consumer is refused.
+        let subtract = vec![
+            step(0, "sbb", &["rbx", "rbx"]),
+            step(1, "neg", &["rbx"]),
+            step(2, "sub", &["rdx", "rbx"]),
+        ];
+        assert_eq!(
+            lift_body_events(Arch::X86, &subtract),
+            Err(LiftRefusal::UnsupportedShape)
+        );
     }
 }

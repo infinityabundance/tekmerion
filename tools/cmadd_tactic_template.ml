@@ -1,4 +1,4 @@
-W64_GEN_TAC `@@CMADD_P@@:num` THEN W64_GEN_TAC `@@CMADD_Z@@:num` THEN X_GEN_TAC `@@CMADD_D@@:num` THEN W64_GEN_TAC `@@CMADD_C@@:num` THEN W64_GEN_TAC `@@CMADD_N@@:num` THEN W64_GEN_TAC `@@CMADD_X@@:num` THEN X_GEN_TAC `@@CMADD_A@@:num` THEN X_GEN_TAC `pc:num` THEN REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst @@CMADD_EXEC@@] THEN DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN ASM_CASES_TAC `MIN @@CMADD_P@@ @@CMADD_N@@ = 0` THENL [ ASM_CASES_TAC `@@CMADD_N@@ = 0` THENL [ UNDISCH_THEN `@@CMADD_N@@ = 0` SUBST_ALL_TAC THEN REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC "s0" THEN SUBGOAL_THEN `@@CMADD_A@@ = 0` ASSUME_TAC THENL [ RULE_ASSUM_TAC(REWRITE_RULE[READ_COMPONENT_COMPOSE; READ_BYTES_TRIVIAL; ARITH_RULE `8 * 0 = 0`]) THEN ASM_REWRITE_TAC[] ; SUBGOAL_THEN `@@CMADD_D@@ < 2 EXP (64 * @@CMADD_P@@)` ASSUME_TAC THENL [ SUBGOAL_THEN `bignum_from_memory (word @@CMADD_Z@@,@@CMADD_P@@) s0 = @@CMADD_D@@` (fun th -> REWRITE_TAC[GSYM th]) THENL [ RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN ASM_REWRITE_TAC[] ; MATCH_ACCEPT_TAC BIGNUM_FROM_MEMORY_BOUND ] ; X86_STEPS_TAC @@CMADD_EXEC@@ (1--6) THEN SUBGOAL_THEN `read RIP s6 = word (pc + 0x@@CMADD_TRIP@@)` ASSUME_TAC THENL [ ASM_SIMP_TAC[VAL_WORD_0; ARITH_RULE `(@@CMADD_P@@:num < 0) <=> F`] ; ALL_TAC ] THEN X86_STEPS_TAC @@CMADD_EXEC@@ [7] THEN ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN ASM_SIMP_TAC[MULT_CLAUSES; ADD_CLAUSES; LOWDIGITS_SELF; HIGHDIGITS_ZERO] ] ] ; ASM_CASES_TAC `@@CMADD_P@@ = 0` THENL [ UNDISCH_THEN `@@CMADD_P@@ = 0` SUBST_ALL_TAC THEN REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC "s0" THEN SUBGOAL_THEN `@@CMADD_D@@ = 0` ASSUME_TAC THENL [ RULE_ASSUM_TAC(REWRITE_RULE[READ_COMPONENT_COMPOSE; READ_BYTES_TRIVIAL; ARITH_RULE `8 * 0 = 0`]) THEN ASM_REWRITE_TAC[] ; X86_STEPS_TAC @@CMADD_EXEC@@ (1--6) THEN SUBGOAL_THEN `read RIP s6 = word (pc + 0x@@CMADD_TRIP@@)` ASSUME_TAC THENL [ ASM_SIMP_TAC[VAL_WORD_0; ARITH_RULE `0 < @@CMADD_N@@ <=> ~(@@CMADD_N@@ = 0)`] ; ALL_TAC ] THEN X86_STEPS_TAC @@CMADD_EXEC@@ [7] THEN ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN ASM_SIMP_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0; READ_COMPONENT_COMPOSE; READ_BYTES_TRIVIAL; ARITH_RULE `8 * 0 = 0`; ARITH_RULE `@@CMADD_N@@:num <= 0 <=> @@CMADD_N@@ = 0`] ] ; ASM_ARITH_TAC ] ]; ASM_CASES_TAC `MIN @@CMADD_P@@ @@CMADD_N@@ = 1` THENL [ (fun g -> try (
+W64_GEN_TAC `@@CMADD_P@@:num` THEN W64_GEN_TAC `@@CMADD_Z@@:num` THEN X_GEN_TAC `@@CMADD_D@@:num` THEN W64_GEN_TAC `@@CMADD_C@@:num` THEN W64_GEN_TAC `@@CMADD_N@@:num` THEN W64_GEN_TAC `@@CMADD_X@@:num` THEN X_GEN_TAC `@@CMADD_A@@:num` THEN X_GEN_TAC `pc:num` THEN REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst @@CMADD_EXEC@@] THEN DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN ASM_CASES_TAC `MIN @@CMADD_P@@ @@CMADD_N@@ = 0` THENL [ ASM_CASES_TAC `@@CMADD_N@@ = 0` THENL [ UNDISCH_THEN `@@CMADD_N@@ = 0` SUBST_ALL_TAC THEN REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC "s0" THEN SUBGOAL_THEN `@@CMADD_A@@ = 0` ASSUME_TAC THENL [ RULE_ASSUM_TAC(REWRITE_RULE[READ_COMPONENT_COMPOSE; READ_BYTES_TRIVIAL; ARITH_RULE `8 * 0 = 0`]) THEN ASM_REWRITE_TAC[] ; SUBGOAL_THEN `@@CMADD_D@@ < 2 EXP (64 * @@CMADD_P@@)` ASSUME_TAC THENL [ SUBGOAL_THEN `bignum_from_memory (word @@CMADD_Z@@,@@CMADD_P@@) s0 = @@CMADD_D@@` (fun th -> REWRITE_TAC[GSYM th]) THENL [ RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN ASM_REWRITE_TAC[] ; MATCH_ACCEPT_TAC BIGNUM_FROM_MEMORY_BOUND ] ; X86_STEPS_TAC @@CMADD_EXEC@@ (1--6) THEN SUBGOAL_THEN `read RIP s6 = word (pc + 0x@@CMADD_TRIP@@)` ASSUME_TAC THENL [ ASM_SIMP_TAC[VAL_WORD_0; ARITH_RULE `(@@CMADD_P@@:num < 0) <=> F`] ; ALL_TAC ] THEN X86_STEPS_TAC @@CMADD_EXEC@@ [7] THEN ENSURES_FINAL_STATE_TAC THEN @@CMADD_ZEROING_REWRITE_TAC@@ THEN ASM_SIMP_TAC[MULT_CLAUSES; ADD_CLAUSES; LOWDIGITS_SELF; HIGHDIGITS_ZERO] ] ] ; ASM_CASES_TAC `@@CMADD_P@@ = 0` THENL [ UNDISCH_THEN `@@CMADD_P@@ = 0` SUBST_ALL_TAC THEN REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC "s0" THEN SUBGOAL_THEN `@@CMADD_D@@ = 0` ASSUME_TAC THENL [ RULE_ASSUM_TAC(REWRITE_RULE[READ_COMPONENT_COMPOSE; READ_BYTES_TRIVIAL; ARITH_RULE `8 * 0 = 0`]) THEN ASM_REWRITE_TAC[] ; X86_STEPS_TAC @@CMADD_EXEC@@ (1--6) THEN SUBGOAL_THEN `read RIP s6 = word (pc + 0x@@CMADD_TRIP@@)` ASSUME_TAC THENL [ ASM_SIMP_TAC[VAL_WORD_0; ARITH_RULE `0 < @@CMADD_N@@ <=> ~(@@CMADD_N@@ = 0)`] ; ALL_TAC ] THEN X86_STEPS_TAC @@CMADD_EXEC@@ [7] THEN ENSURES_FINAL_STATE_TAC THEN @@CMADD_ZEROING_REWRITE_TAC@@ THEN ASM_SIMP_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0; READ_COMPONENT_COMPOSE; READ_BYTES_TRIVIAL; ARITH_RULE `8 * 0 = 0`; ARITH_RULE `@@CMADD_N@@:num <= 0 <=> @@CMADD_N@@ = 0`] ] ; ASM_ARITH_TAC ] ]; ASM_CASES_TAC `MIN @@CMADD_P@@ @@CMADD_N@@ = 1` THENL [ (fun g -> try (
   ASM_CASES_TAC `@@CMADD_P@@ - MIN @@CMADD_P@@ @@CMADD_N@@ = 0` THENL
    [ (fun g -> try (
   SUBGOAL_THEN `MIN @@CMADD_P@@ @@CMADD_N@@ <= @@CMADD_P@@` ASSUME_TAC THENL
@@ -2586,21 +2586,21 @@ USE_THEN "MEMEQ" (fun me -> USE_THEN "SRCL7" (fun sl ->
  @@CMADD_BODY_NORM@@CMADD_LABEL_SUFFIX_TAC "SUFF" THEN
  CMADD_MARK "NORMALIZED" THEN
  CMADD_MARK "SB_36" THEN
- SUBGOAL_THEN `read RIP s10 = word (pc + @@CMADD_TEST_DEC@@)` (LABEL_TAC "RIP10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
+ SUBGOAL_THEN `read RIP @@CMADD_BODY_FINAL_S@@ = word (pc + @@CMADD_TEST_DEC@@)` (LABEL_TAC "RIP10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
  CMADD_MARK "SB_38" THEN
- SUBGOAL_THEN `read RCX s10 = word_sub (word (i + 1)) (word 1)` (LABEL_TAC "RCX10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
+ SUBGOAL_THEN `read RCX @@CMADD_BODY_FINAL_S@@ = word_sub (word (i + 1)) (word 1)` (LABEL_TAC "RCX10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
  CMADD_MARK "SB_40" THEN
- SUBGOAL_THEN `read RDI s10 = word (@@CMADD_P@@ - MIN @@CMADD_P@@ @@CMADD_N@@)` (LABEL_TAC "RDI10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
+ SUBGOAL_THEN `read RDI @@CMADD_BODY_FINAL_S@@ = word (@@CMADD_P@@ - MIN @@CMADD_P@@ @@CMADD_N@@)` (LABEL_TAC "RDI10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
  CMADD_MARK "SB_42" THEN
- SUBGOAL_THEN `read RSI s10 = word @@CMADD_Z@@` (LABEL_TAC "RSI10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
+ SUBGOAL_THEN `read RSI @@CMADD_BODY_FINAL_S@@ = word @@CMADD_Z@@` (LABEL_TAC "RSI10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
  CMADD_MARK "SB_44" THEN
- SUBGOAL_THEN `read R8 s10 = word @@CMADD_X@@` (LABEL_TAC "R8_10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
+ SUBGOAL_THEN `read R8 @@CMADD_BODY_FINAL_S@@ = word @@CMADD_X@@` (LABEL_TAC "R8_10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
  CMADD_MARK "SB_46" THEN
- SUBGOAL_THEN `read R9 s10 = word @@CMADD_C@@` (LABEL_TAC "R9_10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
+ SUBGOAL_THEN `read R9 @@CMADD_BODY_FINAL_S@@ = word @@CMADD_C@@` (LABEL_TAC "R9_10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
  CMADD_MARK "SB_48" THEN
- SUBGOAL_THEN `read @@CMADD_I@@ s10 = word_add (word (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) (word 1)` (LABEL_TAC "R10W") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
+ SUBGOAL_THEN `read @@CMADD_I@@ @@CMADD_BODY_FINAL_S@@ = word_add (word (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) (word 1)` (LABEL_TAC "R10W") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
  CMADD_MARK "SB_50" THEN
- SUBGOAL_THEN `read ZF s10 <=> val (word_sub (word (i + 1):int64) (word 1)) = 0` (LABEL_TAC "ZF10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
+ SUBGOAL_THEN `read ZF @@CMADD_BODY_FINAL_S@@ <=> val (word_sub (word (i + 1):int64) (word 1)) = 0` (LABEL_TAC "ZF10") THENL [ CMADD_ASM_EXACT ; ALL_TAC ] THEN
  CMADD_MARK "SB_52" THEN
  SUBGOAL_THEN `i < 2 EXP 64` (LABEL_TAC "BND_I64") THENL [ SIMPLE_ARITH_TAC ; ALL_TAC ] THEN
  CMADD_MARK "SB_54" THEN
@@ -2624,7 +2624,7 @@ USE_THEN "MEMEQ" (fun me -> USE_THEN "SRCL7" (fun sl ->
       ACCEPT_TAC (SYM (REWRITE_RULE[vi] (ISPEC `word i:int64` VAL_EQ_0)))) ;
     ALL_TAC ] THEN
  CMADD_MARK "SB_74" THEN
- SUBGOAL_THEN `read ZF s10 <=> read RCX s10 = word 0` (LABEL_TAC "ZFEQ") THENL
+ SUBGOAL_THEN `read ZF @@CMADD_BODY_FINAL_S@@ <=> read RCX @@CMADD_BODY_FINAL_S@@ = word 0` (LABEL_TAC "ZFEQ") THENL
   [ USE_THEN "ZF10" (fun zf ->
     USE_THEN "RCX10" (fun rc ->
     USE_THEN "WSUB1" (fun ws ->
@@ -2692,11 +2692,11 @@ USE_THEN "MEMEQ" (fun me -> USE_THEN "SRCL7" (fun sl ->
   [ MATCH_MP_TAC (ARITH_RULE `!h b B:num. h + 1 < B /\ b <= 1 ==> h + b < B`) THEN
     CONJ_TAC THENL [ USE_THEN "HBOUND" ACCEPT_TAC ; USE_THEN "B1LE1" ACCEPT_TAC ] ; ALL_TAC ] THEN
  CMADD_MARK "SB_142" THEN
- SUBGOAL_THEN `val (read @@CMADD_H@@ s10) = val (read RDX @@CMADD_BODY_SUB_IN@@) + (bitval (2 EXP 64 <= val (read @@CMADD_H@@ s0) + val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) s0) + bitval (read CF s0)))` (LABEL_TAC "R11VAL") THENL
+ @@CMADD_BODY_SUB_REL_PREP@@SUBGOAL_THEN `val (read @@CMADD_H@@ @@CMADD_BODY_FINAL_S@@) = val (read RDX @@CMADD_BODY_SUB_IN@@) + (bitval (2 EXP 64 <= val (read @@CMADD_H@@ s0) + val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) s0) + bitval (read CF s0)))` (LABEL_TAC "R11VAL") THENL
   [ (fun g ->
       let (asl,_) = g in
       let eq pat = (try snd (find (fun p -> try aconv (concl (snd p)) pat with _ -> false) asl) with Failure _ -> Printf.printf "EQ_MISS: %s\n%!" (string_of_term pat); raise (Failure "EQ_MISS")) in
-      let e1 = eq `read @@CMADD_H@@ s10 = read RDX @@CMADD_BODY_MOVH_IN@@` in
+      let e1 = eq `read @@CMADD_H@@ @@CMADD_BODY_FINAL_S@@ = read RDX @@CMADD_BODY_MOVH_IN@@` in
       let e2 = eq `read RDX @@CMADD_BODY_MOVH_IN@@ = word_sub (read RDX @@CMADD_BODY_SUB_IN@@) (read @@CMADD_R@@ @@CMADD_BODY_SUB_IN@@)` in
       let e3 = eq `read @@CMADD_R@@ @@CMADD_BODY_SUB_IN@@ = word_neg ((word (bitval (2 EXP 64 <= val (read @@CMADD_H@@ s0) + val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) s0) + bitval (read CF s0)))):int64)` in
       let ew = TRANS e1 (REWRITE_RULE[e3] e2) in
@@ -2720,16 +2720,16 @@ USE_THEN "MEMEQ" (fun me -> USE_THEN "SRCL7" (fun sl ->
       ACCEPT_TAC (REWRITE_RULE[SYM rax5; SYM r115] mem7) g) ;
     ALL_TAC ] THEN
  CMADD_MARK "SB_170" THEN
- SUBGOAL_THEN `read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) s10 = read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) @@CMADD_BODY_STORE_OUT@@` (LABEL_TAC "MEM710") THENL
+ SUBGOAL_THEN `read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) @@CMADD_BODY_FINAL_S@@ = read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) @@CMADD_BODY_STORE_OUT@@` (LABEL_TAC "MEM710") THENL
   [ CMADD_FLIP_WRITES_TAC ; ALL_TAC ] THEN
  CMADD_MARK "SB_173" THEN
- SUBGOAL_THEN `val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) s10) = val (word_add (read RAX @@CMADD_BODY_ADD_IN@@) (read @@CMADD_H@@ @@CMADD_BODY_ADD_IN@@))`
+ SUBGOAL_THEN `val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) @@CMADD_BODY_FINAL_S@@) = val (word_add (read RAX @@CMADD_BODY_ADD_IN@@) (read @@CMADD_H@@ @@CMADD_BODY_ADD_IN@@))`
    (LABEL_TAC "NDEF") THENL
   [ USE_THEN "MEM710" (fun m -> USE_THEN "STORE7" (fun st ->
       ACCEPT_TAC (AP_TERM `val:int64->num` (TRANS m st)))) ; ALL_TAC ] THEN
  CMADD_MARK "SB_178" THEN
  SUBGOAL_THEN `val (read RAX @@CMADD_BODY_ADD_IN@@) + val (read @@CMADD_H@@ @@CMADD_BODY_ADD_IN@@) =
-   2 EXP 64 * (bitval (2 EXP 64 <= val (read RAX @@CMADD_BODY_ADD_IN@@) + val (read @@CMADD_H@@ @@CMADD_BODY_ADD_IN@@))) + val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) s10)` (LABEL_TAC "ADDACC") THENL
+   2 EXP 64 * (bitval (2 EXP 64 <= val (read RAX @@CMADD_BODY_ADD_IN@@) + val (read @@CMADD_H@@ @@CMADD_BODY_ADD_IN@@))) + val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) @@CMADD_BODY_FINAL_S@@)` (LABEL_TAC "ADDACC") THENL
   [ USE_THEN "NDEF" (fun nd ->
       ACCEPT_TAC (REWRITE_RULE[SYM nd] (ISPECL [`read RAX @@CMADD_BODY_ADD_IN@@`; `read @@CMADD_H@@ @@CMADD_BODY_ADD_IN@@`] ACCUMULATE_ADD))) ;
     ALL_TAC ] THEN
@@ -2745,11 +2745,11 @@ USE_THEN "MEMEQ" (fun me -> USE_THEN "SRCL7" (fun sl ->
       ACCEPT_TAC th g) ;
     ALL_TAC ] THEN
  CMADD_MARK "SB_195" THEN
- SUBGOAL_THEN `bitval (read CF s10) = (bitval (2 EXP 64 <= val (read RAX @@CMADD_BODY_ADD_IN@@) + val (read @@CMADD_H@@ @@CMADD_BODY_ADD_IN@@)))` (LABEL_TAC "CF10BIT") THENL
+ SUBGOAL_THEN `bitval (read CF @@CMADD_BODY_FINAL_S@@) = (bitval (2 EXP 64 <= val (read RAX @@CMADD_BODY_ADD_IN@@) + val (read @@CMADD_H@@ @@CMADD_BODY_ADD_IN@@)))` (LABEL_TAC "CF10BIT") THENL
   [ (fun g ->
       let (asl,_) = g in
       let eq pat = (try snd (find (fun p -> try aconv (concl (snd p)) pat with _ -> false) asl) with Failure _ -> Printf.printf "EQ_MISS: %s\n%!" (string_of_term pat); raise (Failure "EQ_MISS")) in
-      let cf = eq `read CF s10 <=> 18446744073709551616 <= val (read RAX @@CMADD_BODY_ADD_IN@@) + val (read @@CMADD_H@@ @@CMADD_BODY_ADD_IN@@)` in
+      let cf = eq `read CF @@CMADD_BODY_FINAL_S@@ <=> 18446744073709551616 <= val (read RAX @@CMADD_BODY_ADD_IN@@) + val (read @@CMADD_H@@ @@CMADD_BODY_ADD_IN@@)` in
       let cf' = REWRITE_RULE[ARITH_RULE `18446744073709551616 = 2 EXP 64`] cf in
       ACCEPT_TAC (BETA_RULE (AP_TERM `\b:bool. bitval b` cf')) g) ;
     ALL_TAC ] THEN
@@ -2768,7 +2768,7 @@ USE_THEN "MEMEQ" (fun me -> USE_THEN "SRCL7" (fun sl ->
       ACCEPT_TAC (CONV_RULE (LAND_CONV (REWRITE_CONV[BIGNUM_FROM_MEMORY_BYTES])) b0)) ; ALL_TAC ] THEN
  CMADD_MARK "SB_217" THEN
  SUBGOAL_THEN `!j:num. j < @@CMADD_P@@ /\ ~(j = (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) ==>
-   read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * j)))) s10 =
+   read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * j)))) @@CMADD_BODY_FINAL_S@@ =
    read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * j)))) s0`
    (LABEL_TAC "OTHER") THENL
   [ X_GEN_TAC `j:num` THEN STRIP_TAC THEN
@@ -2787,22 +2787,22 @@ USE_THEN "MEMEQ" (fun me -> USE_THEN "SRCL7" (fun sl ->
     CMADD_FLIP_WRITES_TAC ;
     ALL_TAC ] THEN
  CMADD_MARK "SB_237" THEN
- SUBGOAL_THEN `read (memory :> bytes (word @@CMADD_Z@@,8 * @@CMADD_P@@)) s10 =
-   2 EXP (64 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) * val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) s10) + (bignum_from_memory (word @@CMADD_Z@@,(MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) s0 + 2 EXP (64 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) * bignum_from_memory (word_add (word @@CMADD_Z@@) (word (8 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1))), @@CMADD_P@@ - ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) s0)`
+ SUBGOAL_THEN `read (memory :> bytes (word @@CMADD_Z@@,8 * @@CMADD_P@@)) @@CMADD_BODY_FINAL_S@@ =
+   2 EXP (64 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) * val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) @@CMADD_BODY_FINAL_S@@) + (bignum_from_memory (word @@CMADD_Z@@,(MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) s0 + 2 EXP (64 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) * bignum_from_memory (word_add (word @@CMADD_Z@@) (word (8 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1))), @@CMADD_P@@ - ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) s0)`
    (LABEL_TAC "FRAME") THENL
   [ MATCH_MP_TAC (ISPECL [`word @@CMADD_Z@@:int64`; `@@CMADD_P@@:num`; `(MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)):num`;
-       `val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) s10)`;
-       `s0:x86state`; `s10:x86state`; `(bignum_from_memory (word @@CMADD_Z@@,(MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) s0 + 2 EXP (64 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) * bignum_from_memory (word_add (word @@CMADD_Z@@) (word (8 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1))), @@CMADD_P@@ - ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) s0)`] CMADD_POINTWISE_FRAME) THEN
+       `val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) @@CMADD_BODY_FINAL_S@@)`;
+       `s0:x86state`; `@@CMADD_BODY_FINAL_S@@:x86state`; `(bignum_from_memory (word @@CMADD_Z@@,(MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) s0 + 2 EXP (64 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) * bignum_from_memory (word_add (word @@CMADD_Z@@) (word (8 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1))), @@CMADD_P@@ - ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) s0)`] CMADD_POINTWISE_FRAME) THEN
     REPEAT CONJ_TAC THENL
      [ USE_THEN "J_LT_P" ACCEPT_TAC ;
-       MATCH_ACCEPT_TAC (ISPEC `read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) s10` VAL_BOUND_64) ;
-       MATCH_ACCEPT_TAC (SYM (ISPEC `read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) s10` WORD_VAL)) ;
+       MATCH_ACCEPT_TAC (ISPEC `read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) @@CMADD_BODY_FINAL_S@@` VAL_BOUND_64) ;
+       MATCH_ACCEPT_TAC (SYM (ISPEC `read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) @@CMADD_BODY_FINAL_S@@` WORD_VAL)) ;
        USE_THEN "OTHER" ACCEPT_TAC ;
        USE_THEN "PREDEC" ACCEPT_TAC ] ;
     ALL_TAC ] THEN
  CMADD_MARK "SB_251" THEN
- SUBGOAL_THEN `bignum_from_memory (word @@CMADD_Z@@,@@CMADD_P@@) s10 =
-   2 EXP (64 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) * val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) s10) + (bignum_from_memory (word @@CMADD_Z@@,(MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) s0 + 2 EXP (64 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) * bignum_from_memory (word_add (word @@CMADD_Z@@) (word (8 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1))), @@CMADD_P@@ - ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) s0)`
+ SUBGOAL_THEN `bignum_from_memory (word @@CMADD_Z@@,@@CMADD_P@@) @@CMADD_BODY_FINAL_S@@ =
+   2 EXP (64 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) * val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) @@CMADD_BODY_FINAL_S@@) + (bignum_from_memory (word @@CMADD_Z@@,(MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) s0 + 2 EXP (64 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) * bignum_from_memory (word_add (word @@CMADD_Z@@) (word (8 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1))), @@CMADD_P@@ - ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) s0)`
    (LABEL_TAC "POSTMEM") THENL
   [ USE_THEN "FRAME" (fun fr ->
       ACCEPT_TAC (REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES] fr)) ; ALL_TAC ] THEN
@@ -2822,8 +2822,8 @@ USE_THEN "MEMEQ" (fun me -> USE_THEN "SRCL7" (fun sl ->
       REFL_TAC) ;
     ALL_TAC ] THEN
  CMADD_MARK "SB_272" THEN
- SUBGOAL_THEN `bignum_from_memory (word @@CMADD_Z@@,@@CMADD_P@@) s10 +
-   2 EXP (64 * (MIN @@CMADD_P@@ @@CMADD_N@@ - i)) * (val (read @@CMADD_H@@ s10) + (bitval (2 EXP 64 <= val (read RAX @@CMADD_BODY_ADD_IN@@) + val (read @@CMADD_H@@ @@CMADD_BODY_ADD_IN@@)))) =
+ SUBGOAL_THEN `bignum_from_memory (word @@CMADD_Z@@,@@CMADD_P@@) @@CMADD_BODY_FINAL_S@@ +
+   2 EXP (64 * (MIN @@CMADD_P@@ @@CMADD_N@@ - i)) * (val (read @@CMADD_H@@ @@CMADD_BODY_FINAL_S@@) + (bitval (2 EXP 64 <= val (read RAX @@CMADD_BODY_ADD_IN@@) + val (read @@CMADD_H@@ @@CMADD_BODY_ADD_IN@@)))) =
    @@CMADD_D@@ + @@CMADD_C@@ * nsum {j | j < MIN @@CMADD_P@@ @@CMADD_N@@ - i} (\j. 2 EXP (64 * j) * bigdigit @@CMADD_A@@ j)`
    (LABEL_TAC "ALG") THENL
   [ MATCH_MP_TAC (ISPECL [
@@ -2840,14 +2840,14 @@ USE_THEN "MEMEQ" (fun me -> USE_THEN "SRCL7" (fun sl ->
        `@@CMADD_C@@:num`;
        `bigdigit @@CMADD_A@@ (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))`;
        `(bitval (2 EXP 64 <= val (read RAX @@CMADD_BODY_ADD_IN@@) + val (read @@CMADD_H@@ @@CMADD_BODY_ADD_IN@@)))`;
-       `val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) s10)`;
-       `val (read @@CMADD_H@@ s10)`;
+       `val (read (memory :> bytes64 (word_add (word @@CMADD_Z@@) (word (8 * (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)))))) @@CMADD_BODY_FINAL_S@@)`;
+       `val (read @@CMADD_H@@ @@CMADD_BODY_FINAL_S@@)`;
        `@@CMADD_D@@:num`;
        `nsum {l | l < (MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))} (\l. 2 EXP (64 * l) * bigdigit @@CMADD_A@@ l)`;
        `nsum {j | j < MIN @@CMADD_P@@ @@CMADD_N@@ - i} (\j. 2 EXP (64 * j) * bigdigit @@CMADD_A@@ j)`;
        `bignum_from_memory (word @@CMADD_Z@@,@@CMADD_P@@) s0`;
        `(bignum_from_memory (word @@CMADD_Z@@,(MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1))) s0 + 2 EXP (64 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) * bignum_from_memory (word_add (word @@CMADD_Z@@) (word (8 * ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1))), @@CMADD_P@@ - ((MIN @@CMADD_P@@ @@CMADD_N@@ - (i + 1)) + 1)) s0)`;
-       `bignum_from_memory (word @@CMADD_Z@@,@@CMADD_P@@) s10`] CMADD_PRES_ALGEBRA) THEN
+       `bignum_from_memory (word @@CMADD_Z@@,@@CMADD_P@@) @@CMADD_BODY_FINAL_S@@`] CMADD_PRES_ALGEBRA) THEN
     REPEAT CONJ_TAC THENL
      [ REFL_TAC ;
        USE_THEN "QBP" ACCEPT_TAC ;
@@ -2861,15 +2861,15 @@ USE_THEN "MEMEQ" (fun me -> USE_THEN "SRCL7" (fun sl ->
        USE_THEN "INV0" ACCEPT_TAC ] ;
     ALL_TAC ] THEN
  CMADD_MARK "SB_311" THEN
- SUBGOAL_THEN `bignum_from_memory (word @@CMADD_Z@@,@@CMADD_P@@) s10 +
-   2 EXP (64 * (MIN @@CMADD_P@@ @@CMADD_N@@ - i)) * (val (read @@CMADD_H@@ s10) + bitval (read CF s10)) =
+ SUBGOAL_THEN `bignum_from_memory (word @@CMADD_Z@@,@@CMADD_P@@) @@CMADD_BODY_FINAL_S@@ +
+   2 EXP (64 * (MIN @@CMADD_P@@ @@CMADD_N@@ - i)) * (val (read @@CMADD_H@@ @@CMADD_BODY_FINAL_S@@) + bitval (read CF @@CMADD_BODY_FINAL_S@@)) =
    @@CMADD_D@@ + @@CMADD_C@@ * nsum {j | j < MIN @@CMADD_P@@ @@CMADD_N@@ - i} (\j. 2 EXP (64 * j) * bigdigit @@CMADD_A@@ j)`
    (LABEL_TAC "POSTINV") THENL
   [ USE_THEN "ALG" (fun alg -> USE_THEN "CF10BIT" (fun cf ->
       ACCEPT_TAC (REWRITE_RULE[SYM cf] alg))) ; ALL_TAC ] THEN
  CMADD_MARK "SB_318" THEN
  SUBGOAL_THEN `!l:num. (MIN @@CMADD_P@@ @@CMADD_N@@ - i) <= l /\ l < MIN @@CMADD_P@@ @@CMADD_N@@ ==>
-   val (read (memory :> bytes64 (word_add (word @@CMADD_X@@) (word (8 * l)))) s10) = bigdigit @@CMADD_A@@ l`
+   val (read (memory :> bytes64 (word_add (word @@CMADD_X@@) (word (8 * l)))) @@CMADD_BODY_FINAL_S@@) = bigdigit @@CMADD_A@@ l`
    (LABEL_TAC "OUTSUFF") THENL
   [ X_GEN_TAC `l:num` THEN STRIP_TAC THEN
     CMADD_MARK "SB_323" THEN
@@ -2885,7 +2885,7 @@ USE_THEN "MEMEQ" (fun me -> USE_THEN "SRCL7" (fun sl ->
          MATCH_MP_TAC (SPEC `l:num` suff) THEN
          CONJ_TAC THENL [ SIMPLE_ARITH_TAC ; SIMPLE_ARITH_TAC ]) ; ALL_TAC ] THEN
     CMADD_MARK "SB_335" THEN
-    SUBGOAL_THEN `read (memory :> bytes64 (word_add (word @@CMADD_X@@) (word (8 * l)))) s10 =
+    SUBGOAL_THEN `read (memory :> bytes64 (word_add (word @@CMADD_X@@) (word (8 * l)))) @@CMADD_BODY_FINAL_S@@ =
                   read (memory :> bytes64 (word_add (word @@CMADD_X@@) (word (8 * l)))) @@CMADD_BODY_STORE_IN@@`
       (LABEL_TAC "MEML") THENL
      [ SUBGOAL_THEN `(word @@CMADD_X@@:int64) = word @@CMADD_Z@@ \/ nonoverlapping_modulo (2 EXP 64) (@@CMADD_X@@,8 * @@CMADD_N@@) (@@CMADD_Z@@,8 * @@CMADD_P@@)`
@@ -2923,14 +2923,14 @@ USE_THEN "MEMEQ" (fun me -> USE_THEN "SRCL7" (fun sl ->
          ]) THEN CMADD_FLIP_WRITES_TAC ;
        ALL_TAC ] THEN
     CMADD_MARK "SB_373" THEN
-    SUBGOAL_THEN `val (read (memory :> bytes64 (word_add (word @@CMADD_X@@) (word (8 * l)))) s10) =
+    SUBGOAL_THEN `val (read (memory :> bytes64 (word_add (word @@CMADD_X@@) (word (8 * l)))) @@CMADD_BODY_FINAL_S@@) =
                   val (read (memory :> bytes64 (word_add (word @@CMADD_X@@) (word (8 * l)))) @@CMADD_BODY_STORE_IN@@)`
       (LABEL_TAC "MEMLV") THENL
      [ USE_THEN "MEML" (fun me -> ACCEPT_TAC (AP_TERM `val:int64->num` me)) ; ALL_TAC ] THEN
     USE_THEN "MEMLV" (fun me -> USE_THEN "SRCL0" (fun sl ->
       ACCEPT_TAC (TRANS me sl))) ;
     ALL_TAC ] THEN
- SUBGOAL_THEN `val (read @@CMADD_H@@ s10) + bitval (read CF s10) < 2 EXP 64` (LABEL_TAC "RNEWBND") THENL
+ SUBGOAL_THEN `val (read @@CMADD_H@@ @@CMADD_BODY_FINAL_S@@) + bitval (read CF @@CMADD_BODY_FINAL_S@@) < 2 EXP 64` (LABEL_TAC "RNEWBND") THENL
   [ USE_THEN "R11VAL" (fun rv -> USE_THEN "CF10BIT" (fun cf -> REWRITE_TAC[rv; cf])) THEN
     MATCH_MP_TAC (ISPECL [
       `2 EXP 64`;

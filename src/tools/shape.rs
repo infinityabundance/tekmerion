@@ -6501,21 +6501,50 @@ fn imm_is_one(op: &str) -> bool {
     matches!(t, "1" | "0x1")
 }
 
+/// A unit x86 induction update: the decoded `inc`/`dec` forms or the
+/// semantically equivalent `lea reg, [reg+1]` / `lea reg, [reg-1]` address
+/// arithmetic (which computes the same modular word and touches no flags).
+/// The destination must be the same 64-bit register used as the address base
+/// with no index component and a displacement of exactly `+1` or `-1`.
+pub fn x86_unit_induction(step: &Step) -> Option<(String, LoopDirection)> {
+    let reg64 = |operand: &str| -> Option<String> {
+        let raw = operand.trim().trim_start_matches('%').to_ascii_lowercase();
+        is_x86_register_64(&raw).then(|| raw.to_ascii_uppercase())
+    };
+    match step.mnemonic.as_str() {
+        "inc" | "incq" => step
+            .operands
+            .first()
+            .and_then(|op| reg64(op))
+            .map(|r| (r, LoopDirection::Up)),
+        "dec" | "decq" => step
+            .operands
+            .first()
+            .and_then(|op| reg64(op))
+            .map(|r| (r, LoopDirection::Down)),
+        "lea" if step.operands.len() == 2 => {
+            let dest = reg64(&step.operands[0])?;
+            let lower = step.operands[1].trim().to_ascii_lowercase();
+            let (base, index, displacement) =
+                crate::tools::arith_derive::parse_x86_lea_full(&lower)?;
+            if index.is_some() || base.to_ascii_uppercase() != dest {
+                return None;
+            }
+            match displacement {
+                1 => Some((dest, LoopDirection::Up)),
+                -1 => Some((dest, LoopDirection::Down)),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
 /// The counter update inside the loop: `sub r,r,#1` / `subs r,r,#1` (down),
-/// `add r,r,#1` / `adds r,r,#1` (up), or the x86 `dec`/`inc`.
+/// `add r,r,#1` / `adds r,r,#1` (up), or the x86 `dec`/`inc`/unit-`lea`.
 fn counter_update(step: &Step, arch: &str) -> Option<(String, LoopDirection)> {
     if arch == "x86" {
-        match step.mnemonic.as_str() {
-            "dec" => step
-                .operands
-                .first()
-                .map(|r| (arch_upper(arch, r), LoopDirection::Down)),
-            "inc" => step
-                .operands
-                .first()
-                .map(|r| (arch_upper(arch, r), LoopDirection::Up)),
-            _ => None,
-        }
+        x86_unit_induction(step)
     } else {
         let down = matches!(step.mnemonic.as_str(), "sub" | "subs");
         let up = matches!(step.mnemonic.as_str(), "add" | "adds");
@@ -10033,5 +10062,50 @@ mod tests {
         let carry = plan.carry.as_ref().expect("principal carry");
         assert_eq!(carry.register, "X8");
         assert!(!carry.registers.iter().any(|r| r == "X13"));
+    }
+
+    #[test]
+    fn x86_unit_induction_accepts_inc_dec_and_unit_lea_only() {
+        let one = |mnemonic: &str, operands: &[&str]| {
+            x86_unit_induction(&addressed_step(0, 0, mnemonic, operands))
+        };
+        assert_eq!(
+            one("inc", &["r10"]),
+            Some(("R10".to_string(), LoopDirection::Up))
+        );
+        assert_eq!(
+            one("incq", &["r10"]),
+            Some(("R10".to_string(), LoopDirection::Up))
+        );
+        assert_eq!(
+            one("dec", &["rdi"]),
+            Some(("RDI".to_string(), LoopDirection::Down))
+        );
+        assert_eq!(
+            one("lea", &["r10", "[r10+1]"]),
+            Some(("R10".to_string(), LoopDirection::Up))
+        );
+        assert_eq!(
+            one("lea", &["rdi", "[rdi-1]"]),
+            Some(("RDI".to_string(), LoopDirection::Down))
+        );
+        // The same decoded update drives the generic x86 counter update.
+        assert_eq!(
+            counter_update(&addressed_step(0, 0, "lea", &["r10", "[r10+1]"]), "x86"),
+            Some(("R10".to_string(), LoopDirection::Up))
+        );
+        assert_eq!(
+            counter_update(&addressed_step(0, 0, "lea", &["r10", "[r10+1]"]), "arm"),
+            None
+        );
+        // Refusals: wrong base/destination pairing, non-unit displacement,
+        // indexed address arithmetic, and width aliases.
+        assert_eq!(one("lea", &["r10", "[r11+1]"]), None);
+        assert_eq!(one("lea", &["r10", "[r10+2]"]), None);
+        assert_eq!(one("lea", &["r10", "[r10]"]), None);
+        assert_eq!(one("lea", &["r10", "[r10+rax*1+1]"]), None);
+        assert_eq!(one("lea", &["r10d", "[r10+1]"]), None);
+        assert_eq!(one("lea", &["rax", "[r10+1]"]), None);
+        assert_eq!(one("inc", &["r10d"]), None);
     }
 }
