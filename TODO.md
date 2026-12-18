@@ -25305,14 +25305,33 @@ equality with `1.72x` to `9.70x` median time speedup and `1.80x` to `11.07x`
 fewer operation terms; no `src/**` change/frozen manifest change, proof exposure
 log 0; no coverage/reserve/HOL speed claim.
 
-- [ ] **T11.116.13 (P1) Tiered exact arithmetic and Rust memory/layout
+- [x] **T11.116.13 (P1) Tiered exact arithmetic and Rust memory/layout
 efficiency.** Benchmark `Small(i64)/Wide(i128)/Big` or alternative
 representations, checked native arithmetic, delayed rational normalisation,
 arena allocation, interned expression DAGs, compact IDs, CSR/CSC sparse
 matrices, SoA layouts, reusable scratch buffers and adaptive dense/sparse
 switching; measure memory/cache/latency trade-offs rather than assuming enums
 win.  *Acceptance:* benchmarked chosen representation with correctness and
-memory results; pushed/mirrored.
+memory results; pushed/mirrored. Done XCII.737
+(`tools/tiered_exact_arith.rs`, `tools/tiered_exact_arith_bench.py`,
+`tests/test_tiered_exact_arith.py`, receipt
+`research/receipts/xcii737-tiered-exact-arith.md`, benchmark
+`research/receipts/xcii737-tiered-exact-arith-benchmark.json`): standalone Rust
+tool with 9 Rust + 10 Python tests and 13 boundary self-test checks covering
+checked native i64/i128 paths, ExactInt baseline, Small/Wide/Big tiered enum,
+normalized vs delayed-normalization rationals, compact atom/coefficient IDs
+and interned expression DAG/arena versus string-keyed forms, AoS/SoA/CSR/CSC/
+dense/adaptive layouts and reusable scratch; all results exact and digest-equal
+to baseline across 5 committed fixtures (sparse-linear + incremental-DSFB with
+candidates) and 5 small representative systems; honest trade-offs measured
+(tiered enum loses to ExactInt on multi-limb fixtures 0.659-0.786x and to
+native i64/i128 where applicable 1.219-1.442x speedup for native; delayed
+normalization wins 13.752-28.971x on fixture rational workloads but loses on
+small rational 8x8; arena DAG 0.205-0.431x on fixtures but 3.201x on small
+rational, higher isolated RSS; CSR smallest sparse storage, CSC/adaptive
+modest sparse speedup, scratch reuse 0.967-1.072x; cachegrind unavailable on
+host loader, no cache-miss claim); no `src/**` change/frozen manifest change,
+proof exposure log 0; no coverage/reserve/HOL/kernel/soundness claim.
 
 - [ ] **T11.116.14 (P1) Bounded internal parallelism inside the sealed
 boundary.** Parallelise independent modular solves/matrix blocks/candidate
