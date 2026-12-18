@@ -428,7 +428,7 @@ class Execution:
     terminated_by: str
 
 
-def execute(routine: Routine, registers: list[int] | dict[str, int], memory: dict[int, int], *, max_steps: int | None = None) -> Execution:
+def execute(routine: Routine, registers: list[int] | dict[str, int], memory: dict[int, int], *, max_steps: int | None = None, initial_flags: dict[str, int] | None = None) -> Execution:
     if not isinstance(routine, Routine):
         raise MalformedRoutine("malformed-routine", "execute expects a compiled Routine")
     if isinstance(registers, dict):
@@ -448,6 +448,16 @@ def execute(routine: Routine, registers: list[int] | dict[str, int], memory: dic
     regs[31] = 0
     mem = {int(k): int(v) & 0xFF for k, v in memory.items()}
     flags = {"N": 0, "Z": 0, "C": 0, "V": 0}
+    if initial_flags is not None:
+        if not isinstance(initial_flags, dict):
+            raise MalformedInput("malformed-flags", "initial_flags must be a dict")
+        unknown = sorted(set(initial_flags) - set(flags))
+        if unknown:
+            raise MalformedInput("malformed-flags", f"unknown flag(s): {unknown}")
+        for name, value in initial_flags.items():
+            if value not in (0, 1, True, False):
+                raise MalformedInput("malformed-flags", f"flag {name} must be 0 or 1")
+            flags[name] = 1 if value else 0
     limit = max(len(routine.ops) + 1, max_steps if max_steps is not None else 0)
 
     def get(reg: int) -> int:
@@ -676,6 +686,7 @@ class InputCase:
     output_addr: int
     output_limbs: int
     input_kind: str = "constructed"
+    flags: dict[str, int] | None = None
 
 
 class AddModMersenneTask:
@@ -885,7 +896,12 @@ class SearchConfig:
 
 def _invoke(task: Any, values: tuple[int, ...], alias_mode: str, input_kind: str) -> tuple[InputCase, tuple[int, ...], tuple[int, ...], Execution]:
     case = task.build_case(values, alias_mode, input_kind)
-    execution = execute(task.routine, case.registers, case.memory)
+    execution = execute(
+        task.routine,
+        case.registers,
+        case.memory,
+        initial_flags=getattr(case, "flags", None),
+    )
     observed = task.observe(execution, case)
     expected = task.reference(values)
     return case, observed, expected, execution
