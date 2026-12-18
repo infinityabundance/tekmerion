@@ -1,0 +1,4 @@
+task,emitter_reproduces,count,historical_premises,historical_terminal_stitch_facts,derived,no_longer_needed,still_hand_supplied,routine_specific_hand_authored_texts,item_count,record_sha256
+arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT,true,3,1,1,0,0,0,1,,cd8adc46c8cd7cb71eaeeddb9e2c1625aa959cc1e797d13c67d25b649b686be1
+arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT,true,3,1,1,0,0,0,1,,31bb99b29be16647b7cfaddf9a2a84f5a7d9a0b3afed7ded98ade7c18b97c1ad
+x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT,true,3,1,1,0,0,0,1,,eadef4b01f9803b3d8f4f8fe7471a97298e47f4b8ff7b07ba3ef12db5c9beb4e

@@ -224,19 +224,25 @@ This is **not** zero hand choices and is not independent synthesis.
   constructor are 0.  No claim of zero hand choices is made.
 - **Evidence construction records:** one `tekmerion.construction-record/1`
   record per private witness was added under
-  `research/axis-a/construction-records/`
+  `research/dev-corpus/tomont-real/construction-records/`
   (`arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT.construction.json`,
   `arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT.construction.json`,
   `x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT.construction.json`)
   with `method=templated`, `independently_constructed=false`,
   `emitter_reproduces=true` and `hand_choices.count=3` (1 routine-specific
   hand-authored template text + 2 documented historical premises/terminal
-  stitch facts).  `tools/evidence_dimensions.py --check-construction-record`
-  reports `admitted 1` for the record; `tools/hand_choices.py` reports
-  `TOTAL: 12 hand choice(s) across 10 record(s)` and the three private records
-  each report `3 (1 routine-specific hand-authored text + 2 still-hand-supplied
-  historical items)`.  These records do not enter the 279-row accepted-task
-  census or any sealed/coverage claim.
+  stitch facts).  They are kept outside the accepted-task
+  `research/axis-a/construction-records/` ledger because `tools/marginal_cost.py`
+  strictly requires that directory to contain only accepted coverage rows; the
+  canonical 7 accepted-task records remain unchanged in scope.
+  `tools/evidence_dimensions.py --check-construction-record` reports
+  `admitted 1` for each private record;
+  `tools/hand_choices.py --records research/dev-corpus/tomont-real/construction-records`
+  reports `TOTAL: 9 hand choice(s) across 3 record(s)` and each private record
+  reports `3 (1 routine-specific hand-authored text + 2 still-hand-supplied
+  historical items)`; the default accepted-task ledger still reports
+  `TOTAL: 3 hand choice(s) across 7 record(s)`.  These records do not enter the
+  279-row accepted-task census or any sealed/coverage claim.
 
 ## 5. v4 metadata and eligibility for the three `tomont` ids
 
@@ -325,7 +331,8 @@ green via the committed historical witness snapshots.
 - Construction-record identity refresh: `refresh_construction_record_hashes.py`
   updated 5 existing records' `src/tools/emit.rs` evidence digest to
   `15018c13...f037` and regenerated `hand-choices.csv`; the three new private
-  records completed the construction records directory (10 records total).
+  records live under `research/dev-corpus/tomont-real/construction-records/`
+  (outside the accepted-task ledger, which remains 7 records).
 
 ## 7. Checks and tests
 
@@ -383,17 +390,19 @@ arith_boundary: check=ok
 $ python3 research/experiments/xcii708/report.py --check
 report: OK /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.json /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.md
 $ python3 tools/research_dashboard.py
-research_dashboard: wrote research/DASHBOARD.md (42166 bytes), research/dashboard.json (67961 bytes), updated research/CLAIMS.md metrics block; accepted=279/898 unsupported=619
+research_dashboard: wrote research/DASHBOARD.md (41161 bytes), research/dashboard.json (66696 bytes), updated research/CLAIMS.md metrics block; accepted=279/898 unsupported=619
 $ python3 tools/research_dashboard.py --check
 research_dashboard: OK (accepted=279/898, unsupported=619; metrics match research/DASHBOARD.md, research/dashboard.json, research/CLAIMS.md)
 $ python3 tools/marginal_cost.py --check
 marginal_cost: check=ok json=research/axis-a/marginal-cost.json md=research/axis-a/marginal-cost.md
 $ python3 tools/receipt_lint.py
 receipt_lint: 0 offender(s), 12 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts
-$ python3 tools/evidence_dimensions.py --check-construction-record research/axis-a/construction-records/arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT.construction.json
+$ python3 tools/evidence_dimensions.py --check-construction-record research/dev-corpus/tomont-real/construction-records/arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT.construction.json
 ... admitted 1
 $ python3 tools/hand_choices.py
-TOTAL: 12 hand choice(s) across 10 record(s) (6 routine-specific hand-authored texts + 6 still hand-supplied historical items; 47 derived, 5 no longer needed; historical 38 premises + 20 terminal-stitch facts)
+TOTAL: 3 hand choice(s) across 7 record(s) (3 routine-specific hand-authored texts + 0 still hand-supplied historical items; 47 derived, 5 no longer needed; historical 35 premises + 17 terminal-stitch facts)
+$ python3 tools/hand_choices.py --records research/dev-corpus/tomont-real/construction-records
+TOTAL: 9 hand choice(s) across 3 record(s) (3 routine-specific hand-authored texts + 6 still hand-supplied historical items; historical 3 premises + 3 terminal-stitch facts)
 ```
 
 The `sha256=` field printed by `--write-witnesses` identifies the witness table

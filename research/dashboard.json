@@ -28,36 +28,6 @@
   "construction_records": [
     {
       "emitter_reproduces": true,
-      "evidence_count": 3,
-      "evidence_paths": [
-        "research/receipts/xcii719-tomont-real-witnesses.md",
-        "research/dev-corpus/tomont-real/manifest.json",
-        "research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt"
-      ],
-      "hand_choices_count": 3,
-      "independently_constructed": false,
-      "method": "templated",
-      "schema": "tekmerion.construction-record/1",
-      "source": "research/axis-a/construction-records/arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT.construction.json",
-      "task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT"
-    },
-    {
-      "emitter_reproduces": true,
-      "evidence_count": 3,
-      "evidence_paths": [
-        "research/receipts/xcii719-tomont-real-witnesses.md",
-        "research/dev-corpus/tomont-real/manifest.json",
-        "research/dev-corpus/tomont-real/query_bignum_tomont_real_p521.txt"
-      ],
-      "hand_choices_count": 3,
-      "independently_constructed": false,
-      "method": "templated",
-      "schema": "tekmerion.construction-record/1",
-      "source": "research/axis-a/construction-records/arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT.construction.json",
-      "task": "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT"
-    },
-    {
-      "emitter_reproduces": true,
       "evidence_count": 16,
       "evidence_paths": [
         "research/receipts/xcii635-cmadd-emitter.md",
@@ -202,21 +172,6 @@
       "schema": "tekmerion.construction-record/1",
       "source": "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
       "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
-    },
-    {
-      "emitter_reproduces": true,
-      "evidence_count": 3,
-      "evidence_paths": [
-        "research/receipts/xcii719-tomont-real-witnesses.md",
-        "research/dev-corpus/tomont-real/manifest.json",
-        "research/dev-corpus/tomont-real/query_bignum_tomont_real_x86_p384.txt"
-      ],
-      "hand_choices_count": 3,
-      "independently_constructed": false,
-      "method": "templated",
-      "schema": "tekmerion.construction-record/1",
-      "source": "research/axis-a/construction-records/x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT.construction.json",
-      "task": "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT"
     }
   ],
   "coverage": {

@@ -412,7 +412,7 @@
           "verdict": "checked",
           "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=1d565801011f01335c85e44ef3ac55f9e9ab0682c76012d3a52a71ee9a77ff58 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338",
           "verdict_receipt": "research/receipts/xcii719-tomont-real-witnesses.md",
-          "verdict_receipt_sha256": "623f1214d6a0eda48f8497687d1fec56feea7f8f797c010afc6d7764bf8e5a50",
+          "verdict_receipt_sha256": "36b856f1f438c2f4e74ed493ff7e6ae1058dd32ec04d6146c90b56b4fa518ffa",
           "evidence_pointer": "research/receipts/xcii719-tomont-real-witnesses.md; private dev corpus research/dev-corpus/tomont-real/",
           "v4_metadata": {
             "schema": "tekmerion.reserve-witness-metadata/v4",
@@ -454,7 +454,7 @@
           "verdict": "checked",
           "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P521_CORRECT conclusion_sha256=e7edeff3cc82602e793065430a48b8dd9eab333fc730df350cdc66e266b96bc3 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=cccee769a29654dd10e789d51e2cc2bf4292fb7017ff4fe0834576fcfe95ca10",
           "verdict_receipt": "research/receipts/xcii719-tomont-real-witnesses.md",
-          "verdict_receipt_sha256": "623f1214d6a0eda48f8497687d1fec56feea7f8f797c010afc6d7764bf8e5a50",
+          "verdict_receipt_sha256": "36b856f1f438c2f4e74ed493ff7e6ae1058dd32ec04d6146c90b56b4fa518ffa",
           "evidence_pointer": "research/receipts/xcii719-tomont-real-witnesses.md; private dev corpus research/dev-corpus/tomont-real/",
           "v4_metadata": {
             "schema": "tekmerion.reserve-witness-metadata/v4",
@@ -496,7 +496,7 @@
           "verdict": "checked",
           "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_X86_P384_CORRECT conclusion_sha256=9cde5c82e1e35f821939e7d995d7c9261c418466609dead2e8743d286387d3ee hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=5e6701920150a407e3cff845523dc16fbf8a634d2d3b2e1a79d2b0d6b1fabd93",
           "verdict_receipt": "research/receipts/xcii719-tomont-real-witnesses.md",
-          "verdict_receipt_sha256": "623f1214d6a0eda48f8497687d1fec56feea7f8f797c010afc6d7764bf8e5a50",
+          "verdict_receipt_sha256": "36b856f1f438c2f4e74ed493ff7e6ae1058dd32ec04d6146c90b56b4fa518ffa",
           "evidence_pointer": "research/receipts/xcii719-tomont-real-witnesses.md; private dev corpus research/dev-corpus/tomont-real/",
           "v4_metadata": {
             "schema": "tekmerion.reserve-witness-metadata/v4",
