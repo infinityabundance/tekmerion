@@ -24600,7 +24600,7 @@ marked done without a receipt and, where applicable, kernel/evaluator evidence.
   Rust/Python tests and receipt lint recorded. Receipt
   `research/receipts/xcii716-cmul-private-witness.md`.
 
-- [ ] **T11.114.3 (P0) Preloaded `Mont_help` image trust fence.** Loading 118
+- [x] **T11.114.3 (P0) Preloaded `Mont_help` image trust fence.** Loading 118
   `thm` values with OCaml `Marshal` bypasses LCF/kernel replay (same class as
   `Obj.magic`).  Keep the 13.6× speed-up for development sweeps only; any
   admitted, sealed, or official-evaluator verdict must load helpers by kernel
@@ -24611,6 +24611,23 @@ marked done without a receipt and, where applicable, kernel/evaluator evidence.
   Record decision 0009 (or amend 0005) and a receipt; do not weaken soundness
   claims.  *Acceptance:* code guard/refusal tests, documented full-replay
   control command and result, decision/receipt, TODO mark, pushed and mirrored.
+  **Done XCII.717** (`research/receipts/xcii717-preloaded-image-trust-fence.md`;
+  decision `research/decisions/0009-preloaded-image-trust-fence.md`): generated
+  preloaded `mont_help.ml` defines `TEKMERION_PRELOADED_IMAGE_MARKER_V1` and the
+  preloaded library carries `TEKMERION_PRELOADED_IMAGE_MARKER`; kernel-replay
+  `build_mont_help.sh`/`real_lib` carries neither and is accepted.  New
+  `tools/library_trust_guard.py` is called by `tools/sealed_capture.sh` before
+  compile/kernel and default-denies marker/`Marshal.from_string` helper
+  libraries (exit 3); the only opt-in
+  (`--allow-preloaded-image-dev-corpus`) fails closed unless task/object/
+  statement/manifest are under `research/dev-corpus/` and the task is not a
+  benchmark/reserve id (committed dev manifest added).  Full-replay firing
+  control `research/dev-corpus/mont/check_mont_help_image_replay.sh` ran once
+  under 6G cap (`rc=0`, generator 622.771 s, image sha256 `34b5c7ad…` and real
+  semantic table `5fe7db98…` byte-identical to committed pins,
+  `MONT_HELP_REPLAY_CHECK_OK`).  Focused 11 tests, full Python 213 tests, and
+  `xcii232_lint_gate` 6 tests pass; no `src/**` change, frozen emitter digests
+  unchanged; development-only scope and lexical-guard limits recorded.
 
 - [ ] **T11.114.4 (P1) Fresh-seed `cmadd` substitution sweep on the final engine.**
   Register permutation is already 8/8 on fresh seed 6923 with the final engine;

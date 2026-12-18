@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync); T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure); T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1915 open items in `TODO.md` (94 in review-intake sections; 9 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1914 open items in `TODO.md` (93 in review-intake sections; 8 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -93,7 +93,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
 | T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 1 | 1 | 0 | 0 | 0 | 1 |
-| T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks) | 7 | 2 | 5 | 0 | 0 | 7 |
+| T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks) | 6 | 1 | 5 | 0 | 0 | 6 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -111,10 +111,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **References:** `T11.111.7` (open)
 
 #### T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)
-
-- **T11.114.3 (P0; [ ] todo)** Preloaded `Mont_help` image trust fence. Loading 118 `thm` values with OCaml `Marshal` bypasses LCF/kernel replay (same class as `Obj.magic`). Keep the 13.6× speed-up for development sweeps only; any admitted, sealed, or official-evaluator verdict must load helpers by kernel replay, never from the preloaded image. Add an enforceable guard/marker and tests separating the development image path from the trusted replay path. Add a periodic full-replay regeneration of the semantic table compared against the image's semantic table as a firing control for the image itself. Record decision 0009 (or amend 0005) and a receipt; do not weaken soundness claims
-  - **Acceptance:** code guard/refusal tests, documented full-replay control command and result, decision/receipt, TODO mark, pushed and mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.114.4 (P1; [ ] todo)** Fresh-seed `cmadd` substitution sweep on the final engine. Register permutation is already 8/8 on fresh seed 6923 with the final engine; substitution has not been run on a fresh seed against the final engine. Use the four-form/13-sound-candidate substitution catalogue from `research/experiments/xcii691/generate_cmadd_variants.py` and the XCII.704 fresh-seed harness, choose a fresh seed, dedupe against all prior manifests, emit 8 substitution variants with the frozen final `emit_x86`, run the kernel sweep sequentially under the cap, and report per-variant results, rates, and any failed variant defects. This is development/harness evidence, not a benchmark admission
   - **Acceptance:** reproducible manifest/script, capped kernel table with actual verdicts, receipt, TODO mark, pushed and mirrored.

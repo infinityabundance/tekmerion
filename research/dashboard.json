@@ -596,18 +596,6 @@
         "title": "Residual executable Rust↔Lean refinement (tracked as T11.111.7). The review repeatedly names executable checker soundness as foundational; keep this open and point to the existing A1–A11/G3 item rather than duplicating it"
       },
       {
-        "acceptance": "code guard/refusal tests, documented full-replay control command and result, decision/receipt, TODO mark, pushed and mirrored.",
-        "id": "T11.114.3",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Preloaded `Mont_help` image trust fence. Loading 118 `thm` values with OCaml `Marshal` bypasses LCF/kernel replay (same class as `Obj.magic`). Keep the 13.6× speed-up for development sweeps only; any admitted, sealed, or official-evaluator verdict must load helpers by kernel replay, never from the preloaded image. Add an enforceable guard/marker and tests separating the development image path from the trusted replay path. Add a periodic full-replay regeneration of the semantic table compared against the image's semantic table as a firing control for the image itself. Record decision 0009 (or amend 0005) and a receipt; do not weaken soundness claims"
-      },
-      {
         "acceptance": "reproducible manifest/script, capped kernel table with actual verdicts, receipt, TODO mark, pushed and mirrored.",
         "id": "T11.114.4",
         "latest_progress": null,
@@ -969,13 +957,13 @@
         "blocked": 0,
         "heading": "T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)",
         "in_progress": 0,
-        "open": 7,
-        "p0": 2,
+        "open": 6,
+        "p0": 1,
         "p1": 5,
-        "todo": 7
+        "todo": 6
       }
     ],
-    "open_items_in_review_intakes": 94,
+    "open_items_in_review_intakes": 93,
     "priority_ordering": {
       "items": [
         {
@@ -1080,6 +1068,6 @@
     },
     "source": "TODO.md",
     "total_items": 3325,
-    "total_open_items": 1915
+    "total_open_items": 1914
   }
 }
