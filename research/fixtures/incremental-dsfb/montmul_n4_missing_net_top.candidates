@@ -1,0 +1,14 @@
+tekmerion-incremental-candidates/v1
+claim=obstruction-directed-relationships
+count=11
+candidate=c0 cost=1 0/1 q_3=1/1
+candidate=c1 cost=5 0/1 acarry_3_7=18446744073709551616/1 add_3_7=1/1 q_3=-1/1 sub_3_7=-1/1
+candidate=c2 cost=2 0/1 qh_3=-18446744073709551616/1 qlo_3=-1/1 qprod_3=1/1
+candidate=c3 cost=3 0/1 qlo_3=1/1 sub_2_3=-1/1
+candidate=c4 cost=1 0/1 qlo_3=-1/1 sub_2_3=1/1 sub_3_3=-1/1
+candidate=c5 cost=1 0/1 borrow_3_4=18446744073709551616/1 qh_3=-1/1 sub_2_4=1/1 sub_3_4=-1/1
+candidate=c6 cost=2 0/1 borrow_3_4=-1/1 borrow_3_5=18446744073709551616/1 sub_2_5=1/1 sub_3_5=-1/1
+candidate=c7 cost=1 0/1 add_2_6=1/1 borrow_3_5=-1/1 borrow_3_6=18446744073709551616/1 sub_3_6=-1/1
+candidate=c8 cost=1 0/1 add_2_7=1/1 borrow_3_6=-1/1 borrow_3_7=18446744073709551616/1 sub_3_7=-1/1
+candidate=c9 cost=1 0/1 acarry_0_4=18446744073709551616/1 add_0_4=1/1 q_0=-1/1 sub_0_4=-1/1
+candidate=c10 cost=1 0/1

@@ -1,0 +1,7 @@
+tekmerion-incremental-candidates/v1
+claim=obstruction-directed-relationships
+count=4
+candidate=c0 cost=1 0/1 z7=1/1
+candidate=c1 cost=2 0/1
+candidate=c2 cost=7 0/1 r3=1/1 u3=-1/1 z6=1/1 z7=-18446744073709551616/1
+candidate=c3 cost=1 0/1 r2=1/1 u2=-1/1 z5=1/1 z6=-18446744073709551616/1
