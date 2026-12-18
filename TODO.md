@@ -25251,13 +25251,33 @@ match the committed XCII.724 baseline (2/2 rows, verdict_identical=true); no
 boundary statement explicitly not a MAC/formal proof and makes no
 coverage/reserve/kernel-speedup claim.
 
-- [ ] **T11.116.11 (P0) Adaptive exact sparse linear algebra engine.** Improve
+- [x] **T11.116.11 (P0) Adaptive exact sparse linear algebra engine.** Improve
 certificate construction `A^T lambda = e` with sparse Markowitz pivoting,
 fraction-free Bareiss, modular elimination + CRT/rational reconstruction,
 block decomposition, incremental factorisation and exact final verification;
 allow speculative/untrusted solving while acceptance remains exact.  *Acceptance:*
 implementation + benchmarks on real systems against current dense path with
-exact verification, correctness/adversarial tests; pushed/mirrored.
+exact verification, correctness/adversarial tests; pushed/mirrored. Done XCII.733
+(`41067500`, receipt
+`research/receipts/xcii733-adaptive-sparse-linear-certificate.md`, benchmark
+`research/receipts/xcii733-sparse-linear-benchmark.json`): standalone Rust
+`tools/sparse_linear_cert.rs` with sparse Markowitz rational elimination,
+fraction-free Bareiss, modular elimination + CRT/rational reconstruction,
+connected-block decomposition and adaptive structural selection; independent
+exact rational verification of every certificate (`D*target = sum mu_i fact_i`
+and sparse residual `D*e - A^T mu = 0`) plus strict canonical parsers and typed
+refusals (`inconsistent`, `nonintegral`, `exhausted`, `dimension_mismatch`,
+`verification_failed`, format/digest errors); 8 Rust + 12 Python tests cover
+committed, small/medium/large sparse, rational/integer, blocks,
+inconsistent/obstructed, adversarial corruption and speculative-modular
+refusal; committed `montmul_n4.system` output is byte-identical to XCII.730's
+`montmul_n4.cert`, all paths equal current `find_certificate` on both committed
+fixtures; benchmarks show adaptive Markowitz on committed fixtures (0.873 ms
+montmul vs 18.675 ms current path) and adaptively modular on stress fixtures
+(`120x120`: 1.110 ms vs 14.027 ms Markowitz and 1140.245 ms current path);
+incremental factorisation not implemented (block decomposition delivered); no
+`src/**` change/frozen manifest change, proof exposure log 0; no
+coverage/reserve/HOL speed claim.
 
 - [ ] **T11.116.12 (P0) Incremental DSFB residual intelligence.** Instead of
 rebuilding the whole certificate system after a new relationship, keep
