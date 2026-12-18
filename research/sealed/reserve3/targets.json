@@ -1,0 +1,32 @@
+{
+  "generated_by": "research/sealed/reserve3/build_targets.py",
+  "generated_for": "T11.117.15 (XCII.728) single-target cold protected spend",
+  "population": "reserve3",
+  "proof_accessed": false,
+  "public_query_only": true,
+  "schema": "tekmerion.reserve3-targets/v1",
+  "selection": {
+    "max_targets": 1,
+    "ordering": "single selected id",
+    "rule": "Single preregistered reserve id selected by T11.117.15: the lexicographically first arm forward_montgomery_conversion id with a valid v4 matching private tomont witness in the v4 eligibility re-derivation; one target only."
+  },
+  "targets": [
+    {
+      "arch": "arm",
+      "family": "p384",
+      "like_modulus": false,
+      "modulus_symbol": "p_384",
+      "object": ".bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+      "object_sha256": "ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da",
+      "op": "tomont",
+      "proof_accessed": false,
+      "query": "research/sealed/reserve3/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+      "query_bytes": 639,
+      "query_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+      "query_shape_class": "forward_montgomery_conversion",
+      "query_source": "problems.json#query",
+      "real_public_modulus": true,
+      "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    }
+  ]
+}

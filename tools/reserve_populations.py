@@ -224,10 +224,17 @@ def install_proof_open_guard() -> None:
 # ---------------------------------------------------------------------------
 
 
-def load_reserve(root: Path) -> tuple[dict, bytes, str]:
-    path = _resolve(root, RESERVE_REL)
+def load_reserve(
+    root: Path, snapshot_path: Path | str | None = None
+) -> tuple[dict, bytes, str]:
+    path = (
+        Path(snapshot_path)
+        if snapshot_path is not None
+        else _resolve(root, RESERVE_REL)
+    )
+    label = RESERVE_REL if snapshot_path is None else str(path)
     if not path.is_file():
-        raise PopulationError(f"reserve file missing: {RESERVE_REL}")
+        raise PopulationError(f"reserve file missing: {label}")
     raw = path.read_bytes()
     try:
         doc = json.loads(raw.decode("utf-8"))
@@ -240,10 +247,14 @@ def load_reserve(root: Path) -> tuple[dict, bytes, str]:
         raise PopulationError("reserve tasks must be a list of non-empty task ids")
     if tasks != sorted(tasks) or len(set(tasks)) != len(tasks):
         raise PopulationError("reserve task list is not sorted/unique")
-    if len(tasks) != PROTECTED_RESERVE_SIZE:
+    # T11.117.15: 33 is the pre-spend protected size (the frozen v1-v4
+    # snapshot).  A sanctioned preregistered spend removes an id from the
+    # active list, so the live active reserve may only shrink; it can never
+    # grow past the protected snapshot or become empty.
+    if len(tasks) > PROTECTED_RESERVE_SIZE or not tasks:
         raise PopulationError(
-            f"protected reserve must contain exactly {PROTECTED_RESERVE_SIZE} "
-            f"remaining ids, found {len(tasks)}"
+            f"protected reserve must contain at most {PROTECTED_RESERVE_SIZE} "
+            f"remaining ids and at least one, found {len(tasks)}"
         )
     if doc.get("size") != len(tasks):
         raise PopulationError(
@@ -257,15 +268,26 @@ def load_reserve(root: Path) -> tuple[dict, bytes, str]:
     return doc, raw, computed
 
 
-def load_spent(root: Path, reserve_tasks: list[str], reserve_raw: bytes, task_list_sha: str) -> tuple[dict, bytes]:
-    path = _resolve(root, SPENT_REL)
-    if not path.is_file():
-        raise PopulationError(f"spent record missing: {SPENT_REL}")
-    raw = path.read_bytes()
-    try:
-        doc = json.loads(raw.decode("utf-8"))
-    except ValueError as exc:
-        raise PopulationError(f"spent record unreadable: {exc}") from exc
+def load_spent(
+    root: Path,
+    reserve_tasks: list[str],
+    reserve_raw: bytes,
+    task_list_sha: str,
+    override: tuple[dict, bytes] | None = None,
+) -> tuple[dict, bytes]:
+    if override is not None:
+        doc, raw = override
+        if not isinstance(doc, dict):
+            raise PopulationError("spent override is not a JSON object")
+    else:
+        path = _resolve(root, SPENT_REL)
+        if not path.is_file():
+            raise PopulationError(f"spent record missing: {SPENT_REL}")
+        raw = path.read_bytes()
+        try:
+            doc = json.loads(raw.decode("utf-8"))
+        except ValueError as exc:
+            raise PopulationError(f"spent record unreadable: {exc}") from exc
     spent = doc.get("spent")
     if not isinstance(spent, dict):
         raise PopulationError("spent record has no spent mapping")
@@ -457,11 +479,18 @@ def build_registry(
     witness_override: tuple[dict, bytes] | None = None,
     witness_rule: str = "v3",
     contracts_override: tuple[dict, bytes] | None = None,
+    reserve_override: tuple[dict, bytes, str] | None = None,
+    spent_override: tuple[dict, bytes] | None = None,
 ) -> dict:
-    reserve_doc, reserve_raw, task_list_sha = load_reserve(root)
+    if reserve_override is not None:
+        reserve_doc, reserve_raw, task_list_sha = reserve_override
+    else:
+        reserve_doc, reserve_raw, task_list_sha = load_reserve(root)
     tasks = list(reserve_doc["tasks"])
     reserve_tasks = set(tasks)
-    spent_doc, spent_raw = load_spent(root, tasks, reserve_raw, task_list_sha)
+    spent_doc, spent_raw = load_spent(
+        root, tasks, reserve_raw, task_list_sha, override=spent_override
+    )
     classification_doc, classification_raw, class_rows = load_classification(root, tasks)
     classification_tasks = set(class_rows)
     witnesses_path = _resolve(root, WITNESSES_REL)
@@ -958,6 +987,8 @@ def build_registry_v2(
     root: Path = ROOT,
     existing: dict | None = None,
     witness_override: tuple[dict, bytes] | None = None,
+    reserve_override: tuple[dict, bytes, str] | None = None,
+    spent_override: tuple[dict, bytes] | None = None,
 ) -> dict:
     """Build the deterministic v2 preregistration.
 
@@ -967,7 +998,13 @@ def build_registry_v2(
     Passing an existing v2 registry preserves its frozen assignment snapshot
     and recomputes capability fields (so --check works deterministically).
     """
-    base = build_registry(root, existing=existing, witness_override=witness_override)
+    base = build_registry(
+        root,
+        existing=existing,
+        witness_override=witness_override,
+        reserve_override=reserve_override,
+        spent_override=spent_override,
+    )
     doc = json.loads(json.dumps(base))
     doc["schema"] = SCHEMA_V2
     doc["generated_for"] = (
@@ -996,6 +1033,8 @@ def build_registry_v4(
     existing: dict | None = None,
     witness_override: tuple[dict, bytes] | None = None,
     contracts_override: tuple[dict, bytes] | None = None,
+    reserve_override: tuple[dict, bytes, str] | None = None,
+    spent_override: tuple[dict, bytes] | None = None,
 ) -> dict:
     """Build the deterministic v4 preregistration.
 
@@ -1009,6 +1048,8 @@ def build_registry_v4(
         witness_override=witness_override,
         witness_rule="v4",
         contracts_override=contracts_override,
+        reserve_override=reserve_override,
+        spent_override=spent_override,
     )
     doc = json.loads(json.dumps(base))
     doc["schema"] = SCHEMA_V4
@@ -1055,6 +1096,8 @@ def build_registry_v3(
     root: Path = ROOT,
     existing: dict | None = None,
     witness_override: tuple[dict, bytes] | None = None,
+    reserve_override: tuple[dict, bytes, str] | None = None,
+    spent_override: tuple[dict, bytes] | None = None,
 ) -> dict:
     """Build the deterministic v3 preregistration.
 
@@ -1062,7 +1105,13 @@ def build_registry_v3(
     registration time. v1 and v2 stay frozen and byte-identical; passing an
     existing v3 registry preserves its frozen assignment snapshot.
     """
-    base = build_registry(root, existing=existing, witness_override=witness_override)
+    base = build_registry(
+        root,
+        existing=existing,
+        witness_override=witness_override,
+        reserve_override=reserve_override,
+        spent_override=spent_override,
+    )
     doc = json.loads(json.dumps(base))
     doc["schema"] = SCHEMA_V3
     doc["generated_for"] = (
@@ -1145,6 +1194,31 @@ def _validate_structure(doc: dict, reserve_doc: dict) -> None:
         raise PopulationError("registry spend statement is not no-spend")
 
 
+def _find_archived_reserve(
+    root: Path, recorded_sha: str
+) -> tuple[dict, bytes, str] | None:
+    """Find a byte-exact archived pre-spend reserve matching the recorded digest."""
+    for candidate in sorted((root / "research/axis-a").glob("sealed-reserve-v*.json")):
+        raw = candidate.read_bytes()
+        if sha256_bytes(raw) == recorded_sha:
+            doc, raw2, task_list_sha = load_reserve(root, snapshot_path=candidate)
+            return doc, raw2, task_list_sha
+    return None
+
+
+def _find_archived_spent(root: Path, recorded_sha: str) -> tuple[dict, bytes] | None:
+    """Find a byte-exact archived spent-record snapshot matching the digest."""
+    for candidate in sorted((root / "research/axis-a").glob("sealed-reserve-spent-*.json")):
+        raw = candidate.read_bytes()
+        if sha256_bytes(raw) == recorded_sha:
+            try:
+                doc = json.loads(raw.decode("utf-8"))
+            except ValueError as exc:
+                raise PopulationError(f"spent snapshot unreadable: {candidate}: {exc}") from exc
+            return doc, raw
+    return None
+
+
 def verify_registry(root: Path, registry_path: Path) -> dict:
     if not registry_path.is_file():
         raise PopulationError(f"registry missing: {registry_path}")
@@ -1153,8 +1227,42 @@ def verify_registry(root: Path, registry_path: Path) -> dict:
         existing = json.loads(raw.decode("utf-8"))
     except ValueError as exc:
         raise PopulationError(f"registry unreadable: {exc}") from exc
-    reserve_doc, _reserve_raw, _task_list = load_reserve(root)
+    reserve_doc, live_reserve_raw, _task_list = load_reserve(root)
+    recorded_reserve_sha = existing.get("sources", {}).get("reserve", {}).get(
+        "file_sha256"
+    )
+    reserve_override = None
+    if (
+        isinstance(recorded_reserve_sha, str)
+        and sha256_bytes(live_reserve_raw) != recorded_reserve_sha
+    ):
+        # T11.117.15: a frozen registry records the pre-spend 33-id reserve.
+        # After a sanctioned preregistered spend shrinks the active reserve,
+        # verify the historical registry against the byte-exact archived
+        # pre-spend snapshot, never against the shrunken live list.
+        reserve_override = _find_archived_reserve(root, recorded_reserve_sha)
+        if reserve_override is None:
+            raise PopulationError(
+                "registry reserve source digest "
+                f"{recorded_reserve_sha} has no archived byte-exact snapshot"
+            )
+        reserve_doc = reserve_override[0]
     _validate_structure(existing, reserve_doc)
+    recorded_spent_sha = existing.get("sources", {}).get("spent", {}).get(
+        "file_sha256"
+    )
+    spent_override = None
+    live_spent_path = _resolve(root, SPENT_REL)
+    live_spent_sha = (
+        sha256_file(live_spent_path) if live_spent_path.is_file() else None
+    )
+    if isinstance(recorded_spent_sha, str) and live_spent_sha != recorded_spent_sha:
+        spent_override = _find_archived_spent(root, recorded_spent_sha)
+        if spent_override is None:
+            raise PopulationError(
+                "registry spent source digest "
+                f"{recorded_spent_sha} has no archived byte-exact snapshot"
+            )
     schema = existing.get("schema")
     # A v1/v2/v3 registry is a frozen historical artifact.  If the live
     # witness table has legitimately grown since that registration, verify
@@ -1186,19 +1294,35 @@ def verify_registry(root: Path, registry_path: Path) -> dict:
             witness_override = (snapshot_doc, snapshot_raw)
     if schema == SCHEMA_V4:
         expected = build_registry_v4(
-            root, existing=existing, witness_override=witness_override
+            root,
+            existing=existing,
+            witness_override=witness_override,
+            reserve_override=reserve_override,
+            spent_override=spent_override,
         )
     elif schema == SCHEMA_V3:
         expected = build_registry_v3(
-            root, existing=existing, witness_override=witness_override
+            root,
+            existing=existing,
+            witness_override=witness_override,
+            reserve_override=reserve_override,
+            spent_override=spent_override,
         )
     elif schema == SCHEMA_V2:
         expected = build_registry_v2(
-            root, existing=existing, witness_override=witness_override
+            root,
+            existing=existing,
+            witness_override=witness_override,
+            reserve_override=reserve_override,
+            spent_override=spent_override,
         )
     else:
         expected = build_registry(
-            root, existing=existing, witness_override=witness_override
+            root,
+            existing=existing,
+            witness_override=witness_override,
+            reserve_override=reserve_override,
+            spent_override=spent_override,
         )
     expected_text = canonical_text(expected)
     if raw != expected_text.encode("utf-8"):
@@ -1310,11 +1434,19 @@ def select_population(
         max_targets = int(pop["max_targets"])
         chosen_cap = max_targets if cap is None else _check_cap(cap, max_targets)
         rows_by_task = {row["task"]: row for row in registry["rows"]}
+        live_spent_path = _resolve(root, SPENT_REL)
+        live_spent = (
+            set(json.loads(live_spent_path.read_text(encoding="utf-8")).get("spent", {}))
+            if live_spent_path.is_file()
+            else set()
+        )
+        # A spent id is never reselected, including from a historical registry.
         eligible = sorted(
             row["task"]
             for row in registry["rows"]
             if row["assigned_population"] == ASSIGNED_A
             and row["eligibility"]["eligible"] is True
+            and row["task"] not in live_spent
         )
         # Re-validate every eligible id through the canonical scope module.
         witness_doc = reserve_scope.load_witnesses(root / WITNESSES_REL)
@@ -1395,10 +1527,19 @@ def select_population(
     contracts_doc = None
     if registry_schema == SCHEMA_V4:
         contracts_doc, _contracts_raw = load_target_contracts_v4(root)
+    live_spent_path = _resolve(root, SPENT_REL)
+    live_spent = (
+        set(json.loads(live_spent_path.read_text(encoding="utf-8")).get("spent", {}))
+        if live_spent_path.is_file()
+        else set()
+    )
     eligible: list[str] = []
     rejections: list[str] = []
     for row in registry["rows"]:
         if row["assigned_population"] != ASSIGNED_B:
+            continue
+        if row["task"] in live_spent:
+            rejections.append(f"{row['task']}: already spent; never reselected")
             continue
         if not row["private_dev_witness_ready"]:
             rejections.append(f"{row['task']}: {row['eligibility']['reason']}")
@@ -1478,16 +1619,9 @@ def select_population(
 def rederive_v4_eligibility(
     root: Path = ROOT,
     contracts_override: tuple[dict, bytes] | None = None,
+    reserve_snapshot: Path | str | None = None,
 ) -> dict:
     """Deterministically re-derive v4 eligibility over the current witnesses."""
-    reserve_doc, reserve_raw, task_list_sha = load_reserve(root)
-    tasks = list(reserve_doc["tasks"])
-    classification_doc, classification_raw, class_rows = load_classification(root, tasks)
-    witness_path = _resolve(root, WITNESSES_REL)
-    if not witness_path.is_file():
-        raise PopulationError(f"witness document missing: {WITNESSES_REL}")
-    witness_raw = witness_path.read_bytes()
-    witness_doc = reserve_scope.load_witnesses(witness_path)
     contracts_doc, contracts_raw = load_target_contracts_v4(
         root, contracts_override=contracts_override
     )
@@ -1496,6 +1630,37 @@ def rederive_v4_eligibility(
         for row in contracts_doc.get("rows", [])
         if isinstance(row, dict)
     }
+    if reserve_snapshot is not None:
+        reserve_doc, reserve_raw, task_list_sha = load_reserve(
+            root, snapshot_path=reserve_snapshot
+        )
+    else:
+        reserve_doc, reserve_raw, task_list_sha = load_reserve(root)
+        if set(reserve_doc["tasks"]) != set(contract_rows):
+            # After a sanctioned spend the live active reserve is smaller than
+            # the frozen v4 report.  Re-derive the historical report over the
+            # archived pre-spend reserve recorded by the v4 registry.
+            v4_path = _resolve(root, DEFAULT_REGISTRY_V4_REL)
+            recorded = None
+            if v4_path.is_file():
+                v4_doc = json.loads(v4_path.read_text(encoding="utf-8"))
+                recorded = v4_doc.get("sources", {}).get("reserve", {}).get(
+                    "file_sha256"
+                )
+            found = (
+                _find_archived_reserve(root, recorded)
+                if isinstance(recorded, str)
+                else None
+            )
+            if found is not None:
+                reserve_doc, reserve_raw, task_list_sha = found
+    tasks = list(reserve_doc["tasks"])
+    classification_doc, classification_raw, class_rows = load_classification(root, tasks)
+    witness_path = _resolve(root, WITNESSES_REL)
+    if not witness_path.is_file():
+        raise PopulationError(f"witness document missing: {WITNESSES_REL}")
+    witness_raw = witness_path.read_bytes()
+    witness_doc = reserve_scope.load_witnesses(witness_path)
     missing = sorted(set(tasks) - set(contract_rows))
     extra = sorted(set(contract_rows) - set(tasks))
     if missing or extra:
@@ -1671,6 +1836,11 @@ def main(argv: list[str] | None = None) -> int:
         help=f"v4 target contracts path (default {TARGET_CONTRACTS_V4_REL})",
     )
     parser.add_argument(
+        "--reserve-snapshot",
+        default=None,
+        help="archived byte-exact reserve snapshot for historical v4 re-derivation",
+    )
+    parser.add_argument(
         "--schema-version",
         choices=["v1", "v2", "v3", "v4", "4"],
         default=None,
@@ -1707,7 +1877,9 @@ def main(argv: list[str] | None = None) -> int:
                     contracts_raw,
                 )
             report = rederive_v4_eligibility(
-                root, contracts_override=contracts_override
+                root,
+                contracts_override=contracts_override,
+                reserve_snapshot=args.reserve_snapshot,
             )
             text = canonical_text(report)
             if args.rederive_v4_report == "-":

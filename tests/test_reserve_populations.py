@@ -228,10 +228,11 @@ class ReservePopulationFixtureTests(unittest.TestCase):
         self.assertFalse(doc["spend"]["reserve_spent"])
         self.assertEqual(doc["counts"]["reserve_spent_this_operation"], 0)
 
-        # A 32-id reserve is refused: the rule preserves exactly the 33 remaining ids.
+        # T11.117.15: the active reserve may only shrink from the 33-id frozen
+        # snapshot through a sanctioned spend, never grow past it.
         reserve = json.loads(self.fixture.reserve_path.read_text(encoding="utf-8"))
-        reserve["tasks"] = reserve["tasks"][:32]
-        reserve["size"] = 32
+        reserve["tasks"] = sorted(reserve["tasks"] + ["x86.extra.EXTRA_CORRECT"])
+        reserve["size"] = 34
         reserve["sha256"] = sha256_bytes(
             ("\n".join(reserve["tasks"]) + "\n").encode("utf-8")
         )
