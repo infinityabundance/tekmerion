@@ -10,13 +10,13 @@
   },
   "statement": {
     "source": "research/dev-corpus/tomont-real/query_bignum_tomont_real_x86_p384.txt",
-    "frozen_sha256": "d375ac8e34fbdf70e15ca450852f8400c35a09f5e4e29cfab13da40b1d1c1c01",
-    "expected_conclusion_sha256": "9cde5c82e1e35f821939e7d995d7c9261c418466609dead2e8743d286387d3ee"
+    "frozen_sha256": "aff04fd85149356bf489ae530f5621bdec0f73a17ee60144e32079ed87519d18",
+    "expected_conclusion_sha256": "bef834eb4add1d336be1174ae2a1a021782ecb634a802e52311bc6f3122b3bac"
   },
   "certificate": {
-    "answer_sha256": "499314a570b3013eb3402f1530dacd941f6793d804dc148455b6aee2702a3522",
-    "answer_source": ".bench/t111152/x86_p384_final.answer (git-ignored scratch; authenticated by the receipt/verdict)",
-    "conclusion_sha256": "9cde5c82e1e35f821939e7d995d7c9261c418466609dead2e8743d286387d3ee"
+    "answer_sha256": "9061691b5e8ea250f2a544403b005d7aa1a19854e7c2ac22040c1863fed4432e",
+    "answer_source": ".bench/t111172/answers/bignum_tomont_real_x86_p384.answer (git-ignored scratch; authenticated by the receipt/verdict)",
+    "conclusion_sha256": "bef834eb4add1d336be1174ae2a1a021782ecb634a802e52311bc6f3122b3bac"
   },
   "sealed_verdict": {
     "theorem": "P_TOMONT_REAL_X86_P384_CORRECT",
@@ -30,14 +30,14 @@
       2,
       3
     ],
-    "answer_sha256": "499314a570b3013eb3402f1530dacd941f6793d804dc148455b6aee2702a3522",
-    "conclusion_sha256": "9cde5c82e1e35f821939e7d995d7c9261c418466609dead2e8743d286387d3ee",
+    "answer_sha256": "9061691b5e8ea250f2a544403b005d7aa1a19854e7c2ac22040c1863fed4432e",
+    "conclusion_sha256": "bef834eb4add1d336be1174ae2a1a021782ecb634a802e52311bc6f3122b3bac",
     "object_sha256": "5e6701920150a407e3cff845523dc16fbf8a634d2d3b2e1a79d2b0d6b1fabd93",
     "source": "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT"
   },
   "answer_binding": {
-    "harness_answer_sha256": "499314a570b3013eb3402f1530dacd941f6793d804dc148455b6aee2702a3522",
-    "sealed_verdict_answer_sha256": "499314a570b3013eb3402f1530dacd941f6793d804dc148455b6aee2702a3522",
+    "harness_answer_sha256": "9061691b5e8ea250f2a544403b005d7aa1a19854e7c2ac22040c1863fed4432e",
+    "sealed_verdict_answer_sha256": "9061691b5e8ea250f2a544403b005d7aa1a19854e7c2ac22040c1863fed4432e",
     "differ": false,
     "binds": "sealed_verdict_answer_sha256",
     "note": "same final emitted answer checked by the sealed capture"
@@ -45,21 +45,21 @@
   "evidence": [
     {
       "kind": "receipt",
-      "path": "research/receipts/xcii719-tomont-real-witnesses.md",
-      "sha256": "36b856f1f438c2f4e74ed493ff7e6ae1058dd32ec04d6146c90b56b4fa518ffa",
-      "role": "kernel capture verdicts, construction accounting and v4 eligibility"
+      "path": "research/receipts/xcii727-sealed-clean-tomont-reclose.md",
+      "sha256": "fe6381bce9d76d3d46c50ebb4a14c670c1bae93810104bc4c64a955a1d06b61b",
+      "role": "sealed-clean cold kernel capture verdicts, image/plugin/kernel-state fingerprints and construction accounting"
     },
     {
       "kind": "artifact",
       "path": "research/dev-corpus/tomont-real/manifest.json",
-      "sha256": "3991d3e0a23a55b3518b7d33ab3f9579516dde9a80f496d0c8d09e02b271262e",
-      "role": "private dev-corpus manifest with object/query/modulus digests"
+      "sha256": "6b243037a4b67542e69e8b771581a88948a7cbf1b93965236bd43f06d6fa76d3",
+      "role": "private dev-corpus manifest with object/query/modulus digests (approved X25_defs p_384/p_521)"
     },
     {
       "kind": "artifact",
       "path": "research/dev-corpus/tomont-real/query_bignum_tomont_real_x86_p384.txt",
-      "sha256": "d375ac8e34fbdf70e15ca450852f8400c35a09f5e4e29cfab13da40b1d1c1c01",
-      "role": "frozen private query statement"
+      "sha256": "aff04fd85149356bf489ae530f5621bdec0f73a17ee60144e32079ed87519d18",
+      "role": "frozen private query statement using approved X25_defs modulus constant"
     }
   ],
   "hand_choices": {
@@ -102,5 +102,20 @@
     "statement": "Private synthetic-corpus witness constructed with a hand-written generic forward-Montgomery template (non-zero hand choices); not independent synthesis, not benchmark coverage/admission, no reserve spent."
   },
   "recorded_at": "2026-12-18",
-  "recorded_by": "Tekmerion orchestrator (T11.115.2)"
+  "recorded_by": "Tekmerion orchestrator (T11.115.2; T11.117.2 sealed-clean cold re-close)",
+  "sealed_clean_capture": {
+    "mode": "sealed-clean-cold",
+    "image_manifest_sha256": "e2536457b75a45cee58e10986ae57fe5cfa7c03c56dd2f756d08c0959f0f131e",
+    "image_freeze_digest": "df2c5b8a42039e0a98bb7ee074ff074329daf5ed8916293989973ebb40e740bc",
+    "plugin_sha256": "d681aa5a917a0e22e56726ef2cd48fdbb7cb3f890966a5e74ab4e36dba6d8e33",
+    "cold_loader_sha256": "4f465c551e5536172cc633f43d8b58d06510526451e30f80b555c2f3a9d7a806",
+    "kernel_state_before_plugin": {
+      "constants": 1740,
+      "axioms": 3,
+      "definitions": 1662,
+      "constants_sha256": "baf4d2b13d866ee3fc76589aed13dc2fb39d1ea90d42986328167bad18759d4d",
+      "axioms_sha256": "5098ca5623fcb547ddb6c799d3c6a1a29f2a3e2635891cbaaa1511f15b6bf023",
+      "definitions_sha256": "af065416fbe2a501eaf251761a74f03ee86c1cd5723e82994749dae18c2615a9"
+    }
+  }
 }

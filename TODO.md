@@ -25374,7 +25374,7 @@ Done XCII.726 (`6f254a38`, receipt
 under capped 16G `cap.sh`; receipt_lint/dashboard/marginal-cost checks green;
 no `src/**` change, proof exposure log 0; no coverage/reserve claim.
 
-- [ ] **T11.117.2 (P0) Re-close all three real `tomont` witnesses in the exact
+- [x] **T11.117.2 (P0) Re-close all three real `tomont` witnesses in the exact
 sealed-clean configuration.** Re-run the private `tomont-real` witnesses under
 the same sealed-clean allowlist, plugin path, image freeze digest and
 capture mode the reserve run will use, not the earlier helper/Mont_help
@@ -25384,7 +25384,16 @@ routines now and either add an audited foundational allowlist entry or record
 a precise blocker; never weaken the fence.  Record actual `hyp=0 frees=0`
 verdicts, image freeze digest, plugin/kernel-state fingerprint and construction
 provenance.  *Acceptance:* three sealed-clean private re-closes or exact
-blockers, tests/receipt; pushed/mirrored.
+blockers, tests/receipt; pushed/mirrored. Done XCII.727 (`95dbff37`, receipt
+`research/receipts/xcii727-sealed-clean-tomont-reclose.md`, decision 0013):
+discovered the private moduli duplicate approved `X25_defs` `p_384`/`p_521`, so
+no allowlist addition was needed; removed `dev_moduli_tomont_real`, added the
+cold sealed-clean runner (`tools/sealed_clean_cold_main.ml`, capture `--mode
+cold`) with unchanged arm/x86 image freeze digests and preloaded/Mont_help
+fences, and re-closed all three private witnesses cold (`hyp=0 frees=0
+axiom_mask=1,2,3`, actual verdicts in receipt; templated hand_choices=3 kept
+honest); 6 new tests + full Python suite green, receipt_lint/dashboard/marginal
+checks green, no `src/**` or reserve spend.
 
 - [ ] **T11.117.3 (P0) Reserve runs cold, fork server development-only.** For a
 single-obligation one-at-a-time reserve spend use cold kernel replay (the

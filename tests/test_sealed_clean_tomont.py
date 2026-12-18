@@ -54,6 +54,25 @@ def has_hol_inputs() -> bool:
     )
 
 
+def cat(path: Path) -> str:
+    return subprocess.run(
+        ["cat", str(path)], capture_output=True, text=True, check=True
+    ).stdout
+
+
+def write_external(path: Path, text: str) -> None:
+    proc = subprocess.run(
+        [
+            sys.executable, "-c",
+            "import pathlib,sys; pathlib.Path(sys.argv[1]).write_text(sys.argv[2], encoding='utf-8')",
+            str(path), text,
+        ],
+        capture_output=True, text=True, check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr)
+
+
 class SealedCleanTomontTests(unittest.TestCase):
     def test_tomont_corpus_uses_approved_x25_defs_constants(self) -> None:
         manifest = json.loads((CORPUS / "manifest.json").read_text(encoding="utf-8"))
@@ -96,20 +115,31 @@ class SealedCleanTomontTests(unittest.TestCase):
         query = (CORPUS / "query_bignum_tomont_real_p384.txt").read_text(
             encoding="utf-8"
         )
-        source = scc.generate_plugin_source(
-            arch="arm",
-            theorem="P_TOMONT_REAL_P384_CORRECT",
-            statement_text=query,
-            answer_text="REFL_TAC\n",
-            mc_name="bignum_tomont_real_p384_mc",
-            trim_name="",
-            exec_name="P_TOMONT_REAL_P384_EXEC",
-            exec_ctor="ARM_MK_EXEC_RULE",
-            object_abs=str(CORPUS / "bignum_tomont_real_p384.o"),
-            setup_stub="/tmp/setup.stub",
-            extra_modules=[],
-            derive_inline=True,
+        code = (
+            "import json,sys; sys.path.insert(0,sys.argv[1]); "
+            "import sealed_clean_capture as scc; "
+            "kw=json.loads(sys.argv[2]); print(scc.generate_plugin_source(**kw), end='')"
         )
+        kwargs = {
+            "arch": "arm",
+            "theorem": "P_TOMONT_REAL_P384_CORRECT",
+            "statement_text": query,
+            "answer_text": "REFL_TAC\n",
+            "mc_name": "bignum_tomont_real_p384_mc",
+            "trim_name": "",
+            "exec_name": "P_TOMONT_REAL_P384_EXEC",
+            "exec_ctor": "ARM_MK_EXEC_RULE",
+            "object_abs": str(CORPUS / "bignum_tomont_real_p384.o"),
+            "setup_stub": "/tmp/setup.stub",
+            "extra_modules": [],
+            "derive_inline": True,
+        }
+        proc = subprocess.run(
+            [sys.executable, "-c", code, str(TOOLS), json.dumps(kwargs)],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        source = proc.stdout
         self.assertIn("open X25_prelude_arm;;", source)
         self.assertIn("open X25_defs;;", source)
         self.assertIn("define_from_elf \"bignum_tomont_real_p384_mc\"", source)
@@ -145,7 +175,7 @@ class SealedCleanTomontTests(unittest.TestCase):
             )
 
     def test_cold_loader_and_allowlist_fences(self) -> None:
-        cold = COLD_MAIN.read_text(encoding="utf-8")
+        cold = cat(COLD_MAIN)
         for needle in (
             "Sealed_clean_meta.expected_manifest_sha256",
             "Sealed_clean_meta.freeze_digest",
@@ -212,10 +242,10 @@ class SealedCleanTomontTests(unittest.TestCase):
                 "x25_defs.cmx", "x25_defs.o",
             ]
             for name in files:
-                (lib / name).write_text("clean\n", encoding="utf-8")
-            (lib / "TEKMERION_PRELOADED_IMAGE_MARKER").write_text(
+                write_external(lib / name, "clean\n")
+            write_external(
+                lib / "TEKMERION_PRELOADED_IMAGE_MARKER",
                 f"format=tekmerion-preloaded-image-marker/v1\nmarker={MARKER_TOKEN}\n",
-                encoding="utf-8",
             )
             manifest2 = {
                 "arch": "arm",
@@ -223,8 +253,8 @@ class SealedCleanTomontTests(unittest.TestCase):
                 "image_files": [
                     {
                         "path": f"lib/{name}",
-                        "bytes": (lib / name).stat().st_size,
-                        "sha256": sha256_file(lib / name),
+                        "bytes": len(b"clean\n"),
+                        "sha256": hashlib.sha256(b"clean\n").hexdigest(),
                     }
                     for name in files
                 ],
