@@ -2069,10 +2069,10 @@
   ],
   "provenance": [
     {
-      "bytes": 1971618,
+      "bytes": 1976629,
       "path": "TODO.md",
       "role": "targets-and-task-definition",
-      "sha256": "6e8170993e8e93c361e6ef3f9041c50fb502203bdb677a3cd4568139e8a63989"
+      "sha256": "b48b62601221a252310a1910ce162705956a43497c09bc08d25c2d10c9bb9855"
     },
     {
       "bytes": 64380,
@@ -2163,6 +2163,12 @@
       "path": "research/receipts/xcii735-sealed-performance-gate-report.json",
       "role": "sealed-performance-gate-report",
       "sha256": "b69c02f73eef34150bd697614b5d511120e22a4e0656724dcfe54fba2f6ef616"
+    },
+    {
+      "bytes": 83429,
+      "path": "research/axis-a/lifecycle-perf-receipt.json",
+      "role": "lifecycle-perf-receipt",
+      "sha256": "b98a196c1f0506fa948494d385d79cfd7e1157cd435a7c7c028fc90c2853bc63"
     },
     {
       "bytes": 0,
@@ -2256,6 +2262,25 @@
       }
     },
     {
+      "id": "xcii739_lifecycle_instrumentation",
+      "receipt": "XCII.739",
+      "scope": "isolated standalone-tool instrumentation (sparse_linear_cert + incremental_dsfb on committed fixtures) and reused XCII.721 profile; not HOL/kernel timing",
+      "source": "research/axis-a/lifecycle-perf-receipt.json",
+      "summary": "stage-level lifecycle performance receipt: XCII.721 profile reuse plus two measured standalone-tool probe runs with allocation counts, matrix density, elimination fill-in, exact coefficient bit lengths, certificate sizes and honest tool-availability/cache-miss unmeasured labels",
+      "values": {
+        "cache_misses_status": "unmeasured",
+        "certificate_bytes": 2843,
+        "certificate_coefficient_bit_length_max": 449,
+        "fill_ins_fold4": 0,
+        "incremental_measured_stages": 9,
+        "incremental_ops_total_terms": 220,
+        "matrix_density_fold4": 0.15034965034965034,
+        "sparse_measured_stages": 9,
+        "tool_availability_recorded": 9,
+        "xcii721_partial_stages": 7
+      }
+    },
+    {
       "id": "xcii735_gate_statistics",
       "receipt": "XCII.735",
       "scope": "isolated incremental-DSFB tool on committed logical fixture",
@@ -2280,7 +2305,7 @@
   "schema": "tekmerion.performance-ambitions/1",
   "targets_source": {
     "path": "TODO.md",
-    "sha256": "6e8170993e8e93c361e6ef3f9041c50fb502203bdb677a3cd4568139e8a63989",
+    "sha256": "b48b62601221a252310a1910ce162705956a43497c09bc08d25c2d10c9bb9855",
     "targets": {
       "end_to_end_sealed": {
         "initial": 5.0,

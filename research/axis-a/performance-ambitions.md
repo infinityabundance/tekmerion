@@ -6,7 +6,7 @@ Maps existing actual measurements (XCII.721 profiling, XCII.722-735 receipts/too
 
 ## Targets and provenance
 
-Targets parsed from `TODO.md` (sha256 `6e8170993e8e93c361e6ef3f9041c50fb502203bdb677a3cd4568139e8a63989`).
+Targets parsed from `TODO.md` (sha256 `b48b62601221a252310a1910ce162705956a43497c09bc08d25c2d10c9bb9855`).
 
 | metric | initial | stretch |
 |---|---:|---:|
@@ -374,13 +374,14 @@ Comparative references only: no external code is imported, inspected or benchmar
 | `xcii729_width_generic` | XCII.729 | width-generic instantiation proof-cost and timed-load speedups | `{"family_after_s": 6.707, "family_before_s": 582.105, "family_proof_x": 86.791, "load_after_s": 42.274, "load_before_s": 622.596, "timed_load_x": 14.728, "total_after_s": 11.104, "total_before_s": 586.257, "total_proof_x": 52.797}` | `research/receipts/xcii729-width-generic-instantiation.json` | before/after proof-library instrumentation, not full sealed capture startup |
 | `xcii731_counterexample_search` | XCII.731 | pre-kernel concrete counterexample detection/search timing | `{"correct_cases": 413, "correct_median_ms": 8.8602, "reject_detection_median_ms_max": 1.6331, "reject_detection_median_ms_min": 0.1701, "reject_total_median_ms_max": 3.0042, "reject_total_median_ms_min": 1.766, "repeat_runs": 100}` | `research/receipts/xcii731-concrete-counterexample-failure-memory.md` | ARM64 subset concrete model, bounded search; not a kernel speedup claim |
 | `xcii732_firing_control` | XCII.732 | cached vs uncached firing control identical verdict rows | `{"matches_committed_report": true, "matching_rows": 2, "mismatching_rows": 0, "rows": 2, "verdict_identical": true}` | `research/receipts/xcii732-sealed-safe-acceleration-firing-control.json` | equivalence control, not performance speedup |
+| `xcii739_lifecycle_instrumentation` | XCII.739 | stage-level lifecycle performance receipt: XCII.721 profile reuse plus two measured standalone-tool probe runs with allocation counts, matrix density, elimination fill-in, exact coefficient bit lengths, certificate sizes and honest tool-availability/cache-miss unmeasured labels | `{"cache_misses_status": "unmeasured", "certificate_bytes": 2843, "certificate_coefficient_bit_length_max": 449, "fill_ins_fold4": 0, "incremental_measured_stages": 9, "incremental_ops_total_terms": 220, "matrix_density_fold4": 0.15034965034965034, "sparse_measured_stages": 9, "tool_availability_recorded": 9, "xcii721_partial_stages": 7}` | `research/axis-a/lifecycle-perf-receipt.json` | isolated standalone-tool instrumentation (sparse_linear_cert + incremental_dsfb on committed fixtures) and reused XCII.721 profile; not HOL/kernel timing |
 | `xcii735_gate_statistics` | XCII.735 | gate 12-field result and paired improvement statistics | `{"gate_failed": 0, "gate_no_claim": 0, "gate_ok": true, "gate_passed": 12, "ops_reduction_factor": 11.071871, "ops_terms_baseline": 41132, "ops_terms_optimized": 3715, "paired_max_speedup": 8.399474, "paired_median_speedup": 8.145894, "paired_min_speedup": 7.572554, "paired_samples": 11, "sign_test_p": 0.0009765625}` | `research/receipts/xcii735-sealed-performance-gate-report.json` | isolated incremental-DSFB tool on committed logical fixture |
 
 ## Provenance
 
 | path | role | bytes | sha256 |
 |---|---|---:|---|
-| `TODO.md` | targets-and-task-definition | 1971618 | `6e8170993e8e93c361e6ef3f9041c50fb502203bdb677a3cd4568139e8a63989` |
+| `TODO.md` | targets-and-task-definition | 1976629 | `b48b62601221a252310a1910ce162705956a43497c09bc08d25c2d10c9bb9855` |
 | `research/receipts/xcii721-sealed-check-profile.json` | profile-json | 64380 | `b6e47abe4a6e5ef15eaf0a83e199ad254ad476ca5b0df640c8679bd4c3637070` |
 | `research/receipts/xcii721-sealed-check-profiling.md` | profile-receipt | 23454 | `1d0e35b110b4eff62c987ef683a0768dae040ff38930eb62d9e1f1a93064376b` |
 | `research/receipts/xcii722-sealed-clean-image-fork-server.md` | sealed-clean-fork-receipt | 29243 | `28a892dd5c765734f5f06e7365cf41d3b64d1b885a101810b68b6c424a196f04` |
@@ -396,6 +397,7 @@ Comparative references only: no external code is imported, inspected or benchmar
 | `research/receipts/xcii733-sparse-linear-benchmark.json` | sparse-linear-benchmark | 36379 | `9750115a3c04aada7d04cdfd17a51dc922fd9b05f4b05cdddf11efd8f06eaab1` |
 | `research/receipts/xcii734-incremental-dsfb-benchmark.json` | incremental-dsfb-benchmark | 15837 | `dc42dfd7a47f4dfb492865123f1e7363df1e7fa36a8154b00e5b1c591076d09c` |
 | `research/receipts/xcii735-sealed-performance-gate-report.json` | sealed-performance-gate-report | 104786 | `b69c02f73eef34150bd697614b5d511120e22a4e0656724dcfe54fba2f6ef616` |
+| `research/axis-a/lifecycle-perf-receipt.json` | lifecycle-perf-receipt | 83429 | `b98a196c1f0506fa948494d385d79cfd7e1157cd435a7c7c028fc90c2853bc63` |
 | `research/axis-a/proof-consultations.jsonl` | proof-exposure-log | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
 
 ## Limits

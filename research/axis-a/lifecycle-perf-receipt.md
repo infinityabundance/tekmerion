@@ -37,7 +37,7 @@ Combines the reusable XCII.721 sealed-check profile with two measured standalone
 |---|---|---:|---|
 | `TODO.md` | task-queue | 1976629 | `b48b62601221a252310a1910ce162705956a43497c09bc08d25c2d10c9bb9855` |
 | `research/axis-a/lifecycle-perf-receipt.schema.json` | receipt-schema | 10018 | `000eeb1eb6985d12c0fb6583c1c776c0c8599aa5d4b28d08b9810a53509c4716` |
-| `research/axis-a/marginal-cost.json` | marginal-cost-report | 488190 | `a73433aa0fc8cc6cacd3f974986592b210f9231389c3528e491d76509b6a2bdf` |
+| `research/axis-a/marginal-cost.json` | marginal-cost-report | 489258 | `8625e84cf580c52f6ca9f0b14a96bef28f9f08d5103d53a6979c540543ff0d22` |
 | `research/axis-a/proof-consultations.jsonl` | proof-exposure-log | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
 | `research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates` | probe-input-fixture | 286 | `4a98a7707278dd35d402fccc222d656dec35bb76f13ab524367797bfd444eb84` |
 | `research/fixtures/incremental-dsfb/fold4_missing_terminal.system` | probe-input-fixture | 1923 | `366056b2d3b253d9be9c4d1b4e6b94af47bb601a4e39e7010b44c691d6e93768` |
@@ -275,7 +275,7 @@ Resource (`measured`): source `research/receipts/xcii739-lifecycle-perf-capture.
 
 ## Integration
 
-- marginal-cost report: `research/axis-a/marginal-cost.json` (schema `tekmerion.marginal-cost/1`, sha256 `a73433aa0fc8cc6cacd3f974986592b210f9231389c3528e491d76509b6a2bdf`); this receipt carries a parseable session footer for `tools/marginal_cost.py` and is refreshed alongside it.
+- marginal-cost report: `research/axis-a/marginal-cost.json` (schema `tekmerion.marginal-cost/1`, sha256 `8625e84cf580c52f6ca9f0b14a96bef28f9f08d5103d53a6979c540543ff0d22`); this receipt carries a parseable session footer for `tools/marginal_cost.py` and is refreshed alongside it.
 - proof exposure log: `research/axis-a/proof-consultations.jsonl` (0 lines); no human proof access.
 - sealed mode: standalone_tools_only=true; Instrumentation lives under tools/ and research/; it does not load sealed images, read human proof files, weaken sealed mode, or modify src/** or frozen artifacts.
 

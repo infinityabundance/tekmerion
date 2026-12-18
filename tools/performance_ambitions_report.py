@@ -59,6 +59,7 @@ INPUT_PATHS = [
     ("research/receipts/xcii733-sparse-linear-benchmark.json", "sparse-linear-benchmark"),
     ("research/receipts/xcii734-incremental-dsfb-benchmark.json", "incremental-dsfb-benchmark"),
     ("research/receipts/xcii735-sealed-performance-gate-report.json", "sealed-performance-gate-report"),
+    ("research/axis-a/lifecycle-perf-receipt.json", "lifecycle-perf-receipt"),
     ("research/axis-a/proof-consultations.jsonl", "proof-exposure-log"),
 ]
 
@@ -1673,6 +1674,43 @@ def build_document(root: Path) -> tuple[dict, str]:
         },
     ]
 
+    p739 = json.loads(texts["research/axis-a/lifecycle-perf-receipt.json"])
+    runs739 = {run["id"]: run for run in p739["runs"]}
+    sparse739 = {
+        metric["metric"]: metric
+        for metric in runs739["fold4_sparse_linear_cert"]["metrics"]
+    }
+    incremental739 = {
+        metric["metric"]: metric
+        for metric in runs739["fold4_missing_terminal_incremental_dsfb"]["metrics"]
+    }
+    x739 = {
+        "sparse_measured_stages": sum(
+            1
+            for stage in runs739["fold4_sparse_linear_cert"]["stages"]
+            if stage["status"] == "measured"
+        ),
+        "incremental_measured_stages": sum(
+            1
+            for stage in runs739["fold4_missing_terminal_incremental_dsfb"]["stages"]
+            if stage["status"] == "measured"
+        ),
+        "xcii721_partial_stages": sum(
+            1
+            for stage in runs739["xcii721_sealed_check_profile_reuse"]["stages"]
+            if stage["status"] == "partial"
+        ),
+        "matrix_density_fold4": sparse739["matrix_density"]["value"],
+        "fill_ins_fold4": sparse739["fill_ins"]["value"],
+        "certificate_coefficient_bit_length_max": sparse739[
+            "certificate_coefficient_bit_length_max"
+        ]["value"],
+        "certificate_bytes": sparse739["certificate_bytes"]["value"],
+        "incremental_ops_total_terms": incremental739["ops_total_terms"]["value"],
+        "cache_misses_status": sparse739["cache_misses"]["status"],
+        "tool_availability_recorded": len(p739["tool_availability"]),
+    }
+
     related_measurements = [
         {
             "id": "xcii724_instruction_effect_cache",
@@ -1732,6 +1770,19 @@ def build_document(root: Path) -> tuple[dict, str]:
             "values": x732["summary"],
             "source": "research/receipts/xcii732-sealed-safe-acceleration-firing-control.json",
             "scope": "equivalence control, not performance speedup",
+        },
+        {
+            "id": "xcii739_lifecycle_instrumentation",
+            "receipt": "XCII.739",
+            "summary": (
+                "stage-level lifecycle performance receipt: XCII.721 profile reuse plus two "
+                "measured standalone-tool probe runs with allocation counts, matrix density, "
+                "elimination fill-in, exact coefficient bit lengths, certificate sizes and "
+                "honest tool-availability/cache-miss unmeasured labels"
+            ),
+            "values": x739,
+            "source": "research/axis-a/lifecycle-perf-receipt.json",
+            "scope": "isolated standalone-tool instrumentation (sparse_linear_cert + incremental_dsfb on committed fixtures) and reused XCII.721 profile; not HOL/kernel timing",
         },
         {
             "id": "xcii735_gate_statistics",
