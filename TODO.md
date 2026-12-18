@@ -24703,3 +24703,259 @@ marked done without a receipt and, where applicable, kernel/evaluator evidence.
   *Acceptance:* pointer audit plus small implementable demos/measurements with
   receipts where performed; no coverage or frontier claim without evidence.
   Pushed and mirrored.
+
+## T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification
+
+Every new ask in the XCII.717 review and the attached AI-coprocessor
+specification is recorded here.  Concrete review fixes are worked first;
+larger research/service workstreams remain explicit open items with evidence
+requirements, never claimed complete without end-to-end proof.
+
+- [ ] **T11.115.1 (P0) Reserve witness rule v4: precondition and modulus-class
+  matching.** A private witness must match the reserve target's public-query
+  preconditions and modulus class, not merely its conclusion shape.  In
+  particular a modulus where `2^(64n) MOD p` is a single small limb must not
+  witness a target where `2^(64n) MOD p` spans several limbs; a guarded
+  `a < ...` witness must not witness an unguarded full-reduction target.
+  Encode the target's public guard and modulus-class predicate in
+  `tools/reserve_scope.py`/population tooling, require witnesses to carry and
+  prove matching metadata (derived from public queries, not proofs), add
+  positive/negative tests, and keep old registries frozen.  *Acceptance:* v4
+  classifier/scope rule with tests; re-derived eligibility report for the
+  existing v3 witnesses; receipt; pushed/mirrored.
+
+- [ ] **T11.115.2 (P0) Rebuild private `tomont` witnesses with real target
+  arithmetic.** Replace the multiply-by-3 `p = 2^(64n) - 3` witness with
+  private routines that perform the target's real work: (a) a pseudo-Mersenne
+  modulus where `2^(64n) MOD p` spans several limbs (p384-like
+  `2^128 + 2^96 - 2^32 + 1`), and (b) a p521-kind modulus where
+  `2^(64n) MOD p` is a power of two (shift).  Keep the query shape
+  `(2 EXP N * a) MOD p`, derive the constructor from decoded machine semantics
+  with zero task/modulus/register specialisation and zero hand choices, close
+  on the frozen engine through kernel replay under caps, record exact
+  verdict/newline evidence and construction-level/hand-choice counts, and
+  update witnesses/registry only through versioned preregistration.  *Acceptance:*
+  private sources/manifests/receipts, kernel-checked `hyp=0 frees=0` verdicts,
+  zero hand-choice evidence, updated v4 qualification report; pushed/mirrored.
+
+- [ ] **T11.115.3 (P0) Rebuild private `cmul` witness for full modular
+  reduction.** Remove the `a < 2^(64(n-1))` guard and the easy
+  `p = 2^(64n) - 1` shortcut where they make proof easier than the target.
+  Build a private constant-multiply-mod routine that performs the full
+  reduction for unguarded `a < p` on a target-like modulus, derive the generic
+  decoded constructor from machine semantics (no task/modulus/register
+  specialisation, zero hand choices), kernel-check through replay under caps,
+  and record exact verdicts/construction-level counts.  *Acceptance:*
+  unguarded private query/source, kernel evidence, tests, v4 qualification
+  report; pushed/mirrored.
+
+- [ ] **T11.115.4 (P0) Re-derive Population A eligibility under v4 and only
+  then consider a sealed spend.** Run the v4 scope/population tools over the
+  rebuilt tomont/cmul witnesses and report every eligible/ineligible id with
+  reasons.  If `arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT` (or another
+  tomont/cmul id) qualifies with the rebuilt witness, prepare and run a
+  preregistered, OTS-anchored, preflight-passing sealed reserve run under the
+  existing jail/caps; otherwise record the named blocker and spend nothing.
+  *Acceptance:* v4 eligibility output, preregistration/hash/OTS if spending,
+  actual kernel/evaluator result or honest no-spend blocker; pushed/mirrored.
+
+- [ ] **T11.115.5 (P0/P1) Housekeeping for reserve registries and construction
+  provenance.** Anchor the exact bytes of `research/sealed/reserve-populations-v2.json`
+  and `reserve-populations-v3.json` (and any v4 registry before preflight)
+  with OpenTimestamps, record their SHA-256 and stamp status in receipts, and
+  do not edit anchored bytes afterward.  Record the construction level and
+  `hand_choices` count for the `tomont` and `cmul` closes (including explicit
+  zero if true, or the named limitation if not) and correct any receipt
+  footer/session-count or missing-hash discrepancy honestly.  *Acceptance:*
+  `.ots` proofs/status, hashes, construction provenance in receipts, erratum
+  or tooling convention, tests; pushed/mirrored.
+
+- [ ] **T11.115.6 (P0) Exhaustive requirements traceability for the AI
+  coprocessor specification.** Maintain a machine-readable/requirement-to-
+  evidence ledger covering every substantive ask below: original intent,
+  source inspection status, literature/competing approaches, dependencies,
+  strategy, acceptance criteria, positive/negative/adversarial tests, formal
+  assurance, performance/security constraints, evidence required, files/commits,
+  and remaining assumptions/defeaters.  No requirement may be marked complete
+  on code existence alone.  *Acceptance:* ledger/audit demonstrating no lost
+  requirement; pushed/mirrored.
+
+- [ ] **T11.115.7 (P0) Formal assurance first: executable Rust↔Lean refinement
+  (G3), trusted verdict identity, and unmanufacturable verified results.**
+  Advance actual executable checker refinement (not a proxy model); bind every
+  authoritative verdict to exact statement/artifact/semantics/dependency/checker
+  identity and axiom policy; ensure untrusted constructors, deserialisation,
+  caches, API adapters and external agents cannot manufacture verified theorem
+  objects or bypass adjudication; distinguish logical validity, formalisation
+  fidelity, executable correspondence and operational security.  *Acceptance:*
+  concrete refinement obligations/discharge evidence or precise open obstruction;
+  trust-boundary/adversarial tests; pushed/mirrored.
+
+- [ ] **T11.115.8 (P0) Integrated mathematical reasoning cycle and vertical
+  end-to-end demonstration.** Connect semantic elaboration/canonicalisation,
+  structural construction, obstruction analysis, missing-relationship
+  discovery, independent verification, certified generalisation and persistent
+  reuse; demonstrate on an unfamiliar arithmetic obligation through
+  decode→construct→discover→verify→generalise→retain.  Every discovery must be
+  independently checked; obstruction witness is never a refutation.
+  *Acceptance:* end-to-end checked artifact/receipt or exact named blocker;
+  pushed/mirrored.
+
+- [ ] **T11.115.9 (P0) Benchmark progression and sealed-default integrity.**
+  Continue genuine 898/898 progression with reusable family improvements and
+  sanctioned admissions only; enforce sealed/default-deny for generalisation
+  claims, distinguish development exposure from protected evaluation, label
+  runs automatically when families were seen, and keep protected reserve
+  spend behind preregistration/preflight.  No gaming/target shortcuts/hidden
+  proof consultation.  *Acceptance:* authoritative evaluator/admission receipts
+  and sealed exposure accounting; pushed/mirrored.
+
+- [ ] **T11.115.10 (P0) AI-facing common result contract and machine-readable
+  evidence/claims schema.** Implement a stable typed envelope with statuses
+  `PROVED`, `REFUTED`, `CONDITIONAL`, `PARTIAL`, `OBSTRUCTED`, `UNKNOWN`,
+  `AMBIGUOUS`, `UNSUPPORTED`, `BUDGET_EXHAUSTED`, `STALE`; separate mathematical
+  status from execution errors; include statement/domain/assumptions/theorem id/
+  assurance/evidence_ref/reusable fields; expose machine-readable claims,
+  coverage, construction and cost files with drift checks, non-claims and scope
+  metadata, and no prose-only authority.  *Acceptance:* schemas, contract/
+  adversarial tests, docs/examples, structured files consistent with current
+  evidence; pushed/mirrored.
+
+- [ ] **T11.115.11 (P0) Zero-install AI reach: MCP, lightweight PyPI package,
+  container, discovery docs.** Add a thin stdio MCP adapter over existing
+  `tekmerion_api.py` operations with typed `outputSchema` for each tool (<=8
+  primary tools, concise defaults), ready-to-paste configs for Claude Code/
+  Desktop/Cursor, `llms.txt`, agent skill, five worked examples.  Package
+  kernel-light tools (capabilities, scope, obstruction, diagnostics, evidence
+  status, failure memory) as `tekmerion-mcp`/`uvx`; provide a public Docker
+  image build with HOL Light and pinned helper image preloaded; optional hosted
+  endpoint plan without claiming it exists.  *Acceptance:* working local MCP
+  smoke test/tool list, package/container build manifests or honest blockers,
+  docs; pushed/mirrored.
+
+- [ ] **T11.115.12 (P0) `tek_verify` one-call source/reference verification and
+  `tek_scope` preflight.** Add an API/MCP path taking assembly/object bytes,
+  architecture and a reference implementation in C/Rust/Python where supported,
+  generating/pinning/showing the formal statement and returning a checked
+  verdict or typed refusal; add `tek_scope` answering supported/nearest shape
+  and exact missing obligation before a long run.  Must use the same
+  adjudication path and never claim unsupported equivalence.  *Acceptance:*
+  end-to-end fixture in a supported family + refusal/adversarial tests;
+  pushed/mirrored.
+
+- [ ] **T11.115.13 (P0) Fast feedback: `tek_simulate`, `tek_counterexample`,
+  actionable residuals and counterexample repair.** Expose concrete machine-
+  model execution on random/edge/aliasing inputs with minimised failing input
+  and coverage statement; return instruction address, broken obligation,
+  minimal residual diff and likely missing fact for failures; distinguish
+  rejected/refused/exhausted/partial; add tested counterexample-to-repair
+  route where a candidate fix is verified.  *Acceptance:* fast deterministic
+  tests/fixtures with false-acceptance guard; pushed/mirrored.
+
+- [ ] **T11.115.14 (P0) Constant-time API (`tek_ct`) and explicit latency
+  assumptions.** Expose object + secret-input constant-time verdict/certificate
+  or exact leak instruction/branch/address/variable-latency cause; name
+  latency assumptions as defeaters; extend relational CT infrastructure beyond
+  easy straight-line cases to loops/select/event traces; no hardware-silent
+  assumptions.  *Acceptance:* end-to-end checked instance, refusal tests,
+  scope/assumption output; pushed/mirrored.
+
+- [ ] **T11.115.15 (P0) Incremental rechecking, content-addressed cache and
+  sound invalidation.** Reuse unaffected obligations after small mutations with
+  cache identity bound to statement/artifact/semantics/dependencies/checker/
+  axioms; structurally prevent reuse of invalidated evidence; expose impact set
+  and “what changed” queries.  *Acceptance:* mutation demo with correct reuse/
+  invalidation and adversarial cache tests; pushed/mirrored.
+
+- [ ] **T11.115.16 (P0) Portable certificate bundles, deterministic replay and
+  minimal trusted base.** Provide one-command verification from bundle digest
+  (statement, object, answer, verdict, axiom mask, transcript, manifest, rerun
+  command) on a clean checkout without hidden env state; expose machine-native
+  typed proof/certificate IR while keeping independent kernel/checker verdict
+  authoritative.  *Acceptance:* bundle round-trip/replay test and docs;
+  pushed/mirrored.
+
+- [ ] **T11.115.17 (P1) Persistent verified knowledge store, dependency graph,
+  transactions, retrieval and revalidation.** Content-addressed theorem store
+  separated into verified theorems vs conjectures/observations/search history;
+  immutable contexts, fork/merge/checkpoint/resume, mathematical transactions,
+  dependency/assumption/axiom metadata, structural/unification/obstruction/
+  cost-aware retrieval, revocation and impact analysis, private-by-default
+  publication controls.  *Acceptance:* concrete store/query/transaction demo
+  with checked theorem and invalidation tests or named blocker;
+  pushed/mirrored.
+
+- [ ] **T11.115.18 (P1) Certified generalisation subsystem and discovery
+  operations.** Add anti-unification, symbolic parameter lifting, hypothesis
+  minimisation, inductive lifting, semantic canonicalisation, proof transport,
+  compositional lifting and specialisation; goal-directed discovery of lemmas/
+  invariants/bounds/preconditions/equivalences/recurrences/decompositions/
+  counterexamples/generalizations/rewrites with usefulness ranking; every
+  accepted discovery independently checked and parametric generalisation
+  producing a checked general theorem, not concrete examples.  *Acceptance:*
+  concrete checked generalisation/discovery demo or exact obstruction;
+  pushed/mirrored.
+
+- [ ] **T11.115.19 (P1) Cross-family shared arithmetic calculus and reduction
+  of family-specific bridges.** Express carry/limb/telescoping relationships
+  across cmul, cmadd, madd, tomont, Montgomery multiply/square through shared
+  typed primitives; measure whether new code reuses primitives or accumulates
+  another family-specific bridge; keep `emit.rs`/OCaml growth under control.
+  *Acceptance:* at least one cross-family reuse test/refactor with before/after
+  metrics and no hand-choice regression; pushed/mirrored.
+
+- [ ] **T11.115.20 (P1) Assumption intelligence, vacuity and scope reporting.**
+  Make assumptions first-class: consistency, dependency extraction, redundancy/
+  hypothesis minimisation, precondition synthesis, vacuity detection,
+  dependency-aware revalidation, assumption satisfiability status, trust-
+  boundary diagram in machine-readable form and quotable per-verdict scope note.
+  *Acceptance:* schema/tool/tests on real verdicts with adversarial vacuity
+  examples; pushed/mirrored.
+
+- [ ] **T11.115.21 (P1) Software-engineering services: equivalence, compiled-
+  binary verification, patches, performance and reports.** Support old-vs-new
+  semantic equivalence without hand-written spec; pinned compile-step source→
+  object verification; `verify_patch` multi-property adjudication (functional/
+  memory/overflow/constant-time/etc.); cycle/latency estimate next to
+  correctness; plain-language spec readback plus disagreeing inputs; nearest
+  accepted proof example outside sealed mode (with logged withholding inside
+  sealed); one-page human review report with assumptions/rerun/out-of-scope;
+  cost estimate before runs.  *Acceptance:* implementable subsets with checked
+  demo/tests or explicit named blockers; pushed/mirrored.
+
+- [ ] **T11.115.22 (P1) Certified mathematical computation and broader structured
+  coverage.** Add checked exact rational/linear-algebra/polynomial/modular/
+  inequality/interval/optimisation/recurrence/numerical-enclosure services;
+  keep exact vs approximation distinguished; add clean extension points for
+  regular non-crypto patterns (memcpy/memset/bounds/constant-time idioms) without
+  becoming an unstructured general-purpose verifier.  *Acceptance:* one
+  substantive certified-computation or extension-point demo with tests;
+  pushed/mirrored.
+
+- [ ] **T11.115.23 (P1) Reasoning economics, async jobs, budgets and interface
+  ecosystem.** Instant/interactive/research profiles with measured latency
+  targets; strategy ordering by measured cost/success; resource controls
+  (wall time/inferences/memory/output/cost), cancellation/progress/partial/
+  resumable jobs; consistent native Rust/Python/CLI/JSON-HTTP/MCP/CI surfaces
+  sharing one semantic contract; secure isolated workers/untrusted input/
+  auth/privacy and data-only tool outputs.  *Acceptance:* budget/cancel async
+  demo, latency/cost measurements, adapter contract tests; pushed/mirrored.
+
+- [ ] **T11.115.24 (P1) Frontier evaluation, AI utility benchmark and full cost
+  accounting.** Establish reproducible matched-budget comparisons/ablations
+  (LLM alone, +calculator/CAS, +SMT, +Lean/HOL, +Tekmerion, without discovery/
+  knowledge/structural construction), hidden/false/ambiguous/adversarial tasks,
+  metrics for checked success, false acceptance/rejection, formalisation
+  fidelity, tokens/tool calls/time/memory/cost, obstruction resolution,
+  generalisation transfer, reuse, human intervention, latency variability and
+  compounding-knowledge experiment; publish task-only vs full-closure cost and
+  proof-DAG corroboration beyond 13 tasks; no superiority claim without
+  evidence.  *Acceptance:* benchmark protocol/data schema and at least one
+  measured run or honest blocker; pushed/mirrored.
+
+- [ ] **T11.115.25 (P2) Documentation, evidence browser and developer ergonomics.**
+  One-page README plus structured truth files/JSONL claim/evidence schema,
+  static read-only evidence browser/indexes, non-claims/scope metadata,
+  failed/unsupported/negative-result reporting, falsifiability fields,
+  revocation/impact diffs, and simple installation/configuration docs.
+  *Acceptance:* generated/checked docs and schema validation; pushed/mirrored.
