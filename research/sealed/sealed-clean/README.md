@@ -1,4 +1,4 @@
-# Sealed-clean kernel image and warm fork server (T11.116.3 / T11.116.4)
+# Sealed-clean kernel image and warm fork server (T11.116.3 / T11.116.4 / T11.116.5)
 
 This directory holds the explicit allowlist and frozen manifests for the
 sealed-clean HOL/kernel image, plus the decision records
@@ -137,9 +137,40 @@ overlap bounded by `max_workers`, per-worker `RLIMIT_AS` witness and an
 allocation probe blocked by it, adversarial batch refusals before spawn, and
 the batch CLI manifest.
 
+## Instruction-effect and prefix simulation cache (T11.116.5)
+
+`tools/instruction_sim_cache.py` is an **isolated** task-local cache layer for
+decoded instruction effects (`(instruction bytes, arch)`) and unchanged
+simulation prefixes.  It is not part of the sealed-clean kernel image, does not
+alter the trusted base or the frozen manifests/metas, and is fenced as follows:
+
+- every key binds the schema version, protocol, architecture, exact instruction
+  bytes (SHA-256 + length) and semantics/decoder/environment/algorithm digests;
+- entries live under an immutable task namespace `<root>/<mode>/task-<task_id>`
+  with an identity file; entries are write-once and verified on load by
+  recomputing the entry/payload hashes and the key from stored key material;
+- capabilities/provenance are explicit (`generic-instruction-effect` /
+  `approved-decoder`, `task-local-prefix-simulation` /
+  `task-local-simulation`); prohibited target-certificate/obstruction/dev-hint/
+  `Mont_help`/preloaded provenance is refused;
+- `sealed` mode refuses cross-task scope, non-sealed scope reuse, shared
+  namespaces and prohibited provenance; reuse within one sealed task remains
+  permitted.
+
+```sh
+python3 tools/instruction_sim_cache.py measure \
+  --objects tests/fixtures/bench/s2n-bignum/arm/generic/bignum_add.o \
+            tests/fixtures/bench/s2n-bignum/x86/generic/bignum_add.o \
+  --workdir .bench/t1111165/measure --mode development \
+  --task-id t11.116.5-measure --passes 2
+```
+
+The tool is not wired into the kernel proof path; the measured report is an
+isolated cache hit/miss and equivalence check, not a kernel speedup claim.
+
 ## Limits
 
-- The XCII.721 639.580 s baseline includes ~600 s of development `Mont_help`
+The XCII.721 639.580 s baseline includes ~600 s of development `Mont_help`
   helper replay (~31 s foundational environment).  `Mont_help` represents
   target-family relationships/search hints and is excluded from the sealed-clean
   image and refused by the sealed-clean capture path; this work accelerates the
