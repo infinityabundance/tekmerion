@@ -1,0 +1,20 @@
+tekmerion-dsfb-semantics/v1
+claim=declared-machine-semantics
+source=synthetic-limb-fold-v1
+facts=13
+fact=s0 -7/1 c=1/1 x_c=1/1
+fact=s1 -8/1 cr=1/1 x_c=-1/1
+fact=s2 0/1 d=1/1 z_d=2/1
+fact=s3 0/1 z_d=1/1
+fact=s4 -5/1 mod_in=1/1 y=-1/1
+fact=s5 -5/1 mod_out=1/1 q=11/1 y=-1/1
+fact=s6 0/1 q=1/1 y_q=1/1
+fact=s7 -1/1 qr=1/1 y_q=-1/1
+fact=s8 -3/1 raw=1/1 z=-1/1
+fact=s9 -3/1 corr=1/1 d=11/1 z=-1/1
+fact=s10 0/1 ghost=1/1
+fact=s11 -9/1 c=1/1
+fact=s12 -5/1 raw=1/1
+nonneg=2
+nonneg=n0 atom=cr lower=0/1 source=limb_width
+nonneg=n1 atom=qr lower=0/1 source=quotient_range

@@ -1,0 +1,6 @@
+tekmerion-sparse-system/v1
+claim=A-transpose-lambda-e
+dims=2x11
+target -26/1 c=1/1 corr=-1/1 cr=1/1 mod_in=1/1 mod_out=-1/1 qr=11/1 raw=1/1
+fact=f0 -8/1 fold=-1/1 in_hi=1/1 in_lo=1/1
+fact=f1 -2/1 in_hi=-1/1 in_lo=1/1

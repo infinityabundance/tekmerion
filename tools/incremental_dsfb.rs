@@ -60,6 +60,10 @@ pub const CANDIDATE_HEADER: &str = "tekmerion-incremental-candidates/v1";
 pub const CANDIDATE_CLAIM: &str = "claim=obstruction-directed-relationships";
 pub const CERT_HEADER: &str = "tekmerion-native-arith-cert/v1";
 pub const CERT_CLAIM: &str = "claim=scaled-linear-identity";
+pub const SEMANTICS_HEADER: &str = "tekmerion-dsfb-semantics/v1";
+pub const SEMANTICS_CLAIM: &str = "claim=declared-machine-semantics";
+pub const RELATIONSHIP_HEADER: &str = "tekmerion-dsfb-relationships/v1";
+pub const RELATIONSHIP_CLAIM: &str = "claim=obstruction-directed-relationship-candidates";
 pub const MAX_ATOM_LEN: usize = 128;
 
 // ---------------------------------------------------------------------------
@@ -2358,6 +2362,2097 @@ pub fn replay_json(result: &ReplayResult) -> String {
 }
 
 // ---------------------------------------------------------------------------
+// Typed relationship discovery against declared machine semantics (T11.116.23)
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NonnegativityWitness {
+    pub atom: String,
+    pub lower: Rational,
+    pub source: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ParsedSemantics {
+    pub source: String,
+    pub facts: Vec<Form>,
+    pub nonnegativity: Vec<NonnegativityWitness>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TypedRelationKind {
+    Unit {
+        atom: String,
+    },
+    Equality {
+        left: String,
+        right: String,
+    },
+    AffineConservation {
+        x: String,
+        a: Rational,
+        y: String,
+        b: Rational,
+        c: Rational,
+    },
+    Congruence {
+        x: String,
+        y: String,
+        modulus: Rational,
+        quotient: Option<String>,
+    },
+    CarryBound {
+        atom: String,
+        upper: Rational,
+        residue: String,
+    },
+    Bounds {
+        atom: String,
+        lower: Rational,
+        upper: Rational,
+    },
+    ProductDecomposition {
+        x: String,
+        y: String,
+        low: String,
+        base: Rational,
+        high: String,
+    },
+    InductiveRecurrence {
+        state: String,
+        next_state: String,
+        driver: String,
+        step_coefficient: Rational,
+        driver_coefficient: Rational,
+        constant: Rational,
+    },
+    OpaqueRecurrence {
+        state: String,
+        next_state: String,
+        driver: String,
+        detail: String,
+    },
+    ConditionalCorrection {
+        raw: String,
+        corrected: String,
+        modulus: Rational,
+        borrow: String,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TypedCandidate {
+    pub index: usize,
+    pub cost: u64,
+    pub source: String,
+    pub kind: TypedRelationKind,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SemanticsRefusal {
+    NeedsNonnegativityWitness {
+        atom: String,
+        lower: Rational,
+        upper: Rational,
+    },
+    NonlinearTerm {
+        class: String,
+        term: String,
+    },
+    NeedsQuotientWitness {
+        x: String,
+        y: String,
+        modulus: Rational,
+    },
+    UncertifiedRecurrence {
+        state: String,
+        next_state: String,
+        detail: String,
+    },
+    FalseUnderFacts {
+        relation: String,
+        detail: String,
+    },
+    NotEntailed {
+        relation: String,
+        detail: String,
+    },
+    InvalidCandidate {
+        detail: String,
+    },
+    VerificationFailed {
+        detail: String,
+    },
+}
+
+impl SemanticsRefusal {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            SemanticsRefusal::NeedsNonnegativityWitness { .. } => "needs_nonnegativity_witness",
+            SemanticsRefusal::NonlinearTerm { .. } => "nonlinear_term",
+            SemanticsRefusal::NeedsQuotientWitness { .. } => "needs_quotient_witness",
+            SemanticsRefusal::UncertifiedRecurrence { .. } => "uncertified_recurrence",
+            SemanticsRefusal::FalseUnderFacts { .. } => "false_under_facts",
+            SemanticsRefusal::NotEntailed { .. } => "not_entailed",
+            SemanticsRefusal::InvalidCandidate { .. } => "invalid_candidate",
+            SemanticsRefusal::VerificationFailed { .. } => "verification_failed",
+        }
+    }
+
+    pub fn render(&self) -> String {
+        match self {
+            SemanticsRefusal::NeedsNonnegativityWitness {
+                atom,
+                lower,
+                upper,
+            } => format!(
+                "bounds {} <= {atom} <= {} need a supplied nonnegativity witness",
+                lower.canonical_token(),
+                upper.canonical_token()
+            ),
+            SemanticsRefusal::NonlinearTerm { class, term } => format!(
+                "candidate class {class} contains nonlinear term `{term}` outside the rational linear-equality fragment"
+            ),
+            SemanticsRefusal::NeedsQuotientWitness { x, y, modulus } => format!(
+                "congruence {x} = {y} (mod {}) needs an explicit quotient-witness atom",
+                modulus.canonical_token()
+            ),
+            SemanticsRefusal::UncertifiedRecurrence {
+                state,
+                next_state,
+                detail,
+            } => format!(
+                "recurrence {next_state} = F({state}, d) is uncertified: {detail}"
+            ),
+            SemanticsRefusal::FalseUnderFacts { relation, detail } => format!(
+                "candidate `{relation}` is false under the supplied exact semantics facts: {detail}"
+            ),
+            SemanticsRefusal::NotEntailed { relation, detail } => format!(
+                "candidate `{relation}` is not entailed by the supplied exact semantics facts: {detail}"
+            ),
+            SemanticsRefusal::InvalidCandidate { detail } => {
+                format!("invalid relationship candidate: {detail}")
+            }
+            SemanticsRefusal::VerificationFailed { detail } => {
+                format!("semantics verification failed: {detail}")
+            }
+        }
+    }
+}
+
+impl TypedCandidate {
+    pub fn id(&self) -> String {
+        format!("c{}", self.index)
+    }
+
+    pub fn class_str(&self) -> &'static str {
+        match &self.kind {
+            TypedRelationKind::Unit { .. } => "unit",
+            TypedRelationKind::Equality { .. } => "equality",
+            TypedRelationKind::AffineConservation { .. } => "affine_conservation",
+            TypedRelationKind::Congruence { .. } => "congruence",
+            TypedRelationKind::CarryBound { .. } => "carry_bound",
+            TypedRelationKind::Bounds { .. } => "bounds",
+            TypedRelationKind::ProductDecomposition { .. } => "product_decomposition",
+            TypedRelationKind::InductiveRecurrence { .. } => "inductive_recurrence",
+            TypedRelationKind::OpaqueRecurrence { .. } => "inductive_recurrence",
+            TypedRelationKind::ConditionalCorrection { .. } => "conditional_correction",
+        }
+    }
+
+    pub fn render(&self) -> String {
+        match &self.kind {
+            TypedRelationKind::Unit { atom } => format!("{atom} = 0"),
+            TypedRelationKind::Equality { left, right } => format!("{left} = {right}"),
+            TypedRelationKind::AffineConservation { x, a, y, b, c } => format!(
+                "{}*{x} + {}*{y} = {}",
+                a.canonical_token(),
+                b.canonical_token(),
+                c.canonical_token()
+            ),
+            TypedRelationKind::Congruence {
+                x,
+                y,
+                modulus,
+                quotient,
+            } => match quotient {
+                Some(q) => format!(
+                    "{x} = {y} (mod {}) [quotient {q}]",
+                    modulus.canonical_token()
+                ),
+                None => format!(
+                    "{x} = {y} (mod {}) [no quotient witness]",
+                    modulus.canonical_token()
+                ),
+            },
+            TypedRelationKind::CarryBound {
+                atom,
+                upper,
+                residue,
+            } => format!(
+                "0 <= {atom} <= {} [residue {residue}, {residue} >= 0]",
+                upper.canonical_token()
+            ),
+            TypedRelationKind::Bounds { atom, lower, upper } => format!(
+                "{} <= {atom} <= {}",
+                lower.canonical_token(),
+                upper.canonical_token()
+            ),
+            TypedRelationKind::ProductDecomposition {
+                x,
+                y,
+                low,
+                base,
+                high,
+            } => format!("{x} * {y} = {low} + {}*{high}", base.canonical_token()),
+            TypedRelationKind::InductiveRecurrence {
+                state,
+                next_state,
+                driver,
+                step_coefficient,
+                driver_coefficient,
+                constant,
+            } => format!(
+                "{next_state} = {}*{state} + {}*{driver} + {}",
+                step_coefficient.canonical_token(),
+                driver_coefficient.canonical_token(),
+                constant.canonical_token()
+            ),
+            TypedRelationKind::OpaqueRecurrence {
+                state,
+                next_state,
+                driver,
+                detail,
+            } => format!("{next_state} = F({state}, {driver}) [{detail}]"),
+            TypedRelationKind::ConditionalCorrection {
+                raw,
+                corrected,
+                modulus,
+                borrow,
+            } => format!(
+                "{raw} = {corrected} + {}*{borrow}",
+                modulus.canonical_token()
+            ),
+        }
+    }
+
+    pub fn relation(&self) -> Result<Form, SemanticsRefusal> {
+        match &self.kind {
+            TypedRelationKind::Unit { atom } => Ok(form_from_terms(
+                &[(atom.as_str(), Rational::one())],
+                Rational::zero(),
+            )),
+            TypedRelationKind::Equality { left, right } => Ok(form_from_terms(
+                &[
+                    (left.as_str(), Rational::one()),
+                    (right.as_str(), Rational::from_i64(-1)),
+                ],
+                Rational::zero(),
+            )),
+            TypedRelationKind::AffineConservation { x, a, y, b, c } => Ok(form_from_terms(
+                &[(x.as_str(), a.clone()), (y.as_str(), b.clone())],
+                c.neg(),
+            )),
+            TypedRelationKind::Congruence {
+                x,
+                y,
+                modulus,
+                quotient,
+            } => {
+                if modulus.is_zero() {
+                    return Err(SemanticsRefusal::InvalidCandidate {
+                        detail: format!("congruence modulus for `{x}` and `{y}` is zero"),
+                    });
+                }
+                let Some(quotient) = quotient else {
+                    return Err(SemanticsRefusal::NeedsQuotientWitness {
+                        x: x.clone(),
+                        y: y.clone(),
+                        modulus: modulus.clone(),
+                    });
+                };
+                Ok(form_from_terms(
+                    &[
+                        (x.as_str(), Rational::one()),
+                        (y.as_str(), Rational::from_i64(-1)),
+                        (quotient.as_str(), modulus.neg()),
+                    ],
+                    Rational::zero(),
+                ))
+            }
+            TypedRelationKind::CarryBound {
+                atom,
+                upper,
+                residue,
+            } => {
+                if upper.numerator().sign() < 0 {
+                    return Err(SemanticsRefusal::InvalidCandidate {
+                        detail: format!(
+                            "carry bound for `{atom}` has negative upper endpoint {}",
+                            upper.canonical_token()
+                        ),
+                    });
+                }
+                if atom == residue {
+                    return Err(SemanticsRefusal::InvalidCandidate {
+                        detail: format!(
+                            "carry bound for `{atom}` uses the bounded atom itself as residue witness"
+                        ),
+                    });
+                }
+                Ok(form_from_terms(
+                    &[
+                        (atom.as_str(), Rational::one()),
+                        (residue.as_str(), Rational::one()),
+                    ],
+                    upper.neg(),
+                ))
+            }
+            TypedRelationKind::Bounds { atom, lower, upper } => {
+                if rational_cmp(lower, upper) == std::cmp::Ordering::Greater {
+                    Err(SemanticsRefusal::InvalidCandidate {
+                        detail: format!(
+                            "bounds for `{atom}` have lower {} greater than upper {}",
+                            lower.canonical_token(),
+                            upper.canonical_token()
+                        ),
+                    })
+                } else {
+                    Err(SemanticsRefusal::NeedsNonnegativityWitness {
+                        atom: atom.clone(),
+                        lower: lower.clone(),
+                        upper: upper.clone(),
+                    })
+                }
+            }
+            TypedRelationKind::ProductDecomposition { x, y, .. } => {
+                Err(SemanticsRefusal::NonlinearTerm {
+                    class: "product_decomposition".to_string(),
+                    term: format!("{x} * {y}"),
+                })
+            }
+            TypedRelationKind::InductiveRecurrence {
+                state,
+                next_state,
+                driver,
+                step_coefficient,
+                driver_coefficient,
+                constant,
+            } => Ok(form_from_terms(
+                &[
+                    (next_state.as_str(), Rational::one()),
+                    (state.as_str(), step_coefficient.neg()),
+                    (driver.as_str(), driver_coefficient.neg()),
+                ],
+                constant.neg(),
+            )),
+            TypedRelationKind::OpaqueRecurrence {
+                state,
+                next_state,
+                detail,
+                ..
+            } => Err(SemanticsRefusal::UncertifiedRecurrence {
+                state: state.clone(),
+                next_state: next_state.clone(),
+                detail: detail.clone(),
+            }),
+            TypedRelationKind::ConditionalCorrection {
+                raw,
+                corrected,
+                modulus,
+                borrow,
+            } => {
+                if modulus.is_zero() {
+                    return Err(SemanticsRefusal::InvalidCandidate {
+                        detail: format!("conditional correction for `{raw}` has zero modulus"),
+                    });
+                }
+                Ok(form_from_terms(
+                    &[
+                        (raw.as_str(), Rational::one()),
+                        (corrected.as_str(), Rational::from_i64(-1)),
+                        (borrow.as_str(), modulus.neg()),
+                    ],
+                    Rational::zero(),
+                ))
+            }
+        }
+    }
+}
+
+fn rational_cmp(left: &Rational, right: &Rational) -> std::cmp::Ordering {
+    left.numerator()
+        .mul(right.denominator())
+        .cmp(&right.numerator().mul(left.denominator()))
+}
+
+fn form_from_terms(terms: &[(&str, Rational)], constant: Rational) -> Form {
+    let mut combined: BTreeMap<String, Rational> = BTreeMap::new();
+    for (atom, coefficient) in terms {
+        let previous = combined.get(*atom).cloned().unwrap_or_default();
+        let updated = previous.add(coefficient);
+        if updated.is_zero() {
+            combined.remove(*atom);
+        } else {
+            combined.insert((*atom).to_string(), updated);
+        }
+    }
+    Form::from_parts(constant, combined)
+}
+
+fn valid_source_token(token: &str) -> bool {
+    if token.is_empty() || token.len() > MAX_ATOM_LEN {
+        return false;
+    }
+    token
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b'.')
+}
+
+pub fn parse_semantics(text: &str) -> Result<ParsedSemantics, Refusal> {
+    let lines = check_lf_document(text, 4)?;
+    if lines[0] != SEMANTICS_HEADER {
+        return Err(Refusal::UnsupportedHeader {
+            found: lines[0].to_string(),
+        });
+    }
+    if lines[1] != SEMANTICS_CLAIM {
+        return Err(Refusal::UnsupportedClaim {
+            found: lines[1].to_string(),
+        });
+    }
+    let source = lines[2]
+        .strip_prefix("source=")
+        .ok_or_else(|| malformed(3, "expected source=<token>"))?;
+    if !valid_source_token(source) {
+        return Err(malformed(3, format!("invalid source token {source:?}")));
+    }
+    let facts_token = lines[3]
+        .strip_prefix("facts=")
+        .ok_or_else(|| malformed(4, "expected facts=<n>"))?;
+    let fact_count = parse_usize_canonical(facts_token, "semantics fact count")
+        .map_err(|detail| malformed(4, detail))?;
+    let facts_end = 4 + fact_count;
+    if lines.len() <= facts_end {
+        return Err(malformed(
+            lines.len(),
+            "semantics document is missing its nonneg line".to_string(),
+        ));
+    }
+    let mut facts = Vec::with_capacity(fact_count);
+    for offset in 0..fact_count {
+        let prefix = format!("fact=s{offset} ");
+        let line_number = 5 + offset;
+        let line = lines[4 + offset];
+        if !line.starts_with(&prefix) {
+            return Err(malformed(line_number, format!("expected {prefix:?} line")));
+        }
+        facts.push(form_from_line(line, &prefix, line_number)?);
+    }
+    let nonneg_line_number = 5 + fact_count;
+    let nonneg_token = lines[facts_end]
+        .strip_prefix("nonneg=")
+        .ok_or_else(|| malformed(nonneg_line_number, "expected nonneg=<n>"))?;
+    let nonneg_count = parse_usize_canonical(nonneg_token, "semantics nonneg count")
+        .map_err(|detail| malformed(nonneg_line_number, detail))?;
+    let expected_lines = facts_end + 1 + nonneg_count;
+    if lines.len() != expected_lines {
+        return Err(Refusal::DimensionMismatch {
+            expected_rows: expected_lines,
+            expected_cols: 1,
+            actual_rows: lines.len(),
+            actual_cols: 1,
+            detail: "semantics line count does not match facts/nonneg declaration".to_string(),
+        });
+    }
+    let mut nonnegativity = Vec::with_capacity(nonneg_count);
+    let mut seen_nonneg_atoms: BTreeSet<String> = BTreeSet::new();
+    for offset in 0..nonneg_count {
+        let line_number = facts_end + 2 + offset;
+        let line = lines[facts_end + 1 + offset];
+        if line.contains('\t') || line.contains("  ") || line.ends_with(' ') {
+            return Err(malformed(
+                line_number,
+                "nonneg line has non-canonical whitespace".to_string(),
+            ));
+        }
+        let tokens: Vec<&str> = line.split(' ').collect();
+        if tokens.len() != 4 {
+            return Err(malformed(
+                line_number,
+                format!("expected 4 tokens on nonneg line, got {}", tokens.len()),
+            ));
+        }
+        let expected_id = format!("nonneg=n{offset}");
+        if tokens[0] != expected_id {
+            return Err(malformed(
+                line_number,
+                format!("expected nonneg id {expected_id:?}"),
+            ));
+        }
+        let atom = tokens[1]
+            .strip_prefix("atom=")
+            .ok_or_else(|| malformed(line_number, "expected atom=<atom>"))?;
+        if !valid_atom(atom) {
+            return Err(malformed(line_number, format!("invalid atom {atom:?}")));
+        }
+        if !seen_nonneg_atoms.insert(atom.to_string()) {
+            return Err(malformed(
+                line_number,
+                format!("duplicate nonnegativity witness for {atom}"),
+            ));
+        }
+        let lower_token = tokens[2]
+            .strip_prefix("lower=")
+            .ok_or_else(|| malformed(line_number, "expected lower=<rat>"))?;
+        let lower = parse_rational(lower_token).map_err(|detail| malformed(line_number, detail))?;
+        let witness_source = tokens[3]
+            .strip_prefix("source=")
+            .ok_or_else(|| malformed(line_number, "expected source=<token>"))?;
+        if !valid_source_token(witness_source) {
+            return Err(malformed(
+                line_number,
+                format!("invalid witness source token {witness_source:?}"),
+            ));
+        }
+        nonnegativity.push(NonnegativityWitness {
+            atom: atom.to_string(),
+            lower,
+            source: witness_source.to_string(),
+        });
+    }
+    Ok(ParsedSemantics {
+        source: source.to_string(),
+        facts,
+        nonnegativity,
+    })
+}
+
+fn take_field<'a>(
+    tokens: &[&'a str],
+    position: &mut usize,
+    key: &str,
+    line: usize,
+) -> Result<&'a str, Refusal> {
+    if *position >= tokens.len() {
+        return Err(malformed(line, format!("missing field {key}=...")));
+    }
+    let token = tokens[*position];
+    let prefix = format!("{key}=");
+    let value = token
+        .strip_prefix(&prefix)
+        .ok_or_else(|| malformed(line, format!("expected {key}=... got {token:?}")))?;
+    *position += 1;
+    if value.is_empty() {
+        return Err(malformed(line, format!("field {key} is empty")));
+    }
+    Ok(value)
+}
+
+fn parse_atom_field(value: &str, line: usize, label: &str) -> Result<String, Refusal> {
+    if !valid_atom(value) {
+        return Err(malformed(line, format!("invalid {label} atom {value:?}")));
+    }
+    Ok(value.to_string())
+}
+
+fn parse_rat_field(value: &str, line: usize, label: &str) -> Result<Rational, Refusal> {
+    parse_rational(value).map_err(|detail| malformed(line, format!("{label}: {detail}")))
+}
+
+pub fn parse_typed_relationships(text: &str) -> Result<Vec<TypedCandidate>, Refusal> {
+    let lines = check_lf_document(text, 4)?;
+    if lines[0] != RELATIONSHIP_HEADER {
+        return Err(Refusal::UnsupportedHeader {
+            found: lines[0].to_string(),
+        });
+    }
+    if lines[1] != RELATIONSHIP_CLAIM {
+        return Err(Refusal::UnsupportedClaim {
+            found: lines[1].to_string(),
+        });
+    }
+    let count_token = lines[2]
+        .strip_prefix("count=")
+        .ok_or_else(|| malformed(3, "expected count=<n>"))?;
+    let declared_count = parse_usize_canonical(count_token, "relationship count")
+        .map_err(|detail| malformed(3, detail))?;
+    let body = &lines[3..];
+    if body.len() != declared_count {
+        return Err(Refusal::DimensionMismatch {
+            expected_rows: declared_count,
+            expected_cols: 1,
+            actual_rows: body.len(),
+            actual_cols: 1,
+            detail: "relationship count does not match relationship lines".to_string(),
+        });
+    }
+    let mut candidates = Vec::with_capacity(body.len());
+    for (index, line) in body.iter().enumerate() {
+        let line_number = 4 + index;
+        let bad = |detail: String| malformed(line_number, detail);
+        if line.contains('\t') || line.contains("  ") || line.ends_with(' ') {
+            return Err(bad(
+                "relationship line has non-canonical whitespace".to_string()
+            ));
+        }
+        let tokens: Vec<&str> = line.split(' ').collect();
+        let expected_id = format!("relationship=c{index}");
+        if tokens[0] != expected_id {
+            return Err(bad(format!("expected relationship id {expected_id:?}")));
+        }
+        let mut position = 1usize;
+        let cost_token = take_field(&tokens, &mut position, "cost", line_number)?;
+        let cost =
+            parse_u64_canonical(cost_token, "relationship cost").map_err(|detail| bad(detail))?;
+        if cost == 0 {
+            return Err(bad("relationship cost must be positive".to_string()));
+        }
+        let source_token = take_field(&tokens, &mut position, "source", line_number)?;
+        if !valid_source_token(source_token) {
+            return Err(bad(format!("invalid source token {source_token:?}")));
+        }
+        let kind_token = take_field(&tokens, &mut position, "kind", line_number)?;
+        let kind = match kind_token {
+            "unit" => {
+                let atom = parse_atom_field(
+                    take_field(&tokens, &mut position, "atom", line_number)?,
+                    line_number,
+                    "unit",
+                )?;
+                TypedRelationKind::Unit { atom }
+            }
+            "equality" => {
+                let left = parse_atom_field(
+                    take_field(&tokens, &mut position, "left", line_number)?,
+                    line_number,
+                    "left",
+                )?;
+                let right = parse_atom_field(
+                    take_field(&tokens, &mut position, "right", line_number)?,
+                    line_number,
+                    "right",
+                )?;
+                TypedRelationKind::Equality { left, right }
+            }
+            "affine" => {
+                let x = parse_atom_field(
+                    take_field(&tokens, &mut position, "x", line_number)?,
+                    line_number,
+                    "x",
+                )?;
+                let a = parse_rat_field(
+                    take_field(&tokens, &mut position, "a", line_number)?,
+                    line_number,
+                    "a",
+                )?;
+                let y = parse_atom_field(
+                    take_field(&tokens, &mut position, "y", line_number)?,
+                    line_number,
+                    "y",
+                )?;
+                let b = parse_rat_field(
+                    take_field(&tokens, &mut position, "b", line_number)?,
+                    line_number,
+                    "b",
+                )?;
+                let c = parse_rat_field(
+                    take_field(&tokens, &mut position, "c", line_number)?,
+                    line_number,
+                    "c",
+                )?;
+                TypedRelationKind::AffineConservation { x, a, y, b, c }
+            }
+            "congruence" => {
+                let x = parse_atom_field(
+                    take_field(&tokens, &mut position, "x", line_number)?,
+                    line_number,
+                    "x",
+                )?;
+                let y = parse_atom_field(
+                    take_field(&tokens, &mut position, "y", line_number)?,
+                    line_number,
+                    "y",
+                )?;
+                let modulus = parse_rat_field(
+                    take_field(&tokens, &mut position, "modulus", line_number)?,
+                    line_number,
+                    "modulus",
+                )?;
+                let quotient_token = take_field(&tokens, &mut position, "quotient", line_number)?;
+                let quotient = if quotient_token == "none" {
+                    None
+                } else {
+                    Some(parse_atom_field(quotient_token, line_number, "quotient")?)
+                };
+                TypedRelationKind::Congruence {
+                    x,
+                    y,
+                    modulus,
+                    quotient,
+                }
+            }
+            "carry_bound" => {
+                let atom = parse_atom_field(
+                    take_field(&tokens, &mut position, "atom", line_number)?,
+                    line_number,
+                    "carry_bound",
+                )?;
+                let upper = parse_rat_field(
+                    take_field(&tokens, &mut position, "upper", line_number)?,
+                    line_number,
+                    "upper",
+                )?;
+                let residue = parse_atom_field(
+                    take_field(&tokens, &mut position, "residue", line_number)?,
+                    line_number,
+                    "residue",
+                )?;
+                TypedRelationKind::CarryBound {
+                    atom,
+                    upper,
+                    residue,
+                }
+            }
+            "bounds" => {
+                let atom = parse_atom_field(
+                    take_field(&tokens, &mut position, "atom", line_number)?,
+                    line_number,
+                    "bounds",
+                )?;
+                let lower = parse_rat_field(
+                    take_field(&tokens, &mut position, "lower", line_number)?,
+                    line_number,
+                    "lower",
+                )?;
+                let upper = parse_rat_field(
+                    take_field(&tokens, &mut position, "upper", line_number)?,
+                    line_number,
+                    "upper",
+                )?;
+                TypedRelationKind::Bounds { atom, lower, upper }
+            }
+            "product" => {
+                let x = parse_atom_field(
+                    take_field(&tokens, &mut position, "x", line_number)?,
+                    line_number,
+                    "product x",
+                )?;
+                let y = parse_atom_field(
+                    take_field(&tokens, &mut position, "y", line_number)?,
+                    line_number,
+                    "product y",
+                )?;
+                let low = parse_atom_field(
+                    take_field(&tokens, &mut position, "low", line_number)?,
+                    line_number,
+                    "low",
+                )?;
+                let base = parse_rat_field(
+                    take_field(&tokens, &mut position, "base", line_number)?,
+                    line_number,
+                    "base",
+                )?;
+                let high = parse_atom_field(
+                    take_field(&tokens, &mut position, "high", line_number)?,
+                    line_number,
+                    "high",
+                )?;
+                TypedRelationKind::ProductDecomposition {
+                    x,
+                    y,
+                    low,
+                    base,
+                    high,
+                }
+            }
+            "recurrence" => {
+                let state = parse_atom_field(
+                    take_field(&tokens, &mut position, "state", line_number)?,
+                    line_number,
+                    "state",
+                )?;
+                let next_state = parse_atom_field(
+                    take_field(&tokens, &mut position, "next", line_number)?,
+                    line_number,
+                    "next",
+                )?;
+                let driver = parse_atom_field(
+                    take_field(&tokens, &mut position, "driver", line_number)?,
+                    line_number,
+                    "driver",
+                )?;
+                let step_coefficient = parse_rat_field(
+                    take_field(&tokens, &mut position, "a", line_number)?,
+                    line_number,
+                    "a",
+                )?;
+                let driver_coefficient = parse_rat_field(
+                    take_field(&tokens, &mut position, "b", line_number)?,
+                    line_number,
+                    "b",
+                )?;
+                let constant = parse_rat_field(
+                    take_field(&tokens, &mut position, "c", line_number)?,
+                    line_number,
+                    "c",
+                )?;
+                TypedRelationKind::InductiveRecurrence {
+                    state,
+                    next_state,
+                    driver,
+                    step_coefficient,
+                    driver_coefficient,
+                    constant,
+                }
+            }
+            "opaque_recurrence" => {
+                let state = parse_atom_field(
+                    take_field(&tokens, &mut position, "state", line_number)?,
+                    line_number,
+                    "state",
+                )?;
+                let next_state = parse_atom_field(
+                    take_field(&tokens, &mut position, "next", line_number)?,
+                    line_number,
+                    "next",
+                )?;
+                let driver = parse_atom_field(
+                    take_field(&tokens, &mut position, "driver", line_number)?,
+                    line_number,
+                    "driver",
+                )?;
+                let detail = take_field(&tokens, &mut position, "detail", line_number)?;
+                if !valid_source_token(detail) {
+                    return Err(bad(format!("invalid detail token {detail:?}")));
+                }
+                TypedRelationKind::OpaqueRecurrence {
+                    state,
+                    next_state,
+                    driver,
+                    detail: detail.to_string(),
+                }
+            }
+            "correction" => {
+                let raw = parse_atom_field(
+                    take_field(&tokens, &mut position, "raw", line_number)?,
+                    line_number,
+                    "raw",
+                )?;
+                let corrected = parse_atom_field(
+                    take_field(&tokens, &mut position, "corrected", line_number)?,
+                    line_number,
+                    "corrected",
+                )?;
+                let modulus = parse_rat_field(
+                    take_field(&tokens, &mut position, "modulus", line_number)?,
+                    line_number,
+                    "modulus",
+                )?;
+                let borrow = parse_atom_field(
+                    take_field(&tokens, &mut position, "borrow", line_number)?,
+                    line_number,
+                    "borrow",
+                )?;
+                TypedRelationKind::ConditionalCorrection {
+                    raw,
+                    corrected,
+                    modulus,
+                    borrow,
+                }
+            }
+            other => {
+                return Err(bad(format!("unknown relationship kind {other:?}")));
+            }
+        };
+        if position != tokens.len() {
+            return Err(bad(format!(
+                "unexpected trailing token {:?}",
+                tokens[position]
+            )));
+        }
+        candidates.push(TypedCandidate {
+            index,
+            cost,
+            source: source_token.to_string(),
+            kind,
+        });
+    }
+    Ok(candidates)
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RangeWitness {
+    pub residue: String,
+    pub lower: String,
+    pub source: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SpanEvidence {
+    pub semantics_facts: usize,
+    pub rank_facts: usize,
+    pub rank_with_relation: usize,
+    pub scale: String,
+    pub lambda: Vec<String>,
+    pub mu: Vec<String>,
+    pub identity_verified: bool,
+    pub matrix_residual_verified: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CandidateValidation {
+    pub relation: Option<Form>,
+    pub certified: bool,
+    pub evidence: Option<SpanEvidence>,
+    pub range: Option<RangeWitness>,
+    pub refusal: Option<SemanticsRefusal>,
+}
+
+enum SpanOutcome {
+    InSpan(SpanEvidence),
+    NotInSpan {
+        rank_facts: usize,
+        rank_with_relation: usize,
+    },
+}
+
+fn verify_relation_in_span(facts: &[Form], relation: &Form) -> Result<SpanOutcome, Refusal> {
+    let dummy = Candidate {
+        index: 0,
+        cost: 1,
+        form: relation.clone(),
+    };
+    let base = ParsedBase::from_parts(relation.clone(), facts.to_vec(), None)?;
+    let universe = Universe::build(&base, &[dummy]);
+    let target_row = universe.row_of_form(relation);
+    let fact_rows: Vec<Row> = facts
+        .iter()
+        .map(|fact| universe.row_of_form(fact))
+        .collect();
+    let mut state = IncrementalState::empty(universe.cols, &target_row);
+    for row in &fact_rows {
+        state.add_original_row(row.clone());
+    }
+    let rank_facts = state.rank();
+    if state.target_in_span() {
+        let lambda = state.extract_lambda(&target_row)?;
+        let (scale, coeffs) = rational_lambda_to_scaled(&lambda)?;
+        verify_forms_identity(relation, facts, &scale, &coeffs)?;
+        verify_matrix_residual(universe.cols, &fact_rows, &target_row, &scale, &coeffs)?;
+        return Ok(SpanOutcome::InSpan(SpanEvidence {
+            semantics_facts: facts.len(),
+            rank_facts,
+            rank_with_relation: rank_facts,
+            scale: scale.to_string(),
+            lambda: lambda.iter().map(Rational::canonical_token).collect(),
+            mu: coeffs.iter().map(|c| c.to_string()).collect(),
+            identity_verified: true,
+            matrix_residual_verified: true,
+        }));
+    }
+    let mut extended = IncrementalState::empty(universe.cols, &target_row);
+    for row in &fact_rows {
+        extended.add_original_row(row.clone());
+    }
+    extended.add_original_row(target_row.clone());
+    Ok(SpanOutcome::NotInSpan {
+        rank_facts,
+        rank_with_relation: extended.rank(),
+    })
+}
+
+fn semantics_nonnegativity_for<'a>(
+    semantics: &'a ParsedSemantics,
+    atom: &str,
+) -> Option<&'a NonnegativityWitness> {
+    semantics
+        .nonnegativity
+        .iter()
+        .find(|witness| witness.atom == atom)
+}
+
+fn validate_candidate(
+    candidate: &TypedCandidate,
+    semantics: &ParsedSemantics,
+) -> Result<CandidateValidation, Refusal> {
+    let relation = match candidate.relation() {
+        Ok(relation) => relation,
+        Err(refusal) => {
+            return Ok(CandidateValidation {
+                relation: None,
+                certified: false,
+                evidence: None,
+                range: None,
+                refusal: Some(refusal),
+            });
+        }
+    };
+    let mut range: Option<RangeWitness> = None;
+    if let TypedRelationKind::CarryBound {
+        atom,
+        upper,
+        residue,
+    } = &candidate.kind
+    {
+        match semantics_nonnegativity_for(semantics, residue) {
+            Some(witness) if witness.lower.numerator().sign() >= 0 => {
+                range = Some(RangeWitness {
+                    residue: residue.clone(),
+                    lower: witness.lower.canonical_token(),
+                    source: witness.source.clone(),
+                });
+            }
+            _ => {
+                return Ok(CandidateValidation {
+                    relation: Some(relation),
+                    certified: false,
+                    evidence: None,
+                    range: None,
+                    refusal: Some(SemanticsRefusal::NeedsNonnegativityWitness {
+                        atom: atom.clone(),
+                        lower: Rational::zero(),
+                        upper: upper.clone(),
+                    }),
+                });
+            }
+        }
+    }
+    match verify_relation_in_span(&semantics.facts, &relation)? {
+        SpanOutcome::InSpan(evidence) => Ok(CandidateValidation {
+            relation: Some(relation),
+            certified: true,
+            evidence: Some(evidence),
+            range,
+            refusal: None,
+        }),
+        SpanOutcome::NotInSpan {
+            rank_facts,
+            rank_with_relation,
+        } => {
+            let contradiction = Form::from_parts(Rational::one(), BTreeMap::new());
+            let mut augmented = semantics.facts.clone();
+            augmented.push(relation.clone());
+            let refuted = match verify_relation_in_span(&augmented, &contradiction)? {
+                SpanOutcome::InSpan(_) => true,
+                SpanOutcome::NotInSpan { .. } => false,
+            };
+            let refusal = if refuted {
+                SemanticsRefusal::FalseUnderFacts {
+                    relation: relation.canonical_token(),
+                    detail: format!(
+                        "supplied semantics facts plus candidate derive 1 = 0 (rank {rank_facts} -> {rank_with_relation})"
+                    ),
+                }
+            } else {
+                SemanticsRefusal::NotEntailed {
+                    relation: relation.canonical_token(),
+                    detail: format!(
+                        "relation is not in the exact rational span of semantics facts (rank {rank_facts} -> {rank_with_relation})"
+                    ),
+                }
+            };
+            Ok(CandidateValidation {
+                relation: Some(relation),
+                certified: false,
+                evidence: None,
+                range,
+                refusal: Some(refusal),
+            })
+        }
+    }
+}
+
+pub struct DiscoveryPrepared {
+    pub base: ParsedBase,
+    pub semantics: ParsedSemantics,
+    pub candidates: Vec<TypedCandidate>,
+    pub validations: Vec<CandidateValidation>,
+    pub universe: Universe,
+    pub target_row: Row,
+    pub base_rows: Vec<Row>,
+    pub candidate_rows: Vec<Option<Row>>,
+}
+
+pub fn prepare_discovery(
+    system_text: &str,
+    semantics_text: &str,
+    relationships_text: &str,
+) -> Result<DiscoveryPrepared, Refusal> {
+    let base = parse_system(system_text)?;
+    let semantics = parse_semantics(semantics_text)?;
+    let candidates = parse_typed_relationships(relationships_text)?;
+    let contradiction = Form::from_parts(Rational::one(), BTreeMap::new());
+    if let SpanOutcome::InSpan(_) = verify_relation_in_span(&semantics.facts, &contradiction)? {
+        return Err(Refusal::Inconsistent {
+            detail: "declared semantics facts derive 1 = 0".to_string(),
+            witness: String::new(),
+        });
+    }
+    let mut validations = Vec::with_capacity(candidates.len());
+    for candidate in &candidates {
+        validations.push(validate_candidate(candidate, &semantics)?);
+    }
+    let relation_forms: Vec<Option<Form>> = validations
+        .iter()
+        .map(|validation| validation.relation.clone())
+        .collect();
+    let dummy_candidates: Vec<Candidate> = relation_forms
+        .iter()
+        .enumerate()
+        .filter_map(|(index, form)| {
+            form.clone().map(|form| Candidate {
+                index,
+                cost: candidates[index].cost,
+                form,
+            })
+        })
+        .collect();
+    let universe = Universe::build(&base, &dummy_candidates);
+    let target_row = universe.row_of_form(&base.target);
+    let base_rows: Vec<Row> = base
+        .facts
+        .iter()
+        .map(|fact| universe.row_of_form(fact))
+        .collect();
+    let candidate_rows: Vec<Option<Row>> = relation_forms
+        .iter()
+        .map(|form| form.as_ref().map(|relation| universe.row_of_form(relation)))
+        .collect();
+    Ok(DiscoveryPrepared {
+        base,
+        semantics,
+        candidates,
+        validations,
+        universe,
+        target_row,
+        base_rows,
+        candidate_rows,
+    })
+}
+
+#[derive(Clone, Debug)]
+pub struct DiscoveryStepEval {
+    pub candidate: usize,
+    pub kind: String,
+    pub dot: Option<Rational>,
+    pub outcome: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct DiscoveryStepRecord {
+    pub step: usize,
+    pub witness: String,
+    pub witness_lead: usize,
+    pub evaluations: Vec<DiscoveryStepEval>,
+    pub selected: Option<usize>,
+    pub selected_dot: Option<Rational>,
+    pub rank_after: usize,
+    pub nullspace_dim_after: usize,
+    pub target_in_span_after: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct DiscoveryCandidateRecord {
+    pub candidate: usize,
+    pub kind: String,
+    pub source: String,
+    pub cost: u64,
+    pub render: String,
+    pub relation: Option<String>,
+    pub validated: bool,
+    pub evidence: Option<SpanEvidence>,
+    pub range: Option<RangeWitness>,
+    pub refusal: Option<SemanticsRefusal>,
+    pub first_obstruction_dot: Option<Rational>,
+    pub status: String,
+    pub relationship_index: Option<usize>,
+}
+
+#[derive(Clone, Debug)]
+pub struct DiscoveryRelationshipRecord {
+    pub candidate: usize,
+    pub kind: String,
+    pub source: String,
+    pub render: String,
+    pub relation: String,
+    pub obstruction_dot: Rational,
+    pub evidence: Option<SpanEvidence>,
+    pub range: Option<RangeWitness>,
+}
+
+pub struct DiscoveryResult {
+    pub schedule: Schedule,
+    pub source: String,
+    pub semantics_facts: usize,
+    pub semantics_nonneg: usize,
+    pub initial_in_span: bool,
+    pub initial_rank: usize,
+    pub initial_nullspace_dim: usize,
+    pub initial_witness: Option<String>,
+    pub initial_witness_lead: Option<usize>,
+    pub initial_witness_exact: bool,
+    pub steps: Vec<DiscoveryStepRecord>,
+    pub relationships: Vec<DiscoveryRelationshipRecord>,
+    pub candidates: Vec<DiscoveryCandidateRecord>,
+    pub accepted: Vec<usize>,
+    pub removed_by_minimisation: Vec<usize>,
+    pub refusal: Option<Refusal>,
+    pub certificate: Option<CertificateResult>,
+    pub final_rank: usize,
+    pub final_nullspace_dim: usize,
+    pub final_target_in_span: bool,
+    pub required_each: bool,
+    pub removal_witnesses: Vec<(usize, String)>,
+    pub ops: Ops,
+    pub witness_checked: u64,
+}
+
+fn state_from_rows(cols: usize, target_row: &Row, rows: &[Row]) -> IncrementalState {
+    let mut state = IncrementalState::empty(cols, target_row);
+    for row in rows {
+        state.add_original_row(row.clone());
+    }
+    state
+}
+
+fn select_relevant(
+    schedule: Schedule,
+    relevant: &[(usize, Rational)],
+    candidates: &[TypedCandidate],
+) -> usize {
+    match schedule {
+        Schedule::Input => relevant
+            .iter()
+            .min_by_key(|(index, _)| *index)
+            .map(|(index, _)| *index)
+            .expect("relevant nonempty"),
+        Schedule::Cost => relevant
+            .iter()
+            .min_by(|(a, adot), (b, bdot)| {
+                let ca = candidates[*a].cost;
+                let cb = candidates[*b].cost;
+                ca.cmp(&cb)
+                    .then_with(|| bdot.abs().cmp_exact(&adot.abs()))
+                    .then_with(|| a.cmp(b))
+            })
+            .map(|(index, _)| *index)
+            .expect("relevant nonempty"),
+        Schedule::Effect => relevant
+            .iter()
+            .min_by(|(a, adot), (b, bdot)| {
+                bdot.abs()
+                    .cmp_exact(&adot.abs())
+                    .then_with(|| candidates[*a].cost.cmp(&candidates[*b].cost))
+                    .then_with(|| a.cmp(b))
+            })
+            .map(|(index, _)| *index)
+            .expect("relevant nonempty"),
+        Schedule::Ratio => relevant
+            .iter()
+            .min_by(|(a, adot), (b, bdot)| {
+                bdot.abs()
+                    .cmp_abs_ratio(candidates[*b].cost, &adot.abs(), candidates[*a].cost)
+                    .then_with(|| candidates[*a].cost.cmp(&candidates[*b].cost))
+                    .then_with(|| a.cmp(b))
+            })
+            .map(|(index, _)| *index)
+            .expect("relevant nonempty"),
+    }
+}
+
+pub fn run_discovery(
+    prepared: DiscoveryPrepared,
+    schedule: Schedule,
+    max_steps: usize,
+) -> DiscoveryResult {
+    let DiscoveryPrepared {
+        base,
+        semantics,
+        candidates,
+        validations,
+        universe,
+        target_row,
+        base_rows,
+        candidate_rows,
+    } = prepared;
+    let mut state = state_from_rows(universe.cols, &target_row, &base_rows);
+    let initial_rank = state.rank();
+    let initial_nullspace_dim = state.nullspace_dim();
+    let initial_in_span = state.target_in_span();
+    let initial_witness_full = state.obstruction_witness();
+    let initial_witness_exact = initial_witness_full
+        .as_ref()
+        .map(|witness| witness.satisfies(&base_rows, &target_row))
+        .unwrap_or(true);
+    let initial_witness = initial_witness_full
+        .as_ref()
+        .map(|witness| witness.render(&universe));
+    let initial_witness_lead = initial_witness_full.as_ref().map(|witness| witness.lead);
+
+    let mut steps: Vec<DiscoveryStepRecord> = Vec::new();
+    let mut accepted: Vec<usize> = Vec::new();
+    let mut ever_selected = vec![false; candidates.len()];
+    let mut first_dot: Vec<Option<Rational>> = vec![None; candidates.len()];
+    let mut selected_dot: Vec<Option<Rational>> = vec![None; candidates.len()];
+    let mut refusal: Option<Refusal> = None;
+    let mut witness_checked = 0u64;
+
+    loop {
+        if state.target_in_span() {
+            break;
+        }
+        if steps.len() >= max_steps {
+            let witness = state
+                .obstruction_witness()
+                .map(|w| w.render(&universe))
+                .unwrap_or_else(|| "none".to_string());
+            refusal = Some(Refusal::Exhausted {
+                stage: "step_limit".to_string(),
+                detail: format!("max steps {max_steps} reached; {witness}"),
+            });
+            break;
+        }
+        let Some(witness) = state.obstruction_witness() else {
+            refusal = Some(Refusal::VerificationFailed {
+                detail: "target out of span but no obstruction witness exists".to_string(),
+            });
+            break;
+        };
+        if !witness.satisfies(&state.original_rows, &target_row) {
+            refusal = Some(Refusal::VerificationFailed {
+                detail: "obstruction witness failed exact A v = 0, e^T v = 1 check".to_string(),
+            });
+            break;
+        }
+        witness_checked += 1;
+        state.ops.witness_checks += 1;
+        let witness_text = witness.render(&universe);
+        let mut evaluations = Vec::with_capacity(candidates.len());
+        let mut relevant: Vec<(usize, Rational)> = Vec::new();
+        for (index, validation) in validations.iter().enumerate() {
+            let dot = candidate_rows[index]
+                .as_ref()
+                .map(|row| row_dot(row, &witness.vector).0);
+            if first_dot[index].is_none() {
+                if let Some(value) = &dot {
+                    first_dot[index] = Some(value.clone());
+                }
+            }
+            let outcome = if !validation.certified {
+                "refused".to_string()
+            } else if accepted.contains(&index) {
+                "adopted".to_string()
+            } else {
+                let Some(dot_value) = &dot else {
+                    refusal = Some(Refusal::VerificationFailed {
+                        detail: format!("certified candidate c{index} has no relation row"),
+                    });
+                    break;
+                };
+                if dot_value.is_zero() {
+                    state.ops.candidates_rejected_irrelevant += 1;
+                    "irrelevant".to_string()
+                } else {
+                    relevant.push((index, dot_value.clone()));
+                    "relevant".to_string()
+                }
+            };
+            evaluations.push(DiscoveryStepEval {
+                candidate: index,
+                kind: candidates[index].class_str().to_string(),
+                dot,
+                outcome,
+            });
+        }
+        if refusal.is_some() {
+            break;
+        }
+        if relevant.is_empty() {
+            refusal = Some(Refusal::Obstructed {
+                detail: "target is outside the exact span of the current facts and no certified remaining candidate has r^T v != 0".to_string(),
+                witness: witness_text.clone(),
+            });
+            steps.push(DiscoveryStepRecord {
+                step: steps.len() + 1,
+                witness: witness_text,
+                witness_lead: witness.lead,
+                evaluations,
+                selected: None,
+                selected_dot: None,
+                rank_after: state.rank(),
+                nullspace_dim_after: state.nullspace_dim(),
+                target_in_span_after: state.target_in_span(),
+            });
+            break;
+        }
+        let selected_index = select_relevant(schedule, &relevant, &candidates);
+        let selected_value = relevant
+            .iter()
+            .find(|(index, _)| *index == selected_index)
+            .map(|(_, dot)| dot.clone())
+            .expect("selected candidate present");
+        for evaluation in &mut evaluations {
+            if evaluation.candidate == selected_index {
+                evaluation.outcome = "selected".to_string();
+            }
+        }
+        let row = candidate_rows[selected_index]
+            .clone()
+            .expect("selected candidate has relation row");
+        let status = state.add_original_row(row);
+        if let AddStatus::Dependent { .. } = status {
+            refusal = Some(Refusal::VerificationFailed {
+                detail: format!(
+                    "selected candidate c{selected_index} had r^T v != 0 but reduced to a dependent row"
+                ),
+            });
+            break;
+        }
+        state.ops.candidates_accepted += 1;
+        accepted.push(selected_index);
+        ever_selected[selected_index] = true;
+        selected_dot[selected_index] = Some(selected_value.clone());
+        steps.push(DiscoveryStepRecord {
+            step: steps.len() + 1,
+            witness: witness_text,
+            witness_lead: witness.lead,
+            evaluations,
+            selected: Some(selected_index),
+            selected_dot: Some(selected_value),
+            rank_after: state.rank(),
+            nullspace_dim_after: state.nullspace_dim(),
+            target_in_span_after: state.target_in_span(),
+        });
+    }
+
+    let mut kept = accepted.clone();
+    let mut removed_by_minimisation: Vec<usize> = Vec::new();
+    if refusal.is_none() && state.target_in_span() {
+        let mut position = 0usize;
+        while position < kept.len() {
+            let mut rows: Vec<Row> = base_rows.clone();
+            for (other, candidate_index) in kept.iter().enumerate() {
+                if other != position {
+                    rows.push(
+                        candidate_rows[*candidate_index]
+                            .clone()
+                            .expect("kept candidate has row"),
+                    );
+                }
+            }
+            let trial = state_from_rows(universe.cols, &target_row, &rows);
+            if trial.target_in_span() {
+                removed_by_minimisation.push(kept.remove(position));
+            } else {
+                position += 1;
+            }
+        }
+    }
+
+    let mut certificate: Option<CertificateResult> = None;
+    let mut required_each = true;
+    let mut removal_witnesses: Vec<(usize, String)> = Vec::new();
+    let mut final_rows = base_rows.clone();
+    for candidate_index in &kept {
+        final_rows.push(
+            candidate_rows[*candidate_index]
+                .clone()
+                .expect("kept candidate has row"),
+        );
+    }
+    let mut final_state = state_from_rows(universe.cols, &target_row, &final_rows);
+    if refusal.is_none() && state.target_in_span() {
+        let lambda = match final_state.extract_lambda(&target_row) {
+            Ok(lambda) => lambda,
+            Err(error) => {
+                refusal = Some(error);
+                Vec::new()
+            }
+        };
+        if refusal.is_none() {
+            let (scale, coeffs) = match rational_lambda_to_scaled(&lambda) {
+                Ok(pair) => pair,
+                Err(error) => {
+                    refusal = Some(error);
+                    (ExactInt::zero(), Vec::new())
+                }
+            };
+            if refusal.is_none() {
+                let mut facts = base.facts.clone();
+                for candidate_index in &kept {
+                    facts.push(
+                        validations[*candidate_index]
+                            .relation
+                            .clone()
+                            .expect("kept candidate certified"),
+                    );
+                }
+                let rebuilt_rows: Vec<Row> = facts
+                    .iter()
+                    .map(|fact| universe.row_of_form(fact))
+                    .collect();
+                if rebuilt_rows != final_rows {
+                    refusal = Some(Refusal::VerificationFailed {
+                        detail: "rebuilt final rows differ from incremental originals".to_string(),
+                    });
+                } else {
+                    match verify_forms_identity(&base.target, &facts, &scale, &coeffs) {
+                        Ok(forms_terms_checked) => {
+                            match verify_matrix_residual(
+                                universe.cols,
+                                &rebuilt_rows,
+                                &target_row,
+                                &scale,
+                                &coeffs,
+                            ) {
+                                Ok(residual_rows) => {
+                                    final_state.ops.exact_verifications += 1;
+                                    let payload =
+                                        canonical_payload(&scale, &base.target, &facts, &coeffs);
+                                    let digest = sha256_hex(payload.as_bytes());
+                                    let payload_bytes = payload.as_bytes().len();
+                                    let text = format!("{payload}digest=sha256:{digest}\n");
+                                    let nonzero_coeffs =
+                                        coeffs.iter().filter(|value| !value.is_zero()).count();
+                                    certificate = Some(CertificateResult {
+                                        scale,
+                                        coeffs,
+                                        nonzero_coeffs,
+                                        digest,
+                                        payload_bytes,
+                                        text,
+                                        residual_rows,
+                                        facts,
+                                        forms_terms_checked,
+                                    });
+                                }
+                                Err(error) => refusal = Some(error),
+                            }
+                        }
+                        Err(error) => refusal = Some(error),
+                    }
+                }
+            }
+        }
+        for removal_index in &kept {
+            let mut rows: Vec<Row> = base_rows.clone();
+            for candidate_index in &kept {
+                if candidate_index != removal_index {
+                    rows.push(
+                        candidate_rows[*candidate_index]
+                            .clone()
+                            .expect("kept candidate has row"),
+                    );
+                }
+            }
+            let without = state_from_rows(universe.cols, &target_row, &rows);
+            if without.target_in_span() {
+                required_each = false;
+            } else if let Some(witness) = without.obstruction_witness() {
+                removal_witnesses.push((*removal_index, witness.render(&universe)));
+            }
+        }
+    }
+
+    let final_rank = final_state.rank();
+    let final_nullspace_dim = final_state.nullspace_dim();
+    let final_target_in_span = final_state.target_in_span();
+    let ops = state.ops.clone();
+    let (relationship_records, candidate_records) = build_discovery_records(
+        &candidates,
+        &validations,
+        &kept,
+        &removed_by_minimisation,
+        &ever_selected,
+        &first_dot,
+        &selected_dot,
+    );
+    DiscoveryResult {
+        schedule,
+        source: semantics.source,
+        semantics_facts: semantics.facts.len(),
+        semantics_nonneg: semantics.nonnegativity.len(),
+        initial_in_span,
+        initial_rank,
+        initial_nullspace_dim,
+        initial_witness,
+        initial_witness_lead,
+        initial_witness_exact,
+        steps,
+        relationships: relationship_records,
+        candidates: candidate_records,
+        accepted: kept,
+        removed_by_minimisation,
+        refusal,
+        certificate,
+        final_rank,
+        final_nullspace_dim,
+        final_target_in_span,
+        required_each,
+        removal_witnesses,
+        ops,
+        witness_checked,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_discovery_records(
+    candidates: &[TypedCandidate],
+    validations: &[CandidateValidation],
+    kept: &[usize],
+    removed_by_minimisation: &[usize],
+    ever_selected: &[bool],
+    first_dot: &[Option<Rational>],
+    selected_dot: &[Option<Rational>],
+) -> (
+    Vec<DiscoveryRelationshipRecord>,
+    Vec<DiscoveryCandidateRecord>,
+) {
+    let relationships: Vec<DiscoveryRelationshipRecord> = kept
+        .iter()
+        .map(|candidate_index| {
+            let candidate = &candidates[*candidate_index];
+            let validation = &validations[*candidate_index];
+            DiscoveryRelationshipRecord {
+                candidate: *candidate_index,
+                kind: candidate.class_str().to_string(),
+                source: candidate.source.clone(),
+                render: candidate.render(),
+                relation: validation
+                    .relation
+                    .as_ref()
+                    .expect("kept candidate has relation")
+                    .canonical_token(),
+                obstruction_dot: selected_dot[*candidate_index].clone().unwrap_or_default(),
+                evidence: validation.evidence.clone(),
+                range: validation.range.clone(),
+            }
+        })
+        .collect();
+    let candidates_records: Vec<DiscoveryCandidateRecord> = candidates
+        .iter()
+        .enumerate()
+        .map(|(index, candidate)| {
+            let validation = &validations[index];
+            let (status, relationship_index) = if validation.refusal.is_some() {
+                ("refused".to_string(), None)
+            } else if let Some(position) = kept.iter().position(|i| *i == index) {
+                ("adopted".to_string(), Some(position))
+            } else if ever_selected[index] {
+                ("adopted_removed_by_minimisation".to_string(), None)
+            } else if removed_by_minimisation.contains(&index) {
+                ("adopted_removed_by_minimisation".to_string(), None)
+            } else if first_dot[index]
+                .as_ref()
+                .map(Rational::is_zero)
+                .unwrap_or(false)
+            {
+                ("irrelevant".to_string(), None)
+            } else {
+                ("not_selected".to_string(), None)
+            };
+            DiscoveryCandidateRecord {
+                candidate: index,
+                kind: candidate.class_str().to_string(),
+                source: candidate.source.clone(),
+                cost: candidate.cost,
+                render: candidate.render(),
+                relation: validation.relation.as_ref().map(Form::canonical_token),
+                validated: validation.certified,
+                evidence: validation.evidence.clone(),
+                range: validation.range.clone(),
+                refusal: validation.refusal.clone(),
+                first_obstruction_dot: first_dot[index].clone(),
+                status,
+                relationship_index,
+            }
+        })
+        .collect();
+    (relationships, candidates_records)
+}
+
+fn span_evidence_json(evidence: &SpanEvidence) -> String {
+    format!(
+        "{{\"semantics_facts\":{},\"rank_facts\":{},\"rank_with_relation\":{},\"scale\":{},\"lambda\":[{}],\"mu\":[{}],\"identity_verified\":{},\"matrix_residual_verified\":{}}}",
+        evidence.semantics_facts,
+        evidence.rank_facts,
+        evidence.rank_with_relation,
+        json_escape(&evidence.scale),
+        evidence
+            .lambda
+            .iter()
+            .map(|value| json_escape(value))
+            .collect::<Vec<_>>()
+            .join(","),
+        evidence
+            .mu
+            .iter()
+            .map(|value| json_escape(value))
+            .collect::<Vec<_>>()
+            .join(","),
+        evidence.identity_verified,
+        evidence.matrix_residual_verified
+    )
+}
+
+fn range_witness_json(range: &RangeWitness) -> String {
+    format!(
+        "{{\"residue\":{},\"lower\":{},\"witness_source\":{}}}",
+        json_escape(&range.residue),
+        json_escape(&range.lower),
+        json_escape(&range.source)
+    )
+}
+
+fn semantics_refusal_json(refusal: &SemanticsRefusal) -> String {
+    format!(
+        "{{\"kind\":{},\"message\":{}}}",
+        json_escape(refusal.kind()),
+        json_escape(&refusal.render())
+    )
+}
+
+pub fn discovery_json(result: &DiscoveryResult) -> String {
+    let steps = result
+        .steps
+        .iter()
+        .map(|step| {
+            let evaluations = step
+                .evaluations
+                .iter()
+                .map(|evaluation| {
+                    format!(
+                        "{{\"candidate\":{},\"kind\":{},\"dot\":{},\"outcome\":{}}}",
+                        evaluation.candidate,
+                        json_escape(&evaluation.kind),
+                        match &evaluation.dot {
+                            Some(dot) => json_escape(&dot.canonical_token()),
+                            None => "null".to_string(),
+                        },
+                        json_escape(&evaluation.outcome)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(",");
+            format!(
+                "{{\"step\":{},\"witness\":{},\"witness_lead\":{},\"evaluations\":[{}],\"selected\":{},\"selected_dot\":{},\"rank_after\":{},\"nullspace_dim_after\":{},\"target_in_span_after\":{}}}",
+                step.step,
+                json_escape(&step.witness),
+                step.witness_lead,
+                evaluations,
+                match step.selected {
+                    Some(index) => index.to_string(),
+                    None => "null".to_string(),
+                },
+                match &step.selected_dot {
+                    Some(dot) => json_escape(&dot.canonical_token()),
+                    None => "null".to_string(),
+                },
+                step.rank_after,
+                step.nullspace_dim_after,
+                step.target_in_span_after
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    let relationships = result
+        .relationships
+        .iter()
+        .map(|relationship| {
+            format!(
+                "{{\"candidate\":{},\"kind\":{},\"source\":{},\"render\":{},\"relation\":{},\"obstruction_dot\":{},\"evidence\":{},\"range_witness\":{}}}",
+                relationship.candidate,
+                json_escape(&relationship.kind),
+                json_escape(&relationship.source),
+                json_escape(&relationship.render),
+                json_escape(&relationship.relation),
+                json_escape(&relationship.obstruction_dot.canonical_token()),
+                relationship
+                    .evidence
+                    .as_ref()
+                    .map(span_evidence_json)
+                    .unwrap_or_else(|| "null".to_string()),
+                relationship
+                    .range
+                    .as_ref()
+                    .map(range_witness_json)
+                    .unwrap_or_else(|| "null".to_string())
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    let candidates = result
+        .candidates
+        .iter()
+        .map(|candidate| {
+            format!(
+                "{{\"candidate\":{},\"kind\":{},\"source\":{},\"cost\":{},\"render\":{},\"relation\":{},\"validated\":{},\"evidence\":{},\"range_witness\":{},\"refusal\":{},\"first_obstruction_dot\":{},\"status\":{},\"relationship_index\":{}}}",
+                candidate.candidate,
+                json_escape(&candidate.kind),
+                json_escape(&candidate.source),
+                candidate.cost,
+                json_escape(&candidate.render),
+                match &candidate.relation {
+                    Some(relation) => json_escape(relation),
+                    None => "null".to_string(),
+                },
+                candidate.validated,
+                candidate
+                    .evidence
+                    .as_ref()
+                    .map(span_evidence_json)
+                    .unwrap_or_else(|| "null".to_string()),
+                candidate
+                    .range
+                    .as_ref()
+                    .map(range_witness_json)
+                    .unwrap_or_else(|| "null".to_string()),
+                candidate
+                    .refusal
+                    .as_ref()
+                    .map(semantics_refusal_json)
+                    .unwrap_or_else(|| "null".to_string()),
+                match &candidate.first_obstruction_dot {
+                    Some(dot) => json_escape(&dot.canonical_token()),
+                    None => "null".to_string(),
+                },
+                json_escape(&candidate.status),
+                match candidate.relationship_index {
+                    Some(index) => index.to_string(),
+                    None => "null".to_string(),
+                }
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    let accepted = result
+        .accepted
+        .iter()
+        .map(|index| format!("c{index}"))
+        .map(|id| json_escape(&id))
+        .collect::<Vec<_>>()
+        .join(",");
+    let removed = result
+        .removed_by_minimisation
+        .iter()
+        .map(|index| format!("c{index}"))
+        .map(|id| json_escape(&id))
+        .collect::<Vec<_>>()
+        .join(",");
+    let refusal = match &result.refusal {
+        Some(refusal) => format!(
+            "{{\"kind\":{},\"message\":{}}}",
+            json_escape(refusal.kind()),
+            json_escape(&refusal.to_string())
+        ),
+        None => "null".to_string(),
+    };
+    let certificate = match &result.certificate {
+        Some(cert) => certificate_json(cert),
+        None => "null".to_string(),
+    };
+    let removal_witnesses = result
+        .removal_witnesses
+        .iter()
+        .map(|(index, witness)| {
+            format!(
+                "{{\"candidate\":\"c{index}\",\"witness\":{}}}",
+                json_escape(witness)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    let initial_obstruction = match &result.initial_witness {
+        Some(witness) => format!(
+            "{{\"witness\":{},\"witness_lead\":{},\"exact_A_v_zero_and_e_dot_v_one\":{}}}",
+            json_escape(witness),
+            result
+                .initial_witness_lead
+                .map(|lead| lead.to_string())
+                .unwrap_or_else(|| "null".to_string()),
+            result.initial_witness_exact
+        ),
+        None => "null".to_string(),
+    };
+    format!(
+        "{{\"schema\":\"tekmerion.dsfb-discovery/1\",\"success\":{},\"schedule\":{},\"semantics\":{{\"source\":{},\"facts\":{},\"nonnegativity_witnesses\":{}}},\"initial_in_span\":{},\"initial_rank\":{},\"initial_nullspace_dim\":{},\"initial_obstruction\":{},\"steps\":[{}],\"relationships\":[{}],\"candidates\":[{}],\"accepted\":[{}],\"removed_by_minimisation\":[{}],\"final\":{{\"rank\":{},\"nullspace_dim\":{},\"target_in_span\":{},\"required_each\":{},\"removal_witnesses\":[{}]}},\"refusal\":{},\"certificate\":{},\"ops\":{},\"witness_checked\":{}}}",
+        result.refusal.is_none() && result.certificate.is_some(),
+        json_escape(result.schedule.name()),
+        json_escape(&result.source),
+        result.semantics_facts,
+        result.semantics_nonneg,
+        result.initial_in_span,
+        result.initial_rank,
+        result.initial_nullspace_dim,
+        initial_obstruction,
+        steps,
+        relationships,
+        candidates,
+        accepted,
+        removed,
+        result.final_rank,
+        result.final_nullspace_dim,
+        result.final_target_in_span,
+        result.required_each,
+        removal_witnesses,
+        refusal,
+        certificate,
+        ops_json(&result.ops),
+        result.witness_checked
+    )
+}
+
+fn run_discover_cli(args: &[String]) -> i32 {
+    if args.len() < 3 {
+        usage();
+        return 2;
+    }
+    let system_path = args[2].clone();
+    let mut semantics_path: Option<String> = None;
+    let mut relationships_path: Option<String> = None;
+    let mut schedule = Schedule::Cost;
+    let mut out_path: Option<String> = None;
+    let mut json = false;
+    let mut max_steps = usize::MAX;
+    let mut index = 3usize;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--semantics" => match parse_flag_value(args, &mut index, "--semantics") {
+                Ok(value) => semantics_path = Some(value),
+                Err(detail) => {
+                    eprintln!("REFUSED malformed: {detail}");
+                    return 2;
+                }
+            },
+            "--relationships" => match parse_flag_value(args, &mut index, "--relationships") {
+                Ok(value) => relationships_path = Some(value),
+                Err(detail) => {
+                    eprintln!("REFUSED malformed: {detail}");
+                    return 2;
+                }
+            },
+            "--schedule" => match parse_flag_value(args, &mut index, "--schedule") {
+                Ok(value) => match Schedule::parse(&value) {
+                    Some(parsed) => schedule = parsed,
+                    None => {
+                        eprintln!("REFUSED malformed: unknown schedule {value:?}");
+                        return 2;
+                    }
+                },
+                Err(detail) => {
+                    eprintln!("REFUSED malformed: {detail}");
+                    return 2;
+                }
+            },
+            "--out" => match parse_flag_value(args, &mut index, "--out") {
+                Ok(value) => out_path = Some(value),
+                Err(detail) => {
+                    eprintln!("REFUSED malformed: {detail}");
+                    return 2;
+                }
+            },
+            "--json" => json = true,
+            "--max-steps" => match parse_flag_value(args, &mut index, "--max-steps") {
+                Ok(value) => match parse_usize_arg(&value, "--max-steps") {
+                    Ok(parsed) => max_steps = parsed,
+                    Err(detail) => {
+                        eprintln!("REFUSED malformed: {detail}");
+                        return 2;
+                    }
+                },
+                Err(detail) => {
+                    eprintln!("REFUSED malformed: {detail}");
+                    return 2;
+                }
+            },
+            other => {
+                eprintln!("REFUSED malformed: unknown option {other:?}");
+                return 2;
+            }
+        }
+        index += 1;
+    }
+    let Some(semantics_path) = semantics_path else {
+        eprintln!("REFUSED malformed: missing --semantics <file>");
+        return 2;
+    };
+    let Some(relationships_path) = relationships_path else {
+        eprintln!("REFUSED malformed: missing --relationships <file>");
+        return 2;
+    };
+    let system_text = match read_text(&system_path) {
+        Ok(text) => text,
+        Err(refusal) => {
+            eprintln!("REFUSED {refusal}");
+            return 2;
+        }
+    };
+    let semantics_text = match read_text(&semantics_path) {
+        Ok(text) => text,
+        Err(refusal) => {
+            eprintln!("REFUSED {refusal}");
+            return 2;
+        }
+    };
+    let relationships_text = match read_text(&relationships_path) {
+        Ok(text) => text,
+        Err(refusal) => {
+            eprintln!("REFUSED {refusal}");
+            return 2;
+        }
+    };
+    let prepared = match prepare_discovery(&system_text, &semantics_text, &relationships_text) {
+        Ok(prepared) => prepared,
+        Err(refusal) => {
+            eprintln!("REFUSED {refusal}");
+            return 1;
+        }
+    };
+    let result = run_discovery(prepared, schedule, max_steps);
+    if let Some(path) = &out_path {
+        if let Some(cert) = &result.certificate {
+            if let Err(error) = std::fs::write(path, cert.text.as_bytes()) {
+                eprintln!("REFUSED io_error: {path}: {error}");
+                return 2;
+            }
+        }
+    }
+    if json {
+        println!("{}", discovery_json(&result));
+    } else if let Some(cert) = &result.certificate {
+        println!(
+            "DISCOVERED schedule={} source={} initial_in_span={} accepted=[{}] relationships={} removed={} verified=true required_each={} digest={} residual_rows={}",
+            result.schedule.name(),
+            result.source,
+            result.initial_in_span,
+            result
+                .accepted
+                .iter()
+                .map(|index| format!("c{index}"))
+                .collect::<Vec<_>>()
+                .join(","),
+            result.relationships.len(),
+            result.removed_by_minimisation.len(),
+            result.required_each,
+            cert.digest,
+            cert.residual_rows
+        );
+    } else if let Some(refusal) = &result.refusal {
+        eprintln!("OBSTRUCTION {refusal}");
+    }
+    if let Some(refusal) = &result.refusal {
+        eprintln!("REFUSED {refusal}");
+        return 1;
+    }
+    if result.certificate.is_none() {
+        eprintln!("REFUSED verification_failed: no accepted certificate produced");
+        return 1;
+    }
+    0
+}
+
+// ---------------------------------------------------------------------------
 // Bench subcommand support and timing helpers
 // ---------------------------------------------------------------------------
 
@@ -2420,6 +4515,9 @@ fn usage() {
     eprintln!("  incremental_dsfb replay <system> --candidates <file> [--json] [--verify-solved]");
     eprintln!(
         "  incremental_dsfb bench <system> --candidates <file> [--schedule ...] [--iterations N] [--warmup N] [--json]"
+    );
+    eprintln!(
+        "  incremental_dsfb discover <system> --semantics <file> --relationships <file> [--schedule input|cost|effect|ratio] [--out PATH] [--json] [--max-steps N]"
     );
 }
 
@@ -2559,6 +4657,7 @@ fn run_cli() -> i32 {
     }
     let command = args[1].as_str();
     match command {
+        "discover" => run_discover_cli(&args),
         "run" | "replay" | "bench" => {
             if args.len() < 3 {
                 usage();

@@ -1,0 +1,18 @@
+tekmerion-dsfb-relationships/v1
+claim=obstruction-directed-relationship-candidates
+count=15
+relationship=c0 cost=1 source=synthetic-limb-fold-v1 kind=unit atom=c
+relationship=c1 cost=1 source=synthetic-limb-fold-v1 kind=affine x=fold a=1/1 y=fold b=-1/1 c=0/1
+relationship=c2 cost=2 source=synthetic-limb-fold-v1 kind=unit atom=ghost
+relationship=c3 cost=2 source=synthetic-limb-fold-v1 kind=bounds atom=c lower=0/1 upper=15/1
+relationship=c4 cost=3 source=synthetic-limb-fold-v1 kind=product x=raw y=corr low=fold base=11/1 high=ghost
+relationship=c5 cost=3 source=synthetic-limb-fold-v1 kind=congruence x=mod_in y=mod_out modulus=11/1 quotient=none
+relationship=c6 cost=3 source=synthetic-limb-fold-v1 kind=opaque_recurrence state=fold next=limb_lo driver=in_lo detail=nonlinear_step
+relationship=c7 cost=5 source=synthetic-limb-fold-v1 kind=carry_bound atom=c upper=15/1 residue=cr
+relationship=c8 cost=6 source=synthetic-limb-fold-v1 kind=correction raw=raw corrected=corr modulus=11/1 borrow=d
+relationship=c9 cost=7 source=synthetic-limb-fold-v1 kind=unit atom=d
+relationship=c10 cost=8 source=synthetic-limb-fold-v1 kind=congruence x=mod_in y=mod_out modulus=11/1 quotient=q
+relationship=c11 cost=9 source=synthetic-limb-fold-v1 kind=carry_bound atom=q upper=1/1 residue=qr
+relationship=c12 cost=4 source=synthetic-limb-fold-v1 kind=carry_bound atom=c upper=15/1 residue=missing_residue
+relationship=c13 cost=4 source=synthetic-limb-fold-v1 kind=carry_bound atom=c upper=-1/1 residue=cr
+relationship=c14 cost=1 source=synthetic-limb-fold-v1 kind=unit atom=mod_out
