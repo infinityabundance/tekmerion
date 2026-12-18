@@ -1,0 +1,27 @@
+{
+  "protocol": "tekmerion.sealed-performance-gate-candidate/v1",
+  "name": "incremental-dsfb-cost-vs-full-recompute",
+  "description": "Run the committed incremental DSFB residual-intelligence optimization (T11.116.12) against its full-recomputation baseline on the committed montmul_n4_missing_net_top12 logical fixture through the sealed performance regression and assurance gate.",
+  "kind": "incremental_dsfb",
+  "mode": "sealed",
+  "task_id": "t11111616-perf-gate",
+  "base_ref": "34b442a7ef72c7dafbbc645ae48150c5ab653a12",
+  "cap_gb": 16,
+  "parallel_heavy_processes": false,
+  "optimization": {
+    "tool": "tools/incremental_dsfb.rs",
+    "native_check": "tools/native_arith_check.rs",
+    "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.system",
+    "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.candidates",
+    "schedule": "cost",
+    "optimized_mode": "incremental",
+    "baseline_mode": "full_recompute",
+    "samples": 11,
+    "warmup": 2,
+    "iterations": 15,
+    "committed_baseline_report": "research/receipts/xcii734-incremental-dsfb-benchmark.json",
+    "static_scan_sources": [
+      "tools/incremental_dsfb.rs"
+    ]
+  }
+}
