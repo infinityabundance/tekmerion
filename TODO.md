@@ -25217,7 +25217,7 @@ fail-closed post-scan; 14 new tests pass, full discovery 284 tests pass
 (skipped=1); no `src/**` change, frozen manifests unchanged, proof exposure
 log 0; no coverage/reserve/kernel-speedup or correctness-proof claim.
 
-- [ ] **T11.116.10 (P0) Sealed-safe acceleration architecture and cache policy.**
+- [x] **T11.116.10 (P0) Sealed-safe acceleration architecture and cache policy.**
 Formalise three modes (development, production, independent sealed) and the
 invariant that acceleration may change speed only, never admissible knowledge.
 Define permitted/prohibited cache content (approved immutable kernel image,
@@ -25228,7 +25228,28 @@ namespaces and capability-based access.  *Acceptance:* policy/schema + tests,
 adversarial contamination suite (prohibited theorem names, poisoned caches,
 modified manifests, inherited FDs, shared temp dirs, env vars, cross-worker
 communication) and noninterference/formal boundary statement;
-pushed/mirrored.
+pushed/mirrored. Done XCII.732 (`6b82e668`, receipt
+`research/receipts/xcii732-sealed-safe-acceleration-policy.md`, decision 0014):
+machine-readable `research/sealed/acceleration-policy.json` and fail-closed
+`tools/acceleration_policy.py` define development/production/independent-sealed
+modes, the speed-only information invariant, permitted content (approved
+immutable kernel image, foundational builds, generic decoder tables,
+task-local interning/factorisation) and prohibited sealed content (target
+certificates, obstructions, dev hints, cross-task learned relationships,
+prohibited theorem names, `Mont_help`/preloaded image, target-specific
+proofs), explicit provenance/capabilities, immutable task-local namespaces and
+process/FD/temp/environment/cross-worker isolation; checker aligns the policy
+with the committed 118 `Mont_help` theorem names, sealed-clean allowlist/frozen
+manifest/meta pins, cache tool constants and server/driver/trust-guard markers;
+13 permanent adversarial tests cover prohibited theorem names, poisoned caches,
+modified manifests, inherited FDs, shared temp dirs, env vars, cross-worker
+communication, cross-task entries, `Mont_help`/preloaded image and sealed hits
+without valid provenance (52 targeted cache/sealed tests pass; full discovery
+297 pass, skipped=1); firing-control rows cached vs uncached identical and
+match the committed XCII.724 baseline (2/2 rows, verdict_identical=true); no
+`src/**` change, frozen manifests unchanged, proof exposure log 0; bounded
+boundary statement explicitly not a MAC/formal proof and makes no
+coverage/reserve/kernel-speedup claim.
 
 - [ ] **T11.116.11 (P0) Adaptive exact sparse linear algebra engine.** Improve
 certificate construction `A^T lambda = e` with sparse Markowitz pivoting,
