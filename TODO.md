@@ -24711,7 +24711,7 @@ specification is recorded here.  Concrete review fixes are worked first;
 larger research/service workstreams remain explicit open items with evidence
 requirements, never claimed complete without end-to-end proof.
 
-- [ ] **T11.115.1 (P0) Reserve witness rule v4: precondition and modulus-class
+- [x] **T11.115.1 (P0) Reserve witness rule v4: precondition and modulus-class
   matching.** A private witness must match the reserve target's public-query
   preconditions and modulus class, not merely its conclusion shape.  In
   particular a modulus where `2^(64n) MOD p` is a single small limb must not
@@ -24723,6 +24723,24 @@ requirements, never claimed complete without end-to-end proof.
   positive/negative tests, and keep old registries frozen.  *Acceptance:* v4
   classifier/scope rule with tests; re-derived eligibility report for the
   existing v3 witnesses; receipt; pushed/mirrored.
+  **Done XCII.718** (`research/receipts/xcii718-reserve-witness-v4.md`):
+  deterministic fail-closed v4 metadata/validation
+  (`tekmerion.reserve-witness-metadata/v4`) matching target public-query guard
+  shape, limb count, reduction requirement and modulus class, with target
+  contracts derived from public query strings + committed public modulus
+  definitions (no proof files, no task-id allowlist).  Added
+  `research/axis-a/public-modulus-definitions.json`,
+  `research/axis-a/reserve-target-contracts-v4.json`,
+  `tools/reserve_v4_metadata.py`, v4 registry/selection/check mode and
+  deterministic re-derivation report (`research/sealed/reserve-populations-v4.json`,
+  `research/sealed/reserve-populations-v4-eligibility.json`).  Existing v1/v2/v3
+  registry bytes/checks unchanged; all 13 live witnesses carry v4 metadata;
+  re-derivation over the existing v3 witnesses shows `v4_eligible=0/33` with the
+  five previously v3-eligible tomont/cmul ids exactly ineligible for trivial
+  single-limb modulus / narrow guard / full-reduction mismatch; no reserve id
+  spent and `proof-consultations.jsonl` remains 0.  30 focused reserve tests
+  and full Python suite (222 tests, OK skipped=1) pass; receipt and TODO updated,
+  pushed and mirrored.
 
 - [ ] **T11.115.2 (P0) Rebuild private `tomont` witnesses with real target
   arithmetic.** Replace the multiply-by-3 `p = 2^(64n) - 3` witness with
