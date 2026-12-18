@@ -25279,14 +25279,31 @@ incremental factorisation not implemented (block decomposition delivered); no
 `src/**` change/frozen manifest change, proof exposure log 0; no
 coverage/reserve/HOL speed claim.
 
-- [ ] **T11.116.12 (P0) Incremental DSFB residual intelligence.** Instead of
+- [x] **T11.116.12 (P0) Incremental DSFB residual intelligence.** Instead of
 rebuilding the whole certificate system after a new relationship, keep
 task-local algebraic state: incremental rank/nullspace updates, sparse residual
 propagation, obstruction-indexed candidate selection (`r^T v != 0`),
 dependency-directed recomputation and cost-aware candidate scheduling; all
 state task-local under sealed mode.  *Acceptance:* implementation + benchmark
 showing fewer/cheaper operations and correct exact final verification;
-pushed/mirrored.
+pushed/mirrored. Done XCII.734 (`c81e4d0a`, receipt
+`research/receipts/xcii734-incremental-dsfb.md`, benchmark
+`research/receipts/xcii734-incremental-dsfb-benchmark.json`): standalone Rust
+`tools/incremental_dsfb.rs` maintains exact task-local RREF basis, canonical
+right-nullspace basis via restriction `{N z : r^T N z = 0}`, and sparse target
+residual propagation; candidate rows are scored by `r^T v != 0` against the
+exact normalized obstruction witness and zero-dot candidates are rejected before
+row reduction; deterministic cost/effect/ratio/input schedules, partial
+updates only for pivot-dependent basis rows/nullspace vectors/residual entries,
+and exact final certificate verification against the full original system plus
+independent `native_arith_check.rs` replay; 13 Rust + 12 Python tests cover
+incremental-vs-full-recomputation equivalence, rank/nullspace changes,
+obstruction elimination, irrelevant rejection, inconsistent/dependent rows,
+adversarial malformed inputs and deterministic ordering; derived committed
+logical fixtures from fold4/montmul_n4 show incremental/full certificate digest
+equality with `1.72x` to `9.70x` median time speedup and `1.80x` to `11.07x`
+fewer operation terms; no `src/**` change/frozen manifest change, proof exposure
+log 0; no coverage/reserve/HOL speed claim.
 
 - [ ] **T11.116.13 (P1) Tiered exact arithmetic and Rust memory/layout
 efficiency.** Benchmark `Small(i64)/Wide(i128)/Big` or alternative
