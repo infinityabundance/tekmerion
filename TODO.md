@@ -25167,13 +25167,28 @@ helpers (no `prove` per width); family proof cost 582.105 s -> 6.707 s
 `30d770e6...`; generic instantiation/refusal harness passed; no `src/**`
 change, proof exposure log 0; no coverage/reserve claim.
 
-- [ ] **T11.116.8 (P0) Native exact checking for pure arithmetic certificates.**
+- [x] **T11.116.8 (P0) Native exact checking for pure arithmetic certificates.**
 Where obligations are pure arithmetic (telescoping/linear certificates, LRAT,
 range/bound certificates), add an independently checked native/certificate
 path rather than replaying tactics in HOL, with exact verification and no
 authority bypass.  *Acceptance:* prototype checker/certificate format with
 positive/negative/adversarial tests and comparison to existing path;
-pushed/mirrored.
+pushed/mirrored. Done XCII.730 (`9a899dde`, receipt
+`research/receipts/xcii730-native-arith-certificate-check.md`): standalone
+Rust prototype `tools/native_arith_check.rs` for scaled linear identity
+certificates `D * target = sum_i mu_i * fact_i` with strict canonical ASCII
+format, payload SHA-256 binding, canonical round-trip and exact rational
+replay over arbitrary-precision integers (no floating point, solver or HOL
+tactic replay), typed refusals (`identity_mismatch`, `digest_mismatch`,
+`malformed`, `non_canonical`, etc.); 10 deterministic Python tests + 9 Rust
+unit tests cover wrong coefficient, missing term/coeff, wrong/zero scale,
+tampered digest/body/format and digest-resealed false identities; committed
+real instance `research/fixtures/native-arith/montmul_n4.cert` (124 facts,
+116 nonzero coefficients, 224 atoms, scale=1, 21,944 payload bytes) verifies
+in median 1.9064 ms/CLI run (n=200) vs existing finder median 18.0287 ms
+(n=30) on the same committed fixture; no `src/**` change/refreeze, frozen
+manifests unchanged, proof exposure log 0; no HOL/kernel speedup, coverage,
+reserve or G3-checker claim.
 
 - [ ] **T11.116.9 (P0) Milliseconds-scale rejection before the kernel and
 failure-memory feedback.** Add concrete instruction-set counterexample search
