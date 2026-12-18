@@ -46,6 +46,8 @@ ADJUDICATOR = Path(os.environ.get("TEKMERION_ADJUDICATOR", str(ROOT / "target/de
 BINDING = TOOLS / "sealed_capture_binding.sh"
 LIBRARY_GUARD = TOOLS / "library_trust_guard.py"
 ALLOWED_EXTRA_MODULES = {"x25_bignum_defs"}
+COLD_MAIN = TOOLS / "sealed_clean_cold_main.ml"
+COMMITTED_META = ROOT / "research/sealed/sealed-clean"
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -203,6 +205,112 @@ def generate_plugin_source(
     )
     lines.append('print_string "===END===\\n";;')
     return "\n".join(lines) + "\n"
+
+
+def plugin_policy_check(
+    plugin: Path, expected_sha: str, prohibited_tokens: list[str]
+) -> str | None:
+    """Validate a per-obligation plugin before it can be loaded cold or warm."""
+    if not plugin.is_file():
+        return "plugin-missing"
+    if not plugin.is_file() or plugin.stat().st_size == 0:
+        return "plugin-not-regular"
+    data = plugin.read_bytes()
+    if sha256_bytes(data) != expected_sha:
+        return "plugin-sha256-mismatch"
+    for token in prohibited_tokens:
+        if token and token.encode("utf-8") in data:
+            return f"prohibited-plugin-token:{token}"
+    return None
+
+
+def meta_pin_check(image_dir: Path, manifest_path: Path, arch: str) -> str | None:
+    """Refuse unless the committed meta pins this exact frozen image."""
+    meta_path = COMMITTED_META / f"meta.{arch}.ml"
+    if not meta_path.is_file():
+        return f"committed-meta-missing:{meta_path}"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    text = meta_path.read_text(encoding="utf-8")
+    want_manifest = sha256_file(manifest_path)
+    want_freeze = str(manifest.get("freeze_digest", ""))
+    if f'expected_manifest_sha256 = "{want_manifest}"' not in text:
+        return f"meta-manifest-sha256-mismatch:{want_manifest}"
+    if f'freeze_digest = "{want_freeze}"' not in text:
+        return f"meta-freeze-digest-mismatch:{want_freeze}"
+    return None
+
+
+def build_cold_leader(
+    image_dir: Path,
+    build_dir: Path,
+    arch: str,
+    cap: str,
+    timeout: int,
+) -> tuple[Path, str]:
+    """Compile the cold single-obligation sealed-clean loader outside the image."""
+    if not COLD_MAIN.is_file():
+        raise SystemExit(f"sealed_clean_capture: cold loader source missing: {COLD_MAIN}")
+    meta_src = COMMITTED_META / f"meta.{arch}.ml"
+    if not meta_src.is_file():
+        raise SystemExit(f"sealed_clean_capture: committed meta missing: {meta_src}")
+    if build_dir.exists():
+        shutil.rmtree(build_dir)
+    build_dir.mkdir(parents=True)
+    (build_dir / "sealed_clean_meta.ml").write_text(
+        meta_src.read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    (build_dir / "sealed_clean_cold_main.ml").write_text(
+        COLD_MAIN.read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    h = Path(os.environ.get("HOL_LIGHT_DIR", str(H_DEFAULT)))
+    b = h / "_opam/bin"
+    lib = image_dir / "lib"
+    dl = h / "_opam/lib/ocaml/dynlink/dynlink.cmxa"
+    env = os.environ.copy()
+    env["PATH"] = f"{b}:/usr/bin:/bin"
+    env["CAML_LD_LIBRARY_PATH"] = str(h / "_opam/lib/stublibs")
+    env["LD_LIBRARY_PATH"] = f"{h / '_opam/lib/stublibs'}:/usr/lib/x86_64-linux-gnu"
+    env["OCAMLPATH"] = str(h / "_opam/lib")
+    env["HOLLIGHT_DIR"] = str(h)
+    log_lines: list[str] = []
+    steps = (
+        (
+            "compile-meta",
+            [str(b / "ocamlopt.byte"), "-I", str(h), "-I", str(lib), "-I", str(build_dir),
+             "-I", "+unix", "-c", "sealed_clean_meta.ml", "-w", "-a"],
+        ),
+        (
+            "compile-cold",
+            [str(b / "ocamlopt.byte"), "-I", str(h), "-I", str(lib), "-I", str(build_dir),
+             "-I", "+unix", "-c", "sealed_clean_cold_main.ml", "-w", "-a"],
+        ),
+        (
+            "link-cold",
+            [str(b / "ocamlfind"), "ocamlopt", "-package", "zarith,unix", "-linkpkg",
+             str(dl), str(h / "hol_lib.cmxa"), "-I", str(h), "-I", str(lib), "-I", str(build_dir),
+             str(lib / f"x25_prelude_{arch}.cmx"), str(lib / "x25_defs.cmx"),
+             str(lib / "x25_bignum_defs.cmx"), str(build_dir / "sealed_clean_meta.cmx"),
+             str(build_dir / "sealed_clean_cold_main.cmx"),
+             "-o", str(build_dir / "sealed_clean_cold.exe")],
+        ),
+    )
+    for label, argv in steps:
+        cmd = [str(TOOLS / "cap.sh"), "--timeout", str(timeout), cap, "--", *argv]
+        proc = subprocess.run(
+            cmd, cwd=str(build_dir), env=env, capture_output=True, text=True, check=False
+        )
+        log_lines.append(f"# {label} rc={proc.returncode}\n{proc.stdout}{proc.stderr}")
+        if proc.returncode != 0:
+            (build_dir / "cold.build.log").write_text("".join(log_lines), encoding="utf-8")
+            raise SystemExit(
+                f"sealed_clean_capture: cold loader {label} failed rc={proc.returncode}: "
+                f"{proc.stderr[-2000:]}"
+            )
+    (build_dir / "cold.build.log").write_text("".join(log_lines), encoding="utf-8")
+    exe = build_dir / "sealed_clean_cold.exe"
+    if not exe.is_file():
+        raise SystemExit("sealed_clean_capture: cold loader build produced no executable")
+    return exe, sha256_file(exe)
 
 
 def build_plugin(
@@ -609,6 +717,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--library-dir", default="")
     parser.add_argument("--extra-module", action="append", default=[])
     parser.add_argument("--image-dir", required=True)
+    parser.add_argument("--mode", choices=["fork", "cold"], default="fork")
+    parser.add_argument("--cold-bin", default="")
     parser.add_argument("--server-bin", default="")
     parser.add_argument("--server-socket", default="")
     parser.add_argument("--server-log", default="")
@@ -653,7 +763,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.server_bin
         else (image_dir.parent / "bin/sealed_clean_server.exe").resolve()
     )
-    if not args.server_socket and not server_bin.is_file():
+    if args.mode == "fork" and not args.server_socket and not server_bin.is_file():
         print(f"sealed_clean_capture: refused: server missing {server_bin}", file=sys.stderr)
         return 3
     adjudicator = Path(args.adjudicator).resolve()
@@ -872,6 +982,7 @@ def main(argv: list[str] | None = None) -> int:
             "image_manifest_path": str(manifest_path),
             "image_manifest_sha256": sha256_file(manifest_path),
             "image_freeze_digest": image_manifest.get("freeze_digest"),
+            "capture_mode": args.mode,
             "server_bin": str(server_bin),
             "adjudicator": str(adjudicator),
             "library_dir": str(library_dir),
@@ -910,52 +1021,108 @@ def main(argv: list[str] | None = None) -> int:
     proc = None
     ready_wall = None
     parent_pid = ""
-    if args.server_socket:
-        socket_path = Path(args.server_socket).resolve()
-        if args.server_log:
-            log_text = Path(args.server_log).read_text(encoding="utf-8", errors="replace")
-            for line in log_text.splitlines():
-                if "SEALED_CLEAN_SERVER_READY" in line:
-                    for token in line.split(" "):
-                        if token.startswith("pid="):
-                            parent_pid = token[len("pid=") :]
-                    break
-    else:
-        socket_path = run_dir / "fork.sock"
-        server_log = run_dir / "server.log"
-    start_t0 = time.time()
-    if proc is None and not args.server_socket:
-        proc = start_server(image_dir, server_bin, socket_path, server_log, timeout_s=180)
-        parent_pid = str(proc.pid)
-        ready_wall = getattr(proc, "_ready_wall", None)
-    try:
-        request = {
-            "id": f"obligation-{int(time.time())}",
-            "arch": args.arch,
-            "plugin": str(plugin),
-            "plugin_sha256": plugin_sha,
-            "out": str(transcript),
-            "isolation": str(isolation),
-            "workdir": str(child_work),
-            "cleanup": "1",
+    cold_bin: Path | None = None
+    cold_bin_sha = ""
+    cold_pid = ""
+    if args.mode == "cold":
+        meta_error = meta_pin_check(image_dir, manifest_path, args.arch)
+        if meta_error:
+            print(f"sealed_clean_capture: refused: {meta_error}", file=sys.stderr)
+            return 3
+        plugin_error = plugin_policy_check(
+            plugin, plugin_sha, list(image_manifest.get("prohibited_plugin_tokens", []))
+        )
+        if plugin_error:
+            print(f"sealed_clean_capture: refused: {plugin_error}", file=sys.stderr)
+            return 3
+        if args.cold_bin:
+            cold_bin = Path(args.cold_bin).resolve()
+            if not cold_bin.is_file():
+                print(f"sealed_clean_capture: refused: cold-bin missing: {cold_bin}", file=sys.stderr)
+                return 3
+            cold_bin_sha = sha256_file(cold_bin)
+        else:
+            cold_bin, cold_bin_sha = build_cold_leader(
+                image_dir=image_dir,
+                build_dir=workdir / "cold_build",
+                arch=args.arch,
+                cap=args.cap,
+                timeout=args.timeout,
+            )
+        start_t0 = time.time()
+        cold_argv = [
+            str(TOOLS / "cap.sh"), "--timeout", str(args.timeout), args.cap, "--",
+            str(cold_bin), "--image", str(image_dir), "--plugin", str(plugin),
+            "--plugin-sha256", plugin_sha, "--isolation", str(isolation),
+            "--workdir", str(child_work),
+        ]
+        log_handle = open(transcript, "wb")
+        try:
+            proc = subprocess.Popen(
+                cold_argv, cwd=str(ROOT), stdout=log_handle,
+                stderr=subprocess.STDOUT, close_fds=True,
+            )
+            cold_pid = str(proc.pid)
+            rc = proc.wait()
+        finally:
+            log_handle.close()
+        total_wall = time.time() - start_t0
+        response = {
+            "_kind": "RESULT",
+            "id": f"obligation-cold-{int(start_t0)}",
+            "rc": str(rc),
+            "child_pid": cold_pid,
+            "child_wall_s": f"{total_wall:.6f}",
+            "parent_unchanged": "n/a-cold",
+            "scratch_purged": "yes",
         }
-        response = send_request(socket_path, request, timeout_s=args.timeout)
-    finally:
-        if proc is not None:
-            try:
-                proc.terminate()
-                proc.wait(timeout=10)
-            except Exception:
+    else:
+        if args.server_socket:
+            socket_path = Path(args.server_socket).resolve()
+            if args.server_log:
+                log_text = Path(args.server_log).read_text(encoding="utf-8", errors="replace")
+                for line in log_text.splitlines():
+                    if "SEALED_CLEAN_SERVER_READY" in line:
+                        for token in line.split(" "):
+                            if token.startswith("pid="):
+                                parent_pid = token[len("pid=") :]
+                        break
+        else:
+            socket_path = run_dir / "fork.sock"
+            server_log = run_dir / "server.log"
+        start_t0 = time.time()
+        if proc is None and not args.server_socket:
+            proc = start_server(image_dir, server_bin, socket_path, server_log, timeout_s=180)
+            parent_pid = str(proc.pid)
+            ready_wall = getattr(proc, "_ready_wall", None)
+        try:
+            request = {
+                "id": f"obligation-{int(time.time())}",
+                "arch": args.arch,
+                "plugin": str(plugin),
+                "plugin_sha256": plugin_sha,
+                "out": str(transcript),
+                "isolation": str(isolation),
+                "workdir": str(child_work),
+                "cleanup": "1",
+            }
+            response = send_request(socket_path, request, timeout_s=args.timeout)
+        finally:
+            if proc is not None:
                 try:
-                    proc.kill()
+                    proc.terminate()
+                    proc.wait(timeout=10)
+                except Exception:
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
+                try:
+                    proc._log_handle.close()  # type: ignore[attr-defined]
                 except Exception:
                     pass
-            try:
-                proc._log_handle.close()  # type: ignore[attr-defined]
-            except Exception:
-                pass
     total_wall = time.time() - start_t0
-    ready_wall = getattr(proc, "_ready_wall", ready_wall) if proc is not None else ready_wall
+    ready_wall = getattr(proc, "_ready_wall", ready_wall) if proc is not None and args.mode == "fork" else ready_wall
 
     kernel_rc = int(response.get("rc", "255")) if response.get("_kind") == "RESULT" else 1
     if derive_inline == 1:
@@ -970,13 +1137,18 @@ def main(argv: list[str] | None = None) -> int:
 
     manifest_lines = [
         "===SEALED MANIFEST===",
-        "mode=sealed-clean-fork",
+        f"mode=sealed-clean-{args.mode}",
         f"task={task}",
         f"arch={args.arch}",
         f"image_dir={image_dir}",
         f"image_manifest_sha256={sha256_file(manifest_path)}",
         f"image_freeze_digest={image_manifest.get('freeze_digest')}",
-        f"server_bin={server_bin} sha256={sha256_file(server_bin)}",
+    ]
+    if args.mode == "cold" and cold_bin is not None:
+        manifest_lines.append(f"cold_bin={cold_bin} sha256={cold_bin_sha}")
+    else:
+        manifest_lines.append(f"server_bin={server_bin} sha256={sha256_file(server_bin)}")
+    manifest_lines += [
         f"exec_ctor={exec_ctor}",
         f"library_dir={library_dir}",
     ]
@@ -999,14 +1171,30 @@ def main(argv: list[str] | None = None) -> int:
             f"sealed_manifest={sealed_manifest} sha256={sha256_file(sealed_manifest)}"
         )
         manifest_lines.append(f"sealed_manifest_statement_sha256={manifest_statement}")
+    if args.mode == "cold":
+        manifest_lines += [
+            f"cold_pid={cold_pid}",
+            f"cold_wall_s={total_wall:.6f}",
+            f"cold_exit_code={kernel_rc}",
+        ]
+        if isolation.is_file():
+            for line in isolation.read_text(encoding="utf-8", errors="replace").splitlines():
+                if line.startswith((
+                    "isolation_kernel_state_", "isolation_freeze_digest=",
+                    "isolation_manifest_sha256=",
+                )):
+                    manifest_lines.append(line)
+    else:
+        manifest_lines += [
+            f"fork_parent_pid={parent_pid}",
+            f"fork_child_pid={response.get('child_pid', '')}",
+            f"fork_child_wall_s={response.get('child_wall_s', '')}",
+            f"fork_parent_unchanged={response.get('parent_unchanged', '')}",
+            f"fork_scratch_purged={response.get('scratch_purged', '')}",
+            f"fork_ready_wall_s={ready_wall:.6f}" if ready_wall is not None else "fork_ready_wall_s=",
+            f"fork_total_wall_s={total_wall:.6f}",
+        ]
     manifest_lines += [
-        f"fork_parent_pid={parent_pid}",
-        f"fork_child_pid={response.get('child_pid', '')}",
-        f"fork_child_wall_s={response.get('child_wall_s', '')}",
-        f"fork_parent_unchanged={response.get('parent_unchanged', '')}",
-        f"fork_scratch_purged={response.get('scratch_purged', '')}",
-        f"fork_ready_wall_s={ready_wall:.6f}" if ready_wall is not None else "fork_ready_wall_s=",
-        f"fork_total_wall_s={total_wall:.6f}",
         f"isolation_witness={isolation}",
         f"adjudicator={adjudicator} sha256={sha256_file(adjudicator)}",
         "===END MANIFEST===",

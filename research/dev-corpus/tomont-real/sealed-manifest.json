@@ -11,7 +11,7 @@
       "object_path": "bignum_tomont_real_p384.o",
       "object_sha256": "b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338",
       "statement_path": "query_bignum_tomont_real_p384.txt",
-      "statement_sha256": "804d5bacb40d7af41da7f40c8c3b8ab6fc5b817586626650ec534bfa43ba5428",
+      "statement_sha256": "c417de2a5c04301292e06191c281e4e3014b763555461a1f8126248827c628f0",
       "status": "valid"
     },
     {
@@ -20,7 +20,7 @@
       "object_path": "bignum_tomont_real_p521.o",
       "object_sha256": "cccee769a29654dd10e789d51e2cc2bf4292fb7017ff4fe0834576fcfe95ca10",
       "statement_path": "query_bignum_tomont_real_p521.txt",
-      "statement_sha256": "a2a4149325ead6e9b753eed10718a470253979a2e576953bdac2fd3e093e0f5c",
+      "statement_sha256": "5cb09d46681aee6592392b1631c82e844fc93fd165297bf33ac9b272942fe524",
       "status": "valid"
     },
     {
@@ -29,7 +29,7 @@
       "object_path": "bignum_tomont_real_x86_p384.o",
       "object_sha256": "5e6701920150a407e3cff845523dc16fbf8a634d2d3b2e1a79d2b0d6b1fabd93",
       "statement_path": "query_bignum_tomont_real_x86_p384.txt",
-      "statement_sha256": "d375ac8e34fbdf70e15ca450852f8400c35a09f5e4e29cfab13da40b1d1c1c01",
+      "statement_sha256": "aff04fd85149356bf489ae530f5621bdec0f73a17ee60144e32079ed87519d18",
       "status": "valid"
     }
   ]

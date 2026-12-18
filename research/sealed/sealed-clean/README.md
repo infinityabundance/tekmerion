@@ -79,6 +79,20 @@ Mont_help marker/Marshal library is refused without any dev opt-in), refuses
 reachable upstream proof modules, and runs the same independent adjudicator as
 `tools/sealed_capture.sh`.
 
+## Cold single-obligation mode (T11.117.2)
+
+For a reserve or witness obligation that must run cold without the fork server,
+pass `--mode cold` to `tools/sealed_clean_capture.py`.  The driver builds the
+same per-obligation `.cmxs` plugin and, outside the frozen image directory,
+compiles the cold loader from `tools/sealed_clean_cold_main.ml` and the
+committed `meta.<arch>.ml` pin.  The cold loader verifies the manifest SHA-256,
+file set/digests and prohibited-token policy, records the pre-plugin
+kernel-state fingerprint (constants/axioms/definitions counts and digests),
+verifies the plugin SHA/tokens, loads the plugin with `Dynlink` and exits.  It
+has no fork, socket or batch state; the image freeze digest is unchanged.  The
+allowlist and Mont_help/Dev_moduli/preloaded-image refusals are identical to
+the fork mode.
+
 ## Bounded parallel batch endpoint (T11.116.4)
 
 The same warm server accepts a deterministic batch request (`batch=1`,
