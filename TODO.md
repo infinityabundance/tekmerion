@@ -25076,13 +25076,26 @@ null for one obligation; second obligation avoids ~32 s arm / ~55 s x86
 init); XCII.721 dev `Mont_help` helper replay is refused by sealed-clean policy
 and not claimed accelerated.
 
-- [ ] **T11.116.4 (P0) Parallel obligations and batch endpoint inside sealed
+- [x] **T11.116.4 (P0) Parallel obligations and batch endpoint inside sealed
 isolation.** Allow independent goals/widths/routines to run concurrently within
 memory budgets (sized from available RAM/caps), add a batch submission/
 progress endpoint and deterministic result ordering; keep workers knowledge-
 isolated and prove no task-specific data crosses workers.  *Acceptance:*
 bounded parallel demo with per-worker caps/isolation tests and deterministic
-evidence; pushed/mirrored.
+evidence; pushed/mirrored. Done XCII.723 (`b680cb17`, receipt
+`research/receipts/xcii723-bounded-parallel-sealed-batch.md`, decision 0012):
+sealed-clean fork server batch protocol validated fail-closed before any fork,
+bounded worker pool (`min(requested, 16G budget/4G worker, free -g 3x rule,
+hard max 64)` -> 4 on host), per-child hard `RLIMIT_AS` lowered by generated
+C stub (4294967296 bytes; 4.5 GiB allocation blocked), fresh COW 0700 scratch/
+closed FDs/no setsid/ordered `BATCH_BEGIN`/`RESULT`/`BATCH_END` responses;
+re-frozen arm/x86 manifests/metas with byte-identical double builds; live
+selftest 23/23 (serial=parallel=repeat digest `2aa32e72…`, max_active/overlap=4,
+no cross-worker state/scratch leak, adversarial refusals before spawn,
+Mont_help/preloaded guard still refuses, proof exposure log 0); 8-job decode
+demo 1.723928 s serial vs 0.449264 s parallel (3.837x) and two checked
+`arm.bignum_add` obligations batch wall 2.709335 s, digest `264bd517…`; existing
+fork selftest 25/25; no `src/**`, coverage or admission change.
 
 - [ ] **T11.116.5 (P0) Instruction-effect and prefix simulation cache.** Decode
 each instruction's effect once keyed by bytes+architecture and reuse across
