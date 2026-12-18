@@ -79,6 +79,8 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/receipts/xcii713-carry-bound-canonical-relational.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `a7500b422f9ed5a298c25bebcc523df267295333ad8f96bdb9f1e3627b8f8048` |
 | `research/receipts/xcii717-preloaded-image-trust-fence.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `45d114272cf96baa53b7b29eb7b653e7842eff7041c0106f0630bf1ccf25d08f` |
 | `research/receipts/xcii721-sealed-check-profiling.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `1d0e35b110b4eff62c987ef683a0768dae040ff38930eb62d9e1f1a93064376b` |
+| `research/receipts/xcii722-sealed-clean-image-fork-server.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `28a892dd5c765734f5f06e7365cf41d3b64d1b885a101810b68b6c424a196f04` |
+| `research/receipts/xcii723-bounded-parallel-sealed-batch.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `6f441a39ea794d0a9b6a96f89ca05d8d53a72c21c21d04105d8653e127e3b976` |
 | `src/tools/arith_derive/pass_close_primitives.rs` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `753bd7ec21252e74fdc25771f59131759288041c99746c2cbd86ae3cb58d4c1c` |
 | `research/axis-a/coverage.csv` | v0.4.0 | fe74eabaab08bde749ae7d8da4c19edf51f025f7 | release-coverage-snapshot | `7baae2c9879a834a111a2489d56830943f6dea9ca5e1213d78cad49f4bb480b2` |
 | `research/axis-a/coverage.csv` | v0.4.1 | d9f3fc8d237031ba485e69fe5e6d5c6af4b1a191 | release-coverage-snapshot | `8f0bcfd738564149c635e8a942921e5e3d2cb84f73ed63a660d53e094177cba6` |
@@ -150,7 +152,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 - Construction receipts referenced: **50** (measured footer: **2**, without: **48**)
 - Accepted rows with measured construction receipt: **5**; without: **274**
 - Accepted rows with construction record: **7**; without: **272**
-- Measured receipt footers: **44**; skipped marker blocks: **2**; kernel sessions: **2473**; elapsed_s: **103733.609**; max_session_s: **901.026**; nonzero_rc: **494**
+- Measured receipt footers: **46**; skipped marker blocks: **2**; kernel sessions: **2637**; elapsed_s: **104460.283**; max_session_s: **901.026**; nonzero_rc: **499**
 - Current emission rows: **279**; matches: {"no": 46, "yes": 233}; tasks equal accepted set: **true**
 
 ## Release snapshots
@@ -180,7 +182,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | v0.5.3..v0.5.4 | 0 | 0 | 0 | {} | {} | 0 | 4 | 4 | 1 | 73 | 4063.584 | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
 | v0.5.4..v0.5.5 | 2 | 2 | 0 | {'x86': 2} | {'demont': 2} | 0 | 0 | 0 | 12 | 1177 | 61837.547 | 588.500000 | 2 | 26 | 424.961 | 13.000000 |
 | v0.5.5..v0.5.6 | 3 | 3 | 0 | {'x86': 3} | {'deamont': 3} | 0 | 0 | 0 | 6 | 394 | 10140.236 | 131.333333 | 3 | 32 | 572.434 | 10.666667 |
-| v0.5.6..HEAD | 0 | 0 | 0 | {} | {} | 0 | -2 | 0 | 25 | 829 | 27692.242 | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
+| v0.5.6..HEAD | 0 | 0 | 0 | {} | {} | 0 | -2 | 0 | 27 | 993 | 28418.916 | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
 
 `not-recorded` means the window has no measured data; `null` in JSON carries the same meaning with a reason. Zero-session windows with no receipts are not recorded, not zero. Ratios divide by the window `accepted_delta` and are omitted when it is not positive.
 
@@ -259,6 +261,8 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/receipts/xcii713-carry-bound-canonical-relational.md` | v0.5.6..HEAD | 46 | 808.605 | 244.181 | 9 | measured | 0 |
 | `research/receipts/xcii717-preloaded-image-trust-fence.md` | v0.5.6..HEAD | 15 | 711.311 | 622.771 | 0 | measured | 0 |
 | `research/receipts/xcii721-sealed-check-profiling.md` | v0.5.6..HEAD | 5 | 1312.524 | 656.391 | 0 | measured | 0 |
+| `research/receipts/xcii722-sealed-clean-image-fork-server.md` | v0.5.6..HEAD | 45 | 422.705 | 97.416 | 4 | measured | 0 |
+| `research/receipts/xcii723-bounded-parallel-sealed-batch.md` | v0.5.6..HEAD | 119 | 303.969 | 94.023 | 1 | measured | 0 |
 
 Skipped marker blocks (never treated as measurements):
 
@@ -284,7 +288,7 @@ Applied footer corrections:
 | `construction_records_missing_exposure_class` | 1 |
 | `historical_session_time_note` | tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b). |
 | `new_mathematical_primitives_note` | Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists. |
-| `receipts_with_measured_footer` | 44 |
+| `receipts_with_measured_footer` | 46 |
 | `skipped_marker_blocks` | 2 |
 | `windows_total` | 9 |
 | `windows_with_construction_linked_measured_receipt` | ["v0.5.4..v0.5.5", "v0.5.5..v0.5.6"] |

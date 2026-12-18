@@ -7276,12 +7276,12 @@
     "construction_receipts_without_measured_footer": 48,
     "coverage_rows": 898,
     "measured_sessions_total": {
-      "elapsed_s": "103733.609",
-      "kernel_sessions": 2473,
+      "elapsed_s": "104460.283",
+      "kernel_sessions": 2637,
       "max_session_s": "901.026",
-      "nonzero_rc": 494
+      "nonzero_rc": 499
     },
-    "receipts_with_measured_footer": 44,
+    "receipts_with_measured_footer": 46,
     "skipped_marker_blocks": 2,
     "statuses": {
       "official_accepted": 279,
@@ -7858,6 +7858,24 @@
     },
     {
       "commit": null,
+      "path": "research/receipts/xcii722-sealed-clean-image-fork-server.md",
+      "ref": "HEAD",
+      "roles": [
+        "measured-receipt-footer"
+      ],
+      "sha256": "28a892dd5c765734f5f06e7365cf41d3b64d1b885a101810b68b6c424a196f04"
+    },
+    {
+      "commit": null,
+      "path": "research/receipts/xcii723-bounded-parallel-sealed-batch.md",
+      "ref": "HEAD",
+      "roles": [
+        "measured-receipt-footer"
+      ],
+      "sha256": "6f441a39ea794d0a9b6a96f89ca05d8d53a72c21c21d04105d8653e127e3b976"
+    },
+    {
+      "commit": null,
       "path": "src/tools/arith_derive/pass_close_primitives.rs",
       "ref": "HEAD",
       "roles": [
@@ -8419,7 +8437,7 @@
     "construction_records_missing_exposure_class": 1,
     "historical_session_time_note": "tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b).",
     "new_mathematical_primitives_note": "Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists.",
-    "receipts_with_measured_footer": 44,
+    "receipts_with_measured_footer": 46,
     "skipped_marker_blocks": 2,
     "windows_total": 9,
     "windows_with_construction_linked_measured_receipt": [
@@ -9509,6 +9527,52 @@
         "path": "research/receipts/xcii721-sealed-check-profiling.md",
         "recorded_footer": null,
         "sha256": "1d0e35b110b4eff62c987ef683a0768dae040ff38930eb62d9e1f1a93064376b",
+        "status": "measured",
+        "window": "v0.5.6..HEAD"
+      },
+      {
+        "accepted_rows_referencing": [],
+        "components": [
+          {
+            "elapsed_s": "422.705",
+            "kernel_sessions": 45,
+            "label": null,
+            "max_session_s": "97.416",
+            "nonzero_rc": 4
+          }
+        ],
+        "correction_receipt": null,
+        "elapsed_s": "422.705",
+        "introduced_commit": "4036c68ae93b527f952905cc9b1bf2c59bff69da",
+        "kernel_sessions": 45,
+        "max_session_s": "97.416",
+        "nonzero_rc": 4,
+        "path": "research/receipts/xcii722-sealed-clean-image-fork-server.md",
+        "recorded_footer": null,
+        "sha256": "28a892dd5c765734f5f06e7365cf41d3b64d1b885a101810b68b6c424a196f04",
+        "status": "measured",
+        "window": "v0.5.6..HEAD"
+      },
+      {
+        "accepted_rows_referencing": [],
+        "components": [
+          {
+            "elapsed_s": "303.969",
+            "kernel_sessions": 119,
+            "label": null,
+            "max_session_s": "94.023",
+            "nonzero_rc": 1
+          }
+        ],
+        "correction_receipt": null,
+        "elapsed_s": "303.969",
+        "introduced_commit": "6f2879d481cb0a57e73655dfba0070d7e32f80f8",
+        "kernel_sessions": 119,
+        "max_session_s": "94.023",
+        "nonzero_rc": 1,
+        "path": "research/receipts/xcii723-bounded-parallel-sealed-batch.md",
+        "recorded_footer": null,
+        "sha256": "6f441a39ea794d0a9b6a96f89ca05d8d53a72c21c21d04105d8653e127e3b976",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       }
@@ -12881,12 +12945,12 @@
       "added_by_family": {},
       "added_by_op": {},
       "all_measured_receipts_in_window": {
-        "elapsed_s": "27692.242",
-        "kernel_sessions": 829,
+        "elapsed_s": "28418.916",
+        "kernel_sessions": 993,
         "marginal_elapsed_s_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": "27692.242",
+          "numerator": "28418.916",
           "numerator_field": "measured_elapsed_s",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
@@ -12895,14 +12959,14 @@
         "marginal_kernel_sessions_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": 829,
+          "numerator": 993,
           "numerator_field": "measured_kernel_sessions",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
           "value": null
         },
         "max_session_s": "901.026",
-        "measured_receipt_count": 25,
+        "measured_receipt_count": 27,
         "measured_receipts": [
           "research/receipts/xcii686-release-0.5.6.md",
           "research/receipts/xcii687-obstruction-relationship-classes.md",
@@ -12928,9 +12992,11 @@
           "research/receipts/xcii712-amontsqr-production-generalisation.md",
           "research/receipts/xcii713-carry-bound-canonical-relational.md",
           "research/receipts/xcii717-preloaded-image-trust-fence.md",
-          "research/receipts/xcii721-sealed-check-profiling.md"
+          "research/receipts/xcii721-sealed-check-profiling.md",
+          "research/receipts/xcii722-sealed-clean-image-fork-server.md",
+          "research/receipts/xcii723-bounded-parallel-sealed-batch.md"
         ],
-        "nonzero_rc": 112,
+        "nonzero_rc": 117,
         "reason": "sum over receipts introduced in the window that carry a parseable footer; receipts without a footer and earlier unrecorded sessions are not counted",
         "status": "measured-partial"
       },
