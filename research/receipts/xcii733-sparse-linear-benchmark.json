@@ -1,0 +1,1028 @@
+{
+  "schema": "tekmerion.sparse-linear-benchmark/1",
+  "task": "T11.116.11",
+  "receipt": "XCII.733",
+  "tool": "tools/sparse_linear_cert.rs",
+  "tool_sha256": "9393b5fa23d7d18940cbfaed73fb7498e255930806f17393b793de64fbe324a8",
+  "native_arith_check_path": "tools/native_arith_check.rs",
+  "native_arith_check_sha256": "b5e8bf77ee295706dfceb859a30d8bef08909f3ea6ee1499a7fee562307562fe",
+  "measurement_note": "in_process_bench timings are from the tool's own Instant-based bench subcommand with the stated warmup/iterations; isolated_cli_solve peak_rss_kb is VmHWM reported by a separate single-solve subprocess (includes process startup and input parsing).  No HOL/kernel timing is measured or claimed.",
+  "systems": [
+    {
+      "system": "research/fixtures/sparse-linear/montmul_n4.system",
+      "sha256": "3b4b152fd1ad7492912c4e2f72e78abe1f206261e9b2b6a73e52031364e77bf8",
+      "rows": 224,
+      "cols": 124,
+      "nnz": 420,
+      "in_process_bench": {
+        "warmup": 1,
+        "iterations": 10,
+        "process_peak_rss_kb": 6656,
+        "results": [
+          {
+            "algorithm": "auto",
+            "solver": "auto:markowitz",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 116,
+            "eliminations": 0,
+            "fill_ins": 0,
+            "pivots": 124,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 10,
+            "min_ms": 1.048586,
+            "median_ms": 1.073297,
+            "mean_ms": 1.120525,
+            "p95_ms": 1.477967,
+            "max_ms": 1.477967
+          },
+          {
+            "algorithm": "markowitz",
+            "solver": "markowitz",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 116,
+            "eliminations": 0,
+            "fill_ins": 0,
+            "pivots": 124,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 10,
+            "min_ms": 0.858972,
+            "median_ms": 0.873264,
+            "mean_ms": 0.874556,
+            "p95_ms": 0.888547,
+            "max_ms": 0.888547
+          },
+          {
+            "algorithm": "bareiss",
+            "solver": "bareiss",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 116,
+            "eliminations": 28347,
+            "fill_ins": 0,
+            "pivots": 124,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 10,
+            "min_ms": 55.234544,
+            "median_ms": 55.85156,
+            "mean_ms": 55.782271,
+            "p95_ms": 56.27812,
+            "max_ms": 56.27812
+          },
+          {
+            "algorithm": "modular",
+            "solver": "modular",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 116,
+            "eliminations": 0,
+            "fill_ins": 0,
+            "pivots": 992,
+            "primes": 8,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 10,
+            "min_ms": 10.313326,
+            "median_ms": 10.518279,
+            "mean_ms": 10.512664,
+            "p95_ms": 10.673548,
+            "max_ms": 10.673548
+          },
+          {
+            "algorithm": "dense",
+            "solver": "dense",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 116,
+            "eliminations": 29539,
+            "fill_ins": 0,
+            "pivots": 124,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 10,
+            "min_ms": 2.33181,
+            "median_ms": 2.432803,
+            "mean_ms": 2.429981,
+            "p95_ms": 2.533425,
+            "max_ms": 2.533425
+          },
+          {
+            "algorithm": "legacy",
+            "solver": "legacy_current_path",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 116,
+            "eliminations": 5766,
+            "fill_ins": 2974,
+            "pivots": 0,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 10,
+            "min_ms": 18.511247,
+            "median_ms": 18.674557,
+            "mean_ms": 18.668356,
+            "p95_ms": 18.85039,
+            "max_ms": 18.85039
+          }
+        ]
+      },
+      "equivalence_to_committed_path": [
+        {
+          "solver": "auto",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=1 legacy_scale=1 new_nonzero=116 legacy_nonzero=116 legacy_eliminations=5766 legacy_fill_ins=2974 new_solver=auto:markowitz new_eliminations=0 new_fill_ins=0",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "1",
+            "legacy_scale": "1",
+            "new_nonzero": "116",
+            "legacy_nonzero": "116",
+            "legacy_eliminations": "5766",
+            "legacy_fill_ins": "2974",
+            "new_solver": "auto:markowitz",
+            "new_eliminations": "0",
+            "new_fill_ins": "0"
+          }
+        },
+        {
+          "solver": "markowitz",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=1 legacy_scale=1 new_nonzero=116 legacy_nonzero=116 legacy_eliminations=5766 legacy_fill_ins=2974 new_solver=markowitz new_eliminations=0 new_fill_ins=0",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "1",
+            "legacy_scale": "1",
+            "new_nonzero": "116",
+            "legacy_nonzero": "116",
+            "legacy_eliminations": "5766",
+            "legacy_fill_ins": "2974",
+            "new_solver": "markowitz",
+            "new_eliminations": "0",
+            "new_fill_ins": "0"
+          }
+        },
+        {
+          "solver": "bareiss",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=1 legacy_scale=1 new_nonzero=116 legacy_nonzero=116 legacy_eliminations=5766 legacy_fill_ins=2974 new_solver=bareiss new_eliminations=28347 new_fill_ins=0",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "1",
+            "legacy_scale": "1",
+            "new_nonzero": "116",
+            "legacy_nonzero": "116",
+            "legacy_eliminations": "5766",
+            "legacy_fill_ins": "2974",
+            "new_solver": "bareiss",
+            "new_eliminations": "28347",
+            "new_fill_ins": "0"
+          }
+        },
+        {
+          "solver": "modular",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=1 legacy_scale=1 new_nonzero=116 legacy_nonzero=116 legacy_eliminations=5766 legacy_fill_ins=2974 new_solver=modular new_eliminations=0 new_fill_ins=0",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "1",
+            "legacy_scale": "1",
+            "new_nonzero": "116",
+            "legacy_nonzero": "116",
+            "legacy_eliminations": "5766",
+            "legacy_fill_ins": "2974",
+            "new_solver": "modular",
+            "new_eliminations": "0",
+            "new_fill_ins": "0"
+          }
+        }
+      ],
+      "isolated_cli_solve": {
+        "auto": {
+          "peak_rss_kb": 6172,
+          "verified": true,
+          "certificate_sha256": "33e004aff18a04e61dcae6198c2be7cd9e2a5b569094b969ca5a2c1f51f1932e"
+        },
+        "markowitz": {
+          "peak_rss_kb": 6100,
+          "verified": true,
+          "certificate_sha256": "33e004aff18a04e61dcae6198c2be7cd9e2a5b569094b969ca5a2c1f51f1932e"
+        },
+        "bareiss": {
+          "peak_rss_kb": 6116,
+          "verified": true,
+          "certificate_sha256": "33e004aff18a04e61dcae6198c2be7cd9e2a5b569094b969ca5a2c1f51f1932e"
+        },
+        "modular": {
+          "peak_rss_kb": 6160,
+          "verified": true,
+          "certificate_sha256": "33e004aff18a04e61dcae6198c2be7cd9e2a5b569094b969ca5a2c1f51f1932e"
+        },
+        "dense": {
+          "peak_rss_kb": 6424,
+          "verified": true,
+          "certificate_sha256": "33e004aff18a04e61dcae6198c2be7cd9e2a5b569094b969ca5a2c1f51f1932e"
+        },
+        "legacy": {
+          "peak_rss_kb": null,
+          "reason": "legacy current-path finder is in-process only in `bench`; it is not exposed as an isolated CLI solve, so no isolated RSS is claimed"
+        }
+      },
+      "honest_nulls": [
+        "legacy isolated peak_rss_kb is null: legacy finder is only measured in-process"
+      ]
+    },
+    {
+      "system": "research/fixtures/sparse-linear/fold4.system",
+      "sha256": "86df236d691b6d436aefd79af66742a185abedfe6a96a0ecf13babd0cc1636e3",
+      "rows": 26,
+      "cols": 11,
+      "nnz": 43,
+      "in_process_bench": {
+        "warmup": 1,
+        "iterations": 10,
+        "process_peak_rss_kb": 3316,
+        "results": [
+          {
+            "algorithm": "auto",
+            "solver": "auto:markowitz",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 11,
+            "eliminations": 0,
+            "fill_ins": 0,
+            "pivots": 11,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 10,
+            "min_ms": 0.05382,
+            "median_ms": 0.057222,
+            "mean_ms": 0.058829,
+            "p95_ms": 0.068247,
+            "max_ms": 0.068247
+          },
+          {
+            "algorithm": "markowitz",
+            "solver": "markowitz",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 11,
+            "eliminations": 0,
+            "fill_ins": 0,
+            "pivots": 11,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 10,
+            "min_ms": 0.048901,
+            "median_ms": 0.050218,
+            "mean_ms": 0.051735,
+            "p95_ms": 0.065773,
+            "max_ms": 0.065773
+          },
+          {
+            "algorithm": "bareiss",
+            "solver": "bareiss",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 11,
+            "eliminations": 233,
+            "fill_ins": 0,
+            "pivots": 11,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 10,
+            "min_ms": 0.204542,
+            "median_ms": 0.206209,
+            "mean_ms": 0.20993,
+            "p95_ms": 0.232644,
+            "max_ms": 0.232644
+          },
+          {
+            "algorithm": "modular",
+            "solver": "modular",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 11,
+            "eliminations": 0,
+            "fill_ins": 0,
+            "pivots": 88,
+            "primes": 8,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 10,
+            "min_ms": 1.791742,
+            "median_ms": 1.839736,
+            "mean_ms": 1.86709,
+            "p95_ms": 2.150461,
+            "max_ms": 2.150461
+          },
+          {
+            "algorithm": "dense",
+            "solver": "dense",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 11,
+            "eliminations": 299,
+            "fill_ins": 0,
+            "pivots": 11,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 10,
+            "min_ms": 0.218347,
+            "median_ms": 0.223361,
+            "mean_ms": 0.229171,
+            "p95_ms": 0.248884,
+            "max_ms": 0.248884
+          },
+          {
+            "algorithm": "legacy",
+            "solver": "legacy_current_path",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 11,
+            "eliminations": 249,
+            "fill_ins": 126,
+            "pivots": 0,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 10,
+            "min_ms": 1.441268,
+            "median_ms": 1.464431,
+            "mean_ms": 1.479711,
+            "p95_ms": 1.5549,
+            "max_ms": 1.5549
+          }
+        ]
+      },
+      "equivalence_to_committed_path": [
+        {
+          "solver": "auto",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=1 legacy_scale=1 new_nonzero=11 legacy_nonzero=11 legacy_eliminations=249 legacy_fill_ins=126 new_solver=auto:markowitz new_eliminations=0 new_fill_ins=0",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "1",
+            "legacy_scale": "1",
+            "new_nonzero": "11",
+            "legacy_nonzero": "11",
+            "legacy_eliminations": "249",
+            "legacy_fill_ins": "126",
+            "new_solver": "auto:markowitz",
+            "new_eliminations": "0",
+            "new_fill_ins": "0"
+          }
+        },
+        {
+          "solver": "markowitz",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=1 legacy_scale=1 new_nonzero=11 legacy_nonzero=11 legacy_eliminations=249 legacy_fill_ins=126 new_solver=markowitz new_eliminations=0 new_fill_ins=0",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "1",
+            "legacy_scale": "1",
+            "new_nonzero": "11",
+            "legacy_nonzero": "11",
+            "legacy_eliminations": "249",
+            "legacy_fill_ins": "126",
+            "new_solver": "markowitz",
+            "new_eliminations": "0",
+            "new_fill_ins": "0"
+          }
+        },
+        {
+          "solver": "bareiss",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=1 legacy_scale=1 new_nonzero=11 legacy_nonzero=11 legacy_eliminations=249 legacy_fill_ins=126 new_solver=bareiss new_eliminations=233 new_fill_ins=0",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "1",
+            "legacy_scale": "1",
+            "new_nonzero": "11",
+            "legacy_nonzero": "11",
+            "legacy_eliminations": "249",
+            "legacy_fill_ins": "126",
+            "new_solver": "bareiss",
+            "new_eliminations": "233",
+            "new_fill_ins": "0"
+          }
+        },
+        {
+          "solver": "modular",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=1 legacy_scale=1 new_nonzero=11 legacy_nonzero=11 legacy_eliminations=249 legacy_fill_ins=126 new_solver=modular new_eliminations=0 new_fill_ins=0",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "1",
+            "legacy_scale": "1",
+            "new_nonzero": "11",
+            "legacy_nonzero": "11",
+            "legacy_eliminations": "249",
+            "legacy_fill_ins": "126",
+            "new_solver": "modular",
+            "new_eliminations": "0",
+            "new_fill_ins": "0"
+          }
+        }
+      ],
+      "isolated_cli_solve": {
+        "auto": {
+          "peak_rss_kb": 3156,
+          "verified": true,
+          "certificate_sha256": "fa884e4c51401a9ae3def62a97c999e9f24a0aa43b3d3b51d5072fb029d8dc29"
+        },
+        "markowitz": {
+          "peak_rss_kb": 3172,
+          "verified": true,
+          "certificate_sha256": "fa884e4c51401a9ae3def62a97c999e9f24a0aa43b3d3b51d5072fb029d8dc29"
+        },
+        "bareiss": {
+          "peak_rss_kb": 3168,
+          "verified": true,
+          "certificate_sha256": "fa884e4c51401a9ae3def62a97c999e9f24a0aa43b3d3b51d5072fb029d8dc29"
+        },
+        "modular": {
+          "peak_rss_kb": 3180,
+          "verified": true,
+          "certificate_sha256": "fa884e4c51401a9ae3def62a97c999e9f24a0aa43b3d3b51d5072fb029d8dc29"
+        },
+        "dense": {
+          "peak_rss_kb": 3176,
+          "verified": true,
+          "certificate_sha256": "fa884e4c51401a9ae3def62a97c999e9f24a0aa43b3d3b51d5072fb029d8dc29"
+        },
+        "legacy": {
+          "peak_rss_kb": null,
+          "reason": "legacy current-path finder is in-process only in `bench`; it is not exposed as an isolated CLI solve, so no isolated RSS is claimed"
+        }
+      },
+      "honest_nulls": [
+        "legacy isolated peak_rss_kb is null: legacy finder is only measured in-process"
+      ]
+    },
+    {
+      "system": "synthetic_sparse_120.system",
+      "sha256": "8c16698d638103681f663ee2ddd43a98660251a19ad09f9508c2d222a4ed8972",
+      "rows": 120,
+      "cols": 120,
+      "nnz": 294,
+      "in_process_bench": {
+        "warmup": 0,
+        "iterations": 1,
+        "process_peak_rss_kb": 5108,
+        "results": [
+          {
+            "algorithm": "auto",
+            "solver": "auto:modular",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 96,
+            "eliminations": 543,
+            "fill_ins": 232,
+            "pivots": 120,
+            "primes": 1,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 543,
+            "iterations": 1,
+            "min_ms": 1.10973,
+            "median_ms": 1.10973,
+            "mean_ms": 1.10973,
+            "p95_ms": 1.10973,
+            "max_ms": 1.10973
+          },
+          {
+            "algorithm": "markowitz",
+            "solver": "markowitz",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 96,
+            "eliminations": 543,
+            "fill_ins": 232,
+            "pivots": 120,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 1,
+            "min_ms": 14.026993,
+            "median_ms": 14.026993,
+            "mean_ms": 14.026993,
+            "p95_ms": 14.026993,
+            "max_ms": 14.026993
+          },
+          {
+            "algorithm": "bareiss",
+            "solver": "bareiss",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 96,
+            "eliminations": 20134,
+            "fill_ins": 232,
+            "pivots": 120,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 1,
+            "min_ms": 9.169633,
+            "median_ms": 9.169633,
+            "mean_ms": 9.169633,
+            "p95_ms": 9.169633,
+            "max_ms": 9.169633
+          },
+          {
+            "algorithm": "modular",
+            "solver": "modular",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 96,
+            "eliminations": 543,
+            "fill_ins": 232,
+            "pivots": 120,
+            "primes": 1,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 1,
+            "min_ms": 0.989185,
+            "median_ms": 0.989185,
+            "mean_ms": 0.989185,
+            "p95_ms": 0.989185,
+            "max_ms": 0.989185
+          },
+          {
+            "algorithm": "dense",
+            "solver": "dense",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 96,
+            "eliminations": 17219,
+            "fill_ins": 0,
+            "pivots": 120,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 1,
+            "min_ms": 31.168525,
+            "median_ms": 31.168525,
+            "mean_ms": 31.168525,
+            "p95_ms": 31.168525,
+            "max_ms": 31.168525
+          },
+          {
+            "algorithm": "legacy",
+            "solver": "legacy_current_path",
+            "verified": true,
+            "scale": "1",
+            "nonzero_coeffs": 96,
+            "eliminations": 48093,
+            "fill_ins": 12253,
+            "pivots": 0,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 1,
+            "min_ms": 1140.244901,
+            "median_ms": 1140.244901,
+            "mean_ms": 1140.244901,
+            "p95_ms": 1140.244901,
+            "max_ms": 1140.244901
+          }
+        ]
+      },
+      "equivalence_to_committed_path": [
+        {
+          "solver": "auto",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=1 legacy_scale=1 new_nonzero=96 legacy_nonzero=96 legacy_eliminations=48093 legacy_fill_ins=12253 new_solver=auto:modular new_eliminations=543 new_fill_ins=232",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "1",
+            "legacy_scale": "1",
+            "new_nonzero": "96",
+            "legacy_nonzero": "96",
+            "legacy_eliminations": "48093",
+            "legacy_fill_ins": "12253",
+            "new_solver": "auto:modular",
+            "new_eliminations": "543",
+            "new_fill_ins": "232"
+          }
+        },
+        {
+          "solver": "markowitz",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=1 legacy_scale=1 new_nonzero=96 legacy_nonzero=96 legacy_eliminations=48093 legacy_fill_ins=12253 new_solver=markowitz new_eliminations=543 new_fill_ins=232",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "1",
+            "legacy_scale": "1",
+            "new_nonzero": "96",
+            "legacy_nonzero": "96",
+            "legacy_eliminations": "48093",
+            "legacy_fill_ins": "12253",
+            "new_solver": "markowitz",
+            "new_eliminations": "543",
+            "new_fill_ins": "232"
+          }
+        },
+        {
+          "solver": "bareiss",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=1 legacy_scale=1 new_nonzero=96 legacy_nonzero=96 legacy_eliminations=48093 legacy_fill_ins=12253 new_solver=bareiss new_eliminations=20134 new_fill_ins=232",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "1",
+            "legacy_scale": "1",
+            "new_nonzero": "96",
+            "legacy_nonzero": "96",
+            "legacy_eliminations": "48093",
+            "legacy_fill_ins": "12253",
+            "new_solver": "bareiss",
+            "new_eliminations": "20134",
+            "new_fill_ins": "232"
+          }
+        },
+        {
+          "solver": "modular",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=1 legacy_scale=1 new_nonzero=96 legacy_nonzero=96 legacy_eliminations=48093 legacy_fill_ins=12253 new_solver=modular new_eliminations=543 new_fill_ins=232",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "1",
+            "legacy_scale": "1",
+            "new_nonzero": "96",
+            "legacy_nonzero": "96",
+            "legacy_eliminations": "48093",
+            "legacy_fill_ins": "12253",
+            "new_solver": "modular",
+            "new_eliminations": "543",
+            "new_fill_ins": "232"
+          }
+        }
+      ],
+      "isolated_cli_solve": {
+        "auto": {
+          "peak_rss_kb": 4772,
+          "verified": true,
+          "certificate_sha256": "49e1e54f62a690e93937b553e9592ee4862667ff4a4e0c8f9b5c8e52c09573cf"
+        },
+        "markowitz": {
+          "peak_rss_kb": 4780,
+          "verified": true,
+          "certificate_sha256": "49e1e54f62a690e93937b553e9592ee4862667ff4a4e0c8f9b5c8e52c09573cf"
+        },
+        "bareiss": {
+          "peak_rss_kb": 4796,
+          "verified": true,
+          "certificate_sha256": "49e1e54f62a690e93937b553e9592ee4862667ff4a4e0c8f9b5c8e52c09573cf"
+        },
+        "modular": {
+          "peak_rss_kb": 4760,
+          "verified": true,
+          "certificate_sha256": "49e1e54f62a690e93937b553e9592ee4862667ff4a4e0c8f9b5c8e52c09573cf"
+        },
+        "dense": {
+          "peak_rss_kb": 4932,
+          "verified": true,
+          "certificate_sha256": "49e1e54f62a690e93937b553e9592ee4862667ff4a4e0c8f9b5c8e52c09573cf"
+        },
+        "legacy": {
+          "peak_rss_kb": null,
+          "reason": "legacy current-path finder is in-process only in `bench`; it is not exposed as an isolated CLI solve, so no isolated RSS is claimed"
+        }
+      },
+      "honest_nulls": [
+        "legacy isolated peak_rss_kb is null: legacy finder is only measured in-process"
+      ],
+      "provenance": "formula-generated deterministic sparse system (n=120, banded + long jumps)"
+    },
+    {
+      "system": "synthetic_rational_20.system",
+      "sha256": "04f3286ff5a9cd6672400bce5e64da4ce8e717ba6a217e767626317a9fab6b41",
+      "rows": 20,
+      "cols": 20,
+      "nnz": 326,
+      "in_process_bench": {
+        "warmup": 1,
+        "iterations": 3,
+        "process_peak_rss_kb": 3736,
+        "results": [
+          {
+            "algorithm": "auto",
+            "solver": "auto:modular",
+            "verified": true,
+            "scale": "6",
+            "nonzero_coeffs": 20,
+            "eliminations": 1969,
+            "fill_ins": 44,
+            "pivots": 20,
+            "primes": 1,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 1984,
+            "iterations": 3,
+            "min_ms": 1.883684,
+            "median_ms": 1.926404,
+            "mean_ms": 1.924333,
+            "p95_ms": 1.962911,
+            "max_ms": 1.962911
+          },
+          {
+            "algorithm": "markowitz",
+            "solver": "markowitz",
+            "verified": true,
+            "scale": "6",
+            "nonzero_coeffs": 20,
+            "eliminations": 1969,
+            "fill_ins": 44,
+            "pivots": 20,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 3,
+            "min_ms": 79.445311,
+            "median_ms": 80.060107,
+            "mean_ms": 79.866911,
+            "p95_ms": 80.095314,
+            "max_ms": 80.095314
+          },
+          {
+            "algorithm": "bareiss",
+            "solver": "bareiss",
+            "verified": true,
+            "scale": "6",
+            "nonzero_coeffs": 20,
+            "eliminations": 2421,
+            "fill_ins": 44,
+            "pivots": 20,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 3,
+            "min_ms": 4.738278,
+            "median_ms": 4.768605,
+            "mean_ms": 4.766598,
+            "p95_ms": 4.79291,
+            "max_ms": 4.79291
+          },
+          {
+            "algorithm": "modular",
+            "solver": "modular",
+            "verified": true,
+            "scale": "6",
+            "nonzero_coeffs": 20,
+            "eliminations": 1969,
+            "fill_ins": 44,
+            "pivots": 20,
+            "primes": 1,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 3,
+            "min_ms": 1.902408,
+            "median_ms": 1.915743,
+            "mean_ms": 1.930704,
+            "p95_ms": 1.973961,
+            "max_ms": 1.973961
+          },
+          {
+            "algorithm": "dense",
+            "solver": "dense",
+            "verified": true,
+            "scale": "6",
+            "nonzero_coeffs": 20,
+            "eliminations": 2725,
+            "fill_ins": 0,
+            "pivots": 20,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 3,
+            "min_ms": 91.109016,
+            "median_ms": 91.202751,
+            "mean_ms": 91.23955,
+            "p95_ms": 91.406882,
+            "max_ms": 91.406882
+          },
+          {
+            "algorithm": "legacy",
+            "solver": "legacy_current_path",
+            "verified": true,
+            "scale": "6",
+            "nonzero_coeffs": 20,
+            "eliminations": 11497,
+            "fill_ins": 219,
+            "pivots": 0,
+            "primes": 0,
+            "blocks": 1,
+            "fallback": false,
+            "markowitz_estimate": 0,
+            "iterations": 3,
+            "min_ms": 631.423138,
+            "median_ms": 631.462109,
+            "mean_ms": 633.130211,
+            "p95_ms": 636.505387,
+            "max_ms": 636.505387
+          }
+        ]
+      },
+      "equivalence_to_committed_path": [
+        {
+          "solver": "auto",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=6 legacy_scale=6 new_nonzero=20 legacy_nonzero=20 legacy_eliminations=11497 legacy_fill_ins=219 new_solver=auto:modular new_eliminations=1969 new_fill_ins=44",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "6",
+            "legacy_scale": "6",
+            "new_nonzero": "20",
+            "legacy_nonzero": "20",
+            "legacy_eliminations": "11497",
+            "legacy_fill_ins": "219",
+            "new_solver": "auto:modular",
+            "new_eliminations": "1969",
+            "new_fill_ins": "44"
+          }
+        },
+        {
+          "solver": "markowitz",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=6 legacy_scale=6 new_nonzero=20 legacy_nonzero=20 legacy_eliminations=11497 legacy_fill_ins=219 new_solver=markowitz new_eliminations=1969 new_fill_ins=44",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "6",
+            "legacy_scale": "6",
+            "new_nonzero": "20",
+            "legacy_nonzero": "20",
+            "legacy_eliminations": "11497",
+            "legacy_fill_ins": "219",
+            "new_solver": "markowitz",
+            "new_eliminations": "1969",
+            "new_fill_ins": "44"
+          }
+        },
+        {
+          "solver": "bareiss",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=6 legacy_scale=6 new_nonzero=20 legacy_nonzero=20 legacy_eliminations=11497 legacy_fill_ins=219 new_solver=bareiss new_eliminations=2421 new_fill_ins=44",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "6",
+            "legacy_scale": "6",
+            "new_nonzero": "20",
+            "legacy_nonzero": "20",
+            "legacy_eliminations": "11497",
+            "legacy_fill_ins": "219",
+            "new_solver": "bareiss",
+            "new_eliminations": "2421",
+            "new_fill_ins": "44"
+          }
+        },
+        {
+          "solver": "modular",
+          "returncode": 0,
+          "output": "EQUIV same_scale=true same_coeffs=true new_verified=true legacy_verified=true new_scale=6 legacy_scale=6 new_nonzero=20 legacy_nonzero=20 legacy_eliminations=11497 legacy_fill_ins=219 new_solver=modular new_eliminations=1969 new_fill_ins=44",
+          "fields": {
+            "same_scale": "true",
+            "same_coeffs": "true",
+            "new_verified": "true",
+            "legacy_verified": "true",
+            "new_scale": "6",
+            "legacy_scale": "6",
+            "new_nonzero": "20",
+            "legacy_nonzero": "20",
+            "legacy_eliminations": "11497",
+            "legacy_fill_ins": "219",
+            "new_solver": "modular",
+            "new_eliminations": "1969",
+            "new_fill_ins": "44"
+          }
+        }
+      ],
+      "isolated_cli_solve": {
+        "auto": {
+          "peak_rss_kb": 3388,
+          "verified": true,
+          "certificate_sha256": "f77248f8ef06a992caebf5ba7e87db338990f82e1df69d10e72b91787781c108"
+        },
+        "markowitz": {
+          "peak_rss_kb": 3356,
+          "verified": true,
+          "certificate_sha256": "f77248f8ef06a992caebf5ba7e87db338990f82e1df69d10e72b91787781c108"
+        },
+        "bareiss": {
+          "peak_rss_kb": 3360,
+          "verified": true,
+          "certificate_sha256": "f77248f8ef06a992caebf5ba7e87db338990f82e1df69d10e72b91787781c108"
+        },
+        "modular": {
+          "peak_rss_kb": 3332,
+          "verified": true,
+          "certificate_sha256": "f77248f8ef06a992caebf5ba7e87db338990f82e1df69d10e72b91787781c108"
+        },
+        "dense": {
+          "peak_rss_kb": 3400,
+          "verified": true,
+          "certificate_sha256": "f77248f8ef06a992caebf5ba7e87db338990f82e1df69d10e72b91787781c108"
+        },
+        "legacy": {
+          "peak_rss_kb": null,
+          "reason": "legacy current-path finder is in-process only in `bench`; it is not exposed as an isolated CLI solve, so no isolated RSS is claimed"
+        }
+      },
+      "honest_nulls": [
+        "legacy isolated peak_rss_kb is null: legacy finder is only measured in-process"
+      ],
+      "provenance": "formula-generated deterministic rational system (n=20, LCG coefficients with denominators 2..7)"
+    }
+  ],
+  "independent_native_checks": [
+    {
+      "system": "research/fixtures/sparse-linear/montmul_n4.system",
+      "native_arith_check_returncode": 0,
+      "native_arith_check_stdout": "VERIFIED kind=scaled-linear-identity facts=124 nonzero_coeffs=116 atoms=224 scale=1 payload_bytes=21944 digest=91d1a1b3dcebce31f5d17b010b1a90f247dcc5ec75e3b28defaff359c4da8ec0",
+      "certificate_sha256": "33e004aff18a04e61dcae6198c2be7cd9e2a5b569094b969ca5a2c1f51f1932e"
+    },
+    {
+      "system": "research/fixtures/sparse-linear/fold4.system",
+      "native_arith_check_returncode": 0,
+      "native_arith_check_stdout": "VERIFIED kind=scaled-linear-identity facts=11 nonzero_coeffs=11 atoms=26 scale=1 payload_bytes=2764 digest=7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+      "certificate_sha256": "fa884e4c51401a9ae3def62a97c999e9f24a0aa43b3d3b51d5072fb029d8dc29"
+    }
+  ]
+}
