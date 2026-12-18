@@ -12,7 +12,12 @@
 # Two calling modes
 # -----------------
 #   # emitter mode (what the harness runs):
-#   sealed_jail.sh <task> <arch> <object> <statement> <out> <workdir>
+#   sealed_jail.sh [--plan-only] <task> <arch> <object> <statement> <out> <workdir>
+#
+#   `--plan-only` (T11.118.4) passes the emitter's non-writing plan mode through
+#   the same stub, builder and route-selection path.  It exercises the exact
+#   frozen spend command line without writing an answer or touching reserve
+#   state; use it as the routing gate before any spend is applied.
 #
 #   # probe mode (the negative control, and any debugging):
 #   sealed_jail.sh --run [--object OBJ] [--query QRY] [--workdir WD] -- <cmd...>
@@ -80,7 +85,7 @@ die() {
 }
 
 usage() {
-  echo "usage: tools/sealed_jail.sh <task> <arch> <object> <statement> <out> <workdir>" >&2
+  echo "usage: tools/sealed_jail.sh [--plan-only] <task> <arch> <object> <statement> <out> <workdir>" >&2
   echo "       tools/sealed_jail.sh --run [--object OBJ] [--query QRY] [--workdir WD] -- <cmd...>" >&2
   exit 2
 }
@@ -114,6 +119,8 @@ build_stub() {
     tools/csat_lib.ml \
     tools/bridge_signed.ml \
     tools/bridge_seeded.ml \
+    tools/bridge_fwd_mont.ml \
+    tools/bridge_cmul.ml \
     tools/bridge_triple_ref.ml \
     tools/bridge_half_compat.ml \
     tools/bridge_half.ml \
@@ -276,6 +283,11 @@ run_mode() {
 # Emitter mode: the harness contract.
 # ---------------------------------------------------------------------------
 emit_mode() {
+  local plan_only=0
+  if [ "${1:-}" = "--plan-only" ]; then
+    plan_only=1
+    shift
+  fi
   [ "$#" -eq 6 ] || usage
   local task="$1" arch="$2" object="$3" statement="$4" out="$5" workdir="$6"
 
@@ -322,6 +334,11 @@ emit_mode() {
     )
   fi
 
+  local -a plan_args=()
+  if [ "$plan_only" -eq 1 ]; then
+    plan_args=(--plan-only)
+  fi
+
   build_common_mounts
   local -a wbinds=(--bind "$workdir_real" "$workdir_real")
   if [ "$out_dir_real" != "$workdir_real" ]; then
@@ -337,6 +354,7 @@ emit_mode() {
       --theorem "$theorem" \
       --mode answer \
       --out "$out_real" \
+      ${plan_args[@]+"${plan_args[@]}"} \
       ${sealed_args[@]+"${sealed_args[@]}"}
 }
 

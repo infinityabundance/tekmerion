@@ -5,33 +5,34 @@ Sequence enforced:
   * the active 33-task reserve must be byte-identically archived as
     ``research/axis-a/sealed-reserve-v3.json`` with its ``.ots`` present;
   * the fixed preregistration must select exactly the single tomont target;
+  * **T11.118.4:** the preregistered plan-only routing gate must pass on the
+    target's public query through the frozen jail/emitter path before anything
+    is written; any refusal aborts the spend and leaves the active reserve and
+    spent ledger untouched;
   * the pre-spend 7-id spent record is archived byte-identically as
     ``research/axis-a/sealed-reserve-spent-pre-reserve3.json`` so frozen v1-v4
     registries stay byte-verifiable after the active list shrinks;
   * the active reserve is reduced to 32 ids and the spent ledger gains the
     single spent id.  No second target is spent.
 
-Run only once, after preregistration anchoring and before preflight.
+Run only once, after preregistration anchoring and before preflight.  Use
+``--check-only`` to run the validation and plan-only gate without writing any
+reserve/spent file.
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-AXIS = ROOT / "research/axis-a"
-ACTIVE = AXIS / "sealed-reserve.json"
-ARCHIVE_V1 = AXIS / "sealed-reserve-v1.json"
-ARCHIVE_V1_OTS = AXIS / "sealed-reserve-v1.json.ots"
-ARCHIVE_V2 = AXIS / "sealed-reserve-v2.json"
-ARCHIVE_V2_OTS = AXIS / "sealed-reserve-v2.json.ots"
-ARCHIVE_V3 = AXIS / "sealed-reserve-v3.json"
-ARCHIVE_V3_OTS = AXIS / "sealed-reserve-v3.json.ots"
-SPENT = AXIS / "sealed-reserve-spent.json"
-SPENT_SNAPSHOT = AXIS / "sealed-reserve-spent-pre-reserve3.json"
-PREREG = ROOT / "research/sealed/reserve3/preregistration.json"
+TOOLS = ROOT / "tools"
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
+import sealed_spend_gate  # noqa: E402
 
 TARGET = "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
 EXPECTED_ACTIVE_SHA = "656c65d939f2285dfcbba7e9a5c725376daa4358d5454fbed3d936149dd5105b"
@@ -48,8 +49,20 @@ def reserve_digest(tasks: list[str]) -> str:
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
-def main() -> int:
-    active_raw = ACTIVE.read_bytes()
+def apply_spend(root: Path = ROOT, gate=None, *, check_only: bool = False) -> dict:  # noqa: C901
+    axis = root / "research/axis-a"
+    active_path = axis / "sealed-reserve.json"
+    archive_v1 = axis / "sealed-reserve-v1.json"
+    archive_v1_ots = axis / "sealed-reserve-v1.json.ots"
+    archive_v2 = axis / "sealed-reserve-v2.json"
+    archive_v2_ots = axis / "sealed-reserve-v2.json.ots"
+    archive_v3 = axis / "sealed-reserve-v3.json"
+    archive_v3_ots = axis / "sealed-reserve-v3.json.ots"
+    spent_path = axis / "sealed-reserve-spent.json"
+    spent_snapshot = axis / "sealed-reserve-spent-pre-reserve3.json"
+    prereg_path = root / "research/sealed/reserve3/preregistration.json"
+
+    active_raw = active_path.read_bytes()
     active_sha = sha256_bytes(active_raw)
     if active_sha != EXPECTED_ACTIVE_SHA:
         raise SystemExit(f"active reserve sha changed unexpectedly: {active_sha}")
@@ -58,18 +71,29 @@ def main() -> int:
         raise SystemExit(f"active reserve size changed unexpectedly: {active['size']}")
     if active["sha256"] != EXPECTED_ACTIVE_TASK_SHA:
         raise SystemExit("active reserve task-list digest changed unexpectedly")
-    if not ARCHIVE_V3.is_file() or ARCHIVE_V3.read_bytes() != active_raw:
+    if not archive_v3.is_file() or archive_v3.read_bytes() != active_raw:
         raise SystemExit("sealed-reserve-v3.json is not byte-identical to the active reserve")
-    if not ARCHIVE_V3_OTS.is_file():
+    if not archive_v3_ots.is_file():
         raise SystemExit("sealed-reserve-v3.json.ots must exist before the spend")
-    prereg = json.loads(PREREG.read_text(encoding="utf-8"))
+    prereg = json.loads(prereg_path.read_text(encoding="utf-8"))
     if prereg.get("selected_task_ids") != [TARGET]:
         raise SystemExit(f"preregistered selection disagrees: {prereg.get('selected_task_ids')}")
 
-    old_spent_raw = SPENT.read_bytes()
-    SPENT_SNAPSHOT.write_bytes(old_spent_raw)
-    if SPENT_SNAPSHOT.read_bytes() != old_spent_raw:
-        raise SystemExit("pre-spend spent snapshot is not byte-identical")
+    # T11.118.4: plan-only routing gate on the target's public query, before
+    # any reserve or spent-ledger write.  A refusal propagates and leaves the
+    # target in the active reserve.
+    if gate is None:
+        gate_report = sealed_spend_gate.require_preregistration_gate(
+            prereg_path, repo=root, frozen_json=root / "research/sealed/frozen.json"
+        )
+    else:
+        gate_report = gate(prereg_path, root)
+    if isinstance(gate_report, dict) and gate_report.get("ok") is False:
+        raise sealed_spend_gate.PlanGateRefused(
+            str(gate_report.get("reason") or "plan-gate-refused"), gate_report
+        )
+
+    old_spent_raw = spent_path.read_bytes()
 
     tasks = list(active["tasks"])
     if TARGET not in tasks:
@@ -79,12 +103,12 @@ def main() -> int:
         raise SystemExit("remaining count unexpected")
     task_list_sha = reserve_digest(remaining)
 
-    v1_sha = sha256_bytes(ARCHIVE_V1.read_bytes())
-    v1_ots_sha = sha256_bytes(ARCHIVE_V1_OTS.read_bytes())
-    v2_sha = sha256_bytes(ARCHIVE_V2.read_bytes())
-    v2_ots_sha = sha256_bytes(ARCHIVE_V2_OTS.read_bytes())
+    v1_sha = sha256_bytes(archive_v1.read_bytes())
+    v1_ots_sha = sha256_bytes(archive_v1_ots.read_bytes())
+    v2_sha = sha256_bytes(archive_v2.read_bytes())
+    v2_ots_sha = sha256_bytes(archive_v2_ots.read_bytes())
     v3_sha = sha256_bytes(active_raw)
-    v3_ots_sha = sha256_bytes(ARCHIVE_V3_OTS.read_bytes())
+    v3_ots_sha = sha256_bytes(archive_v3_ots.read_bytes())
 
     new_note = (
         "Protected, development-excluded evaluation reserve. The guard refuses every id "
@@ -163,14 +187,48 @@ def main() -> int:
     )
     new_spent_raw = (json.dumps(spent_doc, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
-    ACTIVE.write_bytes(new_active_raw)
-    SPENT.write_bytes(new_spent_raw)
-    print("active_size", len(remaining))
-    print("active_file_sha256", new_active_sha)
-    print("active_task_list_sha256", task_list_sha)
-    print("spent_record_sha256", sha256_bytes(new_spent_raw))
-    print("spent_count", len(spent_map))
-    print("spent_ids", TARGET)
+    summary = {
+        "active_size": len(remaining),
+        "active_file_sha256": new_active_sha,
+        "active_task_list_sha256": task_list_sha,
+        "spent_record_sha256": sha256_bytes(new_spent_raw),
+        "spent_count": len(spent_map),
+        "spent_ids": TARGET,
+        "plan_gate_ok": True,
+        "wrote": not check_only,
+    }
+    if check_only:
+        return summary
+
+    spent_snapshot.write_bytes(old_spent_raw)
+    if spent_snapshot.read_bytes() != old_spent_raw:
+        raise SystemExit("pre-spend spent snapshot is not byte-identical")
+
+    active_path.write_bytes(new_active_raw)
+    spent_path.write_bytes(new_spent_raw)
+    return summary
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--check-only",
+        action="store_true",
+        help="validate and run the plan-only routing gate without writing reserve state",
+    )
+    args = parser.parse_args(argv)
+    try:
+        summary = apply_spend(ROOT, check_only=args.check_only)
+    except sealed_spend_gate.PlanGateRefused as exc:
+        raise SystemExit(f"apply_spend refused: {exc.reason}")
+    print("active_size", summary["active_size"])
+    print("active_file_sha256", summary["active_file_sha256"])
+    print("active_task_list_sha256", summary["active_task_list_sha256"])
+    print("spent_record_sha256", summary["spent_record_sha256"])
+    print("spent_count", summary["spent_count"])
+    print("spent_ids", summary["spent_ids"])
+    print("plan_gate_ok", str(summary["plan_gate_ok"]).lower())
+    print("wrote", str(summary["wrote"]).lower())
     return 0
 
 

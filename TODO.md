@@ -25913,7 +25913,7 @@ without production wiring.
   `research/receipts/xcii748-tomont-routing-plan-only-refreeze.md`; proof
   exposure 0; no reserve spend or coverage claim.
 
-- [ ] **T11.118.4 (P0) Rehearse exact spend driver and add plan-only routing
+- [x] **T11.118.4 (P0) Rehearse exact spend driver and add plan-only routing
   gate.** Run the exact jail/spend driver on all three private tomont witnesses
   (changing only task id) and run plan-only emission on the target's public
   query; it must select the preregistered `forward-mont` route.  Any refusal
@@ -25921,6 +25921,16 @@ without production wiring.
   capture entry point for witnesses vs spend.  *Acceptance:* actual rehearsal
   outputs for all witnesses, plan-only routing check, failure-aborts-spend test,
   receipt; pushed/mirrored.
+  **Done (XCII.749):** `tools/sealed_jail.sh` now stages `bridge_fwd_mont.ml` /
+  `bridge_cmul.ml` and supports generic `--plan-only`; all three tomont-real
+  witnesses run through the same driver to rc=0 `forward-mont` with answer
+  hashes matching XCII.727; new `tools/sealed_spend_gate.py` runs plan-only on
+  the target public query through the frozen jail/emitter (`forward-mont` for
+  tomont, `const-mul-mod` for cmul), refuses on any error/wrong route/written
+  answer, and `apply_spend.py` gates before any reserve/spent write; 7 new
+  tests (full Python 441 OK) prove refusal aborts spend and plan-only writes no
+  answer; receipt `research/receipts/xcii749-spend-rehearsal-plan-gate.md`;
+  proof exposure 0; no reserve spend or coverage claim; no src change/refreeze.
 
 - [ ] **T11.118.5 (P0) Void attempt 1 append-only, OTS-stamp it, return target,
   preregister attempt 2 and spend again.** Leave anchored preregistration and
