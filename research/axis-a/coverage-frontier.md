@@ -148,8 +148,8 @@ Formula: `leverage(c) = sum_{t in blocked(c)} w_t * DeltaP_t(c) / estimated_cost
 | `research/axis-a/proof-consultations.jsonl` | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` | 0 |
 | `research/axis-a/reserve-target-contracts-v4.json` | `567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47` | 20679 |
 | `research/axis-a/sealed-refusals.json` | `cba58d2024c647b64217c48e82dd9c34a27cb8ebab37a439b1d8cc052929ac48` | 13741 |
-| `research/axis-a/sealed-reserve-spent.json` | `a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4` | 4266 |
-| `research/axis-a/sealed-reserve.json` | `a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624` | 5003 |
+| `research/axis-a/sealed-reserve-spent.json` | `bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9` | 9039 |
+| `research/axis-a/sealed-reserve.json` | `8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba` | 6832 |
 | `research/experiments/xcii678/reserve-classification.json` | `f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a` | 25665 |
 | `research/sealed/population2/sealed-refusals-jail2.json` | `e6250d0c9ef6e49a56acba010afef27102ff6b079a28f1eeb995d26e54a6f5ac` | 18002 |
 | `research/sealed/population2/sealed-refusals-sealedguard.json` | `21a98282a75f983957f8116247303b8dd72d1d19b4401452c1bf034d287482bf` | 13867 |

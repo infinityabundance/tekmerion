@@ -25932,7 +25932,7 @@ without production wiring.
   answer; receipt `research/receipts/xcii749-spend-rehearsal-plan-gate.md`;
   proof exposure 0; no reserve spend or coverage claim; no src change/refreeze.
 
-- [ ] **T11.118.5 (P0) Void attempt 1 append-only, OTS-stamp it, return target,
+- [x] **T11.118.5 (P0) Void attempt 1 append-only, OTS-stamp it, return target,
   preregister attempt 2 and spend again.** Leave anchored preregistration and
   `run-result.json` untouched.  Append a voiding record to the spent ledger
   stating emission refused before kernel at `op_of`, only object SHA-256
@@ -25943,6 +25943,22 @@ without production wiring.
   attempt; first refused at routing before the kernel".  *Acceptance:* void record
   + OTS + active-reserve/ledger tests, attempt-2 preregistration/anchor/preflight,
   actual one-shot result or honest blocker; no hidden retry; pushed/mirrored.
+  **Done (XCII.750):** second attempt; first refused at routing before the kernel.
+  Append-only `research/sealed/reserve3/void-attempt1.json` (`abcf4c94...`, OTS
+  `469ec344...`) leaves anchored attempt-1 preregistration (`6f68fa63...`) and
+  `run-result.json` (`31299e0a...`) untouched; versioned v4/spent snapshots
+  archive the 32-id/8-id state, the target returns to the 33-id active reserve
+  (spent 7, void/attempt history retained), then attempt 2 is preregistered on
+  the post-XCII.748 freeze (`research/sealed/frozen.json` `38d6a008...`, emit
+  `3c644e6b...`, emit_x86 `ab32d706...`, freeze commit `2ce4f8db...`,
+  prereg `f9855d0b...`, OTS `de115b07...`), plan-only selects `forward-mont`,
+  preflight passes all five gates, and the one cold attempt emits a 428,057 B
+  answer (`7ea3fd16...`, rc=0) then the single cold kernel replay hits the
+  preregistered justified 2G cap (`Fatal error: allocation failure during minor
+  GC`, kernel rc=134, peak RSS 1,831,916 kB, adjudicator rc=1/outer rc=5);
+  recorded as `capped`, attempt budget 1 exhausted, no retry, no coverage claim;
+  active 32 (sha `8341623d...`), spent 8 (sha `bedc2b83...`), proof exposure 0;
+  receipt `research/receipts/xcii750-void-attempt1-attempt2-cold-spend.md`.
 
 - [ ] **T11.118.6 (P0) Exclude spent and voided ids from eligibility.** Fix the
   v4 eligibility/selection output so spent/voided ids are never reported as

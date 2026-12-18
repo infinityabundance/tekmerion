@@ -1,0 +1,8 @@
+{
+  "freeze_commit": "2ce4f8db7933adf61b8c1176d6f5b3849c5fe8d1",
+  "freeze_tag": "2ce4f8db7933adf61b8c1176d6f5b3849c5fe8d1",
+  "note": "T11.118.5 / XCII.750 reserve3 attempt 2: second attempt; first refused at routing before the kernel. Immutable commit SHA freeze identity, one arm forward-Montgomery p384 target, public query/object only; no proof path is stored, read or hashed.",
+  "sealed_ids": [
+    "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+  ]
+}

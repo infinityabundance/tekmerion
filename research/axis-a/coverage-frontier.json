@@ -163,7 +163,7 @@
       },
       "research/axis-a/sealed-reserve-spent.json": {
         "kind": "json",
-        "sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4",
+        "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9",
         "summary": {
           "active_size": 32,
           "original_size": 40,
@@ -172,10 +172,10 @@
       },
       "research/axis-a/sealed-reserve.json": {
         "kind": "json",
-        "sha256": "a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624",
+        "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",
         "summary": {
           "declared_size": 32,
-          "generated_for": "T11.117.15; spent in xcii728 reserve3 cold run",
+          "generated_for": "T11.118.5; reserve3 attempt 2 spent after attempt 1 was voided append-only",
           "schema": "tekmerion.sealed-reserve.v1",
           "task_count": 32
         }
@@ -5666,12 +5666,12 @@
         "sha256": "cba58d2024c647b64217c48e82dd9c34a27cb8ebab37a439b1d8cc052929ac48"
       },
       "research/axis-a/sealed-reserve-spent.json": {
-        "bytes": 4266,
-        "sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4"
+        "bytes": 9039,
+        "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
       },
       "research/axis-a/sealed-reserve.json": {
-        "bytes": 5003,
-        "sha256": "a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624"
+        "bytes": 6832,
+        "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba"
       },
       "research/experiments/xcii678/reserve-classification.json": {
         "bytes": 25665,
