@@ -79,6 +79,7 @@ mod lift;
 mod linear_certificate;
 mod literal_word;
 mod madd_library;
+mod mont_calculus;
 mod mont_unguarded_primitives;
 mod montgomery;
 mod multiflag;
@@ -171,6 +172,7 @@ pub use madd_library::{
     parse_blocks, parse_blocks_with_definitions, LemmaBlock, MADD_BRIDGE_X86_SCRIPT,
     MADD_CORE_SCRIPT, MADD_PRELUDE_SCRIPT, MADD_PRELUDE_X86_SCRIPT, MADD_ROOTS,
 };
+pub use mont_calculus::*;
 pub use mont_unguarded_primitives::*;
 pub use montgomery::{
     certify_machine_transition, check_symbolic_transport, falsify_small_radix,

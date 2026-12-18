@@ -94,9 +94,10 @@ use super::fold::LabelledRelation;
 use super::library_fact::{
     LibraryFact, MONT_ENTRY_CARRY, MONT_INVERSE_PRECONDITION, MONT_PROLOGUE_FOLD,
 };
+use super::mont_calculus::MontOperation;
 use super::relational_ir::RelationalRelation;
 use super::remainder::Derivation;
-use super::scalar_calculus::{carry_recurrence, LimbSplit, LocalLimbProductCarry, ScalarWidth};
+use super::scalar_calculus::{carry_recurrence, LimbSplit, ScalarWidth};
 use super::weighted_sum::WeightedSumGhost;
 
 fn base() -> BasePoly {
@@ -127,24 +128,29 @@ fn lower_relation(relation: RelationalRelation) -> LinearEquation {
         .expect("a decoded Montgomery relation is a valid relational-IR value")
 }
 
+fn montgomery_product_split(
+    left: &Quantity,
+    right: &Quantity,
+    low: &Quantity,
+    high: &Quantity,
+) -> RelationalRelation {
+    MontOperation::MontMul
+        .arithmetic()
+        .local_limb_relation(ScalarWidth::limb64(), left, right, None, None, low, high)
+        .unwrap_or_else(|error| {
+            panic!("a decoded Montgomery product split is a valid local relation: {error}")
+        })
+        .to_relational_relation()
+        .expect("the product split lowers to the product accumulator")
+}
+
 fn truncation_relation(
     z0: &Quantity,
     inverse: &Quantity,
     multiplier: &Quantity,
     high_word: &Quantity,
 ) -> RelationalRelation {
-    LocalLimbProductCarry::new(
-        ScalarWidth::limb64(),
-        z0.clone(),
-        inverse.clone(),
-        None,
-        None,
-        multiplier.clone(),
-        high_word.clone(),
-    )
-    .expect("the truncation split is a valid local limb-product/carry relation")
-    .to_relational_relation()
-    .expect("the truncation split lowers to the product accumulator")
+    montgomery_product_split(z0, inverse, multiplier, high_word)
 }
 
 fn product_split_relation(
@@ -153,18 +159,7 @@ fn product_split_relation(
     low: &Quantity,
     high: &Quantity,
 ) -> RelationalRelation {
-    LocalLimbProductCarry::new(
-        ScalarWidth::limb64(),
-        multiplier.clone(),
-        modulus_limb.clone(),
-        None,
-        None,
-        low.clone(),
-        high.clone(),
-    )
-    .expect("the product split is a valid local limb-product/carry relation")
-    .to_relational_relation()
-    .expect("the product split lowers to the product accumulator")
+    montgomery_product_split(multiplier, modulus_limb, low, high)
 }
 
 fn low_word_relation(z0: &Quantity, low: &Quantity, low_carry: &Quantity) -> RelationalRelation {

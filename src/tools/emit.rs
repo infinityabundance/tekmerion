@@ -5000,11 +5000,24 @@ fn mont_reduction_close_unguarded(plan: &MontReductionPlan) -> String {
         plan.factor_bits,
         &plan.operand,
     );
-    let recipe = if plan.x86_cmov > 0 {
-        arith_derive::MontUnguardedRecipe::conditional_select()
-    } else {
-        arith_derive::MontUnguardedRecipe::mask_carry()
-    };
+    // Operation (de-Montgomery reduction) and output contract (unguarded,
+    // canonical, bounded raw result, conditional correction selected from the
+    // decoded plan) are separate typed inputs to the shared construction core.
+    let contract = arith_derive::MontOutputContract::new(
+        arith_derive::MontGuard::Unguarded,
+        arith_derive::MontEqualityForm::Canonical,
+        arith_derive::MontBounds::new(false, Some(2), true),
+        if plan.x86_cmov > 0 {
+            arith_derive::MontCorrection::ConditionalSelect
+        } else {
+            arith_derive::MontCorrection::ConditionalSubtract
+        },
+    );
+    let recipe = arith_derive::MontConstructionCore::recipe_for_contract(
+        arith_derive::MontOperation::DeAMont,
+        contract,
+    )
+    .expect("the decoded unguarded reduction contract selects a proof recipe");
     recipe.render(&bindings)
 }
 
@@ -38353,18 +38366,34 @@ fn is_remainder_conclusion(conclusion: &Conclusion) -> bool {
     matches!(conclusion, Conclusion::NatRemainder { .. })
 }
 
-/// The Montgomery operation a conclusion names, if any: the parsed
+/// The typed Montgomery operation a conclusion names, if any: the parsed
 /// `NatMontSqr`/`NatMontMul`/`NatAMontMul` decides, never an operation token.
-fn montgomery_kind(conclusion: &Conclusion) -> Option<(shape::ModMulOp, bool)> {
+fn montgomery_operation(conclusion: &Conclusion) -> Option<arith_derive::MontOperation> {
     match conclusion {
-        Conclusion::NatMontSqr { .. } => Some((shape::ModMulOp::Sqr, false)),
-        Conclusion::NatMontMul { .. } => Some((shape::ModMulOp::Mul, false)),
+        Conclusion::NatMontSqr { .. } => Some(arith_derive::MontOperation::MontSqr),
+        Conclusion::NatMontMul { .. } => Some(arith_derive::MontOperation::MontMul),
         // The almost-Montgomery congruence reuses the reduced product/square's
-        // decoded object; only the final arithmetic tail differs.
-        Conclusion::NatAMontMul { .. } => Some((shape::ModMulOp::Mul, true)),
-        Conclusion::NatAMontSqr { .. } => Some((shape::ModMulOp::Sqr, true)),
+        // decoded object; only the final output obligation differs.
+        Conclusion::NatAMontMul { .. } => Some(arith_derive::MontOperation::AMontMul),
+        Conclusion::NatAMontSqr { .. } => Some(arith_derive::MontOperation::AMontSqr),
         _ => None,
     }
+}
+
+/// The Montgomery shape selector (arithmetic kind + almost-Montgomery preset)
+/// derived from the typed operation and its independent output contract.
+fn montgomery_kind(conclusion: &Conclusion) -> Option<(shape::ModMulOp, bool)> {
+    let operation = montgomery_operation(conclusion)?;
+    let arithmetic = operation.arithmetic();
+    let op = match arithmetic.kind() {
+        arith_derive::MontArithmeticKind::Product => shape::ModMulOp::Mul,
+        arith_derive::MontArithmeticKind::Square => shape::ModMulOp::Sqr,
+        _ => return None,
+    };
+    Some((
+        op,
+        operation.preset_contract().equality == arith_derive::MontEqualityForm::Congruence,
+    ))
 }
 
 /// XCII.364: the single runtime marker for a dispatch selected from the parsed
