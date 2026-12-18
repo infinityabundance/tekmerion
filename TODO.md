@@ -25893,7 +25893,7 @@ without production wiring.
   all-rows replay matrix or bounded honest blocker, admission-condition code/tests,
   receipt; pushed/mirrored.
 
-- [ ] **T11.118.3 (P0) Fix sealed spend routing for `tomont` generically and
+- [x] **T11.118.3 (P0) Fix sealed spend routing for `tomont` generically and
   refreeze once.** Fix the frozen spend path's CLI/emitter routing: add `tomont`
   as a family operation in `BIGNUM_OPS` or route by parsed conclusion class
   (`forward-mont`) so CLI and emitter cannot disagree; do not name `p384` or any
@@ -25901,6 +25901,17 @@ without production wiring.
   result is in.  Add routing/plan-only tests and record exact new emitter
   digests.  *Acceptance:* generic routing fix, plan-only selects forward-mont on
   public tomont query, refreeze/identity evidence, tests; pushed/mirrored.
+  **Done XCII.748:** shared `BIGNUM_OPS` admits `tomont` generically (no
+  modulus/task-id branch; routing stays on parsed `NatForwardMont`), new
+  `--plan-only` emitter mode returns rc=0, writes no answer and prints
+  `ROUTE_SELECTION basis=conclusion class=forward-mont` on the public tomont
+  query; wrong/unknown ops still refuse; 4 focused CLI + 3 unit tests; release
+  emitters refrozen once (`emit` `3c644e6b...`, `emit_x86` `ab32d706...`,
+  deterministic double freeze, store/verify, baseline cmadd `316f7887...`/249,701 B,
+  30/30 nonreg `diff=0`, identity-only 279-row census 233/46, evidence/dashboard
+  refreshed); full Rust rc=0, clippy rc=0, Python 434 tests OK; receipt
+  `research/receipts/xcii748-tomont-routing-plan-only-refreeze.md`; proof
+  exposure 0; no reserve spend or coverage claim.
 
 - [ ] **T11.118.4 (P0) Rehearse exact spend driver and add plan-only routing
   gate.** Run the exact jail/spend driver on all three private tomont witnesses
