@@ -77,7 +77,7 @@ use std::fmt;
 #[cfg(not(test))]
 use std::time::Instant;
 
-use exact_int::ExactInt;
+pub use exact_int::ExactInt;
 
 pub const SYSTEM_HEADER: &str = "tekmerion-sparse-system/v1";
 pub const SYSTEM_CLAIM: &str = "claim=A-transpose-lambda-e";
@@ -1868,7 +1868,7 @@ fn rational_mod_p(value: &Rational, p: u64) -> Result<u64, ()> {
     Ok(mod_mul(num, inv, p))
 }
 
-enum PrimeSolve {
+pub enum PrimeSolve {
     Solved(Vec<u64>),
     RankDeficient,
     Inconsistent,
@@ -2652,6 +2652,74 @@ fn solve_core_with_algorithm(
             }
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Public wrappers for bounded-parallel callers (T11.116.14)
+// ---------------------------------------------------------------------------
+
+/// Deterministic 61-bit prime sequence used by the modular path.
+pub fn primes_61() -> &'static [u64] {
+    &PRIMES_61
+}
+
+/// Solve one independent modular prime task with task-local work counters.
+pub fn modular_solve_prime_task(
+    matrix: &MatrixSystem,
+    p: u64,
+    limits: Limits,
+) -> Result<PrimeSolve, Refusal> {
+    let mut work = Work::new(limits);
+    modular_solve_prime(matrix, p, &mut work)
+}
+
+/// Exact nonnegative integer square root helper re-exported for callers that
+/// reconstruct rationals from CRT residues.
+pub fn isqrt_floor_pub(n: &ExactInt) -> ExactInt {
+    isqrt_floor(n)
+}
+
+/// Exact rational reconstruction helper.
+pub fn rational_reconstruct_pub(
+    x: &ExactInt,
+    modulus: &ExactInt,
+    bound: &ExactInt,
+) -> Option<Rational> {
+    rational_reconstruct(x, modulus, bound)
+}
+
+/// Signed representative of a CRT residue.
+pub fn signed_representative_pub(residue: &ExactInt, modulus: &ExactInt) -> ExactInt {
+    signed_representative(residue, modulus)
+}
+
+/// Exact residual check for a candidate rational vector.
+pub fn candidate_is_exact_pub(matrix: &MatrixSystem, lambda: &[Rational]) -> bool {
+    candidate_is_exact(matrix, lambda)
+}
+
+/// Deterministic connected-block decomposition of the sparse matrix.
+pub fn connected_blocks_pub(matrix: &MatrixSystem) -> Vec<(Vec<usize>, Vec<usize>)> {
+    connected_blocks(matrix)
+}
+
+/// Deterministic submatrix for one connected block.
+pub fn submatrix_pub(
+    matrix: &MatrixSystem,
+    block_rows: &[usize],
+    block_cols: &[usize],
+) -> MatrixSystem {
+    submatrix(matrix, block_rows, block_cols)
+}
+
+/// Solve one submatrix with the existing exact core dispatch.
+pub fn solve_core_with_algorithm_pub(
+    matrix: &MatrixSystem,
+    algorithm: Algorithm,
+    limits: Limits,
+    stats: &mut SolveStats,
+) -> Result<Vec<Rational>, Refusal> {
+    solve_core_with_algorithm(matrix, algorithm, limits, stats)
 }
 
 /// Full adaptive solve: block decomposition, exact solver dispatch, exact final

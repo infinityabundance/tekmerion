@@ -1,0 +1,2995 @@
+{
+  "claims_scope": "exact arithmetic/prototype only; no HOL Light, kernel, coverage, reserve, soundness or hardware-independent claim",
+  "fixtures": [
+    {
+      "mode": "modular-parallel",
+      "name": "sparse_fold4",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 1.988306,
+          "2": 1.996221,
+          "4": 1.865922
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 0.9960350081478954,
+        "speedup_4": 1.0655890224778954,
+        "work_note": {
+          "kind": "limited_scaling",
+          "parallel_work_unit_kind": "modular prime solves",
+          "parallel_work_units": 8,
+          "reason": "serial CRT/reconstruction/exact-verification phase dominates over per-prime modular solves"
+        }
+      },
+      "system": "research/fixtures/sparse-linear/fold4.system",
+      "system_sha256": "86df236d691b6d436aefd79af66742a185abedfe6a96a0ecf13babd0cc1636e3",
+      "workers": {
+        "1": {
+          "blocks": 1,
+          "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "digests_equal": true,
+          "evidence_digest": "6e79df774ff2ad3491173351b9aaefe058d0528274ecbb279924594edb9839f7",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 8
+          },
+          "max_active_overall": 1,
+          "mode": "modular-parallel",
+          "plan": {
+            "available_mb": 43027,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 1,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 1
+          },
+          "pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 8
+          },
+          "primes_evaluated": 8,
+          "primes_used": 8,
+          "process_peak_rss_kb": 3648,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "serial_evidence_digest": "6e79df774ff2ad3491173351b9aaefe058d0528274ecbb279924594edb9839f7",
+          "spawned_workers_max": 0,
+          "system": "research/fixtures/sparse-linear/fold4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 2.07847,
+            "mean_ms": 1.990582,
+            "median_ms": 1.988306,
+            "min_ms": 1.899456,
+            "p95_ms": 2.07847
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 8,
+          "workers_effective": 1,
+          "workers_requested": 1
+        },
+        "2": {
+          "blocks": 1,
+          "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "digests_equal": true,
+          "evidence_digest": "6e79df774ff2ad3491173351b9aaefe058d0528274ecbb279924594edb9839f7",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              0,
+              1
+            ],
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2,
+            "tasks": 8
+          },
+          "max_active_overall": 2,
+          "mode": "modular-parallel",
+          "plan": {
+            "available_mb": 43027,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 2,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 2
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1
+            ],
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2,
+            "tasks": 8
+          },
+          "primes_evaluated": 8,
+          "primes_used": 8,
+          "process_peak_rss_kb": 3824,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "serial_evidence_digest": "6e79df774ff2ad3491173351b9aaefe058d0528274ecbb279924594edb9839f7",
+          "spawned_workers_max": 2,
+          "system": "research/fixtures/sparse-linear/fold4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 2.014961,
+            "mean_ms": 1.9866,
+            "median_ms": 1.996221,
+            "min_ms": 1.951783,
+            "p95_ms": 2.014961
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 4,
+          "workers_effective": 2,
+          "workers_requested": 2
+        },
+        "4": {
+          "blocks": 1,
+          "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "digests_equal": true,
+          "evidence_digest": "6e79df774ff2ad3491173351b9aaefe058d0528274ecbb279924594edb9839f7",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4,
+            "tasks": 8
+          },
+          "max_active_overall": 4,
+          "mode": "modular-parallel",
+          "plan": {
+            "available_mb": 43026,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 4,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 4
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4,
+            "tasks": 8
+          },
+          "primes_evaluated": 8,
+          "primes_used": 8,
+          "process_peak_rss_kb": 3848,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "serial_evidence_digest": "6e79df774ff2ad3491173351b9aaefe058d0528274ecbb279924594edb9839f7",
+          "spawned_workers_max": 4,
+          "system": "research/fixtures/sparse-linear/fold4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 1.932928,
+            "mean_ms": 1.870455,
+            "median_ms": 1.865922,
+            "min_ms": 1.829945,
+            "p95_ms": 1.932928
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 2,
+          "workers_effective": 4,
+          "workers_requested": 4
+        }
+      }
+    },
+    {
+      "mode": "blocks-parallel",
+      "name": "sparse_fold4",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 0.091857,
+          "2": 0.092352,
+          "4": 0.094461
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 0.9946400727650727,
+        "speedup_4": 0.9724330676152062,
+        "work_note": {
+          "kind": "no_gain_null",
+          "parallel_work_units": 1,
+          "reason": "committed fixture has a single connected block; no independent block work"
+        }
+      },
+      "system": "research/fixtures/sparse-linear/fold4.system",
+      "system_sha256": "86df236d691b6d436aefd79af66742a185abedfe6a96a0ecf13babd0cc1636e3",
+      "workers": {
+        "1": {
+          "blocks": 1,
+          "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "digests_equal": true,
+          "evidence_digest": "6e79df774ff2ad3491173351b9aaefe058d0528274ecbb279924594edb9839f7",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 1
+          },
+          "max_active_overall": 1,
+          "mode": "blocks-parallel",
+          "plan": {
+            "available_mb": 43025,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 1,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 1
+          },
+          "pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 1
+          },
+          "primes_evaluated": 0,
+          "primes_used": 0,
+          "process_peak_rss_kb": 3572,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "serial_evidence_digest": "6e79df774ff2ad3491173351b9aaefe058d0528274ecbb279924594edb9839f7",
+          "spawned_workers_max": 0,
+          "system": "research/fixtures/sparse-linear/fold4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 0.099105,
+            "mean_ms": 0.092531,
+            "median_ms": 0.091857,
+            "min_ms": 0.087654,
+            "p95_ms": 0.099105
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 0,
+          "workers_effective": 1,
+          "workers_requested": 1
+        },
+        "2": {
+          "blocks": 1,
+          "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "digests_equal": true,
+          "evidence_digest": "6e79df774ff2ad3491173351b9aaefe058d0528274ecbb279924594edb9839f7",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 1
+          },
+          "max_active_overall": 1,
+          "mode": "blocks-parallel",
+          "plan": {
+            "available_mb": 43025,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 2,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 2
+          },
+          "pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 1
+          },
+          "primes_evaluated": 0,
+          "primes_used": 0,
+          "process_peak_rss_kb": 3576,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "serial_evidence_digest": "6e79df774ff2ad3491173351b9aaefe058d0528274ecbb279924594edb9839f7",
+          "spawned_workers_max": 0,
+          "system": "research/fixtures/sparse-linear/fold4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 0.106108,
+            "mean_ms": 0.093794,
+            "median_ms": 0.092352,
+            "min_ms": 0.087283,
+            "p95_ms": 0.106108
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 0,
+          "workers_effective": 2,
+          "workers_requested": 2
+        },
+        "4": {
+          "blocks": 1,
+          "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "digests_equal": true,
+          "evidence_digest": "6e79df774ff2ad3491173351b9aaefe058d0528274ecbb279924594edb9839f7",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 1
+          },
+          "max_active_overall": 1,
+          "mode": "blocks-parallel",
+          "plan": {
+            "available_mb": 43025,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 4,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 4
+          },
+          "pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 1
+          },
+          "primes_evaluated": 0,
+          "primes_used": 0,
+          "process_peak_rss_kb": 3576,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "serial_evidence_digest": "6e79df774ff2ad3491173351b9aaefe058d0528274ecbb279924594edb9839f7",
+          "spawned_workers_max": 0,
+          "system": "research/fixtures/sparse-linear/fold4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 0.280574,
+            "mean_ms": 0.114839,
+            "median_ms": 0.094461,
+            "min_ms": 0.090339,
+            "p95_ms": 0.280574
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 0,
+          "workers_effective": 4,
+          "workers_requested": 4
+        }
+      }
+    },
+    {
+      "mode": "modular-parallel",
+      "name": "sparse_montmul_n4",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 10.475963,
+          "2": 9.527798,
+          "4": 9.294258
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 1.0995156488414217,
+        "speedup_4": 1.127143554654928,
+        "work_note": {
+          "kind": "limited_scaling",
+          "parallel_work_unit_kind": "modular prime solves",
+          "parallel_work_units": 8,
+          "reason": "serial CRT/reconstruction/exact-verification phase dominates over per-prime modular solves"
+        }
+      },
+      "system": "research/fixtures/sparse-linear/montmul_n4.system",
+      "system_sha256": "3b4b152fd1ad7492912c4e2f72e78abe1f206261e9b2b6a73e52031364e77bf8",
+      "workers": {
+        "1": {
+          "blocks": 1,
+          "digest": "91d1a1b3dcebce31f5d17b010b1a90f247dcc5ec75e3b28defaff359c4da8ec0",
+          "digests_equal": true,
+          "evidence_digest": "515990ad571b8721058a572fc6f120b570a2e906e6f73304018f605aaab0dde2",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 8
+          },
+          "max_active_overall": 1,
+          "mode": "modular-parallel",
+          "plan": {
+            "available_mb": 43025,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 1,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 1
+          },
+          "pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 8
+          },
+          "primes_evaluated": 8,
+          "primes_used": 8,
+          "process_peak_rss_kb": 6480,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "91d1a1b3dcebce31f5d17b010b1a90f247dcc5ec75e3b28defaff359c4da8ec0",
+          "serial_evidence_digest": "515990ad571b8721058a572fc6f120b570a2e906e6f73304018f605aaab0dde2",
+          "spawned_workers_max": 0,
+          "system": "research/fixtures/sparse-linear/montmul_n4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 10.542618,
+            "mean_ms": 10.482464,
+            "median_ms": 10.475963,
+            "min_ms": 10.429377,
+            "p95_ms": 10.542618
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 8,
+          "workers_effective": 1,
+          "workers_requested": 1
+        },
+        "2": {
+          "blocks": 1,
+          "digest": "91d1a1b3dcebce31f5d17b010b1a90f247dcc5ec75e3b28defaff359c4da8ec0",
+          "digests_equal": true,
+          "evidence_digest": "515990ad571b8721058a572fc6f120b570a2e906e6f73304018f605aaab0dde2",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              0,
+              1
+            ],
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2,
+            "tasks": 8
+          },
+          "max_active_overall": 2,
+          "mode": "modular-parallel",
+          "plan": {
+            "available_mb": 43025,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 2,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 2
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1
+            ],
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2,
+            "tasks": 8
+          },
+          "primes_evaluated": 8,
+          "primes_used": 8,
+          "process_peak_rss_kb": 6764,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "91d1a1b3dcebce31f5d17b010b1a90f247dcc5ec75e3b28defaff359c4da8ec0",
+          "serial_evidence_digest": "515990ad571b8721058a572fc6f120b570a2e906e6f73304018f605aaab0dde2",
+          "spawned_workers_max": 2,
+          "system": "research/fixtures/sparse-linear/montmul_n4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 9.775716,
+            "mean_ms": 9.555882,
+            "median_ms": 9.527798,
+            "min_ms": 9.352356,
+            "p95_ms": 9.775716
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 4,
+          "workers_effective": 2,
+          "workers_requested": 2
+        },
+        "4": {
+          "blocks": 1,
+          "digest": "91d1a1b3dcebce31f5d17b010b1a90f247dcc5ec75e3b28defaff359c4da8ec0",
+          "digests_equal": true,
+          "evidence_digest": "515990ad571b8721058a572fc6f120b570a2e906e6f73304018f605aaab0dde2",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              2,
+              0,
+              1,
+              3
+            ],
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4,
+            "tasks": 8
+          },
+          "max_active_overall": 4,
+          "mode": "modular-parallel",
+          "plan": {
+            "available_mb": 43024,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 4,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 4
+          },
+          "pool": {
+            "completion_order": [
+              2,
+              0,
+              1,
+              3
+            ],
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4,
+            "tasks": 8
+          },
+          "primes_evaluated": 8,
+          "primes_used": 8,
+          "process_peak_rss_kb": 6912,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "91d1a1b3dcebce31f5d17b010b1a90f247dcc5ec75e3b28defaff359c4da8ec0",
+          "serial_evidence_digest": "515990ad571b8721058a572fc6f120b570a2e906e6f73304018f605aaab0dde2",
+          "spawned_workers_max": 4,
+          "system": "research/fixtures/sparse-linear/montmul_n4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 9.363417,
+            "mean_ms": 9.241718,
+            "median_ms": 9.294258,
+            "min_ms": 8.992535,
+            "p95_ms": 9.363417
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 2,
+          "workers_effective": 4,
+          "workers_requested": 4
+        }
+      }
+    },
+    {
+      "mode": "blocks-parallel",
+      "name": "sparse_montmul_n4",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 1.315541,
+          "2": 1.31022,
+          "4": 1.300428
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 1.004061150035872,
+        "speedup_4": 1.0116215584407595,
+        "work_note": {
+          "kind": "no_gain_null",
+          "parallel_work_units": 1,
+          "reason": "committed fixture has a single connected block; no independent block work"
+        }
+      },
+      "system": "research/fixtures/sparse-linear/montmul_n4.system",
+      "system_sha256": "3b4b152fd1ad7492912c4e2f72e78abe1f206261e9b2b6a73e52031364e77bf8",
+      "workers": {
+        "1": {
+          "blocks": 1,
+          "digest": "91d1a1b3dcebce31f5d17b010b1a90f247dcc5ec75e3b28defaff359c4da8ec0",
+          "digests_equal": true,
+          "evidence_digest": "515990ad571b8721058a572fc6f120b570a2e906e6f73304018f605aaab0dde2",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 1
+          },
+          "max_active_overall": 1,
+          "mode": "blocks-parallel",
+          "plan": {
+            "available_mb": 43023,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 1,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 1
+          },
+          "pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 1
+          },
+          "primes_evaluated": 0,
+          "primes_used": 0,
+          "process_peak_rss_kb": 6476,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "91d1a1b3dcebce31f5d17b010b1a90f247dcc5ec75e3b28defaff359c4da8ec0",
+          "serial_evidence_digest": "515990ad571b8721058a572fc6f120b570a2e906e6f73304018f605aaab0dde2",
+          "spawned_workers_max": 0,
+          "system": "research/fixtures/sparse-linear/montmul_n4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 1.452932,
+            "mean_ms": 1.33847,
+            "median_ms": 1.315541,
+            "min_ms": 1.289627,
+            "p95_ms": 1.452932
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 0,
+          "workers_effective": 1,
+          "workers_requested": 1
+        },
+        "2": {
+          "blocks": 1,
+          "digest": "91d1a1b3dcebce31f5d17b010b1a90f247dcc5ec75e3b28defaff359c4da8ec0",
+          "digests_equal": true,
+          "evidence_digest": "515990ad571b8721058a572fc6f120b570a2e906e6f73304018f605aaab0dde2",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 1
+          },
+          "max_active_overall": 1,
+          "mode": "blocks-parallel",
+          "plan": {
+            "available_mb": 43028,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 2,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 2
+          },
+          "pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 1
+          },
+          "primes_evaluated": 0,
+          "primes_used": 0,
+          "process_peak_rss_kb": 6536,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "91d1a1b3dcebce31f5d17b010b1a90f247dcc5ec75e3b28defaff359c4da8ec0",
+          "serial_evidence_digest": "515990ad571b8721058a572fc6f120b570a2e906e6f73304018f605aaab0dde2",
+          "spawned_workers_max": 0,
+          "system": "research/fixtures/sparse-linear/montmul_n4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 1.337216,
+            "mean_ms": 1.309031,
+            "median_ms": 1.31022,
+            "min_ms": 1.284307,
+            "p95_ms": 1.337216
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 0,
+          "workers_effective": 2,
+          "workers_requested": 2
+        },
+        "4": {
+          "blocks": 1,
+          "digest": "91d1a1b3dcebce31f5d17b010b1a90f247dcc5ec75e3b28defaff359c4da8ec0",
+          "digests_equal": true,
+          "evidence_digest": "515990ad571b8721058a572fc6f120b570a2e906e6f73304018f605aaab0dde2",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 1
+          },
+          "max_active_overall": 1,
+          "mode": "blocks-parallel",
+          "plan": {
+            "available_mb": 43029,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 4,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 4
+          },
+          "pool": {
+            "completion_order": [
+              0
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 1
+          },
+          "primes_evaluated": 0,
+          "primes_used": 0,
+          "process_peak_rss_kb": 6540,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "91d1a1b3dcebce31f5d17b010b1a90f247dcc5ec75e3b28defaff359c4da8ec0",
+          "serial_evidence_digest": "515990ad571b8721058a572fc6f120b570a2e906e6f73304018f605aaab0dde2",
+          "spawned_workers_max": 0,
+          "system": "research/fixtures/sparse-linear/montmul_n4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 1.397508,
+            "mean_ms": 1.311583,
+            "median_ms": 1.300428,
+            "min_ms": 1.287994,
+            "p95_ms": 1.397508
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 0,
+          "workers_effective": 4,
+          "workers_requested": 4
+        }
+      }
+    },
+    {
+      "candidates": "research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates",
+      "candidates_sha256": "4a98a7707278dd35d402fccc222d656dec35bb76f13ab524367797bfd444eb84",
+      "mode": "candidate-evaluation",
+      "name": "incremental_fold4_missing_terminal",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 0.544065,
+          "2": 0.596513,
+          "4": 0.591975
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 0.9120756798259217,
+        "speedup_4": 0.919067528189535,
+        "work_note": {
+          "kind": "no_gain_null",
+          "parallel_work_unit_kind": "per-step candidate dot evaluations",
+          "reason": "candidate evaluations are tiny relative to exact state updates and worker spawn overhead"
+        }
+      },
+      "system": "research/fixtures/incremental-dsfb/fold4_missing_terminal.system",
+      "system_sha256": "366056b2d3b253d9be9c4d1b4e6b94af47bb601a4e39e7010b44c691d6e93768",
+      "workers": {
+        "1": {
+          "accepted": [
+            2
+          ],
+          "base_rows": 10,
+          "candidates": "research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates",
+          "cols": 26,
+          "context": "bench-incremental",
+          "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "digests_equal": true,
+          "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+          "evidence_equal": true,
+          "max_active_overall": 1,
+          "ops_total_terms": 220,
+          "plan": {
+            "available_mb": 43028,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 1,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 1
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 4
+          },
+          "process_peak_rss_kb": 3652,
+          "reference_digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "reference_evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+          "refusal": null,
+          "rejected_irrelevant": 3,
+          "schedule": "cost",
+          "schema": "tekmerion.bounded-parallel-incremental-bench/1",
+          "spawned_workers_max": 0,
+          "steps": 1,
+          "system": "research/fixtures/incremental-dsfb/fold4_missing_terminal.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 0.579762,
+            "mean_ms": 0.546284,
+            "median_ms": 0.544065,
+            "min_ms": 0.529779,
+            "p95_ms": 0.579762
+          },
+          "verified": true,
+          "warmup": 2,
+          "workers_effective": 1,
+          "workers_requested": 1
+        },
+        "2": {
+          "accepted": [
+            2
+          ],
+          "base_rows": 10,
+          "candidates": "research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates",
+          "cols": 26,
+          "context": "bench-incremental",
+          "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "digests_equal": true,
+          "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+          "evidence_equal": true,
+          "max_active_overall": 2,
+          "ops_total_terms": 220,
+          "plan": {
+            "available_mb": 43028,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 2,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 2
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2,
+            "tasks": 4
+          },
+          "process_peak_rss_kb": 3848,
+          "reference_digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "reference_evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+          "refusal": null,
+          "rejected_irrelevant": 3,
+          "schedule": "cost",
+          "schema": "tekmerion.bounded-parallel-incremental-bench/1",
+          "spawned_workers_max": 2,
+          "steps": 1,
+          "system": "research/fixtures/incremental-dsfb/fold4_missing_terminal.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 0.649102,
+            "mean_ms": 0.601367,
+            "median_ms": 0.596513,
+            "min_ms": 0.567169,
+            "p95_ms": 0.649102
+          },
+          "verified": true,
+          "warmup": 2,
+          "workers_effective": 2,
+          "workers_requested": 2
+        },
+        "4": {
+          "accepted": [
+            2
+          ],
+          "base_rows": 10,
+          "candidates": "research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates",
+          "cols": 26,
+          "context": "bench-incremental",
+          "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "digests_equal": true,
+          "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+          "evidence_equal": true,
+          "max_active_overall": 2,
+          "ops_total_terms": 220,
+          "plan": {
+            "available_mb": 43028,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 4,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 4
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4,
+            "tasks": 4
+          },
+          "process_peak_rss_kb": 3844,
+          "reference_digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+          "reference_evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+          "refusal": null,
+          "rejected_irrelevant": 3,
+          "schedule": "cost",
+          "schema": "tekmerion.bounded-parallel-incremental-bench/1",
+          "spawned_workers_max": 4,
+          "steps": 1,
+          "system": "research/fixtures/incremental-dsfb/fold4_missing_terminal.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 0.668648,
+            "mean_ms": 0.600062,
+            "median_ms": 0.591975,
+            "min_ms": 0.574843,
+            "p95_ms": 0.668648
+          },
+          "verified": true,
+          "warmup": 2,
+          "workers_effective": 4,
+          "workers_requested": 4
+        }
+      }
+    },
+    {
+      "candidates": "research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates",
+      "candidates_sha256": "4a98a7707278dd35d402fccc222d656dec35bb76f13ab524367797bfd444eb84",
+      "mode": "strategy-portfolio",
+      "name": "incremental_fold4_missing_terminal",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 2.170151,
+          "2": 1.198662,
+          "4": 0.628443
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 1.8104778494688247,
+        "speedup_4": 3.453218509872813,
+        "work_note": {
+          "kind": "strategy_parallel",
+          "parallel_work_unit_kind": "independent candidate-strategy full solves",
+          "parallel_work_units": 4
+        }
+      },
+      "system": "research/fixtures/incremental-dsfb/fold4_missing_terminal.system",
+      "system_sha256": "366056b2d3b253d9be9c4d1b4e6b94af47bb601a4e39e7010b44c691d6e93768",
+      "workers": {
+        "1": {
+          "all_equal": true,
+          "candidates": "research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates",
+          "max_active_overall": 1,
+          "plan": {
+            "available_mb": 43028,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 1,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 1
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 4
+          },
+          "process_peak_rss_kb": 3832,
+          "results": [
+            {
+              "accepted": [
+                2
+              ],
+              "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+              "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+              "ops_total_terms": 220,
+              "refusal": null,
+              "schedule": "input",
+              "verified": true
+            },
+            {
+              "accepted": [
+                2
+              ],
+              "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+              "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+              "ops_total_terms": 220,
+              "refusal": null,
+              "schedule": "cost",
+              "verified": true
+            },
+            {
+              "accepted": [
+                2
+              ],
+              "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+              "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+              "ops_total_terms": 220,
+              "refusal": null,
+              "schedule": "effect",
+              "verified": true
+            },
+            {
+              "accepted": [
+                2
+              ],
+              "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+              "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+              "ops_total_terms": 220,
+              "refusal": null,
+              "schedule": "ratio",
+              "verified": true
+            }
+          ],
+          "schedules": "input,cost,effect,ratio",
+          "schema": "tekmerion.bounded-parallel-strategies-bench/1",
+          "spawned_workers_max": 0,
+          "system": "research/fixtures/incremental-dsfb/fold4_missing_terminal.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 2.567532,
+            "mean_ms": 2.206745,
+            "median_ms": 2.170151,
+            "min_ms": 2.123273,
+            "p95_ms": 2.567532
+          },
+          "warmup": 2,
+          "workers_effective": 1,
+          "workers_requested": 1
+        },
+        "2": {
+          "all_equal": true,
+          "candidates": "research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates",
+          "max_active_overall": 2,
+          "plan": {
+            "available_mb": 43028,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 2,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 2
+          },
+          "pool": {
+            "completion_order": [
+              1,
+              0,
+              2,
+              3
+            ],
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2,
+            "tasks": 4
+          },
+          "process_peak_rss_kb": 4192,
+          "results": [
+            {
+              "accepted": [
+                2
+              ],
+              "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+              "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+              "ops_total_terms": 220,
+              "refusal": null,
+              "schedule": "input",
+              "verified": true
+            },
+            {
+              "accepted": [
+                2
+              ],
+              "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+              "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+              "ops_total_terms": 220,
+              "refusal": null,
+              "schedule": "cost",
+              "verified": true
+            },
+            {
+              "accepted": [
+                2
+              ],
+              "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+              "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+              "ops_total_terms": 220,
+              "refusal": null,
+              "schedule": "effect",
+              "verified": true
+            },
+            {
+              "accepted": [
+                2
+              ],
+              "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+              "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+              "ops_total_terms": 220,
+              "refusal": null,
+              "schedule": "ratio",
+              "verified": true
+            }
+          ],
+          "schedules": "input,cost,effect,ratio",
+          "schema": "tekmerion.bounded-parallel-strategies-bench/1",
+          "spawned_workers_max": 2,
+          "system": "research/fixtures/incremental-dsfb/fold4_missing_terminal.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 1.305377,
+            "mean_ms": 1.206862,
+            "median_ms": 1.198662,
+            "min_ms": 1.159244,
+            "p95_ms": 1.305377
+          },
+          "warmup": 2,
+          "workers_effective": 2,
+          "workers_requested": 2
+        },
+        "4": {
+          "all_equal": true,
+          "candidates": "research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates",
+          "max_active_overall": 4,
+          "plan": {
+            "available_mb": 43028,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 4,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 4
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4,
+            "tasks": 4
+          },
+          "process_peak_rss_kb": 4500,
+          "results": [
+            {
+              "accepted": [
+                2
+              ],
+              "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+              "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+              "ops_total_terms": 220,
+              "refusal": null,
+              "schedule": "input",
+              "verified": true
+            },
+            {
+              "accepted": [
+                2
+              ],
+              "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+              "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+              "ops_total_terms": 220,
+              "refusal": null,
+              "schedule": "cost",
+              "verified": true
+            },
+            {
+              "accepted": [
+                2
+              ],
+              "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+              "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+              "ops_total_terms": 220,
+              "refusal": null,
+              "schedule": "effect",
+              "verified": true
+            },
+            {
+              "accepted": [
+                2
+              ],
+              "digest": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9",
+              "evidence_digest": "323e20908448f18820ad29eacfa5497552c8dd8a798b7ac6e7382a02345c2d06",
+              "ops_total_terms": 220,
+              "refusal": null,
+              "schedule": "ratio",
+              "verified": true
+            }
+          ],
+          "schedules": "input,cost,effect,ratio",
+          "schema": "tekmerion.bounded-parallel-strategies-bench/1",
+          "spawned_workers_max": 4,
+          "system": "research/fixtures/incremental-dsfb/fold4_missing_terminal.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 0.655223,
+            "mean_ms": 0.631215,
+            "median_ms": 0.628443,
+            "min_ms": 0.615899,
+            "p95_ms": 0.655223
+          },
+          "warmup": 2,
+          "workers_effective": 4,
+          "workers_requested": 4
+        }
+      }
+    },
+    {
+      "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.candidates",
+      "candidates_sha256": "419405c1cf36888022d8ca61ad3f247da8821cae54e90d2abbed83808c1f77ce",
+      "mode": "candidate-evaluation",
+      "name": "incremental_montmul_n4_missing_net_top",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 5.80226,
+          "2": 6.126665,
+          "4": 6.26563
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 0.9470503120376258,
+        "speedup_4": 0.9260457448014008,
+        "work_note": {
+          "kind": "no_gain_null",
+          "parallel_work_unit_kind": "per-step candidate dot evaluations",
+          "reason": "candidate evaluations are tiny relative to exact state updates and worker spawn overhead"
+        }
+      },
+      "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.system",
+      "system_sha256": "08c7340a1823b1b1ff3a2cabd78a2d7f46cfdde504db2beefb423c9d6930e5b5",
+      "workers": {
+        "1": {
+          "accepted": [
+            1,
+            7,
+            8,
+            6,
+            5,
+            2,
+            4
+          ],
+          "base_rows": 116,
+          "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.candidates",
+          "cols": 224,
+          "context": "bench-incremental",
+          "digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+          "digests_equal": true,
+          "evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+          "evidence_equal": true,
+          "max_active_overall": 1,
+          "ops_total_terms": 3617,
+          "plan": {
+            "available_mb": 43027,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 1,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 1
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 56
+          },
+          "process_peak_rss_kb": 5456,
+          "reference_digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+          "reference_evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+          "refusal": null,
+          "rejected_irrelevant": 48,
+          "schedule": "cost",
+          "schema": "tekmerion.bounded-parallel-incremental-bench/1",
+          "spawned_workers_max": 0,
+          "steps": 7,
+          "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 5.868994,
+            "mean_ms": 5.80642,
+            "median_ms": 5.80226,
+            "min_ms": 5.751065,
+            "p95_ms": 5.868994
+          },
+          "verified": true,
+          "warmup": 2,
+          "workers_effective": 1,
+          "workers_requested": 1
+        },
+        "2": {
+          "accepted": [
+            1,
+            7,
+            8,
+            6,
+            5,
+            2,
+            4
+          ],
+          "base_rows": 116,
+          "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.candidates",
+          "cols": 224,
+          "context": "bench-incremental",
+          "digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+          "digests_equal": true,
+          "evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+          "evidence_equal": true,
+          "max_active_overall": 2,
+          "ops_total_terms": 3617,
+          "plan": {
+            "available_mb": 43027,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 2,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 2
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2,
+            "tasks": 56
+          },
+          "process_peak_rss_kb": 5564,
+          "reference_digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+          "reference_evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+          "refusal": null,
+          "rejected_irrelevant": 48,
+          "schedule": "cost",
+          "schema": "tekmerion.bounded-parallel-incremental-bench/1",
+          "spawned_workers_max": 2,
+          "steps": 7,
+          "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 6.410224,
+            "mean_ms": 6.17392,
+            "median_ms": 6.126665,
+            "min_ms": 6.042789,
+            "p95_ms": 6.410224
+          },
+          "verified": true,
+          "warmup": 2,
+          "workers_effective": 2,
+          "workers_requested": 2
+        },
+        "4": {
+          "accepted": [
+            1,
+            7,
+            8,
+            6,
+            5,
+            2,
+            4
+          ],
+          "base_rows": 116,
+          "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.candidates",
+          "cols": 224,
+          "context": "bench-incremental",
+          "digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+          "digests_equal": true,
+          "evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+          "evidence_equal": true,
+          "max_active_overall": 2,
+          "ops_total_terms": 3617,
+          "plan": {
+            "available_mb": 43031,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 4,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 4
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4,
+            "tasks": 56
+          },
+          "process_peak_rss_kb": 5628,
+          "reference_digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+          "reference_evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+          "refusal": null,
+          "rejected_irrelevant": 48,
+          "schedule": "cost",
+          "schema": "tekmerion.bounded-parallel-incremental-bench/1",
+          "spawned_workers_max": 4,
+          "steps": 7,
+          "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 6.942869,
+            "mean_ms": 6.313517,
+            "median_ms": 6.26563,
+            "min_ms": 6.131715,
+            "p95_ms": 6.942869
+          },
+          "verified": true,
+          "warmup": 2,
+          "workers_effective": 4,
+          "workers_requested": 4
+        }
+      }
+    },
+    {
+      "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.candidates",
+      "candidates_sha256": "419405c1cf36888022d8ca61ad3f247da8821cae54e90d2abbed83808c1f77ce",
+      "mode": "strategy-portfolio",
+      "name": "incremental_montmul_n4_missing_net_top",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 23.549339,
+          "2": 12.283653,
+          "4": 6.398568
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 1.9171283167963147,
+        "speedup_4": 3.680407709975107,
+        "work_note": {
+          "kind": "strategy_parallel",
+          "parallel_work_unit_kind": "independent candidate-strategy full solves",
+          "parallel_work_units": 4
+        }
+      },
+      "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.system",
+      "system_sha256": "08c7340a1823b1b1ff3a2cabd78a2d7f46cfdde504db2beefb423c9d6930e5b5",
+      "workers": {
+        "1": {
+          "all_equal": true,
+          "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.candidates",
+          "max_active_overall": 1,
+          "plan": {
+            "available_mb": 43032,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 1,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 1
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 4
+          },
+          "process_peak_rss_kb": 6788,
+          "results": [
+            {
+              "accepted": [
+                1,
+                7,
+                8,
+                6,
+                5,
+                2,
+                3,
+                4
+              ],
+              "digest": "73cd8109ee3d5fc6ffea6022406769d2d6ead213db1b83f3d84b4fa79373a355",
+              "evidence_digest": "c1427672cf481e35c85e7c8828cdc3badd6836e34155a53b3d36278966ea62ba",
+              "ops_total_terms": 3612,
+              "refusal": null,
+              "schedule": "input",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                7,
+                8,
+                6,
+                5,
+                2,
+                4
+              ],
+              "digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+              "evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+              "ops_total_terms": 3617,
+              "refusal": null,
+              "schedule": "cost",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                7,
+                8,
+                6,
+                5,
+                2,
+                4
+              ],
+              "digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+              "evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+              "ops_total_terms": 3617,
+              "refusal": null,
+              "schedule": "effect",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                7,
+                8,
+                6,
+                5,
+                2,
+                4
+              ],
+              "digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+              "evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+              "ops_total_terms": 3617,
+              "refusal": null,
+              "schedule": "ratio",
+              "verified": true
+            }
+          ],
+          "schedules": "input,cost,effect,ratio",
+          "schema": "tekmerion.bounded-parallel-strategies-bench/1",
+          "spawned_workers_max": 0,
+          "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 24.620956,
+            "mean_ms": 23.842646,
+            "median_ms": 23.549339,
+            "min_ms": 23.333572,
+            "p95_ms": 24.620956
+          },
+          "warmup": 2,
+          "workers_effective": 1,
+          "workers_requested": 1
+        },
+        "2": {
+          "all_equal": true,
+          "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.candidates",
+          "max_active_overall": 2,
+          "plan": {
+            "available_mb": 43031,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 2,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 2
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              3,
+              2
+            ],
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2,
+            "tasks": 4
+          },
+          "process_peak_rss_kb": 8600,
+          "results": [
+            {
+              "accepted": [
+                1,
+                7,
+                8,
+                6,
+                5,
+                2,
+                3,
+                4
+              ],
+              "digest": "73cd8109ee3d5fc6ffea6022406769d2d6ead213db1b83f3d84b4fa79373a355",
+              "evidence_digest": "c1427672cf481e35c85e7c8828cdc3badd6836e34155a53b3d36278966ea62ba",
+              "ops_total_terms": 3612,
+              "refusal": null,
+              "schedule": "input",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                7,
+                8,
+                6,
+                5,
+                2,
+                4
+              ],
+              "digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+              "evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+              "ops_total_terms": 3617,
+              "refusal": null,
+              "schedule": "cost",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                7,
+                8,
+                6,
+                5,
+                2,
+                4
+              ],
+              "digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+              "evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+              "ops_total_terms": 3617,
+              "refusal": null,
+              "schedule": "effect",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                7,
+                8,
+                6,
+                5,
+                2,
+                4
+              ],
+              "digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+              "evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+              "ops_total_terms": 3617,
+              "refusal": null,
+              "schedule": "ratio",
+              "verified": true
+            }
+          ],
+          "schedules": "input,cost,effect,ratio",
+          "schema": "tekmerion.bounded-parallel-strategies-bench/1",
+          "spawned_workers_max": 2,
+          "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 12.493129,
+            "mean_ms": 12.304956,
+            "median_ms": 12.283653,
+            "min_ms": 12.163202,
+            "p95_ms": 12.493129
+          },
+          "warmup": 2,
+          "workers_effective": 2,
+          "workers_requested": 2
+        },
+        "4": {
+          "all_equal": true,
+          "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.candidates",
+          "max_active_overall": 4,
+          "plan": {
+            "available_mb": 43025,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 4,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 4
+          },
+          "pool": {
+            "completion_order": [
+              1,
+              0,
+              2,
+              3
+            ],
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4,
+            "tasks": 4
+          },
+          "process_peak_rss_kb": 10408,
+          "results": [
+            {
+              "accepted": [
+                1,
+                7,
+                8,
+                6,
+                5,
+                2,
+                3,
+                4
+              ],
+              "digest": "73cd8109ee3d5fc6ffea6022406769d2d6ead213db1b83f3d84b4fa79373a355",
+              "evidence_digest": "c1427672cf481e35c85e7c8828cdc3badd6836e34155a53b3d36278966ea62ba",
+              "ops_total_terms": 3612,
+              "refusal": null,
+              "schedule": "input",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                7,
+                8,
+                6,
+                5,
+                2,
+                4
+              ],
+              "digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+              "evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+              "ops_total_terms": 3617,
+              "refusal": null,
+              "schedule": "cost",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                7,
+                8,
+                6,
+                5,
+                2,
+                4
+              ],
+              "digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+              "evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+              "ops_total_terms": 3617,
+              "refusal": null,
+              "schedule": "effect",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                7,
+                8,
+                6,
+                5,
+                2,
+                4
+              ],
+              "digest": "a45084a0dc14cafbcf14da7d988795f1bd092afd8d46b634beee93edd8053199",
+              "evidence_digest": "985b81ab8a235ccda0a171bbe52f0eec8ecda505e5a651f48c46357233b01770",
+              "ops_total_terms": 3617,
+              "refusal": null,
+              "schedule": "ratio",
+              "verified": true
+            }
+          ],
+          "schedules": "input,cost,effect,ratio",
+          "schema": "tekmerion.bounded-parallel-strategies-bench/1",
+          "spawned_workers_max": 4,
+          "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 6.580672,
+            "mean_ms": 6.418696,
+            "median_ms": 6.398568,
+            "min_ms": 6.294689,
+            "p95_ms": 6.580672
+          },
+          "warmup": 2,
+          "workers_effective": 4,
+          "workers_requested": 4
+        }
+      }
+    },
+    {
+      "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.candidates",
+      "candidates_sha256": "2b636869ad1f8214be749ce3adf13c06eed7dd59eec84480b0405d90c275f728",
+      "mode": "candidate-evaluation",
+      "name": "incremental_montmul_n4_missing_net_top12",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 5.868429,
+          "2": 6.336216,
+          "4": 6.558106
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 0.9261724979072683,
+        "speedup_4": 0.8948359480618336,
+        "work_note": {
+          "kind": "no_gain_null",
+          "parallel_work_unit_kind": "per-step candidate dot evaluations",
+          "reason": "candidate evaluations are tiny relative to exact state updates and worker spawn overhead"
+        }
+      },
+      "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.system",
+      "system_sha256": "becab6c08fab3a73eef05ecc6f7e1340c26d8251a19d6542a391e8aef2997b99",
+      "workers": {
+        "1": {
+          "accepted": [
+            1,
+            5,
+            2,
+            3,
+            4,
+            11,
+            12,
+            10,
+            9,
+            6,
+            7,
+            8
+          ],
+          "base_rows": 112,
+          "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.candidates",
+          "cols": 224,
+          "context": "bench-incremental",
+          "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+          "digests_equal": true,
+          "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+          "evidence_equal": true,
+          "max_active_overall": 1,
+          "ops_total_terms": 3715,
+          "plan": {
+            "available_mb": 43024,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 1,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 1
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 114
+          },
+          "process_peak_rss_kb": 5540,
+          "reference_digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+          "reference_evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+          "refusal": null,
+          "rejected_irrelevant": 101,
+          "schedule": "cost",
+          "schema": "tekmerion.bounded-parallel-incremental-bench/1",
+          "spawned_workers_max": 0,
+          "steps": 12,
+          "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 5.948824,
+            "mean_ms": 5.864778,
+            "median_ms": 5.868429,
+            "min_ms": 5.803843,
+            "p95_ms": 5.948824
+          },
+          "verified": true,
+          "warmup": 2,
+          "workers_effective": 1,
+          "workers_requested": 1
+        },
+        "2": {
+          "accepted": [
+            1,
+            5,
+            2,
+            3,
+            4,
+            11,
+            12,
+            10,
+            9,
+            6,
+            7,
+            8
+          ],
+          "base_rows": 112,
+          "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.candidates",
+          "cols": 224,
+          "context": "bench-incremental",
+          "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+          "digests_equal": true,
+          "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+          "evidence_equal": true,
+          "max_active_overall": 2,
+          "ops_total_terms": 3715,
+          "plan": {
+            "available_mb": 43023,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 2,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 2
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2,
+            "tasks": 114
+          },
+          "process_peak_rss_kb": 5656,
+          "reference_digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+          "reference_evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+          "refusal": null,
+          "rejected_irrelevant": 101,
+          "schedule": "cost",
+          "schema": "tekmerion.bounded-parallel-incremental-bench/1",
+          "spawned_workers_max": 2,
+          "steps": 12,
+          "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 6.617531,
+            "mean_ms": 6.374875,
+            "median_ms": 6.336216,
+            "min_ms": 6.256868,
+            "p95_ms": 6.617531
+          },
+          "verified": true,
+          "warmup": 2,
+          "workers_effective": 2,
+          "workers_requested": 2
+        },
+        "4": {
+          "accepted": [
+            1,
+            5,
+            2,
+            3,
+            4,
+            11,
+            12,
+            10,
+            9,
+            6,
+            7,
+            8
+          ],
+          "base_rows": 112,
+          "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.candidates",
+          "cols": 224,
+          "context": "bench-incremental",
+          "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+          "digests_equal": true,
+          "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+          "evidence_equal": true,
+          "max_active_overall": 3,
+          "ops_total_terms": 3715,
+          "plan": {
+            "available_mb": 43024,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 4,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 4
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4,
+            "tasks": 114
+          },
+          "process_peak_rss_kb": 5728,
+          "reference_digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+          "reference_evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+          "refusal": null,
+          "rejected_irrelevant": 101,
+          "schedule": "cost",
+          "schema": "tekmerion.bounded-parallel-incremental-bench/1",
+          "spawned_workers_max": 4,
+          "steps": 12,
+          "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 6.588217,
+            "mean_ms": 6.536132,
+            "median_ms": 6.558106,
+            "min_ms": 6.414402,
+            "p95_ms": 6.588217
+          },
+          "verified": true,
+          "warmup": 2,
+          "workers_effective": 4,
+          "workers_requested": 4
+        }
+      }
+    },
+    {
+      "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.candidates",
+      "candidates_sha256": "2b636869ad1f8214be749ce3adf13c06eed7dd59eec84480b0405d90c275f728",
+      "mode": "strategy-portfolio",
+      "name": "incremental_montmul_n4_missing_net_top12",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 24.578356,
+          "2": 12.651394,
+          "4": 6.81788
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 1.9427389582523475,
+        "speedup_4": 3.604985127341637,
+        "work_note": {
+          "kind": "strategy_parallel",
+          "parallel_work_unit_kind": "independent candidate-strategy full solves",
+          "parallel_work_units": 4
+        }
+      },
+      "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.system",
+      "system_sha256": "becab6c08fab3a73eef05ecc6f7e1340c26d8251a19d6542a391e8aef2997b99",
+      "workers": {
+        "1": {
+          "all_equal": true,
+          "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.candidates",
+          "max_active_overall": 1,
+          "plan": {
+            "available_mb": 43018,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 1,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 1
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 4
+          },
+          "process_peak_rss_kb": 6804,
+          "results": [
+            {
+              "accepted": [
+                1,
+                5,
+                2,
+                3,
+                4,
+                11,
+                12,
+                10,
+                9,
+                6,
+                7,
+                8
+              ],
+              "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+              "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+              "ops_total_terms": 3715,
+              "refusal": null,
+              "schedule": "input",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                5,
+                2,
+                3,
+                4,
+                11,
+                12,
+                10,
+                9,
+                6,
+                7,
+                8
+              ],
+              "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+              "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+              "ops_total_terms": 3715,
+              "refusal": null,
+              "schedule": "cost",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                5,
+                2,
+                3,
+                4,
+                11,
+                12,
+                10,
+                9,
+                6,
+                7,
+                8
+              ],
+              "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+              "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+              "ops_total_terms": 3715,
+              "refusal": null,
+              "schedule": "effect",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                5,
+                2,
+                3,
+                4,
+                11,
+                12,
+                10,
+                9,
+                6,
+                7,
+                8
+              ],
+              "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+              "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+              "ops_total_terms": 3715,
+              "refusal": null,
+              "schedule": "ratio",
+              "verified": true
+            }
+          ],
+          "schedules": "input,cost,effect,ratio",
+          "schema": "tekmerion.bounded-parallel-strategies-bench/1",
+          "spawned_workers_max": 0,
+          "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 25.17533,
+            "mean_ms": 24.564851,
+            "median_ms": 24.578356,
+            "min_ms": 23.778944,
+            "p95_ms": 25.17533
+          },
+          "warmup": 2,
+          "workers_effective": 1,
+          "workers_requested": 1
+        },
+        "2": {
+          "all_equal": true,
+          "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.candidates",
+          "max_active_overall": 2,
+          "plan": {
+            "available_mb": 43029,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 2,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 2
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              3,
+              2
+            ],
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2,
+            "tasks": 4
+          },
+          "process_peak_rss_kb": 8772,
+          "results": [
+            {
+              "accepted": [
+                1,
+                5,
+                2,
+                3,
+                4,
+                11,
+                12,
+                10,
+                9,
+                6,
+                7,
+                8
+              ],
+              "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+              "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+              "ops_total_terms": 3715,
+              "refusal": null,
+              "schedule": "input",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                5,
+                2,
+                3,
+                4,
+                11,
+                12,
+                10,
+                9,
+                6,
+                7,
+                8
+              ],
+              "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+              "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+              "ops_total_terms": 3715,
+              "refusal": null,
+              "schedule": "cost",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                5,
+                2,
+                3,
+                4,
+                11,
+                12,
+                10,
+                9,
+                6,
+                7,
+                8
+              ],
+              "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+              "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+              "ops_total_terms": 3715,
+              "refusal": null,
+              "schedule": "effect",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                5,
+                2,
+                3,
+                4,
+                11,
+                12,
+                10,
+                9,
+                6,
+                7,
+                8
+              ],
+              "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+              "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+              "ops_total_terms": 3715,
+              "refusal": null,
+              "schedule": "ratio",
+              "verified": true
+            }
+          ],
+          "schedules": "input,cost,effect,ratio",
+          "schema": "tekmerion.bounded-parallel-strategies-bench/1",
+          "spawned_workers_max": 2,
+          "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 14.970022,
+            "mean_ms": 12.844955,
+            "median_ms": 12.651394,
+            "min_ms": 12.369888,
+            "p95_ms": 14.970022
+          },
+          "warmup": 2,
+          "workers_effective": 2,
+          "workers_requested": 2
+        },
+        "4": {
+          "all_equal": true,
+          "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.candidates",
+          "max_active_overall": 4,
+          "plan": {
+            "available_mb": 43034,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 4,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 4
+          },
+          "pool": {
+            "completion_order": [
+              1,
+              3,
+              2,
+              0
+            ],
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4,
+            "tasks": 4
+          },
+          "process_peak_rss_kb": 11000,
+          "results": [
+            {
+              "accepted": [
+                1,
+                5,
+                2,
+                3,
+                4,
+                11,
+                12,
+                10,
+                9,
+                6,
+                7,
+                8
+              ],
+              "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+              "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+              "ops_total_terms": 3715,
+              "refusal": null,
+              "schedule": "input",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                5,
+                2,
+                3,
+                4,
+                11,
+                12,
+                10,
+                9,
+                6,
+                7,
+                8
+              ],
+              "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+              "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+              "ops_total_terms": 3715,
+              "refusal": null,
+              "schedule": "cost",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                5,
+                2,
+                3,
+                4,
+                11,
+                12,
+                10,
+                9,
+                6,
+                7,
+                8
+              ],
+              "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+              "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+              "ops_total_terms": 3715,
+              "refusal": null,
+              "schedule": "effect",
+              "verified": true
+            },
+            {
+              "accepted": [
+                1,
+                5,
+                2,
+                3,
+                4,
+                11,
+                12,
+                10,
+                9,
+                6,
+                7,
+                8
+              ],
+              "digest": "c450187c5eadbd53cafd1a0e2c5f760e6f9aa0c14f3ab2363cef5aa79c38ea5d",
+              "evidence_digest": "7a38fc248c088b34a88cc215c584f63da3396941d4ee5f1efb9f681035d2a1d2",
+              "ops_total_terms": 3715,
+              "refusal": null,
+              "schedule": "ratio",
+              "verified": true
+            }
+          ],
+          "schedules": "input,cost,effect,ratio",
+          "schema": "tekmerion.bounded-parallel-strategies-bench/1",
+          "spawned_workers_max": 4,
+          "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 7.042585,
+            "mean_ms": 6.79168,
+            "median_ms": 6.81788,
+            "min_ms": 6.567167,
+            "p95_ms": 7.042585
+          },
+          "warmup": 2,
+          "workers_effective": 4,
+          "workers_requested": 4
+        }
+      }
+    }
+  ],
+  "host": {
+    "available_memory_mb": 43146,
+    "cpu_count": 16
+  },
+  "limits": {
+    "default_heavy_cap_mb": 4096,
+    "default_memory_budget_mb": 4096,
+    "default_per_worker_memory_mb": 1024,
+    "hard_max_workers": 16,
+    "iterations": 10,
+    "max_heavy_cap_mb": 16384,
+    "warmup": 2,
+    "workers_measured": [
+      1,
+      2,
+      4
+    ]
+  },
+  "plan_probe_workers_4": {
+    "available_mb": 43020,
+    "budget_workers": 4,
+    "clamped": false,
+    "hard_max_workers": 16,
+    "heavy_cap_mb": 4096,
+    "max_workers": 4,
+    "memory_budget_mb": 4096,
+    "memory_safe_workers": 14,
+    "per_worker_memory_mb": 1024,
+    "requested_workers": 4
+  },
+  "schema": "tekmerion.bounded-parallel-benchmark/1",
+  "selftest": {
+    "checks": 11,
+    "ok": true
+  },
+  "summary": {
+    "incremental_candidates": {
+      "incremental_fold4_missing_terminal": {
+        "kind": "no_gain_null",
+        "speedup_2": 0.9120756798259217,
+        "speedup_4": 0.919067528189535
+      },
+      "incremental_montmul_n4_missing_net_top": {
+        "kind": "no_gain_null",
+        "speedup_2": 0.9470503120376258,
+        "speedup_4": 0.9260457448014008
+      },
+      "incremental_montmul_n4_missing_net_top12": {
+        "kind": "no_gain_null",
+        "speedup_2": 0.9261724979072683,
+        "speedup_4": 0.8948359480618336
+      }
+    },
+    "incremental_strategies": {
+      "incremental_fold4_missing_terminal": {
+        "kind": "strategy_parallel",
+        "speedup_2": 1.8104778494688247,
+        "speedup_4": 3.453218509872813
+      },
+      "incremental_montmul_n4_missing_net_top": {
+        "kind": "strategy_parallel",
+        "speedup_2": 1.9171283167963147,
+        "speedup_4": 3.680407709975107
+      },
+      "incremental_montmul_n4_missing_net_top12": {
+        "kind": "strategy_parallel",
+        "speedup_2": 1.9427389582523475,
+        "speedup_4": 3.604985127341637
+      }
+    },
+    "sparse_blocks": {
+      "sparse_fold4": {
+        "blocks": 1,
+        "kind": "no_gain_null",
+        "speedup_4": 0.9724330676152062
+      },
+      "sparse_montmul_n4": {
+        "blocks": 1,
+        "kind": "no_gain_null",
+        "speedup_4": 1.0116215584407595
+      }
+    },
+    "sparse_modular": {
+      "sparse_fold4": {
+        "kind": "limited_scaling",
+        "speedup_2": 0.9960350081478954,
+        "speedup_4": 1.0655890224778954
+      },
+      "sparse_montmul_n4": {
+        "kind": "limited_scaling",
+        "speedup_2": 1.0995156488414217,
+        "speedup_4": 1.127143554654928
+      }
+    }
+  },
+  "synthetic": [
+    {
+      "mode": "blocks-parallel",
+      "name": "synthetic_montmul_n4_blocks4",
+      "provenance": "formula-generated block-diagonal concatenation of four copies of the committed research/fixtures/sparse-linear/montmul_n4.system; synthetic scaling control, not a committed fixture",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 6.956254,
+          "2": 6.408601,
+          "4": 5.970408
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 1.085455936482861,
+        "speedup_4": 1.1651220486104132,
+        "work_note": {
+          "kind": "limited_scaling",
+          "parallel_work_unit_kind": "connected blocks",
+          "parallel_work_units": 4,
+          "reason": "four small block solves overlap, but serial exact final residual/form verification on the full synthetic system dominates"
+        }
+      },
+      "system_sha256": "6e495b3f675ca39f4bb3bb74d6d26f76eaa966ff31ea96d50837a37283c785d7",
+      "workers": {
+        "1": {
+          "blocks": 4,
+          "digest": "8f4371b41a1fe44bf416ef2eb9a8e0c738957c86c4c565e134be297091de9b17",
+          "digests_equal": true,
+          "evidence_digest": "bec98a7a8a919c5ddfa566d6aea97467aaa33b70d9eae24c8dfd150ee41dcdf6",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 4
+          },
+          "max_active_overall": 1,
+          "mode": "blocks-parallel",
+          "plan": {
+            "available_mb": 43044,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 1,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 1
+          },
+          "pool": {
+            "completion_order": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 0,
+            "tasks": 4
+          },
+          "primes_evaluated": 0,
+          "primes_used": 0,
+          "process_peak_rss_kb": 46964,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "8f4371b41a1fe44bf416ef2eb9a8e0c738957c86c4c565e134be297091de9b17",
+          "serial_evidence_digest": "bec98a7a8a919c5ddfa566d6aea97467aaa33b70d9eae24c8dfd150ee41dcdf6",
+          "spawned_workers_max": 0,
+          "system": "/tmp/t1111614_bench_td5hxsie/synthetic_montmul_n4_blocks4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 7.145466,
+            "mean_ms": 6.985862,
+            "median_ms": 6.956254,
+            "min_ms": 6.909907,
+            "p95_ms": 7.145466
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 0,
+          "workers_effective": 1,
+          "workers_requested": 1
+        },
+        "2": {
+          "blocks": 4,
+          "digest": "8f4371b41a1fe44bf416ef2eb9a8e0c738957c86c4c565e134be297091de9b17",
+          "digests_equal": true,
+          "evidence_digest": "bec98a7a8a919c5ddfa566d6aea97467aaa33b70d9eae24c8dfd150ee41dcdf6",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              1,
+              0,
+              2,
+              3
+            ],
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2,
+            "tasks": 4
+          },
+          "max_active_overall": 2,
+          "mode": "blocks-parallel",
+          "plan": {
+            "available_mb": 43057,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 2,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 2
+          },
+          "pool": {
+            "completion_order": [
+              1,
+              0,
+              2,
+              3
+            ],
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2,
+            "tasks": 4
+          },
+          "primes_evaluated": 0,
+          "primes_used": 0,
+          "process_peak_rss_kb": 47516,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "8f4371b41a1fe44bf416ef2eb9a8e0c738957c86c4c565e134be297091de9b17",
+          "serial_evidence_digest": "bec98a7a8a919c5ddfa566d6aea97467aaa33b70d9eae24c8dfd150ee41dcdf6",
+          "spawned_workers_max": 2,
+          "system": "/tmp/t1111614_bench_td5hxsie/synthetic_montmul_n4_blocks4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 6.63227,
+            "mean_ms": 6.428368,
+            "median_ms": 6.408601,
+            "min_ms": 6.31132,
+            "p95_ms": 6.63227
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 0,
+          "workers_effective": 2,
+          "workers_requested": 2
+        },
+        "4": {
+          "blocks": 4,
+          "digest": "8f4371b41a1fe44bf416ef2eb9a8e0c738957c86c4c565e134be297091de9b17",
+          "digests_equal": true,
+          "evidence_digest": "bec98a7a8a919c5ddfa566d6aea97467aaa33b70d9eae24c8dfd150ee41dcdf6",
+          "fallback_used": false,
+          "last_run_pool": {
+            "completion_order": [
+              3,
+              1,
+              0,
+              2
+            ],
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4,
+            "tasks": 4
+          },
+          "max_active_overall": 4,
+          "mode": "blocks-parallel",
+          "plan": {
+            "available_mb": 43012,
+            "budget_workers": 4,
+            "clamped": false,
+            "hard_max_workers": 16,
+            "heavy_cap_mb": 4096,
+            "max_workers": 4,
+            "memory_budget_mb": 4096,
+            "memory_safe_workers": 14,
+            "per_worker_memory_mb": 1024,
+            "requested_workers": 4
+          },
+          "pool": {
+            "completion_order": [
+              3,
+              1,
+              0,
+              2
+            ],
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4,
+            "tasks": 4
+          },
+          "primes_evaluated": 0,
+          "primes_used": 0,
+          "process_peak_rss_kb": 47916,
+          "schema": "tekmerion.bounded-parallel-sparse-bench/1",
+          "serial_digest": "8f4371b41a1fe44bf416ef2eb9a8e0c738957c86c4c565e134be297091de9b17",
+          "serial_evidence_digest": "bec98a7a8a919c5ddfa566d6aea97467aaa33b70d9eae24c8dfd150ee41dcdf6",
+          "spawned_workers_max": 4,
+          "system": "/tmp/t1111614_bench_td5hxsie/synthetic_montmul_n4_blocks4.system",
+          "timing": {
+            "iterations": 10,
+            "max_ms": 6.244876,
+            "mean_ms": 5.979586,
+            "median_ms": 5.970408,
+            "min_ms": 5.789566,
+            "p95_ms": 6.244876
+          },
+          "verified": true,
+          "warmup": 2,
+          "windows": 0,
+          "workers_effective": 4,
+          "workers_requested": 4
+        }
+      }
+    }
+  ],
+  "task": "T11.116.14",
+  "tool": "tools/bounded_parallel.rs",
+  "tool_sha256": "5b3145ac78367261d58237e693c5ae985702764e8cef8cb68bd24e083960429d"
+}
