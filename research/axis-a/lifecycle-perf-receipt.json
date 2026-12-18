@@ -45,10 +45,10 @@
   ],
   "provenance": [
     {
-      "bytes": 1981469,
+      "bytes": 1983022,
       "path": "TODO.md",
       "role": "task-queue",
-      "sha256": "8aecd9bf7df022508ab58fcec48d15dafeaaf206eae4e03d3e093e555e03551b"
+      "sha256": "711b939fd4ae148affb885b99f24cdf609dcd053409c9e2ff80674ec16d4f1b4"
     },
     {
       "bytes": 10018,
@@ -99,10 +99,10 @@
       "sha256": "1d0e35b110b4eff62c987ef683a0768dae040ff38930eb62d9e1f1a93064376b"
     },
     {
-      "bytes": 45791,
+      "bytes": 45765,
       "path": "research/receipts/xcii739-lifecycle-perf-capture.json",
       "role": "probe-capture",
-      "sha256": "980a159039482318f1cb013266fde97318e6f396257518f6d41652a89cb4cf30"
+      "sha256": "0280270fba5fe918667004a37963d8d7fa4ff1888be192772a47575d8a98341e"
     },
     {
       "bytes": 9995,
@@ -117,10 +117,10 @@
       "sha256": "f52c40a8f434c95c6dbc0cb4edd78129197d6718b78cf8c8f57866d31cfa6e0f"
     },
     {
-      "bytes": 112297,
+      "bytes": 188978,
       "path": "tools/incremental_dsfb.rs",
       "role": "instrumentation-source",
-      "sha256": "28b11aa0f07f2cc24e3be57e9f675b37ff1e6b50928971dc7f9bd3fafe92aff2"
+      "sha256": "1d5e2c53be9cf56d4257a3295b7e87baf69560bbb2c0e9edf6eadfd77f8dca31"
     },
     {
       "bytes": 50746,
@@ -1176,132 +1176,132 @@
         }
       ],
       "resource": {
-        "alloc_bytes": 1687115,
-        "allocations": 40565,
+        "alloc_bytes": 1687073,
+        "allocations": 40564,
         "cap_summary": {
-          "elapsed_s": 0.027,
-          "group": 1685318,
+          "elapsed_s": 0.029,
+          "group": 2407314,
           "max_process_vmhwm_kb": 0,
           "rc": 0,
           "sampled_group_peak_rss_kb": 0
         },
-        "cpu_sys_s": 0,
-        "cpu_user_s": 0.002377,
-        "peak_rss_kb": 3520,
-        "reallocations": 1902,
+        "cpu_sys_s": 0.001768,
+        "cpu_user_s": 0.00058,
+        "peak_rss_kb": 3500,
+        "reallocations": 1901,
         "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.resource",
         "status": "measured",
-        "wall_s": 0.001384442
+        "wall_s": 0.001374283
       },
       "returncode": 0,
       "stages": [
         {
           "alloc_bytes": 561,
           "allocations": 11,
-          "cpu_sys_s": 0,
-          "cpu_user_s": 2.0000000000000486e-06,
+          "cpu_sys_s": 4.000000000000097e-06,
+          "cpu_user_s": 0,
           "deallocations": 1,
           "method": "probe process entry through argument parsing and measurement setup (std runtime, no external profiler attached)",
-          "peak_rss_kb": 3040,
+          "peak_rss_kb": 3028,
           "reason": null,
-          "rss_kb": 3044,
+          "rss_kb": 3032,
           "sources": [
             "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[0]"
           ],
           "stage": "environment_init",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 1.192e-06
+          "wall_s": 3.046e-06
         },
         {
           "alloc_bytes": 19918,
           "allocations": 67,
-          "cpu_sys_s": 0,
-          "cpu_user_s": 4.0000000000000105e-05,
+          "cpu_sys_s": 3.8000000000000056e-05,
+          "cpu_user_s": 0,
           "deallocations": 47,
           "method": "probe raw LF/header/claim/dims/target/fact framing validation + file read + SHA-256 (tools/lifecycle_perf_probe.rs)",
-          "peak_rss_kb": 3144,
+          "peak_rss_kb": 3112,
           "reason": null,
-          "rss_kb": 3144,
+          "rss_kb": 3112,
           "sources": [
             "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[1]"
           ],
           "stage": "input_validation",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 3.9534e-05
+          "wall_s": 3.8131e-05
         },
         {
           "alloc_bytes": 210457,
           "allocations": 6213,
-          "cpu_sys_s": 0,
-          "cpu_user_s": 0.00015899999999999985,
+          "cpu_sys_s": 0.0001609999999999999,
+          "cpu_user_s": 0,
           "deallocations": 5707,
           "method": "tools/sparse_linear_cert.rs parse_system (canonical grammar/dims/forms parser)",
-          "peak_rss_kb": 3356,
+          "peak_rss_kb": 3336,
           "reason": null,
-          "rss_kb": 3356,
+          "rss_kb": 3336,
           "sources": [
             "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[2]"
           ],
           "stage": "decode",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 0.000159788
+          "wall_s": 0.00016085
         },
         {
           "alloc_bytes": 308017,
           "allocations": 6597,
-          "cpu_sys_s": 0,
-          "cpu_user_s": 0.00028300000000000005,
+          "cpu_sys_s": 0.0002800000000000001,
+          "cpu_user_s": 0,
           "deallocations": 6133,
           "method": "probe canonical System::from_parts rebuild and matrix/atom equality check",
-          "peak_rss_kb": 3404,
+          "peak_rss_kb": 3384,
           "reason": null,
-          "rss_kb": 3404,
+          "rss_kb": 3384,
           "sources": [
             "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[3]"
           ],
           "stage": "semantics_normalise",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 0.000285543
+          "wall_s": 0.000279712
         },
         {
           "alloc_bytes": 40337,
           "allocations": 242,
-          "cpu_sys_s": 0,
-          "cpu_user_s": 2.3999999999999933e-05,
+          "cpu_sys_s": 2.3000000000000017e-05,
+          "cpu_user_s": 0,
           "deallocations": 199,
           "method": "tools/sparse_linear_cert.rs connected_blocks_pub + submatrix_pub canonical block decomposition",
-          "peak_rss_kb": 3412,
+          "peak_rss_kb": 3392,
           "reason": null,
-          "rss_kb": 3412,
+          "rss_kb": 3392,
           "sources": [
             "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[4]"
           ],
           "stage": "relationships_construct_canonicalise",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 2.3824e-05
+          "wall_s": 2.3003e-05
         },
         {
           "alloc_bytes": 262544,
           "allocations": 5011,
-          "cpu_sys_s": 0,
-          "cpu_user_s": 0.00021100000000000003,
+          "cpu_sys_s": 0.00021299999999999986,
+          "cpu_user_s": 0,
           "deallocations": 4906,
           "method": "tools/sparse_linear_cert.rs solve_system(Algorithm::Auto) exact adaptive sparse elimination + scaling",
-          "peak_rss_kb": 3444,
+          "peak_rss_kb": 3424,
           "reason": null,
-          "rss_kb": 3444,
+          "rss_kb": 3424,
           "sources": [
             "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[5]"
           ],
           "stage": "certificate_eliminate_reconstruct",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 0.000212246
+          "wall_s": 0.000213167
         },
         {
           "alloc_bytes": null,
@@ -1324,56 +1324,56 @@
         {
           "alloc_bytes": 71324,
           "allocations": 1267,
-          "cpu_sys_s": 0,
-          "cpu_user_s": 4.9e-05,
+          "cpu_sys_s": 4.9e-05,
+          "cpu_user_s": 0,
           "deallocations": 1046,
           "method": "tools/sparse_linear_cert.rs certificate_text canonical payload + SHA-256 digest emission",
-          "peak_rss_kb": 3460,
+          "peak_rss_kb": 3440,
           "reason": null,
-          "rss_kb": 3460,
+          "rss_kb": 3440,
           "sources": [
             "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[7]"
           ],
           "stage": "proof_emit",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 4.9372e-05
+          "wall_s": 4.9192e-05
         },
         {
           "alloc_bytes": 406814,
           "allocations": 10861,
           "cpu_sys_s": 0,
-          "cpu_user_s": 0.0002639999999999999,
+          "cpu_user_s": 0.000263,
           "deallocations": 10510,
           "method": "tools/sparse_linear_cert.rs verify_certificate_text independent exact rational replay (isolated verifier, not HOL kernel)",
-          "peak_rss_kb": 3520,
+          "peak_rss_kb": 3500,
           "reason": null,
-          "rss_kb": 3520,
+          "rss_kb": 3500,
           "sources": [
             "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[8]"
           ],
           "stage": "kernel_init_adjudicate",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 0.000264022
+          "wall_s": 0.000264914
         },
         {
           "alloc_bytes": 280802,
           "allocations": 8869,
           "cpu_sys_s": 0,
-          "cpu_user_s": 0.000245,
+          "cpu_user_s": 0.00025,
           "deallocations": 8504,
           "method": "probe certificate write + read-back + canonical parse_certificate digest replay",
-          "peak_rss_kb": 3520,
+          "peak_rss_kb": 3500,
           "reason": null,
-          "rss_kb": 3520,
+          "rss_kb": 3500,
           "sources": [
             "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[9]"
           ],
           "stage": "evidence_serialise_replay",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 0.000250738
+          "wall_s": 0.000254775
         }
       ],
       "tool": "tools/lifecycle_perf_probe.rs + tools/sparse_linear_cert.rs"
@@ -1839,22 +1839,22 @@
         }
       ],
       "resource": {
-        "alloc_bytes": 1664636,
-        "allocations": 49685,
+        "alloc_bytes": 1664600,
+        "allocations": 49684,
         "cap_summary": {
-          "elapsed_s": 0.026,
-          "group": 1685357,
+          "elapsed_s": 0.028,
+          "group": 2407360,
           "max_process_vmhwm_kb": 0,
           "rc": 0,
           "sampled_group_peak_rss_kb": 0
         },
         "cpu_sys_s": 0,
-        "cpu_user_s": 0.002788,
+        "cpu_user_s": 0.002812,
         "peak_rss_kb": 3368,
-        "reallocations": 1963,
+        "reallocations": 1962,
         "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.resource",
         "status": "measured",
-        "wall_s": 0.001835956
+        "wall_s": 0.00188729
       },
       "returncode": 0,
       "stages": [
@@ -1862,43 +1862,43 @@
           "alloc_bytes": 1061,
           "allocations": 16,
           "cpu_sys_s": 0,
-          "cpu_user_s": 4.000000000000097e-06,
+          "cpu_user_s": 5.000000000000013e-06,
           "deallocations": 1,
           "method": "probe process entry through argument parsing and measurement setup (std runtime, no external profiler attached)",
-          "peak_rss_kb": 3088,
+          "peak_rss_kb": 3012,
           "reason": null,
-          "rss_kb": 3088,
+          "rss_kb": 3012,
           "sources": [
             "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.stages[0]"
           ],
           "stage": "environment_init",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 3.676e-06
+          "wall_s": 3.817e-06
         },
         {
           "alloc_bytes": 21248,
           "allocations": 61,
           "cpu_sys_s": 0,
-          "cpu_user_s": 3.999999999999989e-05,
+          "cpu_user_s": 4.100000000000002e-05,
           "deallocations": 36,
           "method": "probe raw LF/header/claim/dims/target/fact and candidate framing validation + file reads + SHA-256 (tools/lifecycle_perf_probe.rs)",
-          "peak_rss_kb": 3168,
+          "peak_rss_kb": 3104,
           "reason": null,
-          "rss_kb": 3168,
+          "rss_kb": 3104,
           "sources": [
             "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.stages[1]"
           ],
           "stage": "input_validation",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 3.9865e-05
+          "wall_s": 4.1778e-05
         },
         {
           "alloc_bytes": 168086,
           "allocations": 5910,
           "cpu_sys_s": 0,
-          "cpu_user_s": 0.00014199999999999998,
+          "cpu_user_s": 0.00014499999999999995,
           "deallocations": 5525,
           "method": "tools/incremental_dsfb.rs parse_system + parse_candidates canonical grammar parsers",
           "peak_rss_kb": 3200,
@@ -1910,7 +1910,7 @@
           "stage": "decode",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 0.000141995
+          "wall_s": 0.0001445
         },
         {
           "alloc_bytes": 14432,
@@ -1928,13 +1928,13 @@
           "stage": "semantics_normalise",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 1.631e-05
+          "wall_s": 1.6791e-05
         },
         {
           "alloc_bytes": 259814,
           "allocations": 6106,
           "cpu_sys_s": 0,
-          "cpu_user_s": 0.00026000000000000003,
+          "cpu_user_s": 0.0002589999999999999,
           "deallocations": 5872,
           "method": "tools/incremental_dsfb.rs Universe::row_of_form for target/base/candidate relationship rows",
           "peak_rss_kb": 3228,
@@ -1946,7 +1946,7 @@
           "stage": "relationships_construct_canonicalise",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 0.000278851
+          "wall_s": 0.000259524
         },
         {
           "alloc_bytes": null,
@@ -1970,7 +1970,7 @@
           "alloc_bytes": 586408,
           "allocations": 17760,
           "cpu_sys_s": 0,
-          "cpu_user_s": 0.0006950000000000001,
+          "cpu_user_s": 0.000681,
           "deallocations": 17548,
           "method": "tools/incremental_dsfb.rs run_with_mode(incremental, Schedule::Cost) obstruction-directed candidate search, basis updates, certificate extraction and exact verification",
           "peak_rss_kb": 3368,
@@ -1982,13 +1982,13 @@
           "stage": "obstruction_discovery_search",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 0.000701298
+          "wall_s": 0.000704865
         },
         {
           "alloc_bytes": 84726,
           "allocations": 1287,
           "cpu_sys_s": 0,
-          "cpu_user_s": 5.9000000000000025e-05,
+          "cpu_user_s": 6.000000000000016e-05,
           "deallocations": 1000,
           "method": "tools/incremental_dsfb.rs certificate_text canonical payload reconstruction checked byte-equal to produced certificate",
           "peak_rss_kb": 3368,
@@ -2000,13 +2000,13 @@
           "stage": "proof_emit",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 5.869e-05
+          "wall_s": 5.9401e-05
         },
         {
           "alloc_bytes": 368233,
           "allocations": 16548,
           "cpu_sys_s": 0,
-          "cpu_user_s": 0.0004069999999999998,
+          "cpu_user_s": 0.00042599999999999973,
           "deallocations": 16184,
           "method": "tools/native_arith_check.rs verify_text independent exact identity/digest replay (isolated verifier, not HOL kernel)",
           "peak_rss_kb": 3368,
@@ -2018,13 +2018,13 @@
           "stage": "kernel_init_adjudicate",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 0.000408662
+          "wall_s": 0.000431524
         },
         {
           "alloc_bytes": 68624,
           "allocations": 378,
           "cpu_sys_s": 0,
-          "cpu_user_s": 9.600000000000017e-05,
+          "cpu_user_s": 0.00013100000000000004,
           "deallocations": 284,
           "method": "tools/incremental_dsfb.rs run_json evidence + certificate write/read-back byte and SHA-256 replay (not a re-solve)",
           "peak_rss_kb": 3368,
@@ -2036,7 +2036,7 @@
           "stage": "evidence_serialise_replay",
           "status": "measured",
           "unmeasured": [],
-          "wall_s": 0.000101499
+          "wall_s": 0.000135643
         }
       ],
       "tool": "tools/lifecycle_perf_probe.rs + tools/incremental_dsfb.rs"
@@ -2083,7 +2083,7 @@
     },
     {
       "available": false,
-      "detail": "valgrind-3.24.0: probe failed rc=132 (==1685102== valgrind: Unrecognised instruction at address 0x4029f0d.); no cache-miss metric claimed",
+      "detail": "valgrind-3.24.0: probe failed rc=132 (==2406908== valgrind: Unrecognised instruction at address 0x4029f0d.); no cache-miss metric claimed",
       "probe": "valgrind --tool=cachegrind --cachegrind-out-file=/dev/null /bin/true (under tools/cap.sh)",
       "tool": "valgrind_cachegrind"
     },

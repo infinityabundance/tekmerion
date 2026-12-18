@@ -25,7 +25,7 @@ Combines the reusable XCII.721 sealed-check profile with two measured standalone
 | `flamegraph` | no | shutil.which('flamegraph.pl') + common install paths | absent: flamegraph.pl not found; no flamegraph artefact produced |
 | `dhat` | no | shutil.which('dhat') + Cargo.toml dependency scan | absent: no dhat binary on PATH and no dhat dependency in Cargo.toml |
 | `heaptrack` | no | shutil.which('heaptrack') | absent: heaptrack binary not found on PATH; no heaptrack allocation profile available |
-| `valgrind_cachegrind` | no | valgrind --tool=cachegrind --cachegrind-out-file=/dev/null /bin/true (under tools/cap.sh) | valgrind-3.24.0: probe failed rc=132 (==1685102== valgrind: Unrecognised instruction at address 0x4029f0d.); no cache-miss metric claimed |
+| `valgrind_cachegrind` | no | valgrind --tool=cachegrind --cachegrind-out-file=/dev/null /bin/true (under tools/cap.sh) | valgrind-3.24.0: probe failed rc=132 (==2406908== valgrind: Unrecognised instruction at address 0x4029f0d.); no cache-miss metric claimed |
 | `criterion` | no | shutil.which('criterion') + Cargo.toml dependency scan | absent: no criterion binary on PATH and no criterion dependency in Cargo.toml |
 | `tracing` | no | shutil.which('tracing') + Cargo.toml dependency scan | absent: no tracing binary on PATH and no tracing dependency in Cargo.toml; probe uses std::time/Instant and /proc measurement |
 | `rustc` | yes | rustc --version | rustc 1.98.0 (88d9e12ae 2026-08-18) |
@@ -35,7 +35,7 @@ Combines the reusable XCII.721 sealed-check profile with two measured standalone
 
 | path | role | bytes | sha256 |
 |---|---|---:|---|
-| `TODO.md` | task-queue | 1981469 | `8aecd9bf7df022508ab58fcec48d15dafeaaf206eae4e03d3e093e555e03551b` |
+| `TODO.md` | task-queue | 1983022 | `711b939fd4ae148affb885b99f24cdf609dcd053409c9e2ff80674ec16d4f1b4` |
 | `research/axis-a/lifecycle-perf-receipt.schema.json` | receipt-schema | 10018 | `000eeb1eb6985d12c0fb6583c1c776c0c8599aa5d4b28d08b9810a53509c4716` |
 | `research/axis-a/marginal-cost.json` | marginal-cost-report | 489258 | `5e0c9743653cf84d861f65d3b562072c28bff659438624d373519036ae8f3b33` |
 | `research/axis-a/proof-consultations.jsonl` | proof-exposure-log | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
@@ -44,10 +44,10 @@ Combines the reusable XCII.721 sealed-check profile with two measured standalone
 | `research/fixtures/sparse-linear/fold4.system` | probe-input-fixture | 1985 | `86df236d691b6d436aefd79af66742a185abedfe6a96a0ecf13babd0cc1636e3` |
 | `research/receipts/xcii721-sealed-check-profile.json` | reused-profile-json | 64380 | `b6e47abe4a6e5ef15eaf0a83e199ad254ad476ca5b0df640c8679bd4c3637070` |
 | `research/receipts/xcii721-sealed-check-profiling.md` | reused-profile-receipt | 23454 | `1d0e35b110b4eff62c987ef683a0768dae040ff38930eb62d9e1f1a93064376b` |
-| `research/receipts/xcii739-lifecycle-perf-capture.json` | probe-capture | 45791 | `980a159039482318f1cb013266fde97318e6f396257518f6d41652a89cb4cf30` |
+| `research/receipts/xcii739-lifecycle-perf-capture.json` | probe-capture | 45765 | `0280270fba5fe918667004a37963d8d7fa4ff1888be192772a47575d8a98341e` |
 | `src/tools/arith_derive/exact_int.rs` | instrumentation-source | 9995 | `2f28da17d4d21756b79b346a5a4577b09f0de3965364b1811cd1d8bd8ccce761` |
 | `src/tools/arith_derive/linear_certificate.rs` | instrumentation-source | 111619 | `f52c40a8f434c95c6dbc0cb4edd78129197d6718b78cf8c8f57866d31cfa6e0f` |
-| `tools/incremental_dsfb.rs` | instrumentation-source | 112297 | `28b11aa0f07f2cc24e3be57e9f675b37ff1e6b50928971dc7f9bd3fafe92aff2` |
+| `tools/incremental_dsfb.rs` | instrumentation-source | 188978 | `1d5e2c53be9cf56d4257a3295b7e87baf69560bbb2c0e9edf6eadfd77f8dca31` |
 | `tools/lifecycle_perf_probe.rs` | instrumentation-source | 50746 | `cbe56e91eaa95000563a8f984b94acb5f0dcfe2aefc966f92b962c739a71fbe5` |
 | `tools/native_arith_check.rs` | instrumentation-source | 36964 | `b5e8bf77ee295706dfceb859a30d8bef08909f3ea6ee1499a7fee562307562fe` |
 | `tools/sparse_linear_cert.rs` | instrumentation-source | 130427 | `d9cb892ba4631168aae9b3fe8970895866036f40e72d0d4a98d8df36b3d7588c` |
@@ -113,20 +113,20 @@ Resource (`measured`): source `research/receipts/xcii721-sealed-check-profiling.
 |---|---:|---|
 | `research/fixtures/sparse-linear/fold4.system` | 1985 | `86df236d691b6d436aefd79af66742a185abedfe6a96a0ecf13babd0cc1636e3` |
 
-Resource (`measured`): source `research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.resource`; wall_s=0.001384442, cpu_user_s=0.002377, cpu_sys_s=0, peak_rss_kb=3520
+Resource (`measured`): source `research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.resource`; wall_s=0.001374283, cpu_user_s=0.00058, cpu_sys_s=0.001768, peak_rss_kb=3500
 
 | stage | status | wall_s | cpu_user_s | cpu_sys_s | peak_rss_kb | rss_kb | allocations | alloc_bytes | method / reason |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| `environment_init` | measured | 1.192e-06 | 2e-06 | 0 | 3040 | 3044 | 11 | 561 | probe process entry through argument parsing and measurement setup (std runtime, no external profiler attached) |
-| `input_validation` | measured | 3.9534e-05 | 4e-05 | 0 | 3144 | 3144 | 67 | 19918 | probe raw LF/header/claim/dims/target/fact framing validation + file read + SHA-256 (tools/lifecycle_perf_probe.rs) |
-| `decode` | measured | 0.000159788 | 0.000159 | 0 | 3356 | 3356 | 6213 | 210457 | tools/sparse_linear_cert.rs parse_system (canonical grammar/dims/forms parser) |
-| `semantics_normalise` | measured | 0.000285543 | 0.000283 | 0 | 3404 | 3404 | 6597 | 308017 | probe canonical System::from_parts rebuild and matrix/atom equality check |
-| `relationships_construct_canonicalise` | measured | 2.3824e-05 | 2.4e-05 | 0 | 3412 | 3412 | 242 | 40337 | tools/sparse_linear_cert.rs connected_blocks_pub + submatrix_pub canonical block decomposition |
-| `certificate_eliminate_reconstruct` | measured | 0.000212246 | 0.000211 | 0 | 3444 | 3444 | 5011 | 262544 | tools/sparse_linear_cert.rs solve_system(Algorithm::Auto) exact adaptive sparse elimination + scaling |
+| `environment_init` | measured | 3.046e-06 | 0 | 4e-06 | 3028 | 3032 | 11 | 561 | probe process entry through argument parsing and measurement setup (std runtime, no external profiler attached) |
+| `input_validation` | measured | 3.8131e-05 | 0 | 3.8e-05 | 3112 | 3112 | 67 | 19918 | probe raw LF/header/claim/dims/target/fact framing validation + file read + SHA-256 (tools/lifecycle_perf_probe.rs) |
+| `decode` | measured | 0.00016085 | 0 | 0.000161 | 3336 | 3336 | 6213 | 210457 | tools/sparse_linear_cert.rs parse_system (canonical grammar/dims/forms parser) |
+| `semantics_normalise` | measured | 0.000279712 | 0 | 0.00028 | 3384 | 3384 | 6597 | 308017 | probe canonical System::from_parts rebuild and matrix/atom equality check |
+| `relationships_construct_canonicalise` | measured | 2.3003e-05 | 0 | 2.3e-05 | 3392 | 3392 | 242 | 40337 | tools/sparse_linear_cert.rs connected_blocks_pub + submatrix_pub canonical block decomposition |
+| `certificate_eliminate_reconstruct` | measured | 0.000213167 | 0 | 0.000213 | 3424 | 3424 | 5011 | 262544 | tools/sparse_linear_cert.rs solve_system(Algorithm::Auto) exact adaptive sparse elimination + scaling |
 | `obstruction_discovery_search` | not_applicable | N/A | N/A | N/A | N/A | N/A | N/A | N/A | not applicable; reason: sparse_linear_cert solves a supplied canonical system; no obstruction/candidate discovery search is performed (see incremental_dsfb run for that stage) |
-| `proof_emit` | measured | 4.9372e-05 | 4.9e-05 | 0 | 3460 | 3460 | 1267 | 71324 | tools/sparse_linear_cert.rs certificate_text canonical payload + SHA-256 digest emission |
-| `kernel_init_adjudicate` | measured | 0.000264022 | 0.000264 | 0 | 3520 | 3520 | 10861 | 406814 | tools/sparse_linear_cert.rs verify_certificate_text independent exact rational replay (isolated verifier, not HOL kernel) |
-| `evidence_serialise_replay` | measured | 0.000250738 | 0.000245 | 0 | 3520 | 3520 | 8869 | 280802 | probe certificate write + read-back + canonical parse_certificate digest replay |
+| `proof_emit` | measured | 4.9192e-05 | 0 | 4.9e-05 | 3440 | 3440 | 1267 | 71324 | tools/sparse_linear_cert.rs certificate_text canonical payload + SHA-256 digest emission |
+| `kernel_init_adjudicate` | measured | 0.000264914 | 0.000263 | 0 | 3500 | 3500 | 10861 | 406814 | tools/sparse_linear_cert.rs verify_certificate_text independent exact rational replay (isolated verifier, not HOL kernel) |
+| `evidence_serialise_replay` | measured | 0.000254775 | 0.00025 | 0 | 3500 | 3500 | 8869 | 280802 | probe certificate write + read-back + canonical parse_certificate digest replay |
 
 | metric | value | unit | status | method / reason |
 |---|---:|---|---|---|
@@ -192,20 +192,20 @@ Resource (`measured`): source `research/receipts/xcii739-lifecycle-perf-capture.
 | `research/fixtures/incremental-dsfb/fold4_missing_terminal.system` | 1923 | `366056b2d3b253d9be9c4d1b4e6b94af47bb601a4e39e7010b44c691d6e93768` |
 | `research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates` | 286 | `4a98a7707278dd35d402fccc222d656dec35bb76f13ab524367797bfd444eb84` |
 
-Resource (`measured`): source `research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.resource`; wall_s=0.001835956, cpu_user_s=0.002788, cpu_sys_s=0, peak_rss_kb=3368
+Resource (`measured`): source `research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.resource`; wall_s=0.00188729, cpu_user_s=0.002812, cpu_sys_s=0, peak_rss_kb=3368
 
 | stage | status | wall_s | cpu_user_s | cpu_sys_s | peak_rss_kb | rss_kb | allocations | alloc_bytes | method / reason |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| `environment_init` | measured | 3.676e-06 | 4e-06 | 0 | 3088 | 3088 | 16 | 1061 | probe process entry through argument parsing and measurement setup (std runtime, no external profiler attached) |
-| `input_validation` | measured | 3.9865e-05 | 4e-05 | 0 | 3168 | 3168 | 61 | 21248 | probe raw LF/header/claim/dims/target/fact and candidate framing validation + file reads + SHA-256 (tools/lifecycle_perf_probe.rs) |
-| `decode` | measured | 0.000141995 | 0.000142 | 0 | 3200 | 3200 | 5910 | 168086 | tools/incremental_dsfb.rs parse_system + parse_candidates canonical grammar parsers |
-| `semantics_normalise` | measured | 1.631e-05 | 1.7e-05 | 0 | 3208 | 3208 | 94 | 14432 | tools/incremental_dsfb.rs Universe::build canonical atom universe and column index |
-| `relationships_construct_canonicalise` | measured | 0.000278851 | 0.00026 | 0 | 3228 | 3232 | 6106 | 259814 | tools/incremental_dsfb.rs Universe::row_of_form for target/base/candidate relationship rows |
+| `environment_init` | measured | 3.817e-06 | 5e-06 | 0 | 3012 | 3012 | 16 | 1061 | probe process entry through argument parsing and measurement setup (std runtime, no external profiler attached) |
+| `input_validation` | measured | 4.1778e-05 | 4.1e-05 | 0 | 3104 | 3104 | 61 | 21248 | probe raw LF/header/claim/dims/target/fact and candidate framing validation + file reads + SHA-256 (tools/lifecycle_perf_probe.rs) |
+| `decode` | measured | 0.0001445 | 0.000145 | 0 | 3200 | 3200 | 5910 | 168086 | tools/incremental_dsfb.rs parse_system + parse_candidates canonical grammar parsers |
+| `semantics_normalise` | measured | 1.6791e-05 | 1.7e-05 | 0 | 3208 | 3208 | 94 | 14432 | tools/incremental_dsfb.rs Universe::build canonical atom universe and column index |
+| `relationships_construct_canonicalise` | measured | 0.000259524 | 0.000259 | 0 | 3228 | 3232 | 6106 | 259814 | tools/incremental_dsfb.rs Universe::row_of_form for target/base/candidate relationship rows |
 | `certificate_eliminate_reconstruct` | not_applicable | N/A | N/A | N/A | N/A | N/A | N/A | N/A | not applicable; reason: the incremental engine extracts the final certificate inside obstruction_discovery_search; independent elimination metrics are measured in the sparse_linear_cert fold4 run |
-| `obstruction_discovery_search` | measured | 0.000701298 | 0.000695 | 0 | 3368 | 3368 | 17760 | 586408 | tools/incremental_dsfb.rs run_with_mode(incremental, Schedule::Cost) obstruction-directed candidate search, basis updates, certificate extraction and exact verification |
-| `proof_emit` | measured | 5.869e-05 | 5.9e-05 | 0 | 3368 | 3368 | 1287 | 84726 | tools/incremental_dsfb.rs certificate_text canonical payload reconstruction checked byte-equal to produced certificate |
-| `kernel_init_adjudicate` | measured | 0.000408662 | 0.000407 | 0 | 3368 | 3368 | 16548 | 368233 | tools/native_arith_check.rs verify_text independent exact identity/digest replay (isolated verifier, not HOL kernel) |
-| `evidence_serialise_replay` | measured | 0.000101499 | 9.6e-05 | 0 | 3368 | 3368 | 378 | 68624 | tools/incremental_dsfb.rs run_json evidence + certificate write/read-back byte and SHA-256 replay (not a re-solve) |
+| `obstruction_discovery_search` | measured | 0.000704865 | 0.000681 | 0 | 3368 | 3368 | 17760 | 586408 | tools/incremental_dsfb.rs run_with_mode(incremental, Schedule::Cost) obstruction-directed candidate search, basis updates, certificate extraction and exact verification |
+| `proof_emit` | measured | 5.9401e-05 | 6e-05 | 0 | 3368 | 3368 | 1287 | 84726 | tools/incremental_dsfb.rs certificate_text canonical payload reconstruction checked byte-equal to produced certificate |
+| `kernel_init_adjudicate` | measured | 0.000431524 | 0.000426 | 0 | 3368 | 3368 | 16548 | 368233 | tools/native_arith_check.rs verify_text independent exact identity/digest replay (isolated verifier, not HOL kernel) |
+| `evidence_serialise_replay` | measured | 0.000135643 | 0.000131 | 0 | 3368 | 3368 | 378 | 68624 | tools/incremental_dsfb.rs run_json evidence + certificate write/read-back byte and SHA-256 replay (not a re-solve) |
 
 | metric | value | unit | status | method / reason |
 |---|---:|---|---|---|

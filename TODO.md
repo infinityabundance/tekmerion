@@ -25549,13 +25549,35 @@ closure are named blockers (legacy `imul`/`mul`/`sbb` vs `mulx`+dual-carry;
 `SHLD_SHRD_DECODE`, `SUB_SBB_BORROW_CHAIN`, `MADD_LIMB_LOOP`); proof exposure
 log 0; no coverage/reserve/HOL-speed claim.
 
-- [ ] **T11.116.23 (P1) Production DSFB obstruction-directed discovery.** Derive
+- [x] **T11.116.23 (P1) Production DSFB obstruction-directed discovery.** Derive
 missing relationships (carry bounds, zero-carry, modular cancellation, quotient
 bounds, conditional-correction conditions) from machine semantics when a
 candidate `r` satisfies `r^T v != 0`; validate every candidate independently;
 demonstrate on an unfamiliar implementation whose initial system is
 insufficient.  *Acceptance:* checked discovery instance or exact obstruction;
 pushed/mirrored.
+Done XCII.744 (`research/receipts/xcii744-dsfb-discovery.md`, evidence
+`research/receipts/xcii744-dsfb-discovery-evidence.json`): standalone
+`tools/incremental_dsfb.rs discover` parses a declared exact
+`tekmerion-dsfb-semantics/v1` machine-semantics file and typed
+`tekmerion-dsfb-relationships/v1` candidates, independently certifies each
+candidate in the exact rational span of the semantics facts (or refuses
+`false_under_facts`/`not_entailed`/typed class refusals), selects only certified
+`r^T v != 0` candidates incrementally, requires every retained relationship,
+and emits a `tekmerion-native-arith-cert/v1` certificate replayed by
+`tools/native_arith_check.rs`. Synthetic restricted-typed instance
+`research/fixtures/dsfb-discovery/folded_correction.*` (`2x11`, obstruction
+`v = c=1/1 ; e^T v = 1/1`) discovers required carry bound, conditional
+correction, zero-borrow, modular-cancellation congruence and quotient bound
+(`c7,c8,c9,c10,c11`; five removal witnesses), refuses relevant-but-false `c=0`
+and twelve other typed decoys, and verifies certificate digest
+`821b42b3516b35e6c0751b932dcd9aceb74fe90257bc96081fe90c11629f32dd`; 4 new
+Python tests (independent exact witness/evidence/certificate replay,
+determinism, malformed inputs) pass with the existing 12 incremental tests.
+No `src/**` change or refreeze; exact integration blocker: automatic extraction
+of semantics/candidates from raw decoded assembly into `relationship_discovery`/
+`defect` and the kernel path is not wired; no coverage/reserve/HOL-speed claim,
+proof exposure log 0.
 
 - [ ] **T11.116.24 (P1) General modular reduction, inversion and iterative
 arithmetic.** Support pseudo-Mersenne/Solinas/Barrett/Montgomery/generic/
