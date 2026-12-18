@@ -25358,12 +25358,21 @@ is paused for the two immediate blockers: make the suite fail-closed green
 sealed-clean setup.  Then OTS-anchor and spend `arm.bignum_tomont_p384` cold
 under a one-target preregistered protocol before resuming performance work.
 
-- [ ] **T11.117.1 (P0) Fix the failing `test_xcii708_report` first.** Refresh or
+- [x] **T11.117.1 (P0) Fix the failing `test_xcii708_report` first.** Refresh or
 reconcile the committed XCII.708 report with the current committed
 `src/tools/emit.rs` through the sanctioned report/refresh procedure (do not
 weaken the test or hand-edit frozen numbers); verify the full Python suite is
 green (0 failures) before any reserve spend.  *Acceptance:* test passes,
 exact diff/refresh evidence/receipt, no unrelated regressions; pushed/mirrored.
+Done XCII.726 (`6f254a38`, receipt
+`research/receipts/xcii726-xcii708-report-refresh.md`): refreshed
+`research/experiments/xcii708/report.{json,md}` with the sanctioned
+`report.py` generator; diff only updates the `emit.rs` audit counts
+(44,823->44,844 lines, 2,035,782->2,036,693 bytes) from current committed
+`emit.rs`, all proof-block counts/digests and other fields unchanged; focused
+`test_xcii708_report` 6/6, full Python suite 250 tests OK (skipped=1) rc=0
+under capped 16G `cap.sh`; receipt_lint/dashboard/marginal-cost checks green;
+no `src/**` change, proof exposure log 0; no coverage/reserve claim.
 
 - [ ] **T11.117.2 (P0) Re-close all three real `tomont` witnesses in the exact
 sealed-clean configuration.** Re-run the private `tomont-real` witnesses under
