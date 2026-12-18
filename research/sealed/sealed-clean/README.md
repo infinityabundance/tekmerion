@@ -168,6 +168,47 @@ python3 tools/instruction_sim_cache.py measure \
 The tool is not wired into the kernel proof path; the measured report is an
 isolated cache hit/miss and equivalence check, not a kernel speedup claim.
 
+## Content-addressed lemma cache and incremental re-checking (T11.116.6)
+
+`tools/lemma_cache.py` is an **isolated** cache and incremental re-checking
+layer for proved lemmas/obligations.  It is not part of the sealed-clean kernel
+image, does not alter the trusted base or the frozen manifests/metas, and is
+fenced as follows:
+
+- every lemma key binds the exact canonical statement digest, formal
+  semantics/type/definition context digests, the sorted dependency closure
+  (dependency lemma keys or artifact identities), the axiom policy, the
+  checker identity (`checker_id` + `checker_digest`) and the protocol/schema/
+  algorithm version (`algorithm_version` + `algorithm_digest`); any change to
+  any component is a miss with no fallback to an older key;
+- entries live under an immutable task namespace `<root>/<mode>/task-<task_id>`
+  with a verified `.namespace.json` identity file; entries are write-once 0444
+  and verified on load by recomputing entry/payload hashes and the key from the
+  stored key material;
+- capability/provenance are explicit (`content-addressed-lemma` /
+  `full-lemma-identity`; provenance source `local-recheck` in development/
+  production and `sealed-task-local-recheck` in sealed mode); prohibited
+  target-certificate/obstruction/dev-hint/`Mont_help`/preloaded provenance is
+  refused in all modes;
+- `sealed` mode requires the exact task-local namespace and refuses shared
+  namespaces, non-sealed/cross-task scopes and a wrong sealed provenance source;
+  task-local reuse within one sealed task remains permitted;
+- `recheck` computes the reverse-reachable affected set from changed
+  artifact/lemma ids, reuses only verified current-identity entries for
+  unaffected nodes and revalidates affected nodes; `--admit-only` refuses
+  affected nodes and current-key misses so invalidated cache entries cannot
+  satisfy admission.
+
+```sh
+python3 tools/lemma_cache.py context
+python3 tools/lemma_cache.py demo --workdir .bench/t1111166/demo_dev \
+  --mode development --task-id t11.116.6-demo
+```
+
+The local re-checker is an isolated deterministic re-checker, not a HOL/kernel
+invocation; the measured demo reports tool-level reuse counts and isolated wall
+time, not a kernel speedup claim.
+
 ## Limits
 
 The XCII.721 639.580 s baseline includes ~600 s of development `Mont_help`
