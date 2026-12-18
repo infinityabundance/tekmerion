@@ -25855,3 +25855,210 @@ equivalence and adversarial campaign (forbidden theorem, modified dependency,
 task-order swap, inherited FD, cross-worker communication, worker crash,
 memory exhaustion, malformed certificate, restart reproducibility).  *Acceptance:*
 contract/tests/evidence or named blocker; pushed/mirrored.
+
+## T11.118 — Provenance audit, self-containment, routing redo, snapshots and canonicalisation
+
+New asks from the latest review messages.  Priority: provenance/self-containment
+audit and the `tomont` routing redo first; then snapshots/canonicalisation,
+bound synthesis, production integration, and no new standalone prototypes
+without production wiring.
+
+- [ ] **T11.118.1 (P0) Trace `mmlemma`/`swlemma` provenance and audit unbound
+  identifiers across all 279 accepted answers.** Trace exactly where the
+  proof-local names `mmlemma` (ARM p384) and `swlemma` (x86 p384) enter the
+  emitter/template/answer, which file/line/commit introduced them, and record
+  the exposure class honestly (harness template, earlier consulted-proof work,
+  or hand-written template).  Add a static self-containment scanner: for every
+  accepted answer list every identifier it uses that is not defined in the
+  answer itself, public query, or allowlisted library; classify/fail closed on
+  unbound proof-local names.  *Acceptance:* provenance trace with file/line/commit,
+  scanner + tests over all 279 answers, receipt/decision update, findings
+  recorded; no coverage change without sanctioned admission; pushed/mirrored.
+
+- [ ] **T11.118.2 (P0) No-prefix sealed replay of every accepted row and
+  permanent self-containment admission condition.** Replay each of the 279
+  accepted rows through the no-prefix sealed environment so every row is shown
+  self-contained against query + allowlist; record pass/fail results and exact
+  failures.  Make self-containment a permanent admission condition in the
+  admission/evidence path (fail closed if unbound proof-local names or missing
+  definitions).  Do not hand-edit coverage; if rows fail, record them for
+  repair/removal review rather than hiding them.  *Acceptance:* reproducible
+  all-rows replay matrix or bounded honest blocker, admission-condition code/tests,
+  receipt; pushed/mirrored.
+
+- [ ] **T11.118.3 (P0) Fix sealed spend routing for `tomont` generically and
+  refreeze once.** Fix the frozen spend path's CLI/emitter routing: add `tomont`
+  as a family operation in `BIGNUM_OPS` or route by parsed conclusion class
+  (`forward-mont`) so CLI and emitter cannot disagree; do not name `p384` or any
+  task id.  Refreeze once after the routing fix and stop refreezing until the redo
+  result is in.  Add routing/plan-only tests and record exact new emitter
+  digests.  *Acceptance:* generic routing fix, plan-only selects forward-mont on
+  public tomont query, refreeze/identity evidence, tests; pushed/mirrored.
+
+- [ ] **T11.118.4 (P0) Rehearse exact spend driver and add plan-only routing
+  gate.** Run the exact jail/spend driver on all three private tomont witnesses
+  (changing only task id) and run plan-only emission on the target's public
+  query; it must select the preregistered `forward-mont` route.  Any refusal
+  aborts the spend and leaves the target in the reserve.  Do not use a different
+  capture entry point for witnesses vs spend.  *Acceptance:* actual rehearsal
+  outputs for all witnesses, plan-only routing check, failure-aborts-spend test,
+  receipt; pushed/mirrored.
+
+- [ ] **T11.118.5 (P0) Void attempt 1 append-only, OTS-stamp it, return target,
+  preregister attempt 2 and spend again.** Leave anchored preregistration and
+  `run-result.json` untouched.  Append a voiding record to the spent ledger
+  stating emission refused before kernel at `op_of`, only object SHA-256
+  computed, no object decoded/disassembled/copied; return the id to the active
+  reserve, OTS-stamp the void record.  Preregister redo as attempt 2 explaining
+  attempt 1 void, pin the new freeze (not the old `emit` digest), anchor it,
+  run one cold attempt on `arm.bignum_tomont_p384`; every report says "second
+  attempt; first refused at routing before the kernel".  *Acceptance:* void record
+  + OTS + active-reserve/ledger tests, attempt-2 preregistration/anchor/preflight,
+  actual one-shot result or honest blocker; no hidden retry; pushed/mirrored.
+
+- [ ] **T11.118.6 (P0) Exclude spent and voided ids from eligibility.** Fix the
+  v4 eligibility/selection output so spent/voided ids are never reported as
+  currently eligible (the cmul receipt currently reports 5 including spent
+  `tomont_p384`).  Add tests for active reserve, void-restored target and spent
+  exclusion; re-run eligibility report.  *Acceptance:* corrected eligibility
+  output/tool/tests/receipt; pushed/mirrored.
+
+- [ ] **T11.118.7 (P0) Log every kernel attempt and execution-constructor
+  switch.** Record failed default `X86_MK_EXEC_RULE` attempts as well as
+  successful `--exec-ctor X86_MK_CORE_EXEC_RULE` retries; count a manual switch
+  as a hand choice or make the constructor choose the rule automatically, since
+  a sealed run cannot ask for help.  Add tests.  *Acceptance:* attempt ledger with
+  both attempts, automatic-switch or hand-choice accounting, receipt;
+  pushed/mirrored.
+
+- [ ] **T11.118.8 (P0) Finish OpenTimestamps upgrades when attestations arrive.**
+  Run `ots upgrade` where Bitcoin/calendar attestations are available, record
+  updated `.ots`/confirmation status, never edit anchored bytes; document which
+  anchors remain pending and when/how to upgrade.  *Acceptance:* OTS status report
+  / command log/tests; pushed/mirrored.
+
+- [ ] **T11.118.9 (P0) No new standalone prototype until wired into production
+  and demonstrably useful.** Adopt and enforce the rule: no new prototype until
+  an existing one is wired into the emitter and either closes a row or speeds a
+  real sealed capture.  Immediate integration targets: port product-lattice
+  recognition into the Rust arithmetic-derive IR and connect it to the
+  `montmul`/`montsqr` route; migrate `bridge_fwd_mont.ml`/`bridge_cmul.ml` to
+  shared calculus or record deliberate separation; derive v4 eligibility fields
+  and emission from the same `MontOutputContract` so definitions cannot diverge.
+  *Acceptance:* production wiring + kernel/row-speed demonstration or precise
+  blocker, rule documented/enforced in process, tests; pushed/mirrored.
+
+- [ ] **T11.118.10 (P0) Full mathematical-state snapshots with trust fence.**
+  Extend snapshots beyond kernel init to foundational, semantic, structural,
+  relational, algebraic, DSFB, mathematical-knowledge, construction and
+  adjudication layers; immutable content-addressed/semantic-context-bound
+  snapshots, cheap branching/rollback/diff/merge with assumption/dependency
+  checks.  Security: snapshots created only from kernel replay, hash-pinned to
+  image freeze/build inputs, restore verifies hash, fingerprint constants/axioms/
+  definitions before obligations and record in verdict, periodic cold-vs-restored
+  firing control, tier policy (dev free; admitted/reserve cold or same-trusted-run
+  snapshot only; never persisted earlier-run snapshot).  Measure matched
+  end-to-end multiplier/restoration overhead with honest scope.  *Acceptance:*
+  prototype + security/replay tests + measurements/decision/receipt;
+  pushed/mirrored.
+
+- [ ] **T11.118.11 (P0) Certified canonicalisation and proof-preserving
+  equivalence recognition.** Canonicalise machine semantics/register names/
+  equivalent instructions, algebraic expressions, weighted sums/products/
+  carries, relational systems/bases, reduction identities/residues, bounds,
+  DSFB obstruction spaces, obligations, certificates and construction graphs;
+  use hash-consing/e-graphs/equality saturation/congruence closure/polynomial/
+  normal forms/graph canonicalisation with proof-producing rewrites and
+  DSFB-guided search; sealed policy must prevent canonicalisation becoming a
+  retrieval channel for prohibited target knowledge.  Measure structural reuse
+  and correspondence-checking cost.  *Acceptance:* checked canonicalisation
+  prototype + equivalence tests + metrics/receipt; pushed/mirrored.
+
+- [ ] **T11.116.12/118.12 (P1) Recalibrate per-worker memory and scale workers to
+  cores.** Re-set per-worker reservation from measured peak RSS plus margin
+  (~1G rather than 4G) under the 16G aggregate budget so workers scale with
+  cores; measure real sealed-clean throughput and memory, keep isolation.
+  *Acceptance:* measured worker scaling/peak RSS/isolation tests; pushed/mirrored.
+
+- [ ] **T11.118.13 (P1) Compositional width-parametric proof construction.**
+  Prove per-limb/per-block lemmas once parametric in n (like `DEV_WC_TEL_N`) so
+  each width is instantiation+short composition rather than full re-simulation;
+  target the rising width exponent and enlarged closeable family.  Measure
+  before/after operation and wall time at widths 4–9+.  *Acceptance:* real
+  width-parametric lemma/constructor conversion with measured scaling;
+  pushed/mirrored.
+
+- [ ] **T11.118.14 (P0) Certified general bound synthesis with exact inequality
+  certificates.** For `Ax=b, Cx<=d`, construct exact multipliers `lambda, mu`
+  with `A^T lambda + C^T mu = q`, `mu >= 0`, `b^T lambda + d^T mu <= u`, and an
+  independent exact checker; extend DSFB from equalities to inequalities and
+  retain correlations.  Address the 614/619 bound-derivation frontier; extract
+  Barrett quotient bounds and arithmetic bounds into shared engine; be explicit
+  where linear certificates are incomplete (nonlinear/modular/integer).
+  *Acceptance:* prototype + exact positive/negative/adversarial tests + real
+  arithmetic/DSFB fixture; pushed/mirrored.
+
+- [ ] **T11.118.15 (P1) Evolve coverage frontier levels 2–4.** Add diagnostic
+  refinement from actual construction failures, decompose broad capabilities
+  (`bound_derivation` into affine/weighted/product/carry/quotient/non-word-
+  aligned/correction/inductive primitives), AND/OR hypergraph combination/portfolio
+  optimiser, calibrated costs from outcomes, and metamorphic noninterference
+  test (alter protected membership metadata, require development classifications/
+  rankings unchanged; only protected aggregate changes).  *Acceptance:* updated
+  implementation/tests/metamorphic proof; pushed/mirrored.
+
+- [ ] **T11.118.16 (P0) Production integration and shared typed construction
+  context.** Converge standalone tools (product-lattice, adaptive exact solver,
+  incremental DSFB, caches, snapshot/canonicalisation) into the production
+  Rust/OCaml construction path through a shared typed construction context owning
+  canonical semantics, exact workspace, dependency graph, residual state and
+  permitted cache capabilities; standalone tools become consumers.  Acceptance
+  criterion: at least one fresh/unfamiliar implementation through the exact
+  production entry point to kernel-checked result or typed refusal, with no new
+  routine-specific proof text; measure accepted coverage and marginal cost.
+  *Acceptance:* concrete integration + end-to-end evidence or precise blocker;
+  pushed/mirrored.
+
+- [ ] **T11.118.17 (P1) Receipt quality checks: count arithmetic and acronym
+  expansion.** Fix the count error in the DSFB discovery receipt (stated decoys
+  vs breakdown) and expand `DSFB` on first use in standalone receipts; add a
+  lint check that stated counts add up and key acronyms are defined.  *Acceptance:*
+  corrected receipt + lint/test; pushed/mirrored.
+
+- [ ] **T11.118.18 (P0) Eligibility requires exact frozen production entry-point
+  reachability.** Strengthen reserve eligibility to require a demonstrated
+  same-shape private witness through the exact frozen production entry point/
+  jail/spend driver, not just mathematical construction machinery; use private
+  witnesses only, never probe protected targets before preregistration.
+  *Acceptance:* eligibility rule/tooling/tests + rehearsal evidence; pushed/mirrored.
+
+- [ ] **T11.118.19 (P1) Production convergence priorities from XCII.739–746.**
+  Integrate adaptive exact solver into actual arithmetic generation; integrate
+  sealed acceleration with cold/warm semantic equivalence/policy compliance;
+  add executable soundness G3 coverage for new arithmetic/acceptance paths;
+  certified DSFB candidate generation from admissible semantics; full modular
+  cmul production path; memory-layout integration with matched peak-memory
+  reductions; full lifecycle benchmarking on real machine-code obligations;
+  further protected evaluation only after private production-path validation;
+  sustained coverage progression toward 898/898.  *Acceptance:* each as concrete
+  checked integration/measurement or named blocker; no prototype-only claim;
+  pushed/mirrored.
+
+- [ ] **T11.118.20 (P1) Cross-family transfer and compounding-knowledge
+  experiments.** Freeze constructor/primitives after private witnesses; evaluate
+  on fresh development population varying registers, schedules, widths, modulus
+  structures, arithmetic families, deliberately incorrect implementations and
+  exact production entry point; measure kernel success, new handwritten text,
+  reused primitives, DSFB obstructions, time/memory, false acceptance/contract
+  strengthening, and matched-budget ablations A–E (structural / +exact / +DSFB
+  selection / +certified derivation / +reuse).  *Acceptance:* preregistered
+  experiment protocol + measured results or honest blocker; pushed/mirrored.
+
+- [ ] **T11.118.21 (P1) Continue the remaining T11.116/T11.117 queue after the
+  routing redo.** Do not silently drop open items: T11.116.26–30 (898 closure,
+  service convergence, compounding experiment, G3, frontier ladder), T11.117.3–14/.16
+  (cold prereg, kernel-state fingerprint, fork cgroup/session gaps, cache
+  boundary/firing control, generator line provenance, mutation testing,
+  prediction, attempt budget, Wilson intervals, double kernel, red-team,
+  frozen-spec verdict bundle, cache transparency).  *Acceptance:* work continues
+  sequentially with evidence; no fake completion.
