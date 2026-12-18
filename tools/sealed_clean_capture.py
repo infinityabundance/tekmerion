@@ -1,0 +1,811 @@
+#!/usr/bin/env python3
+"""Sealed-clean capture driver using the warm copy-on-write fork server (T11.116.3).
+
+This driver runs one sealed obligation against the sealed-clean image:
+
+1. verifies the image manifest/freeze digest and the existing preloaded-image
+   trust guard (the development Mont_help image is refused);
+2. refuses any extra module not in the sealed-clean allowlist (Mont_help and
+   Dev_moduli are never admitted);
+3. generates and compiles a per-obligation OCaml native plugin (the same
+   sealed.ml body as tools/sealed_capture.sh, wrapped as a .cmxs that resolves
+   Hol_lib/X25_prelude_<arch>/X25_defs from the warm parent);
+4. starts the single-threaded sealed-clean fork server (parent initializes the
+   approved environment once), sends one request, and the server forks a fresh
+   child which closes inherited FDs, chdirs to a fresh 0700 scratch dir, loads
+   the plugin with Dynlink in the child only, and exits; the parent verifies its
+   own HOL kernel state and sentinel are unchanged and purges the scratch;
+5. runs the same independent adjudicator and writes a manifest with every
+   digest and fork isolation witness.
+
+The driver is intended to run under `tools/cap.sh --timeout ... 16G --`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ROOT / "tools"
+H_DEFAULT = Path(os.environ.get("HOL_LIGHT_DIR", str(ROOT / ".bench/hol-light-stamp3")))
+G_DEFAULT = Path(os.environ.get("APPROVED_LIB_DIR", str(ROOT / ".bench/xcii34/gen")))
+CAP_DEFAULT = "16G"
+EXPECTED_CSV = ROOT / "research/axis-a/expected-statements.csv"
+ARTIFACTS = ROOT / "research/axis-a/artifact-bindings.csv"
+SEALED_MANIFEST = ROOT / "research/sealed/population2/harness-manifest.json"
+ADJUDICATOR = Path(os.environ.get("TEKMERION_ADJUDICATOR", str(ROOT / "target/debug/adjudicate")))
+BINDING = TOOLS / "sealed_capture_binding.sh"
+LIBRARY_GUARD = TOOLS / "library_trust_guard.py"
+ALLOWED_EXTRA_MODULES = {"x25_bignum_defs"}
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def ocaml_string(value: str) -> str:
+    out = []
+    for ch in value:
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch == '"':
+            out.append('\\"')
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif ch == "\t":
+            out.append("\\t")
+        else:
+            out.append(ch)
+    return '"' + "".join(out) + '"'
+
+
+def read_csv_row(path: Path, task: str) -> dict[str, str]:
+    import csv
+
+    if not path.is_file():
+        return {}
+    with path.open(newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            if (row.get("task") or "").strip() == task:
+                return row
+    return {}
+
+
+def binding_lookup(task: str, manifest: Path, statement: Path) -> dict[str, str] | None:
+    if not (BINDING.is_file() and os.access(BINDING, os.X_OK)):
+        return None
+    proc = subprocess.run(
+        [str(BINDING), "lookup", "--task", task, "--manifest", str(manifest),
+         "--query", str(statement)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return None
+    out: dict[str, str] = {}
+    for line in proc.stdout.splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            out[k] = v
+    return out
+
+
+def guard_check(
+    task: str,
+    arch: str,
+    library_dir: Path,
+    obj: Path,
+    statement: Path,
+    manifest: Path,
+    extra_modules: list[str],
+) -> subprocess.CompletedProcess[str]:
+    cmd = [
+        sys.executable,
+        str(LIBRARY_GUARD),
+        "--task", task,
+        "--arch", arch,
+        "--library-dir", str(library_dir),
+        "--object", str(obj),
+        "--statement", str(statement),
+        "--manifest", str(manifest),
+    ]
+    for module in extra_modules:
+        cmd += ["--extra-module", module]
+    return subprocess.run(cmd, capture_output=True, text=True, check=False)
+
+
+def extract_helper_slice() -> str:
+    text = (ROOT / "tools/w1_hol_capture.ml").read_text(encoding="utf-8")
+    start = text.index("let canon s =")
+    end = text.index("let report_closed")
+    return text[start:end]
+
+
+def generate_plugin_source(
+    arch: str,
+    theorem: str,
+    statement_text: str,
+    answer_text: str,
+    mc_name: str,
+    trim_name: str,
+    exec_name: str,
+    exec_ctor: str,
+    object_abs: str,
+    setup_stub: str,
+    extra_modules: list[str],
+    derive_inline: bool,
+) -> str:
+    lines = [
+        "(* generated sealed-clean per-obligation plugin by tools/sealed_clean_capture.py; do not edit *)",
+        "open Hol_lib;;",
+        "open Hol_loader;;",
+        f"open X25_prelude_{arch};;",
+        "open X25_defs;;",
+    ]
+    for module in extra_modules:
+        opened = module[0].upper() + module[1:]
+        lines.append(f"open {opened};;")
+    lines.append(
+        "let () = Unix.putenv \"TEKMERION_CAPTURE_SETUP\" "
+        + ocaml_string(setup_stub)
+        + ";;"
+    )
+    lines.append(
+        f"let {mc_name} = define_from_elf {ocaml_string(mc_name)} {ocaml_string(object_abs)};;"
+    )
+    if trim_name:
+        lines.append(
+            f"let {trim_name} = define_trimmed {ocaml_string(trim_name)} {mc_name};;"
+        )
+        lines.append(f"let {exec_name} = {exec_ctor} {trim_name};;")
+    else:
+        lines.append(f"let {exec_name} = {exec_ctor} {mc_name};;")
+    lines.append("let out = stdout;;")
+    lines.append(extract_helper_slice())
+    lines.append("let capture_goal : term =")
+    lines.append(statement_text)
+    lines.append(";;")
+    if derive_inline:
+        lines.append(
+            'Printf.printf "===EXPECTED=== %s\\n" (sha256_hex (canon (string_of_term capture_goal)));;'
+        )
+    lines.append("g capture_goal;;")
+    lines.append("(try e (")
+    lines.append(answer_text)
+    lines.append(
+        ') with exn -> (print_string "===TACTIC EXCEPTION===\\n"; print_string (Printexc.to_string exn); print_string "\\n"; p()));;'
+    )
+    lines.append('print_string "===RESIDUAL===\\n";;')
+    lines.append(
+        '(try let (_,gl,_) = hd (p()) in if gl = [] then (print_string "===CLOSED===\\n"; report_structured '
+        + ocaml_string(theorem)
+        + " capture_goal (top_thm())) else print_goalstack (p()) with _ -> ());;"
+    )
+    lines.append('print_string "===END===\\n";;')
+    return "\n".join(lines) + "\n"
+
+
+def build_plugin(
+    image_dir: Path,
+    build_dir: Path,
+    arch: str,
+    task: str,
+    theorem: str,
+    statement_path: Path,
+    object_abs: str,
+    answer_fed: Path,
+    mc_name: str,
+    trim_name: str,
+    exec_name: str,
+    exec_ctor: str,
+    setup_stub: Path,
+    extra_modules: list[str],
+    derive_inline: bool,
+    cap: str,
+    timeout: int,
+) -> tuple[Path, str]:
+    if build_dir.exists():
+        shutil.rmtree(build_dir)
+    build_dir.mkdir(parents=True)
+    statement_text = statement_path.read_text(encoding="utf-8")
+    answer_text = answer_fed.read_text(encoding="utf-8")
+    source = generate_plugin_source(
+        arch,
+        theorem,
+        statement_text,
+        answer_text,
+        mc_name,
+        trim_name,
+        exec_name,
+        exec_ctor,
+        object_abs,
+        str(setup_stub),
+        extra_modules,
+        derive_inline,
+    )
+    plugin_ml = build_dir / "sealed_plugin.ml"
+    plugin_ml.write_text(source, encoding="utf-8")
+    h = Path(os.environ.get("HOL_LIGHT_DIR", str(H_DEFAULT)))
+    b = h / "_opam/bin"
+    lib = image_dir / "lib"
+    pp = f'camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I "{h}" pa_j.cmo'
+    env = os.environ.copy()
+    env["PATH"] = f"{b}:/usr/bin:/bin"
+    env["CAML_LD_LIBRARY_PATH"] = str(h / "_opam/lib/stublibs")
+    env["LD_LIBRARY_PATH"] = f"{h / '_opam/lib/stublibs'}:/usr/lib/x86_64-linux-gnu"
+    env["OCAMLPATH"] = str(h / "_opam/lib")
+    env["HOLLIGHT_DIR"] = str(h)
+    log_lines: list[str] = []
+    for label, argv in (
+        (
+            "compile",
+            [str(b / "ocamlopt.byte"), "-pp", pp, "-I", str(h), "-I", str(lib),
+             "-I", "+unix", "-c", "sealed_plugin.ml", "-w", "-a"],
+        ),
+        (
+            "link",
+            [str(b / "ocamlopt"), "-shared", "-I", str(h), "-I", str(lib),
+             "-I", "+unix", "sealed_plugin.cmx", "-o", "sealed_plugin.cmxs"],
+        ),
+    ):
+        cmd = [str(TOOLS / "cap.sh"), "--timeout", str(timeout), cap, "--", *argv]
+        proc = subprocess.run(
+            cmd, cwd=str(build_dir), env=env, capture_output=True, text=True, check=False
+        )
+        log_lines.append(f"# {label} rc={proc.returncode}\n{proc.stdout}{proc.stderr}")
+        if proc.returncode != 0:
+            (build_dir / "plugin.build.log").write_text("".join(log_lines), encoding="utf-8")
+            raise SystemExit(
+                f"sealed_clean_capture: plugin {label} failed rc={proc.returncode}: {proc.stderr[-2000:]}"
+            )
+    (build_dir / "plugin.build.log").write_text("".join(log_lines), encoding="utf-8")
+    plugin = build_dir / "sealed_plugin.cmxs"
+    if not plugin.is_file():
+        raise SystemExit("sealed_clean_capture: plugin build produced no .cmxs")
+    return plugin, sha256_file(plugin)
+
+
+def start_server(
+    image_dir: Path,
+    server_bin: Path,
+    socket_path: Path,
+    log_path: Path,
+    timeout_s: int = 180,
+    pass_fds: tuple[int, ...] = (),
+    env: dict[str, str] | None = None,
+) -> subprocess.Popen:
+    if socket_path.exists():
+        socket_path.unlink()
+    log_handle = open(log_path, "wb")
+    t0 = time.time()
+    proc = subprocess.Popen(
+        [
+            str(server_bin),
+            "--image", str(image_dir),
+            "--socket", str(socket_path),
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=log_handle,
+        close_fds=True,
+        pass_fds=pass_fds,
+        env=env,
+    )
+    deadline = t0 + timeout_s
+    ready = False
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            break
+        if socket_path.exists():
+            # Wait for the READY marker as well (socket is bound just before it).
+            try:
+                text = log_path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                text = ""
+            if "SEALED_CLEAN_SERVER_READY" in text:
+                ready = True
+                break
+        time.sleep(0.1)
+    ready_wall = time.time() - t0
+    if not ready:
+        proc.poll()
+        try:
+            proc.terminate()
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()
+        log_handle.close()
+        raise RuntimeError(
+            f"sealed_clean_capture: fork server did not become ready rc={proc.returncode} "
+            f"wall={ready_wall:.3f}s log={log_path.read_text(errors='replace')[-2000:]}"
+        )
+    setattr(proc, "_log_handle", log_handle)
+    setattr(proc, "_ready_wall", ready_wall)
+    return proc
+
+
+def send_request(
+    socket_path: Path,
+    fields: dict[str, str],
+    timeout_s: int,
+) -> dict[str, str]:
+    lines = [f"{k}={v}" for k, v in fields.items()] + ["END", ""]
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    sock.settimeout(timeout_s)
+    try:
+        sock.connect(str(socket_path))
+        sock.sendall("\n".join(lines).encode("utf-8"))
+        chunks = []
+        while True:
+            data = sock.recv(4096)
+            if not data:
+                break
+            chunks.append(data)
+            if b"\n" in data:
+                break
+        reply = b"".join(chunks).decode("utf-8", errors="replace").strip()
+    finally:
+        sock.close()
+    out: dict[str, str] = {}
+    if reply.startswith("RESULT "):
+        out["_kind"] = "RESULT"
+        for token in reply[len("RESULT ") :].split(" "):
+            if "=" in token:
+                k, v = token.split("=", 1)
+                out[k] = v
+    elif reply.startswith("REFUSED "):
+        out["_kind"] = "REFUSED"
+        body = reply[len("REFUSED ") :].strip()
+        if body.startswith("reason="):
+            body = body[len("reason=") :]
+        out["reason"] = body
+    else:
+        out["_kind"] = "UNKNOWN"
+        out["raw"] = reply
+    return out
+
+
+def replace_once(text: str, old: str, new: str, what: str) -> str:
+    count = text.count(old)
+    if count != 1:
+        raise SystemExit(
+            f"sealed_clean_capture: instrumentation expected 1 occurrence for {what}, got {count}"
+        )
+    return text.replace(old, new)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", required=True)
+    parser.add_argument("--arch", required=True, choices=["arm", "x86"])
+    parser.add_argument("--statement", default="")
+    parser.add_argument("--statement-from-problems", default="")
+    parser.add_argument("--object", default="")
+    parser.add_argument("--answer", default="")
+    parser.add_argument("--library-dir", default="")
+    parser.add_argument("--extra-module", action="append", default=[])
+    parser.add_argument("--image-dir", required=True)
+    parser.add_argument("--server-bin", default="")
+    parser.add_argument("--server-socket", default="")
+    parser.add_argument("--server-log", default="")
+    parser.add_argument("--exec-ctor", default="")
+    parser.add_argument("--mc-name", default="")
+    parser.add_argument("--exec-name", default="")
+    parser.add_argument("--expected-statements", default=str(EXPECTED_CSV))
+    parser.add_argument("--artifact-bindings", default=str(ARTIFACTS))
+    parser.add_argument("--sealed-manifest", default=str(SEALED_MANIFEST))
+    parser.add_argument("--adjudicator", default=str(ADJUDICATOR))
+    parser.add_argument("--cap", default=CAP_DEFAULT)
+    parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--workdir", default="")
+    parser.add_argument("--keep-workdir", action="store_true")
+    args = parser.parse_args(argv)
+
+    image_dir = Path(args.image_dir).resolve()
+    manifest_path = image_dir / "manifest.json"
+    if not manifest_path.is_file():
+        print("sealed_clean_capture: refused: sealed-clean image manifest missing", file=sys.stderr)
+        return 3
+    image_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if image_manifest.get("arch") != args.arch:
+        print("sealed_clean_capture: refused: image arch mismatch", file=sys.stderr)
+        return 3
+    # Refuse extra modules outside the sealed-clean allowlist (Mont_help etc)
+    # before resolving any other input or starting the server.
+    extra_modules: list[str] = []
+    for module in args.extra_module:
+        if module not in ALLOWED_EXTRA_MODULES:
+            print(
+                f"sealed_clean_capture: refused: extra-module '{module}' is not in the "
+                "sealed-clean allowlist (Mont_help/Dev_moduli can never be loaded in sealed-clean mode)",
+                file=sys.stderr,
+            )
+            return 3
+        extra_modules.append(module)
+    server_bin = (
+        Path(args.server_bin).resolve()
+        if args.server_bin
+        else (image_dir.parent / "bin/sealed_clean_server.exe").resolve()
+    )
+    if not args.server_socket and not server_bin.is_file():
+        print(f"sealed_clean_capture: refused: server missing {server_bin}", file=sys.stderr)
+        return 3
+    adjudicator = Path(args.adjudicator).resolve()
+    if not adjudicator.is_file() or not os.access(adjudicator, os.X_OK):
+        print(f"sealed_clean_capture: refused: adjudicator missing {adjudicator}", file=sys.stderr)
+        return 6
+
+    # Task / object / statement resolution.
+    task = args.task
+    theorem = task.rsplit(".", 1)[-1]
+    base = task.split(".")[1] if "." in task else task
+    statement_arg = args.statement
+    if args.statement_from_problems:
+        if statement_arg:
+            print("sealed_clean_capture: use --statement or --statement-from-problems", file=sys.stderr)
+            return 2
+        problems = Path(args.statement_from_problems)
+        if not problems.is_file():
+            print(f"sealed_clean_capture: problems not found: {problems}", file=sys.stderr)
+            return 2
+        data = json.loads(problems.read_text(encoding="utf-8"))
+        entry = data.get(task)
+        if not isinstance(entry, dict) or "query" not in entry:
+            print(f"sealed_clean_capture: no query for {task}", file=sys.stderr)
+            return 2
+        workdir_guess = Path(args.workdir).resolve() if args.workdir else ROOT / ".bench/sealed_clean_capture" / task
+        workdir_guess.mkdir(parents=True, exist_ok=True)
+        statement_arg = str(workdir_guess / "statement.extracted")
+        Path(statement_arg).write_text(entry["query"], encoding="utf-8")
+    if not statement_arg:
+        print("sealed_clean_capture: statement required", file=sys.stderr)
+        return 2
+    statement_abs = Path(statement_arg).resolve()
+    if not statement_abs.is_file():
+        print(f"sealed_clean_capture: statement not found: {statement_abs}", file=sys.stderr)
+        return 2
+    if not args.answer:
+        print("sealed_clean_capture: --answer required", file=sys.stderr)
+        return 2
+    answer_path = Path(args.answer).resolve()
+    if not answer_path.is_file():
+        print(f"sealed_clean_capture: answer not found: {answer_path}", file=sys.stderr)
+        return 2
+
+    sealed_manifest = Path(args.sealed_manifest).resolve()
+    expected_csv = Path(args.expected_statements).resolve()
+    artifacts_csv = Path(args.artifact_bindings).resolve()
+    obj_row = read_csv_row(artifacts_csv, task)
+    exp_row = read_csv_row(expected_csv, task)
+    expected = (exp_row.get("expected_statement_sha256") or "").strip().lower()
+    expected_source = "expected-statements.csv" if expected else "none"
+    expected_object = (obj_row.get("object_sha256") or "").strip().lower()
+    object_arg = args.object or obj_row.get("object_path") or ""
+    derive_inline = 0
+    manifest_statement = ""
+    binding = None
+    if not expected or not expected_object:
+        binding = binding_lookup(task, sealed_manifest, statement_abs)
+        if binding is not None:
+            if not expected:
+                derive_inline = 1
+                expected_source = "sealed-manifest (conclusion derived in capture)"
+                manifest_statement = binding.get("statement_sha256", "")
+                if binding.get("statement_sha256") != sha256_file(statement_abs):
+                    print("sealed_clean_capture: refused: statement digest does not match sealed manifest", file=sys.stderr)
+                    return 4
+            if not expected_object:
+                expected_object = binding.get("object_sha256", "")
+    if not expected and derive_inline == 0:
+        print("sealed_clean_capture: refused: no expected statement digest", file=sys.stderr)
+        return 4
+    if not expected_object:
+        print("sealed_clean_capture: refused: no expected object digest", file=sys.stderr)
+        return 4
+    if not object_arg:
+        print("sealed_clean_capture: refused: no object path", file=sys.stderr)
+        return 4
+    object_path = Path(object_arg)
+    if not object_path.is_absolute():
+        object_path = ROOT / object_path
+    object_path = object_path.resolve()
+    if not object_path.is_file():
+        print(f"sealed_clean_capture: object not found: {object_path}", file=sys.stderr)
+        return 2
+    object_abs = str(object_path)
+
+    library_dir = Path(args.library_dir).resolve() if args.library_dir else (image_dir / "lib")
+    if not library_dir.is_dir():
+        print(f"sealed_clean_capture: refused: library dir missing: {library_dir}", file=sys.stderr)
+        return 3
+    # The approved library must be the frozen image's allowlisted bytes.
+    image_files = {rec["path"]: rec["sha256"] for rec in image_manifest.get("image_files", [])}
+    needed = [
+        f"x25_prelude_{args.arch}.ml",
+        f"x25_prelude_{args.arch}.cmi",
+        f"x25_prelude_{args.arch}.cmx",
+        f"x25_prelude_{args.arch}.o",
+        "x25_defs.ml", "x25_defs.cmi", "x25_defs.cmx", "x25_defs.o",
+    ]
+    for module in extra_modules:
+        needed += [f"{module}.ml", f"{module}.cmi", f"{module}.cmx", f"{module}.o"]
+    for name in needed:
+        p = library_dir / name
+        want = image_files.get(f"lib/{name}")
+        if want is None:
+            print(f"sealed_clean_capture: refused: file not allowlisted: {name}", file=sys.stderr)
+            return 3
+        if not p.is_file() or sha256_file(p) != want:
+            print(f"sealed_clean_capture: refused: library file digest mismatch: {p}", file=sys.stderr)
+            return 3
+
+    # Existing preloaded-image trust guard (default-deny; no dev opt-in here).
+    guard = guard_check(
+        task, args.arch, library_dir, object_path, statement_abs, sealed_manifest, extra_modules
+    )
+    if guard.returncode != 0:
+        sys.stdout.write(guard.stdout)
+        sys.stderr.write(guard.stderr)
+        print("sealed_clean_capture: refused: library trust guard rejected library", file=sys.stderr)
+        return 3
+    sys.stdout.write(guard.stdout)
+
+    # Refuse an upstream proof module reachable on the load path.
+    upstream = ROOT / ".bench/s2n-bignum" / args.arch / "proofs" / f"{base}.ml"
+    for d in (library_dir, image_dir / "lib", H_DEFAULT, H_DEFAULT / "_opam/lib"):
+        rd = d.resolve()
+        up = Path(os.path.abspath(str(upstream)))
+        try:
+            up.relative_to(rd)
+            print(f"sealed_clean_capture: refused: upstream proof reachable under {rd}", file=sys.stderr)
+            return 3
+        except ValueError:
+            pass
+        for cand in (
+            d / f"{base}.ml", d / f"{base}.cmx", d / f"{base}.cmi",
+            d / "proofs" / f"{base}.ml", d / args.arch / "proofs" / f"{base}.ml",
+        ):
+            if cand.exists():
+                print(f"sealed_clean_capture: refused: upstream proof module reachable: {cand}", file=sys.stderr)
+                return 3
+
+    # Execution constructor / names (same structural rules as sealed_capture.sh).
+    exec_ctor = ""
+    trim_name = ""
+    object_const = ""
+    if args.arch == "arm":
+        mc_name = args.mc_name or f"{base}_mc"
+        exec_ctor = "ARM_MK_EXEC_RULE"
+        object_const = mc_name
+    else:
+        if "WINDOWS" in theorem:
+            mc_name = args.mc_name or f"{base}_windows_mc"
+        else:
+            mc_name = args.mc_name or f"{base}_mc"
+        trim_name = f"{mc_name[:-3]}_tmc" if mc_name.endswith("_mc") else f"{mc_name}_tmc"
+        exec_ctor = "X86_MK_EXEC_RULE"
+        object_const = trim_name
+    if args.exec_ctor:
+        if (args.arch, args.exec_ctor) not in {
+            ("arm", "ARM_MK_EXEC_RULE"),
+            ("x86", "X86_MK_EXEC_RULE"),
+            ("x86", "X86_MK_CORE_EXEC_RULE"),
+        }:
+            print(f"sealed_clean_capture: refused: invalid exec ctor {args.exec_ctor}", file=sys.stderr)
+            return 2
+        exec_ctor = args.exec_ctor
+    exec_name = args.exec_name or f"{base.upper()}_EXEC"
+
+    workdir = Path(args.workdir).resolve() if args.workdir else ROOT / ".bench/sealed_clean_capture" / task
+    if workdir.exists() and not args.keep_workdir:
+        shutil.rmtree(workdir)
+    run_dir = workdir / "run"
+    build_dir = workdir / "plugin_build"
+    child_work = workdir / "child_work"
+    for d in (run_dir, child_work):
+        d.mkdir(parents=True, exist_ok=True)
+    os.chmod(child_work, 0o700)
+
+    answer_fed = run_dir / "answer.fed"
+    shutil.copyfile(answer_path, answer_fed)
+    answer_fed_sha = sha256_file(answer_fed)
+    setup_stub = workdir / "setup.stub"
+    setup_stub.write_text(
+        f'define_assert_from_elf "{object_const}" "{object_abs}"\n', encoding="utf-8"
+    )
+
+    plugin, plugin_sha = build_plugin(
+        image_dir=image_dir,
+        build_dir=build_dir,
+        arch=args.arch,
+        task=task,
+        theorem=theorem,
+        statement_path=statement_abs,
+        object_abs=object_abs,
+        answer_fed=answer_fed,
+        mc_name=mc_name,
+        trim_name=trim_name,
+        exec_name=exec_name,
+        exec_ctor=exec_ctor,
+        setup_stub=setup_stub,
+        extra_modules=extra_modules,
+        derive_inline=derive_inline == 1,
+        cap=args.cap,
+        timeout=args.timeout,
+    )
+
+    transcript = run_dir / "verdict.transcript"
+    isolation = run_dir / "isolation.txt"
+    proc = None
+    ready_wall = None
+    parent_pid = ""
+    if args.server_socket:
+        socket_path = Path(args.server_socket).resolve()
+        if args.server_log:
+            log_text = Path(args.server_log).read_text(encoding="utf-8", errors="replace")
+            for line in log_text.splitlines():
+                if "SEALED_CLEAN_SERVER_READY" in line:
+                    for token in line.split(" "):
+                        if token.startswith("pid="):
+                            parent_pid = token[len("pid=") :]
+                    break
+    else:
+        socket_path = run_dir / "fork.sock"
+        server_log = run_dir / "server.log"
+    start_t0 = time.time()
+    if proc is None and not args.server_socket:
+        proc = start_server(image_dir, server_bin, socket_path, server_log, timeout_s=180)
+        parent_pid = str(proc.pid)
+        ready_wall = getattr(proc, "_ready_wall", None)
+    try:
+        request = {
+            "id": f"obligation-{int(time.time())}",
+            "arch": args.arch,
+            "plugin": str(plugin),
+            "plugin_sha256": plugin_sha,
+            "out": str(transcript),
+            "isolation": str(isolation),
+            "workdir": str(child_work),
+            "cleanup": "1",
+        }
+        response = send_request(socket_path, request, timeout_s=args.timeout)
+    finally:
+        if proc is not None:
+            try:
+                proc.terminate()
+                proc.wait(timeout=10)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+            try:
+                proc._log_handle.close()  # type: ignore[attr-defined]
+            except Exception:
+                pass
+    total_wall = time.time() - start_t0
+    ready_wall = getattr(proc, "_ready_wall", ready_wall) if proc is not None else ready_wall
+
+    kernel_rc = int(response.get("rc", "255")) if response.get("_kind") == "RESULT" else 1
+    if derive_inline == 1:
+        proc_extract = subprocess.run(
+            [str(BINDING), "extract", "--transcript", str(transcript)],
+            capture_output=True, text=True, check=False,
+        )
+        if proc_extract.returncode != 0:
+            print("sealed_clean_capture: REFUSED: no derivable expected digest in transcript", file=sys.stderr)
+            return 4
+        expected = proc_extract.stdout.strip()
+
+    manifest_lines = [
+        "===SEALED MANIFEST===",
+        "mode=sealed-clean-fork",
+        f"task={task}",
+        f"arch={args.arch}",
+        f"image_dir={image_dir}",
+        f"image_manifest_sha256={sha256_file(manifest_path)}",
+        f"image_freeze_digest={image_manifest.get('freeze_digest')}",
+        f"server_bin={server_bin} sha256={sha256_file(server_bin)}",
+        f"exec_ctor={exec_ctor}",
+        f"library_dir={library_dir}",
+    ]
+    for name in needed:
+        p = library_dir / name
+        manifest_lines.append(f"helper_library={p} sha256={sha256_file(p)}")
+    manifest_lines += [
+        f"object={object_path} sha256={sha256_file(object_path)}",
+        f"statement={statement_abs} sha256={sha256_file(statement_abs)}",
+        f"expected_statement_source={expected_source}",
+        f"expected_statement_sha256={expected}",
+        f"expected_object_sha256={expected_object}",
+        f"upstream_proof={upstream} reachable=no read=no",
+        f"answer={answer_path} sha256={sha256_file(answer_path)}",
+        f"answer_fed={answer_fed} sha256={answer_fed_sha}",
+        f"plugin={plugin} sha256={plugin_sha}",
+    ]
+    if derive_inline == 1:
+        manifest_lines.append(
+            f"sealed_manifest={sealed_manifest} sha256={sha256_file(sealed_manifest)}"
+        )
+        manifest_lines.append(f"sealed_manifest_statement_sha256={manifest_statement}")
+    manifest_lines += [
+        f"fork_parent_pid={parent_pid}",
+        f"fork_child_pid={response.get('child_pid', '')}",
+        f"fork_child_wall_s={response.get('child_wall_s', '')}",
+        f"fork_parent_unchanged={response.get('parent_unchanged', '')}",
+        f"fork_scratch_purged={response.get('scratch_purged', '')}",
+        f"fork_ready_wall_s={ready_wall:.6f}" if ready_wall is not None else "fork_ready_wall_s=",
+        f"fork_total_wall_s={total_wall:.6f}",
+        f"isolation_witness={isolation}",
+        f"adjudicator={adjudicator} sha256={sha256_file(adjudicator)}",
+        "===END MANIFEST===",
+    ]
+    manifest_file = workdir / "manifest.txt"
+    manifest_file.write_text("\n".join(manifest_lines) + "\n", encoding="utf-8")
+    print("\n".join(manifest_lines))
+    print(f"===FORK RESPONSE=== {response}")
+    print(f"===EXEC CTOR=== ctor={exec_ctor} retried=0")
+    if transcript.is_file():
+        sys.stdout.write(transcript.read_text(encoding="utf-8", errors="replace"))
+        if not transcript.read_text(encoding="utf-8", errors="replace").endswith("\n"):
+            sys.stdout.write("\n")
+
+    adj_cmd = [
+        str(adjudicator),
+        "--theorem", theorem,
+        "--conclusion-sha256", expected,
+        "--object-sha256", expected_object,
+        "--answer", str(answer_fed),
+        "--answer-digest", answer_fed_sha,
+        "--transcript", str(transcript),
+        "--exit-code", str(kernel_rc),
+        "--source", task,
+    ]
+    adj = subprocess.run(adj_cmd, capture_output=True, text=True, check=False)
+    sys.stdout.write(adj.stdout)
+    sys.stderr.write(adj.stderr)
+    if adj.returncode != 0:
+        print(
+            f"sealed_clean_capture: REFUSED: adjudicator rejected (rc={adj.returncode}, kernel rc={kernel_rc})",
+            file=sys.stderr,
+        )
+        return 5
+    print(f"sealed_clean_capture: CHECKED: kernel rc={kernel_rc}, adjudicator rc=0")
+    # Destroyed after adjudication: purge and remove the child scratch directory.
+    if child_work.exists():
+        for entry in child_work.iterdir():
+            if entry.is_dir():
+                shutil.rmtree(entry)
+            else:
+                entry.unlink()
+        try:
+            child_work.rmdir()
+        except OSError:
+            pass
+    if not args.keep_workdir:
+        # Retain evidence files in run_dir; remove the build scratch.
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

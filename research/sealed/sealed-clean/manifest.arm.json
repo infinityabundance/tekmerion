@@ -1,0 +1,1682 @@
+{
+  "allowlist_relative_path": "research/sealed/sealed-clean/allowlist.json",
+  "allowlist_sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
+  "arch": "arm",
+  "construction": {
+    "development_session_deletion": false,
+    "method": "explicit-allowlist-assembly",
+    "mont_help_image_loaded": false,
+    "mont_help_loaded": false,
+    "target_specific_proofs": false
+  },
+  "dependency_closure": {
+    ".bench/hol-light-stamp3/bignum.cmx": {
+      "file": "bignum.cmx",
+      "units": [
+        {
+          "crc": "4d7d3c65e87ad95f65834128c0696029",
+          "globals_defined": [
+            "Bignum"
+          ],
+          "implementations_imported": [
+            {
+              "crc": "ef9125f94c93fa8ff201916f076ddd52",
+              "module": "Z"
+            },
+            {
+              "crc": "33ba782a2397ec8332e34d605f29d63d",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "8dce09dd5b6d6215d26cab89aee0306d",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "24850feb24aefe6d1abad7ad64517c9f",
+              "module": "Q"
+            },
+            {
+              "crc": "463e0e344724c4748ff0b735eb20e5cd",
+              "module": "Big_int_Z"
+            }
+          ],
+          "interfaces_imported": [
+            {
+              "crc": "b8f36df41ec3ad4dd65a34f697424998",
+              "module": "Z"
+            },
+            {
+              "crc": "f6a44dd0c2e2c80b44deed7eb3c121ef",
+              "module": "Stdlib__Uchar"
+            },
+            {
+              "crc": "1d1c31e02b77070ff0e51eaaab2af0cc",
+              "module": "Stdlib__Seq"
+            },
+            {
+              "crc": "56f5b48db4d9ef67c6b0228d4fe599b4",
+              "module": "Stdlib__Random"
+            },
+            {
+              "crc": "3274bc361f120620f5df0ee8b898262b",
+              "module": "Stdlib__Nativeint"
+            },
+            {
+              "crc": "29e84e0d87545e4220cc5617eb2d20d5",
+              "module": "Stdlib__Int64"
+            },
+            {
+              "crc": "eb4f33ed29b560525b336e79955fa30a",
+              "module": "Stdlib__Int32"
+            },
+            {
+              "crc": "59fa71efaaaea19dea6b27602dcaaaa2",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "d0d544d8ad6cd8d3916ef604e87e8b79",
+              "module": "Stdlib__Either"
+            },
+            {
+              "crc": "f4f911af3a887deb4246da1952f3bbde",
+              "module": "Stdlib__Domain"
+            },
+            {
+              "crc": "199531813c148c733aa4841901f61885",
+              "module": "Stdlib__Buffer"
+            },
+            {
+              "crc": "7ff659a4a6b8ca32adc85623b24921e4",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "8b54816595b0494f1630c558d7f2fdec",
+              "module": "Q"
+            },
+            {
+              "crc": "bb23651112c1e05c61498d902472830d",
+              "module": "CamlinternalFormatBasics"
+            },
+            {
+              "crc": "155b1b79a99d20fa764d172074a15459",
+              "module": "Bignum"
+            },
+            {
+              "crc": "d6cb9e1c54060ad10e28f7ba86ae266a",
+              "module": "Big_int_Z"
+            }
+          ],
+          "name": "Bignum"
+        }
+      ]
+    },
+    ".bench/hol-light-stamp3/hol_lib.cmx": {
+      "file": "hol_lib.cmx",
+      "units": [
+        {
+          "crc": "7288aabe3e8f524bd475c50ea2c26744",
+          "globals_defined": [
+            "Hol_lib"
+          ],
+          "implementations_imported": [
+            {
+              "crc": "ca20621cb61d74a93f19e845339e4c11",
+              "module": "Stdlib__Sys"
+            },
+            {
+              "crc": "6fc881c5a674393e6636f34b44250d6d",
+              "module": "Stdlib__String"
+            },
+            {
+              "crc": "6dd0fcf9913c2868972b008a5c02e764",
+              "module": "Stdlib__Set"
+            },
+            {
+              "crc": "254367587ddcba012b5608b747b7e2eb",
+              "module": "Stdlib__Random"
+            },
+            {
+              "crc": "e01a4903d68166ab7e39eea2e81385d8",
+              "module": "Stdlib__Printf"
+            },
+            {
+              "crc": "c4c66227c6c7f03aa9e5884d517e6891",
+              "module": "Stdlib__Printexc"
+            },
+            {
+              "crc": "3fe2cd32efce5b4659bbfff212ba5da0",
+              "module": "Stdlib__Map"
+            },
+            {
+              "crc": "23751ee4d5edf7a32499041b0ce443ad",
+              "module": "Stdlib__List"
+            },
+            {
+              "crc": "d075e5c69530a1fe2d4730283bb9ff40",
+              "module": "Stdlib__Hashtbl"
+            },
+            {
+              "crc": "8d2f3ddb7f389890947e686152bb7e38",
+              "module": "Stdlib__Gc"
+            },
+            {
+              "crc": "33ba782a2397ec8332e34d605f29d63d",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "b1bb2a907082f24b9186dd401ab67d08",
+              "module": "Stdlib__Char"
+            },
+            {
+              "crc": "4316ddef53ce5eac37945f6e4ff6cfa8",
+              "module": "Stdlib__Bytes"
+            },
+            {
+              "crc": "2d141c562502671273e1c3d13486f14e",
+              "module": "Stdlib__Buffer"
+            },
+            {
+              "crc": "d14707779d3b3e0820f006d391301ee0",
+              "module": "Stdlib__Array"
+            },
+            {
+              "crc": "8dce09dd5b6d6215d26cab89aee0306d",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "b0fc722c8d8be781b297aa921a66f94c",
+              "module": "Hol_loader"
+            },
+            {
+              "crc": "699649cb3f48333c86352302c9fad04f",
+              "module": "CamlinternalLazy"
+            },
+            {
+              "crc": "4d7d3c65e87ad95f65834128c0696029",
+              "module": "Bignum"
+            }
+          ],
+          "interfaces_imported": [
+            {
+              "crc": "b8f36df41ec3ad4dd65a34f697424998",
+              "module": "Z"
+            },
+            {
+              "crc": "f6a44dd0c2e2c80b44deed7eb3c121ef",
+              "module": "Stdlib__Uchar"
+            },
+            {
+              "crc": "06196acdacded24c46c02b8acd00223a",
+              "module": "Stdlib__Sys"
+            },
+            {
+              "crc": "64f1c33cae78f3dd80ca58dbba3deaf9",
+              "module": "Stdlib__String"
+            },
+            {
+              "crc": "f1c0353417503cf69279f65dd7b31d22",
+              "module": "Stdlib__Set"
+            },
+            {
+              "crc": "1d1c31e02b77070ff0e51eaaab2af0cc",
+              "module": "Stdlib__Seq"
+            },
+            {
+              "crc": "56f5b48db4d9ef67c6b0228d4fe599b4",
+              "module": "Stdlib__Random"
+            },
+            {
+              "crc": "689694603948509ee3d0b39b9ac66005",
+              "module": "Stdlib__Printf"
+            },
+            {
+              "crc": "e58645338ce0e91a971f2806d56d691b",
+              "module": "Stdlib__Printexc"
+            },
+            {
+              "crc": "70f3df7415d40eb721c8413fa408b7b6",
+              "module": "Stdlib__Obj"
+            },
+            {
+              "crc": "3274bc361f120620f5df0ee8b898262b",
+              "module": "Stdlib__Nativeint"
+            },
+            {
+              "crc": "2d8ea4e0be35a4403643e7043fc81316",
+              "module": "Stdlib__Map"
+            },
+            {
+              "crc": "1f65c7c74ac3633417a8002cc6dd0e53",
+              "module": "Stdlib__List"
+            },
+            {
+              "crc": "d0b8d3be22a8b5bdfc9dda1877ae006f",
+              "module": "Stdlib__Lazy"
+            },
+            {
+              "crc": "29e84e0d87545e4220cc5617eb2d20d5",
+              "module": "Stdlib__Int64"
+            },
+            {
+              "crc": "eb4f33ed29b560525b336e79955fa30a",
+              "module": "Stdlib__Int32"
+            },
+            {
+              "crc": "962e9d183e8a207a666ca7506cf46032",
+              "module": "Stdlib__Hashtbl"
+            },
+            {
+              "crc": "7001b1bdc5fa669e74321ebe814f5c3c",
+              "module": "Stdlib__Gc"
+            },
+            {
+              "crc": "59fa71efaaaea19dea6b27602dcaaaa2",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "dca44599068c4f1117dfeb6a2637f3f9",
+              "module": "Stdlib__Filename"
+            },
+            {
+              "crc": "d0d544d8ad6cd8d3916ef604e87e8b79",
+              "module": "Stdlib__Either"
+            },
+            {
+              "crc": "f4f911af3a887deb4246da1952f3bbde",
+              "module": "Stdlib__Domain"
+            },
+            {
+              "crc": "34f0d73da12b160ad2ec9f14ef6ccb12",
+              "module": "Stdlib__Digest"
+            },
+            {
+              "crc": "aab5b2646a35544343b9729f2a340b60",
+              "module": "Stdlib__Char"
+            },
+            {
+              "crc": "673437615face5d16342decc909aee70",
+              "module": "Stdlib__Bytes"
+            },
+            {
+              "crc": "199531813c148c733aa4841901f61885",
+              "module": "Stdlib__Buffer"
+            },
+            {
+              "crc": "c1e9990cfc96f4a80be219086df84a1a",
+              "module": "Stdlib__Array"
+            },
+            {
+              "crc": "7ff659a4a6b8ca32adc85623b24921e4",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "8b54816595b0494f1630c558d7f2fdec",
+              "module": "Q"
+            },
+            {
+              "crc": "5f2e346d749372196bf5c87774dd06d0",
+              "module": "Hol_loader"
+            },
+            {
+              "crc": "3ac880b0c35374eab5623c3846d7c48a",
+              "module": "Hol_lib"
+            },
+            {
+              "crc": "321f83e197d23ef3129f66a139b9829f",
+              "module": "CamlinternalLazy"
+            },
+            {
+              "crc": "bb23651112c1e05c61498d902472830d",
+              "module": "CamlinternalFormatBasics"
+            },
+            {
+              "crc": "155b1b79a99d20fa764d172074a15459",
+              "module": "Bignum"
+            },
+            {
+              "crc": "d6cb9e1c54060ad10e28f7ba86ae266a",
+              "module": "Big_int_Z"
+            }
+          ],
+          "name": "Hol_lib"
+        }
+      ]
+    },
+    ".bench/hol-light-stamp3/hol_lib.cmxa": {
+      "file": "hol_lib.cmxa",
+      "units": [
+        {
+          "crc": "4d7d3c65e87ad95f65834128c0696029",
+          "globals_defined": [
+            "Bignum"
+          ],
+          "implementations_imported": [
+            {
+              "crc": "ef9125f94c93fa8ff201916f076ddd52",
+              "module": "Z"
+            },
+            {
+              "crc": "33ba782a2397ec8332e34d605f29d63d",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "8dce09dd5b6d6215d26cab89aee0306d",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "24850feb24aefe6d1abad7ad64517c9f",
+              "module": "Q"
+            },
+            {
+              "crc": "463e0e344724c4748ff0b735eb20e5cd",
+              "module": "Big_int_Z"
+            }
+          ],
+          "interfaces_imported": [
+            {
+              "crc": "b8f36df41ec3ad4dd65a34f697424998",
+              "module": "Z"
+            },
+            {
+              "crc": "f6a44dd0c2e2c80b44deed7eb3c121ef",
+              "module": "Stdlib__Uchar"
+            },
+            {
+              "crc": "1d1c31e02b77070ff0e51eaaab2af0cc",
+              "module": "Stdlib__Seq"
+            },
+            {
+              "crc": "56f5b48db4d9ef67c6b0228d4fe599b4",
+              "module": "Stdlib__Random"
+            },
+            {
+              "crc": "3274bc361f120620f5df0ee8b898262b",
+              "module": "Stdlib__Nativeint"
+            },
+            {
+              "crc": "29e84e0d87545e4220cc5617eb2d20d5",
+              "module": "Stdlib__Int64"
+            },
+            {
+              "crc": "eb4f33ed29b560525b336e79955fa30a",
+              "module": "Stdlib__Int32"
+            },
+            {
+              "crc": "59fa71efaaaea19dea6b27602dcaaaa2",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "d0d544d8ad6cd8d3916ef604e87e8b79",
+              "module": "Stdlib__Either"
+            },
+            {
+              "crc": "f4f911af3a887deb4246da1952f3bbde",
+              "module": "Stdlib__Domain"
+            },
+            {
+              "crc": "199531813c148c733aa4841901f61885",
+              "module": "Stdlib__Buffer"
+            },
+            {
+              "crc": "7ff659a4a6b8ca32adc85623b24921e4",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "8b54816595b0494f1630c558d7f2fdec",
+              "module": "Q"
+            },
+            {
+              "crc": "bb23651112c1e05c61498d902472830d",
+              "module": "CamlinternalFormatBasics"
+            },
+            {
+              "crc": "155b1b79a99d20fa764d172074a15459",
+              "module": "Bignum"
+            },
+            {
+              "crc": "d6cb9e1c54060ad10e28f7ba86ae266a",
+              "module": "Big_int_Z"
+            }
+          ],
+          "name": "Bignum"
+        },
+        {
+          "crc": "b0fc722c8d8be781b297aa921a66f94c",
+          "globals_defined": [
+            "Hol_loader"
+          ],
+          "implementations_imported": [
+            {
+              "crc": "ca20621cb61d74a93f19e845339e4c11",
+              "module": "Stdlib__Sys"
+            },
+            {
+              "crc": "6fc881c5a674393e6636f34b44250d6d",
+              "module": "Stdlib__String"
+            },
+            {
+              "crc": "23751ee4d5edf7a32499041b0ce443ad",
+              "module": "Stdlib__List"
+            },
+            {
+              "crc": "33ba782a2397ec8332e34d605f29d63d",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "4ca08ca0f415e48f4188d68fcb866741",
+              "module": "Stdlib__Filename"
+            },
+            {
+              "crc": "d4bcfea766523a219b26b8c648536f39",
+              "module": "Stdlib__Digest"
+            },
+            {
+              "crc": "8dce09dd5b6d6215d26cab89aee0306d",
+              "module": "Stdlib"
+            }
+          ],
+          "interfaces_imported": [
+            {
+              "crc": "f6a44dd0c2e2c80b44deed7eb3c121ef",
+              "module": "Stdlib__Uchar"
+            },
+            {
+              "crc": "06196acdacded24c46c02b8acd00223a",
+              "module": "Stdlib__Sys"
+            },
+            {
+              "crc": "64f1c33cae78f3dd80ca58dbba3deaf9",
+              "module": "Stdlib__String"
+            },
+            {
+              "crc": "1d1c31e02b77070ff0e51eaaab2af0cc",
+              "module": "Stdlib__Seq"
+            },
+            {
+              "crc": "1f65c7c74ac3633417a8002cc6dd0e53",
+              "module": "Stdlib__List"
+            },
+            {
+              "crc": "59fa71efaaaea19dea6b27602dcaaaa2",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "dca44599068c4f1117dfeb6a2637f3f9",
+              "module": "Stdlib__Filename"
+            },
+            {
+              "crc": "d0d544d8ad6cd8d3916ef604e87e8b79",
+              "module": "Stdlib__Either"
+            },
+            {
+              "crc": "f4f911af3a887deb4246da1952f3bbde",
+              "module": "Stdlib__Domain"
+            },
+            {
+              "crc": "34f0d73da12b160ad2ec9f14ef6ccb12",
+              "module": "Stdlib__Digest"
+            },
+            {
+              "crc": "199531813c148c733aa4841901f61885",
+              "module": "Stdlib__Buffer"
+            },
+            {
+              "crc": "7ff659a4a6b8ca32adc85623b24921e4",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "5f2e346d749372196bf5c87774dd06d0",
+              "module": "Hol_loader"
+            },
+            {
+              "crc": "bb23651112c1e05c61498d902472830d",
+              "module": "CamlinternalFormatBasics"
+            }
+          ],
+          "name": "Hol_loader"
+        },
+        {
+          "crc": "7288aabe3e8f524bd475c50ea2c26744",
+          "globals_defined": [
+            "Hol_lib"
+          ],
+          "implementations_imported": [
+            {
+              "crc": "ca20621cb61d74a93f19e845339e4c11",
+              "module": "Stdlib__Sys"
+            },
+            {
+              "crc": "6fc881c5a674393e6636f34b44250d6d",
+              "module": "Stdlib__String"
+            },
+            {
+              "crc": "6dd0fcf9913c2868972b008a5c02e764",
+              "module": "Stdlib__Set"
+            },
+            {
+              "crc": "254367587ddcba012b5608b747b7e2eb",
+              "module": "Stdlib__Random"
+            },
+            {
+              "crc": "e01a4903d68166ab7e39eea2e81385d8",
+              "module": "Stdlib__Printf"
+            },
+            {
+              "crc": "c4c66227c6c7f03aa9e5884d517e6891",
+              "module": "Stdlib__Printexc"
+            },
+            {
+              "crc": "3fe2cd32efce5b4659bbfff212ba5da0",
+              "module": "Stdlib__Map"
+            },
+            {
+              "crc": "23751ee4d5edf7a32499041b0ce443ad",
+              "module": "Stdlib__List"
+            },
+            {
+              "crc": "d075e5c69530a1fe2d4730283bb9ff40",
+              "module": "Stdlib__Hashtbl"
+            },
+            {
+              "crc": "8d2f3ddb7f389890947e686152bb7e38",
+              "module": "Stdlib__Gc"
+            },
+            {
+              "crc": "33ba782a2397ec8332e34d605f29d63d",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "b1bb2a907082f24b9186dd401ab67d08",
+              "module": "Stdlib__Char"
+            },
+            {
+              "crc": "4316ddef53ce5eac37945f6e4ff6cfa8",
+              "module": "Stdlib__Bytes"
+            },
+            {
+              "crc": "2d141c562502671273e1c3d13486f14e",
+              "module": "Stdlib__Buffer"
+            },
+            {
+              "crc": "d14707779d3b3e0820f006d391301ee0",
+              "module": "Stdlib__Array"
+            },
+            {
+              "crc": "8dce09dd5b6d6215d26cab89aee0306d",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "b0fc722c8d8be781b297aa921a66f94c",
+              "module": "Hol_loader"
+            },
+            {
+              "crc": "699649cb3f48333c86352302c9fad04f",
+              "module": "CamlinternalLazy"
+            },
+            {
+              "crc": "4d7d3c65e87ad95f65834128c0696029",
+              "module": "Bignum"
+            }
+          ],
+          "interfaces_imported": [
+            {
+              "crc": "b8f36df41ec3ad4dd65a34f697424998",
+              "module": "Z"
+            },
+            {
+              "crc": "f6a44dd0c2e2c80b44deed7eb3c121ef",
+              "module": "Stdlib__Uchar"
+            },
+            {
+              "crc": "06196acdacded24c46c02b8acd00223a",
+              "module": "Stdlib__Sys"
+            },
+            {
+              "crc": "64f1c33cae78f3dd80ca58dbba3deaf9",
+              "module": "Stdlib__String"
+            },
+            {
+              "crc": "f1c0353417503cf69279f65dd7b31d22",
+              "module": "Stdlib__Set"
+            },
+            {
+              "crc": "1d1c31e02b77070ff0e51eaaab2af0cc",
+              "module": "Stdlib__Seq"
+            },
+            {
+              "crc": "56f5b48db4d9ef67c6b0228d4fe599b4",
+              "module": "Stdlib__Random"
+            },
+            {
+              "crc": "689694603948509ee3d0b39b9ac66005",
+              "module": "Stdlib__Printf"
+            },
+            {
+              "crc": "e58645338ce0e91a971f2806d56d691b",
+              "module": "Stdlib__Printexc"
+            },
+            {
+              "crc": "70f3df7415d40eb721c8413fa408b7b6",
+              "module": "Stdlib__Obj"
+            },
+            {
+              "crc": "3274bc361f120620f5df0ee8b898262b",
+              "module": "Stdlib__Nativeint"
+            },
+            {
+              "crc": "2d8ea4e0be35a4403643e7043fc81316",
+              "module": "Stdlib__Map"
+            },
+            {
+              "crc": "1f65c7c74ac3633417a8002cc6dd0e53",
+              "module": "Stdlib__List"
+            },
+            {
+              "crc": "d0b8d3be22a8b5bdfc9dda1877ae006f",
+              "module": "Stdlib__Lazy"
+            },
+            {
+              "crc": "29e84e0d87545e4220cc5617eb2d20d5",
+              "module": "Stdlib__Int64"
+            },
+            {
+              "crc": "eb4f33ed29b560525b336e79955fa30a",
+              "module": "Stdlib__Int32"
+            },
+            {
+              "crc": "962e9d183e8a207a666ca7506cf46032",
+              "module": "Stdlib__Hashtbl"
+            },
+            {
+              "crc": "7001b1bdc5fa669e74321ebe814f5c3c",
+              "module": "Stdlib__Gc"
+            },
+            {
+              "crc": "59fa71efaaaea19dea6b27602dcaaaa2",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "dca44599068c4f1117dfeb6a2637f3f9",
+              "module": "Stdlib__Filename"
+            },
+            {
+              "crc": "d0d544d8ad6cd8d3916ef604e87e8b79",
+              "module": "Stdlib__Either"
+            },
+            {
+              "crc": "f4f911af3a887deb4246da1952f3bbde",
+              "module": "Stdlib__Domain"
+            },
+            {
+              "crc": "34f0d73da12b160ad2ec9f14ef6ccb12",
+              "module": "Stdlib__Digest"
+            },
+            {
+              "crc": "aab5b2646a35544343b9729f2a340b60",
+              "module": "Stdlib__Char"
+            },
+            {
+              "crc": "673437615face5d16342decc909aee70",
+              "module": "Stdlib__Bytes"
+            },
+            {
+              "crc": "199531813c148c733aa4841901f61885",
+              "module": "Stdlib__Buffer"
+            },
+            {
+              "crc": "c1e9990cfc96f4a80be219086df84a1a",
+              "module": "Stdlib__Array"
+            },
+            {
+              "crc": "7ff659a4a6b8ca32adc85623b24921e4",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "8b54816595b0494f1630c558d7f2fdec",
+              "module": "Q"
+            },
+            {
+              "crc": "5f2e346d749372196bf5c87774dd06d0",
+              "module": "Hol_loader"
+            },
+            {
+              "crc": "3ac880b0c35374eab5623c3846d7c48a",
+              "module": "Hol_lib"
+            },
+            {
+              "crc": "321f83e197d23ef3129f66a139b9829f",
+              "module": "CamlinternalLazy"
+            },
+            {
+              "crc": "bb23651112c1e05c61498d902472830d",
+              "module": "CamlinternalFormatBasics"
+            },
+            {
+              "crc": "155b1b79a99d20fa764d172074a15459",
+              "module": "Bignum"
+            },
+            {
+              "crc": "d6cb9e1c54060ad10e28f7ba86ae266a",
+              "module": "Big_int_Z"
+            }
+          ],
+          "name": "Hol_lib"
+        }
+      ]
+    },
+    ".bench/hol-light-stamp3/hol_loader.cmx": {
+      "file": "hol_loader.cmx",
+      "units": [
+        {
+          "crc": "b0fc722c8d8be781b297aa921a66f94c",
+          "globals_defined": [
+            "Hol_loader"
+          ],
+          "implementations_imported": [
+            {
+              "crc": "ca20621cb61d74a93f19e845339e4c11",
+              "module": "Stdlib__Sys"
+            },
+            {
+              "crc": "6fc881c5a674393e6636f34b44250d6d",
+              "module": "Stdlib__String"
+            },
+            {
+              "crc": "23751ee4d5edf7a32499041b0ce443ad",
+              "module": "Stdlib__List"
+            },
+            {
+              "crc": "33ba782a2397ec8332e34d605f29d63d",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "4ca08ca0f415e48f4188d68fcb866741",
+              "module": "Stdlib__Filename"
+            },
+            {
+              "crc": "d4bcfea766523a219b26b8c648536f39",
+              "module": "Stdlib__Digest"
+            },
+            {
+              "crc": "8dce09dd5b6d6215d26cab89aee0306d",
+              "module": "Stdlib"
+            }
+          ],
+          "interfaces_imported": [
+            {
+              "crc": "f6a44dd0c2e2c80b44deed7eb3c121ef",
+              "module": "Stdlib__Uchar"
+            },
+            {
+              "crc": "06196acdacded24c46c02b8acd00223a",
+              "module": "Stdlib__Sys"
+            },
+            {
+              "crc": "64f1c33cae78f3dd80ca58dbba3deaf9",
+              "module": "Stdlib__String"
+            },
+            {
+              "crc": "1d1c31e02b77070ff0e51eaaab2af0cc",
+              "module": "Stdlib__Seq"
+            },
+            {
+              "crc": "1f65c7c74ac3633417a8002cc6dd0e53",
+              "module": "Stdlib__List"
+            },
+            {
+              "crc": "59fa71efaaaea19dea6b27602dcaaaa2",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "dca44599068c4f1117dfeb6a2637f3f9",
+              "module": "Stdlib__Filename"
+            },
+            {
+              "crc": "d0d544d8ad6cd8d3916ef604e87e8b79",
+              "module": "Stdlib__Either"
+            },
+            {
+              "crc": "f4f911af3a887deb4246da1952f3bbde",
+              "module": "Stdlib__Domain"
+            },
+            {
+              "crc": "34f0d73da12b160ad2ec9f14ef6ccb12",
+              "module": "Stdlib__Digest"
+            },
+            {
+              "crc": "199531813c148c733aa4841901f61885",
+              "module": "Stdlib__Buffer"
+            },
+            {
+              "crc": "7ff659a4a6b8ca32adc85623b24921e4",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "5f2e346d749372196bf5c87774dd06d0",
+              "module": "Hol_loader"
+            },
+            {
+              "crc": "bb23651112c1e05c61498d902472830d",
+              "module": "CamlinternalFormatBasics"
+            }
+          ],
+          "name": "Hol_loader"
+        }
+      ]
+    },
+    ".bench/xcii34/gen/x25_bignum_defs.cmx": {
+      "file": "x25_bignum_defs.cmx",
+      "units": [
+        {
+          "crc": "63829d3d15e4919c457ce694b9fb5fe6",
+          "globals_defined": [
+            "X25_bignum_defs"
+          ],
+          "implementations_imported": [
+            {
+              "crc": "7288aabe3e8f524bd475c50ea2c26744",
+              "module": "Hol_lib"
+            }
+          ],
+          "interfaces_imported": [
+            {
+              "crc": "b8f36df41ec3ad4dd65a34f697424998",
+              "module": "Z"
+            },
+            {
+              "crc": "5f5cacf81440e60eed9fb6074c1b2dd4",
+              "module": "X25_bignum_defs"
+            },
+            {
+              "crc": "f6a44dd0c2e2c80b44deed7eb3c121ef",
+              "module": "Stdlib__Uchar"
+            },
+            {
+              "crc": "06196acdacded24c46c02b8acd00223a",
+              "module": "Stdlib__Sys"
+            },
+            {
+              "crc": "64f1c33cae78f3dd80ca58dbba3deaf9",
+              "module": "Stdlib__String"
+            },
+            {
+              "crc": "f1c0353417503cf69279f65dd7b31d22",
+              "module": "Stdlib__Set"
+            },
+            {
+              "crc": "1d1c31e02b77070ff0e51eaaab2af0cc",
+              "module": "Stdlib__Seq"
+            },
+            {
+              "crc": "56f5b48db4d9ef67c6b0228d4fe599b4",
+              "module": "Stdlib__Random"
+            },
+            {
+              "crc": "689694603948509ee3d0b39b9ac66005",
+              "module": "Stdlib__Printf"
+            },
+            {
+              "crc": "e58645338ce0e91a971f2806d56d691b",
+              "module": "Stdlib__Printexc"
+            },
+            {
+              "crc": "70f3df7415d40eb721c8413fa408b7b6",
+              "module": "Stdlib__Obj"
+            },
+            {
+              "crc": "3274bc361f120620f5df0ee8b898262b",
+              "module": "Stdlib__Nativeint"
+            },
+            {
+              "crc": "2d8ea4e0be35a4403643e7043fc81316",
+              "module": "Stdlib__Map"
+            },
+            {
+              "crc": "1f65c7c74ac3633417a8002cc6dd0e53",
+              "module": "Stdlib__List"
+            },
+            {
+              "crc": "d0b8d3be22a8b5bdfc9dda1877ae006f",
+              "module": "Stdlib__Lazy"
+            },
+            {
+              "crc": "29e84e0d87545e4220cc5617eb2d20d5",
+              "module": "Stdlib__Int64"
+            },
+            {
+              "crc": "eb4f33ed29b560525b336e79955fa30a",
+              "module": "Stdlib__Int32"
+            },
+            {
+              "crc": "962e9d183e8a207a666ca7506cf46032",
+              "module": "Stdlib__Hashtbl"
+            },
+            {
+              "crc": "7001b1bdc5fa669e74321ebe814f5c3c",
+              "module": "Stdlib__Gc"
+            },
+            {
+              "crc": "59fa71efaaaea19dea6b27602dcaaaa2",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "dca44599068c4f1117dfeb6a2637f3f9",
+              "module": "Stdlib__Filename"
+            },
+            {
+              "crc": "d0d544d8ad6cd8d3916ef604e87e8b79",
+              "module": "Stdlib__Either"
+            },
+            {
+              "crc": "f4f911af3a887deb4246da1952f3bbde",
+              "module": "Stdlib__Domain"
+            },
+            {
+              "crc": "34f0d73da12b160ad2ec9f14ef6ccb12",
+              "module": "Stdlib__Digest"
+            },
+            {
+              "crc": "aab5b2646a35544343b9729f2a340b60",
+              "module": "Stdlib__Char"
+            },
+            {
+              "crc": "673437615face5d16342decc909aee70",
+              "module": "Stdlib__Bytes"
+            },
+            {
+              "crc": "199531813c148c733aa4841901f61885",
+              "module": "Stdlib__Buffer"
+            },
+            {
+              "crc": "c1e9990cfc96f4a80be219086df84a1a",
+              "module": "Stdlib__Array"
+            },
+            {
+              "crc": "7ff659a4a6b8ca32adc85623b24921e4",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "8b54816595b0494f1630c558d7f2fdec",
+              "module": "Q"
+            },
+            {
+              "crc": "5f2e346d749372196bf5c87774dd06d0",
+              "module": "Hol_loader"
+            },
+            {
+              "crc": "3ac880b0c35374eab5623c3846d7c48a",
+              "module": "Hol_lib"
+            },
+            {
+              "crc": "321f83e197d23ef3129f66a139b9829f",
+              "module": "CamlinternalLazy"
+            },
+            {
+              "crc": "bb23651112c1e05c61498d902472830d",
+              "module": "CamlinternalFormatBasics"
+            },
+            {
+              "crc": "155b1b79a99d20fa764d172074a15459",
+              "module": "Bignum"
+            },
+            {
+              "crc": "d6cb9e1c54060ad10e28f7ba86ae266a",
+              "module": "Big_int_Z"
+            }
+          ],
+          "name": "X25_bignum_defs"
+        }
+      ]
+    },
+    ".bench/xcii34/gen/x25_defs.cmx": {
+      "file": "x25_defs.cmx",
+      "units": [
+        {
+          "crc": "426de7ac6e967618b39290432dbe9be2",
+          "globals_defined": [
+            "X25_defs"
+          ],
+          "implementations_imported": [
+            {
+              "crc": "7288aabe3e8f524bd475c50ea2c26744",
+              "module": "Hol_lib"
+            }
+          ],
+          "interfaces_imported": [
+            {
+              "crc": "b8f36df41ec3ad4dd65a34f697424998",
+              "module": "Z"
+            },
+            {
+              "crc": "f6d1a793cd8c8b6078168b5271f02088",
+              "module": "X25_defs"
+            },
+            {
+              "crc": "f6a44dd0c2e2c80b44deed7eb3c121ef",
+              "module": "Stdlib__Uchar"
+            },
+            {
+              "crc": "06196acdacded24c46c02b8acd00223a",
+              "module": "Stdlib__Sys"
+            },
+            {
+              "crc": "64f1c33cae78f3dd80ca58dbba3deaf9",
+              "module": "Stdlib__String"
+            },
+            {
+              "crc": "f1c0353417503cf69279f65dd7b31d22",
+              "module": "Stdlib__Set"
+            },
+            {
+              "crc": "1d1c31e02b77070ff0e51eaaab2af0cc",
+              "module": "Stdlib__Seq"
+            },
+            {
+              "crc": "56f5b48db4d9ef67c6b0228d4fe599b4",
+              "module": "Stdlib__Random"
+            },
+            {
+              "crc": "689694603948509ee3d0b39b9ac66005",
+              "module": "Stdlib__Printf"
+            },
+            {
+              "crc": "e58645338ce0e91a971f2806d56d691b",
+              "module": "Stdlib__Printexc"
+            },
+            {
+              "crc": "70f3df7415d40eb721c8413fa408b7b6",
+              "module": "Stdlib__Obj"
+            },
+            {
+              "crc": "3274bc361f120620f5df0ee8b898262b",
+              "module": "Stdlib__Nativeint"
+            },
+            {
+              "crc": "2d8ea4e0be35a4403643e7043fc81316",
+              "module": "Stdlib__Map"
+            },
+            {
+              "crc": "1f65c7c74ac3633417a8002cc6dd0e53",
+              "module": "Stdlib__List"
+            },
+            {
+              "crc": "d0b8d3be22a8b5bdfc9dda1877ae006f",
+              "module": "Stdlib__Lazy"
+            },
+            {
+              "crc": "29e84e0d87545e4220cc5617eb2d20d5",
+              "module": "Stdlib__Int64"
+            },
+            {
+              "crc": "eb4f33ed29b560525b336e79955fa30a",
+              "module": "Stdlib__Int32"
+            },
+            {
+              "crc": "962e9d183e8a207a666ca7506cf46032",
+              "module": "Stdlib__Hashtbl"
+            },
+            {
+              "crc": "7001b1bdc5fa669e74321ebe814f5c3c",
+              "module": "Stdlib__Gc"
+            },
+            {
+              "crc": "59fa71efaaaea19dea6b27602dcaaaa2",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "dca44599068c4f1117dfeb6a2637f3f9",
+              "module": "Stdlib__Filename"
+            },
+            {
+              "crc": "d0d544d8ad6cd8d3916ef604e87e8b79",
+              "module": "Stdlib__Either"
+            },
+            {
+              "crc": "f4f911af3a887deb4246da1952f3bbde",
+              "module": "Stdlib__Domain"
+            },
+            {
+              "crc": "34f0d73da12b160ad2ec9f14ef6ccb12",
+              "module": "Stdlib__Digest"
+            },
+            {
+              "crc": "aab5b2646a35544343b9729f2a340b60",
+              "module": "Stdlib__Char"
+            },
+            {
+              "crc": "673437615face5d16342decc909aee70",
+              "module": "Stdlib__Bytes"
+            },
+            {
+              "crc": "199531813c148c733aa4841901f61885",
+              "module": "Stdlib__Buffer"
+            },
+            {
+              "crc": "c1e9990cfc96f4a80be219086df84a1a",
+              "module": "Stdlib__Array"
+            },
+            {
+              "crc": "7ff659a4a6b8ca32adc85623b24921e4",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "8b54816595b0494f1630c558d7f2fdec",
+              "module": "Q"
+            },
+            {
+              "crc": "5f2e346d749372196bf5c87774dd06d0",
+              "module": "Hol_loader"
+            },
+            {
+              "crc": "3ac880b0c35374eab5623c3846d7c48a",
+              "module": "Hol_lib"
+            },
+            {
+              "crc": "321f83e197d23ef3129f66a139b9829f",
+              "module": "CamlinternalLazy"
+            },
+            {
+              "crc": "bb23651112c1e05c61498d902472830d",
+              "module": "CamlinternalFormatBasics"
+            },
+            {
+              "crc": "155b1b79a99d20fa764d172074a15459",
+              "module": "Bignum"
+            },
+            {
+              "crc": "d6cb9e1c54060ad10e28f7ba86ae266a",
+              "module": "Big_int_Z"
+            }
+          ],
+          "name": "X25_defs"
+        }
+      ]
+    },
+    ".bench/xcii34/gen/x25_prelude_arm.cmx": {
+      "file": "x25_prelude_arm.cmx",
+      "units": [
+        {
+          "crc": "b0c98bcdf83574773a572ac63b7f0146",
+          "globals_defined": [
+            "X25_prelude_arm"
+          ],
+          "implementations_imported": [
+            {
+              "crc": "ca20621cb61d74a93f19e845339e4c11",
+              "module": "Stdlib__Sys"
+            },
+            {
+              "crc": "6fc881c5a674393e6636f34b44250d6d",
+              "module": "Stdlib__String"
+            },
+            {
+              "crc": "e01a4903d68166ab7e39eea2e81385d8",
+              "module": "Stdlib__Printf"
+            },
+            {
+              "crc": "23751ee4d5edf7a32499041b0ce443ad",
+              "module": "Stdlib__List"
+            },
+            {
+              "crc": "d075e5c69530a1fe2d4730283bb9ff40",
+              "module": "Stdlib__Hashtbl"
+            },
+            {
+              "crc": "33ba782a2397ec8332e34d605f29d63d",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "4ca08ca0f415e48f4188d68fcb866741",
+              "module": "Stdlib__Filename"
+            },
+            {
+              "crc": "b1bb2a907082f24b9186dd401ab67d08",
+              "module": "Stdlib__Char"
+            },
+            {
+              "crc": "4316ddef53ce5eac37945f6e4ff6cfa8",
+              "module": "Stdlib__Bytes"
+            },
+            {
+              "crc": "2d141c562502671273e1c3d13486f14e",
+              "module": "Stdlib__Buffer"
+            },
+            {
+              "crc": "d14707779d3b3e0820f006d391301ee0",
+              "module": "Stdlib__Array"
+            },
+            {
+              "crc": "8dce09dd5b6d6215d26cab89aee0306d",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "b0fc722c8d8be781b297aa921a66f94c",
+              "module": "Hol_loader"
+            },
+            {
+              "crc": "7288aabe3e8f524bd475c50ea2c26744",
+              "module": "Hol_lib"
+            },
+            {
+              "crc": "699649cb3f48333c86352302c9fad04f",
+              "module": "CamlinternalLazy"
+            }
+          ],
+          "interfaces_imported": [
+            {
+              "crc": "b8f36df41ec3ad4dd65a34f697424998",
+              "module": "Z"
+            },
+            {
+              "crc": "8b17422d124038a2e3a9503be63b0d33",
+              "module": "X25_prelude_arm"
+            },
+            {
+              "crc": "f6a44dd0c2e2c80b44deed7eb3c121ef",
+              "module": "Stdlib__Uchar"
+            },
+            {
+              "crc": "06196acdacded24c46c02b8acd00223a",
+              "module": "Stdlib__Sys"
+            },
+            {
+              "crc": "64f1c33cae78f3dd80ca58dbba3deaf9",
+              "module": "Stdlib__String"
+            },
+            {
+              "crc": "f1c0353417503cf69279f65dd7b31d22",
+              "module": "Stdlib__Set"
+            },
+            {
+              "crc": "1d1c31e02b77070ff0e51eaaab2af0cc",
+              "module": "Stdlib__Seq"
+            },
+            {
+              "crc": "56f5b48db4d9ef67c6b0228d4fe599b4",
+              "module": "Stdlib__Random"
+            },
+            {
+              "crc": "689694603948509ee3d0b39b9ac66005",
+              "module": "Stdlib__Printf"
+            },
+            {
+              "crc": "e58645338ce0e91a971f2806d56d691b",
+              "module": "Stdlib__Printexc"
+            },
+            {
+              "crc": "70f3df7415d40eb721c8413fa408b7b6",
+              "module": "Stdlib__Obj"
+            },
+            {
+              "crc": "3274bc361f120620f5df0ee8b898262b",
+              "module": "Stdlib__Nativeint"
+            },
+            {
+              "crc": "2d8ea4e0be35a4403643e7043fc81316",
+              "module": "Stdlib__Map"
+            },
+            {
+              "crc": "1f65c7c74ac3633417a8002cc6dd0e53",
+              "module": "Stdlib__List"
+            },
+            {
+              "crc": "d0b8d3be22a8b5bdfc9dda1877ae006f",
+              "module": "Stdlib__Lazy"
+            },
+            {
+              "crc": "29e84e0d87545e4220cc5617eb2d20d5",
+              "module": "Stdlib__Int64"
+            },
+            {
+              "crc": "eb4f33ed29b560525b336e79955fa30a",
+              "module": "Stdlib__Int32"
+            },
+            {
+              "crc": "962e9d183e8a207a666ca7506cf46032",
+              "module": "Stdlib__Hashtbl"
+            },
+            {
+              "crc": "7001b1bdc5fa669e74321ebe814f5c3c",
+              "module": "Stdlib__Gc"
+            },
+            {
+              "crc": "59fa71efaaaea19dea6b27602dcaaaa2",
+              "module": "Stdlib__Format"
+            },
+            {
+              "crc": "dca44599068c4f1117dfeb6a2637f3f9",
+              "module": "Stdlib__Filename"
+            },
+            {
+              "crc": "d0d544d8ad6cd8d3916ef604e87e8b79",
+              "module": "Stdlib__Either"
+            },
+            {
+              "crc": "f4f911af3a887deb4246da1952f3bbde",
+              "module": "Stdlib__Domain"
+            },
+            {
+              "crc": "34f0d73da12b160ad2ec9f14ef6ccb12",
+              "module": "Stdlib__Digest"
+            },
+            {
+              "crc": "aab5b2646a35544343b9729f2a340b60",
+              "module": "Stdlib__Char"
+            },
+            {
+              "crc": "673437615face5d16342decc909aee70",
+              "module": "Stdlib__Bytes"
+            },
+            {
+              "crc": "199531813c148c733aa4841901f61885",
+              "module": "Stdlib__Buffer"
+            },
+            {
+              "crc": "c1e9990cfc96f4a80be219086df84a1a",
+              "module": "Stdlib__Array"
+            },
+            {
+              "crc": "7ff659a4a6b8ca32adc85623b24921e4",
+              "module": "Stdlib"
+            },
+            {
+              "crc": "8b54816595b0494f1630c558d7f2fdec",
+              "module": "Q"
+            },
+            {
+              "crc": "5f2e346d749372196bf5c87774dd06d0",
+              "module": "Hol_loader"
+            },
+            {
+              "crc": "3ac880b0c35374eab5623c3846d7c48a",
+              "module": "Hol_lib"
+            },
+            {
+              "crc": "321f83e197d23ef3129f66a139b9829f",
+              "module": "CamlinternalLazy"
+            },
+            {
+              "crc": "bb23651112c1e05c61498d902472830d",
+              "module": "CamlinternalFormatBasics"
+            },
+            {
+              "crc": "155b1b79a99d20fa764d172074a15459",
+              "module": "Bignum"
+            },
+            {
+              "crc": "d6cb9e1c54060ad10e28f7ba86ae266a",
+              "module": "Big_int_Z"
+            }
+          ],
+          "name": "X25_prelude_arm"
+        }
+      ]
+    }
+  },
+  "external_inputs": [
+    {
+      "bytes": 5185,
+      "path": ".bench/hol-light-stamp3/bignum.cmi",
+      "sha256": "9bcd169399a715c75316683249bf40890e3369a4fb0f2153e505bedc061574b1"
+    },
+    {
+      "bytes": 9071,
+      "path": ".bench/hol-light-stamp3/bignum.cmx",
+      "sha256": "107e50cf60676d6d8832cfbeb07dc30d0fdcd8188b3b37c53ccc6d19e82a18a9"
+    },
+    {
+      "bytes": 32760,
+      "path": ".bench/hol-light-stamp3/bignum.o",
+      "sha256": "5c0f3ff2ca4e952b69f079c54ac3b9d1f07b2daed5693722ec3fdae7620aaa46"
+    },
+    {
+      "bytes": 1808,
+      "path": ".bench/hol-light-stamp3/hol.sh",
+      "sha256": "acb5e0f1dfcfe15be6ac07a39cc298301d2fce735fee5f962c4a704dc5a79f3e"
+    },
+    {
+      "bytes": 14707488,
+      "path": ".bench/hol-light-stamp3/hol_lib.a",
+      "sha256": "8ec39c62276ca756b82cf0f3e07a62bd49079abbfe0b69ffe4ec999481de0f81"
+    },
+    {
+      "bytes": 286814,
+      "path": ".bench/hol-light-stamp3/hol_lib.cmi",
+      "sha256": "01d0f0bb90836b1781d29c16d6ac9c7157296d0fc452ff31a86e97d34f1b5222"
+    },
+    {
+      "bytes": 295836,
+      "path": ".bench/hol-light-stamp3/hol_lib.cmx",
+      "sha256": "f0b8eccb10bb1ba40b91fd233e9b270be19ab1b32893024454adab4eba418390"
+    },
+    {
+      "bytes": 3353,
+      "path": ".bench/hol-light-stamp3/hol_lib.cmxa",
+      "sha256": "789a58ca46f9bd59c581d8ca21574253286fba522d0e3f48681018263bab5970"
+    },
+    {
+      "bytes": 7204,
+      "path": ".bench/hol-light-stamp3/hol_lib.ml",
+      "sha256": "0251a16ec5dc611d0910d298b13b8d8664ec2dd7566d8ca6e9a39b46784ff155"
+    },
+    {
+      "bytes": 14064576,
+      "path": ".bench/hol-light-stamp3/hol_lib.o",
+      "sha256": "ba28eb6300891d3f4148e5055365b9d487c5c184d18d33ddb6797798e0c4849e"
+    },
+    {
+      "bytes": 2121481,
+      "path": ".bench/hol-light-stamp3/hol_lib_inlined.ml",
+      "sha256": "25c2a5b8825bab098364f3f8adb17d9b5b8bda791790487ee0f7023dc38769d7"
+    },
+    {
+      "bytes": 1190,
+      "path": ".bench/hol-light-stamp3/hol_loader.cmi",
+      "sha256": "4e93a8fd0d85527dc0d39df314630d3b7f14bbf671278f4e314daaa45d6043b3"
+    },
+    {
+      "bytes": 1371,
+      "path": ".bench/hol-light-stamp3/hol_loader.cmx",
+      "sha256": "c9dadd0979df3650c5bc2c2e58e162ddf59a6b9c96f5d0f1bccf549bc521a672"
+    },
+    {
+      "bytes": 4943,
+      "path": ".bench/hol-light-stamp3/hol_loader.ml",
+      "sha256": "01d0f6b5a8ba557b58a352a464c25a408b80585a778d7cc61b11ea688290db29"
+    },
+    {
+      "bytes": 15184,
+      "path": ".bench/hol-light-stamp3/hol_loader.o",
+      "sha256": "3575b7da8d3bb8b6dcd95472159fbf71cfa418c23a40a5f3c38109d6e0206359"
+    },
+    {
+      "bytes": 1406,
+      "path": ".bench/xcii34/gen/x25_bignum_defs.cmi",
+      "sha256": "275294a18910ddc011153383abaa41606a4907bba9ba3a23049e86a4294a31ed"
+    },
+    {
+      "bytes": 1318,
+      "path": ".bench/xcii34/gen/x25_bignum_defs.cmx",
+      "sha256": "c73a4ce306ba398501fbe206b787b0ef7ffa15c836e493a0c848a9da496e23e4"
+    },
+    {
+      "bytes": 794,
+      "path": ".bench/xcii34/gen/x25_bignum_defs.ml",
+      "sha256": "05e24a4151903a56b7eb75eb1b25c9a1a6640a8e20472f0f97a48ad2a2260f75"
+    },
+    {
+      "bytes": 3280,
+      "path": ".bench/xcii34/gen/x25_bignum_defs.o",
+      "sha256": "02a316651537b27d4999eec03ee9ff1c11cb34d662d000d2376b69e703acc5a0"
+    },
+    {
+      "bytes": 1510,
+      "path": ".bench/xcii34/gen/x25_defs.cmi",
+      "sha256": "8002e8e6d68d4eabb4d5fee37d698e072ddbf81004c99c1b75fc68656e8e8e62"
+    },
+    {
+      "bytes": 1320,
+      "path": ".bench/xcii34/gen/x25_defs.cmx",
+      "sha256": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405"
+    },
+    {
+      "bytes": 887,
+      "path": ".bench/xcii34/gen/x25_defs.ml",
+      "sha256": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8"
+    },
+    {
+      "bytes": 5168,
+      "path": ".bench/xcii34/gen/x25_defs.o",
+      "sha256": "fbb49e2d4412645f1733a66e3ff72afe173153b630890684f56f86b374910436"
+    },
+    {
+      "bytes": 137422,
+      "path": ".bench/xcii34/gen/x25_prelude_arm.cmi",
+      "sha256": "85a3bee8dad0afe29252cfec18fbbe68e3d7549e03556ee0f76c6cc1f259734b"
+    },
+    {
+      "bytes": 272790,
+      "path": ".bench/xcii34/gen/x25_prelude_arm.cmx",
+      "sha256": "77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f"
+    },
+    {
+      "bytes": 2147492,
+      "path": ".bench/xcii34/gen/x25_prelude_arm.ml",
+      "sha256": "1dee0a1cce5c76ee50e99cee0ec1b90700cded16880069342f81ea0ef30aa92e"
+    },
+    {
+      "bytes": 13906912,
+      "path": ".bench/xcii34/gen/x25_prelude_arm.o",
+      "sha256": "47cd1bd25526b592b4b6b10cce78ea25f0c1e5886ffc5ab878671ad84f9e6853"
+    }
+  ],
+  "freeze_digest": "b7fd5199ac185edc63b4f0427bf60ad827bd84a913bdf0cebac8028698dcc98d",
+  "image_files": [
+    {
+      "bytes": 3878,
+      "path": "allowlist.json",
+      "sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab"
+    },
+    {
+      "bytes": 1406,
+      "path": "lib/x25_bignum_defs.cmi",
+      "sha256": "275294a18910ddc011153383abaa41606a4907bba9ba3a23049e86a4294a31ed"
+    },
+    {
+      "bytes": 1318,
+      "path": "lib/x25_bignum_defs.cmx",
+      "sha256": "c73a4ce306ba398501fbe206b787b0ef7ffa15c836e493a0c848a9da496e23e4"
+    },
+    {
+      "bytes": 794,
+      "path": "lib/x25_bignum_defs.ml",
+      "sha256": "05e24a4151903a56b7eb75eb1b25c9a1a6640a8e20472f0f97a48ad2a2260f75"
+    },
+    {
+      "bytes": 3280,
+      "path": "lib/x25_bignum_defs.o",
+      "sha256": "02a316651537b27d4999eec03ee9ff1c11cb34d662d000d2376b69e703acc5a0"
+    },
+    {
+      "bytes": 1510,
+      "path": "lib/x25_defs.cmi",
+      "sha256": "8002e8e6d68d4eabb4d5fee37d698e072ddbf81004c99c1b75fc68656e8e8e62"
+    },
+    {
+      "bytes": 1320,
+      "path": "lib/x25_defs.cmx",
+      "sha256": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405"
+    },
+    {
+      "bytes": 887,
+      "path": "lib/x25_defs.ml",
+      "sha256": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8"
+    },
+    {
+      "bytes": 5168,
+      "path": "lib/x25_defs.o",
+      "sha256": "fbb49e2d4412645f1733a66e3ff72afe173153b630890684f56f86b374910436"
+    },
+    {
+      "bytes": 137422,
+      "path": "lib/x25_prelude_arm.cmi",
+      "sha256": "85a3bee8dad0afe29252cfec18fbbe68e3d7549e03556ee0f76c6cc1f259734b"
+    },
+    {
+      "bytes": 272790,
+      "path": "lib/x25_prelude_arm.cmx",
+      "sha256": "77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f"
+    },
+    {
+      "bytes": 2147492,
+      "path": "lib/x25_prelude_arm.ml",
+      "sha256": "1dee0a1cce5c76ee50e99cee0ec1b90700cded16880069342f81ea0ef30aa92e"
+    },
+    {
+      "bytes": 13906912,
+      "path": "lib/x25_prelude_arm.o",
+      "sha256": "47cd1bd25526b592b4b6b10cce78ea25f0c1e5886ffc5ab878671ad84f9e6853"
+    },
+    {
+      "bytes": 192,
+      "path": "src/sealed_clean_probe.ml",
+      "sha256": "5e1227eb64b117359067c0c1ea10632eb86a8e670878036aae34f58301a0cdf6"
+    },
+    {
+      "bytes": 25021,
+      "path": "src/sealed_clean_server.ml",
+      "sha256": "8260cda34d27b275e129b43e2bea03beb3a984b481657804ffb7257fb57816ca"
+    }
+  ],
+  "modules": [
+    "Hol_lib",
+    "Hol_loader",
+    "Bignum",
+    "X25_prelude_arm",
+    "X25_defs",
+    "X25_bignum_defs"
+  ],
+  "prohibited_environment_tokens": [
+    "TEKMERION_PRELOADED_IMAGE_MARKER_V1",
+    "Marshal.from_string",
+    "mont_help.image",
+    "research/dev-corpus",
+    "new_axiom",
+    "CHEAT_TAC"
+  ],
+  "prohibited_file_names": [
+    "TEKMERION_PRELOADED_IMAGE_MARKER",
+    "mont_help.ml",
+    "mont_help.cmi",
+    "mont_help.cmx",
+    "mont_help.image",
+    "dev_moduli.ml",
+    "dev_moduli.cmi",
+    "dev_moduli.cmx"
+  ],
+  "prohibited_module_names": [
+    "Mont_help",
+    "mont_help",
+    "Dev_moduli",
+    "dev_moduli",
+    "Dev_moduli_mod",
+    "X25_bridge"
+  ],
+  "prohibited_plugin_tokens": [
+    "TEKMERION_PRELOADED_IMAGE_MARKER_V1",
+    "Marshal.from_string",
+    "mont_help.image",
+    "mont_help.ml"
+  ],
+  "protocol": "tekmerion-sealed-clean-image-manifest",
+  "runtime_external_modules": [
+    "Big_int_Z",
+    "Bignum",
+    "Q",
+    "Z"
+  ],
+  "toolchain": {
+    "ocamlc": "5.4.0"
+  },
+  "version": 1
+}
