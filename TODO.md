@@ -25499,13 +25499,29 @@ kernel replay is unchanged (`d5c56d...`, `eae4fb...`); tests, clippy,
 refreeze/identity evidence, metrics and limits are in the receipt. No
 coverage/reserve/HOL-speed claim.
 
-- [ ] **T11.116.21 (P1) General multiplication/squaring recognition.** Recover
+- [x] **T11.116.21 (P1) General multiplication/squaring recognition.** Recover
 schoolbook/Comba/interleaved/independent-carry product lattices independently
 of register allocation/scheduling; represent diagonal and doubled cross terms
 for squaring; certified decomposition/recomposition for Karatsuba; fresh
 cross-architecture implementations without routine-specific proof text.
 *Acceptance:* fresh-implementation checked demo or exact named blocker;
 pushed/mirrored.
+Done XCII.742 (`research/receipts/xcii742-product-lattice.md`): standalone
+decoded-effect recogniser `tools/product_lattice.py` with typed positional
+analysis, typed refusal codes, exact deterministic numeric equivalence,
+product/squaring canonical signatures and certified Karatsuba
+split/recomposition; `tools/product_lattice_fixtures.py` emits committed
+private ARM64/x86_64 fixtures across schoolbook/Comba/interleaved/
+independent-carry schedules and two square representations. Measured on 30
+fixtures (9 synthetic + 7 existing mont/madd dev-corpus): 16 recognized
+(14 rectangular, 2 square), 14 typed refusals; the six n=3 rectangular
+schedule/allocation/architecture fixtures share one structure signature and
+each passes 16/16 exact vectors; 5 Karatsuba cases certified and 5 invalid
+splits refused. No register/task-specific branch; no human proof access
+(exposure log 0); no coverage/reserve/HOL-speed claim. Constructor integration
+is an explicit named blocker: the prototype is not wired into the Rust
+emitter or OCaml bridges (no proof text emitted); migration plan is in the
+receipt.
 
 - [ ] **T11.116.22 (P1) Unified Montgomery calculus and operation/output contract
 separation.** Share a construction core across `montmul`, `amontmul`,
