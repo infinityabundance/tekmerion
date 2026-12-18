@@ -25863,7 +25863,7 @@ audit and the `tomont` routing redo first; then snapshots/canonicalisation,
 bound synthesis, production integration, and no new standalone prototypes
 without production wiring.
 
-- [ ] **T11.118.1 (P0) Trace `mmlemma`/`swlemma` provenance and audit unbound
+- [x] **T11.118.1 (P0) Trace `mmlemma`/`swlemma` provenance and audit unbound
   identifiers across all 279 accepted answers.** Trace exactly where the
   proof-local names `mmlemma` (ARM p384) and `swlemma` (x86 p384) enter the
   emitter/template/answer, which file/line/commit introduced them, and record
@@ -25874,6 +25874,13 @@ without production wiring.
   unbound proof-local names.  *Acceptance:* provenance trace with file/line/commit,
   scanner + tests over all 279 answers, receipt/decision update, findings
   recorded; no coverage change without sanctioned admission; pushed/mirrored.
+  **Done (XCII.747):** provenance traced to `src/tools/emit.rs` commits
+  `8c05be4f` (`mmlemma` lines 5344/5450) and `c91ba8fb` (`swlemma` lines
+  6477/6606), hand-written/ported templates with harness-supplied bindings;
+  decision `0015`; scanner `tools/answer_self_containment.py` +
+  allowlist/tests/report over 279 rows: 246 self-contained / 33 unbound rows /
+  12 distinct unbound names (including `mmlemma` 3 rows, `swlemma` 5 rows);
+  proof exposure log 0; no coverage/ledger change.
 
 - [ ] **T11.118.2 (P0) No-prefix sealed replay of every accepted row and
   permanent self-containment admission condition.** Replay each of the 279
