@@ -25190,14 +25190,32 @@ in median 1.9064 ms/CLI run (n=200) vs existing finder median 18.0287 ms
 manifests unchanged, proof exposure log 0; no HOL/kernel speedup, coverage,
 reserve or G3-checker claim.
 
-- [ ] **T11.116.9 (P0) Milliseconds-scale rejection before the kernel and
+- [x] **T11.116.9 (P0) Milliseconds-scale rejection before the kernel and
 failure-memory feedback.** Add concrete instruction-set counterexample search
 (random/edge/carry/alias cases) to reject false lemmas/implementations before
 spending a proof session; feed failure-store/obstruction classes and known
 dead ends automatically into agent/constructor prompts; parameterise
 constructors over width/modulus class to turn per-theorem work into family
 work.  *Acceptance:* fast counterexample demo with timing and no false
-acceptance + failure-memory integration test; pushed/mirrored.
+acceptance + failure-memory integration test; pushed/mirrored. Done XCII.731
+(`7091a6ea`, receipt
+`research/receipts/xcii731-concrete-counterexample-failure-memory.md`):
+standalone ARM64-subset concrete model `tools/concrete_counterexample.py`
+with parameterised `add_mod_mersenne` task family (width 1–4, variants,
+true/no-reduction reference), boundary/carry/random/alias inputs and bounded
+greedy minimisation; rejects known false mutants and a false claimed
+specification in 0.1701–1.6331 ms median detection (100 runs; total including
+minimisation 1.7660–3.0042 ms) while the correct routine returns explicit
+bounded/coverage-limited `no_counterexample_found` (413 cases, 8.8602 ms
+median, `proves_correct=false`); malformed/unsupported input refused
+fail-closed; deterministic failure-memory export/query
+`tools/failure_memory.py` + committed
+`research/failure-memory/{export.json,prompt.txt}` surfaces the three
+committed empirical dead ends and six linear-certificate obstruction classes
+with full-record dropping of protected target ids/prohibited terms and a
+fail-closed post-scan; 14 new tests pass, full discovery 284 tests pass
+(skipped=1); no `src/**` change, frozen manifests unchanged, proof exposure
+log 0; no coverage/reserve/kernel-speedup or correctness-proof claim.
 
 - [ ] **T11.116.10 (P0) Sealed-safe acceleration architecture and cache policy.**
 Formalise three modes (development, production, independent sealed) and the
