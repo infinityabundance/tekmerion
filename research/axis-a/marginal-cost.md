@@ -82,6 +82,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/receipts/xcii722-sealed-clean-image-fork-server.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `28a892dd5c765734f5f06e7365cf41d3b64d1b885a101810b68b6c424a196f04` |
 | `research/receipts/xcii723-bounded-parallel-sealed-batch.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `6f441a39ea794d0a9b6a96f89ca05d8d53a72c21c21d04105d8653e127e3b976` |
 | `research/receipts/xcii724-instruction-sim-cache.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `9e83b0addf2cd7661edcb403e83243ebe6fa3a2a30d627bd6f00063301ac08f7` |
+| `research/receipts/xcii725-lemma-cache.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `69252294cc21054bac60ae3a9229fa932fd9202d530f1bd75a9d98c617ed0f14` |
 | `src/tools/arith_derive/pass_close_primitives.rs` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `753bd7ec21252e74fdc25771f59131759288041c99746c2cbd86ae3cb58d4c1c` |
 | `research/axis-a/coverage.csv` | v0.4.0 | fe74eabaab08bde749ae7d8da4c19edf51f025f7 | release-coverage-snapshot | `7baae2c9879a834a111a2489d56830943f6dea9ca5e1213d78cad49f4bb480b2` |
 | `research/axis-a/coverage.csv` | v0.4.1 | d9f3fc8d237031ba485e69fe5e6d5c6af4b1a191 | release-coverage-snapshot | `8f0bcfd738564149c635e8a942921e5e3d2cb84f73ed63a660d53e094177cba6` |
@@ -153,7 +154,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 - Construction receipts referenced: **50** (measured footer: **2**, without: **48**)
 - Accepted rows with measured construction receipt: **5**; without: **274**
 - Accepted rows with construction record: **7**; without: **272**
-- Measured receipt footers: **47**; skipped marker blocks: **2**; kernel sessions: **2640**; elapsed_s: **104484.961**; max_session_s: **901.026**; nonzero_rc: **500**
+- Measured receipt footers: **48**; skipped marker blocks: **2**; kernel sessions: **2645**; elapsed_s: **104512.452**; max_session_s: **901.026**; nonzero_rc: **501**
 - Current emission rows: **279**; matches: {"no": 46, "yes": 233}; tasks equal accepted set: **true**
 
 ## Release snapshots
@@ -183,7 +184,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | v0.5.3..v0.5.4 | 0 | 0 | 0 | {} | {} | 0 | 4 | 4 | 1 | 73 | 4063.584 | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
 | v0.5.4..v0.5.5 | 2 | 2 | 0 | {'x86': 2} | {'demont': 2} | 0 | 0 | 0 | 12 | 1177 | 61837.547 | 588.500000 | 2 | 26 | 424.961 | 13.000000 |
 | v0.5.5..v0.5.6 | 3 | 3 | 0 | {'x86': 3} | {'deamont': 3} | 0 | 0 | 0 | 6 | 394 | 10140.236 | 131.333333 | 3 | 32 | 572.434 | 10.666667 |
-| v0.5.6..HEAD | 0 | 0 | 0 | {} | {} | 0 | -2 | 0 | 28 | 996 | 28443.594 | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
+| v0.5.6..HEAD | 0 | 0 | 0 | {} | {} | 0 | -2 | 0 | 29 | 1001 | 28471.085 | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
 
 `not-recorded` means the window has no measured data; `null` in JSON carries the same meaning with a reason. Zero-session windows with no receipts are not recorded, not zero. Ratios divide by the window `accepted_delta` and are omitted when it is not positive.
 
@@ -265,6 +266,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/receipts/xcii722-sealed-clean-image-fork-server.md` | v0.5.6..HEAD | 45 | 422.705 | 97.416 | 4 | measured | 0 |
 | `research/receipts/xcii723-bounded-parallel-sealed-batch.md` | v0.5.6..HEAD | 119 | 303.969 | 94.023 | 1 | measured | 0 |
 | `research/receipts/xcii724-instruction-sim-cache.md` | v0.5.6..HEAD | 3 | 24.678 | 24.403 | 1 | measured | 0 |
+| `research/receipts/xcii725-lemma-cache.md` | v0.5.6..HEAD | 5 | 27.491 | 25.587 | 1 | measured | 0 |
 
 Skipped marker blocks (never treated as measurements):
 
@@ -290,7 +292,7 @@ Applied footer corrections:
 | `construction_records_missing_exposure_class` | 1 |
 | `historical_session_time_note` | tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b). |
 | `new_mathematical_primitives_note` | Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists. |
-| `receipts_with_measured_footer` | 47 |
+| `receipts_with_measured_footer` | 48 |
 | `skipped_marker_blocks` | 2 |
 | `windows_total` | 9 |
 | `windows_with_construction_linked_measured_receipt` | ["v0.5.4..v0.5.5", "v0.5.5..v0.5.6"] |
