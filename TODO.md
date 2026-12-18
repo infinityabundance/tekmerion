@@ -24641,7 +24641,7 @@ marked done without a receipt and, where applicable, kernel/evaluator evidence.
   benchmark admission.  *Acceptance:* reproducible manifest/script, capped
   kernel table with actual verdicts, receipt, TODO mark, pushed and mirrored.
 
-- [ ] **T11.114.5 (P0) Remaining almost-Montgomery square kernel checks and
+- [x] **T11.114.5 (P0) Remaining almost-Montgomery square kernel checks and
   official evaluation.** XCII.712 emitted four `_alt` rows but only
   `arm.bignum_montsqr_p256_alt` was kernel-checked.  Kernel-check the other
   three sequentially under the cap, using only public objects/queries/answers:
@@ -24653,6 +24653,17 @@ marked done without a receipt and, where applicable, kernel/evaluator evidence.
   fails or is unavailable, record the exact result and blocker honestly.
   *Acceptance:* four actual kernel/evaluator records or blockers, sanctioned
   admission only if valid, receipt, TODO mark, pushed and mirrored.
+  Done XCII.746 (`research/receipts/xcii746-amontsqr-kernel-eval-checks.md`,
+  evidence `research/experiments/xcii746/results.json`): all four answers
+  re-emit byte-identically with the current frozen release engine
+  (`emit 1fd7e735…`, `emit_x86 465e7133…`); sealed kernel replay checks
+  `arm.bignum_montsqr_p256_alt` and `x86.bignum_montsqr_p256_alt`
+  (`hyp=0 frees=0 axiom_mask=1,2,3`), while `arm.bignum_montsqr_p384_alt`
+  refuses at compile (`Unbound value mmlemma`) and `x86.bignum_montsqr_p384_alt`
+  refuses (`Unbound value swlemma`) in the no-prefix sealed environment; the
+  unmodified official evaluator returns `OK` for all four. Because two kernel
+  checks fail, no sanctioned admission/coverage change is made (coverage stays
+  279/898); exact blocker recorded, proof exposure log 0, pushed and mirrored.
 
 - [ ] **T11.114.6 (P1) Automatic nonnegativity/carry-bound witness derivation.**
   `relationship_discovery.rs` currently requires the caller to supply a

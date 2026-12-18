@@ -596,18 +596,6 @@
         "title": "Fresh-seed `cmadd` substitution sweep on the final engine. Register permutation is already 8/8 on fresh seed 6923 with the final engine; substitution has not been run on a fresh seed against the final engine. Use the four-form/13-sound-candidate substitution catalogue from `research/experiments/xcii691/generate_cmadd_variants.py` and the XCII.704 fresh-seed harness, choose a fresh seed, dedupe against all prior manifests, emit 8 substitution variants with the frozen final `emit_x86`, run the kernel sweep sequentially under the cap, and report per-variant results, rates, and any failed variant defects. This is development/harness evidence, not a benchmark admission"
       },
       {
-        "acceptance": "four actual kernel/evaluator records or blockers, sanctioned admission only if valid, receipt, TODO mark, pushed and mirrored.",
-        "id": "T11.114.5",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Remaining almost-Montgomery square kernel checks and official evaluation. XCII.712 emitted four `_alt` rows but only `arm.bignum_montsqr_p256_alt` was kernel-checked. Kernel-check the other three sequentially under the cap, using only public objects/queries/answers: `arm.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT`, `x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT`, and `x86.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT`. Then run the official evaluator for all four and, only if accepted, follow the sanctioned admission cycle with exact receipts/ledger updates. If any step fails or is unavailable, record the exact result and blocker honestly"
-      },
-      {
         "acceptance": "decoded derivation code, tests/refusals, receipt, TODO mark, pushed and mirrored.",
         "id": "T11.114.6",
         "latest_progress": null,
@@ -1201,10 +1189,10 @@
         "blocked": 0,
         "heading": "T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)",
         "in_progress": 0,
-        "open": 6,
-        "p0": 1,
+        "open": 5,
+        "p0": 0,
         "p1": 5,
-        "todo": 6
+        "todo": 5
       },
       {
         "blocked": 0,
@@ -1216,7 +1204,7 @@
         "todo": 22
       }
     ],
-    "open_items_in_review_intakes": 115,
+    "open_items_in_review_intakes": 114,
     "priority_ordering": {
       "items": [
         {
@@ -1321,6 +1309,6 @@
     },
     "source": "TODO.md",
     "total_items": 3396,
-    "total_open_items": 1955
+    "total_open_items": 1954
   }
 }

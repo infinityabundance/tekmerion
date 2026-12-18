@@ -1,0 +1,46 @@
+{
+  "generated_by": "research/experiments/xcii746 manifest (public query/object digests only)",
+  "protocol": "tekmerion-sealed",
+  "source_queries": "public query text; no human proof path",
+  "source_targets": ".bench/problems.json",
+  "synthetic": false,
+  "tasks": [
+    {
+      "arch": "arm",
+      "object_path": "../../../.bench/s2n-bignum/arm/p256/bignum_montsqr_p256_alt.o",
+      "object_sha256": "e6733ba2e1e3e5026b3f8fc912f979d78da2842deecde335ff0e9a010e24103a",
+      "statement_path": "queries/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.txt",
+      "statement_sha256": "ceddcb2c19e9bad59980798063ae9c386dd4f12e9cbd6dc95bfa63cf66575f09",
+      "status": "valid",
+      "task": "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "object_path": "../../../.bench/s2n-bignum/arm/p384/bignum_montsqr_p384_alt.o",
+      "object_sha256": "3baeef039a914cff9b6d18bc820d38aebdcab2599c1cedad921c62ed29a0db55",
+      "statement_path": "queries/arm.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT.txt",
+      "statement_sha256": "43338787d71340fbdd50f4e72abf6d8057f1c1e375562f3d780ed152bfe92f40",
+      "status": "valid",
+      "task": "arm.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "object_path": "../../../.bench/s2n-bignum/x86/p256/bignum_montsqr_p256_alt.o",
+      "object_sha256": "98f70feed43f468d0bf9ad8cbaa685b09ce2802d80ec9ccf672bc238254cc8e0",
+      "statement_path": "queries/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.txt",
+      "statement_sha256": "f0e64d8ed5074a715d2c4f20fe1cdb068d8932f5bcd418fb25ebf2721c1a26e7",
+      "status": "valid",
+      "task": "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "object_path": "../../../.bench/s2n-bignum/x86/p384/bignum_montsqr_p384_alt.o",
+      "object_sha256": "114ec107707b93517fed38df4596961c7ad93d5392045ee9f410c16e619fdd6a",
+      "statement_path": "queries/x86.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT.txt",
+      "statement_sha256": "88d046cb232a0363432ecc30c22a6ac1f32df9453b2ba207906bff8e9d7d6434",
+      "status": "valid",
+      "task": "x86.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT"
+    }
+  ],
+  "version": 1
+}

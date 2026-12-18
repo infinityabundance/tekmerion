@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync); T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure); T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks); T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification. Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1955 open items in `TODO.md` (115 in review-intake sections; 28 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1954 open items in `TODO.md` (114 in review-intake sections; 27 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -93,7 +93,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
 | T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 1 | 1 | 0 | 0 | 0 | 1 |
-| T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks) | 6 | 1 | 5 | 0 | 0 | 6 |
+| T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks) | 5 | 0 | 5 | 0 | 0 | 5 |
 | T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification | 22 | 13 | 8 | 0 | 0 | 22 |
 
 ### Current P0/P1 blockers (last four review intakes)
@@ -109,10 +109,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 - **T11.114.4 (P1; [ ] todo)** Fresh-seed `cmadd` substitution sweep on the final engine. Register permutation is already 8/8 on fresh seed 6923 with the final engine; substitution has not been run on a fresh seed against the final engine. Use the four-form/13-sound-candidate substitution catalogue from `research/experiments/xcii691/generate_cmadd_variants.py` and the XCII.704 fresh-seed harness, choose a fresh seed, dedupe against all prior manifests, emit 8 substitution variants with the frozen final `emit_x86`, run the kernel sweep sequentially under the cap, and report per-variant results, rates, and any failed variant defects. This is development/harness evidence, not a benchmark admission
   - **Acceptance:** reproducible manifest/script, capped kernel table with actual verdicts, receipt, TODO mark, pushed and mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.114.5 (P0; [ ] todo)** Remaining almost-Montgomery square kernel checks and official evaluation. XCII.712 emitted four `_alt` rows but only `arm.bignum_montsqr_p256_alt` was kernel-checked. Kernel-check the other three sequentially under the cap, using only public objects/queries/answers: `arm.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT`, `x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT`, and `x86.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT`. Then run the official evaluator for all four and, only if accepted, follow the sanctioned admission cycle with exact receipts/ledger updates. If any step fails or is unavailable, record the exact result and blocker honestly
-  - **Acceptance:** four actual kernel/evaluator records or blockers, sanctioned admission only if valid, receipt, TODO mark, pushed and mirrored.
   - **Latest progress:** None recorded in the open item.
 
 - **T11.114.6 (P1; [ ] todo)** Automatic nonnegativity/carry-bound witness derivation. `relationship_discovery.rs` currently requires the caller to supply a nonnegativity witness (`SuppliedNonnegativityWitness` / `MachineSemantics::with_nonnegativity`). Derive the nonnegativity/range witness automatically from decoded machine types/semantics (carries and borrows are bits/word masks; `0 <= atom <= bound`) so the concrete carry-bound path no longer relies on manual supply, while preserving false/unverified/ zero-effect refusals. Add unit/integration tests and a concrete decoded instance; no unsupported claim
