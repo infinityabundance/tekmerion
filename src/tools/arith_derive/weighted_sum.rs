@@ -37,7 +37,8 @@ use super::expr::{
 };
 use super::fold::{LoopInvariance, RegionDefinitions};
 use super::ghost::ExponentialGhost;
-use super::relational_ir::{RelationalRelation, WeightedLimbSum};
+use super::relational_ir::RelationalRelation;
+use super::scalar_calculus::{PositionalLimbSum, ScalarWidth};
 
 /// The ghost atom `Q = Σ_{i<bound} B^i q_i`.
 ///
@@ -290,15 +291,19 @@ impl WeightedSumGhost {
     /// The definition `Q = B^initial_index · Σ_{i<bound} B^i q_i` as the
     /// canonical weighted-limb-sum relational IR (T11.104.6).
     pub fn definition_ir(&self) -> RelationalRelation {
-        RelationalRelation::WeightedSum(WeightedLimbSum {
-            total: self.quantity(),
-            limb: self.atom.clone(),
-            index: self.index.clone(),
-            bound: self.prefix_length.clone(),
-            weight: SymbolicWeight::symbolic(self.index.clone()),
-            initial_offset: self.initial_index as usize,
-            base_bits: self.base_bits,
-        })
+        let width = ScalarWidth::new(self.base_bits)
+            .expect("a decoded weighted-sum ghost has a valid limb width");
+        PositionalLimbSum::new(
+            width,
+            self.quantity(),
+            self.atom.clone(),
+            self.index.clone(),
+            self.prefix_length.clone(),
+            SymbolicWeight::symbolic(self.index.clone()),
+            self.initial_index as usize,
+        )
+        .expect("a decoded weighted-sum ghost is a valid positional limb sum")
+        .relational_relation()
     }
 
     /// The definition `Q - B^initial_index · Σ_{i<prefix_length} B^i q_i = 0`,

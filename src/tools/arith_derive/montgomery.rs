@@ -89,15 +89,14 @@ use super::certification::{
 };
 use super::check::{CertificateEquation, EliminationCertificate};
 use super::exact_int::ExactInt;
-use super::expr::{Base, BasePoly, LinearEquation, Monomial, ProductTerm, Quantity, LIMB_BITS};
+use super::expr::{Base, BasePoly, LinearEquation, Monomial, ProductTerm, Quantity};
 use super::fold::LabelledRelation;
 use super::library_fact::{
     LibraryFact, MONT_ENTRY_CARRY, MONT_INVERSE_PRECONDITION, MONT_PROLOGUE_FOLD,
 };
-use super::relational_ir::{
-    CarryRecurrence, ProductAccumulator, ProductOperands, RelationalRelation,
-};
+use super::relational_ir::RelationalRelation;
 use super::remainder::Derivation;
+use super::scalar_calculus::{carry_recurrence, LimbSplit, LocalLimbProductCarry, ScalarWidth};
 use super::weighted_sum::WeightedSumGhost;
 
 fn base() -> BasePoly {
@@ -134,13 +133,18 @@ fn truncation_relation(
     multiplier: &Quantity,
     high_word: &Quantity,
 ) -> RelationalRelation {
-    RelationalRelation::ProductAccumulator(ProductAccumulator {
-        base_bits: LIMB_BITS,
-        high: high_word.clone(),
-        low: multiplier.clone(),
-        products: vec![ProductOperands::new(z0.clone(), inverse.clone())],
-        addends: Vec::new(),
-    })
+    LocalLimbProductCarry::new(
+        ScalarWidth::limb64(),
+        z0.clone(),
+        inverse.clone(),
+        None,
+        None,
+        multiplier.clone(),
+        high_word.clone(),
+    )
+    .expect("the truncation split is a valid local limb-product/carry relation")
+    .to_relational_relation()
+    .expect("the truncation split lowers to the product accumulator")
 }
 
 fn product_split_relation(
@@ -149,28 +153,31 @@ fn product_split_relation(
     low: &Quantity,
     high: &Quantity,
 ) -> RelationalRelation {
-    RelationalRelation::ProductAccumulator(ProductAccumulator {
-        base_bits: LIMB_BITS,
-        high: high.clone(),
-        low: low.clone(),
-        products: vec![ProductOperands::new(
-            multiplier.clone(),
-            modulus_limb.clone(),
-        )],
-        addends: Vec::new(),
-    })
+    LocalLimbProductCarry::new(
+        ScalarWidth::limb64(),
+        multiplier.clone(),
+        modulus_limb.clone(),
+        None,
+        None,
+        low.clone(),
+        high.clone(),
+    )
+    .expect("the product split is a valid local limb-product/carry relation")
+    .to_relational_relation()
+    .expect("the product split lowers to the product accumulator")
 }
 
 fn low_word_relation(z0: &Quantity, low: &Quantity, low_carry: &Quantity) -> RelationalRelation {
-    RelationalRelation::Carry(CarryRecurrence {
-        base_bits: LIMB_BITS,
-        result: Some(z0.clone()),
-        side_terms: vec![low.clone()],
-        next_carry: low_carry.clone(),
-        carry_positive: false,
-        sources: Vec::new(),
-        previous_carry: None,
-    })
+    carry_recurrence(
+        ScalarWidth::limb64(),
+        Some(z0.clone()),
+        vec![low.clone()],
+        low_carry.clone(),
+        false,
+        Vec::new(),
+        None,
+    )
+    .expect("the low word is a valid carry recurrence")
 }
 
 fn accumulator_split_relation(
@@ -178,15 +185,15 @@ fn accumulator_split_relation(
     z0: &Quantity,
     accumulator_high: &Quantity,
 ) -> RelationalRelation {
-    RelationalRelation::Carry(CarryRecurrence {
-        base_bits: LIMB_BITS,
-        result: Some(accumulator.clone()),
-        side_terms: Vec::new(),
-        next_carry: accumulator_high.clone(),
-        carry_positive: false,
-        sources: vec![z0.clone()],
-        previous_carry: None,
-    })
+    LimbSplit::new(
+        ScalarWidth::limb64(),
+        accumulator.clone(),
+        z0.clone(),
+        accumulator_high.clone(),
+    )
+    .expect("the accumulator split is a valid limb split")
+    .to_relational_relation()
+    .expect("the accumulator split lowers to the carry recurrence")
 }
 
 fn modulus_split_relation(
@@ -194,15 +201,15 @@ fn modulus_split_relation(
     modulus_limb: &Quantity,
     modulus_high: &Quantity,
 ) -> RelationalRelation {
-    RelationalRelation::Carry(CarryRecurrence {
-        base_bits: LIMB_BITS,
-        result: Some(modulus.clone()),
-        side_terms: Vec::new(),
-        next_carry: modulus_high.clone(),
-        carry_positive: false,
-        sources: vec![modulus_limb.clone()],
-        previous_carry: None,
-    })
+    LimbSplit::new(
+        ScalarWidth::limb64(),
+        modulus.clone(),
+        modulus_limb.clone(),
+        modulus_high.clone(),
+    )
+    .expect("the modulus split is a valid limb split")
+    .to_relational_relation()
+    .expect("the modulus split lowers to the carry recurrence")
 }
 
 // ---------------------------------------------------------------------------

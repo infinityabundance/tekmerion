@@ -96,6 +96,7 @@ mod relational_ir;
 mod relationship_discovery;
 mod remainder;
 mod returned;
+mod scalar_calculus;
 mod schedule;
 mod sequential;
 mod signature;
@@ -216,6 +217,7 @@ pub use relationship_discovery::{
 };
 pub use remainder::*;
 pub use returned::{derive_return_transition, ReturnTransition};
+pub use scalar_calculus::*;
 pub use schedule::*;
 pub use sequential::*;
 pub use signature::*;
