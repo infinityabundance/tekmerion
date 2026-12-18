@@ -1,0 +1,748 @@
+{
+ "cases": [
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "identify_pm127",
+   "modulus": "pm127",
+   "op": "identify_modulus",
+   "radix_bits": 128
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "identify_sol127",
+   "modulus": "sol127",
+   "op": "identify_modulus",
+   "radix_bits": 128
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "identify_bar192",
+   "modulus": "bar192",
+   "op": "identify_modulus",
+   "radix_bits": 192
+  },
+  {
+   "base": 65536,
+   "expect": "ok",
+   "id": "identify_comp32",
+   "modulus": "comp32",
+   "op": "identify_modulus",
+   "radix_bits": 32
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "identify_even_mod",
+   "modulus": "even_mod",
+   "op": "identify_modulus",
+   "radix_bits": 128
+  },
+  {
+   "base": 2,
+   "expect": "ok",
+   "id": "identify_unit1",
+   "modulus": "unit1",
+   "op": "identify_modulus",
+   "radix_bits": 1
+  },
+  {
+   "expect": "ok",
+   "id": "pm_zero",
+   "input": "0",
+   "modulus": "pm127",
+   "op": "reduce_pseudo_mersenne",
+   "width": 512
+  },
+  {
+   "expect": "ok",
+   "id": "pm_one",
+   "input": "1",
+   "modulus": "pm127",
+   "op": "reduce_pseudo_mersenne",
+   "width": 512
+  },
+  {
+   "expect": "ok",
+   "id": "pm_p_minus_1",
+   "input": "170141183460469231731687303715884105714",
+   "modulus": "pm127",
+   "op": "reduce_pseudo_mersenne",
+   "width": 512
+  },
+  {
+   "expect": "ok",
+   "id": "pm_p",
+   "input": "170141183460469231731687303715884105715",
+   "modulus": "pm127",
+   "op": "reduce_pseudo_mersenne",
+   "width": 512
+  },
+  {
+   "expect": "ok",
+   "id": "pm_p_plus_1",
+   "input": "170141183460469231731687303715884105716",
+   "modulus": "pm127",
+   "op": "reduce_pseudo_mersenne",
+   "width": 512
+  },
+  {
+   "expect": "ok",
+   "id": "pm_two_k_minus_1",
+   "input": "170141183460469231731687303715884105727",
+   "modulus": "pm127",
+   "op": "reduce_pseudo_mersenne",
+   "width": 512
+  },
+  {
+   "expect": "ok",
+   "id": "pm_two_k",
+   "input": "170141183460469231731687303715884105728",
+   "modulus": "pm127",
+   "op": "reduce_pseudo_mersenne",
+   "width": 512
+  },
+  {
+   "expect": "ok",
+   "id": "pm_two_k_plus_5",
+   "input": "170141183460469231731687303715884105733",
+   "modulus": "pm127",
+   "op": "reduce_pseudo_mersenne",
+   "width": 512
+  },
+  {
+   "expect": "ok",
+   "id": "pm_wide_381",
+   "input": "4925250774549309901534880012517951725634967408808180833493536675530715221437151326426783281860614455100828498788351",
+   "modulus": "pm127",
+   "op": "reduce_pseudo_mersenne",
+   "width": 384
+  },
+  {
+   "expect": "ok",
+   "id": "pm_multiple_boundary",
+   "input": "21005084356830623243360255800518123703594554849",
+   "modulus": "pm127",
+   "op": "reduce_pseudo_mersenne",
+   "width": 256
+  },
+  {
+   "expect": {
+    "refused": "InputExceedsDeclaredWidth"
+   },
+   "id": "pm_declared_width_refusal",
+   "input": "340282366920938463463374607431768211457",
+   "modulus": "pm127",
+   "op": "reduce_pseudo_mersenne",
+   "width": 128
+  },
+  {
+   "expect": "ok",
+   "id": "sol_zero",
+   "input": "0",
+   "modulus": "sol127",
+   "op": "reduce_solinas",
+   "width": 512
+  },
+  {
+   "expect": "ok",
+   "id": "sol_p_minus_1",
+   "input": "170141183460469231713240559642174554112",
+   "modulus": "sol127",
+   "op": "reduce_solinas",
+   "width": 512
+  },
+  {
+   "expect": "ok",
+   "id": "sol_p",
+   "input": "170141183460469231713240559642174554113",
+   "modulus": "sol127",
+   "op": "reduce_solinas",
+   "width": 512
+  },
+  {
+   "expect": "ok",
+   "id": "sol_two_k",
+   "input": "170141183460469231731687303715884105728",
+   "modulus": "sol127",
+   "op": "reduce_solinas",
+   "width": 256
+  },
+  {
+   "expect": "ok",
+   "id": "sol_two_k_plus_c",
+   "input": "170141183460469231750134047789593657343",
+   "modulus": "sol127",
+   "op": "reduce_solinas",
+   "width": 256
+  },
+  {
+   "expect": "ok",
+   "id": "sol_wide_511",
+   "input": "6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042047",
+   "modulus": "sol127",
+   "op": "reduce_solinas",
+   "width": 512
+  },
+  {
+   "expect": {
+    "refused": "SolinasTooDense"
+   },
+   "id": "sol_too_dense_refusal",
+   "input": "1",
+   "max_terms": 1,
+   "modulus": "sol127",
+   "op": "reduce_solinas"
+  },
+  {
+   "base": 8,
+   "expect": "ok",
+   "id": "bar17_error2_2703",
+   "input": "2703",
+   "modulus": "small17",
+   "n": 2,
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 8,
+   "expect": "ok",
+   "id": "bar17_zero",
+   "input": "0",
+   "modulus": "small17",
+   "n": 2,
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 8,
+   "expect": "ok",
+   "id": "bar17_max",
+   "input": "4095",
+   "modulus": "small17",
+   "n": 2,
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 8,
+   "expect": "ok",
+   "id": "bar17_p",
+   "input": "17",
+   "modulus": "small17",
+   "n": 2,
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 8,
+   "expect": "ok",
+   "id": "bar17_below_p",
+   "input": "16",
+   "modulus": "small17",
+   "n": 2,
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "bar192_zero",
+   "input": "0",
+   "modulus": "bar192",
+   "n": 3,
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "bar192_p_minus_1",
+   "input": "3138550867693340381998224481741700490914015079525922798612",
+   "modulus": "bar192",
+   "n": 3,
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "bar192_p",
+   "input": "3138550867693340381998224481741700490914015079525922798613",
+   "modulus": "bar192",
+   "n": 3,
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "bar192_3p_minus_1",
+   "input": "9415652603080021145994673445225101472742045238577768395838",
+   "modulus": "bar192",
+   "n": 3,
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "bar192_max",
+   "input": "39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306815",
+   "modulus": "bar192",
+   "n": 3,
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "bar192_carry_boundary",
+   "input": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047345316421452266199196222095359",
+   "modulus": "bar192",
+   "n": 3,
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "bar192_auto_n",
+   "input": "3138550867693340381998224481741700490914015079525922810958",
+   "modulus": "bar192",
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": {
+    "refused": "BarrettInputOutOfRange"
+   },
+   "id": "bar192_input_too_large_refusal",
+   "input": "39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816",
+   "modulus": "bar192",
+   "n": 3,
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": {
+    "refused": "BarrettRadixMismatch"
+   },
+   "id": "bar192_wrong_n_refusal",
+   "input": "1",
+   "modulus": "bar192",
+   "n": 2,
+   "op": "reduce_barrett"
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "wide_bar192_zero",
+   "input": "0",
+   "modulus": "bar192",
+   "n": 3,
+   "op": "reduce_wide_barrett"
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "wide_bar192_p_minus_1",
+   "input": "3138550867693340381998224481741700490914015079525922798612",
+   "modulus": "bar192",
+   "n": 3,
+   "op": "reduce_wide_barrett"
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "wide_bar192_4chunks",
+   "input": "1552518092300708935148979488462502555256886017116696611139052038026050952686376886330878408828646477950487730697131073206171580044114814391444287275041181139204454976020849905550265285631598444825262999193716468750892846853816057855",
+   "modulus": "bar192",
+   "n": 3,
+   "op": "reduce_wide_barrett"
+  },
+  {
+   "base": 18446744073709551616,
+   "expect": "ok",
+   "id": "wide_bar192_mixed",
+   "input": "26815615859885194199148049996411692254958731641184786755447122887443528060147325537782223228724653997350081092188678641676839046751972055060883124271460409",
+   "modulus": "bar192",
+   "n": 3,
+   "op": "reduce_wide_barrett"
+  },
+  {
+   "base": 8,
+   "expect": "ok",
+   "id": "wide_bar17_4chunks",
+   "input": "16777215",
+   "modulus": "small17",
+   "n": 2,
+   "op": "reduce_wide_barrett"
+  },
+  {
+   "expect": "ok",
+   "id": "mont_zero",
+   "input": "0",
+   "modulus": "bar192",
+   "op": "reduce_montgomery",
+   "radix_bits": 192
+  },
+  {
+   "expect": "ok",
+   "id": "mont_one",
+   "input": "1",
+   "modulus": "bar192",
+   "op": "reduce_montgomery",
+   "radix_bits": 192
+  },
+  {
+   "expect": "ok",
+   "id": "mont_r",
+   "input": "6277101735386680763835789423207666416102355444464034512896",
+   "modulus": "bar192",
+   "op": "reduce_montgomery",
+   "radix_bits": 192
+  },
+  {
+   "expect": "ok",
+   "id": "mont_p_minus_1",
+   "input": "3138550867693340381998224481741700490914015079525922798612",
+   "modulus": "bar192",
+   "op": "reduce_montgomery",
+   "radix_bits": 192
+  },
+  {
+   "expect": "ok",
+   "id": "mont_p",
+   "input": "3138550867693340381998224481741700490914015079525922798613",
+   "modulus": "bar192",
+   "op": "reduce_montgomery",
+   "radix_bits": 192
+  },
+  {
+   "expect": "ok",
+   "id": "mont_max",
+   "input": "19701003098197239606643758189607426789873585686105184013552860405529608698433801849259231679817166487631284559413247",
+   "modulus": "bar192",
+   "op": "reduce_montgomery",
+   "radix_bits": 192
+  },
+  {
+   "expect": {
+    "refused": "MontgomeryInputOutOfRange"
+   },
+   "id": "mont_out_of_range_refusal",
+   "input": "19701003098197239606643758189607426789873585686105184013552860405529608698433801849259231679817166487631284559413248",
+   "modulus": "bar192",
+   "op": "reduce_montgomery",
+   "radix_bits": 192
+  },
+  {
+   "expect": {
+    "refused": "ModulusNotOdd"
+   },
+   "id": "mont_even_mod_refusal",
+   "input": "1",
+   "modulus": "even_mod",
+   "op": "reduce_montgomery",
+   "radix_bits": 128
+  },
+  {
+   "expect": {
+    "refused": "ModulusTooSmall"
+   },
+   "id": "mont_unit_refusal",
+   "input": "0",
+   "modulus": "unit1",
+   "op": "reduce_montgomery",
+   "radix_bits": 1
+  },
+  {
+   "expect": "ok",
+   "id": "mont_comp32_mid",
+   "input": "1234567890123456789",
+   "modulus": "comp32",
+   "op": "reduce_montgomery",
+   "radix_bits": 32
+  },
+  {
+   "expect": "ok",
+   "id": "gen_pm_boundary",
+   "input": "21005084356830623243360255800518123703594554849",
+   "modulus": "pm127",
+   "op": "reduce_generic"
+  },
+  {
+   "expect": "ok",
+   "id": "gen_even_mod",
+   "input": "1190988284223284622121811126011188740017",
+   "modulus": "even_mod",
+   "op": "reduce_generic"
+  },
+  {
+   "expect": "ok",
+   "id": "gen_comp_zero",
+   "input": "0",
+   "modulus": "comp32",
+   "op": "reduce_generic"
+  },
+  {
+   "expect": "ok",
+   "id": "gen_unit1",
+   "input": "123456789",
+   "modulus": "unit1",
+   "op": "reduce_generic"
+  },
+  {
+   "expect": "ok",
+   "id": "gen_composite_large",
+   "input": "1606938044258990275541962092341162602522202993782792835301375",
+   "modulus": "comp32",
+   "op": "reduce_generic"
+  },
+  {
+   "expect": "ok",
+   "id": "gen_binary_pm_wide",
+   "input": "1606938044258990275541962092341162602522202993782792835301375",
+   "modulus": "pm127",
+   "op": "reduce_generic_binary"
+  },
+  {
+   "expect": "ok",
+   "id": "gen_binary_even_mod",
+   "input": "1361129467683753853853498429727072858169",
+   "modulus": "even_mod",
+   "op": "reduce_generic_binary"
+  },
+  {
+   "expect": "ok",
+   "id": "gen_binary_unit1",
+   "input": "1361129467683753853853498429727072845831",
+   "modulus": "unit1",
+   "op": "reduce_generic_binary"
+  },
+  {
+   "expect": "ok",
+   "id": "gen_binary_zero",
+   "input": "0",
+   "modulus": "bar192",
+   "op": "reduce_generic_binary"
+  },
+  {
+   "expect": "ok",
+   "id": "ext_pm_a1",
+   "input": "1",
+   "modulus": "pm127",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": "ok",
+   "id": "ext_pm_a2",
+   "input": "2",
+   "modulus": "pm127",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": "ok",
+   "id": "ext_pm_p_minus_1",
+   "input": "170141183460469231731687303715884105714",
+   "modulus": "pm127",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": "ok",
+   "id": "ext_pm_p_minus_2",
+   "input": "170141183460469231731687303715884105713",
+   "modulus": "pm127",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": "ok",
+   "id": "ext_pm_a3",
+   "input": "3",
+   "modulus": "pm127",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": "ok",
+   "id": "ext_pm_high_steps",
+   "input": "105153034264701436582868184942006166546",
+   "modulus": "pm127",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": "ok",
+   "id": "ext_bar192_a2",
+   "input": "2",
+   "modulus": "bar192",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": "ok",
+   "id": "ext_bar192_p_minus_1",
+   "input": "3138550867693340381998224481741700490914015079525922798612",
+   "modulus": "bar192",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": "ok",
+   "id": "ext_comp_invertible",
+   "input": "2",
+   "modulus": "comp32",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": "ok",
+   "id": "ext_even_mod_a3",
+   "input": "3",
+   "modulus": "even_mod",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": {
+    "refused": "NotInvertible"
+   },
+   "id": "ext_not_invertible_refusal",
+   "input": "3",
+   "modulus": "comp32",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": {
+    "refused": "ZeroInput"
+   },
+   "id": "ext_zero_input_refusal",
+   "input": "0",
+   "modulus": "pm127",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": {
+    "refused": "InputOutOfRange"
+   },
+   "id": "ext_input_ge_p_refusal",
+   "input": "170141183460469231731687303715884105715",
+   "modulus": "pm127",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": {
+    "refused": "ModulusTooSmall"
+   },
+   "id": "ext_unit_refusal",
+   "input": "0",
+   "modulus": "unit1",
+   "op": "invert_extended_euclid"
+  },
+  {
+   "expect": "ok",
+   "id": "bin_pm_a1",
+   "input": "1",
+   "modulus": "pm127",
+   "op": "invert_binary_gcd"
+  },
+  {
+   "expect": "ok",
+   "id": "bin_pm_a2",
+   "input": "2",
+   "modulus": "pm127",
+   "op": "invert_binary_gcd"
+  },
+  {
+   "expect": "ok",
+   "id": "bin_pm_a3",
+   "input": "3",
+   "modulus": "pm127",
+   "op": "invert_binary_gcd"
+  },
+  {
+   "expect": "ok",
+   "id": "bin_pm_a7",
+   "input": "7",
+   "modulus": "pm127",
+   "op": "invert_binary_gcd"
+  },
+  {
+   "expect": "ok",
+   "id": "bin_pm_p_minus_1",
+   "input": "170141183460469231731687303715884105714",
+   "modulus": "pm127",
+   "op": "invert_binary_gcd"
+  },
+  {
+   "expect": "ok",
+   "id": "bin_bar192_a2",
+   "input": "2",
+   "modulus": "bar192",
+   "op": "invert_binary_gcd"
+  },
+  {
+   "expect": "ok",
+   "id": "bin_comp_invertible",
+   "input": "2",
+   "modulus": "comp32",
+   "op": "invert_binary_gcd"
+  },
+  {
+   "expect": {
+    "refused": "NotInvertible"
+   },
+   "id": "bin_not_invertible_refusal",
+   "input": "3",
+   "modulus": "comp32",
+   "op": "invert_binary_gcd"
+  },
+  {
+   "expect": {
+    "refused": "EvenModulusUnsupported"
+   },
+   "id": "bin_even_mod_refusal",
+   "input": "3",
+   "modulus": "even_mod",
+   "op": "invert_binary_gcd"
+  },
+  {
+   "expect": {
+    "refused": "ZeroInput"
+   },
+   "id": "bin_zero_input_refusal",
+   "input": "0",
+   "modulus": "pm127",
+   "op": "invert_binary_gcd"
+  },
+  {
+   "expect": {
+    "refused": "InputOutOfRange"
+   },
+   "id": "bin_input_ge_p_refusal",
+   "input": "170141183460469231731687303715884105715",
+   "modulus": "pm127",
+   "op": "invert_binary_gcd"
+  },
+  {
+   "expect": {
+    "refused": "ModulusTooSmall"
+   },
+   "id": "bin_unit_refusal",
+   "input": "0",
+   "modulus": "unit1",
+   "op": "invert_binary_gcd"
+  },
+  {
+   "expect": "ok",
+   "id": "bez_comp_a3",
+   "input": "3",
+   "modulus": "comp32",
+   "op": "bezout_extended"
+  },
+  {
+   "expect": "ok",
+   "id": "bez_zero_a",
+   "input": "0",
+   "modulus": "pm127",
+   "op": "bezout_extended"
+  }
+ ],
+ "description": "Synthetic/private modular reduction and inversion fixture for tools/modular_arith.py (T11.116.24 / XCII.745). Moduli are explicit synthetic values; all classes and identities are derived from the numeric modulus value, never from names.",
+ "moduli": {
+  "bar192": "3138550867693340381998224481741700490914015079525922798613",
+  "comp32": "4294967295",
+  "even_mod": "170141183460469231731687303715884105716",
+  "pm127": "170141183460469231731687303715884105715",
+  "small17": "17",
+  "sol127": "170141183460469231713240559642174554113",
+  "unit1": "1"
+ },
+ "schema": "tekmerion.modular-arithmetic-fixture/v1"
+}
