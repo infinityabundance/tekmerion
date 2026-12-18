@@ -292,6 +292,34 @@ let CMR_BITVAL_OF_FALSE = prove
   GEN_TAC THEN DISCH_TAC THEN
   REWRITE_TAC[INT_OF_NUM_EQ; BITVAL_EQ_0] THEN ASM_REWRITE_TAC[]);;
 
+let CMR_NUM_LT1 = prove
+ (`!n:num. n < 1 ==> n = 0`,
+  ARITH_TAC);;
+
+let CMR_NUM_POS1 = prove
+ (`!n:num. 0 < n /\ n <= 1 ==> n = 1`,
+  ARITH_TAC);;
+
+let CMR_BITVAL_INT_LT1 = prove
+ (`!b:bool. (&(bitval b):int) < &1 ==> (&(bitval b):int) = &0`,
+  GEN_TAC THEN DISCH_TAC THEN
+  MP_TAC (ASSUME `(&(bitval b):int) < &1`) THEN
+  REWRITE_TAC[INT_OF_NUM_LT] THEN DISCH_TAC THEN
+  SUBGOAL_THEN `bitval b = 0` ASSUME_TAC THENL
+   [ MATCH_MP_TAC CMR_NUM_LT1 THEN ACCEPT_TAC (ASSUME `bitval b < 1`);
+     ASM_REWRITE_TAC[] ]);;
+
+let CMR_BITVAL_INT_GT0 = prove
+ (`!b:bool. &0 < (&(bitval b):int) ==> (&(bitval b):int) = &1`,
+  GEN_TAC THEN DISCH_TAC THEN
+  MP_TAC (ASSUME `&0 < (&(bitval b):int)`) THEN
+  REWRITE_TAC[INT_OF_NUM_LT] THEN DISCH_TAC THEN
+  SUBGOAL_THEN `bitval b = 1` ASSUME_TAC THENL
+   [ MATCH_MP_TAC CMR_NUM_POS1 THEN CONJ_TAC THENL
+      [ ACCEPT_TAC (ASSUME `0 < bitval b`);
+        ACCEPT_TAC (ISPEC `b:bool` BITVAL_BOUND) ];
+     ASM_REWRITE_TAC[] ]);;
+
 let CMR_BITVAL_NE0 = prove
  (`!b:bool. ~((&(bitval b)):int = &0) <=> ((&(bitval b)):int = &1)`,
   GEN_TAC THEN BOOL_CASES_TAC `b:bool` THEN
@@ -799,11 +827,21 @@ let cmr_cmp_facts_of_th th =
           else EQ_MP (ISPEC p BITVAL_EQ_0) hth in
       (match cmr_arith_fact_of_th base with Some th -> [th] | None -> []);;
 
+(* Top-level integer linear atoms in a term: `&(val w)` and `&(bitval b)`.
+   A `bitval` of a comparison is opaque to integer linear arithmetic, so its
+   interior is not traversed. *)
+let rec cmr_lf_atom_terms tm =
+  match tm with
+  | Comb(Const("int_of_num",_), Comb(Const("val",_),_)) -> [tm]
+  | Comb(Const("int_of_num",_), Comb(Const("bitval",_),_)) -> [tm]
+  | Comb(f,x) -> cmr_lf_atom_terms f @ cmr_lf_atom_terms x
+  | _ -> [];;
+
 (* Prove a single atom of an arithmetic accumulator row is 0 or 1 from a
    depth-limited closure of equalities, interval bounds and decoded condition
    comparisons.  No atom names or constants are inspected: the closure grows
    only by shared atoms. *)
-let cmr_try_force_atom rows extra_facts tbl target max_rows =
+let cmr_try_force_atom_once rows extra_facts tbl target max_rows fuel0 =
   let rec grow frontier selected fuel =
     if fuel <= 0 || List.length selected >= max_rows then selected
     else begin
@@ -822,34 +860,42 @@ let cmr_try_force_atom rows extra_facts tbl target max_rows =
         grow ats (selected @ nr) (fuel - 1)
       end
     end in
-  let selected = grow [target] [] 3 in
+  let selected = grow [target] [] fuel0 in
   let eq_ths = List.map fst selected in
   let atoms = setify (target :: List.concat (List.map cmr_row_atoms selected)) in
-  let atom_terms th =
-    find_terms (fun tm -> match tm with
-      | Comb(Const("int_of_num",_), Comb(Const("val",_),_)) -> true
-      | Comb(Const("int_of_num",_), Comb(Const("bitval",_),_)) -> true
-      | _ -> false) (concl th) in
+  let atom_terms th = cmr_lf_atom_terms (concl th) in
   let relevant th =
-    List.for_all (fun u -> List.exists (aconv u) atoms) (atom_terms th) in
-  let cmp_ths =
-    (List.concat (List.map (fun (th,_) -> cmr_cmp_facts_of_th th) rows) @
-     extra_facts) |> List.filter relevant in
+    let ts = atom_terms th in
+    ts <> [] && List.for_all (fun u -> List.exists (aconv u) atoms) ts in
+  let all_cmp =
+    List.concat (List.map (fun (th,_) -> cmr_cmp_facts_of_th th) rows) @
+    extra_facts in
+  let cmp_ths = List.filter relevant all_cmp in
   let bnd_ths = List.concat (List.map (fun a ->
       let (lo,hi) = cmr_tbl_find tbl a in
       (match lo with Some(_,th) -> [th] | None -> []) @
       (match hi with Some(_,th) -> [th] | None -> [])) atoms) in
   let ths = eq_ths @ bnd_ths @ cmp_ths in
-  Printf.printf "CMR_DBUG   closure rows=%d cmp=%d bnd=%d atoms=%d\n%!"
-    (List.length selected) (List.length cmp_ths) (List.length bnd_ths)
-    (List.length atoms);
+  let target_bitval_b =
+    match target with
+    | Comb(Const("int_of_num",_), Comb(Const("bitval",_), b)) -> Some b
+    | _ -> None in
   let try_val v =
-    let goal = mk_eq(target, bridge_int_lit v) in
-    Printf.printf "CMR_DBUG   prove %s\n%!" (Num.string_of_num v);
     try
+      let (goal, conv) =
+        match target_bitval_b with
+        | Some b ->
+            if Num.eq_num v cmr_zero then
+              (BRIDGE_INT_LT target (bridge_int_lit cmr_one),
+               fun h -> MP (ISPEC b CMR_BITVAL_INT_LT1) h)
+            else
+              (BRIDGE_INT_LT (bridge_int_lit cmr_zero) target,
+               fun h -> MP (ISPEC b CMR_BITVAL_INT_GT0) h)
+        | None ->
+            (mk_eq(target, bridge_int_lit v), fun h -> h) in
       let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
-      Printf.printf "CMR_DBUG   proved\n%!";
-      Some (List.fold_left (fun acc h -> MP acc h) th ths)
+      let h = List.fold_left (fun acc h -> MP acc h) th ths in
+      Some(conv h)
     with Failure _ -> None in
   match try_val cmr_zero with
   | Some th -> Some(cmr_zero, th)
@@ -857,6 +903,16 @@ let cmr_try_force_atom rows extra_facts tbl target max_rows =
       (match try_val cmr_one with
        | Some th -> Some(cmr_one, th)
        | None -> None);;
+
+let cmr_try_force_atom rows extra_facts tbl target max_rows =
+  let attempts = [(2,1);(3,2);(4,2);(6,3);(max_rows,3);(10,5);(12,6)] in
+  let rec go = function
+    | [] -> None
+    | (mr,fu) :: rest ->
+        (match cmr_try_force_atom_once rows extra_facts tbl target mr fu with
+         | Some _ as res -> res
+         | None -> go rest) in
+  go attempts;;
 
 let cmr_try_force_bound rows tbl target side v max_rows =
   let rec grow frontier selected fuel =
@@ -890,6 +946,49 @@ let cmr_try_force_bound rows tbl target side v max_rows =
     Some(List.fold_left (fun acc h -> MP acc h) th ths)
   with Failure _ -> None;;
 
+
+(* Try to prove the branch is contradictory from a depth-limited closure of
+   equalities, interval bounds and decoded comparison facts around `target`.
+   Used only when the residual is not a modulus multiple, i.e. the branch is
+   infeasible.  No atom names or constants are inspected. *)
+let cmr_try_contradiction rows extra_facts tbl target max_rows =
+  let rec grow frontier selected fuel =
+    if fuel <= 0 || List.length selected >= max_rows then selected
+    else begin
+      let new_rows =
+        List.filter (fun row ->
+          not (List.exists (fun (th',_) -> concl th' = concl (fst row)) selected) &&
+          List.exists (fun a -> List.exists (aconv a) frontier)
+            (cmr_row_atoms row)) rows in
+      if new_rows = [] then selected
+      else begin
+        let rec take_n n l = match n,l with
+          | 0,_ | _,[] -> [] | n,x::xs -> x :: take_n (n-1) xs in
+        let room = max_rows - List.length selected in
+        let nr = take_n room new_rows in
+        let ats = setify (List.concat (List.map cmr_row_atoms nr)) in
+        grow ats (selected @ nr) (fuel - 1)
+      end
+    end in
+  let selected = grow [target] [] 5 in
+  let eq_ths = List.map fst selected in
+  let atoms = setify (target :: List.concat (List.map cmr_row_atoms selected)) in
+  let atom_terms th = cmr_lf_atom_terms (concl th) in
+  let relevant th =
+    let ts = atom_terms th in
+    ts <> [] && List.for_all (fun u -> List.exists (aconv u) atoms) ts in
+  let cmp_ths =
+    (List.concat (List.map (fun (th,_) -> cmr_cmp_facts_of_th th) rows) @
+     extra_facts) |> List.filter relevant in
+  let bnd_ths = List.concat (List.map (fun a ->
+      let (lo,hi) = cmr_tbl_find tbl a in
+      (match lo with Some(_,th) -> [th] | None -> []) @
+      (match hi with Some(_,th) -> [th] | None -> [])) atoms) in
+  let ths = eq_ths @ bnd_ths @ cmp_ths in
+  try
+    let th = prove(bridge_mk_imps ths `F`, INT_ARITH_TAC) in
+    Some(List.fold_left (fun acc h -> MP acc h) th ths)
+  with Failure _ -> None;;
 
 let CMR_OF_NUM_ADD = prove
  (`!m n:num. (&(m + n):int) = &m + &n`,
@@ -1184,17 +1283,142 @@ let rec cmr_split_conditions_go done_ (asl,w) =
 
 let cmr_split_conditions_tac = cmr_split_conditions_go [];;
 
-let cmr_branch_counter = ref 0;;
+(* Generic derived facts for a shift/mask reduction step: a decoded row
+   `B*h + l = x*K` with B = M*K and K,M numerals bounds `x - M*h` to
+   [0,M-1]; a companion row `B*h2 + l2 = h*M` gives `l2 = M*h`; and a
+   row `-B*c + s = x - l2` gives `c = 0` and `s <= M-1`.  These are pure
+   arithmetic consequences of the decoded rows and word bounds; no task,
+   modulus or register names are inspected. *)
+let cmr_sub_expr a b =
+  mk_binop `(-):int->int->int` a b;;
+
+let cmr_mul_const a k =
+  if Num.eq_num k cmr_one then a
+  else mk_binop bridge_int_mul_tm (bridge_int_lit k) a;;
+
+let cmr_atom_bounds tbl a =
+  let (lo,hi) = cmr_tbl_find tbl a in
+  (match lo with Some(_,th) -> [th] | None -> []) @
+  (match hi with Some(_,th) -> [th] | None -> []);;
+
+let cmr_mp_prove ths goal =
+  let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
+  List.fold_left (fun acc h -> MP acc h) th ths;;
+
+let cmr_bitval_of_atom a =
+  match a with
+  | Comb(Const("int_of_num",_), Comb(Const("bitval",_), b)) -> Some b
+  | _ -> None;;
+
+let cmr_derive_shift_facts rows tbl =
+  let big = cmr_pow2 64 in
+  let facts = ref [] in
+  let add_fact th = facts := th :: !facts in
+  let shifts = ref [] in
+  List.iter (fun (th,(xs,c)) ->
+      if Num.eq_num c cmr_zero && List.length xs = 3 then begin
+        let h_opt = List.find_opt (fun (_,k) ->
+            Num.eq_num (Num.abs_num k) big) xs in
+        let l_opt = List.find_opt (fun (_,k) ->
+            Num.eq_num (Num.abs_num k) cmr_one) xs in
+        match h_opt, l_opt with
+        | Some(h,_), Some(l,_) ->
+            let rest = List.filter (fun (a,_) ->
+                not (aconv a h) && not (aconv a l)) xs in
+            (match rest with
+             | [(x,kx)] ->
+                 let k = Num.abs_num kx in
+                 if Num.lt_num cmr_one k && Num.lt_num k big &&
+                    Num.eq_num (Num.mod_num big k) cmr_zero then begin
+                   let m = Num.quo_num big k in
+                   if Num.lt_num cmr_one m then begin
+                     let ths = th :: List.concat
+                         (List.map (cmr_atom_bounds tbl) [h;l;x]) in
+                     let expr = cmr_sub_expr x (cmr_mul_const h m) in
+                     try
+                       let h_up = cmr_mp_prove ths
+                           (BRIDGE_INT_LE h
+                              (bridge_int_lit (Num.sub_num k cmr_one))) in
+                       let d_lo = cmr_mp_prove ths
+                           (BRIDGE_INT_LE (bridge_int_lit cmr_zero) expr) in
+                       let d_hi = cmr_mp_prove ths
+                           (BRIDGE_INT_LE expr
+                              (bridge_int_lit (Num.sub_num m cmr_one))) in
+                       add_fact h_up; add_fact d_lo; add_fact d_hi;
+                       shifts := (h,l,x,k,m,h_up,d_lo,d_hi) :: !shifts
+                     with Failure _ -> ()
+                   end
+                 end
+             | _ -> ())
+        | _ -> ()
+      end) rows;
+  let lmappings = ref [] in
+  let bound_updates = ref [] in
+  List.iter (fun (h,l,x,k,m,h_up,d_lo,d_hi) ->
+      List.iter (fun (th2,(xs2,c2)) ->
+          if Num.eq_num c2 cmr_zero && List.length xs2 = 3 then begin
+            match List.find_opt (fun (a,_) -> aconv a h) xs2 with
+            | Some(_,kh) when Num.eq_num (Num.abs_num kh) m ->
+                let rest = List.filter (fun (a,_) ->
+                    not (aconv a h)) xs2 in
+                (match rest with
+                 | [(h2,kh2);(l2,kl2)]
+                   when Num.eq_num (Num.abs_num kh2) big &&
+                        Num.eq_num (Num.abs_num kl2) cmr_one ->
+                     let ths2 = th2 :: h_up :: List.concat
+                         (List.map (cmr_atom_bounds tbl) [h;h2;l2]) in
+                     (try
+                        let l2_eq = cmr_mp_prove ths2
+                            (mk_eq(l2, cmr_mul_const h m)) in
+                        add_fact l2_eq;
+                        lmappings :=
+                          (x,h,m,l2,d_lo,d_hi,l2_eq) :: !lmappings
+                      with Failure _ -> ())
+                 | _ -> ())
+            | _ -> ()
+          end) rows) !shifts;
+  List.iter (fun (x,h,m,l2,d_lo,d_hi,l2_eq) ->
+      List.iter (fun (th3,(xs3,c3)) ->
+          if Num.eq_num c3 cmr_zero && List.length xs3 = 4 then begin
+            let has_x = List.exists (fun (a,_) -> aconv a x) xs3 in
+            let has_l2 = List.exists (fun (a,_) -> aconv a l2) xs3 in
+            if has_x && has_l2 then begin
+              let rest = List.filter (fun (a,_) ->
+                  not (aconv a x) && not (aconv a l2)) xs3 in
+              match rest with
+              | [(c, kc); (s, ks)] when Num.eq_num (Num.abs_num kc) big &&
+                                     Num.eq_num (Num.abs_num ks) cmr_one ->
+                  let ths3 = th3 :: l2_eq :: d_lo :: d_hi ::
+                             List.concat (List.map (cmr_atom_bounds tbl) [c;s]) in
+                  (try
+                     let c_lt1_th = cmr_mp_prove ths3
+                         (BRIDGE_INT_LT c (bridge_int_lit cmr_one)) in
+                     let c_zero_th =
+                       match cmr_bitval_of_atom c with
+                       | Some b -> MP (ISPEC b CMR_BITVAL_INT_LT1) c_lt1_th
+                       | None -> failwith "not bitval" in
+                     add_fact c_zero_th;
+                     let s_bound = cmr_mp_prove (c_zero_th :: ths3)
+                         (BRIDGE_INT_LE s
+                            (bridge_int_lit (Num.sub_num m cmr_one))) in
+                     add_fact s_bound;
+                     bound_updates := (c, s, m, c_zero_th, s_bound) :: !bound_updates
+                   with Failure _ -> ())
+              | _ -> ()
+            end
+          end) rows) !lmappings;
+  let tbl_out = List.fold_left (fun tb (c,s,m,c_zero_th,s_bound) ->
+      let lo_c = cmr_mp_prove [c_zero_th]
+          (BRIDGE_INT_LE (bridge_int_lit cmr_zero) c) in
+      let hi_c = cmr_mp_prove [c_zero_th]
+          (BRIDGE_INT_LE c (bridge_int_lit cmr_zero)) in
+      let tb = cmr_tbl_set tb c (Some(cmr_zero,lo_c), Some(cmr_zero,hi_c)) in
+      let (lo_s,_) = cmr_tbl_find tb s in
+      cmr_tbl_set tb s (lo_s, Some(Num.sub_num m cmr_one, s_bound))) tbl !bound_updates in
+  (!facts, tbl_out);;
 
 let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
-  incr cmr_branch_counter;
-  Printf.printf "CMR_DBUG close-start branch=%d\n%!" !cmr_branch_counter;
-  List.iter (fun (_,th) ->
-      if bridge_lf_row_of_thm th = None then
-        Printf.printf "CMR_DBUG nonlin-asl %s\n%!" (cmr_short (concl th))) asl;
   let (dividend, pterm, pnum, w_num) = cmr_parse_close_goal w in
-  List.iteri (fun i l -> Printf.printf "CMR_DBUG wlimb%d=%s\n%!" i (cmr_short l))
-    (dest_list (rand w_num));
   let (w_int_tm, w_eq_int_th) = cmr_expand_bignum_int w_num in
   let w_form = match bridge_lf_of_term w_int_tm with
     | Some f -> f
@@ -1205,13 +1429,7 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
     | Some f -> f
     | None -> failwith "CMR_REAL: cannot linearise dividend" in
   let rows = cmr_initial_rows asl in
-  Printf.printf "CMR_DBUG initrows=%d\n%!" (List.length rows);
-  List.iter (fun (th,_) ->
-      Printf.printf "CMR_DBUG branch=%d irow %s\n%!" !cmr_branch_counter
-        (cmr_short (concl th))) rows;
   let extra_facts = List.filter_map (fun (_,th) -> cmr_arith_fact_of_th th) asl in
-  List.iter (fun th -> Printf.printf "CMR_DBUG asl-fact %s\n%!"
-      (cmr_short (concl th))) extra_facts;
   let atoms0 = cmr_collect_atoms rows in
   let atoms = setify (atoms0 @ cmr_lf_atoms w_form @ cmr_lf_atoms d_form) in
   let target_form = bridge_lf_add d_form (bridge_lf_neg w_form) in
@@ -1235,15 +1453,13 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
     | None -> [] in
   let free_atoms = List.map fst input_atoms in
   cmr_contra_ref := None;
+  let branch_contra_ref = ref None in
   let final_th =
     try
       let tbl = cmr_propagate rows tbl0 in
-      Printf.printf "CMR_DBUG propagated\n%!";
+      let (shift_facts, tbl) = cmr_derive_shift_facts rows tbl in
+      let extra_facts = extra_facts @ shift_facts in
       let forced = cmr_forced_eqs tbl atoms in
-      Printf.printf "CMR_DBUG forced=%d\n%!" (List.length forced);
-      List.iter (fun (a,v,_) ->
-          Printf.printf "CMR_DBUG fval %s = %s\n%!" (cmr_short a)
-            (Num.string_of_num v)) forced;
       let forced_rows = List.filter_map (fun (a,lv,eqth) ->
           match bridge_lf_row_of_thm eqth with
           | Some f when not (cmr_lf_zero f) -> Some(eqth,f)
@@ -1260,8 +1476,6 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
       let rec solve_residual rows_acc forced_acc tbl_acc =
         let row_forms = List.map snd rows_acc in
         let residual = cmr_eliminate target_form row_forms free_atoms in
-        Printf.printf "CMR_DBUG solve rows=%d bad=%d\n%!" (List.length rows_acc)
-          (List.length (fst residual));
         let bad = List.filter (fun (a,k) ->
             not (Num.eq_num (Num.mod_num k pnum) cmr_zero)) (fst residual) in
         let bad = List.filter (fun (a,_) ->
@@ -1274,19 +1488,16 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
           let tbl_ref = ref tbl_acc in
           List.iter (fun (a,_) ->
             if not (List.exists (fun (a',_,_) -> aconv a a') !forced_acc) then begin
-              Printf.printf "CMR_DBUG try-force %s\n%!" (cmr_short a);
               match cmr_try_force_atom !rows_acc extra_facts !tbl_ref a 8 with
               | Some(v,eqth) ->
                   let form = match bridge_lf_row_of_thm eqth with
                     | Some f -> f
                     | None -> failwith "CMR_REAL: cannot linearise extra forced equality" in
-                  Printf.printf "CMR_DBUG force %s = %s\n%!"
-                    (cmr_short a) (Num.string_of_num v);
                   rows_acc := !rows_acc @ [(eqth, form)];
                   forced_acc := !forced_acc @ [(a,v,eqth)];
                   tbl_ref := update_tbl_eq !tbl_ref a v eqth;
                   progressed := true
-              | None -> Printf.printf "CMR_DBUG try-force-none %s\n%!" (cmr_short a)
+              | None -> ()
             end) bad;
           if !progressed then
             solve_residual !rows_acc !forced_acc !tbl_ref
@@ -1295,12 +1506,6 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
               (List.map (fun (a,k) ->
                    cmr_short a ^ " coeff=" ^ Num.string_of_num k) bad) in
             let fmt_free = String.concat ", " (List.map cmr_short free_atoms) in
-            List.iter (fun (th,(xs,c)) ->
-                ignore th; ignore (xs,c);
-                Printf.printf "CMR_DBUG row=%s\n%!" (cmr_short (concl th))) !rows_acc;
-            List.iter (fun (a,k) ->
-                Printf.printf "CMR_DBUG atom=%s coeff=%s\n%!"
-                  (cmr_short a) (Num.string_of_num k)) (fst residual);
             failwith ("CMR_REAL: cannot force residual quotient atoms count=" ^
                       string_of_int (List.length bad) ^ " bad=[" ^ fmt_bad ^"] free=[" ^ fmt_free ^ "] rows=" ^
                       string_of_int (List.length !rows_acc))
@@ -1308,17 +1513,24 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
         end in
       let (rows_plus, residual, forced_all, tbl_solved) =
         solve_residual rows_plus forced tbl in
-      Printf.printf "CMR_DBUG solved residual\n%!";
       let row_forms = List.map snd rows_plus in
-      List.iter (fun (a,k) ->
-          Printf.printf "CMR_DBUG resid atom=%s coeff=%s mod=%s\n%!"
-            (cmr_short a) (Num.string_of_num k)
-            (Num.string_of_num (Num.mod_num k pnum))) (fst residual);
-      Printf.printf "CMR_DBUG resid c=%s mod=%s\n%!"
-        (Num.string_of_num (snd residual))
-        (Num.string_of_num (Num.mod_num (snd residual) pnum));
-      let q_form = cmr_quotient pnum residual in
-      Printf.printf "CMR_DBUG quotient\n%!";
+      let quotient_opt =
+        try Some(cmr_quotient pnum residual)
+        with Failure s ->
+          let cand = List.map (fun (a,_,_) -> a) forced_all @ atoms in
+          let rec try_contra = function
+            | [] -> None
+            | a :: rest ->
+                (match cmr_try_contradiction rows_plus extra_facts tbl_solved
+                           a 12 with
+                 | Some fth -> Some fth
+                 | None -> try_contra rest) in
+          (match try_contra cand with
+           | Some fth ->
+               branch_contra_ref := Some fth;
+               failwith "CMR_REAL_BRANCH_CONTRADICTION"
+           | None -> raise (Failure s)) in
+      let q_form = match quotient_opt with Some q -> q | None -> assert false in
       let q_num_tm = cmr_num_lin_term q_form in
       let right_num = mk_binop `(+):num->num->num`
           (mk_binop `(*):num->num->num` q_num_tm pterm) w_num in
@@ -1336,19 +1548,15 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
         | Some f -> f
         | None -> failwith "CMR_REAL: converted goal is not linear" in
       let weights = cmr_solve_linear goal_form row_forms in
-      Printf.printf "CMR_DBUG weights=%d\n%!" (List.length weights);
       let combined = cmr_combine_theorems rows_plus weights in
-      Printf.printf "CMR_DBUG combined\n%!";
       let imp = try prove(bridge_mk_imps [combined] want_int_tm, INT_ARITH_TAC)
         with _ -> failwith "CMR_REAL: linear certificate did not bridge to goal" in
       let want_int_th = MP imp combined in
       let want_num_eq_th = EQ_MP (SYM th_conv) want_int_th in
-      Printf.printf "CMR_DBUG want_num_eq_th\n%!";
       let forbidden = List.map (fun (_,th) -> concl th) asl @ [w] in
       let tbl_final = List.fold_left (fun tb (a,v,eqth) ->
           update_tbl_eq tb a v eqth) tbl_solved forced_all in
       let lt_int = cmr_prove_w_lt_p rows tbl_final atoms forbidden w_int_tm pnum in
-      Printf.printf "CMR_DBUG lt_int\n%!";
       let lt_int' = REWRITE_RULE[GSYM w_eq_int_th] lt_int in
       let w_lt_num = EQ_MP (ISPECL [w_num; pterm] CMR_LT_LT) lt_int' in
       let pos_th = prove(mk_binop `(<):num->num->bool` `0` pterm,
@@ -1358,10 +1566,15 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
       let th2 = MP th1 want_num_eq_th in
       let th3 = MP th2 w_lt_num in
       th3
-    with Failure s when s = "CMR_REAL_CONTRADICTION" ->
+    with
+    | Failure s when s = "CMR_REAL_CONTRADICTION" ->
       (match !cmr_contra_ref with
        | Some fth -> CONTR w fth
-       | None -> failwith "CMR_REAL: lost contradiction proof") in
+       | None -> failwith "CMR_REAL: lost contradiction proof")
+    | Failure s when s = "CMR_REAL_BRANCH_CONTRADICTION" ->
+      (match !branch_contra_ref with
+       | Some fth -> CONTR w fth
+       | None -> failwith "CMR_REAL: lost branch contradiction proof") in
   ACCEPT_TAC final_th (asl,w);;
 
 (* ------------------------------------------------------------------------- *)

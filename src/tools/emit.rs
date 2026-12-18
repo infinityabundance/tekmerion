@@ -40938,6 +40938,46 @@ mod backend_tests {
     }
 
     #[test]
+    fn constant_multiply_mod_guarded_product_query_is_refused() {
+        let query = r#"`!z c x a pc.
+            nonoverlapping (word pc,0x10) (z,8 * 6)
+            ==> ensures x86
+                 (\s. read RIP s = word pc /\
+                      bytes_loaded s (word pc) (BUTLAST bignum_cmul_dev_n6_tmc) /\
+                      C_ARGUMENTS [z; c; x] s /\
+                      bignum_from_memory (x,6) s = a)
+                 (\s. read RIP s = word (pc + 0x8) /\
+                      (a < 2 EXP 320 ==>
+                       bignum_from_memory (z,6) s = (val c * a) MOD p_384))
+                 (MAYCHANGE [RIP] ,, MAYCHANGE [events])`"#;
+        let err = parse_spec(query).expect_err("guarded product query must be refused");
+        assert!(
+            err.contains("constant-multiply-mod query requires full-reduction guard"),
+            "unexpected error: {err}"
+        );
+        assert!(err.contains("a < p_384"), "unexpected error: {err}");
+    }
+
+    #[test]
+    fn constant_multiply_mod_unreduced_product_query_is_refused() {
+        let query = r#"`!z c x a pc.
+            nonoverlapping (word pc,0x10) (z,8 * 6)
+            ==> ensures x86
+                 (\s. read RIP s = word pc /\
+                      bytes_loaded s (word pc) (BUTLAST bignum_cmul_dev_n6_tmc) /\
+                      C_ARGUMENTS [z; c; x] s /\
+                      bignum_from_memory (x,6) s = a)
+                 (\s. read RIP s = word (pc + 0x8) /\
+                      (a < p_384 ==>
+                       bignum_from_memory (z,6) s = val c * a))
+                 (MAYCHANGE [RIP] ,, MAYCHANGE [events])`"#;
+        assert!(
+            parse_spec(query).is_err(),
+            "long multiply without modular reduction must not be routed"
+        );
+    }
+
+    #[test]
     fn constant_multiply_mod_route_support_is_registered_and_task_free() {
         assert_eq!(
             route_support_sources("BRIDGE_CMUL_TAC p_cmul_dev_n6"),

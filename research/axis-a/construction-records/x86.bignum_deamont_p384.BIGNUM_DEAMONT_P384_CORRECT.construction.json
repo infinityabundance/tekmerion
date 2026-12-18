@@ -47,7 +47,7 @@
     {
       "kind": "other",
       "path": "src/tools/emit.rs",
-      "sha256": "15018c13f2e3f4b62ce8d3e0cfcff321d31caeca8e47af1ef6e2518df947f037",
+      "sha256": "f714791d711c3b894dfe14441ad510d4c516eb0de1e45228945cc66e4207e9ef",
       "role": "the general decoded x86 Montgomery-reduction constructor including the XCII.681 unguarded mask/carry and conditional-select closes (no task-id or modulus-literal branch)"
     },
     {
@@ -89,7 +89,7 @@
     {
       "kind": "other",
       "path": "research/axis-a/sealed-reserve-spent.json",
-      "sha256": "7cd706d5fec353156ee2b76dba6f8b56a8c9c58ca37d938cb82162ad18fadfe3",
+      "sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4",
       "role": "the reserve2 spent map: these targets remain spent and are not returned to the active reserve"
     },
     {

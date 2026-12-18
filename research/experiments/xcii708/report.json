@@ -84,15 +84,15 @@
       }
     },
     "emit": {
-      "bytes": 2036693,
-      "lines": 44844,
+      "bytes": 2038465,
+      "lines": 44884,
       "macro_rules": 0,
       "path": "src/tools/emit.rs",
       "proof_string_blocks": 82,
       "proof_string_bytes": 385893,
       "pub_const_str": 20,
-      "raw_string_blocks": 211,
-      "raw_string_bytes": 446107
+      "raw_string_blocks": 213,
+      "raw_string_bytes": 447199
     },
     "refusals": [],
     "source": "tools/arith_boundary.py"
