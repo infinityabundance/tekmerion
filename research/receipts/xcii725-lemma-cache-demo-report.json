@@ -1,0 +1,158 @@
+{
+  "algorithm_version": "lemma-cache-incremental-v1",
+  "axiom_policy_source": "research/axis-a/kernel-lemmas.json",
+  "changes": {
+    "artifact_dependents": 3,
+    "artifact_new_digest": "27e0f00cfc653db9e48b51cbb76bc0cb7872b90cac9eef7d5c56a3098fbb50ae",
+    "artifact_node": "artifact-013ca3f82f4a44a8c32ee6a7ff9ce2196561c6074c549426d1045f6e6fb97cec",
+    "artifact_old_digest": "013ca3f82f4a44a8c32ee6a7ff9ce2196561c6074c549426d1045f6e6fb97cec",
+    "lemma_node": "kernel-INT_TELESCOPE_STEP"
+  },
+  "context": {
+    "algorithm_digest": "118ee6cd51b86b75f766eb53ce69f64750da82ec19046296e1ac89677f945941",
+    "algorithm_version": "lemma-cache-incremental-v1",
+    "axiom_policy": [
+      "ETA_AX",
+      "INFINITY_AX",
+      "SELECT_AX"
+    ],
+    "checker_digest": "f05d6fd31eb574c87daf4a64d415682a8049292b684db22d15e1b188381a66f5",
+    "checker_id": "verdict-checker-contract",
+    "definition_context_digest": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
+    "semantics_digest": "2c5269652437d5e6abd52c124c8d156804964e34fdf368d54a6d2539a6dcf99e",
+    "type_context_digest": "de543bcba912542091c6833ea1903b2a996c2f42c225b2aec264500276f49bef"
+  },
+  "context_sources": {
+    "algorithm_digest": "tools/lemma_cache.py",
+    "axiom_policy": "research/axis-a/kernel-lemmas.json",
+    "checker_digest": "src/tools/verdict.rs",
+    "definition_context_digest": "research/sealed/sealed-clean/allowlist.json",
+    "semantics_digest": "src/tools/derive.rs",
+    "type_context_digest": "src/obligations.rs"
+  },
+  "deterministic_digest": "42d8eefe7484b743f050e8de5ebebe09a6fbb3eaec82b3f07cff696e561d6e82",
+  "graph": {
+    "artifacts": 259,
+    "cached_obligations_and_lemmas": 291,
+    "lemmas": 12,
+    "nodes": 550,
+    "obligations": 279,
+    "sources": [
+      "research/axis-a/evidence-keys.csv",
+      "research/axis-a/kernel-lemmas.json",
+      "research/axis-a/conservation-lemmas.json"
+    ]
+  },
+  "mode": "development",
+  "protocol": "tekmerion-lemma-cache/v1",
+  "reuse_savings": {
+    "cached_obligations_and_lemmas": 291,
+    "cold_rechecker_calls": 291,
+    "incremental_artifact_rechecker_calls": 3,
+    "incremental_artifact_rechecker_calls_avoided": 288,
+    "incremental_lemma_rechecker_calls": 2,
+    "incremental_lemma_rechecker_calls_avoided": 289,
+    "warm_rechecker_calls": 0,
+    "warm_rechecker_calls_avoided": 291
+  },
+  "scenarios": {
+    "cold": {
+      "admission_ok": true,
+      "affected_lemma_ids": [],
+      "affected_lemmas": 0,
+      "affected_obligation_ids": [],
+      "affected_obligations": 0,
+      "changed_nodes": [],
+      "counts": {
+        "cache_hits": 0,
+        "cache_lookups": 291,
+        "cache_misses": 291,
+        "forced_revalidations": 0,
+        "rechecker_calls": 291,
+        "reused": 0,
+        "revalidated": 291
+      },
+      "elapsed_s": 0.02117997099776403,
+      "report_digest": "6ccc6b4476decdc17723d3526432ead8ab9ef617ab7592fd13cf9e8e75c59790",
+      "unaffected_lemmas": 12,
+      "unaffected_obligations": 279
+    },
+    "incremental_artifact": {
+      "admission_ok": true,
+      "affected_lemma_ids": [],
+      "affected_lemmas": 0,
+      "affected_obligation_ids": [
+        "x86.bignum_littleendian_6.BIGNUM_FROMLEBYTES_6_CORRECT",
+        "x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT",
+        "x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT"
+      ],
+      "affected_obligations": 3,
+      "changed_nodes": [
+        "artifact-013ca3f82f4a44a8c32ee6a7ff9ce2196561c6074c549426d1045f6e6fb97cec"
+      ],
+      "counts": {
+        "cache_hits": 288,
+        "cache_lookups": 288,
+        "cache_misses": 0,
+        "forced_revalidations": 3,
+        "rechecker_calls": 3,
+        "reused": 288,
+        "revalidated": 3
+      },
+      "elapsed_s": 0.01601381699947524,
+      "report_digest": "d1252335e498d48f3eabd755c713711021dc6e18757caaa41bfaf15adc1d469b",
+      "unaffected_lemmas": 12,
+      "unaffected_obligations": 276
+    },
+    "incremental_lemma": {
+      "admission_ok": true,
+      "affected_lemma_ids": [
+        "kernel-INT_TELESCOPE_STEP",
+        "kernel-INT_TELESCOPE_WEIGHTED"
+      ],
+      "affected_lemmas": 2,
+      "affected_obligation_ids": [],
+      "affected_obligations": 0,
+      "changed_nodes": [
+        "kernel-INT_TELESCOPE_STEP"
+      ],
+      "counts": {
+        "cache_hits": 289,
+        "cache_lookups": 289,
+        "cache_misses": 0,
+        "forced_revalidations": 2,
+        "rechecker_calls": 2,
+        "reused": 289,
+        "revalidated": 2
+      },
+      "elapsed_s": 0.016066735002823407,
+      "report_digest": "448c9fc614304b4747b67be6ead69567826e596f86ceaec0a19f71b3fb8ae69b",
+      "unaffected_lemmas": 10,
+      "unaffected_obligations": 279
+    },
+    "warm": {
+      "admission_ok": true,
+      "affected_lemma_ids": [],
+      "affected_lemmas": 0,
+      "affected_obligation_ids": [],
+      "affected_obligations": 0,
+      "changed_nodes": [],
+      "counts": {
+        "cache_hits": 291,
+        "cache_lookups": 291,
+        "cache_misses": 0,
+        "forced_revalidations": 0,
+        "rechecker_calls": 0,
+        "reused": 291,
+        "revalidated": 0
+      },
+      "elapsed_s": 0.016228086002229247,
+      "report_digest": "451d4c6fd6a7eabac03c20997052e7315237542764e252e93e5c0009d41a3533",
+      "unaffected_lemmas": 12,
+      "unaffected_obligations": 279
+    }
+  },
+  "schema": "tekmerion.lemma-cache-demo-report/1",
+  "schema_version": 1,
+  "task_id": "t1111166-demo"
+}

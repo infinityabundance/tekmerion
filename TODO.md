@@ -25121,13 +25121,31 @@ decoder calls), pass-2 unchanged-prefix reuse 1.0 (6/6 routines, 538/538 steps),
 equivalence_ok=true for all 6 objects in development and sealed modes; no
 `src/**` change/refreeze, proof exposure log 0; no coverage/reserve claim.
 
-- [ ] **T11.116.6 (P0) Content-addressed lemma cache and incremental
+- [x] **T11.116.6 (P0) Content-addressed lemma cache and incremental
 re-checking.** Store proved lemmas by full statement/semantics/dependency/
 axiom/checker identity; reuse across widths/runs in permitted modes; invalidate
 precisely on any change; structurally prevent stale/prohibited cache reuse in
 sealed mode and make cache provenance/capabilities explicit.  *Acceptance:*
 reuse/invalidation/adversarial tests and measured speedup or named blocker;
-pushed/mirrored.
+pushed/mirrored. Done XCII.725 (`6708adcd`, receipt
+`research/receipts/xcii725-lemma-cache.md`, reports
+`research/receipts/xcii725-lemma-cache-demo-report.json` and
+`research/receipts/xcii725-lemma-cache-demo-sealed-report.json`): isolated
+`tools/lemma_cache.py` keyed by statement digest + semantics/type/definition
+context + sorted dependency closure + axiom policy + checker identity +
+protocol/schema/algorithm version, immutable task-local namespace and
+write-once verified entries, explicit capability/provenance and sealed
+cross-task/provenance refusals; incremental `recheck` reports affected vs
+unaffected obligations/lemmas and `--admit-only` refuses affected nodes or
+current-key misses; 6 new deterministic tests (+22 combined cache/sealed-clean
+tests) cover hit/miss, per-component invalidation, tamper/poison/symlink,
+sealed cross-task/dev refusal, deterministic impact report and
+invalidated-cache admission refusal; measured on 279 committed obligations +
+12 committed lemmas (+259 artifact nodes): cold 291 rechecker calls, warm 0
+(291 reused), changed-artifact 3 calls (288 reused, 3 affected obligations),
+changed-lemma 2 calls (289 reused, 2 affected lemmas), development and sealed
+reports admission_ok=true; no `src/**` change/refreeze, proof exposure log 0;
+no coverage/reserve/kernel-speedup claim.
 
 - [ ] **T11.116.7 (P0) Width-generic lemmas proved once.** Identify repeated
 facts re-derived per width (4–9 limbs) in constructors and factor them into
