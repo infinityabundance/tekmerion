@@ -54,8 +54,10 @@ const EXPECTED_ALLOWED: &[(&str, usize, FailOpenKind)] = &[
     // default, giving 503; the site and its reason are unchanged.  XCII.602
     // made `--extra-module` repeatable (the mod corpus links `x25_bridge` plus
     // `dev_moduli_mod`), shifting the site from 503 to 507; the site and its
-    // reason are unchanged.
-    ("tools/sealed_capture.sh", 507, FailOpenKind::SilentCatch),
+    // reason are unchanged.  T11.114.3 (preloaded-image trust fence) inserted
+    // the library trust guard invocation above it, shifting the site from 507
+    // to 537; the site and its reason are unchanged.
+    ("tools/sealed_capture.sh", 537, FailOpenKind::SilentCatch),
 ];
 
 fn root() -> PathBuf {

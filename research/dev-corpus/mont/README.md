@@ -10,7 +10,7 @@ multiplication development corpus helpers.  Nothing here depends on git-ignored
 | `research/dev-corpus/mont/mont_help_extra.ml` | n = 4 helper lemmas, including the two n = 4 proof blocks (`MONT_SELECT_MOD`, `MONT_CORRECTION_N4`) used as templates for widths 5–9. |
 | `research/dev-corpus/mont/mont_help_widths.ml` | generated per-width helpers `*_N5` .. `*_N9`. |
 | `research/dev-corpus/mont/gen_mont_help_widths.py` | deterministic generator for `mont_help_widths.ml`; reads the n = 4 proof blocks from committed `mont_help_extra.ml`. |
-| `research/dev-corpus/mont/build_mont_help.sh` | compiles committed `dev_moduli.ml` and `mont_help.ml` (concatenation of the three sources above) via `tools/cap.sh`; optional `--load-test` compiles/links/runs `mont_help_load_test.ml`. |
+| `research/dev-corpus/mont/build_mont_help.sh` | compiles committed `dev_moduli.ml` and `mont_help.ml` (concatenation of the three sources above) via `tools/cap.sh`; optional `--load-test` compiles/links/runs `mont_help_load_test.ml`.  This is the kernel-replay library path and carries no preloaded-image marker. |
 | `research/dev-corpus/mont/mont_help_load_test.ml` | focused load/typecheck test: links `Mont_help` (kernel-evaluating all proofs) and typechecks the named lemma bindings. |
 | `research/dev-corpus/mont/dev_moduli.ml` | generated modulus constants plus the double-sum product lemmas (`tools/dev_corpus_mont.py`). |
 | `research/dev-corpus/mont/montmul_n4_base.tactic` | committed kernel-checked width-4 montmul answer template (`sha256 47158978…`, 54,416 B). |
@@ -21,8 +21,10 @@ multiplication development corpus helpers.  Nothing here depends on git-ignored
 | `research/dev-corpus/mont/build_mont_help_image.sh` | builds the preloaded helper library from committed sources (full real-kernel image build) or from the committed image with `--use-image`; verifies semantic equivalence, digest pin and load test; every OCaml step capped via `tools/cap.sh`. |
 | `research/dev-corpus/mont/mont_help.image` | deterministic marshaled image of the 118 committed `Mont_help` theorem values (2,239,181 B, `sha256 34b5c7adf78fb81188cee35c28043869bac075a83f0a5a9bafd47ddb6def1096`); pure HOL ADT data, no closures. |
 | `research/dev-corpus/mont/mont_help_image.semantics.txt` | canonical semantic table for all 118 theorems (conclusion/hypotheses SHA-256, axiom mask) compared against the loaded image table; `sha256 5fe7db983ddf325beb4d333775091f7b945edba7cc4dd9751887fdaa48e31a67`. |
-| `research/dev-corpus/mont/mont_help_image.digest` | pinned image/semantics digests and committed input hashes (trusted-base pin; see decision 0005). |
-| `tests/test_mont_help_preloaded_image.py` | deterministic unit tests for emitter repeatability, committed image/semantics pins, 118 bindings, axiom-mask/no-new-axiom and loader source invariants. |
+| `research/dev-corpus/mont/mont_help_image.digest` | pinned image/semantics digests and committed input hashes (trusted-base pin; see decision 0005, fenced by decision 0009). |
+| `research/dev-corpus/mont/sealed-manifest.json` | committed development-corpus manifest for the six ARM montmul widths 4..9 (synthetic; object/query paths under `research/dev-corpus/mont/`), required for the narrow dev opt-in. |
+| `research/dev-corpus/mont/check_mont_help_image_replay.sh` | full-replay firing control (T11.114.3): rebuilds from committed proof sources with the real kernel (no `--use-image`), compares image and real semantic table byte-for-byte against the committed pins; `--compare-only` for unit tests. |
+| `tests/test_mont_help_preloaded_image.py` | deterministic unit tests for emitter repeatability, committed image/semantics pins, 118 bindings, axiom-mask/no-new-axiom, loader marker, default-deny guard, dev opt-in refusals and replay-control mismatch behavior. |
 
 The generated `.S`, `.o`, query and manifest corpus files are produced by
 `tools/dev_corpus_mont.py` and were not modified by the helper promotion.
@@ -37,16 +39,73 @@ python3 research/dev-corpus/mont/test_constructor.py -v
 python3 tools/dev_corpus_mont.py --out .bench/xcii657/regen_mont   # dev_moduli.ml determinism
 research/dev-corpus/mont/build_mont_help.sh .bench/xcii657/gen_lib --load-test
 
-# Preloaded Mont_help image (T11.112.6): fast library from the committed pin
+# Preloaded Mont_help image (T11.112.6): fast development library from the committed pin
 research/dev-corpus/mont/build_mont_help_image.sh .bench/xcii706/preloaded \
   --use-image research/dev-corpus/mont/mont_help.image
 
 # Full deterministic rebuild from committed proof sources (one real kernel load, ~620 s)
 research/dev-corpus/mont/build_mont_help_image.sh .bench/xcii706/build_run
 
+# Trusted kernel-replay helper library (no preloaded marker; used for any
+# admitted, sealed, reserve or official-evaluator capture)
+research/dev-corpus/mont/build_mont_help.sh .bench/xcii657/gen_lib
+
+# Periodic full-replay firing control for the image (real kernel, no --use-image)
+research/dev-corpus/mont/check_mont_help_image_replay.sh \
+  --workdir .bench/t111143/replay_check
+
 # Unit tests (no HOL run)
 python3 -m unittest tests.test_mont_help_preloaded_image -v
 ```
+
+### Trust fence and exact capture commands (T11.114.3)
+
+`tools/sealed_capture.sh` calls `tools/library_trust_guard.py` before compile or
+kernel execution.  A library with `TEKMERION_PRELOADED_IMAGE_MARKER`,
+`TEKMERION_PRELOADED_IMAGE_MARKER_V1`, or `Marshal.from_string` is refused
+(exit 3, `sealed: refused: preloaded-image ...`) unless the capture explicitly
+passes `--allow-preloaded-image-dev-corpus` **and** the task, object, statement
+and manifest are all under `research/dev-corpus/`, the task is listed in the
+dev manifest, and the task is not a benchmark/reserve id.  Nothing about the
+sealed-manifest, proof-reachability, expected/object digest or adjudicator
+gates is weakened.
+
+Development sweep with the fast image (development-corpus only):
+
+```sh
+research/dev-corpus/mont/build_mont_help_image.sh .bench/xcii706/preloaded \
+  --use-image research/dev-corpus/mont/mont_help.image
+tools/cap.sh --timeout 900 8G -- tools/sealed_capture.sh \
+  --task arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT --arch arm \
+  --statement research/dev-corpus/mont/query_montmul_n4.txt \
+  --library-dir .bench/xcii706/preloaded/preloaded_lib \
+  --extra-module dev_moduli --extra-module mont_help \
+  --answer research/dev-corpus/mont/montmul_n4_base.tactic \
+  --object research/dev-corpus/mont/bignum_montmul_dev_n4.o \
+  --sealed-manifest research/dev-corpus/mont/sealed-manifest.json \
+  --allow-preloaded-image-dev-corpus \
+  --workdir .bench/xcii706/capture_dev_n4
+```
+
+Trusted kernel-replay path (no marker, accepted by the capture path without an
+opt-in; this is the required path for any admitted/sealed/reserve/official-evaluator verdict):
+
+```sh
+research/dev-corpus/mont/build_mont_help.sh .bench/xcii657/gen_lib
+tools/cap.sh --timeout 900 8G -- tools/sealed_capture.sh \
+  --task arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT --arch arm \
+  --statement research/dev-corpus/mont/query_montmul_n4.txt \
+  --library-dir .bench/xcii657/gen_lib \
+  --extra-module dev_moduli --extra-module mont_help \
+  --answer research/dev-corpus/mont/montmul_n4_base.tactic \
+  --object research/dev-corpus/mont/bignum_montmul_dev_n4.o \
+  --sealed-manifest research/dev-corpus/mont/sealed-manifest.json \
+  --workdir .bench/xcii657/capture_replay_n4
+```
+
+Equivalently use the `real_lib/` directory produced by a full
+`build_mont_help_image.sh <OUT>` run; it is the same `build_mont_help.sh`
+kernel-replay library and carries no marker.
 
 ## Preloaded helper image (T11.112.6)
 
@@ -72,9 +131,14 @@ only the theorem-value bindings with a deterministic marshaled image:
 
 Trust note: unmarshaling a theorem value bypasses kernel proof replay at
 startup, so the pinned image digest is a trusted-base addition recorded in
-`research/decisions/0005-preloaded-mont-help-image.md`.  No `new_axiom` is
-introduced, no kernel code is changed, and the image is development-corpus
-helper data only (no coverage or generalisation claim).
+`research/decisions/0005-preloaded-mont-help-image.md`, now fenced by
+`research/decisions/0009-preloaded-image-trust-fence.md`.  The preloaded module
+and library carry `TEKMERION_PRELOADED_IMAGE_MARKER_V1` and the marker file
+`TEKMERION_PRELOADED_IMAGE_MARKER`; the sealed capture path default-denies them
+for all normal captures, and the narrow development opt-in fails closed outside
+`research/dev-corpus/`.  No `new_axiom` is introduced, no kernel code is changed,
+and the image is development-corpus helper data only (no coverage or
+generalisation claim).
 
 The tactic constructor depends only on committed inputs: `gen_layout.py` →
 `tools/dev_corpus_mont.py`, and `montmul_n4_base.tactic`.  The width-5..9 helper
@@ -84,8 +148,11 @@ runtime.
 
 `Mont_help` is a single module so existing mont captures keep the invocation
 `--library-dir <dir> --extra-module dev_moduli --extra-module mont_help`.
-The unoptimised path remains available via `build_mont_help.sh`; the preloaded
-path is `build_mont_help_image.sh`.
+The unoptimised kernel-replay path remains available via `build_mont_help.sh`
+(and `build_mont_help_image.sh <OUT>`'s `real_lib/`); the preloaded
+development path is `build_mont_help_image.sh` and requires
+`--allow-preloaded-image-dev-corpus` on the sealed capture path.  The periodic
+full-replay control is `check_mont_help_image_replay.sh`.
 
 The stamped HOL Light kernel and approved prelude/defs are environment paths
 (`HOL_LIGHT_DIR`, `APPROVED_LIB_DIR`), defaulting to the repository's capture

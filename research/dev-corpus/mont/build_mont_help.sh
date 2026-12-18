@@ -65,6 +65,7 @@ done
 
 mkdir -p "$GEN"
 GEN="$(cd "$GEN" && pwd)"
+rm -f "$GEN/TEKMERION_PRELOADED_IMAGE_MARKER"
 for base in x25_prelude_arm x25_defs; do
   for ext in cmi cmx ml o; do
     ln -sf "$APPROVED/$base.$ext" "$GEN/$base.$ext"
@@ -76,6 +77,10 @@ cat \
   "$ROOT/research/dev-corpus/mont/mont_help_extra.ml" \
   "$ROOT/research/dev-corpus/mont/mont_help_widths.ml" \
   > "$GEN/mont_help.ml"
+if grep -q 'TEKMERION_PRELOADED_IMAGE_MARKER_V1\|Marshal.from_string' "$GEN/mont_help.ml"; then
+  echo "build_mont_help: kernel-replay source unexpectedly carries a preloaded marker" >&2
+  exit 1
+fi
 
 PP="camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I \"$H\" pa_j.cmo"
 export PATH="$B:/usr/bin:/bin"

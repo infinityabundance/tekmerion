@@ -1,0 +1,63 @@
+{
+  "protocol": "tekmerion-sealed",
+  "version": 1,
+  "source_queries": "research/dev-corpus/mont/ query files",
+  "source_targets": "private synthetic montmul dev corpus (tools/dev_corpus_mont.py)",
+  "synthetic": true,
+  "tasks": [
+    {
+      "arch": "arm",
+      "task": "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+      "object_path": "bignum_montmul_dev_n4.o",
+      "object_sha256": "81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b",
+      "statement_path": "query_montmul_n4.txt",
+      "statement_sha256": "3b2f1d1e179643d3d5158e2e716a525f3f57491db4d0ae6af838446e973e54ab",
+      "status": "valid"
+    },
+    {
+      "arch": "arm",
+      "task": "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+      "object_path": "bignum_montmul_dev_n5.o",
+      "object_sha256": "5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699",
+      "statement_path": "query_montmul_n5.txt",
+      "statement_sha256": "ca721845a2b0974d96e5f871c59e6f8fcdbd2a02bbe5f7d4a9ef211bb7bd70be",
+      "status": "valid"
+    },
+    {
+      "arch": "arm",
+      "task": "arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT",
+      "object_path": "bignum_montmul_dev_n6.o",
+      "object_sha256": "4337f75c6610a25a76d2fcf4e0c7b80dee9d3ef3375a9cbea567ea1c142bb0f1",
+      "statement_path": "query_montmul_n6.txt",
+      "statement_sha256": "de1f357b3f20f3878c58b1f606ea8564a4d50e944f5522ca0bbdf8f82dfab5ef",
+      "status": "valid"
+    },
+    {
+      "arch": "arm",
+      "task": "arm.bignum_montmul_dev_n7.BIGNUM_MONTMUL_DEV_N7_CORRECT",
+      "object_path": "bignum_montmul_dev_n7.o",
+      "object_sha256": "aa46f09e64c9d8bff6d0f83ece08de9ed7da275ab0c6fa1bdc51a0612407a16e",
+      "statement_path": "query_montmul_n7.txt",
+      "statement_sha256": "df25e98c06ca381d945ccedc637d3788740ad299fcc40c21fe3782d0e062cbcd",
+      "status": "valid"
+    },
+    {
+      "arch": "arm",
+      "task": "arm.bignum_montmul_dev_n8.BIGNUM_MONTMUL_DEV_N8_CORRECT",
+      "object_path": "bignum_montmul_dev_n8.o",
+      "object_sha256": "f00dfb60056f477a9aa4fefb8ffefd719d4ae2d3dc8d998b2a373eae071dc30d",
+      "statement_path": "query_montmul_n8.txt",
+      "statement_sha256": "70e1f31e9b03eb11dda4482b2601c6f0ffc99c02d38712279ea2c485168496e7",
+      "status": "valid"
+    },
+    {
+      "arch": "arm",
+      "task": "arm.bignum_montmul_dev_n9.BIGNUM_MONTMUL_DEV_N9_CORRECT",
+      "object_path": "bignum_montmul_dev_n9.o",
+      "object_sha256": "393d46756262c058a4628130affc0f7fb9b09e33f86345a78788273838ac20da",
+      "statement_path": "query_montmul_n9.txt",
+      "statement_sha256": "69779b14bce4f9e1a93a2d426c0309bcfe826a89925c07c27b0e320aa8876255",
+      "status": "valid"
+    }
+  ]
+}

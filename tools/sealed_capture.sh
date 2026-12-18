@@ -36,7 +36,8 @@
 #       [--mc-name <name>] [--exec-name <name>] [--exec-ctor <ctor>] \
 #       [--adjudicator <path>] [--extra-load-path <dir>]... [--extra-module <name>]
 #       [--derive-expected] [--sealed-manifest <json>] [--plan-only] \
-#       [--cap <mem>] [--timeout <secs>] [--workdir <dir>]
+#       [--cap <mem>] [--timeout <secs>] [--workdir <dir>] \
+#       [--allow-preloaded-image-dev-corpus]
 #
 #   --adjudicator       path to the independent verdict adjudicator
 #                       (default: target/debug/adjudicate, or $TEKMERION_ADJUDICATOR).
@@ -62,6 +63,16 @@
 #                       compile or kernel run.  Diagnostic; used by the binding
 #                       test.
 #
+#   --allow-preloaded-image-dev-corpus
+#                       narrow development-corpus opt-in for a helper library
+#                       marked as a preloaded OCaml Marshal image (T11.114.3).
+#                       Refused unless the task/object/statement/manifest are
+#                       demonstrably under research/dev-corpus/ and the task is
+#                       not a benchmark or reserve id.  Default deny: any
+#                       preloaded-image helper is refused before compile/kernel
+#                       for normal sealed/admitted/official-evaluator/reserve
+#                       captures.
+#
 #   --exec-ctor         override the machine-code execution constructor.
 #                       arm: ARM_MK_EXEC_RULE; x86: X86_MK_EXEC_RULE or
 #                       X86_MK_CORE_EXEC_RULE.  The default remains
@@ -86,12 +97,14 @@ EXPECTED_CSV="$ROOT/research/axis-a/expected-statements.csv"
 ARTIFACTS="$ROOT/research/axis-a/artifact-bindings.csv"
 SEALED_MANIFEST="$ROOT/research/sealed/population2/harness-manifest.json"
 BINDING="$ROOT/tools/sealed_capture_binding.sh"
+LIBRARY_GUARD="$ROOT/tools/library_trust_guard.py"
 
 task="" arch="" statement="" library_dir="" answer="" object="" mc_name="" exec_name=""
 exec_ctor_explicit=""
 problems_json=""
 extra_modules=()
 derive=0 plan_only=0 workdir="" extra_load=()
+allow_preloaded_dev=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --task) task="$2"; shift 2;;
@@ -111,10 +124,11 @@ while [ "$#" -gt 0 ]; do
     --sealed-manifest) SEALED_MANIFEST="$2"; shift 2;;
     --derive-expected) derive=1; shift;;
     --plan-only) plan_only=1; shift;;
+    --allow-preloaded-image-dev-corpus) allow_preloaded_dev=1; shift;;
     --cap) CAP="$2"; shift 2;;
     --timeout) CAP_TIMEOUT="$2"; shift 2;;
     --workdir) workdir="$2"; shift 2;;
-    -h|--help) sed -n '2,60p' "$0"; exit 0;;
+    -h|--help) sed -n '2,74p' "$0"; exit 0;;
     *) echo "sealed: unknown argument $1" >&2; exit 2;;
   esac
 done
@@ -300,6 +314,22 @@ case "$object" in
   *) object_abs="$ROOT/$object";;
 esac
 [ -f "$object_abs" ] || { echo "sealed: object not found: $object_abs" >&2; exit 2; }
+
+# T11.114.3: default-deny guard for preloaded-image helper libraries.  A
+# preloaded Mont_help library carries a marker and/or Marshal.from_string
+# loader and bypasses kernel proof replay; it is refused before any compile or
+# kernel run unless the narrowly scoped development-corpus opt-in applies.
+[ -f "$LIBRARY_GUARD" ] || { echo "sealed: missing helper-library trust guard: $LIBRARY_GUARD" >&2; exit 2; }
+guard_args=(--task "$task" --arch "$arch" --library-dir "$library_dir" \
+  --object "$object_abs" --statement "$(realpath -m "$statement")" \
+  --manifest "$(realpath -m "$SEALED_MANIFEST")")
+for extra_module in ${extra_modules[@]+"${extra_modules[@]}"}; do
+  guard_args+=(--extra-module "$extra_module")
+done
+if [ "$allow_preloaded_dev" -eq 1 ]; then
+  guard_args+=(--allow-preloaded-image-dev-corpus)
+fi
+python3 "$LIBRARY_GUARD" "${guard_args[@]}" || exit $?
 
 # ---------------------------------------------------------------------------
 # Refuse when the target's upstream proof is reachable on the load path.

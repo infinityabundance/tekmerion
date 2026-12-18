@@ -10,8 +10,9 @@
 #      semantic table (every theorem's conclusion/hypotheses SHA-256 and axiom
 #      mask);
 #   3. generates the preloaded Mont_help module (verbatim non-theorem prefix
-#      + image digest guard + Marshal load of the 118 theorem values), compiles
-#      it in the preloaded library, and verifies:
+#      + image digest guard + Marshal load of the 118 theorem values), writes
+#      the unmistakable TEKMERION_PRELOADED_IMAGE_MARKER file in the preloaded
+#      library, compiles it, and verifies:
 #        - the semantic table produced from the loaded image matches the real
 #          kernel table byte-for-byte;
 #        - the committed load test links/loads and prints
@@ -19,7 +20,9 @@
 #
 # Output layout under OUT_DIR (default .bench/xcii706/preloaded, git-ignored):
 #   real_lib/          committed Dev_moduli + real Mont_help compiled modules
+#                      (kernel-replayed, no preloaded marker)
 #   preloaded_lib/     Dev_moduli + preloaded Mont_help (same module interface)
+#                      plus TEKMERION_PRELOADED_IMAGE_MARKER (development only)
 #   images/mont_help.image   raw marshaled theorem image
 #   build/             generated sources, semantic tables, logs
 #   summary.txt        deterministic digests/sizes + source hashes
@@ -36,6 +39,12 @@
 # --use-image skips the slow real-kernel generator and builds the preloaded
 # library from the committed deterministic image, checking its SHA-256 and
 # the committed semantic table digest (mont_help_image.digest).
+#
+# Trust fence (T11.114.3): only the preloaded_lib carries the marker and is
+# refused by tools/sealed_capture.sh default captures.  The real_lib (and the
+# build_mont_help.sh kernel-replay build) carries no marker and is accepted.
+# Development-corpus captures may opt in with
+# --allow-preloaded-image-dev-corpus for a research/dev-corpus/ target.
 # Environment: HOL_LIGHT_DIR, APPROVED_LIB_DIR, MONT_CAP (default 6G),
 #              MONT_COMPILE_TIMEOUT (900), MONT_GENERATE_TIMEOUT (1500),
 #              MONT_RUN_TIMEOUT (300).
@@ -134,10 +143,16 @@ run_capped_logged() {
 if [ -z "$USE_IMAGE" ]; then
   # 1. Real committed modules (compile only; no kernel load here).
   echo "build_mont_help_image: building real committed modules in $REAL_LIB"
+  rm -f "$REAL_LIB/TEKMERION_PRELOADED_IMAGE_MARKER"
   MONT_CAP="$CAP" MONT_COMPILE_TIMEOUT="$COMPILE_TIMEOUT" \
     "$ROOT/research/dev-corpus/mont/build_mont_help.sh" "$REAL_LIB" \
     > "$BUILD/real_lib_build.log" 2>&1
   tail -5 "$BUILD/real_lib_build.log"
+  if [ -e "$REAL_LIB/TEKMERION_PRELOADED_IMAGE_MARKER" ] \
+     || grep -q 'TEKMERION_PRELOADED_IMAGE_MARKER_V1\|Marshal.from_string' "$REAL_LIB/mont_help.ml"; then
+    echo "build_mont_help_image: real_lib unexpectedly carries a preloaded marker" >&2
+    exit 1
+  fi
 
   # 2. Generator source, compile, link, and one real kernel load.
   python3 "$GEN_PY" gen --out "$BUILD/mont_help_image_gen.ml"
@@ -200,6 +215,19 @@ fi
 # 3. Preloaded module source and library.
 python3 "$GEN_PY" loader --out "$PRELOADED_LIB/mont_help.ml" \
   --image "$IMAGE_PATH_FOR_LOADER" --sha256 "$IMAGE_SHA"
+THM_COUNT="$(grep -c '^thm=' "$BUILD/semantics.real.txt")"
+cat > "$PRELOADED_LIB/TEKMERION_PRELOADED_IMAGE_MARKER" <<EOF
+format=tekmerion-preloaded-image-marker/v1
+marker=TEKMERION_PRELOADED_IMAGE_MARKER_V1
+module=mont_help
+kernel_replay=no
+image_sha256=$IMAGE_SHA
+theorem_count=$THM_COUNT
+EOF
+if ! grep -q 'TEKMERION_PRELOADED_IMAGE_MARKER_V1' "$PRELOADED_LIB/mont_help.ml"; then
+  echo "build_mont_help_image: generated preloaded loader lacks the image marker" >&2
+  exit 1
+fi
 for base in x25_prelude_arm x25_defs; do
   for ext in cmi cmx ml o; do
     ln -sf "$APPROVED/$base.$ext" "$PRELOADED_LIB/$base.$ext"
@@ -272,6 +300,8 @@ grep -q '^MONT_HELP_LOAD_TEST_OK$' "$BUILD/load_test.log" || {
   echo "image_sha256=$IMAGE_SHA"
   echo "semantics_sha256=$SEM_SHA"
   echo "preloaded_loader_sha256=$(sha256sum "$PRELOADED_LIB/mont_help.ml" | cut -d' ' -f1)"
+  echo "preloaded_image_marker=TEKMERION_PRELOADED_IMAGE_MARKER_V1"
+  echo "preloaded_marker_file=TEKMERION_PRELOADED_IMAGE_MARKER"
   for src in \
     research/dev-corpus/shared/mont_telescopes.ml \
     research/dev-corpus/mont/mont_help_extra.ml \

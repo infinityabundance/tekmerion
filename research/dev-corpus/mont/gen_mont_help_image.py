@@ -24,7 +24,9 @@ sources:
            generated source, unmarshals the pure HOL theorem values, checks
            the theorem count/name uniqueness and that no theorem carries an
            axiom id outside {1,2,3}, then binds every exported theorem under
-           its original name.
+           its original name.  It also carries the unmistakable
+           TEKMERION_PRELOADED_IMAGE_MARKER_V1 marker so sealed/admitted
+           capture paths can default-deny it (T11.114.3).
 
 No input is read from .bench/** or from any human proof.  Output is a pure
 function of the committed files (given --image and --sha256 for loader).
@@ -44,6 +46,7 @@ WIDTHS = REPO / "research/dev-corpus/mont/mont_help_widths.ml"
 W1_CAPTURE = REPO / "tools/w1_hol_capture.ml"
 
 THEOREM_RE = re.compile(r"(?m)^let\s+([A-Za-z0-9_]+)\s*=\s*(?:prove|TAUT)\b")
+PRELOADED_IMAGE_MARKER = "TEKMERION_PRELOADED_IMAGE_MARKER_V1"
 
 
 def read_text(path: Path) -> str:
@@ -201,13 +204,20 @@ def emit_loader(image_path: str, image_sha256: str) -> str:
     return (
         "(* generated preloaded Mont_help module by\n"
         "   research/dev-corpus/mont/gen_mont_help_image.py; do not edit.\n"
+        "   TEKMERION_PRELOADED_IMAGE_MARKER_V1: this preloaded module loads\n"
+        "   marshaled theorem values and bypasses kernel proof replay; it is\n"
+        "   development-corpus only and must not be used for sealed, admitted,\n"
+        "   official-evaluator or reserve captures.\n"
         "   The non-theorem definitions below are the verbatim committed prefix\n"
         "   of mont_telescopes.ml.  The theorem bindings are loaded from the\n"
         "   pinned, deterministically generated kernel image. *)\n"
         + helper_prefix()
         + "\n"
         + common_helpers()
-        + "\nlet mont_help_image_sha256 = " + ocaml_string(image_sha256) + ";;\n"
+        + "\nlet tekmerion_preloaded_image_marker = "
+        + ocaml_string(PRELOADED_IMAGE_MARKER)
+        + ";;\n"
+        + "let mont_help_image_sha256 = " + ocaml_string(image_sha256) + ";;\n"
         + "let mont_help_image_path = " + ocaml_string(image_path) + ";;\n\n"
         + "let mont_help_image_bytes_internal =\n"
         + "  let bytes = read_binary_file mont_help_image_path in\n"
