@@ -25053,7 +25053,7 @@ elimination and Rust proof emission are N/A for this pre-generated capture;
 verdict matches the XCII.706 normal path; no src/frozen-emitter/preloaded-image
 change.
 
-- [ ] **T11.116.3 (P0) Sealed-clean kernel image and warm fork server.** Build a
+- [x] **T11.116.3 (P0) Sealed-clean kernel image and warm fork server.** Build a
 deterministic sealed-clean HOL/kernel image from an explicit allowlist of
 foundational environment, approved machine semantics and generic permitted
 tactics (never derived by deleting target theorems, never containing target
@@ -25063,7 +25063,18 @@ path (or documented equivalent) with fresh destroyed children per obligation
 and no cross-task state.  Preserve the preloaded-image trust fence: sealed mode
 never loads the development `Mont_help` image.  *Acceptance:* deterministic
 image build/digests, isolation/adversarial tests, measured startup speedup or
-honest blocker; pushed/mirrored.
+honest blocker; pushed/mirrored. Done XCII.722 (`7c3bdd00`, receipt
+`research/receipts/xcii722-sealed-clean-image-fork-server.md`, decision 0011):
+explicit-allowlist sealed-clean image for arm/x86 (no Mont_help/Dev_moduli, no
+marshaled theorem values) with full closure and pre-evaluation freeze digests
+(`b7fd5199…` arm, `c6d97099…` x86), byte-identical double builds and existing
+preloaded trust guard accepted; single-threaded warm fork server with fresh
+COW children, closed inherited FDs, fresh 0700 scratch, parent HOL-state
+unchanged, and 25/25 live isolation/adversarial checks; warm/cold
+`arm.bignum_add` captures both checked (warm 36.999 s vs cold 36.044 s, honest
+null for one obligation; second obligation avoids ~32 s arm / ~55 s x86
+init); XCII.721 dev `Mont_help` helper replay is refused by sealed-clean policy
+and not claimed accelerated.
 
 - [ ] **T11.116.4 (P0) Parallel obligations and batch endpoint inside sealed
 isolation.** Allow independent goals/widths/routines to run concurrently within
