@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import importlib.util
 import json
@@ -204,6 +205,221 @@ class ReserveScopeWitnessTests(unittest.TestCase):
         ok, reason = reserve_scope.validate_witness(witness, root=self.root)
         self.assertFalse(ok)
         self.assertIn("verdict line", reason)
+
+
+def base_v4_contract(**overrides) -> dict:
+    contract = {
+        "task": "x86.bignum_v4_fixture.BIGNUM_V4_FIXTURE_CORRECT",
+        "arch": "x86",
+        "query_shape_class": "forward_montgomery_conversion",
+        "v4_supported": True,
+        "operation_class": "forward_montgomery_conversion",
+        "preconditions": {
+            "limb_count": 6,
+            "guard_shape": "unguarded",
+            "guard_bound_bits": None,
+            "reduction_requirement": "forward_multiply_mod_reduction",
+        },
+        "modulus_class": {
+            "residue_class": "multi_limb",
+            "word_boundary_mersenne": False,
+        },
+    }
+    contract.update(overrides)
+    return contract
+
+
+def base_v4_metadata(contract: dict, **overrides) -> dict:
+    metadata = {
+        "schema": reserve_scope.WITNESS_METADATA_SCHEMA_V4,
+        "rule_version": reserve_scope.WITNESS_RULE_VERSION_V4,
+        "operation_class": contract["operation_class"],
+        "preconditions": copy.deepcopy(contract["preconditions"]),
+        "modulus_class": copy.deepcopy(contract["modulus_class"]),
+    }
+    metadata.update(overrides)
+    return metadata
+
+
+class ReserveScopeV4Tests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.receipt = self.root / "research/receipts/verdict.md"
+        self.receipt.parent.mkdir(parents=True, exist_ok=True)
+        self.receipt.write_text(
+            "Header\n\n```text\n" + VERDICT_LINE + "\n===RESIDUAL===\n===CLOSED===\n```\n",
+            encoding="utf-8",
+        )
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _witness_with_metadata(self, metadata: dict) -> dict:
+        return make_witness(self.receipt, self.root, v4_metadata=metadata)
+
+    def _evaluate(self, witness: dict, contract: dict) -> dict:
+        document = make_document({"forward_montgomery_conversion": {"witnesses": [witness]}})
+        if contract.get("query_shape_class") == "constant_multiply_mod":
+            document = make_document({"constant_multiply_mod": {"witnesses": [witness]}})
+        return reserve_scope.evaluate_candidate_v4(
+            {
+                "task": contract["task"],
+                "arch": contract["arch"],
+                "query_shape_class": contract["query_shape_class"],
+            },
+            document,
+            {
+                "schema": reserve_scope.TARGET_CONTRACTS_SCHEMA_V4,
+                "rule_version": reserve_scope.WITNESS_RULE_VERSION_V4,
+                "rows": [contract],
+            },
+            root=self.root,
+        )
+
+    def test_trivial_small_limb_witness_rejected_for_multi_limb_target(self) -> None:
+        contract = base_v4_contract()
+        metadata = base_v4_metadata(
+            contract,
+            modulus_class={
+                "residue_class": "single_small_limb",
+                "word_boundary_mersenne": False,
+            },
+        )
+        witness = self._witness_with_metadata(metadata)
+        ok, reason = reserve_scope.validate_witness_v4(witness, contract, root=self.root)
+        self.assertFalse(ok)
+        self.assertIn("modulus_class.residue_class", reason)
+        self.assertIn("target='multi_limb'", reason)
+        self.assertIn("witness='single_small_limb'", reason)
+        evaluation = self._evaluate(witness, contract)
+        self.assertFalse(evaluation["witness_present"])
+        self.assertFalse(evaluation["in_scope"])
+        self.assertIn("single_small_limb", evaluation["reason"])
+
+    def test_power_of_two_shift_witness_rejected_for_multi_limb_target(self) -> None:
+        contract = base_v4_contract()
+        metadata = base_v4_metadata(
+            contract,
+            modulus_class={
+                "residue_class": "power_of_two_shift",
+                "word_boundary_mersenne": False,
+            },
+        )
+        witness = self._witness_with_metadata(metadata)
+        ok, reason = reserve_scope.validate_witness_v4(witness, contract, root=self.root)
+        self.assertFalse(ok)
+        self.assertIn("target='multi_limb'", reason)
+        self.assertIn("witness='power_of_two_shift'", reason)
+        self.assertFalse(self._evaluate(witness, contract)["in_scope"])
+
+    def test_multi_limb_witness_accepted_only_when_contract_matches(self) -> None:
+        contract = base_v4_contract()
+        witness = self._witness_with_metadata(base_v4_metadata(contract))
+        ok, reason = reserve_scope.validate_witness_v4(witness, contract, root=self.root)
+        self.assertTrue(ok, reason)
+        evaluation = self._evaluate(witness, contract)
+        self.assertTrue(evaluation["witness_present"])
+        self.assertTrue(evaluation["in_scope"])
+        self.assertEqual(evaluation["valid_witness_count"], 1)
+        # Precondition guard mismatch is rejected even when modulus class matches.
+        guard_contract = base_v4_contract()
+        guard_contract["preconditions"]["guard_shape"] = "a_lt_p"
+        ok, reason = reserve_scope.validate_witness_v4(
+            witness, guard_contract, root=self.root
+        )
+        self.assertFalse(ok)
+        self.assertIn("preconditions.guard_shape", reason)
+        # Limb-count mismatch is rejected.
+        width_contract = base_v4_contract()
+        width_contract["preconditions"]["limb_count"] = 9
+        ok, reason = reserve_scope.validate_witness_v4(
+            witness, width_contract, root=self.root
+        )
+        self.assertFalse(ok)
+        self.assertIn("preconditions.limb_count", reason)
+        # Modulus class mismatch is rejected.
+        mod_contract = base_v4_contract()
+        mod_contract["modulus_class"]["residue_class"] = "power_of_two_shift"
+        ok, reason = reserve_scope.validate_witness_v4(
+            witness, mod_contract, root=self.root
+        )
+        self.assertFalse(ok)
+        self.assertIn("modulus_class.residue_class", reason)
+
+    def test_guarded_cmul_witness_rejected_for_full_reduction_target(self) -> None:
+        contract = base_v4_contract(
+            task="x86.bignum_cmul_v4_fixture.BIGNUM_CMUL_V4_FIXTURE_CORRECT",
+            query_shape_class="constant_multiply_mod",
+            operation_class="constant_multiply_mod",
+            preconditions={
+                "limb_count": 6,
+                "guard_shape": "a_lt_p",
+                "guard_bound_bits": None,
+                "reduction_requirement": "full_modular_reduction",
+            },
+            modulus_class={
+                "residue_class": "multi_limb",
+                "word_boundary_mersenne": False,
+            },
+        )
+        workspace = copy.deepcopy(contract)
+        metadata = base_v4_metadata(contract)
+        metadata["preconditions"] = {
+            "limb_count": 6,
+            "guard_shape": "a_lt_2exp_k",
+            "guard_bound_bits": 320,
+            "reduction_requirement": "product_below_modulus",
+        }
+        metadata["modulus_class"] = {
+            "residue_class": "single_small_limb",
+            "word_boundary_mersenne": True,
+        }
+        witness = self._witness_with_metadata(metadata)
+        ok, reason = reserve_scope.validate_witness_v4(witness, contract, root=self.root)
+        self.assertFalse(ok)
+        self.assertIn("preconditions.guard_shape", reason)
+        self.assertIn("target='a_lt_p'", reason)
+        self.assertIn("witness='a_lt_2exp_k'", reason)
+        self.assertIn("preconditions.reduction_requirement", reason)
+        self.assertIn("modulus_class.residue_class", reason)
+        evaluation = self._evaluate(witness, contract)
+        self.assertFalse(evaluation["in_scope"])
+        self.assertIn("guard_shape", evaluation["reason"])
+        # A matching full-reduction cmul witness is accepted.
+        matching_metadata = base_v4_metadata(workspace)
+        matching = self._witness_with_metadata(matching_metadata)
+        ok, reason = reserve_scope.validate_witness_v4(matching, workspace, root=self.root)
+        self.assertTrue(ok, reason)
+        self.assertTrue(self._evaluate(matching, workspace)["in_scope"])
+
+    def test_missing_or_malformed_v4_metadata_fails_closed(self) -> None:
+        contract = base_v4_contract()
+        missing = make_witness(self.receipt, self.root)
+        ok, reason = reserve_scope.validate_witness_v4(missing, contract, root=self.root)
+        self.assertFalse(ok)
+        self.assertIn("v4 metadata missing", reason)
+        self.assertFalse(self._evaluate(missing, contract)["in_scope"])
+        for name, metadata in (
+            (
+                "schema",
+                base_v4_metadata(
+                    contract, schema="tekmerion.reserve-witness-metadata/v3"
+                ),
+            ),
+            (
+                "rule_version",
+                base_v4_metadata(contract, rule_version="v3"),
+            ),
+        ):
+            with self.subTest(name=name):
+                witness = self._witness_with_metadata(metadata)
+                ok, reason = reserve_scope.validate_witness_v4(
+                    witness, contract, root=self.root
+                )
+                self.assertFalse(ok)
+                self.assertIn(name, reason)
+                self.assertFalse(self._evaluate(witness, contract)["in_scope"])
 
 
 class ReserveScopeCurrentReserveTests(unittest.TestCase):

@@ -60,6 +60,7 @@ import reserve_scope  # noqa: E402
 SCHEMA = "tekmerion.reserve-populations/v1"
 SCHEMA_V2 = "tekmerion.reserve-populations/v2"
 SCHEMA_V3 = "tekmerion.reserve-populations/v3"
+SCHEMA_V4 = "tekmerion.reserve-populations/v4"
 B_PROTOCOL_SCHEMA = "tekmerion.reserve-population-b-protocol/v1"
 PROTECTED_RESERVE_SIZE = 33
 MAX_TARGETS = 4
@@ -74,6 +75,9 @@ SPENT_REL = "research/axis-a/sealed-reserve-spent.json"
 DEFAULT_REGISTRY_REL = "research/sealed/reserve-populations.json"
 DEFAULT_REGISTRY_V2_REL = "research/sealed/reserve-populations-v2.json"
 DEFAULT_REGISTRY_V3_REL = "research/sealed/reserve-populations-v3.json"
+DEFAULT_REGISTRY_V4_REL = "research/sealed/reserve-populations-v4.json"
+TARGET_CONTRACTS_V4_REL = "research/axis-a/reserve-target-contracts-v4.json"
+DEFAULT_V4_REPORT_REL = "research/sealed/reserve-populations-v4-eligibility.json"
 
 SELECTION_RULE_A = (
     "Among ids assigned Population A whose typed query shape has a valid "
@@ -140,6 +144,29 @@ MIGRATION_POLICY_V3 = (
     "preregistered B protocol. Any reassignment or partition change requires a "
     "new versioned preregistration committed and anchored before any run, never "
     "a silent edit."
+)
+
+ASSIGNMENT_RULE_V4 = (
+    "At v4 preregistration an id is assigned Population A iff the canonical "
+    "witness table contains a valid kernel-checked witness matching its "
+    "public-query v4 target contract: precondition guard shape, limb count, "
+    "reduction requirement and modulus class (residue class of 2^(64n) MOD p "
+    "and word-boundary-Mersenne class), plus arch, validated by "
+    "tools/reserve_scope.evaluate_candidate_v4 against target contracts derived "
+    "from public queries and committed public modulus definitions; otherwise it "
+    "is assigned Population B. A witness lacking v4 metadata is refused in v4 "
+    "mode. v1, v2 and v3 remain byte-frozen; a v4 B id never silently migrates."
+)
+
+MIGRATION_POLICY_V4 = (
+    "v1, v2 and v3 registries and assignments are frozen and are not edited. "
+    "v4 is a new deterministic preregistration whose own assigned_population "
+    "snapshot is frozen once written: capability reclassification may update "
+    "shape_supported_now and eligibility only. A v4 Population B id that later "
+    "gains a v4-matching witness is NOT migrated to A; it stays B and requires "
+    "the separate preregistered B protocol. Any reassignment or partition "
+    "change requires a new versioned preregistration committed and anchored "
+    "before any run, never a silent edit."
 )
 
 
@@ -306,6 +333,35 @@ def _arch_matches(witness: dict, arch: str) -> bool:
     return warch in (None, "", "any") or warch == arch
 
 
+def load_target_contracts_v4(
+    root: Path,
+    contracts_override: tuple[dict, bytes] | None = None,
+) -> tuple[dict, bytes]:
+    if contracts_override is not None:
+        document, raw = contracts_override
+    else:
+        path = _resolve(root, TARGET_CONTRACTS_V4_REL)
+        if not path.is_file():
+            raise PopulationError(f"v4 target contracts missing: {TARGET_CONTRACTS_V4_REL}")
+        raw = path.read_bytes()
+        try:
+            document = json.loads(raw.decode("utf-8"))
+        except ValueError as exc:
+            raise PopulationError(f"v4 target contracts unreadable: {exc}") from exc
+    if document.get("schema") != reserve_scope.TARGET_CONTRACTS_SCHEMA_V4:
+        raise PopulationError(
+            f"v4 target contracts schema mismatch: {document.get('schema')!r}"
+        )
+    if document.get("rule_version") != reserve_scope.WITNESS_RULE_VERSION_V4:
+        raise PopulationError(
+            f"v4 target contracts rule_version mismatch: {document.get('rule_version')!r}"
+        )
+    rows = document.get("rows")
+    if not isinstance(rows, list) or not rows:
+        raise PopulationError("v4 target contracts has no rows list")
+    return document, raw
+
+
 def validate_private_dev_witness(
     witness: Any,
     reserve_tasks: set[str],
@@ -399,6 +455,8 @@ def build_registry(
     root: Path = ROOT,
     existing: dict | None = None,
     witness_override: tuple[dict, bytes] | None = None,
+    witness_rule: str = "v3",
+    contracts_override: tuple[dict, bytes] | None = None,
 ) -> dict:
     reserve_doc, reserve_raw, task_list_sha = load_reserve(root)
     tasks = list(reserve_doc["tasks"])
@@ -418,6 +476,11 @@ def build_registry(
     snapshot = (
         _assignment_snapshot_from_existing(existing, tasks) if existing is not None else None
     )
+    contracts_doc: dict | None = None
+    if witness_rule == "v4":
+        contracts_doc, _contracts_raw = load_target_contracts_v4(
+            root, contracts_override=contracts_override
+        )
 
     class_cache: dict[str, dict] = {}
     rows: list[dict] = []
@@ -430,12 +493,19 @@ def build_registry(
             "arch": arch,
             "query_shape_class": shape_class,
         }
-        evaluation = reserve_scope.evaluate_candidate(row_for_eval, witness_doc, root=root)
-        if shape_class not in class_cache:
-            class_cache[shape_class] = reserve_scope.evaluate_class(
-                shape_class, witness_doc, root=root
+        if witness_rule == "v4":
+            assert contracts_doc is not None
+            evaluation = reserve_scope.evaluate_candidate_v4(
+                row_for_eval, witness_doc, contracts_doc, root=root
             )
-        class_info = class_cache[shape_class]
+            class_info = {"valid_witnesses": list(evaluation.get("valid_witnesses", []))}
+        else:
+            evaluation = reserve_scope.evaluate_candidate(row_for_eval, witness_doc, root=root)
+            if shape_class not in class_cache:
+                class_cache[shape_class] = reserve_scope.evaluate_class(
+                    shape_class, witness_doc, root=root
+                )
+            class_info = class_cache[shape_class]
         valid_witnesses = list(class_info.get("valid_witnesses", []))
         arch_witnesses = [w for w in valid_witnesses if _arch_matches(w, arch)]
         exposed = [w for w in arch_witnesses if w.get("source_class") == "exposed"]
@@ -518,42 +588,48 @@ def build_registry(
             spendable = False
 
         migration_blocked = assigned == ASSIGNED_B and shape_supported_now
-        rows.append(
-            {
-                "task": task,
-                "arch": arch,
-                "op": str(class_row.get("op", "")),
-                "family": str(class_row.get("family", "")),
-                "query_shape_class": shape_class,
-                "query_sha256": str(class_row["query_sha256"]),
-                "assigned_population": assigned,
-                "assignment_reason": assignment_reason,
-                "shape_supported_at_registration": supported_at_reg,
-                "shape_supported_now": shape_supported_now,
-                "capability_changed_since_registration": (
-                    shape_supported_now != supported_at_reg
-                ),
-                "migration_blocked": migration_blocked,
-                "valid_witness_count_in_class": len(valid_witnesses),
-                "valid_witness_count_for_arch": len(arch_witnesses),
-                "witness_source_classes": sorted(
-                    {str(w.get("source_class")) for w in arch_witnesses}
-                ),
-                "exposed_witness_count": len(exposed),
-                "private_dev_corpus_witness_count": len(private),
-                "private_dev_witness_ready": private_dev_ready,
-                "private_dev_witness_tasks": sorted(
-                    str(w.get("task")) for w in private_valid
-                ),
-                "private_dev_witness_rejections": sorted(private_reasons),
-                "eligibility": {
-                    "eligible": bool(eligible),
-                    "reason": eligibility_reason,
-                },
-                "spendable": spendable,
-                "spend_block_reason": spend_block,
-            }
-        )
+        row_doc = {
+            "task": task,
+            "arch": arch,
+            "op": str(class_row.get("op", "")),
+            "family": str(class_row.get("family", "")),
+            "query_shape_class": shape_class,
+            "query_sha256": str(class_row["query_sha256"]),
+            "assigned_population": assigned,
+            "assignment_reason": assignment_reason,
+            "shape_supported_at_registration": supported_at_reg,
+            "shape_supported_now": shape_supported_now,
+            "capability_changed_since_registration": (
+                shape_supported_now != supported_at_reg
+            ),
+            "migration_blocked": migration_blocked,
+            "valid_witness_count_in_class": len(valid_witnesses),
+            "valid_witness_count_for_arch": len(arch_witnesses),
+            "witness_source_classes": sorted(
+                {str(w.get("source_class")) for w in arch_witnesses}
+            ),
+            "exposed_witness_count": len(exposed),
+            "private_dev_corpus_witness_count": len(private),
+            "private_dev_witness_ready": private_dev_ready,
+            "private_dev_witness_tasks": sorted(
+                str(w.get("task")) for w in private_valid
+            ),
+            "private_dev_witness_rejections": sorted(private_reasons),
+            "eligibility": {
+                "eligible": bool(eligible),
+                "reason": eligibility_reason,
+            },
+            "spendable": spendable,
+            "spend_block_reason": spend_block,
+        }
+        if witness_rule == "v4":
+            row_doc["v4_eligible"] = bool(evaluation.get("in_scope"))
+            row_doc["v4_reason"] = str(evaluation.get("reason"))
+            row_doc["v4_witness_rejections"] = sorted(
+                f"{item.get('task')}: {item.get('reason')}"
+                for item in evaluation.get("invalid_witnesses", [])
+            )
+        rows.append(row_doc)
 
     rows.sort(key=lambda row: row["task"])
     assigned_a = [row["task"] for row in rows if row["assigned_population"] == ASSIGNED_A]
@@ -915,6 +991,66 @@ def build_registry_v2(
     return doc
 
 
+def build_registry_v4(
+    root: Path = ROOT,
+    existing: dict | None = None,
+    witness_override: tuple[dict, bytes] | None = None,
+    contracts_override: tuple[dict, bytes] | None = None,
+) -> dict:
+    """Build the deterministic v4 preregistration.
+
+    v4 applies the public-query precondition and modulus-class witness rule at
+    its own registration time.  v1, v2 and v3 stay frozen and byte-identical;
+    passing an existing v4 registry preserves its frozen assignment snapshot.
+    """
+    base = build_registry(
+        root,
+        existing=existing,
+        witness_override=witness_override,
+        witness_rule="v4",
+        contracts_override=contracts_override,
+    )
+    doc = json.loads(json.dumps(base))
+    doc["schema"] = SCHEMA_V4
+    doc["generated_for"] = (
+        "T11.115.1 (XCII.718) v4 public-query precondition and modulus-class "
+        "reserve-population preregistration"
+    )
+    doc["protocol_version"] = "reserve-populations/v4"
+    doc["freeze_policy"]["assignment_policy"] = ASSIGNMENT_RULE_V4
+    doc["freeze_policy"]["migration_policy"] = MIGRATION_POLICY_V4
+    doc["freeze_policy"]["supersedes_for_new_preregistration_only"] = (
+        "research/sealed/reserve-populations.json (v1), "
+        "research/sealed/reserve-populations-v2.json (v2), and "
+        "research/sealed/reserve-populations-v3.json (v3) remain frozen and unchanged"
+    )
+    doc["partition"]["rule"] = ASSIGNMENT_RULE_V4
+    doc["populations"]["A"]["assignment_rule"] = ASSIGNMENT_RULE_V4
+    doc["populations"]["B"]["assignment_rule"] = ASSIGNMENT_RULE_V4
+    doc["populations"]["A"]["version"] = "reserve-populations/v4"
+    doc["populations"]["B"]["version"] = "reserve-populations/v4"
+    if contracts_override is not None:
+        _contracts_doc, contracts_raw = contracts_override
+    else:
+        contracts_path = _resolve(root, TARGET_CONTRACTS_V4_REL)
+        if not contracts_path.is_file():
+            raise PopulationError(
+                f"v4 target contracts missing: {TARGET_CONTRACTS_V4_REL}"
+            )
+        contracts_raw = contracts_path.read_bytes()
+    doc["sources"]["target_contracts_v4"] = {
+        "path": TARGET_CONTRACTS_V4_REL,
+        "file_sha256": sha256_bytes(contracts_raw),
+        "schema": reserve_scope.TARGET_CONTRACTS_SCHEMA_V4,
+        "rule_version": reserve_scope.WITNESS_RULE_VERSION_V4,
+    }
+    doc["spend"]["statement"] = (
+        "Registering the v4 populations spends no reserve id. No targets.json, "
+        "spent record, coverage cell, v1/v2/v3 registry or reserve task list was modified."
+    )
+    return doc
+
+
 def build_registry_v3(
     root: Path = ROOT,
     existing: dict | None = None,
@@ -957,7 +1093,7 @@ def build_registry_v3(
 
 
 def _validate_structure(doc: dict, reserve_doc: dict) -> None:
-    if doc.get("schema") not in (SCHEMA, SCHEMA_V2, SCHEMA_V3):
+    if doc.get("schema") not in (SCHEMA, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4):
         raise PopulationError(f"registry schema mismatch: {doc.get('schema')!r}")
     tasks = list(reserve_doc["tasks"])
     rows = doc.get("rows")
@@ -1037,6 +1173,7 @@ def verify_registry(root: Path, registry_path: Path) -> dict:
             SCHEMA: "research/sealed/reserve-populations-v1-witnesses.json",
             SCHEMA_V2: "research/sealed/reserve-populations-v2-witnesses.json",
             SCHEMA_V3: "research/sealed/reserve-populations-v3-witnesses.json",
+            SCHEMA_V4: "research/sealed/reserve-populations-v4-witnesses.json",
         }[schema]
         snapshot_path = _resolve(root, snapshot_rel)
         if snapshot_path.is_file():
@@ -1047,7 +1184,11 @@ def verify_registry(root: Path, registry_path: Path) -> dict:
                 )
             snapshot_doc = json.loads(snapshot_raw.decode("utf-8"))
             witness_override = (snapshot_doc, snapshot_raw)
-    if schema == SCHEMA_V3:
+    if schema == SCHEMA_V4:
+        expected = build_registry_v4(
+            root, existing=existing, witness_override=witness_override
+        )
+    elif schema == SCHEMA_V3:
         expected = build_registry_v3(
             root, existing=existing, witness_override=witness_override
         )
@@ -1163,6 +1304,7 @@ def select_population(
     if population not in (ASSIGNED_A, ASSIGNED_B):
         raise SelectionRefused(f"unknown population: {population!r}")
 
+    registry_schema = registry.get("schema")
     if population == ASSIGNED_A:
         pop = registry["populations"][ASSIGNED_A]
         max_targets = int(pop["max_targets"])
@@ -1180,17 +1322,27 @@ def select_population(
             root, [row["task"] for row in registry["rows"]]
         )
         _ = classification_doc
+        contracts_doc = None
+        if registry_schema == SCHEMA_V4:
+            contracts_doc, _contracts_raw = load_target_contracts_v4(root)
         for task in eligible:
             row = rows_by_task[task]
-            evaluation = reserve_scope.evaluate_candidate(
-                {
-                    "task": task,
-                    "arch": row["arch"],
-                    "query_shape_class": row["query_shape_class"],
-                },
-                witness_doc,
-                root=root,
-            )
+            row_for_eval = {
+                "task": task,
+                "arch": row["arch"],
+                "query_shape_class": row["query_shape_class"],
+            }
+            if registry_schema == SCHEMA_V4:
+                assert contracts_doc is not None
+                evaluation = reserve_scope.evaluate_candidate_v4(
+                    row_for_eval, witness_doc, contracts_doc, root=root
+                )
+            else:
+                evaluation = reserve_scope.evaluate_candidate(
+                    row_for_eval,
+                    witness_doc,
+                    root=root,
+                )
             if evaluation.get("in_scope") is not True:
                 raise SelectionRefused(
                     f"refusing to select {task}: {evaluation.get('reason')}"
@@ -1240,6 +1392,9 @@ def select_population(
     reserve_doc, _reserve_raw, _task_list = load_reserve(root)
     reserve_tasks = set(reserve_doc["tasks"])
     classification_tasks = set(class_rows)
+    contracts_doc = None
+    if registry_schema == SCHEMA_V4:
+        contracts_doc, _contracts_raw = load_target_contracts_v4(root)
     eligible: list[str] = []
     rejections: list[str] = []
     for row in registry["rows"]:
@@ -1248,9 +1403,23 @@ def select_population(
         if not row["private_dev_witness_ready"]:
             rejections.append(f"{row['task']}: {row['eligibility']['reason']}")
             continue
-        class_info = reserve_scope.evaluate_class(
-            row["query_shape_class"], witness_doc, root=root
-        )
+        if registry_schema == SCHEMA_V4:
+            assert contracts_doc is not None
+            v4_eval = reserve_scope.evaluate_candidate_v4(
+                {
+                    "task": row["task"],
+                    "arch": row["arch"],
+                    "query_shape_class": row["query_shape_class"],
+                },
+                witness_doc,
+                contracts_doc,
+                root=root,
+            )
+            class_info = {"valid_witnesses": list(v4_eval.get("valid_witnesses", []))}
+        else:
+            class_info = reserve_scope.evaluate_class(
+                row["query_shape_class"], witness_doc, root=root
+            )
         ok_any = False
         for witness in class_info.get("valid_witnesses", []):
             if not _arch_matches(witness, row["arch"]):
@@ -1306,6 +1475,165 @@ def select_population(
     }
 
 
+def rederive_v4_eligibility(
+    root: Path = ROOT,
+    contracts_override: tuple[dict, bytes] | None = None,
+) -> dict:
+    """Deterministically re-derive v4 eligibility over the current witnesses."""
+    reserve_doc, reserve_raw, task_list_sha = load_reserve(root)
+    tasks = list(reserve_doc["tasks"])
+    classification_doc, classification_raw, class_rows = load_classification(root, tasks)
+    witness_path = _resolve(root, WITNESSES_REL)
+    if not witness_path.is_file():
+        raise PopulationError(f"witness document missing: {WITNESSES_REL}")
+    witness_raw = witness_path.read_bytes()
+    witness_doc = reserve_scope.load_witnesses(witness_path)
+    contracts_doc, contracts_raw = load_target_contracts_v4(
+        root, contracts_override=contracts_override
+    )
+    contract_rows = {
+        row.get("task"): row
+        for row in contracts_doc.get("rows", [])
+        if isinstance(row, dict)
+    }
+    missing = sorted(set(tasks) - set(contract_rows))
+    extra = sorted(set(contract_rows) - set(tasks))
+    if missing or extra:
+        raise PopulationError(
+            f"v4 target contracts task set mismatch: missing={missing} extra={extra}"
+        )
+    for task in tasks:
+        if contract_rows[task].get("query_sha256") != class_rows[task].get("query_sha256"):
+            raise PopulationError(f"v4 target contract query_sha256 mismatch: {task}")
+
+    v3_path = _resolve(root, DEFAULT_REGISTRY_V3_REL)
+    v3_by_task: dict[str, dict] = {}
+    v3_info: dict | None = None
+    if v3_path.is_file():
+        v3_raw = v3_path.read_bytes()
+        v3_doc = json.loads(v3_raw.decode("utf-8"))
+        v3_by_task = {
+            row.get("task"): row
+            for row in v3_doc.get("rows", [])
+            if isinstance(row, dict)
+        }
+        v3_info = {
+            "path": DEFAULT_REGISTRY_V3_REL,
+            "file_sha256": sha256_bytes(v3_raw),
+            "schema": v3_doc.get("schema"),
+        }
+
+    rows: list[dict] = []
+    for task in tasks:
+        class_row = class_rows[task]
+        arch = str(class_row["arch"])
+        shape_class = str(class_row["query_shape_class"])
+        contract = contract_rows[task]
+        row_for_eval = {
+            "task": task,
+            "arch": arch,
+            "query_shape_class": shape_class,
+        }
+        evaluation = reserve_scope.evaluate_candidate_v4(
+            row_for_eval, witness_doc, contracts_doc, root=root
+        )
+        v3_row = v3_by_task.get(task, {})
+        v3_elig = v3_row.get("eligibility", {}) if isinstance(v3_row, dict) else {}
+        rows.append(
+            {
+                "task": task,
+                "arch": arch,
+                "query_shape_class": shape_class,
+                "query_sha256": str(class_row["query_sha256"]),
+                "target_v4_supported": bool(contract.get("v4_supported")),
+                "target_preconditions": contract.get("preconditions"),
+                "target_modulus_class": contract.get("modulus_class"),
+                "v3_assigned_population": v3_row.get("assigned_population")
+                if isinstance(v3_row, dict)
+                else None,
+                "v3_eligible": bool(v3_elig.get("eligible") is True)
+                if isinstance(v3_elig, dict)
+                else False,
+                "v4_eligible": bool(evaluation.get("in_scope") is True),
+                "v4_reason": str(evaluation.get("reason")),
+                "v4_matching_witnesses": sorted(
+                    str(w.get("task"))
+                    for w in evaluation.get("valid_witnesses", [])
+                    if isinstance(w, dict)
+                ),
+                "v4_witness_rejections": [
+                    {
+                        "index": item.get("index"),
+                        "task": item.get("task"),
+                        "reason": item.get("reason"),
+                    }
+                    for item in evaluation.get("invalid_witnesses", [])
+                ],
+            }
+        )
+    rows.sort(key=lambda row: row["task"])
+    v3_previous = sorted(row["task"] for row in rows if row["v3_eligible"])
+    v4_eligible_ids = sorted(row["task"] for row in rows if row["v4_eligible"])
+    previous_still = sorted(set(v3_previous) & set(v4_eligible_ids))
+    previous_now_ineligible = sorted(set(v3_previous) - set(v4_eligible_ids))
+    return {
+        "schema": "tekmerion.reserve-v4-rederivation/v1",
+        "rule_version": reserve_scope.WITNESS_RULE_VERSION_V4,
+        "generated_for": (
+            "T11.115.1 deterministic v4 eligibility re-derivation over the "
+            "existing v3 witness table"
+        ),
+        "generated_by": "tools/reserve_populations.py",
+        "sources": {
+            "reserve": {
+                "path": RESERVE_REL,
+                "file_sha256": sha256_bytes(reserve_raw),
+                "size": len(tasks),
+                "task_list_sha256": task_list_sha,
+            },
+            "classification": {
+                "path": CLASSIFICATION_REL,
+                "file_sha256": sha256_bytes(classification_raw),
+            },
+            "witnesses": {
+                "path": WITNESSES_REL,
+                "file_sha256": sha256_bytes(witness_raw),
+                "schema": witness_doc.get("schema"),
+            },
+            "target_contracts_v4": {
+                "path": TARGET_CONTRACTS_V4_REL,
+                "file_sha256": sha256_bytes(contracts_raw),
+                "schema": contracts_doc.get("schema"),
+                "rule_version": contracts_doc.get("rule_version"),
+            },
+            "v3_registry": v3_info,
+        },
+        "previously_v3_eligible_ids_sorted": v3_previous,
+        "v4_eligible_ids_sorted": v4_eligible_ids,
+        "previously_v3_eligible_still_v4_eligible_sorted": previous_still,
+        "previously_v3_eligible_now_v4_ineligible_sorted": previous_now_ineligible,
+        "counts": {
+            "total": len(rows),
+            "v4_eligible": len(v4_eligible_ids),
+            "v4_ineligible": len(rows) - len(v4_eligible_ids),
+            "previously_v3_eligible": len(v3_previous),
+            "previously_v3_eligible_still_v4_eligible": len(previous_still),
+            "previously_v3_eligible_now_v4_ineligible": len(
+                previous_now_ineligible
+            ),
+            "reserve_spent_this_operation": 0,
+        },
+        "spend": {
+            "reserve_spent": False,
+            "spent_this_operation": 0,
+            "statement": (
+                "v4 eligibility re-derivation is report-only; no reserve id is spent."
+            ),
+        },
+        "rows": rows,
+    }
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
@@ -1327,18 +1655,35 @@ def main(argv: list[str] | None = None) -> int:
         choices=[ASSIGNED_A, ASSIGNED_B],
         help="select for Population A or B (never spends)",
     )
+    mode.add_argument(
+        "--rederive-v4-report",
+        metavar="PATH",
+        help=(
+            "deterministically re-derive v4 eligibility over the current witness "
+            "table and write JSON to PATH ('-' prints JSON)"
+        ),
+    )
     parser.add_argument("--cap", type=int, default=None, help="batch cap (<= preregistered 4)")
     parser.add_argument("--b-protocol", default=None, help="Population B preregistered protocol")
     parser.add_argument(
+        "--contracts-v4",
+        default=None,
+        help=f"v4 target contracts path (default {TARGET_CONTRACTS_V4_REL})",
+    )
+    parser.add_argument(
         "--schema-version",
-        choices=["v1", "v2", "v3"],
+        choices=["v1", "v2", "v3", "v4", "4"],
         default=None,
         help="registry schema version to write (default: infer from existing registry/path; v1 otherwise)",
     )
     args = parser.parse_args(argv)
+    if args.schema_version == "4":
+        args.schema_version = "v4"
     root = Path(args.root).resolve()
     if args.registry:
         registry_path = Path(args.registry)
+    elif args.schema_version == "v4":
+        registry_path = _resolve(root, DEFAULT_REGISTRY_V4_REL)
     elif args.schema_version == "v3":
         registry_path = _resolve(root, DEFAULT_REGISTRY_V3_REL)
     elif args.schema_version == "v2":
@@ -1350,6 +1695,55 @@ def main(argv: list[str] | None = None) -> int:
 
     install_proof_open_guard()
     try:
+        if args.rederive_v4_report is not None:
+            contracts_override = None
+            if args.contracts_v4:
+                contracts_path = Path(args.contracts_v4)
+                if not contracts_path.is_absolute():
+                    contracts_path = root / contracts_path
+                contracts_raw = contracts_path.read_bytes()
+                contracts_override = (
+                    json.loads(contracts_raw.decode("utf-8")),
+                    contracts_raw,
+                )
+            report = rederive_v4_eligibility(
+                root, contracts_override=contracts_override
+            )
+            text = canonical_text(report)
+            if args.rederive_v4_report == "-":
+                print(text, end="")
+                return 0
+            out_path = Path(args.rederive_v4_report)
+            if not out_path.is_absolute():
+                out_path = root / out_path
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(text, encoding="utf-8")
+            rel_out = (
+                out_path.relative_to(root).as_posix()
+                if out_path.is_relative_to(root)
+                else str(out_path)
+            )
+            print(f"wrote {rel_out}")
+            print(f"witnesses_sha256 {report['sources']['witnesses']['file_sha256']}")
+            counts = report["counts"]
+            print(
+                "counts "
+                f"total={counts['total']} "
+                f"v4_eligible={counts['v4_eligible']} "
+                f"v4_ineligible={counts['v4_ineligible']} "
+                f"v3_eligible_previously={counts['previously_v3_eligible']} "
+                f"still_v4_eligible={counts['previously_v3_eligible_still_v4_eligible']} "
+                f"now_v4_ineligible={counts['previously_v3_eligible_now_v4_ineligible']} "
+                f"reserve_spent_this_operation={counts['reserve_spent_this_operation']}"
+            )
+            for row in report["rows"]:
+                if row["v3_eligible"]:
+                    print(
+                        f"previously_v3_eligible {row['task']} "
+                        f"v4_eligible={str(row['v4_eligible']).lower()} "
+                        f"reason={row['v4_reason']}"
+                    )
+            return 0
         if args.write:
             existing = None
             if registry_path.is_file():
@@ -1360,7 +1754,9 @@ def main(argv: list[str] | None = None) -> int:
             requested = args.schema_version
             if requested is None:
                 if existing is not None:
-                    if existing.get("schema") == SCHEMA_V3:
+                    if existing.get("schema") == SCHEMA_V4:
+                        requested = "v4"
+                    elif existing.get("schema") == SCHEMA_V3:
                         requested = "v3"
                     elif existing.get("schema") == SCHEMA_V2:
                         requested = "v2"
@@ -1370,6 +1766,8 @@ def main(argv: list[str] | None = None) -> int:
                         raise PopulationError(
                             f"existing registry has unknown schema: {existing.get('schema')!r}"
                         )
+                elif registry_path.name.endswith("-v4.json"):
+                    requested = "v4"
                 elif registry_path.name.endswith("-v3.json"):
                     requested = "v3"
                 elif registry_path.name.endswith("-v2.json"):
@@ -1378,12 +1776,31 @@ def main(argv: list[str] | None = None) -> int:
                     requested = "v1"
             if existing is not None:
                 existing_schema = existing.get("schema")
-                expected_schema = {"v1": SCHEMA, "v2": SCHEMA_V2, "v3": SCHEMA_V3}[requested]
+                expected_schema = {
+                    "v1": SCHEMA,
+                    "v2": SCHEMA_V2,
+                    "v3": SCHEMA_V3,
+                    "v4": SCHEMA_V4,
+                }[requested]
                 if existing_schema != expected_schema:
                     raise PopulationError(
                         f"refusing to rewrite a frozen {existing_schema!r} registry as {requested}; use a new versioned registry path"
                     )
-            if requested == "v3":
+            contracts_override = None
+            if args.contracts_v4:
+                contracts_path = Path(args.contracts_v4)
+                if not contracts_path.is_absolute():
+                    contracts_path = root / contracts_path
+                contracts_raw = contracts_path.read_bytes()
+                contracts_override = (
+                    json.loads(contracts_raw.decode("utf-8")),
+                    contracts_raw,
+                )
+            if requested == "v4":
+                doc = build_registry_v4(
+                    root, existing=existing, contracts_override=contracts_override
+                )
+            elif requested == "v3":
                 doc = build_registry_v3(root, existing=existing)
             elif requested == "v2":
                 doc = build_registry_v2(root, existing=existing)
@@ -1411,7 +1828,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.check:
             doc = verify_registry(root, registry_path)
-            if doc.get("schema") in (SCHEMA_V2, SCHEMA_V3):
+            if doc.get("schema") in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4):
                 print(f"schema {doc.get('schema')}")
             print(
                 "check: OK "

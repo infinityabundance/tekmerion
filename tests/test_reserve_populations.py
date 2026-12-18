@@ -751,6 +751,112 @@ class ReservePopulationV3Tests(unittest.TestCase):
         )
 
 
+class ReservePopulationV4FixtureTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.fixture = Fixture(self.root)
+        self.contracts_path = (
+            self.root / "research/axis-a/reserve-target-contracts-v4.json"
+        )
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def write_contracts(self, shape: str = "shape_alpha") -> None:
+        classification = json.loads(
+            self.fixture.classification_path.read_text(encoding="utf-8")
+        )
+        rows = []
+        for row in classification["rows"]:
+            if row["query_shape_class"] != shape:
+                continue
+            rows.append(
+                {
+                    "task": row["task"],
+                    "arch": row["arch"],
+                    "query_shape_class": shape,
+                    "query_sha256": row["query_sha256"],
+                    "v4_supported": True,
+                    "operation_class": "forward_montgomery_conversion",
+                    "preconditions": {
+                        "limb_count": 4,
+                        "guard_shape": "unguarded",
+                        "guard_bound_bits": None,
+                        "reduction_requirement": "forward_multiply_mod_reduction",
+                    },
+                    "modulus_class": {
+                        "residue_class": "multi_limb",
+                        "word_boundary_mersenne": False,
+                    },
+                    "derivation_reason": "fixture",
+                }
+            )
+        write_json(
+            self.contracts_path,
+            {
+                "schema": reserve_scope.TARGET_CONTRACTS_SCHEMA_V4,
+                "rule_version": reserve_scope.WITNESS_RULE_VERSION_V4,
+                "rows": rows,
+            },
+        )
+
+    def matching_metadata(self) -> dict:
+        return {
+            "schema": reserve_scope.WITNESS_METADATA_SCHEMA_V4,
+            "rule_version": reserve_scope.WITNESS_RULE_VERSION_V4,
+            "operation_class": "forward_montgomery_conversion",
+            "preconditions": {
+                "limb_count": 4,
+                "guard_shape": "unguarded",
+                "guard_bound_bits": None,
+                "reduction_requirement": "forward_multiply_mod_reduction",
+            },
+            "modulus_class": {
+                "residue_class": "multi_limb",
+                "word_boundary_mersenne": False,
+            },
+        }
+
+    def test_v4_fixture_missing_metadata_refused_and_matching_accepted(self) -> None:
+        self.write_contracts("shape_alpha")
+        witness = self.fixture.make_witness("shape_alpha", source_class="exposed")
+        self.fixture.write_witnesses({"shape_alpha": [witness]})
+        v4_path = self.root / "research/sealed/reserve-populations-v4.json"
+        doc_missing = rp.build_registry_v4(self.root)
+        self.assertEqual(doc_missing["schema"], rp.SCHEMA_V4)
+        self.assertEqual(doc_missing["counts"]["eligible_A"], 0)
+        self.assertTrue(
+            all(
+                "v4 metadata missing" in row["v4_reason"]
+                for row in doc_missing["rows"]
+                if row["query_shape_class"] == "shape_alpha"
+            )
+        )
+
+        witness_ok = self.fixture.make_witness("shape_alpha", source_class="exposed")
+        witness_ok["v4_metadata"] = self.matching_metadata()
+        # Keep a deterministic receipt for each witness write.
+        self.fixture.write_witnesses({"shape_alpha": [witness_ok]})
+        doc = rp.build_registry_v4(self.root)
+        expected_a = sorted(self.fixture.tasks[:5])
+        self.assertEqual(doc["counts"]["assigned_A"], 5)
+        self.assertEqual(doc["counts"]["eligible_A"], 5)
+        self.assertEqual(doc["partition"]["A"], expected_a)
+        v4_path.parent.mkdir(parents=True, exist_ok=True)
+        v4_path.write_text(rp.canonical_text(doc), encoding="utf-8")
+        checked = rp.verify_registry(self.root, v4_path)
+        self.assertEqual(checked["counts"]["eligible_A"], 5)
+        selected = rp.select_population("A", root=self.root, registry_path=v4_path)
+        self.assertEqual(selected["eligible_ids_sorted"], expected_a)
+        self.assertEqual(selected["selected_task_ids"], expected_a[:4])
+        self.assertTrue(selected["spend_permitted"])
+        self.assertFalse(selected["spent"])
+        # Preserving the frozen v4 assignment snapshot is deterministic.
+        doc_repeat = rp.build_registry_v4(self.root, existing=doc)
+        self.assertEqual(rp.canonical_text(doc_repeat), rp.canonical_text(doc))
+
+
 class CommittedReservePopulationTests(unittest.TestCase):
     def test_committed_registry_preserves_33_with_no_spend(self) -> None:
         reserve = json.loads(
@@ -915,6 +1021,128 @@ class CommittedReservePopulationTests(unittest.TestCase):
         )
         for task in expected_a:
             self.assertNotIn(task, spent["spent"])
+
+    def test_old_v1_v2_v3_registries_verify_unchanged(self) -> None:
+        expected = {
+            ROOT / "research/sealed/reserve-populations.json": (
+                "3a891e75e509085c7819726b149a051100e027141abe7381dc9902c813fb0329",
+                rp.SCHEMA,
+                0,
+                33,
+                0,
+            ),
+            ROOT / "research/sealed/reserve-populations-v2.json": (
+                "7ebd3342cb8e4046dd4b7b0fb4184ee2213a8d79aab011648dedb28dd8c48a25",
+                rp.SCHEMA_V2,
+                3,
+                30,
+                3,
+            ),
+            ROOT / "research/sealed/reserve-populations-v3.json": (
+                "8d55918b8cda419e45e756b6842d715b6e9389e53b421d534eb7f237f9eef08d",
+                rp.SCHEMA_V3,
+                5,
+                28,
+                5,
+            ),
+        }
+        for path, (digest, schema, assigned_a, assigned_b, eligible_a) in expected.items():
+            with self.subTest(path=path.name):
+                self.assertEqual(sha256_file(path), digest)
+                checked = rp.verify_registry(ROOT, path)
+                self.assertEqual(checked["schema"], schema)
+                self.assertEqual(checked["counts"]["assigned_A"], assigned_a)
+                self.assertEqual(checked["counts"]["assigned_B"], assigned_b)
+                self.assertEqual(checked["counts"]["eligible_A"], eligible_a)
+                self.assertEqual(checked["counts"]["reserve_spent_this_operation"], 0)
+
+    def test_v4_rederivation_is_deterministic_and_rejects_previous_easy_witnesses(
+        self,
+    ) -> None:
+        first = rp.rederive_v4_eligibility(ROOT)
+        second = rp.rederive_v4_eligibility(ROOT)
+        self.assertEqual(rp.canonical_text(first), rp.canonical_text(second))
+        counts = first["counts"]
+        self.assertEqual(counts["total"], 33)
+        self.assertEqual(counts["v4_eligible"], 0)
+        self.assertEqual(counts["v4_ineligible"], 33)
+        self.assertEqual(counts["previously_v3_eligible"], 5)
+        self.assertEqual(counts["previously_v3_eligible_still_v4_eligible"], 0)
+        self.assertEqual(counts["previously_v3_eligible_now_v4_ineligible"], 5)
+        self.assertEqual(counts["reserve_spent_this_operation"], 0)
+        expected_previous = sorted(
+            [
+                "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+                "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+                "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+                "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+                "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+            ]
+        )
+        self.assertEqual(first["previously_v3_eligible_ids_sorted"], expected_previous)
+        rows = {row["task"]: row for row in first["rows"]}
+        for task in expected_previous:
+            row = rows[task]
+            self.assertFalse(row["v4_eligible"])
+            self.assertTrue(row["v4_witness_rejections"])
+            self.assertIn("v4 witness/target contract mismatch", row["v4_reason"])
+        self.assertIn(
+            "residue_class target='multi_limb' witness='single_small_limb'",
+            rows["arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"]["v4_reason"],
+        )
+        self.assertIn(
+            "residue_class target='power_of_two_shift' witness='single_small_limb'",
+            rows["arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT"]["v4_reason"],
+        )
+        for task in (
+            "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+            "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+        ):
+            self.assertIn(
+                "guard_shape target='a_lt_p' witness='a_lt_2exp_k'",
+                rows[task]["v4_reason"],
+            )
+            self.assertIn(
+                "reduction_requirement target='full_modular_reduction' witness='product_below_modulus'",
+                rows[task]["v4_reason"],
+            )
+
+    def test_committed_v4_registry_and_report_no_spend(self) -> None:
+        v4_path = ROOT / "research/sealed/reserve-populations-v4.json"
+        report_path = (
+            ROOT / "research/sealed/reserve-populations-v4-eligibility.json"
+        )
+        self.assertTrue(v4_path.is_file())
+        self.assertTrue(report_path.is_file())
+        registry = rp.verify_registry(ROOT, v4_path)
+        self.assertEqual(registry["schema"], rp.SCHEMA_V4)
+        self.assertEqual(registry["counts"]["total"], 33)
+        self.assertEqual(registry["counts"]["assigned_A"], 0)
+        self.assertEqual(registry["counts"]["assigned_B"], 33)
+        self.assertEqual(registry["counts"]["eligible_A"], 0)
+        self.assertEqual(registry["counts"]["eligible_B"], 0)
+        self.assertEqual(registry["counts"]["spendable_total"], 0)
+        self.assertEqual(registry["counts"]["reserve_spent_this_operation"], 0)
+        selected = rp.select_population("A", root=ROOT, registry_path=v4_path)
+        self.assertEqual(selected["eligible_ids_sorted"], [])
+        self.assertEqual(selected["selected_task_ids"], [])
+        self.assertFalse(selected["spend_permitted"])
+        self.assertFalse(selected["spent"])
+        expected_report = rp.canonical_text(rp.rederive_v4_eligibility(ROOT))
+        self.assertEqual(
+            report_path.read_text(encoding="utf-8"), expected_report
+        )
+        snapshot = ROOT / "research/sealed/reserve-populations-v4-witnesses.json"
+        self.assertTrue(snapshot.is_file())
+        spent = json.loads(
+            (ROOT / "research/axis-a/sealed-reserve-spent.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertEqual(len(spent["spent"]), 7)
+        for row in registry["rows"]:
+            self.assertNotIn(row["task"], spent["spent"])
+            self.assertIs(row["spendable"], False)
 
 
 if __name__ == "__main__":

@@ -36,7 +36,34 @@
           "verdict_receipt_sha256": "ac1d9f0c213be0b03534216f5bc7a7af159da33d124b7363cc2c1430996819cf",
           "admission_receipt": "research/receipts/xcii682-deamont-admission.md",
           "admission_receipt_sha256": "6961009ae9df17221463f21e243e9087e48b168b29d85f399116dbe2905eab8f",
-          "evidence_pointer": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md section 4 (p256_alt, lines 126-141); research/receipts/xcii682-deamont-admission.md section 3 (official evaluator OK; admitted to coverage)"
+          "evidence_pointer": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md section 4 (p256_alt, lines 126-141); research/receipts/xcii682-deamont-admission.md section 3 (official evaluator OK; admitted to coverage)",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "fixed_width_x86_demont_inverse_mod",
+            "preconditions": {
+              "limb_count": 4,
+              "guard_shape": "unguarded",
+              "guard_bound_bits": null,
+              "guard_expression": null,
+              "reduction_requirement": "montgomery_reduction"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_256",
+              "modulus_bits": 256,
+              "residue_2exp_exp_mod_p": "26959946660873538059280334323183841250350249843923952699046031785985",
+              "residue_bit_length": 224,
+              "residue_class": "multi_limb",
+              "word_boundary_mersenne": false
+            },
+            "source": {
+              "query_path": ".bench/problems.json#x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.query",
+              "query_sha256": "2bb79fe4e3975c596ed13645b73dc6085bebb7af67f0828a2e7f9b9f7ac34c9b",
+              "modulus_source": "research/axis-a/public-modulus-definitions.json",
+              "problems_file_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+              "kind": "public query field only"
+            }
+          }
         },
         {
           "task": "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
@@ -50,7 +77,34 @@
           "verdict_receipt_sha256": "ac1d9f0c213be0b03534216f5bc7a7af159da33d124b7363cc2c1430996819cf",
           "admission_receipt": "research/receipts/xcii682-deamont-admission.md",
           "admission_receipt_sha256": "6961009ae9df17221463f21e243e9087e48b168b29d85f399116dbe2905eab8f",
-          "evidence_pointer": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md section 4 (p384, lines 143-158); research/receipts/xcii682-deamont-admission.md section 3 (official evaluator OK; admitted to coverage)"
+          "evidence_pointer": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md section 4 (p384, lines 143-158); research/receipts/xcii682-deamont-admission.md section 3 (official evaluator OK; admitted to coverage)",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "fixed_width_x86_demont_inverse_mod",
+            "preconditions": {
+              "limb_count": 6,
+              "guard_shape": "unguarded",
+              "guard_bound_bits": null,
+              "guard_expression": null,
+              "reduction_requirement": "montgomery_reduction"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_384",
+              "modulus_bits": 384,
+              "residue_2exp_exp_mod_p": "340282367000166625977638945021017194497",
+              "residue_bit_length": 129,
+              "residue_class": "multi_limb",
+              "word_boundary_mersenne": false
+            },
+            "source": {
+              "query_path": ".bench/problems.json#x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.query",
+              "query_sha256": "0868d8fb0886a2e4868d52c55f85d72918824da0bc29f0c43a8c9df4c6562f94",
+              "modulus_source": "research/axis-a/public-modulus-definitions.json",
+              "problems_file_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+              "kind": "public query field only"
+            }
+          }
         },
         {
           "task": "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT",
@@ -64,7 +118,34 @@
           "verdict_receipt_sha256": "ac1d9f0c213be0b03534216f5bc7a7af159da33d124b7363cc2c1430996819cf",
           "admission_receipt": "research/receipts/xcii682-deamont-admission.md",
           "admission_receipt_sha256": "6961009ae9df17221463f21e243e9087e48b168b29d85f399116dbe2905eab8f",
-          "evidence_pointer": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md section 4 (p384_alt, lines 160-175); research/receipts/xcii682-deamont-admission.md section 3 (official evaluator OK; admitted to coverage)"
+          "evidence_pointer": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md section 4 (p384_alt, lines 160-175); research/receipts/xcii682-deamont-admission.md section 3 (official evaluator OK; admitted to coverage)",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "fixed_width_x86_demont_inverse_mod",
+            "preconditions": {
+              "limb_count": 6,
+              "guard_shape": "unguarded",
+              "guard_bound_bits": null,
+              "guard_expression": null,
+              "reduction_requirement": "montgomery_reduction"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_384",
+              "modulus_bits": 384,
+              "residue_2exp_exp_mod_p": "340282367000166625977638945021017194497",
+              "residue_bit_length": 129,
+              "residue_class": "multi_limb",
+              "word_boundary_mersenne": false
+            },
+            "source": {
+              "query_path": ".bench/problems.json#x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.query",
+              "query_sha256": "71bd6b58827fbee8677f64a335478aa7d2b92891c101ae7f831d551338e221fe",
+              "modulus_source": "research/axis-a/public-modulus-definitions.json",
+              "problems_file_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+              "kind": "public query field only"
+            }
+          }
         },
         {
           "task": "x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT",
@@ -78,7 +159,34 @@
           "verdict_receipt_sha256": "9973a3396f07f6c6bdeb48efb56d7ba6910996abc546efec2265c8cb6f959fd9",
           "admission_receipt": "research/receipts/xcii668-p384-admission.md",
           "admission_receipt_sha256": "9973a3396f07f6c6bdeb48efb56d7ba6910996abc546efec2265c8cb6f959fd9",
-          "evidence_pointer": "research/receipts/xcii668-p384-admission.md decisive capture-log lines (line 131); research/receipts/xcii667-x86-demont-p384.md (consulted/exposed construction)"
+          "evidence_pointer": "research/receipts/xcii668-p384-admission.md decisive capture-log lines (line 131); research/receipts/xcii667-x86-demont-p384.md (consulted/exposed construction)",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "fixed_width_x86_demont_inverse_mod",
+            "preconditions": {
+              "limb_count": 6,
+              "guard_shape": "a_lt_p",
+              "guard_bound_bits": null,
+              "guard_expression": "p_384",
+              "reduction_requirement": "montgomery_reduction"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_384",
+              "modulus_bits": 384,
+              "residue_2exp_exp_mod_p": "340282367000166625977638945021017194497",
+              "residue_bit_length": 129,
+              "residue_class": "multi_limb",
+              "word_boundary_mersenne": false
+            },
+            "source": {
+              "query_path": ".bench/problems.json#x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.query",
+              "query_sha256": "5f79eed815e5a33414dcd50269054737cdd7d8773b965efe895e41c55d4eafe4",
+              "modulus_source": "research/axis-a/public-modulus-definitions.json",
+              "problems_file_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+              "kind": "public query field only"
+            }
+          }
         },
         {
           "task": "x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT",
@@ -92,7 +200,34 @@
           "verdict_receipt_sha256": "9973a3396f07f6c6bdeb48efb56d7ba6910996abc546efec2265c8cb6f959fd9",
           "admission_receipt": "research/receipts/xcii668-p384-admission.md",
           "admission_receipt_sha256": "9973a3396f07f6c6bdeb48efb56d7ba6910996abc546efec2265c8cb6f959fd9",
-          "evidence_pointer": "research/receipts/xcii668-p384-admission.md decisive capture-log lines (line 138); research/receipts/xcii667-x86-demont-p384.md (consulted/exposed construction)"
+          "evidence_pointer": "research/receipts/xcii668-p384-admission.md decisive capture-log lines (line 138); research/receipts/xcii667-x86-demont-p384.md (consulted/exposed construction)",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "fixed_width_x86_demont_inverse_mod",
+            "preconditions": {
+              "limb_count": 6,
+              "guard_shape": "a_lt_p",
+              "guard_bound_bits": null,
+              "guard_expression": "p_384",
+              "reduction_requirement": "montgomery_reduction"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_384",
+              "modulus_bits": 384,
+              "residue_2exp_exp_mod_p": "340282367000166625977638945021017194497",
+              "residue_bit_length": 129,
+              "residue_class": "multi_limb",
+              "word_boundary_mersenne": false
+            },
+            "source": {
+              "query_path": ".bench/problems.json#x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.query",
+              "query_sha256": "7b2f4cd0dc1d80c99cec2e2fee3c70cdad82799807c57f7c211fb1bc4ae0a6f8",
+              "modulus_source": "research/axis-a/public-modulus-definitions.json",
+              "problems_file_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+              "kind": "public query field only"
+            }
+          }
         },
         {
           "task": "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT",
@@ -106,7 +241,34 @@
           "verdict_receipt_sha256": "84a656fa489e450813666c5f8671b939ae22f04f5ead0a9cc8d63f3ae4e3c0cc",
           "admission_receipt": "research/receipts/xcii571-x86-coverage.md",
           "admission_receipt_sha256": "d27ec2cbf0515b7dc8e3b5830a49fc41f38ce9b989dd2ae307c078c2dd5916db",
-          "evidence_pointer": "research/receipts/xcii570-x86-montgomery.md section 3.1 (kernel status=checked); research/receipts/xcii571-x86-coverage.md (official evaluator OK)"
+          "evidence_pointer": "research/receipts/xcii570-x86-montgomery.md section 3.1 (kernel status=checked); research/receipts/xcii571-x86-coverage.md (official evaluator OK)",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "fixed_width_x86_demont_inverse_mod",
+            "preconditions": {
+              "limb_count": 4,
+              "guard_shape": "a_lt_p",
+              "guard_bound_bits": null,
+              "guard_expression": "p_256",
+              "reduction_requirement": "montgomery_reduction"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_256",
+              "modulus_bits": 256,
+              "residue_2exp_exp_mod_p": "26959946660873538059280334323183841250350249843923952699046031785985",
+              "residue_bit_length": 224,
+              "residue_class": "multi_limb",
+              "word_boundary_mersenne": false
+            },
+            "source": {
+              "query_path": ".bench/problems.json#x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT.query",
+              "query_sha256": "b974b1244c64bc3b0d60a4f9a965fa3fe31103d9737d0352cad4573cecf27f79",
+              "modulus_source": "research/axis-a/public-modulus-definitions.json",
+              "problems_file_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+              "kind": "public query field only"
+            }
+          }
         }
       ],
       "reason": "Six exposed x86 fixed-width de-Montgomery targets have exact kernel-checked verdict lines in canonical receipts; three were admitted in XCII.682 after XCII.681 closure."
@@ -125,7 +287,36 @@
           "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_DEV_N6_CORRECT conclusion_sha256=05f0145393c4ef37b18e4b15f825094bfb935312a1b3b171715547613740a646 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=04b3571a737780fe0444be83bfad979d9503186c6c91f2c290ccbb6477e42a4e",
           "verdict_receipt": "research/receipts/xcii715-tomont-private-witness.md",
           "verdict_receipt_sha256": "eeeeaa02c5c728b966e3bf79076199e1365f605bc2f27a2b53d58649cef94f61",
-          "evidence_pointer": "research/receipts/xcii715-tomont-private-witness.md section 3; private dev corpus research/dev-corpus/tomont/"
+          "evidence_pointer": "research/receipts/xcii715-tomont-private-witness.md section 3; private dev corpus research/dev-corpus/tomont/",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "forward_montgomery_conversion",
+            "preconditions": {
+              "limb_count": 6,
+              "guard_shape": "unguarded",
+              "guard_bound_bits": null,
+              "guard_expression": null,
+              "reduction_requirement": "forward_multiply_mod_reduction"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_tomont_dev_n6",
+              "modulus_bits": 384,
+              "residue_2exp_exp_mod_p": "3",
+              "residue_bit_length": 2,
+              "residue_class": "single_small_limb",
+              "word_boundary_mersenne": false
+            },
+            "source": {
+              "query_path": "research/dev-corpus/tomont/query_tomont_dev_n6.txt",
+              "query_sha256": "85347c6fb07396cd8afa878770176c7e9524fe93405677fc55b6cbb35f3e168d",
+              "modulus_symbol": "p_tomont_dev_n6",
+              "modulus_decimal": "39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306813",
+              "modulus_source": "research/dev-corpus/tomont/manifest.json",
+              "manifest_sha256": "5b12eacaebb6973af449837ac72cef966ec5ed1789772083399cea8273067fe8",
+              "kind": "private dev-corpus query and manifest modulus"
+            }
+          }
         },
         {
           "task": "x86.bignum_tomont_x86_n6.P_TOMONT_X86_N6_CORRECT",
@@ -138,7 +329,36 @@
           "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_X86_N6_CORRECT conclusion_sha256=3004f3dab6d68fb4629171827467d0e4de0a13d68aff007b0f443db180474d65 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=778f3beec6d2afcbea69ac9e9bf34231fa360b8b5d77f774cadd93b301a266ff",
           "verdict_receipt": "research/receipts/xcii715-tomont-private-witness.md",
           "verdict_receipt_sha256": "eeeeaa02c5c728b966e3bf79076199e1365f605bc2f27a2b53d58649cef94f61",
-          "evidence_pointer": "research/receipts/xcii715-tomont-private-witness.md section 3; private dev corpus research/dev-corpus/tomont/"
+          "evidence_pointer": "research/receipts/xcii715-tomont-private-witness.md section 3; private dev corpus research/dev-corpus/tomont/",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "forward_montgomery_conversion",
+            "preconditions": {
+              "limb_count": 6,
+              "guard_shape": "unguarded",
+              "guard_bound_bits": null,
+              "guard_expression": null,
+              "reduction_requirement": "forward_multiply_mod_reduction"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_tomont_dev_n6",
+              "modulus_bits": 384,
+              "residue_2exp_exp_mod_p": "3",
+              "residue_bit_length": 2,
+              "residue_class": "single_small_limb",
+              "word_boundary_mersenne": false
+            },
+            "source": {
+              "query_path": "research/dev-corpus/tomont/query_x86_tomont_n6.txt",
+              "query_sha256": "a718e0f8a09e36ee36ea5c3f2e29613d4f1181412be1bde80aa5004240074668",
+              "modulus_symbol": "p_tomont_dev_n6",
+              "modulus_decimal": "39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306813",
+              "modulus_source": "research/dev-corpus/tomont/manifest.json",
+              "manifest_sha256": "5b12eacaebb6973af449837ac72cef966ec5ed1789772083399cea8273067fe8",
+              "kind": "private dev-corpus query and manifest modulus"
+            }
+          }
         },
         {
           "task": "arm.bignum_tomont_dev_n9.P_TOMONT_DEV_N9_CORRECT",
@@ -151,7 +371,36 @@
           "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_DEV_N9_CORRECT conclusion_sha256=9993e1bdc7c0233e74b58cfcd9e62d75ee20af770cfa965282b9f3fea49a32e6 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=56e97e635f5ffd38e963d5210331d1c408347997080e669b7487593a77ef8d70",
           "verdict_receipt": "research/receipts/xcii715-tomont-private-witness.md",
           "verdict_receipt_sha256": "eeeeaa02c5c728b966e3bf79076199e1365f605bc2f27a2b53d58649cef94f61",
-          "evidence_pointer": "research/receipts/xcii715-tomont-private-witness.md section 3; private dev corpus research/dev-corpus/tomont/"
+          "evidence_pointer": "research/receipts/xcii715-tomont-private-witness.md section 3; private dev corpus research/dev-corpus/tomont/",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "forward_montgomery_conversion",
+            "preconditions": {
+              "limb_count": 9,
+              "guard_shape": "unguarded",
+              "guard_bound_bits": null,
+              "guard_expression": null,
+              "reduction_requirement": "forward_multiply_mod_reduction"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_tomont_dev_n9",
+              "modulus_bits": 576,
+              "residue_2exp_exp_mod_p": "3",
+              "residue_bit_length": 2,
+              "residue_class": "single_small_limb",
+              "word_boundary_mersenne": false
+            },
+            "source": {
+              "query_path": "research/dev-corpus/tomont/query_tomont_dev_n9.txt",
+              "query_sha256": "000c7e22fa2f04dd052759f1f86e837a0a16f2c43579541f5b1d093963a5246d",
+              "modulus_symbol": "p_tomont_dev_n9",
+              "modulus_decimal": "247330401473104534060502521019647190035131349101211839914063056092897225106531867170316401061243044989597671426016139339351365034306751209967546155101893167916606772148699133",
+              "modulus_source": "research/dev-corpus/tomont/manifest.json",
+              "manifest_sha256": "5b12eacaebb6973af449837ac72cef966ec5ed1789772083399cea8273067fe8",
+              "kind": "private dev-corpus query and manifest modulus"
+            }
+          }
         }
       ],
       "reason": "Three kernel-checked private/dev-corpus witnesses (ARM widths 6 and 9; x86 width 6) in research/dev-corpus/tomont/ match the forward-Montgomery-conversion typed query shape and cover ARM and x86 reserve candidates. No benchmark proof was consulted and no reserve target was spent."
@@ -170,7 +419,36 @@
           "verdict_line": "===VERDICT=== status=checked theorem=P_CMUL_X86_N6_CORRECT conclusion_sha256=343de3c587fa6d453c6cef1a790a5607405e76e4e37ded5666a0cc317b9bd28a hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b72cc0797a34c90f86d906bfb45e2878beb3d71f25e43a85f82e8961ef6e3ee6",
           "verdict_receipt": "research/receipts/xcii716-cmul-private-witness.md",
           "verdict_receipt_sha256": "5da1aad5e4886352aed5ec7788c743b17aada4c41461fdddbad8a06e1f38face",
-          "evidence_pointer": "research/receipts/xcii716-cmul-private-witness.md section 3; private dev corpus research/dev-corpus/cmul/"
+          "evidence_pointer": "research/receipts/xcii716-cmul-private-witness.md section 3; private dev corpus research/dev-corpus/cmul/",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "constant_multiply_mod",
+            "preconditions": {
+              "limb_count": 6,
+              "guard_shape": "a_lt_2exp_k",
+              "guard_bound_bits": 320,
+              "guard_expression": "2 EXP 320",
+              "reduction_requirement": "product_below_modulus"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_cmul_dev_n6",
+              "modulus_bits": 384,
+              "residue_2exp_exp_mod_p": "1",
+              "residue_bit_length": 1,
+              "residue_class": "single_small_limb",
+              "word_boundary_mersenne": true
+            },
+            "source": {
+              "query_path": "research/dev-corpus/cmul/query_x86_cmul_n6.txt",
+              "query_sha256": "7c1fe272fd7e82a9b93683804a9d5aba0b525e9e8eddeffd4726fd826d7ff752",
+              "modulus_symbol": "p_cmul_dev_n6",
+              "modulus_decimal": "39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306815",
+              "modulus_source": "research/dev-corpus/cmul/manifest.json",
+              "manifest_sha256": "03495afd97aca2d7e74e9458846c4d535d4b7d58f4d90dfc08db8f798af0a5e6",
+              "kind": "private dev-corpus query and manifest modulus"
+            }
+          }
         },
         {
           "task": "x86.bignum_cmul_x86_n9.P_CMUL_X86_N9_CORRECT",
@@ -183,7 +461,36 @@
           "verdict_line": "===VERDICT=== status=checked theorem=P_CMUL_X86_N9_CORRECT conclusion_sha256=6b922ae41e92d6d3d718c61df3bff4e2a1d8a70e00bf5eb1b422a366c4838d51 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=1000a87e95d51f3842a90eb0c001b70679bafe3d6c6ccda3acb33a097d8a600f",
           "verdict_receipt": "research/receipts/xcii716-cmul-private-witness.md",
           "verdict_receipt_sha256": "5da1aad5e4886352aed5ec7788c743b17aada4c41461fdddbad8a06e1f38face",
-          "evidence_pointer": "research/receipts/xcii716-cmul-private-witness.md section 3; private dev corpus research/dev-corpus/cmul/"
+          "evidence_pointer": "research/receipts/xcii716-cmul-private-witness.md section 3; private dev corpus research/dev-corpus/cmul/",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "constant_multiply_mod",
+            "preconditions": {
+              "limb_count": 9,
+              "guard_shape": "a_lt_2exp_k",
+              "guard_bound_bits": 512,
+              "guard_expression": "2 EXP 512",
+              "reduction_requirement": "product_below_modulus"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_cmul_dev_n9",
+              "modulus_bits": 576,
+              "residue_2exp_exp_mod_p": "1",
+              "residue_bit_length": 1,
+              "residue_class": "single_small_limb",
+              "word_boundary_mersenne": true
+            },
+            "source": {
+              "query_path": "research/dev-corpus/cmul/query_x86_cmul_n9.txt",
+              "query_sha256": "8a43ade25dbb2836690b2b838aebef8cb3f821b6a2ff591b817cfbcced73c81a",
+              "modulus_symbol": "p_cmul_dev_n9",
+              "modulus_decimal": "247330401473104534060502521019647190035131349101211839914063056092897225106531867170316401061243044989597671426016139339351365034306751209967546155101893167916606772148699135",
+              "modulus_source": "research/dev-corpus/cmul/manifest.json",
+              "manifest_sha256": "03495afd97aca2d7e74e9458846c4d535d4b7d58f4d90dfc08db8f798af0a5e6",
+              "kind": "private dev-corpus query and manifest modulus"
+            }
+          }
         },
         {
           "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT",
@@ -196,7 +503,36 @@
           "verdict_line": "===VERDICT=== status=checked theorem=P_CMUL_DEV_N6_CORRECT conclusion_sha256=373134efc8dd56db9df57838ab6995c696ab62301ae0192394c128a75320ed48 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=0cfb7f91a2bda3da5e1a59d1a4a956104ca2c4ad01e3e166d0773fe7151f98bc",
           "verdict_receipt": "research/receipts/xcii716-cmul-private-witness.md",
           "verdict_receipt_sha256": "5da1aad5e4886352aed5ec7788c743b17aada4c41461fdddbad8a06e1f38face",
-          "evidence_pointer": "research/receipts/xcii716-cmul-private-witness.md section 3; private dev corpus research/dev-corpus/cmul/"
+          "evidence_pointer": "research/receipts/xcii716-cmul-private-witness.md section 3; private dev corpus research/dev-corpus/cmul/",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "constant_multiply_mod",
+            "preconditions": {
+              "limb_count": 6,
+              "guard_shape": "a_lt_2exp_k",
+              "guard_bound_bits": 320,
+              "guard_expression": "2 EXP 320",
+              "reduction_requirement": "product_below_modulus"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_cmul_dev_n6",
+              "modulus_bits": 384,
+              "residue_2exp_exp_mod_p": "1",
+              "residue_bit_length": 1,
+              "residue_class": "single_small_limb",
+              "word_boundary_mersenne": true
+            },
+            "source": {
+              "query_path": "research/dev-corpus/cmul/query_cmul_dev_n6.txt",
+              "query_sha256": "d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11",
+              "modulus_symbol": "p_cmul_dev_n6",
+              "modulus_decimal": "39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306815",
+              "modulus_source": "research/dev-corpus/cmul/manifest.json",
+              "manifest_sha256": "03495afd97aca2d7e74e9458846c4d535d4b7d58f4d90dfc08db8f798af0a5e6",
+              "kind": "private dev-corpus query and manifest modulus"
+            }
+          }
         },
         {
           "task": "arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT",
@@ -209,7 +545,36 @@
           "verdict_line": "===VERDICT=== status=checked theorem=P_CMUL_DEV_N9_CORRECT conclusion_sha256=690fc071d40394317b5c534f6aa0d7c04b158991688f3b39925c9cceec9daf37 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=5c7dc3b6a4a76af4bb0569a6e9443c8f9eb7c200a5af2c123cba91c7648f3a0d",
           "verdict_receipt": "research/receipts/xcii716-cmul-private-witness.md",
           "verdict_receipt_sha256": "5da1aad5e4886352aed5ec7788c743b17aada4c41461fdddbad8a06e1f38face",
-          "evidence_pointer": "research/receipts/xcii716-cmul-private-witness.md section 3; private dev corpus research/dev-corpus/cmul/"
+          "evidence_pointer": "research/receipts/xcii716-cmul-private-witness.md section 3; private dev corpus research/dev-corpus/cmul/",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "constant_multiply_mod",
+            "preconditions": {
+              "limb_count": 9,
+              "guard_shape": "a_lt_2exp_k",
+              "guard_bound_bits": 512,
+              "guard_expression": "2 EXP 512",
+              "reduction_requirement": "product_below_modulus"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_cmul_dev_n9",
+              "modulus_bits": 576,
+              "residue_2exp_exp_mod_p": "1",
+              "residue_bit_length": 1,
+              "residue_class": "single_small_limb",
+              "word_boundary_mersenne": true
+            },
+            "source": {
+              "query_path": "research/dev-corpus/cmul/query_cmul_dev_n9.txt",
+              "query_sha256": "e4357a8f5f585f3761826e963568f75870fc5b855bf3e5a460129fefb9deaffe",
+              "modulus_symbol": "p_cmul_dev_n9",
+              "modulus_decimal": "247330401473104534060502521019647190035131349101211839914063056092897225106531867170316401061243044989597671426016139339351365034306751209967546155101893167916606772148699135",
+              "modulus_source": "research/dev-corpus/cmul/manifest.json",
+              "manifest_sha256": "03495afd97aca2d7e74e9458846c4d535d4b7d58f4d90dfc08db8f798af0a5e6",
+              "kind": "private dev-corpus query and manifest modulus"
+            }
+          }
         }
       ],
       "reason": "Four kernel-checked private/dev-corpus witnesses (ARM and x86 widths 6 and 9) in research/dev-corpus/cmul/ match the constant-multiply-mod typed query shape. The guarded scalar schoolbook product with p_n = 2^(64n) - 1 and a < 2^(64(n-1)) has product strictly below p_n, so the n-limb result is the canonical residue of (val c * a) MOD p_n. The x86 witnesses cover the x86 reserve ids x86.bignum_cmul_p384 and x86.bignum_cmul_p521 through the same typed query shape and arch; the generic decoded route is tools/bridge_cmul.ml with src/tools/emit.rs Conclusion::NatConstantMulMod and tools/dev_corpus_cmul.py. No benchmark proof was consulted and no reserve target was spent."
