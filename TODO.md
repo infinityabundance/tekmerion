@@ -25097,14 +25097,29 @@ demo 1.723928 s serial vs 0.449264 s parallel (3.837x) and two checked
 `arm.bignum_add` obligations batch wall 2.709335 s, digest `264bd517…`; existing
 fork selftest 25/25; no `src/**`, coverage or admission change.
 
-- [ ] **T11.116.5 (P0) Instruction-effect and prefix simulation cache.** Decode
+- [x] **T11.116.5 (P0) Instruction-effect and prefix simulation cache.** Decode
 each instruction's effect once keyed by bytes+architecture and reuse across
 routines; reuse unchanged instruction-simulation prefixes.  Cache keys include
 semantics/decoder/environment/algorithm digests; task-local by default and
 fenced from sealed cross-task reuse; verify on load.  *Acceptance:* cache
 implementation with hit/miss tests, correctness equivalence to uncached path,
 sealed contamination/poisoned-cache refusals, measured hit rate;
-pushed/mirrored.
+pushed/mirrored. Done XCII.724 (`bb24bef4`, receipt
+`research/receipts/xcii724-instruction-sim-cache.md`, reports
+`research/receipts/xcii724-instruction-sim-cache-report.json` and
+`research/receipts/xcii724-instruction-sim-cache-sealed-report.json`):
+isolated `tools/instruction_sim_cache.py` cache keyed by exact instruction
+bytes + architecture + schema/semantics/decoder/environment/algorithm digests,
+task-local immutable namespace (`.namespace.json`, write-once 0444 entries),
+load-time entry/payload/key re-verification, explicit capabilities/provenance
+and sealed cross-task/prohibited-provenance refusals; 9 new deterministic tests
+(+13 existing sealed-clean tests) cover hit/miss/decode-once, byte-identical
+cached-vs-uncached canonical state, changed bytes/arch/digest misses,
+corrupt/poisoned/symlink/immutable refusals and sealed policy refusals; measured
+on 6 committed arm/x86 objects: pass-1 effect hit rate 0.48694 (261/536, 275
+decoder calls), pass-2 unchanged-prefix reuse 1.0 (6/6 routines, 538/538 steps),
+equivalence_ok=true for all 6 objects in development and sealed modes; no
+`src/**` change/refreeze, proof exposure log 0; no coverage/reserve claim.
 
 - [ ] **T11.116.6 (P0) Content-addressed lemma cache and incremental
 re-checking.** Store proved lemmas by full statement/semantics/dependency/
