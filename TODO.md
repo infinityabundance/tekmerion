@@ -25012,7 +25012,7 @@ under the sealed policy.  Performance changes are gated on unchanged
 conclusions, exact verification, no coverage regression and adversarial
 contamination tests.
 
-- [ ] **T11.116.1 (P0) Raise the memory cap decision to 16 GB.** Record the
+- [x] **T11.116.1 (P0) Raise the memory cap decision to 16 GB.** Record the
 explicit decision (decision 0010 / receipt) increasing the default heavy
 memory cap to **16 GB** for this host (available RAM and 3x-cap preflight
 permitting), update `AGENTS.md`, `tools/sealed_capture.sh`,
@@ -25021,7 +25021,18 @@ consistently, and verify cap/preflight behavior.  Raising the cap is a
 decision, never a convenience; existing tests that intentionally exercise a
 12G fixture remain valid unless they test the new default.  *Acceptance:*
 recorded decision, code/docs/tests updated, preflight/limit tests pass;
-pushed/mirrored.
+pushed/mirrored. Done XCII.720 (`c9c8db89`, receipt
+`research/receipts/xcii720-raised-memory-cap-16gb.md`): decision
+`research/decisions/0010-raised-memory-cap-16gb.md`; `AGENTS.md` §7a,
+capture/kernel/cargo/mem_guard/package-gate defaults and active docs/examples
+now 16G (`tools/cap.sh` still requires explicit MEM; capture 3G/lemma 6G
+classes and 12G test fixtures unchanged); no `src/**` or frozen manifest
+change; `tests/cap_preflight.sh` 9/9 (48G allow, 47G refuse), `tests/mem_guard.sh`
+9/9, `tests/cap_defaults.sh` 39/39, `tests/test_cargo_guard.py` 7/7,
+`tests/cap_heavy_lock.sh` 7/7, `tests/cap_group_kill.sh` PASS,
+`tests/sealed_capture_binding_test.sh` failures=0, full Python suite 222 tests
+(221 pass/1 skipped/1 pre-existing unrelated xcii708 report drift), pushed
+gitea-ssh/bitbucket and mirrored HF staging.
 
 - [ ] **T11.116.2 (P0) End-to-end sealed-check profiling.** Profile one sealed
 check end to end and split wall/CPU/memory across: environment startup,
