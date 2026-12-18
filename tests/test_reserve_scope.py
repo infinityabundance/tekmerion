@@ -207,15 +207,30 @@ class ReserveScopeWitnessTests(unittest.TestCase):
 
 
 class ReserveScopeCurrentReserveTests(unittest.TestCase):
-    TOMONT_IDS = sorted(
+    IN_SCOPE_IDS = sorted(
         [
             "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
             "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+            "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+            "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
             "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
         ]
     )
+    SHAPE_CLASS_BY_TASK = {
+        "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT": (
+            "forward_montgomery_conversion"
+        ),
+        "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT": (
+            "forward_montgomery_conversion"
+        ),
+        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT": (
+            "forward_montgomery_conversion"
+        ),
+        "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT": "constant_multiply_mod",
+        "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT": "constant_multiply_mod",
+    }
 
-    def test_current_33_active_reserve_ids_scope_matches_tomont_witnesses(self) -> None:
+    def test_current_33_active_reserve_ids_scope_matches_witnesses(self) -> None:
         reserve = json.loads((ROOT / "research/axis-a/sealed-reserve.json").read_text())
         self.assertEqual(len(reserve["tasks"]), 33)
         classifier_path = ROOT / "research/experiments/xcii678/classify_reserve.py"
@@ -233,19 +248,25 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
         document = reserve_scope.load_witnesses()
         in_scope, evaluated = reserve_scope.filter_in_scope(classification["rows"], document)
         self.assertEqual(len(evaluated), 33)
-        self.assertEqual(in_scope, self.TOMONT_IDS)
+        self.assertEqual(in_scope, self.IN_SCOPE_IDS)
         self.assertEqual(
             reserve_scope.select_reserve(classification["rows"], document, cap=4),
-            self.TOMONT_IDS,
+            self.IN_SCOPE_IDS[:4],
         )
         for item in evaluated:
-            expected = item["task"] in self.TOMONT_IDS
+            expected = item["task"] in self.IN_SCOPE_IDS
             self.assertEqual(item["witness_present"], expected, item["task"])
             self.assertEqual(item["in_scope"], expected, item["task"])
             if expected:
-                self.assertEqual(item["shape_class"], "forward_montgomery_conversion")
-        # The forward-Montgomery class now has the three private witnesses, and
-        # the fixed-width x86 de-Montgomery class retains its exposed witnesses.
+                self.assertEqual(
+                    item["shape_class"],
+                    self.SHAPE_CLASS_BY_TASK[item["task"]],
+                    item["task"],
+                )
+        # The forward-Montgomery class has three private witnesses and the
+        # constant-multiply-mod class has four private witnesses (ARM/x86,
+        # widths 6 and 9); the fixed-width x86 de-Montgomery class retains its
+        # exposed witnesses.
         self.assertTrue(
             reserve_scope.evaluate_class(
                 "forward_montgomery_conversion", document
@@ -257,6 +278,10 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
             )["valid_witness_count"],
             3,
         )
+        cmul = reserve_scope.evaluate_class("constant_multiply_mod", document)
+        self.assertTrue(cmul["witness_present"])
+        self.assertEqual(cmul["valid_witness_count"], 4)
+        self.assertEqual(cmul["arches"], ["arm", "x86"])
         self.assertTrue(
             reserve_scope.evaluate_class(
                 "fixed_width_x86_demont_inverse_mod", document
@@ -277,13 +302,15 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
         spec.loader.exec_module(selector)
         selector.require_scope_module()
         selection = selector.build_selection()
-        # The reserve3 selector now sees the same three private-witness-backed
-        # tomont ids through tools/reserve_scope.py.  It is a selection-only
-        # report; no spend is performed and no benchmark proof path is touched.
-        self.assertEqual(selection["selected_task_ids"], self.TOMONT_IDS)
-        self.assertEqual(selection["in_scope_ids_sorted"], self.TOMONT_IDS)
+        # The reserve3 selector sees the five private-witness-backed ids through
+        # tools/reserve_scope.py (three tomont, two x86 cmul).  Selection is
+        # capped at 4, so the sorted first four are selected.  It is a
+        # selection-only report; no spend is performed and no benchmark proof
+        # path is touched.
+        self.assertEqual(selection["in_scope_ids_sorted"], self.IN_SCOPE_IDS)
+        self.assertEqual(selection["selected_task_ids"], self.IN_SCOPE_IDS[:4])
         self.assertTrue(selection["spend_permitted"])
-        self.assertIn("witness-backed reserve id(s) selected", selection["spend_statement"])
+        self.assertIn("4 witness-backed reserve id(s) selected", selection["spend_statement"])
 
 
 if __name__ == "__main__":

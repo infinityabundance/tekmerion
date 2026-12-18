@@ -426,6 +426,13 @@ pub enum Conclusion {
         exponent: u64,
         modulus: String,
     },
+    /// `z = (val c * a) MOD p`: constant multiply mod. `constant` is a 64-bit
+    /// word-valued argument (`val c`), and `operand` is the bignum input.
+    NatConstantMulMod {
+        constant: String,
+        operand: String,
+        modulus: String,
+    },
     /// A postcondition whose *shape* the parser can type, but for which no
     /// constructor is registered.  Refusing names the shape, its operands and
     /// the exact missing constructor; the emitter never turns this into a
@@ -878,6 +885,7 @@ impl Conclusion {
             | Conclusion::NatAMontSqr { modulus, .. }
             | Conclusion::NatAMontMul { modulus, .. }
             | Conclusion::NatForwardMont { modulus, .. }
+            | Conclusion::NatConstantMulMod { modulus, .. }
             | Conclusion::FixedWidthOptNeg { modulus, .. } => modulus,
             // The modulus-free multiplication slice, the byte-order
             // conversion, the limb select and the zero-test have no field
@@ -925,6 +933,7 @@ impl Conclusion {
             Conclusion::NatAMontSqr { .. } => "nat_amont_sqr",
             Conclusion::NatAMontMul { .. } => "nat_amont_mul",
             Conclusion::NatForwardMont { .. } => "nat_forward_mont",
+            Conclusion::NatConstantMulMod { .. } => "nat_constant_mul_mod",
             Conclusion::Constructive(shape) => shape.name(),
             Conclusion::ByteOrder { .. } => "byte_order",
             Conclusion::WordFunction(..) => "word_function",
@@ -1328,6 +1337,13 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
             ));
         }
     }
+    if let Conclusion::NatConstantMulMod { constant, .. } = &conclusion {
+        if !variables.contains(constant) {
+            return Err(format!(
+                "constant-multiply-mod constant {constant} is not a quantified variable"
+            ));
+        }
+    }
 
     let guard_text = match find_guard(q) {
         Some(g) => g,
@@ -1349,6 +1365,7 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
                     | Conclusion::NatAMontSqr { .. }
                     | Conclusion::NatAMontMul { .. }
                     | Conclusion::NatForwardMont { .. }
+                    | Conclusion::NatConstantMulMod { .. }
                     | Conclusion::NatRemainder { .. }
                     | Conclusion::ByteOrder { .. }
                     | Conclusion::FixedWidthSelect { .. }
@@ -1377,6 +1394,12 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
             "num"
         };
         var_types.insert(v.clone(), ty.to_string());
+    }
+    // The constant-multiply-mod scalar `c` is a 64-bit word argument named
+    // inside `val c`; it is not a memory pointer, so type it from the parsed
+    // conclusion rather than from the pointer list.
+    if let Conclusion::NatConstantMulMod { constant, .. } = &conclusion {
+        var_types.insert(constant.clone(), "int64".to_string());
     }
 
     let digits = match &conclusion {
@@ -3485,6 +3508,24 @@ fn classify_nat_inner(inner: &str, modulus: String) -> Option<Conclusion> {
     // Forward Montgomery conversion: `(2 EXP <N> * <operand>) MOD p`.
     // The exponent is validated against `64 * limbs` after the surrounding
     // fixed-width span is known; this branch only types the shape.
+    // Constant multiply mod: `(val c * a) MOD p`, with `c` a 64-bit word
+    // argument and `a` the bignum operand.
+    if first == "val" {
+        c.skip_ws();
+        let constant = c.word_alpha()?;
+        c.skip_ws();
+        c.eat(b'*')?;
+        c.skip_ws();
+        let operand = c.word_alpha()?;
+        if c.i != s.len() {
+            return None;
+        }
+        return Some(Conclusion::NatConstantMulMod {
+            constant,
+            operand,
+            modulus,
+        });
+    }
     if first == "2" && c.eat_lit("EXP").is_some() {
         c.skip_ws();
         let exponent = c.digits()?.parse::<u64>().ok()?;
@@ -5624,6 +5665,22 @@ fn post_text_forward_mont(state: &str, modulus: &str) -> String {
          CONV_TAC SYM_CONV THEN CONV_TAC(RAND_CONV BIGNUM_LEXPAND_CONV) THEN\n\
          ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC \"{state}\" THEN\n\
          BRIDGE_FWD_MONT_REF_TAC (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) {modulus}"
+    )
+}
+
+/// The constant-multiply-mod post: the goal after simulation is
+/// `bignum_of_wordlist [...] = (val c * a) MOD p`; `BRIDGE_CMUL_TAC` proves
+/// the product bound from the guard and `MOD_LT`, derives an exact integer
+/// linear certificate over the decoded machine rows, and closes by arithmetic.
+/// The modulus theorem is the parsed argument, so no modulus literal or task
+/// id is emitted.
+fn post_text_cmul(state: &str, modulus: &str) -> String {
+    format!(
+        "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\n\
+         CONV_TAC(LAND_CONV BIGNUM_LEXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN\n\
+         RULE_ASSUM_TAC(REWRITE_RULE [REAL_BITVAL_NOT; ADD_CLAUSES; VAL_WORD_BITVAL]) THEN\n\
+         DISCARD_STATE_TAC \"{state}\" THEN\n\
+         BRIDGE_CMUL_TAC {modulus}"
     )
 }
 
@@ -29804,6 +29861,11 @@ pub fn route_support_sources(tactic: &str) -> &'static [&'static str] {
         // with the factor identity `(p+C)*b MOD p = C*b MOD p`. Inlined after
         // bridge.ml, which supplies ref_add, ADD_REF_VAL and BRIDGE_FINISH_KEEP_TAC.
         &["tools/bridge_fwd_mont.ml"]
+    } else if tactic.contains("BRIDGE_CMUL_TAC") {
+        // Constant-multiply-mod decoded constructor: exact integer linear
+        // certificate over the simulated machine equations, with the residue
+        // eliminated by the guard-bound MOD_LT.
+        &["tools/bridge_cmul.ml"]
     } else if tactic.contains("BRIDGE_TRIPLE_REF_TAC")
         || tactic.contains("BRIDGE_TRIPLE_RAW_REF_TAC")
         || tactic.contains("BRIDGE_TRIPLE_RAW_REF_SEED_TAC")
@@ -36857,6 +36919,22 @@ fn build_arm_with_spec_mode(
             post_text_forward_mont(&format!("s{last}"), &modulus),
         ]
         .join("\n")
+    } else if matches!(spec.conclusion, Conclusion::NatConstantMulMod { .. }) {
+        accumulate = arm_schoolbook_accumulate(&steps, &accumulate, last);
+        emit_route_selection("const-mul-mod");
+        println!(
+            "ROUTE_REASON reason=const-mul-mod limbs={} last={last}",
+            spec.digits
+        );
+        [
+            format!("{} THEN", preamble(&spec)),
+            format!(
+                "{} THEN",
+                arm_simulation(backend, &exec_name, &accumulate, last)
+            ),
+            post_text_cmul(&format!("s{last}"), &modulus),
+        ]
+        .join("\n")
     } else if let Some(result) = &byte_order {
         match result {
             Ok(sh) => {
@@ -37680,6 +37758,30 @@ pub fn x86_schoolbook_accumulate(
     let mut out: Vec<usize> = derived.iter().copied().filter(|&n| n <= last).collect();
     for step in steps {
         if step.index <= last && matches!(step.mnemonic.as_str(), "mul" | "add" | "adc") {
+            out.push(step.index);
+        }
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The ARM schoolbook accumulate set for a constant-multiply-mod slice:
+/// the derived carry chain plus every `mul`/`umulh` partial product in the
+/// simulated span, matching the x86 schoolbook accumulation rule.
+pub fn arm_schoolbook_accumulate(
+    steps: &[derive::Step],
+    derived: &[usize],
+    last: usize,
+) -> Vec<usize> {
+    let mut out: Vec<usize> = derived.iter().copied().filter(|&n| n <= last).collect();
+    for step in steps {
+        if step.index <= last
+            && matches!(
+                step.mnemonic.as_str(),
+                "mul" | "umulh" | "adds" | "adcs" | "adc"
+            )
+        {
             out.push(step.index);
         }
     }
@@ -38941,6 +39043,22 @@ pub fn build_x86_with_spec(
             format!("{} THEN", preamble(&spec)),
             format!("{} THEN", x86_simulation(&exec_name, &accumulate, last)),
             post_text_forward_mont(&format!("s{last}"), &modulus),
+        ]
+        .join("\n")
+    } else if matches!(spec.conclusion, Conclusion::NatConstantMulMod { .. }) {
+        // The scalar product's 64x64 `mul` steps are opaque to the generic
+        // derived carry set; the column-sum route admits every `mul`/`add`/`adc`
+        // in the simulated span, as for the schoolbook multiplication route.
+        accumulate = x86_schoolbook_accumulate(&steps, &accumulate, last);
+        emit_route_selection("const-mul-mod");
+        println!(
+            "ROUTE_REASON reason=const-mul-mod-x86 limbs={} last={last}",
+            spec.digits
+        );
+        [
+            format!("{} THEN", preamble(&spec)),
+            format!("{} THEN", x86_simulation(&exec_name, &accumulate, last)),
+            post_text_cmul(&format!("s{last}"), &modulus),
         ]
         .join("\n")
     } else if let Some(result) = &byte_order {
@@ -40572,10 +40690,7 @@ mod backend_tests {
             classify_nat_inner("2 EXP 384 * a * b", "p_384".to_string()),
             None
         );
-        assert_eq!(
-            classify_nat_inner("2 EXP * a", "p_384".to_string()),
-            None
-        );
+        assert_eq!(classify_nat_inner("2 EXP * a", "p_384".to_string()), None);
         assert_eq!(
             classify_nat_inner("2 EXP 384 * 7", "p_384".to_string()),
             None
@@ -40595,10 +40710,7 @@ mod backend_tests {
         let spec = parse_spec(good).expect("well-formed forward shape");
         assert!(matches!(
             spec.conclusion,
-            Conclusion::NatForwardMont {
-                exponent: 384,
-                ..
-            }
+            Conclusion::NatForwardMont { exponent: 384, .. }
         ));
         let bad = good.replace("2 EXP 384", "2 EXP 383");
         let err = parse_spec(&bad).expect_err("mismatched exponent is refused");
@@ -40618,6 +40730,79 @@ mod backend_tests {
         assert!(post.contains("BRIDGE_FWD_MONT_REF_TAC"));
         assert!(post.contains("p_tomont_dev_n6"));
         assert!(!post.contains("BIGNUM_TOMONT_"));
+        assert_eq!(post.matches("unknown operation").count(), 0);
+    }
+
+    #[test]
+    fn constant_multiply_mod_postcondition_is_typed_and_generic() {
+        let parsed = classify_nat_inner("val c * a", "p_384".to_string()).unwrap();
+        assert_eq!(
+            parsed,
+            Conclusion::NatConstantMulMod {
+                constant: "c".to_string(),
+                operand: "a".to_string(),
+                modulus: "p_384".to_string(),
+            }
+        );
+        assert_eq!(parsed.modulus(), "p_384");
+        assert_eq!(parsed.kind(), "nat_constant_mul_mod");
+        // Malformed or different shapes are not silently classified.
+        assert_eq!(
+            classify_nat_inner("val c * a * b", "p_384".to_string()),
+            None
+        );
+        assert_eq!(classify_nat_inner("val c * 7", "p_384".to_string()), None);
+        assert_eq!(classify_nat_inner("val * a", "p_384".to_string()), None);
+        assert_eq!(classify_nat_inner("val c + a", "p_384".to_string()), None);
+        assert!(!matches!(
+            classify_nat_inner("valc * a", "p_384".to_string()),
+            Some(Conclusion::NatConstantMulMod { .. })
+        ));
+        assert!(!matches!(
+            classify_nat_inner("val c * val a", "p_384".to_string()),
+            Some(Conclusion::NatConstantMulMod { .. })
+        ));
+    }
+
+    #[test]
+    fn constant_multiply_mod_public_query_types_the_word_constant() {
+        let query = r#"`!z c x a pc.
+            nonoverlapping (word pc,0x10) (z,8 * 6)
+            ==> ensures x86
+                 (\s. read RIP s = word pc /\
+                      bytes_loaded s (word pc) (BUTLAST bignum_cmul_dev_n6_tmc) /\
+                      C_ARGUMENTS [z; c; x] s /\
+                      bignum_from_memory (x,6) s = a)
+                 (\s. read RIP s = word (pc + 0x8) /\
+                      (a < p_384 ==>
+                       bignum_from_memory (z,6) s = (val c * a) MOD p_384))
+                 (MAYCHANGE [RIP] ,, MAYCHANGE [events])`"#;
+        let spec = parse_spec(query).expect("well-formed constant-mul-mod shape");
+        assert!(matches!(
+            spec.conclusion,
+            Conclusion::NatConstantMulMod {
+                ref constant,
+                ref operand,
+                ..
+            } if constant == "c" && operand == "a"
+        ));
+        assert_eq!(spec.var_types.get("c").map(String::as_str), Some("int64"));
+        assert_eq!(spec.var_types.get("a").map(String::as_str), Some("num"));
+        assert_eq!(spec.digits, 6);
+        assert_eq!(spec.guard, vec!["a < p_384".to_string()]);
+    }
+
+    #[test]
+    fn constant_multiply_mod_route_support_is_registered_and_task_free() {
+        assert_eq!(
+            route_support_sources("BRIDGE_CMUL_TAC p_cmul_dev_n6"),
+            &["tools/bridge_cmul.ml"]
+        );
+        let post = post_text_cmul("s112", "p_cmul_dev_n6");
+        assert!(post.contains("BRIDGE_CMUL_TAC"));
+        assert!(post.contains("p_cmul_dev_n6"));
+        assert!(!post.contains("BIGNUM_CMUL_"));
+        assert!(!post.contains("RAX"));
         assert_eq!(post.matches("unknown operation").count(), 0);
     }
 

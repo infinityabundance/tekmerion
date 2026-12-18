@@ -158,13 +158,66 @@
     },
     "constant_multiply_mod": {
       "typed_query_shape": "constant multiply mod: bignum_from_memory (z,L) s = (val c * a) MOD p",
-      "witnesses": [],
-      "reason": "No kernel-checked success of the constant-multiply-mod typed query shape exists in canonical coverage, observations, receipts, or private dev-corpus records: coverage.csv has 0 official_accepted cmul rows; no cmul target appears among the checked observation transcripts or receipt verdict lines; the dev corpus contains no constant-multiply-mod routine. Recognised shape alone is not a witness."
+      "witnesses": [
+        {
+          "task": "x86.bignum_cmul_x86_n6.P_CMUL_X86_N6_CORRECT",
+          "routine": "x86.bignum_cmul_x86_n6",
+          "theorem": "P_CMUL_X86_N6_CORRECT",
+          "source_class": "private_dev_corpus",
+          "arch": "x86",
+          "human_proof_consulted": false,
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=P_CMUL_X86_N6_CORRECT conclusion_sha256=343de3c587fa6d453c6cef1a790a5607405e76e4e37ded5666a0cc317b9bd28a hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b72cc0797a34c90f86d906bfb45e2878beb3d71f25e43a85f82e8961ef6e3ee6",
+          "verdict_receipt": "research/receipts/xcii716-cmul-private-witness.md",
+          "verdict_receipt_sha256": "5da1aad5e4886352aed5ec7788c743b17aada4c41461fdddbad8a06e1f38face",
+          "evidence_pointer": "research/receipts/xcii716-cmul-private-witness.md section 3; private dev corpus research/dev-corpus/cmul/"
+        },
+        {
+          "task": "x86.bignum_cmul_x86_n9.P_CMUL_X86_N9_CORRECT",
+          "routine": "x86.bignum_cmul_x86_n9",
+          "theorem": "P_CMUL_X86_N9_CORRECT",
+          "source_class": "private_dev_corpus",
+          "arch": "x86",
+          "human_proof_consulted": false,
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=P_CMUL_X86_N9_CORRECT conclusion_sha256=6b922ae41e92d6d3d718c61df3bff4e2a1d8a70e00bf5eb1b422a366c4838d51 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=1000a87e95d51f3842a90eb0c001b70679bafe3d6c6ccda3acb33a097d8a600f",
+          "verdict_receipt": "research/receipts/xcii716-cmul-private-witness.md",
+          "verdict_receipt_sha256": "5da1aad5e4886352aed5ec7788c743b17aada4c41461fdddbad8a06e1f38face",
+          "evidence_pointer": "research/receipts/xcii716-cmul-private-witness.md section 3; private dev corpus research/dev-corpus/cmul/"
+        },
+        {
+          "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT",
+          "routine": "arm.bignum_cmul_dev_n6",
+          "theorem": "P_CMUL_DEV_N6_CORRECT",
+          "source_class": "private_dev_corpus",
+          "arch": "arm",
+          "human_proof_consulted": false,
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=P_CMUL_DEV_N6_CORRECT conclusion_sha256=373134efc8dd56db9df57838ab6995c696ab62301ae0192394c128a75320ed48 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=0cfb7f91a2bda3da5e1a59d1a4a956104ca2c4ad01e3e166d0773fe7151f98bc",
+          "verdict_receipt": "research/receipts/xcii716-cmul-private-witness.md",
+          "verdict_receipt_sha256": "5da1aad5e4886352aed5ec7788c743b17aada4c41461fdddbad8a06e1f38face",
+          "evidence_pointer": "research/receipts/xcii716-cmul-private-witness.md section 3; private dev corpus research/dev-corpus/cmul/"
+        },
+        {
+          "task": "arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT",
+          "routine": "arm.bignum_cmul_dev_n9",
+          "theorem": "P_CMUL_DEV_N9_CORRECT",
+          "source_class": "private_dev_corpus",
+          "arch": "arm",
+          "human_proof_consulted": false,
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=P_CMUL_DEV_N9_CORRECT conclusion_sha256=690fc071d40394317b5c534f6aa0d7c04b158991688f3b39925c9cceec9daf37 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=5c7dc3b6a4a76af4bb0569a6e9443c8f9eb7c200a5af2c123cba91c7648f3a0d",
+          "verdict_receipt": "research/receipts/xcii716-cmul-private-witness.md",
+          "verdict_receipt_sha256": "5da1aad5e4886352aed5ec7788c743b17aada4c41461fdddbad8a06e1f38face",
+          "evidence_pointer": "research/receipts/xcii716-cmul-private-witness.md section 3; private dev corpus research/dev-corpus/cmul/"
+        }
+      ],
+      "reason": "Four kernel-checked private/dev-corpus witnesses (ARM and x86 widths 6 and 9) in research/dev-corpus/cmul/ match the constant-multiply-mod typed query shape. The guarded scalar schoolbook product with p_n = 2^(64n) - 1 and a < 2^(64(n-1)) has product strictly below p_n, so the n-limb result is the canonical residue of (val c * a) MOD p_n. The x86 witnesses cover the x86 reserve ids x86.bignum_cmul_p384 and x86.bignum_cmul_p521 through the same typed query shape and arch; the generic decoded route is tools/bridge_cmul.ml with src/tools/emit.rs Conclusion::NatConstantMulMod and tools/dev_corpus_cmul.py. No benchmark proof was consulted and no reserve target was spent."
     },
     "variable_length_montgomery_reduction": {
       "typed_query_shape": "variable-length Montgomery reduction: bignum_from_memory (z,2*val k) s = (inverse_mod p (2 EXP (64 * val k)) * a) MOD p with val k",
       "witnesses": [],
-      "reason": "No kernel-checked success of this variable-length Montgomery-reduction typed query shape exists in canonical records: coverage.csv has 0 official_accepted emontredc rows and no emontredc target appears among checked observations or receipt verdict lines. The private dev-corpus variable-length mod routines (BIGNUM_MOD_VARLEN_DEV_C1_N4/N6/N8 and C3_N4/N6/N8) have status=checked in XCII.608/609/610, but their typed query is digit-serial variable-length modulus reduction (x MOD n), not the Montgomery-reduction emontredc shape with 2 EXP (64 * val k); they are not same-shape witnesses."
+      "reason": "No kernel-checked success of this variable-length Montgomery-reduction typed query shape exists in canonical records: coverage.csv has 0 official_accepted emontredc rows and no emontredc target appears among checked observations or receipt verdict lines. The private dev-corpus variable-length mod routines (BIGNUM_MOD_VARLEN_DEV_C1_N4/N6/N8 and C3_N4/N6/N8) have status=checked in XCII.608/609/610, but their typed query is digit-serial variable-length modulus reduction (x MOD n), not the Montgomery-reduction emontredc shape with 2 EXP (64 * val k); they are not same-shape witnesses. Named blocker for x86.bignum_emontredc_8n.BIGNUM_EMONTREDC_8N_CORRECT (variable_length_montgomery_reduction): its query requires dynamic-length Montgomery reduction with factor inverse_mod p (2 EXP (64 * val k)) and result bignum_from_memory (z,2*val k) for symbolic val k. The existing private variable-length mod routines prove digit-serial x MOD n; the fixed-width cmul constructor added in T11.114.2 proves (val c * a) MOD p for a fixed word constant and static limb width. Neither constructs inverse_mod p (2 EXP (64 * val k)) nor handles the dynamic 2*val k result span, so no generic route or same-shape witness is claimed and the id stays out of scope / Population B."
     },
     "modular_inverse": {
       "typed_query_shape": "bignum modular inverse: coprime(a,b) /\\ ODD b /\\ b != 1 ==> a * bignum_from_memory(z,val k) = 1 MOD b",
@@ -198,8 +251,8 @@
       "research/axis-a/observations/*/verdict.transcript.gz (223 observation transcripts contain ===VERDICT=== status=checked; none is a tomont, cmul, emontredc, bignum modinv, curve group/scalar, mlkem, or mldsa target)",
       "research/axis-a/construction-records/*.construction.json (7 records: x86.bignum_cmadd, x86.bignum_madd, x86.bignum_demont_p384, x86.bignum_demont_p384_alt, x86.bignum_deamont_p256_alt, x86.bignum_deamont_p384, x86.bignum_deamont_p384_alt; none belongs to forward tomont, cmul, emontredc, bignum modinv, curve group/scalar, ML-KEM, or ML-DSA)",
       "research/axis-a/expected-statements.csv (searches for tomont, cmul, emontredc, modinv, group_carrier/represents_p256, mlkem, mldsa match only the two word_negmodinv rows; no same-shape bignum modinv or other reserve-shape target)",
-      "research/receipts/*.md (all ===VERDICT=== status=checked theorem names extracted: demont/deamont/montmul/montsqr/madd/cmadd/mod_varlen/add/sub/iszero/muladd10/triple/optneg and dev corpus demont/monmul/mod_varlen; no tomont, cmul, emontredc, bignum modinv, curve group/scalar, mlkem, or mldsa checked verdict)",
-      "research/dev-corpus/mont and research/dev-corpus/mod manifests and receipts XCII.582, XCII.587, XCII.588, XCII.608, XCII.609, XCII.610, XCII.643",
+      "research/receipts/*.md (all ===VERDICT=== status=checked theorem names extracted: demont/deamont/montmul/montsqr/madd/cmadd/mod_varlen/add/sub/iszero/muladd10/triple/optneg plus private dev-corpus demont/monmul/mod_varlen/tomont/cmul; no benchmark tomont, cmul, emontredc, bignum modinv, curve group/scalar, mlkem, or mldsa checked verdict; XCII.715/716 add only private dev-corpus tomont/cmul witnesses)",
+      "research/dev-corpus/mont, research/dev-corpus/mod, research/dev-corpus/tomont and research/dev-corpus/cmul manifests and receipts XCII.582, XCII.587, XCII.588, XCII.608, XCII.609, XCII.610, XCII.643, XCII.715, XCII.716",
       "research/receipts/xcii599-reserve.md, xcii678-reserve-classification.md, and research/experiments/xcii678/reserve-classification.json"
     ],
     "note": "No human proof file was opened or read while building this witness file; proof-tree metadata was not needed for Task A."

@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 279 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 233 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `6c76f3b7e2b70db5a88c6cf8275cb1fd542dd86929ca575bc81fa43a816f02c3` (128 rows); x86 `8787f10f976c420ba0bedd9b8bdc696aa148ec4a20dfc051463ba5a2f748913c` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `f397d607d3c14f80518a187cfff03ba7c5941ba8`; emitter_source_sha256 `21ef014a94999271e48b2f1904657a60a29d710f8eba6bb6f22ba89b1ec2db69` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `4483b76781861c0af3241ffe045236f7d7a51d341f674834a21c34a68a0f0b24` (128 rows); x86 `7a86d9499d92490450d0a47149fd83e5a3cc7eef2506385ae292541915a0a814` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `0d7db387b4af6610c97f96ca25b9a9662c068bde`; emitter_source_sha256 `c692561e381a830c309b8be0d62690b73c54a942e0bf7ea4a65bbb7171560943` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync); T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure); T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1916 open items in `TODO.md` (95 in review-intake sections; 10 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1915 open items in `TODO.md` (94 in review-intake sections; 9 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -93,7 +93,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
 | T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 1 | 1 | 0 | 0 | 0 | 1 |
-| T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks) | 8 | 2 | 6 | 0 | 0 | 8 |
+| T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks) | 7 | 2 | 5 | 0 | 0 | 7 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -111,10 +111,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **References:** `T11.111.7` (open)
 
 #### T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)
-
-- **T11.114.2 (P1; [ ] todo)** Private-corpus constant multiply mod (`cmul`) constructor and same-shape witness. Build private synthetic fixed-width `cmul` routine(s) for `(val c * a) MOD p` with `a < p` on x86 (and ARM if the shape is natural), following the existing dev-corpus conventions and no proof consultation. Kernel-check sequentially under the cap and record a same-shape private witness for `x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT` and `x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT`. Inspect the variable-length Montgomery reduction reserve row (exact id) and record either a generic route or an explicit named blocker; do not invent coverage
-  - **Acceptance:** generic decoded constructor, private-corpus tests/kernel receipt, witness registry update and honest eligibility count, receipt, TODO mark, pushed and mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.114.3 (P0; [ ] todo)** Preloaded `Mont_help` image trust fence. Loading 118 `thm` values with OCaml `Marshal` bypasses LCF/kernel replay (same class as `Obj.magic`). Keep the 13.6× speed-up for development sweeps only; any admitted, sealed, or official-evaluator verdict must load helpers by kernel replay, never from the preloaded image. Add an enforceable guard/marker and tests separating the development image path from the trusted replay path. Add a periodic full-replay regeneration of the semantic table compared against the image's semantic table as a firing control for the image itself. Record decision 0009 (or amend 0005) and a receipt; do not weaken soundness claims
   - **Acceptance:** code guard/refusal tests, documented full-replay control command and result, decision/receipt, TODO mark, pushed and mirrored.
