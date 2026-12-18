@@ -663,6 +663,94 @@ class ReservePopulationV2Tests(unittest.TestCase):
         )
 
 
+class ReservePopulationV3Tests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.fixture = Fixture(self.root)
+        self.v3_path = self.root / "research/sealed/reserve-populations-v3.json"
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def write_v3(self, preserve_existing: bool = False) -> dict:
+        existing = None
+        if preserve_existing and self.v3_path.is_file():
+            existing = json.loads(self.v3_path.read_text(encoding="utf-8"))
+        doc = rp.build_registry_v3(self.root, existing=existing)
+        self.v3_path.write_text(rp.canonical_text(doc), encoding="utf-8")
+        return doc
+
+    def test_v3_is_versioned_witness_backed_and_checks_without_spend(self) -> None:
+        self.fixture.build_and_write()
+        v1_bytes = self.fixture.registry_path.read_bytes()
+        witness = self.fixture.make_witness("shape_alpha", source_class="exposed")
+        self.fixture.write_witnesses({"shape_alpha": [witness]})
+        doc = self.write_v3()
+        self.assertEqual(doc["schema"], rp.SCHEMA_V3)
+        self.assertEqual(doc["protocol_version"], "reserve-populations/v3")
+        self.assertEqual(doc["counts"]["total"], 33)
+        self.assertEqual(doc["counts"]["assigned_A"], 5)
+        self.assertEqual(doc["counts"]["assigned_B"], 28)
+        self.assertEqual(doc["counts"]["eligible_A"], 5)
+        self.assertEqual(doc["counts"]["eligible_B"], 0)
+        self.assertEqual(doc["counts"]["reserve_spent_this_operation"], 0)
+        expected_a = sorted(self.fixture.tasks[:5])
+        self.assertEqual(doc["partition"]["A"], expected_a)
+        self.assertEqual(self.fixture.registry_path.read_bytes(), v1_bytes)
+        checked = rp.verify_registry(self.root, self.v3_path)
+        self.assertEqual(checked["counts"]["eligible_A"], 5)
+        watched = [
+            self.fixture.reserve_path,
+            self.fixture.spent_path,
+            self.fixture.witnesses_path,
+            self.fixture.classification_path,
+            self.fixture.registry_path,
+            self.v3_path,
+        ]
+        before = {path: sha256_file(path) for path in watched}
+        selected = rp.select_population("A", root=self.root, registry_path=self.v3_path)
+        self.assertEqual(selected["eligible_ids_sorted"], expected_a)
+        self.assertEqual(selected["selected_task_ids"], expected_a[:4])
+        self.assertTrue(selected["spend_permitted"])
+        self.assertFalse(selected["spent"])
+        self.assertEqual({path: sha256_file(path) for path in watched}, before)
+        self.write_v3(preserve_existing=True)
+        self.assertEqual(self.v3_path.read_text(encoding="utf-8"), rp.canonical_text(doc))
+
+    def test_v3_rejects_source_drift_and_unknown_schema(self) -> None:
+        witness = self.fixture.make_witness("shape_alpha", source_class="exposed")
+        self.fixture.write_witnesses({"shape_alpha": [witness]})
+        self.write_v3()
+        rp.verify_registry(self.root, self.v3_path)
+        other = self.fixture.make_witness("shape_beta", source_class="exposed")
+        self.fixture.write_witnesses({"shape_alpha": [witness], "shape_beta": [other]})
+        with self.assertRaises(rp.PopulationError):
+            rp.verify_registry(self.root, self.v3_path)
+        self.fixture.registry_path.write_text(
+            rp.canonical_text(self.fixture.build_and_write()), encoding="utf-8"
+        )
+        rc = rp.main(
+            [
+                "--root",
+                str(self.root),
+                "--write",
+                "--schema-version",
+                "v3",
+                "--registry",
+                str(self.fixture.registry_path),
+            ]
+        )
+        self.assertEqual(rc, 1)
+        bad = json.loads(self.v3_path.read_text(encoding="utf-8"))
+        bad["schema"] = "tekmerion.reserve-populations/v9"
+        self.v3_path.write_text(rp.canonical_text(bad), encoding="utf-8")
+        self.assertEqual(
+            rp.main(["--root", str(self.root), "--check", "--registry", str(self.v3_path)]),
+            1,
+        )
+
+
 class CommittedReservePopulationTests(unittest.TestCase):
     def test_committed_registry_preserves_33_with_no_spend(self) -> None:
         reserve = json.loads(
@@ -743,6 +831,85 @@ class CommittedReservePopulationTests(unittest.TestCase):
         self.assertEqual({path: sha256_file(path) for path in watched}, before)
         self.assertEqual(sha256_file(v1_path), v1_sha)
         self.assertEqual(sha256_file(v1_path), "3a891e75e509085c7819726b149a051100e027141abe7381dc9902c813fb0329")
+        spent = json.loads(
+            (ROOT / "research/axis-a/sealed-reserve-spent.json").read_text(encoding="utf-8")
+        )
+        for task in expected_a:
+            self.assertNotIn(task, spent["spent"])
+
+    def test_committed_v3_registry_makes_five_ids_a_eligible_no_spend(self) -> None:
+        v1_path = ROOT / "research/sealed/reserve-populations.json"
+        v2_path = ROOT / "research/sealed/reserve-populations-v2.json"
+        v3_path = ROOT / "research/sealed/reserve-populations-v3.json"
+        self.assertTrue(v3_path.is_file())
+        v1_sha = sha256_file(v1_path)
+        v2_sha = sha256_file(v2_path)
+        v1 = json.loads(v1_path.read_text(encoding="utf-8"))
+        v2 = json.loads(v2_path.read_text(encoding="utf-8"))
+        self.assertEqual(v1["schema"], rp.SCHEMA)
+        self.assertEqual(v1["counts"]["assigned_A"], 0)
+        self.assertEqual(v2["schema"], rp.SCHEMA_V2)
+        self.assertEqual(v2["counts"]["assigned_A"], 3)
+        v3 = json.loads(v3_path.read_text(encoding="utf-8"))
+        self.assertEqual(v3["schema"], rp.SCHEMA_V3)
+        expected_a = sorted(
+            [
+                "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+                "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+                "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+                "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+                "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+            ]
+        )
+        self.assertEqual(v3["partition"]["A"], expected_a)
+        self.assertEqual(v3["counts"]["assigned_A"], 5)
+        self.assertEqual(v3["counts"]["assigned_B"], 28)
+        self.assertEqual(v3["counts"]["eligible_A"], 5)
+        self.assertEqual(v3["counts"]["eligible_B"], 0)
+        self.assertEqual(v3["counts"]["spendable_total"], 5)
+        self.assertEqual(v3["counts"]["reserve_spent_this_operation"], 0)
+        self.assertFalse(v3["spend"]["reserve_spent"])
+        self.assertEqual(v3["spend"]["spent_this_operation"], 0)
+        for row in v3["rows"]:
+            if row["task"] in expected_a:
+                self.assertEqual(row["assigned_population"], "A")
+                self.assertTrue(row["eligibility"]["eligible"])
+                if "cmul" in row["task"]:
+                    self.assertEqual(row["query_shape_class"], "constant_multiply_mod")
+                else:
+                    self.assertEqual(
+                        row["query_shape_class"], "forward_montgomery_conversion"
+                    )
+            else:
+                self.assertEqual(row["assigned_population"], "B")
+                self.assertFalse(row["eligibility"]["eligible"])
+        checked = rp.verify_registry(ROOT, v3_path)
+        self.assertEqual(checked["counts"]["eligible_A"], 5)
+        watched = [
+            ROOT / "research/axis-a/sealed-reserve.json",
+            ROOT / "research/axis-a/sealed-reserve-spent.json",
+            ROOT / "research/axis-a/reserve-shape-witnesses.json",
+            ROOT / "research/experiments/xcii678/reserve-classification.json",
+            v1_path,
+            v2_path,
+            v3_path,
+        ]
+        before = {path: sha256_file(path) for path in watched}
+        selected = rp.select_population("A", root=ROOT, registry_path=v3_path)
+        self.assertEqual(selected["eligible_ids_sorted"], expected_a)
+        self.assertEqual(selected["selected_task_ids"], expected_a[:4])
+        self.assertFalse(selected["spent"])
+        self.assertEqual({path: sha256_file(path) for path in watched}, before)
+        self.assertEqual(sha256_file(v1_path), v1_sha)
+        self.assertEqual(sha256_file(v2_path), v2_sha)
+        self.assertEqual(
+            v1_sha,
+            "3a891e75e509085c7819726b149a051100e027141abe7381dc9902c813fb0329",
+        )
+        self.assertEqual(
+            v2_sha,
+            "7ebd3342cb8e4046dd4b7b0fb4184ee2213a8d79aab011648dedb28dd8c48a25",
+        )
         spent = json.loads(
             (ROOT / "research/axis-a/sealed-reserve-spent.json").read_text(encoding="utf-8")
         )

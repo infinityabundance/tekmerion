@@ -24579,18 +24579,26 @@ marked done without a receipt and, where applicable, kernel/evaluator evidence.
   identity checks recorded. Receipt
   `research/receipts/xcii715-tomont-private-witness.md`.
 
-- [ ] **T11.114.2 (P1) Private-corpus constant multiply mod (`cmul`) constructor
-  and same-shape witness.** Build private synthetic fixed-width `cmul`
-  routine(s) for `(val c * a) MOD p` with `a < p` on x86 (and ARM if the shape
-  is natural), following the existing dev-corpus conventions and no proof
-  consultation.  Kernel-check sequentially under the cap and record a
-  same-shape private witness for
-  `x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT` and
-  `x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT`.  Inspect the variable-length
-  Montgomery reduction reserve row (exact id) and record either a generic route
-  or an explicit named blocker; do not invent coverage.  *Acceptance:* generic
-  decoded constructor, private-corpus tests/kernel receipt, witness registry
-  update and honest eligibility count, receipt, TODO mark, pushed and mirrored.
+- [x] **T11.114.2 (P1) Private-corpus constant multiply mod (`cmul`) constructor
+  and same-shape witness.** Implemented the private synthetic `cmul` corpus
+  (`tools/dev_corpus_cmul.py`, `research/dev-corpus/cmul/`; ARM/x86 widths 6/9,
+  query shape `(val c * a) MOD p_n` with `p_n = 2^(64n) - 1` and guard
+  `a < 2^(64(n-1))`), kernel-checked all four private routines sequentially
+  under 8G/900s caps with kernel replay (`status=checked hyp=0 frees=0`;
+  verdicts in receipt), added the typed generic `Conclusion::NatConstantMulMod`
+  parser and `BRIDGE_CMUL_TAC` route (`tools/bridge_cmul.ml`; guard-bound
+  `MOD_LT` + exact integer linear certificate, no task/modulus/register
+  specialisation), and recorded the four private witnesses in
+  `research/axis-a/reserve-shape-witnesses.json` (`source_class=private_dev_corpus`,
+  `human_proof_consulted=false`). Added the frozen-v1/v2-safe deterministic
+  `research/sealed/reserve-populations-v3.json` preregistration
+  (A=5: 3 tomont + 2 x86 cmul, B=28, eligible_A=5, no spend; v1/v2 unchanged);
+  recorded the explicit named blocker for
+  `x86.bignum_emontredc_8n.BIGNUM_EMONTREDC_8N_CORRECT` (variable-length
+  Montgomery reduction with `inverse_mod p (2 EXP (64 * val k))`, no route or
+  witness invented). Full refreeze/identity protocol, census, derived checks,
+  Rust/Python tests and receipt lint recorded. Receipt
+  `research/receipts/xcii716-cmul-private-witness.md`.
 
 - [ ] **T11.114.3 (P0) Preloaded `Mont_help` image trust fence.** Loading 118
   `thm` values with OCaml `Marshal` bypasses LCF/kernel replay (same class as
