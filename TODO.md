@@ -25353,7 +25353,7 @@ warm benchmarks (`5.501493 ms` vs `53.903819 ms`, `9.798035x`), peak RSS max
 `5852 KiB`, and 11/11 paired sign test `p=0.0009765625`; no `src/**` or frozen
 pin change, proof exposure log 0; no coverage/reserve/HOL speed claim.
 
-- [ ] **T11.116.17 (P1) Measure against stated performance ambitions and
+- [x] **T11.116.17 (P1) Measure against stated performance ambitions and
 literature baselines.** Compare against initial/stretch targets (kernel startup
 10x/100x, exact certificate 3x/30x, discovery 3x/20x, peak memory -50%/-90%,
 end-to-end sealed 5x/20x, multi-task throughput 4x/32x) and relevant algorithms
@@ -25361,6 +25361,21 @@ end-to-end sealed 5x/20x, multi-task throughput 4x/32x) and relevant algorithms
 M4RI, equality saturation/egg, verified computation) as references without
 blindly importing trusted code.  *Acceptance:* measured baseline/target report
 with honest gaps or blockers; pushed/mirrored.
+Done XCII.736 (`tools/performance_ambitions_report.py`,
+`tests/test_performance_ambitions_report.py`,
+`research/axis-a/performance-ambitions.json`,
+`research/axis-a/performance-ambitions.md`): reproducible aggregation of
+committed measurements from XCII.721-735 and committed benchmarks against all
+six initial/stretch targets, with per-observation cold/warm/isolated scope,
+sample sizes, like-for-like flag, provenance sha256, honest nulls and
+algorithm/literature baselines (no external code imported or external
+performance claimed).  Reported gaps: kernel startup like-for-like gap (initial
+only in non-like-for-like/amortized comparisons), exact certificate initial on
+committed fixtures with stretch only on synthetic stress, relationship
+discovery initial but not stretch, peak memory gap (-50%/-90% not reached; legacy
+RSS null), end-to-end sealed like-for-like gap (cross-scope initial only),
+multi-task throughput below initial 4x with 32x unattempted; 13 focused tests
+pass, proof exposure log 0; no coverage/reserve/soundness/HOL speed claim.
 
 - [ ] **T11.116.18 (P0) Finish modular `cmul` closure and extract reusable reduction
 components.** Complete T11.115.3 (unguarded `a < p`, full reduction) and extract
