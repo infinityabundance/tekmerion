@@ -35,7 +35,7 @@ Combines the reusable XCII.721 sealed-check profile with two measured standalone
 
 | path | role | bytes | sha256 |
 |---|---|---:|---|
-| `TODO.md` | task-queue | 1975044 | `7b56e502d4c4ffdee9f0219cbf6fe6a58ecf444e96c6dc1239c9c6d032b8a2ef` |
+| `TODO.md` | task-queue | 1976629 | `b48b62601221a252310a1910ce162705956a43497c09bc08d25c2d10c9bb9855` |
 | `research/axis-a/lifecycle-perf-receipt.schema.json` | receipt-schema | 10018 | `000eeb1eb6985d12c0fb6583c1c776c0c8599aa5d4b28d08b9810a53509c4716` |
 | `research/axis-a/marginal-cost.json` | marginal-cost-report | 488190 | `a73433aa0fc8cc6cacd3f974986592b210f9231389c3528e491d76509b6a2bdf` |
 | `research/axis-a/proof-consultations.jsonl` | proof-exposure-log | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
@@ -283,7 +283,7 @@ Resource (`measured`): source `research/receipts/xcii739-lifecycle-perf-capture.
 
 - The XCII.721 run reuses committed measurements only; no new HOL Light/kernel run was executed for this receipt and no HOL/kernel speedup is claimed.
 - The two probe runs are isolated standalone-tool runs on committed logical fixtures (sub-millisecond to millisecond); they are not kernel, coverage, reserve or end-to-end performance claims.
-- Stage wall times use Instant; CPU user/sys come from getrusage(RUSAGE_SELF) and may quantize to zero on sub-tick stages. Wall values are not summed into a cross-stage total or speedup claim.
+- Stage wall times use Instant from probe main entry; CPU user/sys come from getrusage(RUSAGE_SELF) (process CPU from exec, which can include loader work before the first marker and may quantize to zero on sub-tick stages). Wall values are not summed into a cross-stage total or speedup claim.
 - Peak RSS is per-process VmHWM at stage end (monotonic within the probe process); cap.sh group sampling can report 0 for sub-500ms processes, so probe VmHWM is used for measured-run peak RSS.
 - Allocation counts/bytes are process-local counting-global-allocator deltas including included tool modules, not OS page-fault counts or allocator-internal metadata.
 - Cache-miss counters are unmeasured: perf/flamegraph/DHAT/heaptrack are absent and valgrind Cachegrind fails on the host loader (SIGILL); no cache-miss value is claimed.

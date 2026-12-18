@@ -25368,14 +25368,36 @@ explicit 4096 MB reservation budget; additive public wrappers only in
 `tools/sparse_linear_cert.rs`; no `src/**` change/frozen manifest change,
 proof exposure log 0; no HOL/kernel/coverage/soundness claim.
 
-- [ ] **T11.116.15 (P0) Full lifecycle instrumentation and automatic performance
+- [x] **T11.116.15 (P0) Full lifecycle instrumentation and automatic performance
 receipts.** Instrument stages documented above plus allocation counts, cache
 misses, coefficient bit lengths, matrix density, elimination fill-in and
 certificate sizes; integrate `perf`/flamegraph/Criterion/DHAT/heaptrack/
 Cachegrind/tracing where available and emit reproducible performance receipts
 alongside marginal-cost reports.  *Acceptance:* stage instrumentation and one
 automated performance receipt; no unmeasured performance claim;
-pushed/mirrored.
+pushed/mirrored. Done XCII.739 (`tools/lifecycle_perf_probe.rs`,
+`tools/lifecycle_perf_receipt.py`,
+`research/axis-a/lifecycle-perf-receipt.schema.json`,
+`research/axis-a/lifecycle-perf-receipt.{json,md}`,
+`research/receipts/xcii739-lifecycle-perf-capture.json`,
+`research/receipts/xcii739-lifecycle-perf.md`,
+`tests/test_lifecycle_perf_receipt.py`): standalone Rust probe reuses committed
+`sparse_linear_cert.rs`/`incremental_dsfb.rs`/`native_arith_check.rs` read-only
+via `#[path]` and records all ten lifecycle stages with stage wall/CPU/peak RSS
+(VmHWM)/counting-allocator deltas per run, plus exact matrix density
+`43/(26*11)=0.15034965...`, elimination `fill_ins=0`/`eliminations=0`
+(`auto:markowitz`), coefficient bit lengths (input max 513, certificate max 449
+min 1, scale 1), certificate size 2843 B (`payload_bytes=2764`, digest
+`7040e9ac...`), incremental `ops_total_terms=220`, `candidates_accepted=1`,
+`candidates_rejected_irrelevant=3`, evidence 2562 B; reusable generator
+combines XCII.721 committed profile buckets (639.5798 s environment init etc,
+partial wall-only stages) and the measured probe capture deterministically with
+provenance sha256, explicit N/A/unmeasured labels and honest tool availability
+(`perf`/flamegraph/DHAT/heaptrack/Criterion/tracing absent; valgrind-3.24.0
+Cachegrind probe fails rc=132 on host loader => cache misses unmeasured);
+17 focused tests (schema/determinism/refusal), `--check`/`--validate` ok,
+receipt_lint 0 offenders, all blobs <8 MiB; no `src/**` change/frozen artifact
+change, proof exposure log 0; no coverage/reserve/HOL/kernel speed claim.
 
 - [x] **T11.116.16 (P0) Sealed performance regression and assurance gate.**
 Every optimization must pass: existing accepted obligations no regressions,
