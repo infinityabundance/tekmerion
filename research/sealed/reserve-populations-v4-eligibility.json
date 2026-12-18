@@ -1,12 +1,12 @@
 {
   "counts": {
     "previously_v3_eligible": 5,
-    "previously_v3_eligible_now_v4_ineligible": 2,
-    "previously_v3_eligible_still_v4_eligible": 3,
+    "previously_v3_eligible_now_v4_ineligible": 0,
+    "previously_v3_eligible_still_v4_eligible": 5,
     "reserve_spent_this_operation": 0,
     "total": 33,
-    "v4_eligible": 3,
-    "v4_ineligible": 30
+    "v4_eligible": 5,
+    "v4_ineligible": 28
   },
   "generated_by": "tools/reserve_populations.py",
   "generated_for": "T11.115.1 deterministic v4 eligibility re-derivation over the existing v3 witness table",
@@ -17,13 +17,12 @@
     "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
     "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
   ],
-  "previously_v3_eligible_now_v4_ineligible_sorted": [
-    "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-    "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT"
-  ],
+  "previously_v3_eligible_now_v4_ineligible_sorted": [],
   "previously_v3_eligible_still_v4_eligible_sorted": [
     "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
     "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+    "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+    "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
     "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
   ],
   "rows": [
@@ -357,9 +356,11 @@
       "task": "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
       "v3_assigned_population": "A",
       "v3_eligible": true,
-      "v4_eligible": false,
-      "v4_matching_witnesses": [],
-      "v4_reason": "no valid v4 witness: [0] v4 witness/target contract mismatch: preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=320; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='multi_limb' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True; [1] v4 witness/target contract mismatch: preconditions.limb_count target=6 witness=9; preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=512; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='multi_limb' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True; [2] v4 witness/target contract mismatch: preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=320; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='multi_limb' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True; [3] v4 witness/target contract mismatch: preconditions.limb_count target=6 witness=9; preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=512; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='multi_limb' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True",
+      "v4_eligible": true,
+      "v4_matching_witnesses": [
+        "x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT"
+      ],
+      "v4_reason": "1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for constant_multiply_mod",
       "v4_witness_rejections": [
         {
           "index": 0,
@@ -380,6 +381,11 @@
           "index": 3,
           "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=6 witness=9; preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=512; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='multi_limb' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True",
           "task": "arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT"
+        },
+        {
+          "index": 5,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=6 witness=9; modulus_class.residue_class target='multi_limb' witness='power_of_two_shift'",
+          "task": "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT"
         }
       ]
     },
@@ -406,9 +412,11 @@
       "task": "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
       "v3_assigned_population": "A",
       "v3_eligible": true,
-      "v4_eligible": false,
-      "v4_matching_witnesses": [],
-      "v4_reason": "no valid v4 witness: [0] v4 witness/target contract mismatch: preconditions.limb_count target=9 witness=6; preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=320; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='power_of_two_shift' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True; [1] v4 witness/target contract mismatch: preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=512; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='power_of_two_shift' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True; [2] v4 witness/target contract mismatch: preconditions.limb_count target=9 witness=6; preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=320; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='power_of_two_shift' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True; [3] v4 witness/target contract mismatch: preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=512; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='power_of_two_shift' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True",
+      "v4_eligible": true,
+      "v4_matching_witnesses": [
+        "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT"
+      ],
+      "v4_reason": "1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for constant_multiply_mod",
       "v4_witness_rejections": [
         {
           "index": 0,
@@ -429,6 +437,11 @@
           "index": 3,
           "reason": "v4 witness/target contract mismatch: preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=512; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='power_of_two_shift' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True",
           "task": "arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT"
+        },
+        {
+          "index": 4,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=9 witness=6; modulus_class.residue_class target='power_of_two_shift' witness='multi_limb'",
+          "task": "x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT"
         }
       ]
     },
@@ -739,7 +752,7 @@
       "schema": "tekmerion.reserve-populations/v3"
     },
     "witnesses": {
-      "file_sha256": "1211877c672d18046856fad5052affdef2ab9dee57b3740015bf937c6936a9a6",
+      "file_sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe",
       "path": "research/axis-a/reserve-shape-witnesses.json",
       "schema": "tekmerion.reserve-shape-witnesses/v1"
     }
@@ -752,6 +765,8 @@
   "v4_eligible_ids_sorted": [
     "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
     "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+    "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+    "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
     "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
   ]
 }

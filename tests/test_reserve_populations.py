@@ -1078,11 +1078,11 @@ class CommittedReservePopulationTests(unittest.TestCase):
         self.assertEqual(rp.canonical_text(first), rp.canonical_text(second))
         counts = first["counts"]
         self.assertEqual(counts["total"], 33)
-        self.assertEqual(counts["v4_eligible"], 3)
-        self.assertEqual(counts["v4_ineligible"], 30)
+        self.assertEqual(counts["v4_eligible"], 5)
+        self.assertEqual(counts["v4_ineligible"], 28)
         self.assertEqual(counts["previously_v3_eligible"], 5)
-        self.assertEqual(counts["previously_v3_eligible_still_v4_eligible"], 3)
-        self.assertEqual(counts["previously_v3_eligible_now_v4_ineligible"], 2)
+        self.assertEqual(counts["previously_v3_eligible_still_v4_eligible"], 5)
+        self.assertEqual(counts["previously_v3_eligible_now_v4_ineligible"], 0)
         self.assertEqual(counts["reserve_spent_this_operation"], 0)
         expected_previous = sorted(
             [
@@ -1098,6 +1098,8 @@ class CommittedReservePopulationTests(unittest.TestCase):
         eligible_previous = [
             "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
             "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+            "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+            "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
             "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
         ]
         self.assertEqual(first["v4_eligible_ids_sorted"], sorted(eligible_previous))
@@ -1112,40 +1114,19 @@ class CommittedReservePopulationTests(unittest.TestCase):
                             "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
                         "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT":
                             "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT",
+                        "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT":
+                            "x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT",
+                        "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT":
+                            "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT",
                         "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT":
                             "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT",
                     }[task]
                 ],
             )
             self.assertIn("valid v4 kernel-checked witness", row["v4_reason"])
-        ineligible_previous = [
-            "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-            "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
-        ]
         self.assertEqual(
-            first["previously_v3_eligible_now_v4_ineligible_sorted"],
-            sorted(ineligible_previous),
+            first["previously_v3_eligible_now_v4_ineligible_sorted"], []
         )
-        for task in ineligible_previous:
-            row = rows[task]
-            self.assertFalse(row["v4_eligible"])
-            self.assertTrue(row["v4_witness_rejections"])
-            self.assertIn("v4 witness/target contract mismatch", row["v4_reason"])
-            self.assertIn(
-                "guard_shape target='a_lt_p' witness='a_lt_2exp_k'",
-                row["v4_reason"],
-            )
-            self.assertIn(
-                "reduction_requirement target='full_modular_reduction' witness='product_below_modulus'",
-                row["v4_reason"],
-            )
-            self.assertIn(
-                "residue_class target='multi_limb' witness='single_small_limb'",
-                row["v4_reason"],
-            ) if "p384" in task else self.assertIn(
-                "residue_class target='power_of_two_shift' witness='single_small_limb'",
-                row["v4_reason"],
-            )
 
     def test_committed_v4_registry_and_report_no_spend(self) -> None:
         v4_path = ROOT / "research/sealed/reserve-populations-v4.json"

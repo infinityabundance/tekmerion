@@ -301,31 +301,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "11d735f95ea7c647af9c4ac699126abae616775e": 279
+      "fa2183cdc656fac416c5dbf9fed0c55d02a08302": 279
     },
     "emission_path": {
       "standard": 279
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "a5440a535de8066b0b015a4b3f6f18463384910f574f4356f962b3078d94827d",
+        "emitter_sha256": "ffc46a1cdb0dbb64ee3b7e9a8de237b42875db01026023bfcd0dd0c0c7a80ca1",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "5899dd3becb7bcd224f8ea508db4c6b67ad72ab06ef5e0216e824718d2a68a24",
+        "emitter_sha256": "0a9f8cf79bfcfed72b5bd7188cfd3593b8ba6eebc93a617c427c27f29df4220d",
         "rows": 151
       }
     },
     "emitter_bytes_sha256": {
-      "5899dd3becb7bcd224f8ea508db4c6b67ad72ab06ef5e0216e824718d2a68a24": 151,
-      "a5440a535de8066b0b015a4b3f6f18463384910f574f4356f962b3078d94827d": 128
+      "0a9f8cf79bfcfed72b5bd7188cfd3593b8ba6eebc93a617c427c27f29df4220d": 151,
+      "ffc46a1cdb0dbb64ee3b7e9a8de237b42875db01026023bfcd0dd0c0c7a80ca1": 128
     },
     "emitter_sha256": {
-      "5899dd3becb7bcd224f8ea508db4c6b67ad72ab06ef5e0216e824718d2a68a24": 151,
-      "a5440a535de8066b0b015a4b3f6f18463384910f574f4356f962b3078d94827d": 128
+      "0a9f8cf79bfcfed72b5bd7188cfd3593b8ba6eebc93a617c427c27f29df4220d": 151,
+      "ffc46a1cdb0dbb64ee3b7e9a8de237b42875db01026023bfcd0dd0c0c7a80ca1": 128
     },
     "emitter_source_sha256": {
-      "d8573f55ebe5383211fefe7e7f2c6aba95c96e91f921ec5f376414a5523dfe41": 279
+      "3bd5bd3afc1e4aac7b54768ab18c42cfa9eb458a91c870e40528ef19227790de": 279
     },
     "matches": {
       "no": 46,
@@ -675,18 +675,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Remaining XCII.714 review integration asks and pointers. Track explicitly without marking open research"
-      },
-      {
-        "acceptance": "unguarded private query/source, kernel evidence, tests, v4 qualification report; pushed/mirrored.",
-        "id": "T11.115.3",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Rebuild private `cmul` witness for full modular reduction. Remove the `a < 2^(64(n-1))` guard and the easy `p = 2^(64n) - 1` shortcut where they make proof easier than the target. Build a private constant-multiply-mod routine that performs the full reduction for unguarded `a < p` on a target-like modulus, derive the generic decoded constructor from machine semantics (no task/modulus/register specialisation, zero hand choices), kernel-check through replay under caps, and record exact verdicts/construction-level counts"
       },
       {
         "acceptance": "v4 eligibility output, preregistration/hash/OTS if spending, actual kernel/evaluator result or honest no-spend blocker; pushed/mirrored.",
@@ -1222,13 +1210,13 @@
         "blocked": 0,
         "heading": "T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification",
         "in_progress": 0,
-        "open": 23,
-        "p0": 14,
+        "open": 22,
+        "p0": 13,
         "p1": 8,
-        "todo": 23
+        "todo": 22
       }
     ],
-    "open_items_in_review_intakes": 116,
+    "open_items_in_review_intakes": 115,
     "priority_ordering": {
       "items": [
         {
@@ -1333,6 +1321,6 @@
     },
     "source": "TODO.md",
     "total_items": 3396,
-    "total_open_items": 1963
+    "total_open_items": 1961
   }
 }

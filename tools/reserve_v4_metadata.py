@@ -38,7 +38,7 @@ WITNESSES_REL = "research/axis-a/reserve-shape-witnesses.json"
 PROBLEMS_REL = ".bench/problems.json"
 CONTRACTS_REL = "research/axis-a/reserve-target-contracts-v4.json"
 PUBLIC_MODULUS_REL = reserve_scope.PUBLIC_MODULUS_REL
-DEV_CORPORA = ("tomont", "cmul", "tomont-real")
+DEV_CORPORA = ("tomont", "cmul", "tomont-real", "cmul-real")
 OBJECT_SHA_RE = re.compile(r"\bobject_sha256=([0-9a-f]{64})\b")
 
 
@@ -90,6 +90,33 @@ def _load_json(path: Path) -> tuple[dict, bytes]:
 def build_contracts_document(root: Path = ROOT) -> dict:
     root_path = Path(root)
     reserve_doc, reserve_raw = _load_json(root_path / RESERVE_REL)
+    # The committed v4 target contracts are pinned to the pre-spend 33-id
+    # reserve snapshot.  After a sanctioned preregistered spend shrinks the
+    # live active reserve, keep deriving from the archived byte-exact snapshot
+    # recorded by the committed contracts, as reserve_populations does for the
+    # frozen v1-v4 registries.
+    contracts_path = root_path / CONTRACTS_REL
+    if contracts_path.is_file():
+        try:
+            current = json.loads(contracts_path.read_text(encoding="utf-8"))
+        except ValueError:
+            current = {}
+        recorded = (
+            current.get("sources", {})
+            .get("reserve", {})
+            .get("file_sha256")
+            if isinstance(current, dict)
+            else None
+        )
+        if isinstance(recorded, str) and sha256_bytes(reserve_raw) != recorded:
+            for candidate in sorted(
+                (root_path / "research/axis-a").glob("sealed-reserve-v*.json")
+            ):
+                raw = candidate.read_bytes()
+                if sha256_bytes(raw) == recorded:
+                    reserve_doc = json.loads(raw.decode("utf-8"))
+                    reserve_raw = raw
+                    break
     classification_doc, classification_raw = _load_json(root_path / CLASSIFICATION_REL)
     modulus_path = root_path / PUBLIC_MODULUS_REL
     modulus_doc, modulus_raw = _load_json(modulus_path)

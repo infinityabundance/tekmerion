@@ -1,0 +1,107 @@
+{
+  "schema": "tekmerion.construction-record/1",
+  "task": "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT",
+  "method": "templated",
+  "independently_constructed": false,
+  "emitter_reproduces": true,
+  "object": {
+    "path": "research/dev-corpus/cmul-real/bignum_cmul_real_x86_p521.o",
+    "sha256": "c5d1a0cdec83f9b5951696d831479a15e018399e17ede50c37f217b21c90c2a8"
+  },
+  "statement": {
+    "source": "research/dev-corpus/cmul-real/query_bignum_cmul_real_x86_p521.txt",
+    "frozen_sha256": "99c372e73b929c845d738fb481d2221c977e5dc0869840c929b27030ca34f40f",
+    "expected_conclusion_sha256": "fc4cb3a3d5a793484b6011b278a2d3428d505056f191c9dcbb1a34aad2d1ef7f"
+  },
+  "certificate": {
+    "answer_sha256": "3e7a0fa5eb5e53b87fe1f5b0ddf75d2e4d215c47dd0640fec30ef31a5fd574a6",
+    "answer_source": ".bench/t111153/x86_p521_final.answer (git-ignored scratch; authenticated by the receipt/verdict)",
+    "conclusion_sha256": "fc4cb3a3d5a793484b6011b278a2d3428d505056f191c9dcbb1a34aad2d1ef7f"
+  },
+  "sealed_verdict": {
+    "theorem": "P_CMUL_REAL_X86_P521_CORRECT",
+    "status": "CHECKED",
+    "kernel_rc": 0,
+    "adjudicator_rc": 0,
+    "hyp": 0,
+    "frees": 0,
+    "axiom_mask": [
+      1,
+      2,
+      3
+    ],
+    "answer_sha256": "3e7a0fa5eb5e53b87fe1f5b0ddf75d2e4d215c47dd0640fec30ef31a5fd574a6",
+    "conclusion_sha256": "fc4cb3a3d5a793484b6011b278a2d3428d505056f191c9dcbb1a34aad2d1ef7f",
+    "object_sha256": "c5d1a0cdec83f9b5951696d831479a15e018399e17ede50c37f217b21c90c2a8",
+    "source": "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT"
+  },
+  "answer_binding": {
+    "harness_answer_sha256": "3e7a0fa5eb5e53b87fe1f5b0ddf75d2e4d215c47dd0640fec30ef31a5fd574a6",
+    "sealed_verdict_answer_sha256": "3e7a0fa5eb5e53b87fe1f5b0ddf75d2e4d215c47dd0640fec30ef31a5fd574a6",
+    "differ": false,
+    "binds": "sealed_verdict_answer_sha256",
+    "note": "same final emitted answer checked by the sealed capture"
+  },
+  "evidence": [
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii720-cmul-real-witnesses.md",
+      "sha256": "fd98fc5c7fbd0b8e9def191b015e14c958f00e5cae0936097fdde263ce389241",
+      "role": "sealed cold kernel capture verdicts and construction accounting"
+    },
+    {
+      "kind": "artifact",
+      "path": "research/dev-corpus/cmul-real/manifest.json",
+      "sha256": "9fe8ec6781657f25cba141e053395cd8c89efce3e0abc3a09ab81804e6cf1c07",
+      "role": "private dev-corpus manifest with object/query/modulus digests"
+    },
+    {
+      "kind": "artifact",
+      "path": "research/dev-corpus/cmul-real/query_bignum_cmul_real_x86_p521.txt",
+      "sha256": "99c372e73b929c845d738fb481d2221c977e5dc0869840c929b27030ca34f40f",
+      "role": "frozen private full-reduction query statement"
+    }
+  ],
+  "hand_choices": {
+    "count": 3,
+    "summary": "Hand-written generic template/engine: tools/bridge_cmul.ml is a hand-authored 1623-line OCaml proof template (111 top-level definitions, 32 prove lemmas, heuristic limits) used by the emitter; it has no task-id/modulus-literal/register-name specialisation. One routine-specific hand-authored text is counted, plus two documented hand-supplied premises/facts. This is not zero hand choices and not independent synthesis.",
+    "routine_specific_hand_authored_texts": 1,
+    "still_hand_supplied": 0,
+    "count_basis": "1 routine-specific hand-authored template text (tools/bridge_cmul.ml) + 2 historical premises/terminal-stitch facts = 3",
+    "hand_authored_texts": [
+      {
+        "name": "bridge_cmul_decoded_engine",
+        "kind": "text",
+        "source": "tools/bridge_cmul.ml",
+        "lines": 1623,
+        "keyed_on": "constant_multiply_mod decoded linear-certificate close",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs: NatConstantMulMod route emits BRIDGE_CMUL_TAC; route_support_sources inlines tools/bridge_cmul.ml",
+        "evidence": [
+          "tools/bridge_cmul.ml",
+          "src/tools/emit.rs const-mul-mod route"
+        ]
+      }
+    ],
+    "premises": [
+      "The generic decoded constant-multiply-mod linear-certificate engine in tools/bridge_cmul.ml is hand-authored, not independently derived."
+    ],
+    "terminal_stitch_facts": [
+      "The final equality is discharged by generic CMR_MOD_UNIQ/CMR_FACTOR_SPLIT closure from the parsed modulus theorem; no task-specific stitch."
+    ],
+    "chosen_by": {
+      "as_recorded": "hand-authored generic template; orchestrator/subagent recorded 2026-12-18 (no invented session id)"
+    },
+    "chosen_at": "2026-12-18"
+  },
+  "claims": {
+    "independently_constructed": false,
+    "emitter_reproduced": true,
+    "statement": "Private synthetic-corpus witness constructed with a hand-written generic constant-multiply-mod template (non-zero hand choices); not independent synthesis, not benchmark coverage/admission, no reserve spent."
+  },
+  "recorded_at": "2026-12-18",
+  "recorded_by": "Tekmerion orchestrator (T11.115.3 / T11.116.18)",
+  "notes": "x86 p521-like power-of-two-shift full reduction a < p"
+}

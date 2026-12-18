@@ -24781,7 +24781,7 @@ requirements, never claimed complete without end-to-end proof.
   Rust 2610 passed, clippy clean, Python 222 OK; checks green; pushed and
   mirrored.
 
-- [ ] **T11.115.3 (P0) Rebuild private `cmul` witness for full modular
+- [x] **T11.115.3 (P0) Rebuild private `cmul` witness for full modular
   reduction.** Remove the `a < 2^(64(n-1))` guard and the easy
   `p = 2^(64n) - 1` shortcut where they make proof easier than the target.
   Build a private constant-multiply-mod routine that performs the full
@@ -24791,6 +24791,13 @@ requirements, never claimed complete without end-to-end proof.
   and record exact verdicts/construction-level counts.  *Acceptance:*
   unguarded private query/source, kernel evidence, tests, v4 qualification
   report; pushed/mirrored.
+  Done in receipt `research/receipts/xcii720-cmul-real-witnesses.md`: x86
+  p384-like (6 limbs, multi_limb) and p521-like (9 limbs, power_of_two_shift)
+  full-reduction witnesses under `a < p`, kernel replay status=checked hyp=0
+  frees=0 axiom_mask=1,2,3; generic decoded constructor (hand-written template;
+  `hand_choices.count=3`, not zero/independent); v4 eligible both x86 cmul ids;
+  refreeze/identity protocol done; tests green; proof exposure 0; no reserve
+  spend or coverage claim.
 
 - [ ] **T11.115.4 (P0) Re-derive Population A eligibility under v4 and only
   then consider a sealed spend.** Run the v4 scope/population tools over the
@@ -25445,13 +25452,21 @@ RSS null), end-to-end sealed like-for-like gap (cross-scope initial only),
 multi-task throughput below initial 4x with 32x unattempted; 13 focused tests
 pass, proof exposure log 0; no coverage/reserve/soundness/HOL speed claim.
 
-- [ ] **T11.116.18 (P0) Finish modular `cmul` closure and extract reusable reduction
+- [x] **T11.116.18 (P0) Finish modular `cmul` closure and extract reusable reduction
 components.** Complete T11.115.3 (unguarded `a < p`, full reduction) and extract
 product reconstruction, quotient estimation, modulus-multiple subtraction,
 carry/borrow bounds, conditional correction, canonicality and machine
 correspondence as reusable operations rather than only a cmul-specific bridge.
 *Acceptance:* kernel-checked unguarded witnesses, v4 eligibility, tests and
 construction provenance; pushed/mirrored.
+Completed with T11.115.3 in receipt
+`research/receipts/xcii720-cmul-real-witnesses.md`: generic decoded
+linear-certificate engine `tools/bridge_cmul.ml` (generic product hi-bounds,
+shift/mask arithmetic facts, bitval comparison splitting, contradiction
+closure, `CMR_MOD_UNIQ` canonical remainder; no task/modulus/register
+specialisation), two x86 full-reduction witnesses kernel-checked, v4
+eligibility and construction records recorded; hand-written template with
+`hand_choices.count=3`; no reserve spend.
 
 - [ ] **T11.116.19 (P0) Protected reserve experiment protocol after witness fixes.**
 Before any spend: name moduli truthfully (p384/p521 are the actual public

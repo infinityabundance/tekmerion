@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 279 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 233 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `a5440a535de8066b0b015a4b3f6f18463384910f574f4356f962b3078d94827d` (128 rows); x86 `5899dd3becb7bcd224f8ea508db4c6b67ad72ab06ef5e0216e824718d2a68a24` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `11d735f95ea7c647af9c4ac699126abae616775e`; emitter_source_sha256 `d8573f55ebe5383211fefe7e7f2c6aba95c96e91f921ec5f376414a5523dfe41` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `ffc46a1cdb0dbb64ee3b7e9a8de237b42875db01026023bfcd0dd0c0c7a80ca1` (128 rows); x86 `0a9f8cf79bfcfed72b5bd7188cfd3593b8ba6eebc93a617c427c27f29df4220d` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `fa2183cdc656fac416c5dbf9fed0c55d02a08302`; emitter_source_sha256 `3bd5bd3afc1e4aac7b54768ab18c42cfa9eb458a91c870e40528ef19227790de` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync); T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure); T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks); T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification. Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1963 open items in `TODO.md` (116 in review-intake sections; 29 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1961 open items in `TODO.md` (115 in review-intake sections; 28 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -94,7 +94,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 1 | 1 | 0 | 0 | 0 | 1 |
 | T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks) | 6 | 1 | 5 | 0 | 0 | 6 |
-| T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification | 23 | 14 | 8 | 0 | 0 | 23 |
+| T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification | 22 | 13 | 8 | 0 | 0 | 22 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -133,10 +133,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **References:** `T11.108.5` (open), `T11.111.7` (open), `T11.113.5` (done), `T11.114.1` (done), `T11.114.6` (open)
 
 #### T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification
-
-- **T11.115.3 (P0; [ ] todo)** Rebuild private `cmul` witness for full modular reduction. Remove the `a < 2^(64(n-1))` guard and the easy `p = 2^(64n) - 1` shortcut where they make proof easier than the target. Build a private constant-multiply-mod routine that performs the full reduction for unguarded `a < p` on a target-like modulus, derive the generic decoded constructor from machine semantics (no task/modulus/register specialisation, zero hand choices), kernel-check through replay under caps, and record exact verdicts/construction-level counts
-  - **Acceptance:** unguarded private query/source, kernel evidence, tests, v4 qualification report; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.115.4 (P0; [ ] todo)** Re-derive Population A eligibility under v4 and only then consider a sealed spend. Run the v4 scope/population tools over the rebuilt tomont/cmul witnesses and report every eligible/ineligible id with reasons. If `arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT` (or another tomont/cmul id) qualifies with the rebuilt witness, prepare and run a preregistered, OTS-anchored, preflight-passing sealed reserve run under the existing jail/caps; otherwise record the named blocker and spend nothing
   - **Acceptance:** v4 eligibility output, preregistration/hash/OTS if spending, actual kernel/evaluator result or honest no-spend blocker; pushed/mirrored.

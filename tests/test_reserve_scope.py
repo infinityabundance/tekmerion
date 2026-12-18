@@ -482,8 +482,9 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
                 )
         # The forward-Montgomery class has six private witnesses (the three
         # original multiply-by-3 witnesses and the three real-arithmetic
-        # witnesses) and the constant-multiply-mod class has four private
-        # witnesses (ARM/x86, widths 6 and 9); the fixed-width x86
+        # witnesses) and the constant-multiply-mod class has six private
+        # witnesses (the four old guarded product witnesses plus the two new
+        # x86 full-reduction a < p witnesses); the fixed-width x86
         # de-Montgomery class retains its exposed witnesses.
         self.assertTrue(
             reserve_scope.evaluate_class(
@@ -498,7 +499,7 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
         )
         cmul = reserve_scope.evaluate_class("constant_multiply_mod", document)
         self.assertTrue(cmul["witness_present"])
-        self.assertEqual(cmul["valid_witness_count"], 4)
+        self.assertEqual(cmul["valid_witness_count"], 6)
         self.assertEqual(cmul["arches"], ["arm", "x86"])
         self.assertTrue(
             reserve_scope.evaluate_class(
