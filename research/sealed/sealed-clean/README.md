@@ -2,8 +2,9 @@
 
 This directory holds the explicit allowlist and frozen manifests for the
 sealed-clean HOL/kernel image, plus the decision records
-`research/decisions/0011-sealed-clean-image-and-fork-server.md` and
-`research/decisions/0012-bounded-parallel-sealed-batch.md`.
+`research/decisions/0011-sealed-clean-image-and-fork-server.md`,
+`research/decisions/0012-bounded-parallel-sealed-batch.md` and
+`research/decisions/0014-sealed-safe-acceleration-architecture-and-cache-policy.md`.
 
 ## What the image is
 
@@ -222,6 +223,37 @@ python3 tools/lemma_cache.py demo --workdir .bench/t1111166/demo_dev \
 The local re-checker is an isolated deterministic re-checker, not a HOL/kernel
 invocation; the measured demo reports tool-level reuse counts and isolated wall
 time, not a kernel speedup claim.
+
+## Sealed-safe acceleration policy and adversarial suite (T11.116.10)
+
+`research/sealed/acceleration-policy.json` is the machine-readable three-mode
+policy (`development`, `production`, independent `sealed`) for the invariant
+that acceleration may change speed only, never introduce information
+unavailable under sealed policy.  It defines permitted cache content
+(approved immutable kernel image, foundational builds, generic decoder
+tables, task-local interning/factorisation), prohibited content (target
+certificates, obstructions, dev hints, cross-task learned relationships,
+prohibited theorem names, `Mont_help`/preloaded image, target-specific
+proofs), explicit provenance/capabilities, immutable task-local namespaces and
+the process/FD/temp/environment/cross-worker isolation boundary.
+
+`tools/acceleration_policy.py` is the fail-closed validator/checker; it verifies
+the policy against the committed `Mont_help` theorem-name table, the
+sealed-clean allowlist/frozen manifests/metadata, the cache tool constants and
+the server/driver/guard enforcement markers.  `tests/test_acceleration_policy.py`
+is the permanent adversarial contamination suite (prohibited theorem names,
+poisoned caches, modified manifests, inherited FDs, shared temp directories,
+environment variables, cross-worker communication, cross-task cache entries,
+`Mont_help`/preloaded image and sealed hits without valid provenance), plus the
+cached-vs-uncached firing control.  No `src/**` change or image-pin change
+occurred; the policy/checker/tests are an isolated enforcement layer.
+
+```sh
+python3 tools/acceleration_policy.py validate
+python3 -m unittest tests.test_acceleration_policy -v
+python3 tools/acceleration_policy.py firing-control \
+  --workdir .bench/t11111610/firing --mode sealed --out /tmp/firing.json
+```
 
 ## Limits
 

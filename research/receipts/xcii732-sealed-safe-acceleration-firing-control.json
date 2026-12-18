@@ -1,0 +1,50 @@
+{
+  "committed_baseline": "research/receipts/xcii724-instruction-sim-cache-report.json",
+  "context": {
+    "algorithm_digest": "da39ee3afbbd84d2f0814c2a2f428a351875cb7f796c7b75bf02fe78f136902f",
+    "decoder_digest": "ff755f440a085debe39cb4d241d7d6202afb9a1b22a59f0094503f256c542f5d",
+    "environment_digest": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
+    "semantics_digest": "2c5269652437d5e6abd52c124c8d156804964e34fdf368d54a6d2539a6dcf99e"
+  },
+  "invariant": "acceleration-speed-only",
+  "limits": "Isolated effect-level cache firing control on committed ELF fixture objects; it is not a HOL kernel run and makes no kernel-speedup, coverage, admission or reserve claim.",
+  "mode": "sealed",
+  "rows": [
+    {
+      "arch": "arm",
+      "cached_equals_uncached": true,
+      "cached_replay_equals_uncached": true,
+      "cached_replay_state_sha256": "fdb75c1e1a7291905996f5377d8ef1d90130a28b7c46548bae26c0784f46418d",
+      "cached_state_sha256": "fdb75c1e1a7291905996f5377d8ef1d90130a28b7c46548bae26c0784f46418d",
+      "instruction_count": 56,
+      "matches_committed_report": true,
+      "path": "tests/fixtures/bench/s2n-bignum/arm/generic/bignum_add.o",
+      "sha256": "69c1adeec1824d01f50298217c074efc6084dbb8d50bacabdb7d399ebfb1a1a1",
+      "uncached_state_sha256": "fdb75c1e1a7291905996f5377d8ef1d90130a28b7c46548bae26c0784f46418d",
+      "verdict": "identical"
+    },
+    {
+      "arch": "x86",
+      "cached_equals_uncached": true,
+      "cached_replay_equals_uncached": true,
+      "cached_replay_state_sha256": "fd7610fe31b6b71aec22c5d14a5e896aa4b41edbde409074360ecfb4172f70d5",
+      "cached_state_sha256": "fd7610fe31b6b71aec22c5d14a5e896aa4b41edbde409074360ecfb4172f70d5",
+      "instruction_count": 60,
+      "matches_committed_report": true,
+      "path": "tests/fixtures/bench/s2n-bignum/x86/generic/bignum_add.o",
+      "sha256": "b43f124749a231d992a08ca9f770cf166ff86f10d409d57a832a08091ee24490",
+      "uncached_state_sha256": "fd7610fe31b6b71aec22c5d14a5e896aa4b41edbde409074360ecfb4172f70d5",
+      "verdict": "identical"
+    }
+  ],
+  "sample_source": "committed fixture objects; cached path vs uncached reference",
+  "schema": "tekmerion.sealed-safe-acceleration-firing-control/v1",
+  "summary": {
+    "matches_committed_report": true,
+    "matching_rows": 2,
+    "mismatching_rows": 0,
+    "rows": 2,
+    "verdict_identical": true
+  },
+  "task_id": "t11111610-firing-control"
+}

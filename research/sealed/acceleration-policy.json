@@ -1,0 +1,629 @@
+{
+  "boundary": {
+    "assumptions": [
+      "The cache loaders, policy checker, sealed-clean image verifier, library trust guard, and fork server run as trusted code on the host.",
+      "Hash and namespace checks detect accidental corruption and in-boundary tampering; there is no secret key, MAC, signature, or cryptographic authenticated-storage assumption in this isolated acceleration layer.",
+      "The host OS provides the stated process/fork/file-descriptor/filesystem isolation; no hostile kernel, hypervisor, hardware, or co-resident process with the same uid/filesystem access is assumed away.",
+      "Sealed mode is independent: each sealed task uses its own exact task-local namespace and only approved generic/foundational content; no cross-task, development-corpus, or preloaded-image data is admissible.",
+      "No human proof tree is accessed and no coverage, admission, reserve, synthesis, or kernel-speedup claim is made."
+    ],
+    "demonstrated_by": [
+      "tools/acceleration_policy.py policy validator and entry/manifest/isolation/environment checkers",
+      "tests/test_acceleration_policy.py adversarial contamination suite and permanent tests",
+      "existing tools/sealed_clean_fork_selftest.py and tools/sealed_clean_parallel_selftest.py live isolation controls",
+      "firing-control sample re-running cached versus uncached rows and comparing identical verdict/state rows",
+      "receipt XCII.732 with actual command output and limits"
+    ],
+    "limits": [
+      "Not a MAC and not a mechanised formal noninterference proof.",
+      "Static source markers plus executable tests demonstrate the in-repo boundary, not arbitrary modified binaries or out-of-band channels.",
+      "Isolated instruction/lemma caches are not wired into the HOL kernel proof path; no kernel wall-time speedup is claimed.",
+      "Aggregate process-tree memory is bounded by explicit caps/worker budgets, not cgroups."
+    ]
+  },
+  "cache_content": {
+    "max_cache_entry_bytes": 8388608,
+    "permitted": {
+      "approved_immutable_kernel_image": "Approved immutable sealed-clean kernel image assembled only from research/sealed/sealed-clean/allowlist.json, pinned by frozen manifest and meta digests.",
+      "foundational_builds": "Approved foundational HOL/kernel/prelude/generic-definition builds identified by the sealed-clean allowlist and file SHA-256 closure.",
+      "generic_decoder_tables": "Architecture-generic instruction-effect/decoder tables keyed by exact instruction bytes, architecture, and semantics/decoder/environment/algorithm digests.",
+      "task_local_interning_factorisation": "Task-local interning, prefix-state reuse, factorisation, and content-addressed lemma re-checking derived only from the current task inputs and identity context."
+    },
+    "prohibited_environment_value_tokens": [
+      "TEKMERION_PRELOADED_IMAGE_MARKER_V1",
+      "Marshal.from_string",
+      "mont_help.image",
+      "mont_help.ml"
+    ],
+    "prohibited_file_names": [
+      "TEKMERION_PRELOADED_IMAGE_MARKER",
+      "mont_help.ml",
+      "mont_help.cmi",
+      "mont_help.cmx",
+      "mont_help.image",
+      "dev_moduli.ml",
+      "dev_moduli.cmi",
+      "dev_moduli.cmx"
+    ],
+    "prohibited_in_all_modes": [
+      "target_certificates",
+      "obstructions",
+      "dev_hints",
+      "cross_task_learned_relationships",
+      "prohibited_theorem_names",
+      "mont_help_preloaded_image",
+      "target_specific_proofs"
+    ],
+    "prohibited_in_sealed": {
+      "cross_task_learned_relationships": "Learned relationships, caches, rankings, or state transferred between distinct tasks or workers.",
+      "dev_hints": "Development-corpus hints, tactic search hints, helper theorem names, or preloaded-image tables.",
+      "mont_help_preloaded_image": "Mont_help, Dev_moduli, the preloaded Marshal image, preloaded-image markers, and any loader that bypasses kernel replay.",
+      "obstructions": "Target-specific obstruction lists, failed-branch journals, or residual/candidate intelligence tied to a target or other task.",
+      "prohibited_theorem_names": "The Mont_help/Dev_moduli development-helper theorem names listed in prohibited_theorem_names; they are target-family knowledge and never sealed-safe cache content.",
+      "target_certificates": "Target-specific certificates, proof terms, answer material, or target-derived verification shortcuts.",
+      "target_specific_proofs": "Target-specific proof bodies, target-specific theorem exports, or development-session derived theorem sets."
+    },
+    "prohibited_module_names": [
+      "Mont_help",
+      "mont_help",
+      "Dev_moduli",
+      "dev_moduli",
+      "Dev_moduli_mod",
+      "X25_bridge"
+    ],
+    "prohibited_provenance_terms": [
+      "certificate",
+      "obstruction",
+      "hint",
+      "mont_help",
+      "dev_moduli",
+      "preloaded",
+      "target-proof",
+      "target_proof",
+      "search",
+      "answer",
+      "preloaded-image",
+      "mont-help-image",
+      "target-certificate",
+      "cross-task",
+      "cross_task",
+      "dev-corpus-hint",
+      "remote-cache"
+    ],
+    "prohibited_theorem_name_source": "research/dev-corpus/mont/mont_help_image.semantics.txt",
+    "prohibited_theorem_names": [
+      "DEV_B64_EQ",
+      "VAL_POS_REAL",
+      "VAL_LE_REAL",
+      "VAL_LT_B_REAL",
+      "PROD_LE_REAL",
+      "VAL_PROD_LE_REAL",
+      "BITVAL_POS_REAL",
+      "BITVAL_LE1_REAL",
+      "BITVAL_ZERO_LT1",
+      "BITVAL_NOT_REAL",
+      "BOUNDARY_ZERO",
+      "WORD_VAL_BITVAL",
+      "WORD_VAL_BITVAL0",
+      "MONT_PIN_MOD",
+      "MONT_PIN",
+      "MONT_SUB_ZERO",
+      "DEV_LT_SUC",
+      "DEV_LT_SUC_IMP",
+      "DEV_NUMSEG_LT_POS",
+      "DEV_RPOW_SUC_R",
+      "DEV_R_ADD_STEP",
+      "DEV_R_ADD_STEP2",
+      "DEV_WC_TEL_LT_R",
+      "DEV_WC_TEL_N_R",
+      "DEV_WC_TEL_LT_R_ALT",
+      "DEV_WC_TEL_N_R_ALT",
+      "BOR_STEP",
+      "DEV_BOR_TEL_LT_R_ALT",
+      "DEV_BOR_TEL_N_R_ALT",
+      "MONT_CELL_CARRY_ZERO",
+      "MONT_CARRY_ZERO_LT",
+      "MONT_TOP_BORROW_ZERO",
+      "MONT_SUB_ZERO2",
+      "MONT_FOLD_EQ",
+      "MONT_ZERO_BOUND",
+      "PINMOD",
+      "REAL_SUB_B1",
+      "R_SUB_0_1",
+      "R_NEG_B_ZERO",
+      "R_NEG_B_M1",
+      "VAL_WORD_SUB_01",
+      "MONT_SELECT_VAL",
+      "MONT_MASK_EQ",
+      "MONT_COND_OR",
+      "WORD_NE_01",
+      "MONT_SELECT_SUM",
+      "MONT_TEL_ADD",
+      "MONT_TEL_PROD",
+      "MONT_EQ_TO_MONT",
+      "MONT_T_LT_2P",
+      "MONT_SELECT_MOD",
+      "MONT_CONG_CANCEL",
+      "MONT_CORRECTION_N4",
+      "SUM4_WORDLIST",
+      "VAL_LT_B_NUM",
+      "SUM4_WORD_LT_R",
+      "MONT_CELL_REAL_NUM",
+      "MONT_ADD_C_REAL_NUM",
+      "MONT_ADD_B_REAL_NUM",
+      "MONT_NOT_IFF_F",
+      "MONT_COND_SPEC",
+      "MONT_WSUM4_R",
+      "MONT_TV_REASSOC",
+      "WORD_EQ_01",
+      "WORD_EQ_11",
+      "MONT_SELECT_COND_IMP",
+      "MONT_CELL_REAL_NUM_GEN",
+      "MONT_ADD_C_REAL_NUM_GEN",
+      "WEIGHTED_WORDLIST_N5",
+      "SUM_WORD_LT_R_N5",
+      "MONT_SELECT_SUM_N5",
+      "MONT_TEL_ADD_N5",
+      "MONT_TEL_PROD_N5",
+      "MONT_EQ_TO_MONT_N5",
+      "MONT_T_LT_2P_N5",
+      "MONT_SELECT_MOD_N5",
+      "MONT_CORRECTION_N5",
+      "MONT_TV_REASSOC_N5",
+      "WEIGHTED_WORDLIST_N6",
+      "SUM_WORD_LT_R_N6",
+      "MONT_SELECT_SUM_N6",
+      "MONT_TEL_ADD_N6",
+      "MONT_TEL_PROD_N6",
+      "MONT_EQ_TO_MONT_N6",
+      "MONT_T_LT_2P_N6",
+      "MONT_SELECT_MOD_N6",
+      "MONT_CORRECTION_N6",
+      "MONT_TV_REASSOC_N6",
+      "WEIGHTED_WORDLIST_N7",
+      "SUM_WORD_LT_R_N7",
+      "MONT_SELECT_SUM_N7",
+      "MONT_TEL_ADD_N7",
+      "MONT_TEL_PROD_N7",
+      "MONT_EQ_TO_MONT_N7",
+      "MONT_T_LT_2P_N7",
+      "MONT_SELECT_MOD_N7",
+      "MONT_CORRECTION_N7",
+      "MONT_TV_REASSOC_N7",
+      "WEIGHTED_WORDLIST_N8",
+      "SUM_WORD_LT_R_N8",
+      "MONT_SELECT_SUM_N8",
+      "MONT_TEL_ADD_N8",
+      "MONT_TEL_PROD_N8",
+      "MONT_EQ_TO_MONT_N8",
+      "MONT_T_LT_2P_N8",
+      "MONT_SELECT_MOD_N8",
+      "MONT_CORRECTION_N8",
+      "MONT_TV_REASSOC_N8",
+      "WEIGHTED_WORDLIST_N9",
+      "SUM_WORD_LT_R_N9",
+      "MONT_SELECT_SUM_N9",
+      "MONT_TEL_ADD_N9",
+      "MONT_TEL_PROD_N9",
+      "MONT_EQ_TO_MONT_N9",
+      "MONT_T_LT_2P_N9",
+      "MONT_SELECT_MOD_N9",
+      "MONT_CORRECTION_N9",
+      "MONT_TV_REASSOC_N9"
+    ]
+  },
+  "image_boundary": {
+    "allowlist": "research/sealed/sealed-clean/allowlist.json",
+    "frozen_manifests": [
+      "research/sealed/sealed-clean/manifest.arm.json",
+      "research/sealed/sealed-clean/manifest.x86.json"
+    ],
+    "frozen_meta": [
+      "research/sealed/sealed-clean/meta.arm.ml",
+      "research/sealed/sealed-clean/meta.x86.ml"
+    ],
+    "manifest_checks": [
+      "protocol",
+      "allowlist-sha256",
+      "freeze-digest",
+      "meta-manifest-sha256",
+      "meta-freeze-digest",
+      "prohibited-module/file/token",
+      "exact-file-set"
+    ],
+    "no_human_proof_access": true,
+    "no_src_refreeze_without_decision": true
+  },
+  "invariant": {
+    "enforcement": "fail-closed policy validator/checker plus cache loaders, sealed-clean image pinning, trusted helper-library guard, and process/fork isolation; no information-transfer capability is granted outside the permitted content classes.",
+    "formality": "policy plus executable adversarial tests; not a MAC and not a mechanised formal proof",
+    "id": "acceleration-speed-only",
+    "noninterference_goal": "For any sealed task, information visible to an acceleration-enabled run is a subset of information available under a fresh uncached sealed run plus approved immutable kernel-image/foundational-build data, generic decoder tables, and task-local interning/factorisation derived only from that task's inputs.",
+    "statement": "Acceleration may change execution speed only; it never introduces information unavailable under the sealed policy."
+  },
+  "isolation": {
+    "capture_driver": {
+      "forbidden_markers": [
+        "--allow-preloaded-image-dev-corpus"
+      ],
+      "required_markers": [
+        "library_trust_guard.py",
+        "ALLOWED_EXTRA_MODULES = {\"x25_bignum_defs\"}",
+        "meta_pin_check",
+        "library trust guard rejected"
+      ]
+    },
+    "cross_worker": {
+      "distinct_pids": true,
+      "fresh_cow_child_per_job": true,
+      "no_cross_worker_channel": true,
+      "no_setsid": true,
+      "ordered_batch_responses": true,
+      "parent_state_verified_unchanged": true,
+      "plugin_loaded_in_child_only": true
+    },
+    "environment": {
+      "prohibited_value_tokens": [
+        "TEKMERION_PRELOADED_IMAGE_MARKER_V1",
+        "Marshal.from_string",
+        "mont_help.image",
+        "mont_help.ml"
+      ],
+      "prohibited_variables": [
+        "LD_PRELOAD",
+        "LD_AUDIT",
+        "TEKMERION_PRELOADED_IMAGE",
+        "TEKMERION_PRELOADED_IMAGE_PATH",
+        "MONT_HELP_IMAGE",
+        "MONT_HELP_PATH",
+        "TEKMERION_DEV_IMAGE",
+        "TEKMERION_PRELOADED_IMAGE_MARKER"
+      ],
+      "refuse_if_set_nonempty": true,
+      "refuse_if_value_contains_token": true
+    },
+    "inherited_fds": {
+      "child_open_fds": [
+        0,
+        1,
+        2
+      ],
+      "closed_above": 2,
+      "server_closes_at_startup": true,
+      "witness_keys": [
+        "inherited_fds_closed",
+        "isolation_open_fds_after_close",
+        "isolation_open_fds_at_work"
+      ]
+    },
+    "library_guard": {
+      "path": "tools/library_trust_guard.py",
+      "required_markers": [
+        "preloaded-image-forbidden",
+        "Marshal.from_string",
+        "TEKMERION_PRELOADED_IMAGE_MARKER"
+      ]
+    },
+    "required_in_modes": [
+      "production",
+      "sealed"
+    ],
+    "server": {
+      "forbidden_markers": [
+        "Unix.setsid",
+        "Marshal.from_string"
+      ],
+      "required_markers": [
+        "close_fds_above_two",
+        "check_environment",
+        "prohibited_env_vars",
+        "purge_contents",
+        "scratch_purged",
+        "parent_unchanged",
+        "Unix.fork ()",
+        "isolation_open_fds_after_close",
+        "workdir-not-0700",
+        "workdir-not-fresh",
+        "workdir-not-directory",
+        "paths_conflict",
+        "batch-path-overlap",
+        "Dynlink.loadfile"
+      ]
+    },
+    "temp_directories": {
+      "fresh": true,
+      "mode": "0700",
+      "path_overlap_refused": true,
+      "private_per_job": true,
+      "purged_after": true,
+      "shared": false
+    }
+  },
+  "max_evidence_blob_bytes": 8388608,
+  "modes": {
+    "development": {
+      "allowed_provenance_sources": [
+        "approved-decoder",
+        "task-local-simulation",
+        "local-recheck",
+        "sealed-clean-image-manifest",
+        "sealed-clean-allowlist"
+      ],
+      "cross_task_reuse": false,
+      "independent_sealed": false,
+      "isolation_required": false,
+      "label": "development",
+      "namespace_policy": "task-local by default; explicit namespace task-<task_id>-<suffix> allowed, never another task",
+      "permitted_content_classes": [
+        "approved_immutable_kernel_image",
+        "foundational_builds",
+        "generic_decoder_tables",
+        "task_local_interning_factorisation"
+      ],
+      "preloaded_image_policy": "development-corpus only via tools/library_trust_guard.py explicit opt-in; never a sealed-safe cache entry and refused in production/sealed",
+      "prohibited_content_classes": [
+        "target_certificates",
+        "obstructions",
+        "dev_hints",
+        "cross_task_learned_relationships",
+        "prohibited_theorem_names",
+        "mont_help_preloaded_image",
+        "target_specific_proofs"
+      ]
+    },
+    "production": {
+      "allowed_provenance_sources": [
+        "approved-decoder",
+        "task-local-simulation",
+        "local-recheck",
+        "sealed-clean-image-manifest",
+        "sealed-clean-allowlist"
+      ],
+      "cross_task_reuse": false,
+      "independent_sealed": false,
+      "isolation_required": true,
+      "label": "production",
+      "namespace_policy": "task-local by default; explicit namespace task-<task_id>-<suffix> allowed, never another task",
+      "permitted_content_classes": [
+        "approved_immutable_kernel_image",
+        "foundational_builds",
+        "generic_decoder_tables",
+        "task_local_interning_factorisation"
+      ],
+      "preloaded_image_policy": "refused; production never loads the development preloaded Mont_help image",
+      "prohibited_content_classes": [
+        "target_certificates",
+        "obstructions",
+        "dev_hints",
+        "cross_task_learned_relationships",
+        "prohibited_theorem_names",
+        "mont_help_preloaded_image",
+        "target_specific_proofs"
+      ]
+    },
+    "sealed": {
+      "allowed_provenance_sources": [
+        "approved-decoder",
+        "task-local-simulation",
+        "sealed-task-local-recheck",
+        "sealed-clean-image-manifest",
+        "sealed-clean-allowlist"
+      ],
+      "cross_task_reuse": false,
+      "independent_sealed": true,
+      "isolation_required": true,
+      "label": "independent sealed",
+      "namespace_policy": "exact task-local namespace task-<task_id>; shared or cross-task namespace refused",
+      "permitted_content_classes": [
+        "approved_immutable_kernel_image",
+        "foundational_builds",
+        "generic_decoder_tables",
+        "task_local_interning_factorisation"
+      ],
+      "preloaded_image_policy": "refused; sealed/independent mode never loads Mont_help/Dev_moduli or a marshaled preloaded image",
+      "prohibited_content_classes": [
+        "target_certificates",
+        "obstructions",
+        "dev_hints",
+        "cross_task_learned_relationships",
+        "prohibited_theorem_names",
+        "mont_help_preloaded_image",
+        "target_specific_proofs"
+      ]
+    }
+  },
+  "namespace": {
+    "cross_task_reuse": false,
+    "entry_write": {
+      "flags": [
+        "O_CREAT",
+        "O_EXCL",
+        "O_NOFOLLOW"
+      ],
+      "mode": "0444"
+    },
+    "identity_fields": [
+      "protocol",
+      "schema_version",
+      "mode",
+      "namespace",
+      "task_id"
+    ],
+    "identity_file": ".namespace.json",
+    "immutable_entries": true,
+    "layout": "<root>/<mode>/task-<task_id>/entries/<kind>-<key>.json",
+    "load_time_verification": [
+      "strict-json-duplicate-keys-refused",
+      "entry-sha256",
+      "payload-sha256",
+      "key-from-material",
+      "payload-match",
+      "scope-match",
+      "provenance",
+      "capability",
+      "symlink-refused",
+      "size-limit"
+    ],
+    "max_entry_bytes": 8388608,
+    "sealed_exact_namespace": true
+  },
+  "protocol": "tekmerion-sealed-safe-acceleration-policy",
+  "provenance": {
+    "capabilities": {
+      "approved-immutable-kernel-image": {
+        "allowed_modes": [
+          "development",
+          "production",
+          "sealed"
+        ],
+        "basis": "sha256-freeze-digest",
+        "content_class": "approved_immutable_kernel_image",
+        "sources": {
+          "development": [
+            "sealed-clean-image-manifest"
+          ],
+          "production": [
+            "sealed-clean-image-manifest"
+          ],
+          "sealed": [
+            "sealed-clean-image-manifest"
+          ]
+        }
+      },
+      "content-addressed-lemma": {
+        "allowed_modes": [
+          "development",
+          "production",
+          "sealed"
+        ],
+        "basis": "full-lemma-identity",
+        "content_class": "task_local_interning_factorisation",
+        "sources": {
+          "development": [
+            "local-recheck"
+          ],
+          "production": [
+            "local-recheck"
+          ],
+          "sealed": [
+            "sealed-task-local-recheck"
+          ]
+        }
+      },
+      "foundational-build": {
+        "allowed_modes": [
+          "development",
+          "production",
+          "sealed"
+        ],
+        "basis": "file-sha256-closure",
+        "content_class": "foundational_builds",
+        "sources": {
+          "development": [
+            "sealed-clean-allowlist"
+          ],
+          "production": [
+            "sealed-clean-allowlist"
+          ],
+          "sealed": [
+            "sealed-clean-allowlist"
+          ]
+        }
+      },
+      "generic-instruction-effect": {
+        "allowed_modes": [
+          "development",
+          "production",
+          "sealed"
+        ],
+        "basis": "instruction-bytes-and-arch",
+        "content_class": "generic_decoder_tables",
+        "sources": {
+          "development": [
+            "approved-decoder",
+            "task-local-simulation"
+          ],
+          "production": [
+            "approved-decoder",
+            "task-local-simulation"
+          ],
+          "sealed": [
+            "approved-decoder"
+          ]
+        }
+      },
+      "task-local-interning-factorisation": {
+        "allowed_modes": [
+          "development",
+          "production",
+          "sealed"
+        ],
+        "basis": "task-local-content-addressed",
+        "content_class": "task_local_interning_factorisation",
+        "sources": {
+          "development": [
+            "task-local-simulation"
+          ],
+          "production": [
+            "task-local-simulation"
+          ],
+          "sealed": [
+            "task-local-simulation"
+          ]
+        }
+      },
+      "task-local-prefix-simulation": {
+        "allowed_modes": [
+          "development",
+          "production",
+          "sealed"
+        ],
+        "basis": "unchanged-prefix",
+        "content_class": "task_local_interning_factorisation",
+        "sources": {
+          "development": [
+            "task-local-simulation"
+          ],
+          "production": [
+            "task-local-simulation"
+          ],
+          "sealed": [
+            "task-local-simulation"
+          ]
+        }
+      }
+    },
+    "enforcement": [
+      "exact provenance fields source/basis/tags; no missing or extra fields",
+      "capability and content class must be permitted in the active mode",
+      "sealed mode requires the mode-specific sealed provenance source and exact task-local scope",
+      "prohibited provenance terms, module names, file names, environment tokens, and theorem names refused fail-closed",
+      "load-time entry/payload hash and key recomputation plus immutable write-once entries"
+    ],
+    "prohibited_capabilities": [
+      "target-certificate",
+      "obstruction",
+      "dev-hint",
+      "cross-task-relationship",
+      "preloaded-image",
+      "mont-help-image"
+    ],
+    "prohibited_sources": [
+      "preloaded-image",
+      "mont-help-image",
+      "dev-corpus-hint",
+      "target-proof",
+      "remote-cache",
+      "cross-task"
+    ],
+    "required_fields": [
+      "source",
+      "basis",
+      "tags"
+    ]
+  },
+  "schema": "tekmerion.sealed-safe-acceleration-policy/v1",
+  "source_of_truth": "research/sealed/acceleration-policy.json",
+  "status": "enforced",
+  "version": 1
+}
