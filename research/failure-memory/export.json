@@ -1,0 +1,451 @@
+{
+  "counts": {
+    "dropped_events": 0,
+    "dropped_known_dead_ends": 0,
+    "dropped_records": 0,
+    "exported_failure_events": 10,
+    "exported_known_dead_ends": 3,
+    "failure_store_obstruction_classes": 6,
+    "linear_certificate_obstruction_classes": 6,
+    "store_diagnoses": 11,
+    "store_events": 10,
+    "store_links": 7,
+    "store_negative_knowledge": 3
+  },
+  "failure_events": [
+    {
+      "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/strict-admission",
+      "context": "x86; task x86.bignum_madd.BIGNUM_MADD_CORRECT; sealed-capture strict-admission gate",
+      "effective_status": "superseded",
+      "epistemic_category": "policy-refusal",
+      "id": "05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc",
+      "kind": "assurance_refusal",
+      "logical_invalidity": false,
+      "obligation": "strict admission of a sealed observation for x86.bignum_madd.BIGNUM_MADD_CORRECT",
+      "outcome_type": "policy_refusal",
+      "superseded_by": [
+        "x86-madd-refusal-to-bound-observation",
+        "x86-madd-refusal-to-current-observation"
+      ],
+      "tasks": [
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii456",
+      "context": "x86 cmadd; principal loop counter RCX, tail loop counter RDI; phases are disjoint CFG regions and nested=[]",
+      "effective_status": "current",
+      "epistemic_category": "typed-residual",
+      "id": "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256",
+      "kind": "mathematical_residual",
+      "logical_invalidity": false,
+      "obligation": "sequential assembly of the principal transition with the stored-limb tail",
+      "outcome_type": "residual",
+      "superseded_by": [],
+      "tasks": [
+        "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/lift-before-xcii456",
+      "context": "x86 cmadd; second loop stores with adc qword ptr [rsi+r10*8], r11; 64-bit limbs",
+      "effective_status": "current",
+      "epistemic_category": "unsupported-functionality",
+      "id": "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83",
+      "kind": "semantic_gap",
+      "logical_invalidity": false,
+      "obligation": "carry recurrence over a memory destination in the x86 typed lift",
+      "outcome_type": "unsupported_semantics",
+      "superseded_by": [],
+      "tasks": [
+        "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/variantA-sealed-11G",
+      "context": "x86; variant A renames all eight internal roles; sealed run made at an explicitly recorded 11G cap",
+      "effective_status": "current",
+      "epistemic_category": "implementation-fault",
+      "id": "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
+      "kind": "implementation_defect",
+      "logical_invalidity": false,
+      "obligation": "sealed adjudication of the renamed variant-A bignum_madd answer",
+      "outcome_type": "backend_exception",
+      "superseded_by": [],
+      "tasks": [
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/outer-composition",
+      "context": "x86; variable-length madd; schedule_reordering variants 000, 016, 035-041 (9 of 50); outer/inner loop composition",
+      "effective_status": "current",
+      "epistemic_category": "typed-residual",
+      "id": "5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973",
+      "kind": "mathematical_residual",
+      "logical_invalidity": false,
+      "obligation": "compose the scheduled (reordered) bignum_madd outer loop",
+      "outcome_type": "residual",
+      "superseded_by": [],
+      "tasks": [
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii457",
+      "context": "x86 cmadd; disjoint phases ordered from the decoded CFG as 0 -> 1; handoff binds accumulator r11, carry c3 -> c0, stored limb",
+      "effective_status": "current",
+      "epistemic_category": "typed-residual",
+      "id": "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e",
+      "kind": "mathematical_residual",
+      "logical_invalidity": false,
+      "obligation": "kernel instantiation of the assembled cmadd phase recurrences",
+      "outcome_type": "residual",
+      "superseded_by": [],
+      "tasks": [
+        "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close",
+      "context": "n_25519 = 2^252 + d; four limbs; x86; query and object digests are quoted in xcii455 \u00a71",
+      "effective_status": "current",
+      "epistemic_category": "typed-residual",
+      "id": "90ad1a7542b5945615b037707bbd3544c135fa9aaae92fb98eb56fe49710f24d",
+      "kind": "mathematical_residual",
+      "logical_invalidity": false,
+      "obligation": "structural close of NatMulAddMod (a*b+c) MOD n_25519",
+      "outcome_type": "residual",
+      "superseded_by": [],
+      "tasks": [
+        "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/variantA-sealed-after-order-fix",
+      "context": "x86; variant A; inner invariant window rendered in base-power (significance) order instead of register-token order",
+      "effective_status": "current",
+      "epistemic_category": "exhausted-resources",
+      "id": "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a",
+      "kind": "resource_exhaustion",
+      "logical_invalidity": false,
+      "obligation": "sealed adjudication after the invariant-window order fix",
+      "outcome_type": "resource_exhausted",
+      "superseded_by": [],
+      "tasks": [
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/kernel",
+      "context": "x86; schedule_reordering variant 000; sealed capture under HOL Light",
+      "effective_status": "current",
+      "epistemic_category": "implementation-fault",
+      "id": "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068",
+      "kind": "implementation_defect",
+      "logical_invalidity": false,
+      "obligation": "kernel-check the emitted schedule-reordered madd candidate",
+      "outcome_type": "backend_exception",
+      "superseded_by": [],
+      "tasks": [
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close-refined",
+      "context": "n_25519 = 2^252 + d; single conditional round with q = m DIV 2^252; five-round application; four limbs",
+      "effective_status": "current",
+      "epistemic_category": "typed-residual",
+      "id": "fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69",
+      "kind": "mathematical_residual",
+      "logical_invalidity": false,
+      "obligation": "per-round conditional modular-reduction lemma REDUCE_STEP_ARITH",
+      "outcome_type": "residual",
+      "superseded_by": [],
+      "tasks": [
+        "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT"
+      ]
+    }
+  ],
+  "filter": {
+    "dropped_events": 0,
+    "dropped_known_dead_ends": 0,
+    "dropped_reasons": {},
+    "policy": "drop the whole record when any exported string contains a protected reserve target id or a prohibited term; post-scan the full JSON and prompt text fail-closed",
+    "prohibited_term_count": 27,
+    "protected_target_count": 40
+  },
+  "generated_by": "tools/failure_memory.py",
+  "inputs": {
+    "linear_certificate_obstruction_classes": {
+      "available": true,
+      "note": "names parsed from the enum declaration; no semantic inference",
+      "sha256": "f52c40a8f434c95c6dbc0cb4edd78129197d6718b78cf8c8f57866d31cfa6e0f",
+      "source": "src/tools/arith_derive/linear_certificate.rs",
+      "variant_count": 6,
+      "variants": [
+        "MissingMachineStateRelation",
+        "InsufficientCarryRepresentation",
+        "MissingAccumulatorBound",
+        "DependencyLostAtComposition",
+        "NonlinearOrOutsideFragment",
+        "Unclassified"
+      ]
+    },
+    "prohibited_terms_source": {
+      "by_field": {
+        "prohibited_environment_tokens": 6,
+        "prohibited_file_names": 8,
+        "prohibited_module_names": 6,
+        "prohibited_module_prefixes": 4,
+        "prohibited_plugin_tokens": 4
+      },
+      "path": "research/sealed/sealed-clean/allowlist.json",
+      "path_fragment_count": 6,
+      "sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
+      "total_unique_terms": 29
+    },
+    "protected_reserve_manifests": [
+      {
+        "path": "research/axis-a/sealed-reserve.json",
+        "present": true,
+        "sha256": "a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624",
+        "task_count": 32
+      },
+      {
+        "path": "research/axis-a/sealed-reserve-v1.json",
+        "present": true,
+        "sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+        "task_count": 40
+      },
+      {
+        "path": "research/axis-a/sealed-reserve-v2.json",
+        "present": true,
+        "sha256": "8699a2a0dada0c3c667a85049fec9c265cfe9186e2dfbe9a7dcdc8604fe1dcf7",
+        "task_count": 36
+      },
+      {
+        "path": "research/axis-a/sealed-reserve-v3.json",
+        "present": true,
+        "sha256": "656c65d939f2285dfcbba7e9a5c725376daa4358d5454fbed3d936149dd5105b",
+        "task_count": 33
+      }
+    ]
+  },
+  "known_dead_ends": [
+    {
+      "attempts": 1,
+      "authority": "empirical_strategy_failure",
+      "domain": "x86 typed lift: memory destination without a typed stored-limb address",
+      "events": [
+        "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83"
+      ],
+      "evidence": [
+        {
+          "detail": "\u00a71 replaces the blanket refusal with a typed channel",
+          "source": "research/receipts/xcii456-cmadd-tail-channel.md"
+        }
+      ],
+      "excluding_entry": null,
+      "exclusion_authority": "scheduling_weight_only",
+      "id": "262769c80deebfff32f3b680f87fcde21d52cb0f347a444120bc359dacdf82db",
+      "kind": "semantic_gap",
+      "may_exclude": false,
+      "scheduling_weight": 1,
+      "source_record": "research/failures/negative/262769c80deebfff32f3b680f87fcde21d52cb0f347a444120bc359dacdf82db.json",
+      "statement": "a memory destination without a typed stored-limb address cannot be lifted into the carry recurrence",
+      "tasks": [
+        "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT"
+      ]
+    },
+    {
+      "attempts": 1,
+      "authority": "empirical_strategy_failure",
+      "domain": "x86 madd answer path: nested-only phase assembly",
+      "events": [
+        "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256"
+      ],
+      "evidence": [
+        {
+          "detail": "\u00a71 the block is deliberately not gated on plan.nested",
+          "source": "research/receipts/xcii457-cmadd-sequential.md"
+        }
+      ],
+      "excluding_entry": null,
+      "exclusion_authority": "scheduling_weight_only",
+      "id": "92152724023468a4a9abcb85e50750ef9c18e8991508d8243f1e840d74128b3b",
+      "kind": "semantic_gap",
+      "may_exclude": false,
+      "scheduling_weight": 1,
+      "source_record": "research/failures/negative/92152724023468a4a9abcb85e50750ef9c18e8991508d8243f1e840d74128b3b.json",
+      "statement": "requiring a nested phase pair leaves disjoint sequential phases unassembled in the madd answer path",
+      "tasks": [
+        "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT"
+      ]
+    },
+    {
+      "attempts": 1,
+      "authority": "empirical_strategy_failure",
+      "domain": "positional invariant renderer: register-token iteration order",
+      "events": [
+        "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
+        "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a"
+      ],
+      "evidence": [
+        {
+          "detail": "\u00a714.1 the token order produced B*mid + low + B^2*high",
+          "source": "research/receipts/xcii460-sibling-transfer.md"
+        }
+      ],
+      "excluding_entry": null,
+      "exclusion_authority": "scheduling_weight_only",
+      "id": "9e95b3d62d764244ac3da9526ab9aad1ff4612cac02a2dd77907f8d25fd2e878",
+      "kind": "representation_mismatch",
+      "may_exclude": false,
+      "scheduling_weight": 2,
+      "source_record": "research/failures/negative/9e95b3d62d764244ac3da9526ab9aad1ff4612cac02a2dd77907f8d25fd2e878.json",
+      "statement": "register-token order is not significance order for a renamed accumulator window",
+      "tasks": [
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+      ]
+    }
+  ],
+  "limits": [
+    "read-only advisory export; no exclusion authority is created",
+    "negative knowledge with empirical authority contributes scheduling_weight only",
+    "no proof tree, .bench artifact or human proof file is read",
+    "filtered records are dropped in full; generic reasons only, never the matched value",
+    "deterministic output; contains no timestamp or machine path"
+  ],
+  "obstruction_classes": {
+    "failure_store": [
+      {
+        "class": "assurance_refusal",
+        "epistemic_categories": [
+          "policy-refusal"
+        ],
+        "failure_event_count": 1,
+        "negative_knowledge_count": 0,
+        "record_ids": [
+          "05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc"
+        ],
+        "tasks": [
+          "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+        ]
+      },
+      {
+        "class": "implementation_defect",
+        "epistemic_categories": [
+          "implementation-fault"
+        ],
+        "failure_event_count": 2,
+        "negative_knowledge_count": 0,
+        "record_ids": [
+          "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
+          "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068"
+        ],
+        "tasks": [
+          "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+        ]
+      },
+      {
+        "class": "mathematical_residual",
+        "epistemic_categories": [
+          "typed-residual"
+        ],
+        "failure_event_count": 5,
+        "negative_knowledge_count": 0,
+        "record_ids": [
+          "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256",
+          "5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973",
+          "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e",
+          "90ad1a7542b5945615b037707bbd3544c135fa9aaae92fb98eb56fe49710f24d",
+          "fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69"
+        ],
+        "tasks": [
+          "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+          "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+          "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT"
+        ]
+      },
+      {
+        "class": "representation_mismatch",
+        "epistemic_categories": [],
+        "failure_event_count": 0,
+        "negative_knowledge_count": 1,
+        "record_ids": [
+          "9e95b3d62d764244ac3da9526ab9aad1ff4612cac02a2dd77907f8d25fd2e878"
+        ],
+        "tasks": [
+          "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+        ]
+      },
+      {
+        "class": "resource_exhaustion",
+        "epistemic_categories": [
+          "exhausted-resources"
+        ],
+        "failure_event_count": 1,
+        "negative_knowledge_count": 0,
+        "record_ids": [
+          "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a"
+        ],
+        "tasks": [
+          "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+        ]
+      },
+      {
+        "class": "semantic_gap",
+        "epistemic_categories": [
+          "unsupported-functionality"
+        ],
+        "failure_event_count": 1,
+        "negative_knowledge_count": 2,
+        "record_ids": [
+          "262769c80deebfff32f3b680f87fcde21d52cb0f347a444120bc359dacdf82db",
+          "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83",
+          "92152724023468a4a9abcb85e50750ef9c18e8991508d8243f1e840d74128b3b"
+        ],
+        "tasks": [
+          "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT"
+        ]
+      }
+    ],
+    "linear_certificate": {
+      "available": true,
+      "note": "names parsed from the enum declaration; no semantic inference",
+      "sha256": "f52c40a8f434c95c6dbc0cb4edd78129197d6718b78cf8c8f57866d31cfa6e0f",
+      "source": "src/tools/arith_derive/linear_certificate.rs",
+      "variant_count": 6,
+      "variants": [
+        "MissingMachineStateRelation",
+        "InsufficientCarryRepresentation",
+        "MissingAccumulatorBound",
+        "DependencyLostAtComposition",
+        "NonlinearOrOutsideFragment",
+        "Unclassified"
+      ]
+    }
+  },
+  "prompt": {
+    "format": "text/plain",
+    "schema": "tekmerion.failure-memory-prompt/v1",
+    "text": "Tekmerion failure memory (deterministic, advisory only)\nsource: research/failures verified=true; generated_by=tools/failure_memory.py\ncounts: events=10 dead_ends=3 obstruction_classes=6\n\nKnown dead ends (negative knowledge; never a proof refutation):\n- id=262769c80deebfff32f3b680f87fcde21d52cb0f347a444120bc359dacdf82db kind=semantic_gap authority=empirical_strategy_failure weight=1 attempts=1 may_exclude=false\n  domain: x86 typed lift: memory destination without a typed stored-limb address\n  statement: a memory destination without a typed stored-limb address cannot be lifted into the carry recurrence\n  tasks: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT\n  events: 2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83\n- id=92152724023468a4a9abcb85e50750ef9c18e8991508d8243f1e840d74128b3b kind=semantic_gap authority=empirical_strategy_failure weight=1 attempts=1 may_exclude=false\n  domain: x86 madd answer path: nested-only phase assembly\n  statement: requiring a nested phase pair leaves disjoint sequential phases unassembled in the madd answer path\n  tasks: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT\n  events: 0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256\n- id=9e95b3d62d764244ac3da9526ab9aad1ff4612cac02a2dd77907f8d25fd2e878 kind=representation_mismatch authority=empirical_strategy_failure weight=2 attempts=1 may_exclude=false\n  domain: positional invariant renderer: register-token iteration order\n  statement: register-token order is not significance order for a renamed accumulator window\n  tasks: x86.bignum_madd.BIGNUM_MADD_CORRECT\n  events: 317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6, b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a\n\nObstruction classes observed in the failure store:\n- class=assurance_refusal events=1 dead_ends=0 categories=policy-refusal\n- class=implementation_defect events=2 dead_ends=0 categories=implementation-fault\n- class=mathematical_residual events=5 dead_ends=0 categories=typed-residual\n- class=representation_mismatch events=0 dead_ends=1 categories=none\n- class=resource_exhaustion events=1 dead_ends=0 categories=exhausted-resources\n- class=semantic_gap events=1 dead_ends=2 categories=unsupported-functionality\n\nLinear-certificate obstruction classes (src/tools/arith_derive/linear_certificate.rs): MissingMachineStateRelation, InsufficientCarryRepresentation, MissingAccumulatorBound, DependencyLostAtComposition, NonlinearOrOutsideFragment, Unclassified\n\nFailure events (never a refutation unless logical_invalidity=true):\n- id=05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc outcome=policy_refusal kind=assurance_refusal category=policy-refusal logical_invalidity=false status=superseded by x86-madd-refusal-to-bound-observation,x86-madd-refusal-to-current-observation\n  attempt: x86.bignum_madd.BIGNUM_MADD_CORRECT/strict-admission\n  obligation: strict admission of a sealed observation for x86.bignum_madd.BIGNUM_MADD_CORRECT\n- id=0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256 outcome=residual kind=mathematical_residual category=typed-residual logical_invalidity=false status=current\n  attempt: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii456\n  obligation: sequential assembly of the principal transition with the stored-limb tail\n- id=2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83 outcome=unsupported_semantics kind=semantic_gap category=unsupported-functionality logical_invalidity=false status=current\n  attempt: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/lift-before-xcii456\n  obligation: carry recurrence over a memory destination in the x86 typed lift\n- id=317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6 outcome=backend_exception kind=implementation_defect category=implementation-fault logical_invalidity=false status=current\n  attempt: x86.bignum_madd.BIGNUM_MADD_CORRECT/variantA-sealed-11G\n  obligation: sealed adjudication of the renamed variant-A bignum_madd answer\n- id=5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973 outcome=residual kind=mathematical_residual category=typed-residual logical_invalidity=false status=current\n  attempt: x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/outer-composition\n  obligation: compose the scheduled (reordered) bignum_madd outer loop\n- id=742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e outcome=residual kind=mathematical_residual category=typed-residual logical_invalidity=false status=current\n  attempt: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii457\n  obligation: kernel instantiation of the assembled cmadd phase recurrences\n- id=90ad1a7542b5945615b037707bbd3544c135fa9aaae92fb98eb56fe49710f24d outcome=residual kind=mathematical_residual category=typed-residual logical_invalidity=false status=current\n  attempt: x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close\n  obligation: structural close of NatMulAddMod (a*b+c) MOD n_25519\n- id=b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a outcome=resource_exhausted kind=resource_exhaustion category=exhausted-resources logical_invalidity=false status=current\n  attempt: x86.bignum_madd.BIGNUM_MADD_CORRECT/variantA-sealed-after-order-fix\n  obligation: sealed adjudication after the invariant-window order fix\n- id=c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068 outcome=backend_exception kind=implementation_defect category=implementation-fault logical_invalidity=false status=current\n  attempt: x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/kernel\n  obligation: kernel-check the emitted schedule-reordered madd candidate\n- id=fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69 outcome=residual kind=mathematical_residual category=typed-residual logical_invalidity=false status=current\n  attempt: x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close-refined\n  obligation: per-round conditional modular-reduction lemma REDUCE_STEP_ARITH\n\nFilter: protected_targets=40 prohibited_terms=27 dropped_records=0 reasons={}\nLimits: read-only advisory export; no exclusion authority is created; negative knowledge with empirical authority contributes scheduling_weight only; no proof tree, .bench artifact or human proof file is read; filtered records are dropped in full; generic reasons only, never the matched value; deterministic output; contains no timestamp or machine path\n"
+  },
+  "schema": "tekmerion.failure-memory/v1",
+  "store": {
+    "counts": {
+      "certified_impossibilities": 0,
+      "diagnoses": 11,
+      "empirical_strategy_failures": 3,
+      "events": 10,
+      "links": 7,
+      "links_established": 5,
+      "links_hypothesis": 2,
+      "logical_refutations": 0,
+      "negative_knowledge": 3
+    },
+    "path": "research/failures",
+    "verified": true
+  }
+}

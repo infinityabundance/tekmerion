@@ -1,0 +1,65 @@
+Tekmerion failure memory (deterministic, advisory only)
+source: research/failures verified=true; generated_by=tools/failure_memory.py
+counts: events=10 dead_ends=3 obstruction_classes=6
+
+Known dead ends (negative knowledge; never a proof refutation):
+- id=262769c80deebfff32f3b680f87fcde21d52cb0f347a444120bc359dacdf82db kind=semantic_gap authority=empirical_strategy_failure weight=1 attempts=1 may_exclude=false
+  domain: x86 typed lift: memory destination without a typed stored-limb address
+  statement: a memory destination without a typed stored-limb address cannot be lifted into the carry recurrence
+  tasks: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT
+  events: 2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83
+- id=92152724023468a4a9abcb85e50750ef9c18e8991508d8243f1e840d74128b3b kind=semantic_gap authority=empirical_strategy_failure weight=1 attempts=1 may_exclude=false
+  domain: x86 madd answer path: nested-only phase assembly
+  statement: requiring a nested phase pair leaves disjoint sequential phases unassembled in the madd answer path
+  tasks: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT
+  events: 0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256
+- id=9e95b3d62d764244ac3da9526ab9aad1ff4612cac02a2dd77907f8d25fd2e878 kind=representation_mismatch authority=empirical_strategy_failure weight=2 attempts=1 may_exclude=false
+  domain: positional invariant renderer: register-token iteration order
+  statement: register-token order is not significance order for a renamed accumulator window
+  tasks: x86.bignum_madd.BIGNUM_MADD_CORRECT
+  events: 317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6, b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a
+
+Obstruction classes observed in the failure store:
+- class=assurance_refusal events=1 dead_ends=0 categories=policy-refusal
+- class=implementation_defect events=2 dead_ends=0 categories=implementation-fault
+- class=mathematical_residual events=5 dead_ends=0 categories=typed-residual
+- class=representation_mismatch events=0 dead_ends=1 categories=none
+- class=resource_exhaustion events=1 dead_ends=0 categories=exhausted-resources
+- class=semantic_gap events=1 dead_ends=2 categories=unsupported-functionality
+
+Linear-certificate obstruction classes (src/tools/arith_derive/linear_certificate.rs): MissingMachineStateRelation, InsufficientCarryRepresentation, MissingAccumulatorBound, DependencyLostAtComposition, NonlinearOrOutsideFragment, Unclassified
+
+Failure events (never a refutation unless logical_invalidity=true):
+- id=05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc outcome=policy_refusal kind=assurance_refusal category=policy-refusal logical_invalidity=false status=superseded by x86-madd-refusal-to-bound-observation,x86-madd-refusal-to-current-observation
+  attempt: x86.bignum_madd.BIGNUM_MADD_CORRECT/strict-admission
+  obligation: strict admission of a sealed observation for x86.bignum_madd.BIGNUM_MADD_CORRECT
+- id=0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256 outcome=residual kind=mathematical_residual category=typed-residual logical_invalidity=false status=current
+  attempt: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii456
+  obligation: sequential assembly of the principal transition with the stored-limb tail
+- id=2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83 outcome=unsupported_semantics kind=semantic_gap category=unsupported-functionality logical_invalidity=false status=current
+  attempt: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/lift-before-xcii456
+  obligation: carry recurrence over a memory destination in the x86 typed lift
+- id=317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6 outcome=backend_exception kind=implementation_defect category=implementation-fault logical_invalidity=false status=current
+  attempt: x86.bignum_madd.BIGNUM_MADD_CORRECT/variantA-sealed-11G
+  obligation: sealed adjudication of the renamed variant-A bignum_madd answer
+- id=5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973 outcome=residual kind=mathematical_residual category=typed-residual logical_invalidity=false status=current
+  attempt: x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/outer-composition
+  obligation: compose the scheduled (reordered) bignum_madd outer loop
+- id=742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e outcome=residual kind=mathematical_residual category=typed-residual logical_invalidity=false status=current
+  attempt: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii457
+  obligation: kernel instantiation of the assembled cmadd phase recurrences
+- id=90ad1a7542b5945615b037707bbd3544c135fa9aaae92fb98eb56fe49710f24d outcome=residual kind=mathematical_residual category=typed-residual logical_invalidity=false status=current
+  attempt: x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close
+  obligation: structural close of NatMulAddMod (a*b+c) MOD n_25519
+- id=b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a outcome=resource_exhausted kind=resource_exhaustion category=exhausted-resources logical_invalidity=false status=current
+  attempt: x86.bignum_madd.BIGNUM_MADD_CORRECT/variantA-sealed-after-order-fix
+  obligation: sealed adjudication after the invariant-window order fix
+- id=c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068 outcome=backend_exception kind=implementation_defect category=implementation-fault logical_invalidity=false status=current
+  attempt: x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/kernel
+  obligation: kernel-check the emitted schedule-reordered madd candidate
+- id=fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69 outcome=residual kind=mathematical_residual category=typed-residual logical_invalidity=false status=current
+  attempt: x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close-refined
+  obligation: per-round conditional modular-reduction lemma REDUCE_STEP_ARITH
+
+Filter: protected_targets=40 prohibited_terms=27 dropped_records=0 reasons={}
+Limits: read-only advisory export; no exclusion authority is created; negative knowledge with empirical authority contributes scheduling_weight only; no proof tree, .bench artifact or human proof file is read; filtered records are dropped in full; generic reasons only, never the matched value; deterministic output; contains no timestamp or machine path
