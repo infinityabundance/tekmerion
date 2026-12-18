@@ -39739,6 +39739,10 @@ struct EmitArgs {
     /// dependency census for the raw tactic. Absent means nothing is written
     /// and no emitted byte changes.
     bridge_census_out: Option<String>,
+    /// T11.118.3: build the route/emission plan (including `ROUTE_SELECTION`)
+    /// and stop before writing any answer.  The build/refusals are the same as
+    /// a real emission, so a refusal aborts before any output exists.
+    plan_only: bool,
     guard: guard::ModeArgs,
 }
 
@@ -39754,6 +39758,7 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
     let mut op = None;
     let mut certificates_out = None;
     let mut bridge_census_out = None;
+    let mut plan_only = false;
     let mut guard_args = guard::ModeArgs::default();
     let mut i = 0;
     while i < argv.len() {
@@ -39796,6 +39801,7 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
                 "--develop" => guard_args.develop = true,
                 "--sealed-eval" => guard_args.sealed_eval = true,
                 "--spent" => guard_args.spent = true,
+                "--plan-only" => plan_only = true,
                 other => return Err(format!("unrecognised argument {other:?}")),
             }
         }
@@ -39815,10 +39821,15 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
             "--task is required unless --object, --query and --theorem are all supplied".into(),
         );
     }
+    let out = match out {
+        Some(path) => path,
+        None if plan_only => String::new(),
+        None => return Err("--out is required".to_string()),
+    };
     Ok(EmitArgs {
         task,
         mode,
-        out: out.ok_or("--out is required")?,
+        out,
         accumulate_out,
         work,
         query_file,
@@ -39827,6 +39838,7 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
         op,
         certificates_out,
         bridge_census_out,
+        plan_only,
         guard: guard_args,
     })
 }
@@ -39951,6 +39963,7 @@ const BIGNUM_OPS: &[&str] = &[
     "ge",
     "montmul",
     "montsqr",
+    "tomont",
     "fromlebytes",
     "tolebytes",
     "frombebytes",
@@ -40041,7 +40054,7 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
         }
     }
     Err(format!(
-        "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: {task:?}"
+        "not a bignum add/sub/neg/double/triple/half/sqr/mul/tomont/montmul/montsqr task: {task:?}"
     ))
 }
 
@@ -40114,6 +40127,14 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
     // Fail closed before any output is serialised: a tactic carrying the
     // unknown-operation placeholder is not a proof (see XCII.275).
     ensure_no_unknown_operation(&info.tactic)?;
+    if args.plan_only {
+        emitted_accumulate_calls(&info.tactic).map_err(EmitError::Other)?;
+        println!(
+            "PLAN_ONLY arch=arm task={} op={} out=unwritten",
+            info.task, info.op
+        );
+        return Ok(());
+    }
     if args.mode == "cert-producer" {
         let work = args
             .work
@@ -40355,6 +40376,14 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     // Fail closed before any output is serialised: a tactic carrying the
     // unknown-operation placeholder is not a proof (see XCII.275).
     ensure_no_unknown_operation(&info.tactic)?;
+    if args.plan_only {
+        emitted_accumulate_calls(&info.tactic).map_err(EmitError::Other)?;
+        println!(
+            "PLAN_ONLY arch=x86 task={} op={} out=unwritten",
+            info.task, info.op
+        );
+        return Ok(());
+    }
     let text = if args.mode == "answer" {
         let mut text = if info.tactic.contains("CMADD_M1_CAPTURE_TAC") {
             // XCII.635: the complete cmadd route carries the committed
@@ -42360,6 +42389,70 @@ mod arm_registry_coverage_tests {
         for (task, token) in CENSUS_TOKENS {
             assert_eq!(op_of(task).as_deref(), Ok(*token), "task {task:?}");
         }
+    }
+
+    #[test]
+    fn tomont_is_admitted_generically_on_both_architectures() {
+        // T11.118.3: the shared family token is admitted from the task grammar
+        // and from an object stem; no modulus, limb count or task id appears.
+        for (task, token) in [
+            (
+                "arm.bignum_tomont_devfam.BIGNUM_TOMONT_DEVFAM_CORRECT",
+                "tomont",
+            ),
+            (
+                "x86.bignum_tomont_devfam.BIGNUM_TOMONT_DEVFAM_CORRECT",
+                "tomont",
+            ),
+        ] {
+            assert_eq!(op_of(task).as_deref(), Ok(token), "task {task:?}");
+        }
+        assert_eq!(
+            op_from_object(std::path::Path::new("/tmp/bignum_tomont_devfam.o")),
+            Some("tomont".to_string())
+        );
+    }
+
+    #[test]
+    fn wrong_and_unknown_tomont_tokens_still_refuse() {
+        for task in [
+            "arm.bignum_tomonts_devfam.TOMONTS_DEVFAM_CORRECT",
+            "arm.bignum_tomontx_devfam.TOMONTX_DEVFAM_CORRECT",
+            "arm.bignum_tomnot_devfam.TOMNOT_DEVFAM_CORRECT",
+            "x86.bignum_tomonts_devfam.TOMONTS_DEVFAM_CORRECT",
+            "arm.bignum_notanoperation_devfam.NOTANOPERATION_DEVFAM_CORRECT",
+        ] {
+            assert!(op_of(task).is_err(), "unexpected admission: {task:?}");
+        }
+    }
+
+    #[test]
+    fn plan_only_is_a_flag_and_makes_out_optional() {
+        let argv =
+            |extra: &[&str]| -> Vec<String> { extra.iter().map(|s| s.to_string()).collect() };
+        let parsed = parse_emit_args(&argv(&[
+            "--task",
+            "arm.bignum_tomont_devfam.BIGNUM_TOMONT_DEVFAM_CORRECT",
+            "--plan-only",
+        ]))
+        .expect("plan-only needs no --out");
+        assert!(parsed.plan_only);
+        assert_eq!(parsed.out, "");
+        let without = parse_emit_args(&argv(&[
+            "--task",
+            "arm.bignum_tomont_devfam.BIGNUM_TOMONT_DEVFAM_CORRECT",
+        ]));
+        assert_eq!(without.err().as_deref(), Some("--out is required"));
+        let with = parse_emit_args(&argv(&[
+            "--task",
+            "arm.bignum_tomont_devfam.BIGNUM_TOMONT_DEVFAM_CORRECT",
+            "--out",
+            "/tmp/plan-only.answer",
+            "--plan-only",
+        ]))
+        .expect("plan-only with --out");
+        assert!(with.plan_only);
+        assert_eq!(with.out, "/tmp/plan-only.answer");
     }
 
     #[test]
