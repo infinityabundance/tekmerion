@@ -25331,7 +25331,7 @@ alongside marginal-cost reports.  *Acceptance:* stage instrumentation and one
 automated performance receipt; no unmeasured performance claim;
 pushed/mirrored.
 
-- [ ] **T11.116.16 (P0) Sealed performance regression and assurance gate.**
+- [x] **T11.116.16 (P0) Sealed performance regression and assurance gate.**
 Every optimization must pass: existing accepted obligations no regressions,
 conclusions unchanged, certificate validity independently checked, canonical
 evidence reproducible, permitted dependencies not expanded, sealed information
@@ -25339,6 +25339,19 @@ flow/no new channels, task isolation preserved, contamination tests pass,
 cold+warm benchmarks reported, peak memory measured, improvement statistically
 supported, and G3 obligations preserved/strengthened.  *Acceptance:* executable
 gate + adversarial tests + one optimization run through it; pushed/mirrored.
+Done XCII.735 (`5336be1f`, gate
+`tools/sealed_perf_gate.py`, tests `tests/test_sealed_perf_gate.py`, candidate
+`research/sealed/perf-gate-candidate-incremental-dsfb.json`, report
+`research/receipts/xcii735-sealed-performance-gate-report.json`): fail-closed
+12-field gate reusing existing policy/checker/caches/trust-guard/image
+auditor/native verifier/contamination tests; real run on the committed
+incremental-DSFB optimization passed 12/12 fields with independent
+`native_arith_check` verification of certificate digest `c450187c...` and a
+resealed wrong-coefficient refusal, exact certificate reproduction across 22
+fresh process runs, 52/52 existing contamination/sealed tests passed, cold and
+warm benchmarks (`5.501493 ms` vs `53.903819 ms`, `9.798035x`), peak RSS max
+`5852 KiB`, and 11/11 paired sign test `p=0.0009765625`; no `src/**` or frozen
+pin change, proof exposure log 0; no coverage/reserve/HOL speed claim.
 
 - [ ] **T11.116.17 (P1) Measure against stated performance ambitions and
 literature baselines.** Compare against initial/stretch targets (kernel startup
