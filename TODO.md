@@ -25002,3 +25002,273 @@ requirements, never claimed complete without end-to-end proof.
   failed/unsupported/negative-result reporting, falsifiability fields,
   revocation/impact diffs, and simple installation/configuration docs.
   *Acceptance:* generated/checked docs and schema validation; pushed/mirrored.
+
+## T11.116 — XCII.719 performance programme and post-cmul roadmap
+
+New asks from the XCII.719 review, the sealed-safe performance proposal and the
+post-`cmul` roadmap.  The governing rule is: acceleration changes how fast an
+admissible result is obtained and must never introduce information unavailable
+under the sealed policy.  Performance changes are gated on unchanged
+conclusions, exact verification, no coverage regression and adversarial
+contamination tests.
+
+- [ ] **T11.116.1 (P0) Raise the memory cap decision to 16 GB.** Record the
+explicit decision (decision 0010 / receipt) increasing the default heavy
+memory cap to **16 GB** for this host (available RAM and 3x-cap preflight
+permitting), update `AGENTS.md`, `tools/sealed_capture.sh`,
+`tools/mem_guard.sh`, cargo/capture defaults and affected tests/docs
+consistently, and verify cap/preflight behavior.  Raising the cap is a
+decision, never a convenience; existing tests that intentionally exercise a
+12G fixture remain valid unless they test the new default.  *Acceptance:*
+recorded decision, code/docs/tests updated, preflight/limit tests pass;
+pushed/mirrored.
+
+- [ ] **T11.116.2 (P0) End-to-end sealed-check profiling.** Profile one sealed
+check end to end and split wall/CPU/memory across: environment startup,
+input validation, instruction decode, symbolic simulation/instruction effects,
+arithmetic/rewrite, certificate elimination/reconstruction, proof emission,
+kernel initialization/adjudication and evidence serialization/replay.  Record
+actual measurements before choosing optimizations; automate stage timings into
+receipts/marginal-cost reports where practical.  *Acceptance:* profiling
+harness/receipt with real stage totals and peak memory, no guessed numbers;
+pushed/mirrored.
+
+- [ ] **T11.116.3 (P0) Sealed-clean kernel image and warm fork server.** Build a
+deterministic sealed-clean HOL/kernel image from an explicit allowlist of
+foundational environment, approved machine semantics and generic permitted
+tactics (never derived by deleting target theorems, never containing target
+proofs/relations/search hints), record full dependency closure and freeze its
+digest before evaluation; add a copy-on-write/single-threaded warm fork-server
+path (or documented equivalent) with fresh destroyed children per obligation
+and no cross-task state.  Preserve the preloaded-image trust fence: sealed mode
+never loads the development `Mont_help` image.  *Acceptance:* deterministic
+image build/digests, isolation/adversarial tests, measured startup speedup or
+honest blocker; pushed/mirrored.
+
+- [ ] **T11.116.4 (P0) Parallel obligations and batch endpoint inside sealed
+isolation.** Allow independent goals/widths/routines to run concurrently within
+memory budgets (sized from available RAM/caps), add a batch submission/
+progress endpoint and deterministic result ordering; keep workers knowledge-
+isolated and prove no task-specific data crosses workers.  *Acceptance:*
+bounded parallel demo with per-worker caps/isolation tests and deterministic
+evidence; pushed/mirrored.
+
+- [ ] **T11.116.5 (P0) Instruction-effect and prefix simulation cache.** Decode
+each instruction's effect once keyed by bytes+architecture and reuse across
+routines; reuse unchanged instruction-simulation prefixes.  Cache keys include
+semantics/decoder/environment/algorithm digests; task-local by default and
+fenced from sealed cross-task reuse; verify on load.  *Acceptance:* cache
+implementation with hit/miss tests, correctness equivalence to uncached path,
+sealed contamination/poisoned-cache refusals, measured hit rate;
+pushed/mirrored.
+
+- [ ] **T11.116.6 (P0) Content-addressed lemma cache and incremental
+re-checking.** Store proved lemmas by full statement/semantics/dependency/
+axiom/checker identity; reuse across widths/runs in permitted modes; invalidate
+precisely on any change; structurally prevent stale/prohibited cache reuse in
+sealed mode and make cache provenance/capabilities explicit.  *Acceptance:*
+reuse/invalidation/adversarial tests and measured speedup or named blocker;
+pushed/mirrored.
+
+- [ ] **T11.116.7 (P0) Width-generic lemmas proved once.** Identify repeated
+facts re-derived per width (4–9 limbs) in constructors and factor them into
+width-generic lemmas instantiated across widths/implementations, with
+unchanged conclusions and no hand-choice regression.  *Acceptance:* one real
+fact/constructor family converted with before/after proof-cost and emission
+identity evidence; pushed/mirrored.
+
+- [ ] **T11.116.8 (P0) Native exact checking for pure arithmetic certificates.**
+Where obligations are pure arithmetic (telescoping/linear certificates, LRAT,
+range/bound certificates), add an independently checked native/certificate
+path rather than replaying tactics in HOL, with exact verification and no
+authority bypass.  *Acceptance:* prototype checker/certificate format with
+positive/negative/adversarial tests and comparison to existing path;
+pushed/mirrored.
+
+- [ ] **T11.116.9 (P0) Milliseconds-scale rejection before the kernel and
+failure-memory feedback.** Add concrete instruction-set counterexample search
+(random/edge/carry/alias cases) to reject false lemmas/implementations before
+spending a proof session; feed failure-store/obstruction classes and known
+dead ends automatically into agent/constructor prompts; parameterise
+constructors over width/modulus class to turn per-theorem work into family
+work.  *Acceptance:* fast counterexample demo with timing and no false
+acceptance + failure-memory integration test; pushed/mirrored.
+
+- [ ] **T11.116.10 (P0) Sealed-safe acceleration architecture and cache policy.**
+Formalise three modes (development, production, independent sealed) and the
+invariant that acceleration may change speed only, never admissible knowledge.
+Define permitted/prohibited cache content (approved immutable kernel image,
+foundational builds, generic decoder tables, task-local interning/factorisation
+allowed; target certificates/obstructions/dev hints/cross-task learned
+relationships prohibited in sealed mode), provenance enforcement, immutable
+namespaces and capability-based access.  *Acceptance:* policy/schema + tests,
+adversarial contamination suite (prohibited theorem names, poisoned caches,
+modified manifests, inherited FDs, shared temp dirs, env vars, cross-worker
+communication) and noninterference/formal boundary statement;
+pushed/mirrored.
+
+- [ ] **T11.116.11 (P0) Adaptive exact sparse linear algebra engine.** Improve
+certificate construction `A^T lambda = e` with sparse Markowitz pivoting,
+fraction-free Bareiss, modular elimination + CRT/rational reconstruction,
+block decomposition, incremental factorisation and exact final verification;
+allow speculative/untrusted solving while acceptance remains exact.  *Acceptance:*
+implementation + benchmarks on real systems against current dense path with
+exact verification, correctness/adversarial tests; pushed/mirrored.
+
+- [ ] **T11.116.12 (P0) Incremental DSFB residual intelligence.** Instead of
+rebuilding the whole certificate system after a new relationship, keep
+task-local algebraic state: incremental rank/nullspace updates, sparse residual
+propagation, obstruction-indexed candidate selection (`r^T v != 0`),
+dependency-directed recomputation and cost-aware candidate scheduling; all
+state task-local under sealed mode.  *Acceptance:* implementation + benchmark
+showing fewer/cheaper operations and correct exact final verification;
+pushed/mirrored.
+
+- [ ] **T11.116.13 (P1) Tiered exact arithmetic and Rust memory/layout
+efficiency.** Benchmark `Small(i64)/Wide(i128)/Big` or alternative
+representations, checked native arithmetic, delayed rational normalisation,
+arena allocation, interned expression DAGs, compact IDs, CSR/CSC sparse
+matrices, SoA layouts, reusable scratch buffers and adaptive dense/sparse
+switching; measure memory/cache/latency trade-offs rather than assuming enums
+win.  *Acceptance:* benchmarked chosen representation with correctness and
+memory results; pushed/mirrored.
+
+- [ ] **T11.116.14 (P1) Bounded internal parallelism inside the sealed
+boundary.** Parallelise independent modular solves/matrix blocks/candidate
+strategies/subproofs/isolated tasks with bounded pools and explicit memory
+budgets; prevent worker knowledge exchange; deterministic candidate selection
+so evidence does not depend on race order.  *Acceptance:* deterministic
+parallel-vs-serial evidence identity + isolation/memory-bound tests and
+measured throughput; pushed/mirrored.
+
+- [ ] **T11.116.15 (P0) Full lifecycle instrumentation and automatic performance
+receipts.** Instrument stages documented above plus allocation counts, cache
+misses, coefficient bit lengths, matrix density, elimination fill-in and
+certificate sizes; integrate `perf`/flamegraph/Criterion/DHAT/heaptrack/
+Cachegrind/tracing where available and emit reproducible performance receipts
+alongside marginal-cost reports.  *Acceptance:* stage instrumentation and one
+automated performance receipt; no unmeasured performance claim;
+pushed/mirrored.
+
+- [ ] **T11.116.16 (P0) Sealed performance regression and assurance gate.**
+Every optimization must pass: existing accepted obligations no regressions,
+conclusions unchanged, certificate validity independently checked, canonical
+evidence reproducible, permitted dependencies not expanded, sealed information
+flow/no new channels, task isolation preserved, contamination tests pass,
+cold+warm benchmarks reported, peak memory measured, improvement statistically
+supported, and G3 obligations preserved/strengthened.  *Acceptance:* executable
+gate + adversarial tests + one optimization run through it; pushed/mirrored.
+
+- [ ] **T11.116.17 (P1) Measure against stated performance ambitions and
+literature baselines.** Compare against initial/stretch targets (kernel startup
+10x/100x, exact certificate 3x/30x, discovery 3x/20x, peak memory -50%/-90%,
+end-to-end sealed 5x/20x, multi-task throughput 4x/32x) and relevant algorithms
+(Bareiss, Markowitz, Dixon p-adic, Wiedemann/block Wiedemann, LinBox/FLINT/GMP/
+M4RI, equality saturation/egg, verified computation) as references without
+blindly importing trusted code.  *Acceptance:* measured baseline/target report
+with honest gaps or blockers; pushed/mirrored.
+
+- [ ] **T11.116.18 (P0) Finish modular `cmul` closure and extract reusable reduction
+components.** Complete T11.115.3 (unguarded `a < p`, full reduction) and extract
+product reconstruction, quotient estimation, modulus-multiple subtraction,
+carry/borrow bounds, conditional correction, canonicality and machine
+correspondence as reusable operations rather than only a cmul-specific bridge.
+*Acceptance:* kernel-checked unguarded witnesses, v4 eligibility, tests and
+construction provenance; pushed/mirrored.
+
+- [ ] **T11.116.19 (P0) Protected reserve experiment protocol after witness fixes.**
+Before any spend: name moduli truthfully (p384/p521 are the actual public
+moduli, not `-like`), record generator exposure (written without reading or
+disassembling upstream `tomont_p384`/`tomont_p521` source/objects), preregister
+claim class as `templated` (not discovered), OTS-anchor v4 registry +
+eligibility file + target contracts, and spend **one target at a time** starting
+with `arm.bignum_tomont_p384`: freeze engine, run once, fix only from the spent
+target before the next.  Preserve failures and separate protected populations.
+*Acceptance:* updated receipts/anchors/preregistration and actual sequential
+result or no-spend blocker; pushed/mirrored.
+
+- [ ] **T11.116.20 (P1) Consolidate scalar arithmetic calculus.** Extract the
+local limb-product/carry relation `a_i b_j + s + k = r + B k'` shared by
+`cmul`, `cmadd`, `madd`, `mul`, `mul_trunc`, `sqr`, `montmul`, `montsqr` as
+typed primitives; refactor incrementally without jeopardising coverage.
+*Acceptance:* shared primitive reuse test with before/after code/session cost;
+pushed/mirrored.
+
+- [ ] **T11.116.21 (P1) General multiplication/squaring recognition.** Recover
+schoolbook/Comba/interleaved/independent-carry product lattices independently
+of register allocation/scheduling; represent diagonal and doubled cross terms
+for squaring; certified decomposition/recomposition for Karatsuba; fresh
+cross-architecture implementations without routine-specific proof text.
+*Acceptance:* fresh-implementation checked demo or exact named blocker;
+pushed/mirrored.
+
+- [ ] **T11.116.22 (P1) Unified Montgomery calculus and operation/output contract
+separation.** Share a construction core across `montmul`, `amontmul`,
+`montsqr`, `amontsqr`, `tomont`, `demont`, `deamont`, separating arithmetic
+operation from guarded/unguarded/congruence/canonical output obligations;
+investigate remaining x86 `lg`/`adx` and n25519 instruction-level closure.
+*Acceptance:* concrete shared-core reuse/refactor and checked instance;
+pushed/mirrored.
+
+- [ ] **T11.116.23 (P1) Production DSFB obstruction-directed discovery.** Derive
+missing relationships (carry bounds, zero-carry, modular cancellation, quotient
+bounds, conditional-correction conditions) from machine semantics when a
+candidate `r` satisfies `r^T v != 0`; validate every candidate independently;
+demonstrate on an unfamiliar implementation whose initial system is
+insufficient.  *Acceptance:* checked discovery instance or exact obstruction;
+pushed/mirrored.
+
+- [ ] **T11.116.24 (P1) General modular reduction, inversion and iterative
+arithmetic.** Support pseudo-Mersenne/Solinas/Barrett/Montgomery/generic/
+variable-modulus/wide-input reduction derived from modulus identities; add
+inversion/iterative arithmetic with inductive invariants (`ua+vp=g`, Bezout,
+ranking/termination, conditional state transitions, divstep/matrix transforms,
+fixed-iteration bounds, compositional loop summaries).  *Acceptance:* one
+substantive reduction or inversion instance checked/tested or precise blocker;
+pushed/mirrored.
+
+- [ ] **T11.116.25 (P1) Coverage frontier, capability dependency graph and
+leverage scheduling.** Classify every unsupported obligation by missing
+capability (decode/recognition/discovery/bounds/reduction/invariant/
+certificate/kernel/admission), connect blockers to obligations and prioritise
+by leverage `sum w_t Delta P_t(c) / cost(c)` without leaking protected-target
+hints into constructor development.  *Acceptance:* generated frontier report +
+dependency graph + deterministic prioritisation from permitted metadata;
+pushed/mirrored.
+
+- [ ] **T11.116.26 (P1) Systematic family closure toward 898/898.** Prefer shared
+blocker removals and reusable family advances over per-row work; keep every
+admission on the authoritative evaluator/admission path; measure transfer to
+fresh implementations and protected populations with no gaming.  *Acceptance:*
+new sanctioned admissions or honest zero with blockers; pushed/mirrored.
+
+- [ ] **T11.116.27 (P1) Arithmetic coprocessor service convergence.** Expose the
+evolving arithmetic capability through the six operations `reason`, `check`,
+`discover`, `generalize`, `retrieve`, `inspect` on the same semantic contract,
+with production reuse governed by policy and independent sealed evaluation
+governed by a separately frozen knowledge policy.  *Acceptance:* implemented
+adapter/operation tests on real supported scope or explicit blocker;
+pushed/mirrored.
+
+- [ ] **T11.116.28 (P1) Compounding mathematical capability experiment.**
+Freeze constructor/knowledge, submit an unfamiliar Montgomery implementation,
+identify structure and primitives, resolve one missing relationship through
+obstruction-directed discovery, check the proof, retain the verified relation
+and demonstrate cheaper construction on a second unfamiliar implementation;
+run ablations to show causal contribution and report all negative results.
+*Acceptance:* preregistered protocol + measured attempt/result or exact blocker;
+pushed/mirrored.
+
+- [ ] **T11.116.29 (P1) Continuous executable soundness (G3) across every
+optimization.** Keep `RustAccept(c) => LeanValid(c)` as a continuous constraint;
+cover parsing, integer representation, indexing, resource exhaustion, artifact
+binding and model-execution assumptions; never accept a speedup that weakens
+G3 or bypasses adjudication.  *Acceptance:* updated refinement-obligation
+inventory/check or precise open obstruction; pushed/mirrored.
+
+- [ ] **T11.116.30 (P2) Frontier-breakthrough evaluation ladder.** Track and
+report the six levels separately: coverage 898/898; independent construction;
+structural generalisation; autonomous discovery; compounding knowledge;
+transfer beyond the benchmark.  No higher-level claim from a lower-level
+result.  *Acceptance:* evidence ledger/report with explicit level classification
+and missing evidence; pushed/mirrored.
