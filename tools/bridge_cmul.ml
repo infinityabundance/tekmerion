@@ -1,44 +1,39 @@
 (* ========================================================================= *)
-(* bridge_cmul.ml -- generic constant-multiply-mod constructor close.        *)
+(* bridge_cmul.ml -- generic constant-multiply-mod full-reduction close.     *)
 (*                                                                           *)
 (* Goal shape (after the decoded instruction simulation):                    *)
 (*                                                                           *)
-(*   bignum_of_wordlist [w_0; ...; w_{n-1}] = (val c * a) MOD p              *)
+(*   (val c * a) MOD p = bignum_of_wordlist [w_0; ...; w_{n-1}]               *)
 (*                                                                           *)
-(* with a range guard 'a < 2 EXP (64 * (n - 1))' and an odd modulus          *)
-(* 'p = 2 EXP (64 * n) - 1' supplied by the caller's definition theorem.      *)
-(* Nothing here names a task id, a register, or a modulus literal:           *)
+(* with an explicit full-reduction guard `a < p' and an odd modulus p        *)
+(* supplied by the caller's definition theorem.  Nothing here names a task   *)
+(* id, a register, or a modulus literal:                                     *)
 (*                                                                           *)
 (*   * the limb count n is read from the goal's bignum list;                 *)
 (*   * the modulus and its numeral come from the supplied definition theorem;*)
-(*   * the guard is found structurally as 'a < 2 EXP (64 * (n - 1))';        *)
-(*   * the word constant and the numeric operand are read from the product   *)
-(*     '(val c * a)';                                                        *)
-(*   * the guard implies 'val c * a < p', so 'MOD_LT' turns the residue into *)
-(*     a plain equality;                                                     *)
-(*   * the decoded machine equations are finite-range arithmetic over        *)
-(*     '2 EXP 64'; the close derives the product high-word bound and the     *)
-(*     top-digit/product zeros from the decoded product equations and the    *)
-(*     guard, proves each accumulator carry-out is zero from its own row,    *)
-(*     and finishes the residue with an exact integer linear certificate.    *)
+(*   * the guard is found structurally as `a < p' and is required (a        *)
+(*     product-below-modulus `a < 2^k' witness is refused);                  *)
+(*   * the product `val c * a' is linearised through the decoded digit       *)
+(*     relation and the decoded product rows, so it becomes an integer      *)
+(*     linear form over the machine words;                                   *)
+(*   * the decoded machine equations are turned into a finite-range bound /  *)
+(*     contradiction closure plus an exact integer linear certificate; the   *)
+(*     quotient Q is extracted from the divisible residual and the residue   *)
+(*     is closed by a generic remainder-uniqueness lemma.                    *)
 (* ========================================================================= *)
 
 let CMUL_B64_NUM = prove
  (`2 EXP 64 = 18446744073709551616`,
   CONV_TAC NUM_REDUCE_CONV);;
 
-let CMUL_VAL_LE = prove
- (`!x:int64. val x <= 18446744073709551615`,
-  GEN_TAC THEN MP_TAC (ISPEC `x:int64` VAL_BOUND_64) THEN
-  REWRITE_TAC[CMUL_B64_NUM] THEN ARITH_TAC);;
-
 let CMUL_PULL_FACTOR = prove
  (`!c k x:num. c * (k * x) = k * (c * x)`,
   REPEAT GEN_TAC THEN REWRITE_TAC[MULT_AC]);;
 
-(* ------------------------------------------------------------------------- *)
-(* Fixed-width arithmetic facts used by the close.                           *)
-(* ------------------------------------------------------------------------- *)
+let CMUL_VAL_LE = prove
+ (`!x:int64. val x <= 18446744073709551615`,
+  GEN_TAC THEN MP_TAC (ISPEC `x:int64` VAL_BOUND_64) THEN
+  REWRITE_TAC[CMUL_B64_NUM] THEN ARITH_TAC);;
 
 let CMUL_PROD_LE = prove
  (`!(x:int64) (y:int64).
@@ -73,228 +68,60 @@ let CMUL_PROD_HI_BOUND = prove
      ALL_TAC ] THEN
   ASM_ARITH_TAC);;
 
-let CMUL_CARRY_ZERO = prove
- (`!(c:num) (s:num) (h:num) (d:num).
-     18446744073709551616 * c + s = h + d
-     ==> h <= 18446744073709551614
-     ==> d <= 1
-     ==> c <= 1
-     ==> c = 0`,
-  REPEAT GEN_TAC THEN ARITH_TAC);;
+let CMUL_PROD_HI_BOUND_CONST = prove
+ (`!(x:int64) (k:num) (h:int64) (l:int64).
+      k <= 18446744073709551615
+      ==> 18446744073709551616 * val h + val l = val x * k
+      ==> val h <= 18446744073709551614`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `val(x:int64) <= 18446744073709551615` ASSUME_TAC THENL
+   [ MP_TAC (ISPEC `x:int64` VAL_BOUND_64) THEN
+     SUBGOAL_THEN `2 EXP 64 = 18446744073709551616`
+       (fun t -> REWRITE_TAC[t]) THENL
+      [ CONV_TAC NUM_REDUCE_CONV; ARITH_TAC ];
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `18446744073709551616 * val(h:int64) <= val(x:int64) * k`
+    ASSUME_TAC THENL
+   [ ASM_MESON_TAC[LE_ADD]; ALL_TAC ] THEN
+  SUBGOAL_THEN `val(x:int64) * k <= 18446744073709551615 * 18446744073709551615`
+    ASSUME_TAC THENL
+   [ MATCH_MP_TAC LE_MULT2 THEN CONJ_TAC THEN ASM_REWRITE_TAC[];
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `18446744073709551616 * val(h:int64) <= 18446744073709551615 * 18446744073709551615`
+    ASSUME_TAC THENL
+   [ MATCH_MP_TAC LE_TRANS THEN EXISTS_TAC `val(x:int64) * k` THEN
+     ASM_REWRITE_TAC[]; ALL_TAC ] THEN
+  SUBGOAL_THEN `18446744073709551616 * val(h:int64) < 18446744073709551616 * 18446744073709551615`
+    ASSUME_TAC THENL
+   [ MATCH_MP_TAC LET_TRANS THEN
+     EXISTS_TAC `18446744073709551615 * 18446744073709551615` THEN
+     CONJ_TAC THENL [ ASM_REWRITE_TAC[]; CONV_TAC NUM_REDUCE_CONV ];
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `val(h:int64) < 18446744073709551615` ASSUME_TAC THENL
+   [ REWRITE_TAC[LT_MULT_LCANCEL] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN
+  ASM_ARITH_TAC);;
 
-let CMUL_ADC_SUM_BOUND = prove
- (`!(c:num) (s:num) (h:num) (d:num).
-     18446744073709551616 * c + s = h + d
-     ==> c = 0
-     ==> h <= 18446744073709551614
-     ==> d <= 1
-     ==> s <= 18446744073709551615`,
-  REPEAT GEN_TAC THEN ARITH_TAC);;
+let CMR_INT_TO_NUM_LE = prove
+ (`!m n:num. m <= n ==> (&m:int) <= (&n:int)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  ACCEPT_TAC (EQ_MP (SYM (ISPECL [`m:num`;`n:num`] INT_OF_NUM_LE))
+                    (ASSUME `m <= n`)));;
 
-let CMUL_TOP_CARRY_ZERO = prove
- (`!(c:num) (s:num) (l:num) (prev:num).
-     18446744073709551616 * c + s = l + prev
-     ==> l = 0
-     ==> prev <= 18446744073709551615
-     ==> c <= 1
-     ==> c = 0`,
-  REPEAT GEN_TAC THEN ARITH_TAC);;
+let cmul_b64_tm = mk_numeral (Num.power_num (Num.num_of_int 2) (Num.num_of_int 64));;
 
-let CMUL_PROD_ZERO = prove
- (`!(h:num) (l:num).
-     18446744073709551616 * h + l = 0
-     ==> h = 0 /\ l = 0`,
-  REPEAT GEN_TAC THEN ARITH_TAC);;
-
-(* ------------------------------------------------------------------------- *)
-(* Sparse linear forms over num.                                             *)
-(* ------------------------------------------------------------------------- *)
-
-let cmul_zero_num = Num.num_of_int 0;;
-let cmul_one_num = Num.num_of_int 1;;
-
-let cmul_num_const tm =
-  let rec eval tm =
-    if is_numeral tm then Some(dest_numeral tm)
-    else match tm with
-    | Comb(Const("bitval",_), b) when b = `T` -> Some cmul_one_num
-    | Comb(Const("bitval",_), b) when b = `F` -> Some cmul_zero_num
-    | Comb(Comb(Const("+",_), a), b) ->
-        (match eval a, eval b with
-         | Some x, Some y -> Some(Num.add_num x y)
-         | _ -> None)
-    | Comb(Comb(Const("*",_), a), b) ->
-        (match eval a, eval b with
-         | Some x, Some y -> Some(Num.mult_num x y)
-         | _ -> None)
-    | Comb(Comb(Const("EXP",_), a), b) ->
-        (match eval a, eval b with
-         | Some x, Some y -> Some(Num.power_num x y)
-         | _ -> None)
-    | _ -> None in
-  eval tm;;
-
-let cmul_lf_addc xs key k =
-  if Num.eq_num k cmul_zero_num then xs else
-  let rec go acc = function
-    | [] -> List.rev ((key,k)::acc)
-    | (s,j)::rest when s = key ->
-        let j' = Num.add_num j k in
-        if Num.eq_num j' cmul_zero_num then
-          List.rev_append acc rest
-        else List.rev_append acc ((s,j')::rest)
-    | p::rest -> go (p::acc) rest in
-  go [] xs;;
-
-let cmul_lf_add (xs,c) (ys,d) =
-  let xs' = List.fold_left (fun a (t,k) -> cmul_lf_addc a t k) xs ys in
-  (xs', Num.add_num c d);;
-
-let cmul_lf_scale k (xs,c) =
-  if Num.eq_num k cmul_zero_num then ([], cmul_zero_num)
-  else (List.map (fun (t,j) -> (t, Num.mult_num k j)) xs,
-        Num.mult_num k c);;
-
-let cmul_lf_neg f = cmul_lf_scale (Num.minus_num cmul_one_num) f;;
-
-let cmul_lf_zero f = fst f = [] && Num.eq_num (snd f) cmul_zero_num;;
-
-let cmul_lf_coeff key (xs,_) =
-  try List.assoc key xs with Not_found -> cmul_zero_num;;
-
-let rec cmul_lf_of_term tm =
-  if type_of tm <> `:num` then None
-  else match cmul_num_const tm with
-  | Some k -> Some([], k)
-  | None ->
-      (match tm with
-       | Comb(Comb(Const("+",_), a), b) ->
-           (match cmul_lf_of_term a, cmul_lf_of_term b with
-            | Some x, Some y -> Some(cmul_lf_add x y)
-            | _ -> None)
-       | Comb(Comb(Const("-",_), a), b) ->
-           (match cmul_lf_of_term a, cmul_lf_of_term b with
-            | Some x, Some y -> Some(cmul_lf_add x (cmul_lf_neg y))
-            | _ -> None)
-       | Comb(Comb(Const("*",_), a), b) ->
-           (match cmul_num_const a with
-            | Some k -> (match cmul_lf_of_term b with
-                         | Some y -> Some(cmul_lf_scale k y)
-                         | None -> None)
-            | None ->
-                (match cmul_num_const b with
-                 | Some k -> (match cmul_lf_of_term a with
-                              | Some x -> Some(cmul_lf_scale k x)
-                              | None -> None)
-                 | None -> None))
-       | _ -> Some([(string_of_term tm, cmul_one_num)], cmul_zero_num));;
-
-let cmul_lf_row_of_thm th =
-  let t = concl th in
-  if not (is_eq t) || type_of (lhand t) <> `:num` then None else
-  match cmul_lf_of_term (lhand t), cmul_lf_of_term (rand t) with
-  | Some l, Some r -> Some(cmul_lf_add l (cmul_lf_neg r))
-  | _ -> None;;
-
-(* Linear combination solver: express 'goal_row = sum w_i * rows_i'.  The
-   coefficient space is traversed with exact rationals; the weights are then
-   cleared to integers and verified by the final arithmetic identity. *)
-let cmul_combo_addc xs key k =
-  if Num.eq_num k cmul_zero_num then xs else
-  let rec go acc = function
-    | [] -> List.rev ((key,k)::acc)
-    | (s,j)::rest when s = key ->
-        let j' = Num.add_num j k in
-        if Num.eq_num j' cmul_zero_num then List.rev_append acc rest
-        else List.rev_append acc ((s,j')::rest)
-    | p::rest -> go (p::acc) rest in
-  go [] xs;;
-
-let cmul_combo_add xs ys =
-  List.fold_left (fun a (k,j) -> cmul_combo_addc a k j) xs ys;;
-
-let cmul_combo_scale k xs =
-  if Num.eq_num k cmul_zero_num then []
-  else List.map (fun (i,j) -> (i, Num.mult_num k j)) xs;;
-
-let cmul_solve_linear goal rows =
-  (* rows are numbered 0..; each is a linear form equal to zero *)
-  let reduce f cb basis =
-    List.fold_left (fun (f,cb) (p,bf,bcb) ->
-        let coeff = cmul_lf_coeff p f in
-        if Num.eq_num coeff cmul_zero_num then (f,cb) else
-        let pc = cmul_lf_coeff p bf in
-        if Num.eq_num pc cmul_zero_num then (f,cb) else
-        let alpha = Num.div_num coeff pc in
-        let f' = cmul_lf_add f (cmul_lf_scale (Num.minus_num alpha) bf) in
-        let cb' = cmul_combo_add cb
-                    (cmul_combo_scale (Num.minus_num alpha) bcb) in
-        (f',cb')) (f,cb) basis in
-  let basis = ref [] in
-  List.iteri (fun i f ->
-      let (fr,cr) = reduce f [(i, cmul_one_num)] !basis in
-      if not (cmul_lf_zero fr) then begin
-        let pivot = fst (List.hd (fst fr)) in
-        basis := !basis @ [(pivot,fr,cr)]
-      end) rows;
-  let (res,cb) = reduce goal [] !basis in
-  if not (cmul_lf_zero res) then
-    failwith "BRIDGE_CMUL_TAC: goal is not in the linear span of the decoded rows";
-  (* clear rational denominators *)
-  let lcm a b =
-    if Num.eq_num a cmul_zero_num || Num.eq_num b cmul_zero_num then cmul_zero_num
-    else
-      let g = gcd_num a b in
-      Num.div_num (Num.mult_num a b) g in
-  let den = List.fold_left (fun acc (_,q) ->
-      let (_,d) = numdom q in lcm acc (Num.abs_num d)) cmul_one_num cb in
-  let weights = List.filter_map (fun (i,q) ->
-      let (n,d) = numdom q in
-      let w = Num.mult_num n (Num.div_num den d) in
-      if Num.eq_num w cmul_zero_num then None
-      else if not (Num.is_integer_num w) then
-        failwith "BRIDGE_CMUL_TAC: non-integral linear certificate weight"
-      else Some(i,w)) cb in
-  weights;;
-
-let cmul_eq_scale th k =
-  if Num.eq_num k cmul_one_num then th
-  else AP_TERM (mk_comb(`(*):num->num->num`, mk_numeral k)) th;;
-
-let cmul_eq_add th1 th2 =
-  MK_COMB(AP_TERM `(+):num->num->num` th1, th2);;
-
-(* ------------------------------------------------------------------------- *)
-(* Decoded equation recognition.                                             *)
-(* ------------------------------------------------------------------------- *)
-
-let cmul_is_val_term tm =
+let cmr_is_val_term_raw tm =
   match tm with
   | Comb(Const("val",_),_) -> true
   | _ -> false;;
 
-let cmul_val_word tm =
-  match tm with
-  | Comb(Const("val",_), w) -> Some w
-  | _ -> None;;
-
-let cmul_is_bitval_term tm =
-  match tm with
-  | Comb(Const("bitval",_),_) -> true
-  | _ -> false;;
-
-let cmul_b64_tm = mk_numeral (Num.power_num (Num.num_of_int 2) (Num.num_of_int 64));;
-let cmul_bm1_tm = mk_numeral (Num.sub_num (Num.power_num (Num.num_of_int 2) (Num.num_of_int 64)) (Num.num_of_int 1));;
-
-let cmul_addends tm =
+let cmr_addends tm =
   let rec go acc t =
     match t with
     | Comb(Comb(Const("+",_),a),b) -> go (go acc a) b
     | _ -> t :: acc in
   List.rev (go [] tm);;
 
-(* 'B * val h + val l = val x * val y' (any side orientation). *)
-let cmul_dest_product_eq th0 =
+let cmr_dest_product_eq th0 =
   let th = REWRITE_RULE[CMUL_B64_NUM] th0 in
   let t = concl th in
   if not (is_eq t) || type_of (lhand t) <> `:num` then None else
@@ -302,19 +129,21 @@ let cmul_dest_product_eq th0 =
   let dest_prod tm =
     match tm with
     | Comb(Comb(Const("*",_),a),b) ->
-        (match cmul_val_word a, cmul_val_word b with
-         | Some wa, Some wb -> Some(wa,wb)
+        (match a,b with
+         | Comb(Const("val",_),wa), Comb(Const("val",_),wb) -> Some(wa,Some wb,None,false)
+         | Comb(Const("val",_),wa), k when is_numeral k -> Some(wa,None,Some k,false)
+         | k, Comb(Const("val",_),wb) when is_numeral k -> Some(wb,None,Some k,true)
          | _ -> None)
     | _ -> None in
   let dest_lin tm =
-    let parts = cmul_addends tm in
+    let parts = cmr_addends tm in
     if List.length parts <> 2 then None else
     let scaled tm =
       match tm with
       | Comb(Comb(Const("*",_),coef), pv)
-        when aconv coef cmul_b64_tm && cmul_is_val_term pv -> Some pv
+        when aconv coef cmul_b64_tm && cmr_is_val_term_raw pv -> Some pv
       | _ -> None in
-    let plain tm = if cmul_is_val_term tm then Some tm else None in
+    let plain tm = if cmr_is_val_term_raw tm then Some tm else None in
     match parts with
     | [a; b] ->
         (match scaled a, plain b with
@@ -326,202 +155,881 @@ let cmul_dest_product_eq th0 =
     | _ -> None in
   let try_one th l r =
     match dest_lin l, dest_prod r with
-    | Some(hv, lv), Some(xw, yw) -> Some(th, hv, lv, xw, yw)
+    | Some(hv,lv), Some(xw,yw,kopt,swapped) -> Some(th,hv,lv,xw,yw,kopt,swapped)
     | _ -> None in
   match try_one th l r with
   | Some x -> Some x
   | None -> try_one (SYM th) r l;;
 
-(* Accumulator row: 'B * bitval c + val s = val a + val b' (add) or
-   '... = val a + bitval d' (adc), either side orientation allowed. *)
-let cmul_dest_accum_eq th0 =
-  let th = REWRITE_RULE[CMUL_B64_NUM] th0 in
-  let t = concl th in
-  if not (is_eq t) || type_of (lhand t) <> `:num` then None else
-  let dest_bits tm =
-    let parts = cmul_addends tm in
-    if List.length parts <> 2 then None else
-    let is_scaled_bitval tm =
-      match tm with
-      | Comb(Comb(Const("*",_),coef), pb)
-        when aconv coef cmul_b64_tm && cmul_is_bitval_term pb -> Some pb
-      | _ -> None in
-    match parts with
-    | [p; v] ->
-        (match is_scaled_bitval p, cmul_is_val_term v with
-         | Some pb, true -> Some(pb, v)
-         | _ ->
-             (match is_scaled_bitval v, cmul_is_val_term p with
-              | Some pb, true -> Some(pb, p)
-              | _ -> None))
-    | _ -> None in
-  let dest_rhs tm =
-    let parts = cmul_addends tm in
-    if List.length parts <> 2 then None else
-    match parts with
-    | [a; b] ->
-        (match cmul_val_word a, cmul_val_word b, cmul_is_bitval_term b,
-               cmul_is_bitval_term a with
-         | Some _, Some _, _, _ -> Some("add", a, b)
-         | Some _, None, true, _ -> Some("adc", a, b)
-         | Some _, None, false, _ -> None
-         | None, Some _, _, true -> Some("adc", b, a)
-         | None, Some _, _, false -> None
-         | _ -> None)
-    | _ -> None in
-  let try_one th l r =
-    match dest_bits l, dest_rhs r with
-    | Some(cbit, sval), Some(kind, aval, other) ->
-        Some(th, kind, cbit, sval, aval, other)
-    | _ -> None in
-  match try_one th (lhand t) (rand t) with
-  | Some x -> Some x
-  | None -> try_one (SYM th) (rand t) (lhand t);;
+let cmr_collect_product_bounds bounds_ref : tactic = fun (asl,w) ->
+  List.iter (fun (_,th) ->
+      match cmr_dest_product_eq th with
+      | None -> ()
+      | Some(th', hv, lv, xw, yw_opt, k_opt, swapped) ->
+          ignore lv; ignore xw;
+          (try
+             let th_use =
+               match yw_opt, k_opt with
+               | Some _, None -> th'
+               | None, Some _ ->
+                   if swapped then
+                     CONV_RULE (RAND_CONV (ONCE_REWRITE_CONV[MULT_SYM])) th'
+                   else th'
+               | _ -> failwith "product shape" in
+             let hb =
+               match yw_opt, k_opt with
+               | Some _, None -> MATCH_MP CMUL_PROD_HI_BOUND th_use
+               | None, Some k ->
+                   let k_ok = prove
+                     (mk_binop `(<=):num->num->bool` k
+                        `18446744073709551615`,
+                      CONV_TAC NUM_REDUCE_CONV) in
+                   let hw = rand hv and lw = rand lv in
+                   let inst = ISPECL [xw; k; hw; lw] CMUL_PROD_HI_BOUND_CONST in
+                   MP (MP inst k_ok) th_use
+               | _ -> failwith "product shape" in
+             let lhs = lhand (concl hb) and rhs = rand (concl hb) in
+             let int_th = MP (ISPECL [lhs; rhs] CMR_INT_TO_NUM_LE) hb in
+             let atom = mk_comb(`int_of_num:num->int`, lhs) in
+             bounds_ref := (atom, int_th) :: !bounds_ref
+           with _ -> ())) asl;
+  ALL_TAC (asl,w);;
 
-(* A bitval of a decidable comparison (B <= val w) is zero by VAL_BOUND_64. *)
-let cmul_bitval_condition_zero bv =
-  match bv with
-  | Comb(Const("bitval",_), cond) ->
-      (match cond with
-       | Comb(Comb(Const("<=",_), a), b) when aconv a cmul_b64_tm ->
-           (match cmul_val_word b with
-            | Some w ->
-                let bound = REWRITE_RULE[CMUL_B64_NUM] (ISPEC w VAL_BOUND_64) in
-                let notle = EQ_MP (SYM (ISPECL [cmul_b64_tm; b] NOT_LE)) bound in
-                let eq0 = ISPEC cond BITVAL_EQ_0 in
-                Some(EQ_MP (SYM eq0) notle)
-            | None -> None)
-       | _ -> None)
+(* Proof-producing linear-certificate engine prototype for private real
+   forward Montgomery witnesses. *)
+
+let cmr_zero = Num.num_of_int 0;;
+let cmr_one = Num.num_of_int 1;;
+let cmr_two = Num.num_of_int 2;;
+let cmr_pow2 k = Num.power_num cmr_two (Num.num_of_int k);;
+
+(* Normalise closed num constants inside int_of_num, e.g. &(2 EXP 64). *)
+let rec cmr_num_const_conv tm =
+  if is_comb tm then begin
+    let th1 = cmr_num_const_conv (rator tm) in
+    let th2 = cmr_num_const_conv (rand tm) in
+    let th = MK_COMB(th1, th2) in
+    let th = match rand (concl th) with
+      | Comb(Const("int_of_num",_), n)
+          when type_of n = `:num` && frees n = [] && not (is_numeral n) ->
+          (try
+             let nth = NUM_REDUCE_CONV n in
+             if aconv (rand (concl nth)) n then th else
+               let res = AP_TERM `int_of_num:num->int` nth in
+               TRANS th res
+           with _ -> th)
+      | _ -> th in
+    let t = rand (concl th) in
+    if type_of t = `:int` && frees t = [] then
+      (try
+         let nth = INT_REDUCE_CONV t in
+         if aconv (rand (concl nth)) t then th else TRANS th nth
+       with _ -> th)
+    else th
+  end else if is_abs tm then
+    let (v,b) = dest_abs tm in
+    ABS v (cmr_num_const_conv b)
+  else REFL tm;;
+
+let cmr_norm_th th =
+  CONV_RULE cmr_num_const_conv th;;
+
+let CMR_VAL_HI_64 = prove
+ (`!w:int64. (&(val w):int) <= &18446744073709551615`,
+  GEN_TAC THEN
+  SUBGOAL_THEN `(&(val (w:int64)):int) < &18446744073709551616` MP_TAC THENL
+   [ REWRITE_TAC[INT_OF_NUM_LT] THEN
+     MP_TAC (ISPEC `w:int64` VAL_BOUND_64) THEN
+     CONV_TAC NUM_REDUCE_CONV THEN
+     DISCH_TAC THEN FIRST_ASSUM ACCEPT_TAC ;
+     DISCH_TAC THEN ASM_INT_ARITH_TAC ]);;
+
+(* x86 accumulator rows can spell a carry condition as a comparison of
+   the 64-bit word value against 2^64.  That comparison is decided by the
+   word bound, exactly as in the constant-multiply-module route. *)
+let CMR_TWO64_NUM = prove
+ (`2 EXP 64 = 18446744073709551616`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let CMR_NUM_LE_64 = prove
+ (`!w:int64. ~(18446744073709551616 <= val w)`,
+  GEN_TAC THEN MP_TAC (ISPEC `w:int64` VAL_BOUND_64) THEN
+  REWRITE_TAC[CMR_TWO64_NUM] THEN ARITH_TAC);;
+
+let CMR_NUM_LT_64 = prove
+ (`!w:int64. val w < 18446744073709551616`,
+  GEN_TAC THEN REWRITE_TAC[SYM CMR_TWO64_NUM; VAL_BOUND_64]);;
+
+let CMR_INT_LE_64 = prove
+ (`!w:int64. ~((&18446744073709551616):int <= &(val w))`,
+  GEN_TAC THEN REWRITE_TAC[INT_OF_NUM_LE] THEN
+  ACCEPT_TAC (ISPEC `w:int64` CMR_NUM_LE_64));;
+
+let CMR_INT_LT_64 = prove
+ (`!w:int64. ((&(val w)):int < &18446744073709551616)`,
+  GEN_TAC THEN REWRITE_TAC[INT_OF_NUM_LT] THEN
+  ACCEPT_TAC (ISPEC `w:int64` CMR_NUM_LT_64));;
+
+let CMR_BITVAL_INT_EQ_1 = prove
+ (`!b:bool. (&(bitval b):int) = &1 ==> b`,
+  GEN_TAC THEN DISCH_TAC THEN
+  MP_TAC (REWRITE_RULE[INT_OF_NUM_EQ] (ASSUME `(&(bitval b):int) = &1`)) THEN
+  REWRITE_TAC[BITVAL_EQ_1]);;
+
+let CMR_BITVAL_INT_EQ_0 = prove
+ (`!b:bool. (&(bitval b):int) = &0 ==> ~b`,
+  GEN_TAC THEN DISCH_TAC THEN
+  MP_TAC (REWRITE_RULE[INT_OF_NUM_EQ] (ASSUME `(&(bitval b):int) = &0`)) THEN
+  REWRITE_TAC[BITVAL_EQ_0]);;
+
+let CMR_BITVAL_NE0 = prove
+ (`!b:bool. ~((&(bitval b)):int = &0) <=> ((&(bitval b)):int = &1)`,
+  GEN_TAC THEN BOOL_CASES_TAC `b:bool` THEN
+  REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC INT_REDUCE_CONV);;
+
+let CMR_BITVAL_NE1 = prove
+ (`!b:bool. ~((&(bitval b)):int = &1) <=> ((&(bitval b)):int = &0)`,
+  GEN_TAC THEN BOOL_CASES_TAC `b:bool` THEN
+  REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC INT_REDUCE_CONV);;
+
+let CMR_WORD_CMP_RULES =
+  [CMR_INT_LE_64; CMR_INT_LT_64; CMR_NUM_LE_64; CMR_NUM_LT_64;
+   CMR_BITVAL_NE0; CMR_BITVAL_NE1;
+   BITVAL_CLAUSES; EQ_CLAUSES; NOT_CLAUSES];;
+
+let cmr_int_atom_parts tm =
+  match tm with
+  | Comb(Const("int_of_num",_), n) -> Some n
   | _ -> None;;
 
-let cmul_find_guard_cur asl kbits =
-  let rhs = mk_binop `(EXP):num->num->num` `2:num`
-              (mk_numeral (Num.num_of_int kbits)) in
-  let found = List.find_opt (fun (_,th) ->
-      let t = concl th in
-      is_binop `(<):num->num->bool` t &&
-      aconv (rand t) rhs) asl in
-  match found with
-  | Some(_,th) -> th
-  | None -> failwith "BRIDGE_CMUL_TAC: guard hypothesis not found at close";;
+let cmr_val_word tm =
+  match tm with
+  | Comb(Const("int_of_num",_), Comb(Const("val",_), w)) -> Some w
+  | _ -> None;;
 
-let cmul_top_digit_from_guard guard_th kbits =
-  let t = concl guard_th in
-  let lhs = lhand t in
-  match cmul_lf_of_term lhs with
-  | None -> failwith "BRIDGE_CMUL_TAC: guard is not a linear digit sum"
-  | Some lf ->
-      let target = Num.power_num (Num.num_of_int 2)
-                     (Num.num_of_int kbits) in
-      let vals = find_terms cmul_is_val_term lhs in
-      let found = List.find_opt (fun vt ->
-          Num.eq_num (cmul_lf_coeff (string_of_term vt) lf) target) vals in
-      (match found with
-       | Some vt ->
-           (match cmul_val_word vt with
-            | Some w -> (vt, w)
-            | None -> failwith "BRIDGE_CMUL_TAC: top guard term is not val")
-       | None -> failwith "BRIDGE_CMUL_TAC: no top digit in guard");;
+let cmr_lf_zero (xs,c) =
+  xs = [] && Num.eq_num c cmr_zero;;
 
+let cmr_lf_atoms (xs,_) = List.map fst xs;;
+
+let cmr_val_hi_le atom w =
+  if type_of w = `:int64` then ISPEC w CMR_VAL_HI_64
+  else begin
+    let bits = bridge_word_width (type_of w) in
+    let hi = Num.sub_num (cmr_pow2 bits) cmr_one in
+    let h = cmr_norm_th (BRIDGE_BOUND_VAL_HI w) in
+    let goal = mk_binop `(<=):int->int->bool` atom (bridge_int_lit hi) in
+    let th = prove(bridge_mk_imps [h] goal, INT_ARITH_TAC) in
+    MP th h
+  end;;
+
+(* bounds table: atom -> (lower option, upper option), each (value, theorem).
+   Lower theorem proves `lit v <= atom`; upper theorem proves `atom <= lit v`. *)
+
+let cmr_tbl_find tbl t =
+  try snd (List.find (fun (u,_) -> aconv u t) tbl)
+  with Not_found -> (None,None);;
+
+let cmr_tbl_set tbl t e =
+  (t,e) :: List.filter (fun (u,_) -> not (aconv u t)) tbl;;
+
+let cmr_initial_tbl atoms =
+  List.fold_left (fun tbl t ->
+    match t with
+    | Comb(Const("int_of_num",_), Comb(Const("bitval",_),_)) ->
+        let lo = (cmr_zero, BRIDGE_BOUND_NONNEG t) in
+        let hi = (cmr_one, BRIDGE_BOUND_BITVAL_HI t) in
+        cmr_tbl_set tbl t (Some lo, Some hi)
+    | Comb(Const("int_of_num",_), Comb(Const("val",_), w)) ->
+        let bits = bridge_word_width (type_of w) in
+        let hi_v = Num.sub_num (cmr_pow2 bits) cmr_one in
+        let lo = (cmr_zero, BRIDGE_BOUND_NONNEG t) in
+        let hi = (hi_v, cmr_val_hi_le t w) in
+        cmr_tbl_set tbl t (Some lo, Some hi)
+    | Comb(Const("int_of_num",_),_) ->
+        let lo = (cmr_zero, BRIDGE_BOUND_NONNEG t) in
+        cmr_tbl_set tbl t (Some lo, None)
+    | _ -> tbl) [] atoms;;
+
+let cmr_contra_ref = ref (None : thm option);;
+
+
+let cmr_bound_tgt atom side v =
+  if side = 0 then BRIDGE_INT_LE (bridge_int_lit v) atom
+  else BRIDGE_INT_LE atom (bridge_int_lit v);;
+
+let cmr_prove_bound atom ths side v =
+  let goal = cmr_bound_tgt atom side v in
+  let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
+  List.fold_left (fun acc h -> MP acc h) th ths;;
+
+let cmr_contradiction lo_th hi_th lo hi =
+  if not (Num.lt_num hi lo) then failwith "cmr_contradiction: not contradictory" else
+  let th = prove(bridge_mk_imps [lo_th; hi_th] `F`, INT_ARITH_TAC) in
+  let fth = List.fold_left (fun acc h -> MP acc h) th [lo_th; hi_th] in
+  cmr_contra_ref := Some fth;
+  failwith "CMR_REAL_CONTRADICTION";;
+
+(* bounds of the rest of a row on one side; side 0 = lower, 1 = upper. *)
+let cmr_rest_bounds tbl xs c a side =
+  List.fold_left (fun acc (x,k) ->
+    if aconv x a || Num.eq_num k cmr_zero then acc else
+    match acc with
+    | None -> None
+    | Some (v,ths) ->
+        let (lo,hi) = cmr_tbl_find tbl x in
+        let positive = Num.lt_num cmr_zero k in
+        let needs_lo = if side = 0 then positive else not positive in
+        let bnd = if needs_lo then lo else hi in
+        (match bnd with
+         | None -> None
+         | Some(bv,bth) ->
+             Some(Num.add_num v (Num.mult_num k bv), bth :: ths)))
+    (Some(c,[])) xs;;
+
+let cmr_try_row tbl th (xs,c) changed =
+  List.fold_left (fun tbl (a,k) ->
+    if Num.eq_num k cmr_zero then tbl else
+    let rest_lo = cmr_rest_bounds tbl xs c a 0 in
+    let rest_hi = cmr_rest_bounds tbl xs c a 1 in
+    let tbl = ref tbl in
+    (* lower bound on a *)
+    let tbl = match rest_lo, rest_hi with
+      | Some(rlo,rlo_ths), Some(rhi,rhi_ths) ->
+          let positive = Num.lt_num cmr_zero k in
+          let (qlo,lo_ths) = if positive then
+              (Num.div_num (Num.minus_num rhi) k, rhi_ths)
+            else
+              (Num.div_num (Num.minus_num rlo) k, rlo_ths) in
+          let (qhi,hi_ths) = if positive then
+              (Num.div_num (Num.minus_num rlo) k, rlo_ths)
+            else
+              (Num.div_num (Num.minus_num rhi) k, rhi_ths) in
+          let alo = Num.ceiling_num qlo and ahi = Num.floor_num qhi in
+          let (lo_cur,hi_cur) = cmr_tbl_find !tbl a in
+          let tbl1 =
+            match lo_cur with
+            | Some(lv,_) when Num.le_num alo lv ->
+                (match hi_cur with
+                 | Some(hv,hth) when Num.lt_num hv alo ->
+                     let lo_th = cmr_prove_bound a (th :: lo_ths) 0 alo in
+                     cmr_contradiction lo_th hth alo hv
+                 | _ -> !tbl)
+            | _ ->
+                let lo_th = cmr_prove_bound a (th :: lo_ths) 0 alo in
+                (match hi_cur with
+                 | Some(hv,hth) when Num.lt_num hv alo ->
+                     cmr_contradiction lo_th hth alo hv
+                 | _ -> ());
+                changed := true;
+                let (l0,h0) = cmr_tbl_find !tbl a in
+                cmr_tbl_set !tbl a (Some(alo,lo_th), h0) in
+          let (lo_cur2,hi_cur2) = cmr_tbl_find tbl1 a in
+          let tbl2 =
+            match hi_cur2 with
+            | Some(hv,_) when Num.le_num hv ahi ->
+                (match lo_cur2 with
+                 | Some(lv,lth) when Num.lt_num ahi lv ->
+                     let hi_th = cmr_prove_bound a (th :: hi_ths) 1 ahi in
+                     cmr_contradiction lth hi_th lv ahi
+                 | _ -> tbl1)
+            | _ ->
+                let hi_th = cmr_prove_bound a (th :: hi_ths) 1 ahi in
+                (match lo_cur2 with
+                 | Some(lv,lth) when Num.lt_num ahi lv ->
+                     cmr_contradiction lth hi_th lv ahi
+                 | _ -> ());
+                changed := true;
+                let (l1,_) = cmr_tbl_find tbl1 a in
+                cmr_tbl_set tbl1 a (l1, Some(ahi,hi_th)) in
+          tbl2
+      | _ -> !tbl in
+    tbl) tbl xs;;
+
+let cmr_propagate rows tbl0 =
+  let rec loop tbl it =
+    if it > 1000 then failwith "cmr_propagate: iteration limit" else
+    let changed = ref false in
+    let tbl' = List.fold_left (fun tbl (th,form) ->
+        cmr_try_row tbl th form changed) tbl rows in
+    if !changed then loop tbl' (it+1) else tbl'
+  in loop tbl0 0;;
+
+let cmr_initial_rows asl =
+  List.filter_map (fun (_,th) ->
+    match bridge_lf_row_of_thm th with
+    | Some f when not (cmr_lf_zero f) -> Some(th,f)
+    | _ -> None) asl;;
+
+let cmr_collect_atoms rows =
+  setify (List.concat (List.map (fun (_,(xs,_)) -> List.map fst xs) rows));;
+
+let cmr_forced_eqs tbl atoms =
+  List.filter_map (fun a ->
+    let (lo,hi) = cmr_tbl_find tbl a in
+    match lo,hi with
+    | Some(lv,lth), Some(hv,hth) when Num.eq_num lv hv ->
+        let goal = mk_eq(a, bridge_int_lit lv) in
+        let th = prove(bridge_mk_imps [lth; hth] goal, INT_ARITH_TAC) in
+        let eqth = List.fold_left (fun acc h -> MP acc h) th [lth; hth] in
+        Some(a,lv,eqth)
+    | _ -> None) atoms;;
+
+(* Solver: express goal form as a rational linear combination of row forms. *)
+let cmr_combo_addc xs key k =
+  if Num.eq_num k cmr_zero then xs else
+  let rec go acc = function
+    | [] -> List.rev ((key,k)::acc)
+    | (s,j)::rest when s = key ->
+        let j' = Num.add_num j k in
+        if Num.eq_num j' cmr_zero then List.rev_append acc rest
+        else List.rev_append acc ((s,j')::rest)
+    | p::rest -> go (p::acc) rest in
+  go [] xs;;
+
+let cmr_combo_add xs ys =
+  List.fold_left (fun a (k,j) -> cmr_combo_addc a k j) xs ys;;
+
+let cmr_combo_scale k xs =
+  if Num.eq_num k cmr_zero then []
+  else List.map (fun (i,j) -> (i, Num.mult_num k j)) xs;;
+
+let cmr_solve_linear goal rows =
+  let reduce f cb basis =
+    List.fold_left (fun (f,cb) (p,bf,bcb) ->
+        let coeff = bridge_lf_coeff p (fst f) in
+        if Num.eq_num coeff cmr_zero then (f,cb) else
+        let pc = bridge_lf_coeff p (fst bf) in
+        if Num.eq_num pc cmr_zero then (f,cb) else
+        let alpha = Num.div_num coeff pc in
+        let f' = bridge_lf_add f (bridge_lf_scale (Num.minus_num alpha) bf) in
+        let cb' = cmr_combo_add cb
+                    (cmr_combo_scale (Num.minus_num alpha) bcb) in
+        (f',cb')) (f,cb) basis in
+  let basis = ref [] in
+  List.iteri (fun i f ->
+      let (fr,cr) = reduce f [(i, cmr_one)] !basis in
+      if not (cmr_lf_zero fr) then begin
+        let pivot = fst (List.hd (fst fr)) in
+        basis := !basis @ [(pivot,fr,cr)]
+      end) rows;
+  let (res,cb) = reduce goal [] !basis in
+  if not (cmr_lf_zero res) then
+    failwith "CMR_REAL: target is not in the linear span of decoded rows";
+  let lcm a b =
+    if Num.eq_num a cmr_zero || Num.eq_num b cmr_zero then cmr_zero
+    else let g = gcd_num a b in Num.div_num (Num.mult_num a b) g in
+  let den = List.fold_left (fun acc (_,q) ->
+      let (_,d) = numdom q in lcm acc (Num.abs_num d)) cmr_one cb in
+  List.filter_map (fun (i,q) ->
+      let (n,d) = numdom q in
+      let w = Num.mult_num n (Num.div_num den d) in
+      if Num.eq_num w cmr_zero then None
+      else if not (Num.is_integer_num w) then
+        failwith "CMR_REAL: non-integral certificate weight"
+      else Some(i,w)) cb;;
+
+(* Unit elimination for the quotient residual (port of the offline model). *)
+let cmr_unit_elim target rows free =
+  let cur = ref target in
+  let rs = ref (List.map (fun f -> f) rows) in
+  let pivots = ref [] in
+  let choose_pivot a =
+    List.exists (aconv a) !pivots || List.exists (aconv a) free in
+  let changed = ref true in
+  while !changed do
+    changed := false;
+    let found = ref None in
+    let ri = ref 0 in
+    List.iter (fun (row:(term*Num.num) list * Num.num) ->
+      let (d,_) = row in
+      if !found = None then begin
+        let cands = List.filter_map (fun (a,k) ->
+            if Num.eq_num (Num.abs_num k) cmr_one &&
+               not (choose_pivot a) then Some a else None) d in
+        if cands <> [] then begin
+          let in_cur a = not (Num.eq_num (bridge_lf_coeff a (fst !cur)) cmr_zero) in
+          let appears_elsewhere a =
+            List.exists (fun (d2,_) ->
+              (d2 != d) && not (Num.eq_num (bridge_lf_coeff a d2) cmr_zero)) !rs in
+          let pick =
+            try List.find in_cur cands with Not_found ->
+            try List.find appears_elsewhere cands with Not_found ->
+              List.hd cands in
+          found := Some(!ri,pick)
+        end
+      end;
+      ri := !ri + 1) !rs;
+    match !found with
+    | None -> changed := false
+    | Some (rindex,a) ->
+        let row = List.nth !rs rindex in
+        let (d,c) = row in
+        let sign = bridge_lf_coeff a d in
+        let rest = (List.filter (fun (x,_) -> not (aconv x a)) d, c) in
+        let expr = bridge_lf_scale (Num.minus_num sign) rest in
+        let ka = bridge_lf_coeff a (fst !cur) in
+        if not (Num.eq_num ka cmr_zero) then begin
+          let cur_wo = (List.filter (fun (x,_) -> not (aconv x a)) (fst !cur), snd !cur) in
+          cur := bridge_lf_add cur_wo (bridge_lf_scale ka expr)
+        end;
+        let newrs = List.mapi (fun rj rowj ->
+            if rj = rindex then None else
+            let (dj,cj) = rowj in
+            let ka = bridge_lf_coeff a dj in
+            if Num.eq_num ka cmr_zero then Some rowj else
+            let wo = (List.filter (fun (x,_) -> not (aconv x a)) dj, cj) in
+            Some (bridge_lf_add wo (bridge_lf_scale ka expr))) !rs in
+        rs := List.filter_map (fun x -> x) newrs;
+        pivots := a :: !pivots;
+        changed := true
+  done;
+  !cur;;
+
+(* Rational row reduction of the target against the decoded rows.  Unlike
+   unit elimination this can pivot weighted carry atoms (for example a carry
+   with coefficient 2^64 in an accumulator row).  Free input atoms are never
+   pivoted. *)
+let cmr_eliminate target rows free =
+  let is_free a = List.exists (aconv a) free in
+  let abs_num k = Num.abs_num k in
+  let pick_pivot f =
+    let atoms = List.filter (fun (a,k) ->
+        not (Num.eq_num k cmr_zero) && not (is_free a)) (fst f) in
+    let rec best cur = function
+      | [] -> cur
+      | (a,k)::rest ->
+          let score = abs_num k in
+          (match cur with
+           | None -> best (Some(a,k,score)) rest
+           | Some(_,_,s) ->
+               let better =
+                 if Num.eq_num score cmr_one && not (Num.eq_num s cmr_one) then true
+                 else if Num.eq_num s cmr_one then false
+                 else Num.lt_num score s in
+               best (if better then Some(a,k,score) else cur) rest) in
+    best None atoms in
+  let basis = ref [] in
+  List.iter (fun f0 ->
+      let rec reduce f =
+        match !basis with
+        | [] -> f
+        | (p,bf)::rest ->
+            let coeff = bridge_lf_coeff p (fst f) in
+            if Num.eq_num coeff cmr_zero then reduce f
+            else
+              let alpha = Num.div_num coeff (bridge_lf_coeff p (fst bf)) in
+              reduce (bridge_lf_add f (bridge_lf_scale (Num.minus_num alpha) bf)) in
+      let f = List.fold_left (fun acc (p,bf) ->
+          let coeff = bridge_lf_coeff p (fst acc) in
+          if Num.eq_num coeff cmr_zero then acc
+          else
+            let alpha = Num.div_num coeff (bridge_lf_coeff p (fst bf)) in
+            bridge_lf_add acc (bridge_lf_scale (Num.minus_num alpha) bf)) f0 !basis in
+      let _ = reduce in
+      match pick_pivot f with
+      | None -> ()
+      | Some(p,coeff,_) ->
+          let inv = Num.div_num cmr_one coeff in
+          let bf = bridge_lf_scale inv f in
+          basis := !basis @ [(p,bf)]) rows;
+  let f = List.fold_left (fun acc (p,bf) ->
+      let coeff = bridge_lf_coeff p (fst acc) in
+      if Num.eq_num coeff cmr_zero then acc
+      else
+        let alpha = Num.div_num coeff (bridge_lf_coeff p (fst bf)) in
+        bridge_lf_add acc (bridge_lf_scale (Num.minus_num alpha) bf)) target !basis in
+  f;;
+
+let cmr_quotient pnum residual =
+  let (xs,c) = residual in
+  let div_chk k =
+    let q = Num.quo_num k pnum in
+    if not (Num.eq_num (Num.mod_num k pnum) cmr_zero) ||
+       not (Num.eq_num (Num.mult_num q pnum) k) then
+      failwith "CMR_REAL: residual is not a multiple of the modulus";
+    if Num.lt_num q cmr_zero then
+      failwith "CMR_REAL: quotient residual has a negative coefficient";
+    q in
+  let xq = List.filter_map (fun (a,k) ->
+      let q = div_chk k in
+      if Num.eq_num q cmr_zero then None else Some(a,q)) xs in
+  let cq = div_chk c in
+  (xq, cq);;
+
+(* Build a num expression from a linear form whose atoms are &(num term). *)
+let cmr_num_of_atom atom =
+  match atom with
+  | Comb(Const("int_of_num",_), n) -> n
+  | _ -> failwith "CMR_REAL: non-int_of_num atom in quotient";;
+
+let cmr_num_lin_term (xs,c) =
+  let terms = List.filter_map (fun (a,k) ->
+      if Num.eq_num k cmr_zero then None else
+      let n = cmr_num_of_atom a in
+      let t = if Num.eq_num k cmr_one then n
+              else mk_binop `(*):num->num->num` (mk_numeral k) n in
+      Some t) xs in
+  let terms = if Num.eq_num c cmr_zero then terms else terms @ [mk_numeral c] in
+  match terms with
+  | [] -> `0`
+  | t::ts -> List.fold_left (fun a b -> mk_binop `(+):num->num->num` a b) t ts;;
+
+(* build combined theorem for weights over rows (th, form) *)
+let cmr_eq_scale th k =
+  if Num.eq_num k cmr_one then th
+  else if Num.eq_num k (Num.minus_num cmr_one) then SYM th
+  else if Num.lt_num k cmr_zero then
+    AP_TERM (mk_comb(bridge_int_mul_tm, bridge_int_lit (Num.minus_num k))) (SYM th)
+  else
+    AP_TERM (mk_comb(bridge_int_mul_tm, bridge_int_lit k)) th;;
+
+let cmr_eq_add th1 th2 =
+  MK_COMB(AP_TERM bridge_int_add_tm th1, th2);;
+
+let cmr_combine_theorems rows weights =
+  let pieces = List.filter_map (fun (i,k) ->
+      if Num.eq_num k cmr_zero then None else
+      let th = fst (List.nth rows i) in
+      if Num.lt_num k cmr_zero then
+        Some (cmr_eq_scale (SYM th) (Num.minus_num k))
+      else
+        Some (cmr_eq_scale th k)) weights in
+  match pieces with
+  | [] -> failwith "CMR_REAL: empty linear combination"
+  | p0 :: ps -> List.fold_left (fun acc p -> cmr_eq_add acc p) p0 ps;;
+
+let CMR_FACTOR_SPLIT = prove
+ (`!p q r b:num. ((q * p + r) * b) MOD p = (r * b) MOD p`,
+  REPEAT GEN_TAC THEN
+  SUBGOAL_THEN `(q * p + r) * b = (q * b) * p + r * b`
+    (fun th -> REWRITE_TAC[th; CONJUNCT1 MOD_MULT_ADD]) THEN
+  REWRITE_TAC[LEFT_ADD_DISTRIB; MULT_AC]);;
+
+let CMR_MOD_UNIQ_CURRY = prove
+ (`!p r a Q W:num. 0 < p ==> r * a = Q * p + W ==> W < p ==> (r * a) MOD p = W`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN STRIP_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `Q:num` THEN ASM_REWRITE_TAC[]);;
+
+let CMR_LE_FALSE_LT = prove
+ (`!x y:int. (x <= y ==> F) <=> y < x`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[INT_NOT_LE]);;
+
+let CMR_LT_LT = prove
+ (`!x y:num. ((&x:int) < &y) <=> x < y`,
+  REWRITE_TAC[INT_OF_NUM_LT]);;
+
+let CMR_WORD_FLAG_TRUE = prove
+ (`!b:bool. ~((if b then (word 1:int64) else word 0) = word 0) <=> b`,
+  GEN_TAC THEN ASM_CASES_TAC `b:bool` THEN ASM_REWRITE_TAC[WORD_NE_10]);;
+
+(* Try to prove a single atom is 0 or 1 from a depth-limited closure of
+   equalities and interval bounds using INT_ARITH.  This is generic: no atom
+   names are inspected; the closure is grown by shared atoms. *)
+let cmr_row_atoms (th, (xs, _)) =
+  ignore th; List.map fst xs;;
+
+(* Extract an arithmetic comparison from a decoded condition fact
+   `&(bitval P) = &1` or `&(bitval P) = &0` (also the num form
+   `bitval P = 1/0`).  The branch split retains the bitval equality; this
+   recovers the underlying comparison so the integer solver can use it.
+   Non-comparison condition atoms yield no fact. *)
+let cmr_cmp_facts_of_th th =
+  let t = concl th in
+  if not (is_eq t) then [] else
+  let (l,r) = dest_eq t in
+  let int_bv tm = match tm with
+    | Comb(Const("int_of_num",_), Comb(Const("bitval",_), p)) -> Some p
+    | _ -> None in
+  let int_v tm = match tm with
+    | Comb(Const("int_of_num",_), n) when is_numeral n -> Some(dest_numeral n)
+    | _ -> None in
+  let num_bv tm = match tm with
+    | Comb(Const("bitval",_), p) -> Some p
+    | _ -> None in
+  let num_v tm = if is_numeral tm then Some(dest_numeral tm) else None in
+  let parsed =
+    match int_bv l, int_v r with
+    | Some p, Some v -> Some(true, p, v, th)
+    | _ ->
+        (match int_v l, int_bv r with
+         | Some v, Some p -> Some(true, p, v, SYM th)
+         | _ ->
+             (match num_bv l, num_v r with
+              | Some p, Some v -> Some(false, p, v, th)
+              | _ ->
+                  (match num_v l, num_bv r with
+                   | Some v, Some p -> Some(false, p, v, SYM th)
+                   | _ -> None))) in
+  match parsed with
+  | None -> []
+  | Some(is_int, p, v, hth) ->
+      let is_one = Num.eq_num v cmr_one in
+      let is_zero = Num.eq_num v cmr_zero in
+      if not (is_one || is_zero) then [] else
+      let base =
+        if is_int then
+          if is_one then MP (ISPEC p CMR_BITVAL_INT_EQ_1) hth
+          else MP (ISPEC p CMR_BITVAL_INT_EQ_0) hth
+        else
+          if is_one then EQ_MP (ISPEC p BITVAL_EQ_1) hth
+          else EQ_MP (ISPEC p BITVAL_EQ_0) hth in
+      let pt = concl base in
+      let is_cmp_int tm =
+        is_binop `(<=):int->int->bool` tm || is_binop `(<):int->int->bool` tm in
+      if is_cmp_int pt then [base] else
+      let rewritten =
+        try REWRITE_RULE[INT_NOT_LE; INT_NOT_LT] base with _ -> base in
+      if is_cmp_int (concl rewritten) then [rewritten] else [];;
+
+(* Prove a single atom of an arithmetic accumulator row is 0 or 1 from a
+   depth-limited closure of equalities, interval bounds and decoded condition
+   comparisons.  No atom names or constants are inspected: the closure grows
+   only by shared atoms. *)
+let cmr_try_force_atom rows tbl target max_rows =
+  let rec grow frontier selected fuel =
+    if fuel <= 0 || List.length selected >= max_rows then selected
+    else begin
+      let new_rows =
+        List.filter (fun row ->
+          not (List.exists (fun (th',_) -> concl th' = concl (fst row)) selected) &&
+          List.exists (fun a -> List.exists (aconv a) frontier)
+            (cmr_row_atoms row)) rows in
+      if new_rows = [] then selected
+      else begin
+        let rec take_n n l = match n,l with
+          | 0,_ | _,[] -> [] | n,x::xs -> x :: take_n (n-1) xs in
+        let room = max_rows - List.length selected in
+        let nr = take_n room new_rows in
+        let ats = setify (List.concat (List.map cmr_row_atoms nr)) in
+        grow ats (selected @ nr) (fuel - 1)
+      end
+    end in
+  let selected = grow [target] [] 5 in
+  let eq_ths = List.map fst selected in
+  let atoms = setify (target :: List.concat (List.map cmr_row_atoms selected)) in
+  let atom_terms th =
+    find_terms (fun tm -> match tm with
+      | Comb(Const("int_of_num",_), Comb(Const("val",_),_)) -> true
+      | Comb(Const("int_of_num",_), Comb(Const("bitval",_),_)) -> true
+      | _ -> false) (concl th) in
+  let cmp_ths =
+    List.concat (List.map (fun (th,_) -> cmr_cmp_facts_of_th th) rows)
+    |> List.filter (fun th ->
+         List.for_all (fun u -> List.exists (aconv u) atoms) (atom_terms th)) in
+  let bnd_ths = List.concat (List.map (fun a ->
+      let (lo,hi) = cmr_tbl_find tbl a in
+      (match lo with Some(_,th) -> [th] | None -> []) @
+      (match hi with Some(_,th) -> [th] | None -> [])) atoms) in
+  let ths = eq_ths @ bnd_ths @ cmp_ths in
+  let try_val v =
+    let goal = mk_eq(target, bridge_int_lit v) in
+    try
+      let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
+      Some (List.fold_left (fun acc h -> MP acc h) th ths)
+    with Failure _ -> None in
+  match try_val cmr_zero with
+  | Some th -> Some(cmr_zero, th)
+  | None ->
+      (match try_val cmr_one with
+       | Some th -> Some(cmr_one, th)
+       | None -> None);;
+
+let cmr_try_force_bound rows tbl target side v max_rows =
+  let rec grow frontier selected fuel =
+    if fuel <= 0 || List.length selected >= max_rows then selected
+    else begin
+      let new_rows =
+        List.filter (fun row ->
+          not (List.exists (fun (th',_) -> concl th' = concl (fst row)) selected) &&
+          List.exists (fun a -> List.exists (aconv a) frontier) (cmr_row_atoms row)) rows in
+      if new_rows = [] then selected
+      else begin
+        let rec take_n n l = match n,l with 0,_ | _,[] -> [] | n,x::xs -> x :: take_n (n-1) xs in
+        let room = max_rows - List.length selected in
+        let nr = take_n room new_rows in
+        let ats = setify (List.concat (List.map cmr_row_atoms nr)) in
+        grow ats (selected @ nr) (fuel - 1)
+      end
+    end in
+  let selected = grow [target] [] 4 in
+  let eq_ths = List.map fst selected in
+  let atoms = setify (target :: List.concat (List.map cmr_row_atoms selected)) in
+  let bnd_ths = List.concat (List.map (fun a ->
+      let (lo,hi) = cmr_tbl_find tbl a in
+      (match lo with Some(_,th) -> [th] | None -> []) @
+      (match hi with Some(_,th) -> [th] | None -> [])) atoms) in
+  let ths = eq_ths @ bnd_ths in
+  let goal = if side = 0 then BRIDGE_INT_LE (bridge_int_lit v) target
+             else BRIDGE_INT_LE target (bridge_int_lit v) in
+  try
+    let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
+    Some(List.fold_left (fun acc h -> MP acc h) th ths)
+  with Failure _ -> None;;
+
+
+let CMR_OF_NUM_ADD = prove
+ (`!m n:num. (&(m + n):int) = &m + &n`,
+  REWRITE_TAC[INT_OF_NUM_ADD]);;
+
+let CMR_OF_NUM_MUL = prove
+ (`!m n:num. (&(m * n):int) = &m * &n`,
+  REWRITE_TAC[INT_OF_NUM_MUL]);;
+
+let rec cmr_push_of_num_conv tm =
+  if is_comb tm then begin
+    let th1 = cmr_push_of_num_conv (rator tm) in
+    let th2 = cmr_push_of_num_conv (rand tm) in
+    let th = MK_COMB(th1, th2) in
+    let t = rand (concl th) in
+    match t with
+    | Comb(Const("int_of_num",_), Comb(Comb(Const("+",_),a),b))
+        when type_of a = `:num` ->
+        let pth = ISPECL [a;b] CMR_OF_NUM_ADD in
+        let pth' = CONV_RULE (RAND_CONV cmr_push_of_num_conv) pth in
+        TRANS th pth'
+    | Comb(Const("int_of_num",_), Comb(Comb(Const("*",_),a),b))
+        when type_of a = `:num` ->
+        let pth = ISPECL [a;b] CMR_OF_NUM_MUL in
+        let pth' = CONV_RULE (RAND_CONV cmr_push_of_num_conv) pth in
+        TRANS th pth'
+    | _ -> th
+  end else if is_abs tm then
+    let (v,b) = dest_abs tm in
+    ABS v (cmr_push_of_num_conv b)
+  else REFL tm;;
+
+let cmr_expand_bignum_int w_num =
+  let w_conv = BIGNUM_OF_WORDLIST_CONV w_num in
+  let eq = AP_TERM `int_of_num:num->int` w_conv in
+  let eq = CONV_RULE (RAND_CONV (cmr_push_of_num_conv THENC cmr_num_const_conv)) eq in
+  (rand (concl eq), eq);;
+
+let cmr_lf_of_eq_tm tm =
+  if is_eq tm && type_of (lhand tm) = `:int` then
+    match bridge_lf_of_term (lhand tm), bridge_lf_of_term (rand tm) with
+    | Some l, Some r -> Some(bridge_lf_add l (bridge_lf_neg r))
+    | _ -> None
+  else None;;
+
+let cmr_find_atom_by_num atoms n =
+  List.find_opt (fun t ->
+    match cmr_int_atom_parts t with
+    | Some n' -> aconv n' n
+    | None -> false) atoms;;
+
+let cmr_find_atom_by_word atoms wd =
+  List.find_opt (fun t ->
+    match cmr_val_word t with
+    | Some w' -> aconv w' wd
+    | None -> false) atoms;;
+
+let cmr_prove_w_lt_p rows tbl atoms forbidden w_int_tm pnum =
+  let rec pick i =
+    let v = mk_var("cmr_w"^string_of_int i, `:int`) in
+    if List.exists (fun t -> mem v (frees t)) forbidden then pick (i+1) else v in
+  let wv = pick 0 in
+  let h_ge_tm = BRIDGE_INT_LE (bridge_int_lit pnum) wv in
+  let h_eq_tm = mk_eq(wv, w_int_tm) in
+  let h_ge_th = ASSUME h_ge_tm in
+  let h_eq_th = ASSUME h_eq_tm in
+  let eq_form = match bridge_lf_row_of_thm h_eq_th with
+    | Some f when not (cmr_lf_zero f) -> f
+    | _ -> failwith "CMR_REAL: cannot linearise bound definition" in
+  let rows_aug = (h_eq_th, eq_form) :: rows in
+  let tbl_aug = cmr_tbl_set tbl wv (Some(pnum, h_ge_th), None) in
+  cmr_contra_ref := None;
+  let fth =
+    try
+      ignore(cmr_propagate rows_aug tbl_aug);
+      failwith "CMR_REAL: could not prove output bound"
+    with Failure s when s = "CMR_REAL_CONTRADICTION" ->
+      (match !cmr_contra_ref with
+       | Some th -> th
+       | None -> failwith "CMR_REAL: lost contradiction proof") in
+  let imp1 = DISCH h_eq_tm (DISCH h_ge_tm fth) in
+  let gen = GEN wv imp1 in
+  let spec = SPEC w_int_tm gen in
+  let le_false = MP spec (REFL w_int_tm) in
+  let lt_int = EQ_MP (ISPECL [bridge_int_lit pnum; w_int_tm] CMR_LE_FALSE_LT) le_false in
+  lt_int;;
 (* ------------------------------------------------------------------------- *)
-(* Goal parsing and range bound.                                             *)
+(* Goal parsing and product linearisation.                                   *)
 (* ------------------------------------------------------------------------- *)
 
-let cmul_is_bignum_term tm =
+let cmr_is_val_term tm =
+  match tm with
+  | Comb(Const("val",_),_) -> true
+  | _ -> false;;
+
+let cmr_val_word tm =
+  match tm with
+  | Comb(Const("val",_), w) -> Some w
+  | _ -> None;;
+
+let cmr_is_bignum_term tm =
   match tm with
   | Comb(f,_) ->
       (try fst(dest_const f) = "bignum_of_wordlist" with _ -> false)
   | _ -> false;;
 
-let cmul_dest_mod tm =
-  try Some(dest_binop `(MOD):num->num->num` tm) with _ -> None;;
-
-let cmul_short t =
+let cmr_short t =
   let s = string_of_term t in
   if String.length s > 300 then String.sub s 0 300 ^ "..." else s;;
 
-let cmul_parse_goal w =
-  if not (is_eq w) then
-    failwith ("BRIDGE_CMUL_TAC: goal is not an equality: " ^ cmul_short w);
-  let (lhs,rhs) = dest_eq w in
-  if not (cmul_is_bignum_term lhs) then
-    failwith ("BRIDGE_CMUL_TAC: left side is not bignum_of_wordlist: " ^
-              cmul_short lhs);
-  let bf = rator lhs and lterm = rand lhs in
-  let elems = dest_list lterm in
-  if elems = [] then failwith "BRIDGE_CMUL_TAC: empty result limb list";
-  if List.exists is_cond elems then
-    failwith "BRIDGE_CMUL_TAC: conditional result limb (normalisation not handled)";
-  let n = List.length elems in
-  let (prod,pterm) =
-    match cmul_dest_mod rhs with
-    | None -> failwith ("BRIDGE_CMUL_TAC: right side is not a MOD: " ^
-                        cmul_short rhs)
-    | Some(prod,p) -> (prod,p) in
+let cmr_parse_initial_goal w =
+  if not (is_eq w) then failwith "BRIDGE_CMUL_TAC: goal is not an equality";
+  let (l,r) = dest_eq w in
+  let (dividend,pterm,bignum) =
+    try
+      let (prod,p) = dest_binop `(MOD):num->num->num` l in
+      if cmr_is_bignum_term r then (prod,p,r)
+      else failwith ""
+    with _ ->
+      let (prod,p) = dest_binop `(MOD):num->num->num` r in
+      if cmr_is_bignum_term l then (prod,p,l)
+      else failwith "BRIDGE_CMUL_TAC: goal lacks a MOD/bignum_of_wordlist side" in
   let (cword,a) =
-    match prod with
+    match dividend with
     | Comb(Comb(Const("*",_),u),v) ->
         (match u,v with
          | Comb(Const("val",_),cw), av when is_var av -> (cw,av)
          | av, Comb(Const("val",_),cw) when is_var av -> (cw,av)
-         | _ -> failwith ("BRIDGE_CMUL_TAC: product is not `val c * a`: " ^
-                          cmul_short prod))
-    | _ -> failwith ("BRIDGE_CMUL_TAC: right product is not a product: " ^
-                     cmul_short prod) in
-  (bf,lterm,elems,cword,a,pterm,n);;
+         | _ -> failwith ("BRIDGE_CMUL_TAC: dividend is not `val c * a`: " ^
+                          cmr_short dividend))
+    | _ -> failwith ("BRIDGE_CMUL_TAC: dividend is not a product: " ^
+                     cmr_short dividend) in
+  let elems = dest_list (rand bignum) in
+  if elems = [] then failwith "BRIDGE_CMUL_TAC: empty result limb list";
+  let n = List.length elems in
+  (dividend,cword,a,pterm,n,bignum);;
 
-let cmul_find_guard asl a n =
-  let k = 64 * (n - 1) in
-  let guard_tm =
-    mk_binop `(<):num->num->bool` a
-      (mk_binop `(EXP):num->num->num` `2:num`
-         (mk_numeral (Num.num_of_int k))) in
-  let found = List.find_opt (fun (_,th) -> aconv (concl th) guard_tm) asl in
+let cmr_parse_close_goal w =
+  if not (is_eq w) then failwith "CMR_REAL: goal not equality";
+  let (lhs,rhs) = dest_eq w in
+  let (dividend,pterm) = dest_binop `(MOD):num->num->num` lhs in
+  if not (cmr_is_bignum_term rhs) then
+    failwith "CMR_REAL: right side is not bignum_of_wordlist";
+  let pnum = try dest_numeral pterm with _ ->
+    failwith "CMR_REAL: modulus is not a numeral after rewrite" in
+  (dividend,pterm,pnum,rhs);;
+
+(* Find the digit relation `val a_0 + B*val a_1 + ... = a' and return the
+   product rules `val x * val y = linear' from the decoded context. *)
+let cmr_find_digit_rule asl a =
+  let found = List.find_opt (fun (_,th) ->
+      let t = concl th in
+      is_eq t && type_of (lhand t) = `:num` &&
+      ((is_var (rand t) && aconv (rand t) a &&
+        not (free_in a (lhand t))) ||
+       (is_var (lhand t) && aconv (lhand t) a &&
+        not (free_in a (rand t))))) asl in
   match found with
-  | Some(_,th) -> (k, guard_tm, th)
-  | None ->
-      failwith ("BRIDGE_CMUL_TAC: missing guard `a < 2 EXP (64 * (n - 1))`: " ^
-                cmul_short guard_tm);;
+  | Some(_,th) ->
+      if aconv (rand (concl th)) a then SYM th else th
+  | None -> failwith "BRIDGE_CMUL_TAC: input digit relation not found";;
 
-let cmul_product_bound n pnum =
-  let kbits = 64 * (n - 1) in
-  let exp_k = mk_binop `(EXP):num->num->num` `2:num`
-      (mk_numeral (Num.num_of_int kbits)) in
-  let kval = Num.power_num (Num.num_of_int 2) (Num.num_of_int kbits) in
-  let b64 = Num.power_num (Num.num_of_int 2) (Num.num_of_int 64) in
-  let kval_tm = mk_numeral kval and b64_tm = mk_numeral b64 in
-  let pnum_tm = mk_numeral pnum in
-  let exp_eq = prove(mk_eq(exp_k, kval_tm), CONV_TAC NUM_REDUCE_CONV) in
-  let a_tm = `a:num` and c_tm = `c:int64` in
-  let vc_tm = mk_comb(`val:int64->num`, c_tm) in
-  let lt_tm x y = mk_binop `(<):num->num->bool` x y in
-  let le_tm x y = mk_binop `(<=):num->num->bool` x y in
-  let mul_tm x y = mk_binop `(*):num->num->num` x y in
-  let sub_tm x y = mk_binop `(-):num->num->num` x y in
-  let kval_m1 = sub_tm kval_tm `1:num` in
-  let b64_m1 = sub_tm b64_tm `1:num` in
-  let bound_prod = mul_tm b64_m1 kval_m1 in
-  let bd_lt =
-    prove(lt_tm bound_prod pnum_tm, CONV_TAC NUM_REDUCE_CONV) in
-  let lemma =
-    prove(mk_forall(`a:num`,
-      mk_forall(`c:int64`,
-        mk_imp(mk_conj(lt_tm a_tm kval_tm, lt_tm vc_tm b64_tm),
-               lt_tm (mul_tm vc_tm a_tm) pnum_tm))),
-      REPEAT GEN_TAC THEN STRIP_TAC THEN
-      SUBGOAL_THEN (le_tm a_tm kval_m1) ASSUME_TAC THENL
-       [ ASM_ARITH_TAC ; ALL_TAC ] THEN
-      SUBGOAL_THEN (le_tm vc_tm b64_m1) ASSUME_TAC THENL
-       [ ASM_ARITH_TAC ; ALL_TAC ] THEN
-      SUBGOAL_THEN (le_tm (mul_tm vc_tm a_tm) bound_prod) ASSUME_TAC THENL
-       [ MATCH_MP_TAC LE_MULT2 THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
-      ACCEPT_TAC (MP (ISPECL [mul_tm vc_tm a_tm; bound_prod; pnum_tm]
-                       LET_TRANS)
-                  (CONJ (ASSUME (le_tm (mul_tm vc_tm a_tm) bound_prod))
-                        bd_lt))) in
-  (exp_eq, lemma);;
-
-let cmul_product_rules asl =
+let cmr_product_rules asl =
   let rules = ref [] in
   List.iter (fun (_,th) ->
       let t = concl th in
@@ -530,7 +1038,7 @@ let cmul_product_rules asl =
         let is_vv tm =
           match tm with
           | Comb(Comb(Const("*",_),a),b) ->
-              cmul_is_val_term a && cmul_is_val_term b
+              cmr_is_val_term a && cmr_is_val_term b
           | _ -> false in
         let orient =
           if is_vv r && not (is_vv l) then Some(SYM th)
@@ -547,148 +1055,204 @@ let cmul_product_rules asl =
       end) asl;
   List.rev !rules;;
 
-let cmul_linearize_rhs_tac = fun (asl,w) ->
-  let rules = cmul_product_rules asl in
+let cmr_rewrite_product_tac a : tactic = fun (asl,w) ->
+  let digit = cmr_find_digit_rule asl a in
+  let rules = cmr_product_rules asl in
   if rules = [] then
-    failwith "BRIDGE_CMUL_TAC: no product equations to linearise" else
-  let conv = REWRITE_CONV (LEFT_ADD_DISTRIB :: CMUL_PULL_FACTOR :: rules) in
-  CONV_TAC (RAND_CONV conv) (asl,w);;
+    failwith "BRIDGE_CMUL_TAC: no decoded product rows to linearise `val c * a'" else
+  let conv = REWRITE_CONV (LEFT_ADD_DISTRIB :: CMUL_PULL_FACTOR ::
+                           digit :: rules) in
+  (CONV_TAC (LAND_CONV (LAND_CONV conv))) (asl,w);;
+
+(* ------------------------------------------------------------------------- *)
+(* Expand a num linear term to its integer linear form.                      *)
+(* ------------------------------------------------------------------------- *)
+
+let cmr_expand_num_int d_num =
+  let t0 = mk_comb(`int_of_num:num->int`, d_num) in
+  let th = CONV_RULE (RAND_CONV (cmr_push_of_num_conv THENC cmr_num_const_conv))
+                     (REFL t0) in
+  (rand (concl th), th);;
+
+(* Extract the upper bound `a < p' from the guard hypothesis in `asl'. *)
+let cmr_find_guard_bound asl operand pnum =
+  let atom = mk_comb(`int_of_num:num->int`, operand) in
+  let p_int = bridge_int_lit pnum in
+  let p_num = mk_numeral pnum in
+  let to_num_int_rhs tm =
+    try match tm with
+      | Comb(Const("int_of_num",_), n) ->
+          let n' = if is_numeral n then n else rand (concl (NUM_REDUCE_CONV n)) in
+          if aconv n' p_num then true else false
+      | _ -> aconv tm p_int
+    with _ -> false in
+  let found = List.find_opt (fun (_,th) ->
+      let t = concl th in
+      (is_binop `(<):int->int->bool` t &&
+       aconv (lhand t) atom && to_num_int_rhs (rand t)) ||
+      (is_binop `(<):num->num->bool` t &&
+       aconv (lhand t) operand && aconv (rand t) p_num)) asl in
+  match found with
+  | None -> None
+  | Some(_,th) ->
+      let t = concl th in
+      let int_th =
+        if type_of t = `:bool` && is_binop `(<):int->int->bool` t then th
+        else CONV_RULE NUM_TO_INT_CONV th in
+      let goal_le = BRIDGE_INT_LE atom (bridge_int_lit (Num.sub_num pnum cmr_one)) in
+      let imp = prove(bridge_mk_imps [int_th] goal_le, INT_ARITH_TAC) in
+      Some(atom, MP imp int_th);;
+
+(* Generic remainder uniqueness for an arbitrary dividend linear term. *)
+let CMR_MOD_UNIQ = prove
+ (`!p a Q W:num. 0 < p ==> a = Q * p + W ==> W < p ==> a MOD p = W`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN STRIP_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `Q:num` THEN ASM_REWRITE_TAC[MULT_SYM]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The close.                                                                *)
 (* ------------------------------------------------------------------------- *)
 
-let cmul_close_tac n (asl,w) =
-  let kbits = 64 * (n - 1) in
-  (* decoded product equations *)
-  let prod_eqs = List.filter_map (fun (_,th) -> cmul_dest_product_eq th) asl in
-  if List.length prod_eqs < n then
-    failwith "BRIDGE_CMUL_TAC: decoded product equations missing";
-  (* top input digit from the guard *)
-  let guard_th = cmul_find_guard_cur asl kbits in
-  let (at_val, at_word) = cmul_top_digit_from_guard guard_th kbits in
-  let at_zero =
-    prove(mk_imp(concl guard_th, mk_eq(at_val, `0:num`)),
-      REWRITE_TAC[CMUL_B64_NUM] THEN ARITH_TAC) in
-  let at_zero_th = MP at_zero guard_th in
-  (* product high-word bounds *)
-  let h_bounds = List.map (fun (th,hv,_,_,_) ->
-      let bound =
-        try MATCH_MP CMUL_PROD_HI_BOUND th
-        with Failure _ ->
-          failwith ("BRIDGE_CMUL_TAC: product bound did not match: " ^
-                    cmul_short (concl th)) in
-      (string_of_term hv, bound)) prod_eqs in
-  let find_h_bound hv =
-    try List.assoc (string_of_term hv) h_bounds
-    with Not_found ->
-      failwith ("BRIDGE_CMUL_TAC: no high-word bound for " ^ cmul_short hv) in
-  (* top product equation and its zero high/low words *)
-  let top_prod =
-    List.find_opt (fun (_,_,_,xw,yw) -> aconv xw at_word || aconv yw at_word)
-      prod_eqs in
-  let (top_th, top_hv, top_lv, top_xw, top_yw) =
-    match top_prod with
-    | Some p -> p
-    | None -> failwith "BRIDGE_CMUL_TAC: top product equation not found" in
-  let top_zero_eq =
-    REWRITE_RULE [at_zero_th; MULT_CLAUSES; ADD_CLAUSES] top_th in
-  let top_prod_zero = MATCH_MP CMUL_PROD_ZERO top_zero_eq in
-  let (top_h_zero, top_l_zero) =
-    match CONJUNCTS top_prod_zero with
-    | [h0; l0] -> (h0, l0)
-    | _ -> failwith "BRIDGE_CMUL_TAC: unexpected product-zero shape" in
-  (* accumulator rows *)
-  let accums = List.filter_map (fun (_,th) -> cmul_dest_accum_eq th) asl in
-  if accums = [] then failwith "BRIDGE_CMUL_TAC: no accumulator equations";
-  let adc_rows = List.filter (fun (_,kind,_,_,_,_) -> kind = "adc") accums in
-  let add_rows = List.filter (fun (_,kind,_,_,_,_) -> kind = "add") accums in
-  let adc_zero = ref [] in
-  let adc_sum_bounds = ref [] in
-  let cond_zero = ref [] in
-  List.iter (fun (th,_,cbit,sval,hval,dbit) ->
-      let hb = find_h_bound hval in
-      let d_le = ISPEC (rand dbit) BITVAL_BOUND in
-      let c_le = ISPEC (rand cbit) BITVAL_BOUND in
-      let cz =
-        MATCH_MP (MATCH_MP (MATCH_MP (MATCH_MP CMUL_CARRY_ZERO th) hb)
-                    d_le) c_le in
-      adc_zero := cz :: !adc_zero;
-      let sb =
-        MATCH_MP (MATCH_MP (MATCH_MP (MATCH_MP CMUL_ADC_SUM_BOUND th) cz)
-                    hb) d_le in
-      adc_sum_bounds := (string_of_term sval, sb) :: !adc_sum_bounds;
-      if not (is_var (rand dbit)) then
-        (match cmul_bitval_condition_zero dbit with
-         | Some z -> cond_zero := z :: !cond_zero
-         | None -> failwith ("BRIDGE_CMUL_TAC: cannot decide carry condition: " ^
-                             cmul_short dbit))) adc_rows;
-  let find_adc_sum_bound sval =
-    try List.assoc (string_of_term sval) !adc_sum_bounds
-    with Not_found ->
-      failwith ("BRIDGE_CMUL_TAC: no adc sum bound for " ^ cmul_short sval) in
-  (* the top add row carries into the top adc row *)
-  let top_add =
-    List.find_opt (fun (_,_,_,_,aval,other) ->
-        aconv aval top_lv || aconv other top_lv) add_rows in
-  let top_add_carry_zero =
-    match top_add with
-    | None -> failwith "BRIDGE_CMUL_TAC: top add equation not found"
-    | Some(th,_,cbit,sval_ignored,aval,other) ->
-        let prev = if aconv aval top_lv then other else aval in
-        let prev_bound = find_adc_sum_bound prev in
-        let c_le = ISPEC (rand cbit) BITVAL_BOUND in
-        MATCH_MP (MATCH_MP (MATCH_MP (MATCH_MP CMUL_TOP_CARRY_ZERO th)
-                      top_l_zero) prev_bound) c_le in
-  (* the top adc row then forces its written result to zero *)
-  let top_adc =
-    List.find_opt (fun (_,_,_,_,hval,_) -> aconv hval top_hv) adc_rows in
-  let (top_adc_th, kind_ignored, top_adc_cbit, top_adc_sval, hv_ignored, top_adc_dbit) =
-    match top_adc with
-    | Some r -> r
-    | None -> failwith "BRIDGE_CMUL_TAC: top adc equation not found" in
-  let top_adc_czero =
-    List.find (fun th -> aconv (lhand (concl th)) top_adc_cbit) !adc_zero in
-  let top_adc_sum_zero =
-    REWRITE_RULE [top_adc_czero; top_h_zero; top_add_carry_zero;
-                  MULT_CLAUSES; ADD_CLAUSES] top_adc_th in
-  (* collect the linear equations from the decoded context and derived zeros *)
-  let linear_rows = ref [] in
-  List.iter (fun (_,th) ->
-      let th' = REWRITE_RULE[CMUL_B64_NUM] th in
-      match cmul_lf_row_of_thm th' with
-      | Some f when not (cmul_lf_zero f) -> linear_rows := th' :: !linear_rows
-      | _ -> ()) asl;
-  let zeros = !adc_zero @ !cond_zero @ [top_adc_sum_zero] in
-  let rows_th = List.rev !linear_rows @ zeros in
-  let rows = List.filter_map (fun th ->
-      match cmul_lf_row_of_thm th with
-      | Some f when not (cmul_lf_zero f) -> Some(th, f)
-      | _ -> None) rows_th in
-  let ths = List.map fst rows in
-  let forms = List.map snd rows in
-  let goal_row =
-    match cmul_lf_of_term (lhand w), cmul_lf_of_term (rand w) with
-    | Some l, Some r -> cmul_lf_add l (cmul_lf_neg r)
-    | _ -> failwith "BRIDGE_CMUL_TAC: expanded goal is not linear" in
-  let weights = cmul_solve_linear goal_row forms in
-  (* build the combined proof *)
-  let pieces = List.map (fun (i,k) ->
-      let th = List.nth ths i in
-      if Num.lt_num k cmul_zero_num then
-        let k' = Num.minus_num k in
-        (k', SYM th)
-      else (k, th)) weights in
-  let folded =
-    match pieces with
-    | [] -> failwith "BRIDGE_CMUL_TAC: empty linear certificate"
-    | (k0,th0)::rest ->
-        List.fold_left (fun acc (k,th) ->
-            cmul_eq_add acc (cmul_eq_scale th k))
-          (cmul_eq_scale th0 k0) rest in
-  let bridge = prove(mk_imp(concl folded, w), ARITH_TAC) in
-  let final = MP bridge folded in
-  ACCEPT_TAC final (asl,w);;
+let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
+  let (dividend, pterm, pnum, w_num) = cmr_parse_close_goal w in
+  let (w_int_tm, w_eq_int_th) = cmr_expand_bignum_int w_num in
+  let w_form = match bridge_lf_of_term w_int_tm with
+    | Some f -> f
+    | None -> failwith "CMR_REAL: cannot linearise written bignum" in
+  let (d_int_tm, d_eq_int_th) = cmr_expand_num_int dividend in
+  let _ = d_eq_int_th in
+  let d_form = match bridge_lf_of_term d_int_tm with
+    | Some f -> f
+    | None -> failwith "CMR_REAL: cannot linearise dividend" in
+  let rows = cmr_initial_rows asl in
+  let atoms0 = cmr_collect_atoms rows in
+  let atoms = setify (atoms0 @ cmr_lf_atoms w_form @ cmr_lf_atoms d_form) in
+  let target_form = bridge_lf_add d_form (bridge_lf_neg w_form) in
+  let tbl0 = cmr_initial_tbl atoms in
+  let tbl0 = List.fold_left (fun tb (atom, bth) ->
+      let (lo,_) = cmr_tbl_find tb atom in
+      let hi_v = Num.sub_num (cmr_pow2 64) cmr_two in
+      cmr_tbl_set tb atom (lo, Some(hi_v, bth))) tbl0 bounds in
+  let tbl0 = match cmr_find_guard_bound asl operand pnum with
+    | Some(atom, bth) ->
+        let (lo,_) = cmr_tbl_find tbl0 atom in
+        cmr_tbl_set tbl0 atom (lo, Some(Num.sub_num pnum cmr_one, bth))
+    | None -> failwith "BRIDGE_CMUL_TAC: guard bound `a < p` not found in int context" in
+  let ia_opt = cmr_find_atom_by_num atoms operand in
+  let input_atoms = match ia_opt with
+    | Some ia ->
+        List.concat (List.filter_map (fun (_,(xs,_)) ->
+          if not (Num.eq_num (bridge_lf_coeff ia xs) cmr_zero) then
+            Some (List.filter (fun (a,_) -> not (aconv a ia)) xs)
+          else None) rows)
+    | None -> [] in
+  let free_atoms = List.map fst input_atoms in
+  cmr_contra_ref := None;
+  let final_th =
+    try
+      let tbl = cmr_propagate rows tbl0 in
+      let forced = cmr_forced_eqs tbl atoms in
+      let forced_rows = List.filter_map (fun (a,lv,eqth) ->
+          match bridge_lf_row_of_thm eqth with
+          | Some f when not (cmr_lf_zero f) -> Some(eqth,f)
+          | _ -> None) forced in
+      let rows_plus = rows @ forced_rows in
+      let update_tbl_eq tb a v eqth =
+        let lo_goal = BRIDGE_INT_LE (bridge_int_lit v) a in
+        let hi_goal = BRIDGE_INT_LE a (bridge_int_lit v) in
+        let lo_th = let imp = prove(bridge_mk_imps [eqth] lo_goal, INT_ARITH_TAC) in
+          MP imp eqth in
+        let hi_th = let imp = prove(bridge_mk_imps [eqth] hi_goal, INT_ARITH_TAC) in
+          MP imp eqth in
+        cmr_tbl_set tb a (Some(v,lo_th), Some(v,hi_th)) in
+      let rec solve_residual rows_acc forced_acc tbl_acc =
+        let row_forms = List.map snd rows_acc in
+        let residual = cmr_eliminate target_form row_forms free_atoms in
+        let bad = List.filter (fun (a,k) ->
+            not (Num.eq_num (Num.mod_num k pnum) cmr_zero)) (fst residual) in
+        let bad = List.filter (fun (a,_) ->
+            not (List.exists (fun (a',_,_) -> aconv a a') forced_acc)) bad in
+        if bad = [] then (rows_acc, residual, forced_acc, tbl_acc)
+        else begin
+          let progressed = ref false in
+          let rows_acc = ref rows_acc in
+          let forced_acc = ref forced_acc in
+          let tbl_ref = ref tbl_acc in
+          List.iter (fun (a,_) ->
+            if not (List.exists (fun (a',_,_) -> aconv a a') !forced_acc) then begin
+              match cmr_try_force_atom !rows_acc !tbl_ref a 10 with
+              | Some(v,eqth) ->
+                  let form = match bridge_lf_row_of_thm eqth with
+                    | Some f -> f
+                    | None -> failwith "CMR_REAL: cannot linearise extra forced equality" in
+                  rows_acc := !rows_acc @ [(eqth, form)];
+                  forced_acc := !forced_acc @ [(a,v,eqth)];
+                  tbl_ref := update_tbl_eq !tbl_ref a v eqth;
+                  progressed := true
+              | None -> ()
+            end) bad;
+          if !progressed then
+            solve_residual !rows_acc !forced_acc !tbl_ref
+          else begin
+            let fmt_bad = String.concat "; "
+              (List.map (fun (a,k) ->
+                   cmr_short a ^ " coeff=" ^ Num.string_of_num k) bad) in
+            let fmt_free = String.concat ", " (List.map cmr_short free_atoms) in
+            List.iter (fun (th,(xs,c)) ->
+                ignore th; ignore (xs,c);
+                Printf.printf "CMR_DBUG row=%s\n%!" (cmr_short (concl th))) !rows_acc;
+            List.iter (fun (a,k) ->
+                Printf.printf "CMR_DBUG atom=%s coeff=%s\n%!"
+                  (cmr_short a) (Num.string_of_num k)) (fst residual);
+            failwith ("CMR_REAL: cannot force residual quotient atoms count=" ^
+                      string_of_int (List.length bad) ^ " bad=[" ^ fmt_bad ^"] free=[" ^ fmt_free ^ "] rows=" ^
+                      string_of_int (List.length !rows_acc))
+          end
+        end in
+      let (rows_plus, residual, forced_all, tbl_solved) =
+        solve_residual rows_plus forced tbl in
+      let row_forms = List.map snd rows_plus in
+      let q_form = cmr_quotient pnum residual in
+      let q_num_tm = cmr_num_lin_term q_form in
+      let right_num = mk_binop `(+):num->num->num`
+          (mk_binop `(*):num->num->num` q_num_tm pterm) w_num in
+      let want_num_eq_tm = mk_eq(dividend, right_num) in
+      let w_conv = BIGNUM_OF_WORDLIST_CONV w_num in
+      let th_w = REWRITE_CONV [w_conv] want_num_eq_tm in
+      let expanded = rand (concl th_w) in
+      let th_i = NUM_TO_INT_CONV expanded in
+      let norm_conv = cmr_num_const_conv THENC
+                      REWRITE_CONV bridge_int_clean_rules in
+      let th_i_norm = CONV_RULE (RAND_CONV norm_conv) th_i in
+      let th_conv = TRANS th_w th_i_norm in
+      let want_int_tm = rand (concl th_conv) in
+      let goal_form = match cmr_lf_of_eq_tm want_int_tm with
+        | Some f -> f
+        | None -> failwith "CMR_REAL: converted goal is not linear" in
+      let weights = cmr_solve_linear goal_form row_forms in
+      let combined = cmr_combine_theorems rows_plus weights in
+      let imp = try prove(bridge_mk_imps [combined] want_int_tm, INT_ARITH_TAC)
+        with _ -> failwith "CMR_REAL: linear certificate did not bridge to goal" in
+      let want_int_th = MP imp combined in
+      let want_num_eq_th = EQ_MP (SYM th_conv) want_int_th in
+      let forbidden = List.map (fun (_,th) -> concl th) asl @ [w] in
+      let tbl_final = List.fold_left (fun tb (a,v,eqth) ->
+          update_tbl_eq tb a v eqth) tbl_solved forced_all in
+      let lt_int = cmr_prove_w_lt_p rows tbl_final atoms forbidden w_int_tm pnum in
+      let lt_int' = REWRITE_RULE[GSYM w_eq_int_th] lt_int in
+      let w_lt_num = EQ_MP (ISPECL [w_num; pterm] CMR_LT_LT) lt_int' in
+      let pos_th = prove(mk_binop `(<):num->num->bool` `0` pterm,
+                         CONV_TAC NUM_LT_CONV) in
+      let base = ISPECL [pterm; dividend; q_num_tm; w_num] CMR_MOD_UNIQ in
+      let th1 = MP base pos_th in
+      let th2 = MP th1 want_num_eq_th in
+      let th3 = MP th2 w_lt_num in
+      th3
+    with Failure s when s = "CMR_REAL_CONTRADICTION" ->
+      (match !cmr_contra_ref with
+       | Some fth -> CONTR w fth
+       | None -> failwith "CMR_REAL: lost contradiction proof") in
+  ACCEPT_TAC final_th (asl,w);;
 
 (* ------------------------------------------------------------------------- *)
 (* Entry point.                                                              *)
@@ -696,35 +1260,40 @@ let cmul_close_tac n (asl,w) =
 
 let BRIDGE_CMUL_TAC pth : tactic =
   fun g0 ->
-    let (asl,w) = g0 in
-    let (bf,lterm,elems,cword,a,pterm,n) = cmul_parse_goal w in
+    let (asl0,w0) = g0 in
+    let (dividend0,cword,operand,pterm0,n,bignum0) =
+      cmr_parse_initial_goal w0 in
+    let _ = cword and _ = dividend0 and _ = bignum0 in
     if n < 2 then failwith "BRIDGE_CMUL_TAC: need at least two limbs";
     let (pth_ty,pth_rhs) = dest_eq (concl pth) in
-    if not (aconv pth_ty pterm) then
+    if not (aconv pth_ty pterm0) then
       failwith "BRIDGE_CMUL_TAC: modulus theorem is not the goal modulus";
     let pnum = dest_numeral pth_rhs in
-    let expected_mod = Num.sub_num
-        (Num.power_num (Num.num_of_int 2) (Num.num_of_int (64 * n)))
-        (Num.num_of_int 1) in
-    if not (Num.eq_num pnum expected_mod) then
-      failwith "BRIDGE_CMUL_TAC: modulus is not 2 EXP (64 * limbs) - 1";
-    let (kbits, guard_tm, guard_th) = cmul_find_guard asl a n in
-    let (exp_eq, bound_lemma) = cmul_product_bound n pnum in
-    let guard_num = REWRITE_RULE[exp_eq] guard_th in
-    let kval_tm = rand(lhand(concl exp_eq)) in
-    let b64 = Num.power_num (Num.num_of_int 2) (Num.num_of_int 64) in
-    let valbd = REWRITE_RULE[CMUL_B64_NUM] (ISPEC cword VAL_BOUND_64) in
-    let inst = SPECL [a; cword] bound_lemma in
-    let hlt = MP inst (CONJ guard_num valbd) in
-    let mod_lt_th = MATCH_MP MOD_LT hlt in
-    let defs =
+    if Num.le_num pnum cmr_one then
+      failwith "BRIDGE_CMUL_TAC: modulus must be > 1";
+    (* Require the explicit full-reduction guard `a < p'; a guarded
+       `a < 2^k' product-bound witness does not satisfy it. *)
+    let guard_tm = mk_binop `(<):num->num->bool` operand pterm0 in
+    if not (List.exists (fun (_,th) -> aconv (concl th) guard_tm) asl0) then
+      failwith "BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p'";
+    let bounds_ref = ref [] in
+    let pipeline =
       BRIDGE_REWRITE_MODULUS pth THEN
       RULE_ASSUM_TAC(REWRITE_RULE
         [REAL_OF_NUM_CLAUSES; VAL_WORD_BITVAL; REAL_BITVAL_NOT; ADD_CLAUSES]) THEN
-      REWRITE_TAC[mod_lt_th] THEN
-      ELIM_DIGIT_EQS_TAC THEN
-      cmul_linearize_rhs_tac THEN
-      CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV) THEN
-      cmul_close_tac n
+      cmr_collect_product_bounds bounds_ref THEN
+      cmr_rewrite_product_tac operand THEN
+      BRIDGE_CANON_ZERO_SELECT_TAC THEN
+      REWRITE_TAC[CMR_WORD_FLAG_TRUE] THEN
+      BRIDGE_SPLIT_CONDITIONS_KEEP_TAC THEN
+      RULE_ASSUM_TAC BRIDGE_ALG_NORM_ASSUM THEN
+      BRIDGE_DECIDE_BITVALS_TAC THEN
+      RULE_ASSUM_TAC (CONV_RULE REAL_TO_INT_CONV) THEN
+      RULE_ASSUM_TAC cmr_norm_th THEN
+      RULE_ASSUM_TAC (REWRITE_RULE CMR_WORD_CMP_RULES) THEN
+      REWRITE_TAC CMR_WORD_CMP_RULES THEN
+      BRIDGE_DECIDE_BITVALS_TAC THEN
+      RULE_ASSUM_TAC cmr_norm_th THEN
+      (fun g -> cmr_close_branch_tac operand !bounds_ref g)
     in
-    defs g0;;
+    pipeline g0;;

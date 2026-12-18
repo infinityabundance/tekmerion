@@ -1390,6 +1390,24 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
                 .to_string(),
         );
     }
+    if let Conclusion::NatConstantMulMod {
+        operand, modulus, ..
+    } = &conclusion
+    {
+        // Full modular reduction requires the explicit `a < p` guard.  A
+        // product-below-modulus witness guarded `a < 2^k` does not satisfy it.
+        let expected = format!("{operand} < {modulus}");
+        let normalized: Vec<String> = guard
+            .iter()
+            .map(|g| g.split_whitespace().collect::<Vec<_>>().join(" "))
+            .collect();
+        if normalized != vec![expected.clone()] {
+            return Err(format!(
+                "constant-multiply-mod query requires full-reduction guard `{expected}`; \
+                 found {guard:?}"
+            ));
+        }
+    }
 
     let mut var_types: BTreeMap<String, String> = BTreeMap::new();
     let mut pointers: Vec<&str> = refs.iter().map(|r| r.pointer.as_str()).collect();
@@ -5676,15 +5694,17 @@ fn post_text_forward_mont(state: &str, modulus: &str) -> String {
 }
 
 /// The constant-multiply-mod post: the goal after simulation is
-/// `bignum_of_wordlist [...] = (val c * a) MOD p`; `BRIDGE_CMUL_TAC` proves
-/// the product bound from the guard and `MOD_LT`, derives an exact integer
-/// linear certificate over the decoded machine rows, and closes by arithmetic.
-/// The modulus theorem is the parsed argument, so no modulus literal or task
-/// id is emitted.
+/// `(val c * a) MOD p = bignum_of_wordlist [...]` (oriented like the
+/// forward-Montgomery close); `BRIDGE_CMUL_TAC` requires the explicit `a < p`
+/// guard, linearises the product through the decoded rows, derives an exact
+/// integer linear certificate over the decoded machine equations, extracts the
+/// quotient and closes the reduced remainder by arithmetic.  The modulus
+/// theorem is the parsed argument, so no modulus literal or task id is emitted.
 fn post_text_cmul(state: &str, modulus: &str) -> String {
     format!(
         "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN\n\
-         CONV_TAC(LAND_CONV BIGNUM_LEXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN\n\
+         CONV_TAC SYM_CONV THEN CONV_TAC(RAND_CONV BIGNUM_LEXPAND_CONV) THEN\n\
+         ASM_REWRITE_TAC[] THEN\n\
          RULE_ASSUM_TAC(REWRITE_RULE [REAL_BITVAL_NOT; ADD_CLAUSES; VAL_WORD_BITVAL]) THEN\n\
          DISCARD_STATE_TAC \"{state}\" THEN\n\
          BRIDGE_CMUL_TAC {modulus}"
@@ -36934,7 +36954,7 @@ fn build_arm_with_spec_mode(
         ]
         .join("\n")
     } else if matches!(spec.conclusion, Conclusion::NatConstantMulMod { .. }) {
-        accumulate = arm_schoolbook_accumulate(&steps, &accumulate, last);
+        accumulate = arm_forward_mont_accumulate(&steps, &accumulate, last);
         emit_route_selection("const-mul-mod");
         println!(
             "ROUTE_REASON reason=const-mul-mod limbs={} last={last}",
@@ -39116,10 +39136,11 @@ pub fn build_x86_with_spec(
         ]
         .join("\n")
     } else if matches!(spec.conclusion, Conclusion::NatConstantMulMod { .. }) {
-        // The scalar product's 64x64 `mul` steps are opaque to the generic
-        // derived carry set; the column-sum route admits every `mul`/`add`/`adc`
-        // in the simulated span, as for the schoolbook multiplication route.
-        accumulate = x86_schoolbook_accumulate(&steps, &accumulate, last);
+        // Full modular reduction carries products, additions, subtractions and
+        // borrows; admit every arithmetic row in the simulated span, matching
+        // the decoded forward-Montgomery route.  No task/modulus/register
+        // spelling participates.
+        accumulate = x86_forward_mont_accumulate(&steps, &accumulate, last);
         emit_route_selection("const-mul-mod");
         println!(
             "ROUTE_REASON reason=const-mul-mod-x86 limbs={} last={last}",
