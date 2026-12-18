@@ -25034,7 +25034,7 @@ change; `tests/cap_preflight.sh` 9/9 (48G allow, 47G refuse), `tests/mem_guard.s
 (221 pass/1 skipped/1 pre-existing unrelated xcii708 report drift), pushed
 gitea-ssh/bitbucket and mirrored HF staging.
 
-- [ ] **T11.116.2 (P0) End-to-end sealed-check profiling.** Profile one sealed
+- [x] **T11.116.2 (P0) End-to-end sealed-check profiling.** Profile one sealed
 check end to end and split wall/CPU/memory across: environment startup,
 input validation, instruction decode, symbolic simulation/instruction effects,
 arithmetic/rewrite, certificate elimination/reconstruction, proof emission,
@@ -25042,7 +25042,16 @@ kernel initialization/adjudication and evidence serialization/replay.  Record
 actual measurements before choosing optimizations; automate stage timings into
 receipts/marginal-cost reports where practical.  *Acceptance:* profiling
 harness/receipt with real stage totals and peak memory, no guessed numbers;
-pushed/mirrored.
+pushed/mirrored. Done XCII.721 (`6f4b5ae2`, receipt
+`research/receipts/xcii721-sealed-check-profiling.md`, report
+`research/receipts/xcii721-sealed-check-profile.json`): one capped
+kernel-replay dev-corpus width-4 capture profiled end to end; helper/library
+loading is 639.580 s of the 654.413 s kernel cap (97.73%), compile/link 1.667 s,
+HOL tactic 13.137 s (simulation 5.764 s, final kernel justification 4.762 s,
+arithmetic/rewrite/proof construction 2.612 s), adjudication 0.004 s; certificate
+elimination and Rust proof emission are N/A for this pre-generated capture;
+verdict matches the XCII.706 normal path; no src/frozen-emitter/preloaded-image
+change.
 
 - [ ] **T11.116.3 (P0) Sealed-clean kernel image and warm fork server.** Build a
 deterministic sealed-clean HOL/kernel image from an explicit allowlist of

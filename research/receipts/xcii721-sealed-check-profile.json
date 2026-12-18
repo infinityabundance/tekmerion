@@ -1,0 +1,2028 @@
+{
+  "buckets": {
+    "adjudicator_replay": 0.0035200119018554688,
+    "compile_sealed_ml": 1.3514738082885742,
+    "compile_sealed_mli": 0.054824113845825195,
+    "environment_startup_and_helper_loading": 639.5797739028931,
+    "evidence_transcript_echo_cat": 0.00047588348388671875,
+    "guard_invocation": 0.026263952255249023,
+    "hol_arm_mk_exec_rule_instruction_decode": 1.664471,
+    "hol_branch_switch": 5.9604644775390625e-06,
+    "hol_correction_arithmetic_proof_construction": 0.1296250820159912,
+    "hol_define_from_elf": 0.010632,
+    "hol_final_kernel_justification_reconstruction": 4.76161003112793,
+    "hol_final_state_rewrite": 0.140516996383667,
+    "hol_goal_intro_digitize": 0.025493144989013672,
+    "hol_recurrence_arithmetic_proof_construction": 2.1892249584198,
+    "hol_symbolic_simulation_instruction_effects": 5.764039993286133,
+    "hol_tactic_helper_lemma_setup": 0.12691688537597656,
+    "hol_tactic_total": 13.137468099594116,
+    "hol_validation_goal_setup_total": 1.6833500862121582,
+    "hol_validation_statement_goal_residual": 0.008247086212158194,
+    "kernel_final_residual_verdict_serialization": 0.016173839569091797,
+    "kernel_xtrace_wall": 654.4167659282684,
+    "link_sealed_exe": 0.23604416847229004,
+    "manifest_pre_kernel": 0.024992942810058594,
+    "post_kernel_evidence_manifest_binding": 0.019469261169433594,
+    "post_kernel_shell_before_adjudicator": 0.019945144653320312,
+    "shell_validation_before_build": 0.0760798454284668,
+    "shell_validation_other": 0.04981589317321777
+  },
+  "cap_summaries": {
+    "compile_ml": {
+      "elapsed_s": 1.347,
+      "group": 792241,
+      "max_process_vmhwm_kb": 65472,
+      "rc": 0,
+      "sampled_group_peak_rss_kb": 65184
+    },
+    "kernel": {
+      "elapsed_s": 654.413,
+      "group": 792529,
+      "max_process_vmhwm_kb": 360164,
+      "rc": 0,
+      "sampled_group_peak_rss_kb": 360164
+    }
+  },
+  "cpu_time_lines": {
+    "count": 327,
+    "max_user_s": 0.0340120000001,
+    "simulation_count": 256,
+    "simulation_max_user_s": 0.0340120000001,
+    "simulation_sum_user_s": 2.81197099999972,
+    "sum_user_s": 2.847260999999715
+  },
+  "gc_stats": {
+    "first_heap_words": 30117375,
+    "first_major_words": 3446180199,
+    "first_minor_words": 438457847818,
+    "first_tag": "tactic_entry",
+    "last_heap_words": 40627711,
+    "last_major_words": 3505721576,
+    "last_minor_words": 441354761339,
+    "last_tag": "correction_done",
+    "peak_heap_words": 40627711,
+    "peak_top_heap_words": 44330491,
+    "peak_vmhwm_kb": 360164,
+    "probes": 173
+  },
+  "meta": {
+    "base_answer": "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/mont/montmul_n4_base.tactic",
+    "base_answer_sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef",
+    "cap": "16G",
+    "inner_timeout_s": 1200,
+    "library_files": {
+      "dev_moduli.cmi": "50bc5c6536b6cc7bd7365156e4c249c1fa0e415e3bf5891249b0a2a42f565b8a",
+      "dev_moduli.cmx": "12ea25fac6a23803797a76bd09f4190c23e455b3852a662afc2cc5a97ce0f4bb",
+      "dev_moduli.ml": "e93b534ea78a7df29739e06866f2fc41ef277654c6bec562cbdcd71d0ce135d4",
+      "dev_moduli.o": "911e7794555de28b7a62ef3094b1ffdb8244c96d4ca4e87fb4ed4a3d3fc57316",
+      "mont_help.cmi": "9f48f34cba51edb4df9ba7d2e665d4a63d0a2173c2faa99f691814536e03efd3",
+      "mont_help.cmx": "83609b17da60c32553660c46186cd006788ec2c9ca40d692f46d02bc0e7d6348",
+      "mont_help.ml": "de2d8fb8ca92a2f0bd7b275ef9b9d97a9b4ef0d2c90fe63973a24d8c57ddfbda",
+      "mont_help.o": "1842d40b54e49281a8ba35eb87b10ce3a7fe86725d820c7a77e4f754c35af7c5",
+      "tek_probe.cmi": "2b5f5631cddac39ca04da31a6392cadbc10587f1505459678cc37ca189d0f84c",
+      "tek_probe.cmx": "af98c76bc4e137cc9fece19eb73ede4a478ab2a5127b73f9875d02afee6d9d9c",
+      "tek_probe.ml": "36af350603399734e2bd2e011a4ffc745b791175d50dc9b8b5bc1d1b21cd7f86",
+      "tek_probe.o": "a968c3030da40feaf4efc1dfb16d45568e2151eedea988d0884875855cd8783d",
+      "x25_defs.cmi": "8002e8e6d68d4eabb4d5fee37d698e072ddbf81004c99c1b75fc68656e8e8e62",
+      "x25_defs.cmx": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405",
+      "x25_defs.ml": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8",
+      "x25_defs.o": "fbb49e2d4412645f1733a66e3ff72afe173153b630890684f56f86b374910436",
+      "x25_prelude_arm.cmi": "85a3bee8dad0afe29252cfec18fbbe68e3d7549e03556ee0f76c6cc1f259734b",
+      "x25_prelude_arm.cmx": "77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f",
+      "x25_prelude_arm.ml": "1dee0a1cce5c76ee50e99cee0ec1b90700cded16880069342f81ea0ef30aa92e",
+      "x25_prelude_arm.o": "47cd1bd25526b592b4b6b10cce78ea25f0c1e5886ffc5ab878671ad84f9e6853"
+    },
+    "library_source": "/mnt/1tb_kingston/Tekmerion/.bench/xcii657/gen_lib",
+    "manifest": "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/mont/sealed-manifest.json",
+    "manifest_sha256": "3a5948a01f0fcc1965acb129cf86d8a8a0ac8f06b364da93b00071dc117010cc",
+    "object": "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/mont/bignum_montmul_dev_n4.o",
+    "object_sha256": "81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b",
+    "probe_compile": {
+      "command": [
+        "/mnt/1tb_kingston/Tekmerion/tools/cap.sh",
+        "--timeout",
+        "1200",
+        "16G",
+        "--",
+        "/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3/_opam/bin/ocamlopt.byte",
+        "-pp",
+        "camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I \"/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3\" pa_j.cmo",
+        "-I",
+        "/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3",
+        "-I",
+        "/mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/prof_lib",
+        "-I",
+        "+unix",
+        "-c",
+        "tek_probe.ml",
+        "-w",
+        "-a"
+      ],
+      "rc": 0,
+      "stderr": "cap.sh: preflight memory available_gb=80 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0\n    * HOL-Light syntax in effect *\n\ncap.sh: group=792126 rc=0 sampled_group_peak_rss_kb=31276 max_process_vmhwm_kb=13724 elapsed_s=0.141\n",
+      "stdout": ""
+    },
+    "profile_answer": "/mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/profile_answer.tactic",
+    "profile_answer_bytes": 57414,
+    "profile_answer_sha256": "eff772079f9fc64f6b287b4b68d26eab768fe281216607e0b5e32b58f5512da0",
+    "statement": "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/mont/query_montmul_n4.txt",
+    "statement_sha256": "3b2f1d1e179643d3d5158e2e716a525f3f57491db4d0ae6af838446e973e54ab",
+    "task": "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT"
+  },
+  "prof": [
+    {
+      "heap_words": 30117375,
+      "live_words": 26391040,
+      "major_words": 3446180199,
+      "minor_words": 438457847818,
+      "tag": "tactic_entry",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360160
+    },
+    {
+      "heap_words": 34921983,
+      "live_words": 33286586,
+      "major_words": 3497612133,
+      "minor_words": 440453393926,
+      "tag": "derive_start",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 34926079,
+      "live_words": 33291713,
+      "major_words": 3497623273,
+      "minor_words": 440456277446,
+      "tag": "after_nths",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 34983423,
+      "live_words": 33539985,
+      "major_words": 3497924087,
+      "minor_words": 440479869793,
+      "tag": "after_splits",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 35016191,
+      "live_words": 33596889,
+      "major_words": 3497991476,
+      "minor_words": 440485112534,
+      "tag": "after_cells",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 35098111,
+      "live_words": 33638255,
+      "major_words": 3498186036,
+      "minor_words": 440511850651,
+      "tag": "after_pins",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 35114495,
+      "live_words": 33643649,
+      "major_words": 3498203530,
+      "minor_words": 440513423501,
+      "tag": "after_lows",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 35188223,
+      "live_words": 33664290,
+      "major_words": 3498279260,
+      "minor_words": 440514472057,
+      "tag": "after_bnds",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 35659263,
+      "live_words": 34450324,
+      "major_words": 3499065365,
+      "minor_words": 440576336341,
+      "tag": "before_rounds",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 35659263,
+      "live_words": 34450324,
+      "major_words": 3499065365,
+      "minor_words": 440576336341,
+      "tag": "after_round_data",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 35659263,
+      "live_words": 34452502,
+      "major_words": 3499073487,
+      "minor_words": 440576860606,
+      "tag": "linear_begin_x_bound",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 35724799,
+      "live_words": 34536383,
+      "major_words": 3499158182,
+      "minor_words": 440586559704,
+      "tag": "linear_end_x_bound",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 35724799,
+      "live_words": 34536383,
+      "major_words": 3499158182,
+      "minor_words": 440586559704,
+      "tag": "linear_begin_id 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 35941887,
+      "live_words": 34778476,
+      "major_words": 3499400574,
+      "minor_words": 440615133119,
+      "tag": "linear_end_id 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 35941887,
+      "live_words": 34778476,
+      "major_words": 3499400574,
+      "minor_words": 440615133119,
+      "tag": "linear_begin_cum 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36122111,
+      "live_words": 35005368,
+      "major_words": 3499626836,
+      "minor_words": 440641609247,
+      "tag": "linear_end_cum 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36122111,
+      "live_words": 35005368,
+      "major_words": 3499627466,
+      "minor_words": 440641609247,
+      "tag": "linear_begin_x_bound",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36195839,
+      "live_words": 35098252,
+      "major_words": 3499720245,
+      "minor_words": 440651308403,
+      "tag": "linear_end_x_bound",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36195839,
+      "live_words": 35098252,
+      "major_words": 3499720245,
+      "minor_words": 440651308403,
+      "tag": "linear_begin_sbound 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36441599,
+      "live_words": 35389877,
+      "major_words": 3500009201,
+      "minor_words": 440685910868,
+      "tag": "linear_end_sbound 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36441599,
+      "live_words": 35389877,
+      "major_words": 3500009201,
+      "minor_words": 440685910868,
+      "tag": "linear_begin_combnorm 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36445695,
+      "live_words": 35394657,
+      "major_words": 3500015116,
+      "minor_words": 440686697291,
+      "tag": "linear_end_combnorm 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36445695,
+      "live_words": 35394657,
+      "major_words": 3500015116,
+      "minor_words": 440686697291,
+      "tag": "linear_begin_comble 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36445695,
+      "live_words": 35394657,
+      "major_words": 3500016755,
+      "minor_words": 440686697291,
+      "tag": "linear_end_comble 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36445695,
+      "live_words": 35394657,
+      "major_words": 3500016755,
+      "minor_words": 440686697291,
+      "tag": "linear_begin_scombrel 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36445695,
+      "live_words": 35396681,
+      "major_words": 3500017849,
+      "minor_words": 440687221552,
+      "tag": "linear_end_scombrel 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36445695,
+      "live_words": 35396681,
+      "major_words": 3500017849,
+      "minor_words": 440687221552,
+      "tag": "linear_begin_toprel 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36449791,
+      "live_words": 35398488,
+      "major_words": 3500020586,
+      "minor_words": 440687745838,
+      "tag": "linear_end_toprel 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36449791,
+      "live_words": 35398488,
+      "major_words": 3500020586,
+      "minor_words": 440687745838,
+      "tag": "linear_begin_topwordeq 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36453887,
+      "live_words": 35400680,
+      "major_words": 3500022032,
+      "minor_words": 440688270125,
+      "tag": "linear_end_topwordeq 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36453887,
+      "live_words": 35400680,
+      "major_words": 3500022032,
+      "minor_words": 440688270125,
+      "tag": "linear_begin_topbound 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36453887,
+      "live_words": 35400680,
+      "major_words": 3500022778,
+      "minor_words": 440688270125,
+      "tag": "linear_end_topbound 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36453887,
+      "live_words": 35400680,
+      "major_words": 3500022778,
+      "minor_words": 440688270125,
+      "tag": "linear_begin_id 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36646399,
+      "live_words": 35633898,
+      "major_words": 3500255996,
+      "minor_words": 440715532730,
+      "tag": "linear_end_id 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 36646399,
+      "live_words": 35633898,
+      "major_words": 3500255996,
+      "minor_words": 440715532730,
+      "tag": "linear_begin_cum 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37121535,
+      "live_words": 36182263,
+      "major_words": 3500803520,
+      "minor_words": 440771630688,
+      "tag": "linear_end_cum 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37121535,
+      "live_words": 36182263,
+      "major_words": 3500803520,
+      "minor_words": 440771630688,
+      "tag": "linear_begin_x_bound",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37178879,
+      "live_words": 36257761,
+      "major_words": 3500879859,
+      "minor_words": 440781067694,
+      "tag": "linear_end_x_bound",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37178879,
+      "live_words": 36257761,
+      "major_words": 3500879859,
+      "minor_words": 440781067694,
+      "tag": "linear_begin_sbound 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36620682,
+      "major_words": 3501242732,
+      "minor_words": 440821437203,
+      "tag": "linear_end_sbound 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36620682,
+      "major_words": 3501242732,
+      "minor_words": 440821437203,
+      "tag": "linear_begin_ftnorm 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36620682,
+      "major_words": 3501242732,
+      "minor_words": 440821437203,
+      "tag": "linear_end_ftnorm 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36620682,
+      "major_words": 3501242732,
+      "minor_words": 440821437203,
+      "tag": "linear_begin_ftle 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36620682,
+      "major_words": 3501242780,
+      "minor_words": 440821437203,
+      "tag": "linear_end_ftle 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36620682,
+      "major_words": 3501242780,
+      "minor_words": 440821437203,
+      "tag": "linear_begin_sfrel 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36622801,
+      "major_words": 3501243879,
+      "minor_words": 440821961487,
+      "tag": "linear_end_sfrel 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36622801,
+      "major_words": 3501243879,
+      "minor_words": 440821961487,
+      "tag": "linear_begin_sfle 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36622801,
+      "major_words": 3501244899,
+      "minor_words": 440821961487,
+      "tag": "linear_end_sfle 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36622801,
+      "major_words": 3501244899,
+      "minor_words": 440821961487,
+      "tag": "linear_begin_combnorm 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36625622,
+      "major_words": 3501247720,
+      "minor_words": 440822747913,
+      "tag": "linear_end_combnorm 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36625622,
+      "major_words": 3501247720,
+      "minor_words": 440822747913,
+      "tag": "linear_begin_comble 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36626351,
+      "major_words": 3501247720,
+      "minor_words": 440823010057,
+      "tag": "linear_end_comble 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37486079,
+      "live_words": 36626351,
+      "major_words": 3501247720,
+      "minor_words": 440823010057,
+      "tag": "linear_begin_scombrel 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37490175,
+      "live_words": 36627534,
+      "major_words": 3501249632,
+      "minor_words": 440823272200,
+      "tag": "linear_end_scombrel 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37490175,
+      "live_words": 36627534,
+      "major_words": 3501249632,
+      "minor_words": 440823272200,
+      "tag": "linear_begin_toprel 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37490175,
+      "live_words": 36631152,
+      "major_words": 3501253216,
+      "minor_words": 440824320767,
+      "tag": "linear_end_toprel 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37490175,
+      "live_words": 36631152,
+      "major_words": 3501253216,
+      "minor_words": 440824320767,
+      "tag": "linear_begin_topwordeq 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37490175,
+      "live_words": 36633085,
+      "major_words": 3501255183,
+      "minor_words": 440824582909,
+      "tag": "linear_end_topwordeq 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37490175,
+      "live_words": 36633085,
+      "major_words": 3501255183,
+      "minor_words": 440824582909,
+      "tag": "linear_begin_topbound 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37494271,
+      "live_words": 36634533,
+      "major_words": 3501256631,
+      "minor_words": 440824845037,
+      "tag": "linear_end_topbound 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37494271,
+      "live_words": 36634533,
+      "major_words": 3501256631,
+      "minor_words": 440824845037,
+      "tag": "linear_begin_id 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37637631,
+      "live_words": 36808150,
+      "major_words": 3501429698,
+      "minor_words": 440845816274,
+      "tag": "linear_end_id 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 37637631,
+      "live_words": 36808150,
+      "major_words": 3501429698,
+      "minor_words": 440845816274,
+      "tag": "linear_begin_cum 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38071807,
+      "live_words": 37332622,
+      "major_words": 3501954720,
+      "minor_words": 440902700848,
+      "tag": "linear_end_cum 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38071807,
+      "live_words": 37333311,
+      "major_words": 3501954720,
+      "minor_words": 440902962990,
+      "tag": "linear_begin_x_bound",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38125055,
+      "live_words": 37395453,
+      "major_words": 3502017551,
+      "minor_words": 440912400003,
+      "tag": "linear_end_x_bound",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38125055,
+      "live_words": 37395453,
+      "major_words": 3502017551,
+      "minor_words": 440912400003,
+      "tag": "linear_begin_sbound 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38346239,
+      "live_words": 37674055,
+      "major_words": 3502296153,
+      "minor_words": 440951721012,
+      "tag": "linear_end_sbound 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38346239,
+      "live_words": 37674055,
+      "major_words": 3502296153,
+      "minor_words": 440951721012,
+      "tag": "linear_begin_ftnorm 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38346239,
+      "live_words": 37674421,
+      "major_words": 3502296153,
+      "minor_words": 440951983154,
+      "tag": "linear_end_ftnorm 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38346239,
+      "live_words": 37674421,
+      "major_words": 3502296153,
+      "minor_words": 440951983154,
+      "tag": "linear_begin_ftle 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38346239,
+      "live_words": 37674421,
+      "major_words": 3502296519,
+      "minor_words": 440951983154,
+      "tag": "linear_end_ftle 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38346239,
+      "live_words": 37674421,
+      "major_words": 3502296519,
+      "minor_words": 440951983154,
+      "tag": "linear_begin_sfrel 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38346239,
+      "live_words": 37676527,
+      "major_words": 3502297946,
+      "minor_words": 440952507439,
+      "tag": "linear_end_sfrel 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38346239,
+      "live_words": 37676527,
+      "major_words": 3502297946,
+      "minor_words": 440952507439,
+      "tag": "linear_begin_sfle 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38346239,
+      "live_words": 37676527,
+      "major_words": 3502298625,
+      "minor_words": 440952507439,
+      "tag": "linear_end_sfle 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38346239,
+      "live_words": 37676527,
+      "major_words": 3502298625,
+      "minor_words": 440952507439,
+      "tag": "linear_begin_combnorm 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38350335,
+      "live_words": 37679596,
+      "major_words": 3502301694,
+      "minor_words": 440953293865,
+      "tag": "linear_end_combnorm 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38350335,
+      "live_words": 37679596,
+      "major_words": 3502301694,
+      "minor_words": 440953293865,
+      "tag": "linear_begin_comble 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38350335,
+      "live_words": 37680544,
+      "major_words": 3502301694,
+      "minor_words": 440953556003,
+      "tag": "linear_end_comble 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38350335,
+      "live_words": 37680544,
+      "major_words": 3502301694,
+      "minor_words": 440953556003,
+      "tag": "linear_begin_scombrel 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38350335,
+      "live_words": 37681869,
+      "major_words": 3502303967,
+      "minor_words": 440953818147,
+      "tag": "linear_end_scombrel 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38350335,
+      "live_words": 37681869,
+      "major_words": 3502303967,
+      "minor_words": 440953818147,
+      "tag": "linear_begin_toprel 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38354431,
+      "live_words": 37687655,
+      "major_words": 3502309753,
+      "minor_words": 440954866722,
+      "tag": "linear_end_toprel 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38354431,
+      "live_words": 37688041,
+      "major_words": 3502309753,
+      "minor_words": 440955128864,
+      "tag": "linear_begin_topwordeq 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38358527,
+      "live_words": 37690560,
+      "major_words": 3502311793,
+      "minor_words": 440955653150,
+      "tag": "linear_end_topwordeq 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38358527,
+      "live_words": 37690560,
+      "major_words": 3502311793,
+      "minor_words": 440955653150,
+      "tag": "linear_begin_topbound 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38358527,
+      "live_words": 37692618,
+      "major_words": 3502312658,
+      "minor_words": 440955915294,
+      "tag": "linear_end_topbound 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38358527,
+      "live_words": 37692618,
+      "major_words": 3502314716,
+      "minor_words": 440955915294,
+      "tag": "linear_begin_id 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38493695,
+      "live_words": 37830133,
+      "major_words": 3502452231,
+      "minor_words": 440974265118,
+      "tag": "linear_end_id 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38493695,
+      "live_words": 37830133,
+      "major_words": 3502452231,
+      "minor_words": 440974265118,
+      "tag": "linear_begin_cum 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38948351,
+      "live_words": 37870280,
+      "major_words": 3503085118,
+      "minor_words": 441043863448,
+      "tag": "linear_end_cum 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 38948351,
+      "live_words": 37870280,
+      "major_words": 3503085362,
+      "minor_words": 441043863448,
+      "tag": "linear_begin_x_bound",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39030271,
+      "live_words": 37958893,
+      "major_words": 3503173879,
+      "minor_words": 441053562685,
+      "tag": "linear_end_x_bound",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39030271,
+      "live_words": 37958893,
+      "major_words": 3503173879,
+      "minor_words": 441053562685,
+      "tag": "linear_begin_sbound 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39407103,
+      "live_words": 38341709,
+      "major_words": 3503553317,
+      "minor_words": 441102582862,
+      "tag": "linear_end_sbound 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39407103,
+      "live_words": 38341709,
+      "major_words": 3503553317,
+      "minor_words": 441102582862,
+      "tag": "linear_begin_ftnorm 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39407103,
+      "live_words": 38341709,
+      "major_words": 3503556791,
+      "minor_words": 441102582862,
+      "tag": "linear_end_ftnorm 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39407103,
+      "live_words": 38341709,
+      "major_words": 3503556791,
+      "minor_words": 441102582862,
+      "tag": "linear_begin_ftle 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39411199,
+      "live_words": 38343143,
+      "major_words": 3503556791,
+      "minor_words": 441102845006,
+      "tag": "linear_end_ftle 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39411199,
+      "live_words": 38343143,
+      "major_words": 3503556791,
+      "minor_words": 441102845006,
+      "tag": "linear_begin_sfrel 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39411199,
+      "live_words": 38344870,
+      "major_words": 3503558225,
+      "minor_words": 441103107149,
+      "tag": "linear_end_sfrel 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39411199,
+      "live_words": 38344870,
+      "major_words": 3503558225,
+      "minor_words": 441103107149,
+      "tag": "linear_begin_sfle 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39411199,
+      "live_words": 38346619,
+      "major_words": 3503559952,
+      "minor_words": 441103369292,
+      "tag": "linear_end_sfle 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39411199,
+      "live_words": 38346619,
+      "major_words": 3503559952,
+      "minor_words": 441103369292,
+      "tag": "linear_begin_combnorm 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39415295,
+      "live_words": 38348522,
+      "major_words": 3503562994,
+      "minor_words": 441103893578,
+      "tag": "linear_end_combnorm 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39415295,
+      "live_words": 38348522,
+      "major_words": 3503562994,
+      "minor_words": 441103893578,
+      "tag": "linear_begin_comble 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39415295,
+      "live_words": 38348522,
+      "major_words": 3503563604,
+      "minor_words": 441103893578,
+      "tag": "linear_end_comble 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39415295,
+      "live_words": 38348522,
+      "major_words": 3503563604,
+      "minor_words": 441103893578,
+      "tag": "linear_begin_scombrel 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39415295,
+      "live_words": 38350936,
+      "major_words": 3503565033,
+      "minor_words": 441104417863,
+      "tag": "linear_end_scombrel 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39415295,
+      "live_words": 38350936,
+      "major_words": 3503565033,
+      "minor_words": 441104417863,
+      "tag": "linear_begin_toprel 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39419391,
+      "live_words": 38350688,
+      "major_words": 3503570673,
+      "minor_words": 441105728545,
+      "tag": "linear_end_toprel 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39419391,
+      "live_words": 38350688,
+      "major_words": 3503570673,
+      "minor_words": 441105728545,
+      "tag": "linear_begin_topwordeq 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39419391,
+      "live_words": 38353725,
+      "major_words": 3503575284,
+      "minor_words": 441106252831,
+      "tag": "linear_end_topwordeq 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39419391,
+      "live_words": 38353725,
+      "major_words": 3503575284,
+      "minor_words": 441106252831,
+      "tag": "linear_begin_topbound 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39419391,
+      "live_words": 38356862,
+      "major_words": 3503577056,
+      "minor_words": 441106777114,
+      "tag": "linear_end_topbound 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39419391,
+      "live_words": 38356862,
+      "major_words": 3503577056,
+      "minor_words": 441106777114,
+      "tag": "after_rounds",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39419391,
+      "live_words": 38357843,
+      "major_words": 3503579402,
+      "minor_words": 441107039251,
+      "tag": "linear_begin_cell 3_3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39423487,
+      "live_words": 38364181,
+      "major_words": 3503584050,
+      "minor_words": 441108612088,
+      "tag": "linear_end_cell 3_3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39423487,
+      "live_words": 38364765,
+      "major_words": 3503586324,
+      "minor_words": 441108874232,
+      "tag": "linear_begin_cell 3_2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39431679,
+      "live_words": 38371190,
+      "major_words": 3503593869,
+      "minor_words": 441110447019,
+      "tag": "linear_end_cell 3_2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39435775,
+      "live_words": 38375545,
+      "major_words": 3503598721,
+      "minor_words": 441110709154,
+      "tag": "linear_begin_cell 3_1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39443967,
+      "live_words": 38383229,
+      "major_words": 3503605305,
+      "minor_words": 441112281951,
+      "tag": "linear_end_cell 3_1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39456255,
+      "live_words": 38389780,
+      "major_words": 3503606405,
+      "minor_words": 441112544094,
+      "tag": "linear_begin_cell 3_0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39464447,
+      "live_words": 38402486,
+      "major_words": 3503623790,
+      "minor_words": 441114379081,
+      "tag": "linear_end_cell 3_0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39472639,
+      "live_words": 38412170,
+      "major_words": 3503635346,
+      "minor_words": 441114641200,
+      "tag": "linear_begin_cell 2_3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39484927,
+      "live_words": 38426278,
+      "major_words": 3503649454,
+      "minor_words": 441116476156,
+      "tag": "linear_end_cell 2_3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39501311,
+      "live_words": 38441940,
+      "major_words": 3503659007,
+      "minor_words": 441117000436,
+      "tag": "linear_begin_cell 2_2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39513599,
+      "live_words": 38454668,
+      "major_words": 3503677844,
+      "minor_words": 441118835431,
+      "tag": "linear_end_cell 2_2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39517695,
+      "live_words": 38456468,
+      "major_words": 3503679644,
+      "minor_words": 441119097575,
+      "tag": "linear_begin_cell 2_1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39521791,
+      "live_words": 38462805,
+      "major_words": 3503685981,
+      "minor_words": 441120670433,
+      "tag": "linear_end_cell 2_1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39521791,
+      "live_words": 38464255,
+      "major_words": 3503687431,
+      "minor_words": 441120932575,
+      "tag": "linear_begin_cell 2_0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39534079,
+      "live_words": 38474982,
+      "major_words": 3503696439,
+      "minor_words": 441122767576,
+      "tag": "linear_end_cell 2_0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39538175,
+      "live_words": 38480287,
+      "major_words": 3503703463,
+      "minor_words": 441123029719,
+      "tag": "linear_begin_cell 1_3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39542271,
+      "live_words": 38487336,
+      "major_words": 3503712630,
+      "minor_words": 441124602548,
+      "tag": "linear_end_cell 1_3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39546367,
+      "live_words": 38492784,
+      "major_words": 3503718034,
+      "minor_words": 441125126819,
+      "tag": "linear_begin_cell 1_2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39554559,
+      "live_words": 38504859,
+      "major_words": 3503728777,
+      "minor_words": 441126961807,
+      "tag": "linear_end_cell 1_2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39566847,
+      "live_words": 38514552,
+      "major_words": 3503739942,
+      "minor_words": 441127223945,
+      "tag": "linear_begin_cell 1_1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39583231,
+      "live_words": 38527148,
+      "major_words": 3503750014,
+      "minor_words": 441129058894,
+      "tag": "linear_end_cell 1_1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39583231,
+      "live_words": 38528085,
+      "major_words": 3503752568,
+      "minor_words": 441129321038,
+      "tag": "linear_begin_cell 1_0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39595519,
+      "live_words": 38538196,
+      "major_words": 3503763706,
+      "minor_words": 441130893872,
+      "tag": "linear_end_cell 1_0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39595519,
+      "live_words": 38545402,
+      "major_words": 3503770345,
+      "minor_words": 441131418138,
+      "tag": "linear_begin_cell 0_3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39611903,
+      "live_words": 38559102,
+      "major_words": 3503783268,
+      "minor_words": 441133253131,
+      "tag": "linear_end_cell 0_3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39615999,
+      "live_words": 38564341,
+      "major_words": 3503784639,
+      "minor_words": 441133515274,
+      "tag": "linear_begin_cell 0_2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39624191,
+      "live_words": 38573700,
+      "major_words": 3503799237,
+      "minor_words": 441135088126,
+      "tag": "linear_end_cell 0_2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39624191,
+      "live_words": 38574281,
+      "major_words": 3503799818,
+      "minor_words": 441135350268,
+      "tag": "linear_begin_cell 0_1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39632383,
+      "live_words": 38585940,
+      "major_words": 3503811477,
+      "minor_words": 441137185233,
+      "tag": "linear_end_cell 0_1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39632383,
+      "live_words": 38586224,
+      "major_words": 3503811761,
+      "minor_words": 441137447377,
+      "tag": "linear_begin_cell 0_0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39640575,
+      "live_words": 38595851,
+      "major_words": 3503821388,
+      "minor_words": 441139020215,
+      "tag": "linear_end_cell 0_0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39640575,
+      "live_words": 38595851,
+      "major_words": 3503821388,
+      "minor_words": 441139020215,
+      "tag": "after_pcells",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39640575,
+      "live_words": 38595851,
+      "major_words": 3503821388,
+      "minor_words": 441139020215,
+      "tag": "linear_begin_row 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39681535,
+      "live_words": 38631173,
+      "major_words": 3503856710,
+      "minor_words": 441143738761,
+      "tag": "linear_end_row 0",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39681535,
+      "live_words": 38631173,
+      "major_words": 3503856710,
+      "minor_words": 441143738761,
+      "tag": "linear_begin_row 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39751167,
+      "live_words": 38704293,
+      "major_words": 3503928495,
+      "minor_words": 441152913681,
+      "tag": "linear_end_row 1",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39751167,
+      "live_words": 38704293,
+      "major_words": 3503928495,
+      "minor_words": 441152913681,
+      "tag": "linear_begin_row 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39824895,
+      "live_words": 38775442,
+      "major_words": 3504000979,
+      "minor_words": 441162612851,
+      "tag": "linear_end_row 2",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39824895,
+      "live_words": 38775442,
+      "major_words": 3504000979,
+      "minor_words": 441162612851,
+      "tag": "linear_begin_row 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39915007,
+      "live_words": 38866496,
+      "major_words": 3504092033,
+      "minor_words": 441174671255,
+      "tag": "linear_end_row 3",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39915007,
+      "live_words": 38866496,
+      "major_words": 3504092033,
+      "minor_words": 441174671255,
+      "tag": "after_rows",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 39915007,
+      "live_words": 38866496,
+      "major_words": 3504092033,
+      "minor_words": 441174671255,
+      "tag": "linear_begin_prod",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 40132095,
+      "live_words": 39083796,
+      "major_words": 3504616328,
+      "minor_words": 441236274284,
+      "tag": "linear_end_prod",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 40132095,
+      "live_words": 39083796,
+      "major_words": 3504616328,
+      "minor_words": 441236274284,
+      "tag": "after_prod",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 40132095,
+      "live_words": 39083796,
+      "major_words": 3504616328,
+      "minor_words": 441236274284,
+      "tag": "after_final_hyps",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 40132095,
+      "live_words": 39083796,
+      "major_words": 3504616328,
+      "minor_words": 441236274284,
+      "tag": "derive_return",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 40132095,
+      "live_words": 39083796,
+      "major_words": 3504616328,
+      "minor_words": 441236274284,
+      "tag": "before_final_prove",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 40132095,
+      "live_words": 39083796,
+      "major_words": 3504616328,
+      "minor_words": 441236274284,
+      "tag": "linear_begin_final",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 40320511,
+      "live_words": 39277713,
+      "major_words": 3505370261,
+      "minor_words": 441321994118,
+      "tag": "linear_end_final",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 40320511,
+      "live_words": 39277713,
+      "major_words": 3505370261,
+      "minor_words": 441321994118,
+      "tag": "after_final_prove",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 40320511,
+      "live_words": 39277997,
+      "major_words": 3505372509,
+      "minor_words": 441322256259,
+      "tag": "correction_start",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 40427007,
+      "live_words": 39354249,
+      "major_words": 3505495707,
+      "minor_words": 441333004027,
+      "tag": "correction_after_cell_entries",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 40619519,
+      "live_words": 39463693,
+      "major_words": 3505706272,
+      "minor_words": 441352926357,
+      "tag": "correction_after_add_entries",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 40627711,
+      "live_words": 39473957,
+      "major_words": 3505721576,
+      "minor_words": 441354761339,
+      "tag": "correction_before_apply",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    },
+    {
+      "heap_words": 40627711,
+      "live_words": 39473957,
+      "major_words": 3505721576,
+      "minor_words": 441354761339,
+      "tag": "correction_done",
+      "top_heap_words": 44330491,
+      "vmhwm_kb": 360164
+    }
+  ],
+  "run": {
+    "capture_dir": "/mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/capture",
+    "capture_log": "/mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/capture.log",
+    "children_rusage": {
+      "maxrss_kb": 359440,
+      "system_s": 11.027878,
+      "user_s": 658.552516
+    },
+    "command": [
+      "bash",
+      "-x",
+      "/mnt/1tb_kingston/Tekmerion/tools/sealed_capture.sh",
+      "--task",
+      "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+      "--arch",
+      "arm",
+      "--statement",
+      "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/mont/query_montmul_n4.txt",
+      "--library-dir",
+      "/mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/prof_lib",
+      "--extra-module",
+      "dev_moduli",
+      "--extra-module",
+      "mont_help",
+      "--extra-module",
+      "tek_probe",
+      "--answer",
+      "/mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/profile_answer.tactic",
+      "--object",
+      "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/mont/bignum_montmul_dev_n4.o",
+      "--sealed-manifest",
+      "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/mont/sealed-manifest.json",
+      "--exec-ctor",
+      "ARM_MK_EXEC_RULE",
+      "--cap",
+      "16G",
+      "--timeout",
+      "1200",
+      "--workdir",
+      "/mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/capture"
+    ],
+    "finished_epoch": 1797604582.0835018,
+    "rc": 0,
+    "started_epoch": 1797603925.897069,
+    "wall_s": 656.1864328384399,
+    "xtrace": "/mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/xtrace.log"
+  },
+  "tactic_marker_spans": {
+    "after_accsteps->attempt_begin_recurrence": 0.140516996383667,
+    "after_bnds->before_rounds": 0.19948601722717285,
+    "after_cells->after_pins": 0.5771870613098145,
+    "after_final_hyps->derive_return": 6.9141387939453125e-06,
+    "after_final_prove->attempt_end_recurrence": 3.504753112792969e-05,
+    "after_lows->after_bnds": 0.008733034133911133,
+    "after_pcells->after_rows": 0.059832096099853516,
+    "after_pins->after_lows": 0.006695985794067383,
+    "after_prod->after_final_hyps": 1.0967254638671875e-05,
+    "after_round_data->after_rounds": 0.8964979648590088,
+    "after_rounds->after_pcells": 0.08400201797485352,
+    "after_rows->after_prod": 0.10329890251159668,
+    "after_splits->after_cells": 0.030482053756713867,
+    "answer_start->tactic_entry": 0.12691688537597656,
+    "attempt_begin_correction->correction_start": 0.0002589225769042969,
+    "attempt_begin_recurrence->derive_start": 0.0020630359649658203,
+    "attempt_end_correction->answer_end": 4.76161003112793,
+    "attempt_end_recurrence->attempt_begin_correction": 5.9604644775390625e-06,
+    "before_accsteps->after_accsteps": 5.764039993286133,
+    "before_final_prove->after_final_prove": 0.14542508125305176,
+    "before_rounds->after_round_data": 6.794929504394531e-05,
+    "correction_after_add_entries->correction_before_apply": 0.02095198631286621,
+    "correction_after_cell_entries->correction_after_add_entries": 0.059613943099975586,
+    "correction_before_apply->correction_done": 0.00020599365234375,
+    "correction_done->attempt_end_correction": 3.218650817871094e-05,
+    "correction_start->correction_after_cell_entries": 0.048562049865722656,
+    "derive_return->before_final_prove": 1.0013580322265625e-05,
+    "derive_start->after_splits": 0.07539081573486328,
+    "main_tactic_begin->before_accsteps": 0.025493144989013672,
+    "tactic_entry->main_tactic_begin": 3.504753112792969e-05
+  },
+  "timed_hol": {
+    "arm_mk_exec_rule": {
+      "duration_s": 1.664471,
+      "epoch": 1797604568.898051
+    },
+    "define_from_elf": {
+      "duration_s": 0.010632,
+      "epoch": 1797604567.233569
+    },
+    "module_init_end": {
+      "epoch": 1797604567.22291
+    }
+  },
+  "timed_tactic": {
+    "after_accsteps": 1797604574.822745,
+    "after_bnds": 1797604575.663814,
+    "after_cells": 1797604575.071198,
+    "after_final_hyps": 1797604577.00701,
+    "after_final_prove": 1797604577.152452,
+    "after_lows": 1797604575.655081,
+    "after_pcells": 1797604576.843868,
+    "after_pins": 1797604575.648385,
+    "after_prod": 1797604577.006999,
+    "after_round_data": 1797604575.863368,
+    "after_rounds": 1797604576.759866,
+    "after_rows": 1797604576.9037,
+    "after_splits": 1797604575.040716,
+    "answer_end": 1797604582.043728,
+    "answer_start": 1797604568.90626,
+    "attempt_begin_correction": 1797604577.152493,
+    "attempt_begin_recurrence": 1797604574.963262,
+    "attempt_end_correction": 1797604577.282118,
+    "attempt_end_recurrence": 1797604577.152487,
+    "before_accsteps": 1797604569.058705,
+    "before_final_prove": 1797604577.007027,
+    "before_rounds": 1797604575.8633,
+    "correction_after_add_entries": 1797604577.260928,
+    "correction_after_cell_entries": 1797604577.201314,
+    "correction_before_apply": 1797604577.28188,
+    "correction_done": 1797604577.282086,
+    "correction_start": 1797604577.152752,
+    "derive_return": 1797604577.007017,
+    "derive_start": 1797604574.965325,
+    "lemmas_setup_done": 1797604569.033211,
+    "linear_begin_cell 0_0": 1797604576.840992,
+    "linear_begin_cell 0_1": 1797604576.835803,
+    "linear_begin_cell 0_2": 1797604576.830726,
+    "linear_begin_cell 0_3": 1797604576.825303,
+    "linear_begin_cell 1_0": 1797604576.820194,
+    "linear_begin_cell 1_1": 1797604576.815001,
+    "linear_begin_cell 1_2": 1797604576.809298,
+    "linear_begin_cell 1_3": 1797604576.80397,
+    "linear_begin_cell 2_0": 1797604576.798681,
+    "linear_begin_cell 2_1": 1797604576.793812,
+    "linear_begin_cell 2_2": 1797604576.78804,
+    "linear_begin_cell 2_3": 1797604576.782341,
+    "linear_begin_cell 3_0": 1797604576.776843,
+    "linear_begin_cell 3_1": 1797604576.771956,
+    "linear_begin_cell 3_2": 1797604576.767015,
+    "linear_begin_cell 3_3": 1797604576.761976,
+    "linear_begin_comble 0": 1797604576.052125,
+    "linear_begin_comble 1": 1797604576.284616,
+    "linear_begin_comble 2": 1797604576.505772,
+    "linear_begin_comble 3": 1797604576.753696,
+    "linear_begin_combnorm 0": 1797604576.050554,
+    "linear_begin_combnorm 1": 1797604576.283236,
+    "linear_begin_combnorm 2": 1797604576.504372,
+    "linear_begin_combnorm 3": 1797604576.752658,
+    "linear_begin_cum 0": 1797604575.931971,
+    "linear_begin_cum 1": 1797604576.104057,
+    "linear_begin_cum 2": 1797604576.325436,
+    "linear_begin_cum 3": 1797604576.542204,
+    "linear_begin_final": 1797604577.007257,
+    "linear_begin_ftle 1": 1797604576.281695,
+    "linear_begin_ftle 2": 1797604576.502858,
+    "linear_begin_ftle 3": 1797604576.751133,
+    "linear_begin_ftnorm 1": 1797604576.281487,
+    "linear_begin_ftnorm 2": 1797604576.502693,
+    "linear_begin_ftnorm 3": 1797604576.750948,
+    "linear_begin_id 0": 1797604575.881515,
+    "linear_begin_id 1": 1797604576.055681,
+    "linear_begin_id 2": 1797604576.289072,
+    "linear_begin_id 3": 1797604576.511299,
+    "linear_begin_prod": 1797604576.903902,
+    "linear_begin_row 0": 1797604576.843964,
+    "linear_begin_row 1": 1797604576.852191,
+    "linear_begin_row 2": 1797604576.867636,
+    "linear_begin_row 3": 1797604576.883881,
+    "linear_begin_sbound 0": 1797604575.991938,
+    "linear_begin_sbound 1": 1797604576.21406,
+    "linear_begin_sbound 2": 1797604576.435436,
+    "linear_begin_sbound 3": 1797604576.669368,
+    "linear_begin_scombrel 0": 1797604576.052503,
+    "linear_begin_scombrel 1": 1797604576.284973,
+    "linear_begin_scombrel 2": 1797604576.506138,
+    "linear_begin_scombrel 3": 1797604576.754056,
+    "linear_begin_sfle 1": 1797604576.282788,
+    "linear_begin_sfle 2": 1797604576.503939,
+    "linear_begin_sfle 3": 1797604576.752221,
+    "linear_begin_sfrel 1": 1797604576.282068,
+    "linear_begin_sfrel 2": 1797604576.503221,
+    "linear_begin_sfrel 3": 1797604576.751511,
+    "linear_begin_topbound 0": 1797604576.055209,
+    "linear_begin_topbound 1": 1797604576.288432,
+    "linear_begin_topbound 2": 1797604576.510477,
+    "linear_begin_topbound 3": 1797604576.758928,
+    "linear_begin_toprel 0": 1797604576.053318,
+    "linear_begin_toprel 1": 1797604576.285775,
+    "linear_begin_toprel 2": 1797604576.506949,
+    "linear_begin_toprel 3": 1797604576.754859,
+    "linear_begin_topwordeq 0": 1797604576.054469,
+    "linear_begin_topwordeq 1": 1797604576.287464,
+    "linear_begin_topwordeq 2": 1797604576.509242,
+    "linear_begin_topwordeq 3": 1797604576.757406,
+    "linear_begin_x_bound": 1797604576.653453,
+    "linear_end_cell 0_0": 1797604576.84385,
+    "linear_end_cell 0_1": 1797604576.839194,
+    "linear_end_cell 0_2": 1797604576.833941,
+    "linear_end_cell 0_3": 1797604576.828849,
+    "linear_end_cell 1_0": 1797604576.823415,
+    "linear_end_cell 1_1": 1797604576.818325,
+    "linear_end_cell 1_2": 1797604576.812963,
+    "linear_end_cell 1_3": 1797604576.807274,
+    "linear_end_cell 2_0": 1797604576.801947,
+    "linear_end_cell 2_1": 1797604576.796809,
+    "linear_end_cell 2_2": 1797604576.791785,
+    "linear_end_cell 2_3": 1797604576.785982,
+    "linear_end_cell 3_0": 1797604576.780294,
+    "linear_end_cell 3_1": 1797604576.774951,
+    "linear_end_cell 3_2": 1797604576.769928,
+    "linear_end_cell 3_3": 1797604576.764983,
+    "linear_end_comble 0": 1797604576.052467,
+    "linear_end_comble 1": 1797604576.284936,
+    "linear_end_comble 2": 1797604576.506096,
+    "linear_end_comble 3": 1797604576.754012,
+    "linear_end_combnorm 0": 1797604576.052106,
+    "linear_end_combnorm 1": 1797604576.2846,
+    "linear_end_combnorm 2": 1797604576.505756,
+    "linear_end_combnorm 3": 1797604576.753681,
+    "linear_end_cum 0": 1797604575.97509,
+    "linear_end_cum 1": 1797604576.197531,
+    "linear_end_cum 2": 1797604576.419314,
+    "linear_end_cum 3": 1797604576.653339,
+    "linear_end_final": 1797604577.152392,
+    "linear_end_ftle 1": 1797604576.282022,
+    "linear_end_ftle 2": 1797604576.503175,
+    "linear_end_ftle 3": 1797604576.751454,
+    "linear_end_ftnorm 1": 1797604576.281681,
+    "linear_end_ftnorm 2": 1797604576.502843,
+    "linear_end_ftnorm 3": 1797604576.751118,
+    "linear_end_id 0": 1797604575.931884,
+    "linear_end_id 1": 1797604576.103932,
+    "linear_end_id 2": 1797604576.325304,
+    "linear_end_id 3": 1797604576.542062,
+    "linear_end_prod": 1797604577.006953,
+    "linear_end_row 0": 1797604576.852078,
+    "linear_end_row 1": 1797604576.867516,
+    "linear_end_row 2": 1797604576.883753,
+    "linear_end_row 3": 1797604576.903677,
+    "linear_end_sbound 0": 1797604576.050516,
+    "linear_end_sbound 1": 1797604576.281443,
+    "linear_end_sbound 2": 1797604576.50265,
+    "linear_end_sbound 3": 1797604576.750903,
+    "linear_end_scombrel 0": 1797604576.053301,
+    "linear_end_scombrel 1": 1797604576.28575,
+    "linear_end_scombrel 2": 1797604576.506922,
+    "linear_end_scombrel 3": 1797604576.754827,
+    "linear_end_sfle 1": 1797604576.283211,
+    "linear_end_sfle 2": 1797604576.504356,
+    "linear_end_sfle 3": 1797604576.752643,
+    "linear_end_sfrel 1": 1797604576.282772,
+    "linear_end_sfrel 2": 1797604576.503923,
+    "linear_end_sfrel 3": 1797604576.752205,
+    "linear_end_topbound 0": 1797604576.055558,
+    "linear_end_topbound 1": 1797604576.288946,
+    "linear_end_topbound 2": 1797604576.511176,
+    "linear_end_topbound 3": 1797604576.759845,
+    "linear_end_toprel 0": 1797604576.054427,
+    "linear_end_toprel 1": 1797604576.287417,
+    "linear_end_toprel 2": 1797604576.509191,
+    "linear_end_toprel 3": 1797604576.757352,
+    "linear_end_topwordeq 0": 1797604576.055193,
+    "linear_end_topwordeq 1": 1797604576.288414,
+    "linear_end_topwordeq 2": 1797604576.510455,
+    "linear_end_topwordeq 3": 1797604576.758896,
+    "linear_end_x_bound": 1797604576.66924,
+    "main_tactic_begin": 1797604569.033212,
+    "tactic_entry": 1797604569.033177
+  },
+  "verdict": {
+    "checked": true,
+    "checked_verdict": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N4_CORRECT conclusion_sha256=30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb answer_sha256=eff772079f9fc64f6b287b4b68d26eab768fe281216607e0b5e32b58f5512da0 object_sha256=81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+    "error": null,
+    "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_MONTMUL_DEV_N4_CORRECT conclusion_sha256=30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b"
+  },
+  "xtrace": {
+    "adjudicator": {
+      "command": "/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate --theorem BIGNUM_MONTMUL_DEV_N4_CORRECT --conclusion-sha256 30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb --object-sha256 81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b --answer /mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/profile_answer.tactic --answer-digest eff772079f9fc64f6b287b4b68d26eab768fe281216607e0b5e32b58f5512da0 --transcript /mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/capture/verdict.transcript --exit-code 0 --source arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+      "end": 1797604582.083367,
+      "index": 533,
+      "label": "adjudicator",
+      "start": 1797604582.079847
+    },
+    "build_unit": {
+      "command": "build_unit ARM_MK_EXEC_RULE",
+      "end": 1797603927.618143,
+      "index": 317,
+      "label": "build_unit",
+      "start": 1797603925.973801
+    },
+    "cat_transcript": {
+      "command": "cat /mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/capture/verdict.attempt1.transcript",
+      "end": 1797604582.060401,
+      "index": 501,
+      "label": "cat_transcript",
+      "start": 1797604582.059925
+    },
+    "compile_ml": {
+      "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh 16G -- /mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3/_opam/bin/ocamlopt.byte -pp 'camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I \"/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3\" pa_j.cmo' -I /mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3 -I /mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/prof_lib -I +unix -c /mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3/hol_lib.cmxa sealed.ml -w -a",
+      "end": 1797603927.381893,
+      "index": 354,
+      "label": "compile_ml",
+      "start": 1797603926.030419
+    },
+    "compile_mli": {
+      "command": "/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3/_opam/bin/ocamlc -pp 'camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I \"/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3\" pa_j.cmo' -I /mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3 -I /mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/prof_lib -I +unix -c sealed.mli",
+      "end": 1797603926.03041,
+      "index": 352,
+      "label": "compile_mli",
+      "start": 1797603925.975586
+    },
+    "events": 537,
+    "first_ts": 1797603925.897721,
+    "guard": {
+      "command": "python3 /mnt/1tb_kingston/Tekmerion/tools/library_trust_guard.py --task arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT --arch arm --library-dir /mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/prof_lib --object /mnt/1tb_kingston/Tekmerion/research/dev-corpus/mont/bignum_montmul_dev_n4.o --statement /mnt/1tb_kingston/Tekmerion/research/dev-corpus/mont/query_montmul_n4.txt --manifest /mnt/1tb_kingston/Tekmerion/research/dev-corpus/mont/sealed-manifest.json --extra-module dev_moduli --extra-module mont_help --extra-module tek_probe",
+      "end": 1797603925.927397,
+      "index": 186,
+      "label": "library_trust_guard",
+      "start": 1797603925.901133
+    },
+    "kernel": {
+      "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 1200 16G -- /mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/capture/sealed.exe",
+      "end": 1797604582.059902,
+      "index": 499,
+      "label": "kernel",
+      "start": 1797603927.643136
+    },
+    "last_ts": 1797604582.083387,
+    "link": {
+      "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh 16G -- /mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3/_opam/bin/ocamlfind ocamlopt -package zarith,unix -linkpkg /mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3/hol_lib.cmxa -I /mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3 -I /mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/prof_lib /mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/prof_lib/x25_prelude_arm.cmx /mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/prof_lib/x25_defs.cmx /mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/prof_lib/dev_moduli.cmx /mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/prof_lib/mont_help.cmx /mnt/1tb_kingston/Tekmerion/.bench/t111116/profile_run/prof_lib/tek_probe.cmx sealed.cmx -o sealed.exe",
+      "end": 1797603927.618143,
+      "index": 363,
+      "label": "link",
+      "start": 1797603927.382099
+    },
+    "shell_total_s": 656.185665845871
+  }
+}
