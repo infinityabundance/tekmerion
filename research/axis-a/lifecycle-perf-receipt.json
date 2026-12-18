@@ -10,7 +10,7 @@
     "marginal_cost": {
       "path": "research/axis-a/marginal-cost.json",
       "schema": "tekmerion.marginal-cost/1",
-      "sha256": "5e0c9743653cf84d861f65d3b562072c28bff659438624d373519036ae8f3b33"
+      "sha256": "895b1ef8bf24f85c24ee6726907c06569f9c73549f9d6e14590d6ed7062a6b74"
     },
     "proof_exposure_log": {
       "lines": 0,
@@ -57,10 +57,10 @@
       "sha256": "000eeb1eb6985d12c0fb6583c1c776c0c8599aa5d4b28d08b9810a53509c4716"
     },
     {
-      "bytes": 489258,
+      "bytes": 490373,
       "path": "research/axis-a/marginal-cost.json",
       "role": "marginal-cost-report",
-      "sha256": "5e0c9743653cf84d861f65d3b562072c28bff659438624d373519036ae8f3b33"
+      "sha256": "895b1ef8bf24f85c24ee6726907c06569f9c73549f9d6e14590d6ed7062a6b74"
     },
     {
       "bytes": 0,
