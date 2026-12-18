@@ -25347,5 +25347,148 @@ inventory/check or precise open obstruction; pushed/mirrored.
 report the six levels separately: coverage 898/898; independent construction;
 structural generalisation; autonomous discovery; compounding knowledge;
 transfer beyond the benchmark.  No higher-level claim from a lower-level
-result.  *Acceptance:* evidence ledger/report with explicit level classification
+*Acceptance:* evidence ledger/report with explicit level classification
 and missing evidence; pushed/mirrored.
+
+## T11.117 — Rigor, provenance, mutation, sealed-clean witness closure and cache boundary
+
+New asks from the latest rigorous-assessment/review messages.  Performance work
+is paused for the two immediate blockers: make the suite fail-closed green
+(`test_xcii708_report`) and re-close the three `tomont` witnesses in the exact
+sealed-clean setup.  Then OTS-anchor and spend `arm.bignum_tomont_p384` cold
+under a one-target preregistered protocol before resuming performance work.
+
+- [ ] **T11.117.1 (P0) Fix the failing `test_xcii708_report` first.** Refresh or
+reconcile the committed XCII.708 report with the current committed
+`src/tools/emit.rs` through the sanctioned report/refresh procedure (do not
+weaken the test or hand-edit frozen numbers); verify the full Python suite is
+green (0 failures) before any reserve spend.  *Acceptance:* test passes,
+exact diff/refresh evidence/receipt, no unrelated regressions; pushed/mirrored.
+
+- [ ] **T11.117.2 (P0) Re-close all three real `tomont` witnesses in the exact
+sealed-clean configuration.** Re-run the private `tomont-real` witnesses under
+the same sealed-clean allowlist, plugin path, image freeze digest and
+capture mode the reserve run will use, not the earlier helper/Mont_help
+configuration.  If the forward-Montgomery bridge or private modulus query
+needs helper material absent from the allowlist, discover it on private
+routines now and either add an audited foundational allowlist entry or record
+a precise blocker; never weaken the fence.  Record actual `hyp=0 frees=0`
+verdicts, image freeze digest, plugin/kernel-state fingerprint and construction
+provenance.  *Acceptance:* three sealed-clean private re-closes or exact
+blockers, tests/receipt; pushed/mirrored.
+
+- [ ] **T11.117.3 (P0) Reserve runs cold, fork server development-only.** For a
+single-obligation one-at-a-time reserve spend use cold kernel replay (the
+fork server saves nothing at N=1 and removes server code from the trusted
+path), state the execution mode explicitly in the preregistration, and keep
+the warm fork server for development sweeps only.  *Acceptance:* updated
+preregistration/decision/receipt and measured cold/warm comparison;
+pushed/mirrored.
+
+- [ ] **T11.117.4 (P0) Bind each verdict to its exact kernel-state fingerprint.**
+Before loading any plugin, the child records a fingerprint of the parent
+kernel state (constants/axioms/definitions counts plus a digest of the
+definitions table/whole logical context) and the verdict/evidence includes it,
+so each result names the exact logical context checked, not just an image.
+Add tests for fingerprint stability/change refusal.  *Acceptance:* fingerprint
+implementation + verdict fields + adversarial tests; pushed/mirrored.
+
+- [ ] **T11.117.5 (P0) Close fork-server isolation gaps.** Give each child its
+own session (`setsid`) and a per-child cgroup `memory.max`/equivalent
+aggregate memory cap rather than only `RLIMIT_AS` (keep RLIMIT_AS as defense
+in depth); ensure a runaway child cannot take down the parent or starve the
+next child; record whether cgroup v2 delegation works on this host or the
+exact blocker, and add tests for session/FD/memory/aggregate isolation.
+*Acceptance:* code/tests/measured enforcement or named host blocker;
+pushed/mirrored.
+
+- [ ] **T11.117.6 (P0) Cache boundary decision record and firing control.**
+Admission always gets a full kernel replay; no incremental cached admission.
+Cache hits may only shorten search or emission.  Add a required firing
+control that samples rows, re-runs them with caches off, and requires
+byte-identical verdicts.  Bind cache keys to the running binary/image freeze
+digest and child kernel-state fingerprint, not just committed source digests;
+test stale-build/cross-image cache miss and prohibited sealed reuse.  *Acceptance:*
+decision record, implemented key/control/tests and actual sampled firing
+control result; pushed/mirrored.
+
+- [ ] **T11.117.7 (P0) Generator line-level provenance for every admitted proof.**
+Compute which source lines of the constructor, template and lemma library
+actually contributed to each admitted proof (trace/coverage evidence, not
+hand-counting alone); show each contributing line was committed and timestamped
+before the exposure log records any contact with that target.  Turn "we did
+not look" into a verifiable check and report exact provenance per proof.
+*Acceptance:* tool/report/tests + one real admitted-proof provenance trace;
+pushed/mirrored.
+
+- [ ] **T11.117.8 (P0) Mutation-test the theorem/specification, not just the
+generator.** For each closed row, mutate routine instructions (flip/drop/swap)
+and require the same theorem to fail on every mutant; weaken the conclusion or
+loosen a precondition and require the adjudicator to refuse it.  Publish a
+mutation score per row and keep every surviving mutant as a defect.  *Acceptance:*
+mutation harness + actual mutation score table for at least one checked row
+and refusal tests; pushed/mirrored.
+
+- [ ] **T11.117.9 (P0) Engine result prediction before sealed/held-out runs.**
+Before any sealed/held-out run, write a timestamped prediction: expected
+close or expected failing step/goal.  Score predictions over time and report
+calibration; use it as an honest measure of coverage understanding.  *Acceptance:*
+prediction schema/log + scored historical/current experiment; pushed/mirrored.
+
+- [ ] **T11.117.10 (P0) Kernel attempt budget and attempt logging in sealed runs.**
+Preregister a per-target attempt budget; log every kernel attempt and how much
+information each failure message returned; report closes alongside attempts
+taken and refuse unlimited trial-and-error fitting.  *Acceptance:* protocol/
+tooling/tests + recorded attempt table; pushed/mirrored.
+
+- [ ] **T11.117.11 (P0) Confidence intervals and sequential stopping rule.**
+Report Wilson (or justified equivalent) confidence intervals on every rate,
+including held-out 20/20-style rates; preregister the stopping rule for
+sequential reserve spends so the number of targets cannot be chosen ad hoc.
+*Acceptance:* stats helper/tests + updated rate reports/preregistration;
+pushed/mirrored.
+
+- [ ] **T11.117.12 (P0) Independent double checking and reproducible engine
+builds.** Make the engine build reproducibly so a third party/clean machine
+gets identical proof bytes; add/plan a second independently written kernel
+(Candle-style) and admit a row only when both kernels agree.  Record exact
+status and blockers honestly if the second kernel is not yet available.
+*Acceptance:* reproducible-build evidence + second-kernel agreement protocol/
+implementation or named blocker; pushed/mirrored.
+
+- [ ] **T11.117.13 (P0) Red-team the pipeline and make each refusal permanent.**
+Adversarially attempt false acceptance via malformed objects, spoofed specs,
+crafted helper libraries, `Marshal`, mismatched conclusions, poisoned caches/
+manifests/FDS/env, and cross-worker paths.  Every refused attack becomes a
+permanent regression check that must keep firing.  *Acceptance:* red-team
+suite/report with all refusals and permanent tests; pushed/mirrored.
+
+- [ ] **T11.117.14 (P0) Frozen-spec verdict bundle and four distinct outcomes.**
+Freeze/hash the specification before work starts; produce a trust-without-
+reading-proof verdict containing conclusion hash matched to the frozen spec,
+full trusted base (axioms, image-fence state, kernel version/state fingerprint),
+construction level and mutation score; expose actionable obstruction/
+counterexample failures and four distinct outcomes `accepted`, `refused`,
+`exhausted`, `false-with-counterexample`; count attempts against budget.
+*Acceptance:* schema/bundle/tests + real fixture; pushed/mirrored.
+
+- [ ] **T11.117.15 (P0) Preregister and execute the first cold protected spend
+only after blockers clear.** After T11.117.1/.2/.6 (and green suite),
+OTS-anchor v4 registry, eligibility file, target contracts and sequential
+preregistration; claim class `templated`, honest modulus names (p384/p521),
+generator-exposure statement, cold one-target-at-a-time protocol starting
+with `arm.bignum_tomont_p384`; run once and fix only from the spent target
+before any next target.  *Acceptance:* anchors/hashes/preflight + actual
+verdict/attempt record or honest no-spend blocker; pushed/mirrored.
+
+- [ ] **T11.117.16 (P1) Cache transparency and proof-carrying entries.**
+Establish logical transparency (`Cached(x,E,P) ~ Fresh(x,E,P)`) and epistemic
+transparency (no prohibited information enters sealed evaluation across task
+order), distinguish permitted/prohibited cache classes, and add proof-carrying
+cache entries binding key/value/context/evidence/dependencies/provenance/
+policy; acceptance must independently validate entry evidence and policy
+compatibility before contributing to a conclusion.  Add cold-vs-warm
+equivalence and adversarial campaign (forbidden theorem, modified dependency,
+task-order swap, inherited FD, cross-worker communication, worker crash,
+memory exhaustion, malformed certificate, restart reproducibility).  *Acceptance:*
+contract/tests/evidence or named blocker; pushed/mirrored.
