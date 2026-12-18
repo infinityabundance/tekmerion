@@ -84,8 +84,8 @@
       }
     },
     "emit": {
-      "bytes": 2035782,
-      "lines": 44823,
+      "bytes": 2036693,
+      "lines": 44844,
       "macro_rules": 0,
       "path": "src/tools/emit.rs",
       "proof_string_blocks": 82,
