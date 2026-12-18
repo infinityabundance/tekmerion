@@ -45,7 +45,7 @@ EXTRA = REPO / "research/dev-corpus/mont/mont_help_extra.ml"
 WIDTHS = REPO / "research/dev-corpus/mont/mont_help_widths.ml"
 W1_CAPTURE = REPO / "tools/w1_hol_capture.ml"
 
-THEOREM_RE = re.compile(r"(?m)^let\s+([A-Za-z0-9_]+)\s*=\s*(?:prove|TAUT)\b")
+THEOREM_RE = re.compile(r"(?m)^let\s+([A-Z][A-Z0-9_]*)\s*=\s*(?:prove|TAUT|mont_inst_select_mod|mont_inst_correction)\b")
 PRELOADED_IMAGE_MARKER = "TEKMERION_PRELOADED_IMAGE_MARKER_V1"
 
 

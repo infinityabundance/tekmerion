@@ -7,9 +7,9 @@ multiplication development corpus helpers.  Nothing here depends on git-ignored
 | path | role |
 |---|---|
 | `research/dev-corpus/shared/mont_telescopes.ml` | generic term constants, basic lemmas, parametric real weighted carry/borrow telescopes (`DEV_WC_TEL_N_R`, `DEV_WC_TEL_N_R_ALT`, `DEV_BOR_TEL_N_R_ALT`, ...), and carry/borrow zero lemmas (`MONT_CARRY_ZERO_LT`, `MONT_TOP_BORROW_ZERO`, ...).  Self-contained and compiles as `Mont_telescopes`; also bundled at the head of `Mont_help` for capture-interface compatibility. |
-| `research/dev-corpus/mont/mont_help_extra.ml` | n = 4 helper lemmas, including the two n = 4 proof blocks (`MONT_SELECT_MOD`, `MONT_CORRECTION_N4`) used as templates for widths 5–9. |
-| `research/dev-corpus/mont/mont_help_widths.ml` | generated per-width helpers `*_N5` .. `*_N9`. |
-| `research/dev-corpus/mont/gen_mont_help_widths.py` | deterministic generator for `mont_help_widths.ml`; reads the n = 4 proof blocks from committed `mont_help_extra.ml`. |
+| `research/dev-corpus/mont/mont_help_extra.ml` | n = 4 helper lemmas, the T11.116.7 width-generic selection/correction lemmas (`mont_coprime_shift`, `mont_coprime_r_pow2`, `mont_t_lt_2p_gen`, `mont_select_mod_gen`, `mont_correction_gen`), their instantiation helpers, and the n = 4 instances (`MONT_SELECT_MOD`, `MONT_CORRECTION_N4`). |
+| `research/dev-corpus/mont/mont_help_widths.ml` | generated per-width helpers `*_N5` .. `*_N9`; `MONT_SELECT_MOD_N5..N9` and `MONT_CORRECTION_N5..N9` are instantiated from the width-generic lemmas rather than re-proved per width. |
+| `research/dev-corpus/mont/gen_mont_help_widths.py` | deterministic generator for `mont_help_widths.ml`; emits instantiations of the committed width-generic lemmas for widths 5–9 (no n = 4 proof-body copying). |
 | `research/dev-corpus/mont/build_mont_help.sh` | compiles committed `dev_moduli.ml` and `mont_help.ml` (concatenation of the three sources above) via `tools/cap.sh`; optional `--load-test` compiles/links/runs `mont_help_load_test.ml`.  This is the kernel-replay library path and carries no preloaded-image marker. |
 | `research/dev-corpus/mont/mont_help_load_test.ml` | focused load/typecheck test: links `Mont_help` (kernel-evaluating all proofs) and typechecks the named lemma bindings. |
 | `research/dev-corpus/mont/dev_moduli.ml` | generated modulus constants plus the double-sum product lemmas (`tools/dev_corpus_mont.py`). |
@@ -19,12 +19,14 @@ multiplication development corpus helpers.  Nothing here depends on git-ignored
 | `research/dev-corpus/mont/test_constructor.py` | deterministic constructor tests: base/template bytes, widths 4..9 answer sha256s, repeatability, variants, CLI and no-scratch/no-proof guard. |
 | `research/dev-corpus/mont/gen_mont_help_image.py` | deterministic emitter for the preloaded-image generator, loader module and semantic checker (reads committed helper sources + `tools/w1_hol_capture.ml` helpers only). |
 | `research/dev-corpus/mont/build_mont_help_image.sh` | builds the preloaded helper library from committed sources (full real-kernel image build) or from the committed image with `--use-image`; verifies semantic equivalence, digest pin and load test; every OCaml step capped via `tools/cap.sh`. |
-| `research/dev-corpus/mont/mont_help.image` | deterministic marshaled image of the 118 committed `Mont_help` theorem values (2,239,181 B, `sha256 34b5c7adf78fb81188cee35c28043869bac075a83f0a5a9bafd47ddb6def1096`); pure HOL ADT data, no closures. |
+| `research/dev-corpus/mont/mont_help.image` | deterministic marshaled image of the 118 committed `Mont_help` theorem values (1,742,276 B, `sha256 2fed0993171e3f9ef74fea815eb4f99c8d0793098a79caec1083628aa0221bfe`); pure HOL ADT data, no closures. |
 | `research/dev-corpus/mont/mont_help_image.semantics.txt` | canonical semantic table for all 118 theorems (conclusion/hypotheses SHA-256, axiom mask) compared against the loaded image table; `sha256 5fe7db983ddf325beb4d333775091f7b945edba7cc4dd9751887fdaa48e31a67`. |
 | `research/dev-corpus/mont/mont_help_image.digest` | pinned image/semantics digests and committed input hashes (trusted-base pin; see decision 0005, fenced by decision 0009). |
 | `research/dev-corpus/mont/sealed-manifest.json` | committed development-corpus manifest for the six ARM montmul widths 4..9 (synthetic; object/query paths under `research/dev-corpus/mont/`), required for the narrow dev opt-in. |
 | `research/dev-corpus/mont/check_mont_help_image_replay.sh` | full-replay firing control (T11.114.3): rebuilds from committed proof sources with the real kernel (no `--use-image`), compares image and real semantic table byte-for-byte against the committed pins; `--compare-only` for unit tests. |
 | `tests/test_mont_help_preloaded_image.py` | deterministic unit tests for emitter repeatability, committed image/semantics pins, 118 bindings, axiom-mask/no-new-axiom, loader marker, default-deny guard, dev opt-in refusals and replay-control mismatch behavior. |
+| `research/dev-corpus/mont/generic_inst_check.ml` / `run_generic_inst_check.sh` | kernel-checked instantiation equality and invalid-instantiation refusal harness for the width-generic selection/correction lemmas (T11.116.7; run under `tools/cap.sh`). |
+| `tests/test_generic_width_instantiation.py` | deterministic source/generator tests: generic statements contain no modulus/task/register specialisation, widths 4–9 are pure instantiations, generator determinism, refusal harness markers. |
 
 The generated `.S`, `.o`, query and manifest corpus files are produced by
 `tools/dev_corpus_mont.py` and were not modified by the helper promotion.
@@ -43,7 +45,7 @@ research/dev-corpus/mont/build_mont_help.sh .bench/xcii657/gen_lib --load-test
 research/dev-corpus/mont/build_mont_help_image.sh .bench/xcii706/preloaded \
   --use-image research/dev-corpus/mont/mont_help.image
 
-# Full deterministic rebuild from committed proof sources (one real kernel load, ~620 s)
+# Full deterministic rebuild from committed proof sources (one real kernel load, ~45 s after T11.116.7; older baseline ~620 s)
 research/dev-corpus/mont/build_mont_help_image.sh .bench/xcii706/build_run
 
 # Trusted kernel-replay helper library (no preloaded marker; used for any
@@ -54,8 +56,11 @@ research/dev-corpus/mont/build_mont_help.sh .bench/xcii657/gen_lib
 research/dev-corpus/mont/check_mont_help_image_replay.sh \
   --workdir .bench/t111143/replay_check
 
+# Generic instantiation/refusal test (kernel checked, ~45 s)
+research/dev-corpus/mont/run_generic_inst_check.sh .bench/t111116_7/generic_inst
+
 # Unit tests (no HOL run)
-python3 -m unittest tests.test_mont_help_preloaded_image -v
+python3 -m unittest tests.test_mont_help_preloaded_image tests.test_generic_width_instantiation -v
 ```
 
 ### Trust fence and exact capture commands (T11.114.3)
@@ -143,8 +148,8 @@ generalisation claim).
 The tactic constructor depends only on committed inputs: `gen_layout.py` →
 `tools/dev_corpus_mont.py`, and `montmul_n4_base.tactic`.  The width-5..9 helper
 module (`mont_help_widths.ml`) is generated by `gen_mont_help_widths.py` from
-committed `mont_help_extra.ml`.  Nothing reads `.bench/**` or human proofs at
-runtime.
+the committed width-generic lemmas in `mont_help_extra.ml` (T11.116.7).
+Nothing reads `.bench/**` or human proofs at runtime.
 
 `Mont_help` is a single module so existing mont captures keep the invocation
 `--library-dir <dir> --extra-module dev_moduli --extra-module mont_help`.

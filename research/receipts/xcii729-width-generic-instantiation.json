@@ -1,0 +1,100 @@
+{
+  "after": {
+    "generic_correction_s": 0.417,
+    "generic_family_sum_s": 6.707,
+    "generic_select_s": 6.29,
+    "proof_count": 111,
+    "proof_time_sum_s": 11.104,
+    "timed_load_cap_elapsed_s": 42.274
+  },
+  "baseline": {
+    "correction_sum_s": 17.441,
+    "family_sum_s": 582.105,
+    "per_width": {
+      "n4": {
+        "correction_s": 0.945,
+        "select_mod_s": 61.907
+      },
+      "n5": {
+        "correction_s": 1.527,
+        "select_mod_s": 75.015
+      },
+      "n6": {
+        "correction_s": 4.656,
+        "select_mod_s": 88.005
+      },
+      "n7": {
+        "correction_s": 3.64,
+        "select_mod_s": 100.501
+      },
+      "n8": {
+        "correction_s": 4.285,
+        "select_mod_s": 110.477
+      },
+      "n9": {
+        "correction_s": 2.388,
+        "select_mod_s": 128.759
+      }
+    },
+    "proof_count": 118,
+    "proof_time_sum_s": 586.257,
+    "select_mod_sum_s": 564.664,
+    "timed_load_cap_elapsed_s": 622.596
+  },
+  "dispatch_commit": "303ea6ba",
+  "family": [
+    "MONT_SELECT_MOD",
+    "MONT_CORRECTION_N4..N9"
+  ],
+  "generic_lemmas": [
+    "mont_coprime_shift",
+    "mont_coprime_r_pow2",
+    "mont_t_lt_2p_gen",
+    "mont_select_mod_gen",
+    "mont_correction_gen"
+  ],
+  "identity": {
+    "dev_n4_answer_sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef",
+    "dev_n4_object_sha256": "81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b",
+    "dev_n4_verdict_conclusion_sha256": "30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb",
+    "exported_theorem_names": 118,
+    "image_build1_sha256": "2fed0993171e3f9ef74fea815eb4f99c8d0793098a79caec1083628aa0221bfe",
+    "image_build2_sha256": "2fed0993171e3f9ef74fea815eb4f99c8d0793098a79caec1083628aa0221bfe",
+    "image_bytes_after": 1742276,
+    "image_bytes_before": "2239181",
+    "image_sha256_after": "2fed0993171e3f9ef74fea815eb4f99c8d0793098a79caec1083628aa0221bfe",
+    "image_sha256_before": "34b5c7adf78fb81188cee35c28043869bac075a83f0a5a9bafd47ddb6def1096",
+    "semantics_byte_identical": true,
+    "semantics_sha256_after": "5fe7db983ddf325beb4d333775091f7b945edba7cc4dd9751887fdaa48e31a67",
+    "semantics_sha256_before": "5fe7db983ddf325beb4d333775091f7b945edba7cc4dd9751887fdaa48e31a67"
+  },
+  "receipt": "xcii729-width-generic-instantiation",
+  "source": {
+    "extra_bytes_after": 24788,
+    "extra_bytes_before": 21922,
+    "extra_lines_after": 541,
+    "extra_lines_before": 440,
+    "extra_sha256_after": "14e0b02ef0edcf7f4e359bf4d0ad13173af64f4f1da46ffe65af40fb13d9eeff",
+    "extra_sha256_before": "267f63a6e2b184b0e58a2f7dbb6538def78a1df3f64f2775e785a285db100e49",
+    "widths_bytes_after": 70996,
+    "widths_bytes_before": 99860,
+    "widths_lines_after": 473,
+    "widths_lines_before": 793,
+    "widths_sha256_after": "71d5f8d66ba0bf9723260186c1b6dc7a1d11f4926f605c485b7e22bff335f7ff",
+    "widths_sha256_before": "1b63589b051f94da9ecf21aa05d55a216a1d85f4f9e40fbb906ef3f1c2443259"
+  },
+  "speedups": {
+    "family_proof_x": 86.791,
+    "timed_load_x": 14.728,
+    "total_proof_x": 52.797
+  },
+  "task": "T11.116.7",
+  "widths": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ]
+}

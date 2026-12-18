@@ -186,31 +186,107 @@ let MONT_T_LT_2P = prove(
     ==> Tv < 2 * 115792089237316195423570985008687907853269984665640564039457584007908834672631`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_ARITH_TAC);;
 
-let MONT_SELECT_MOD = prove(
- `!Rlow s Sval c cond sel Tv:num.
-   Rlow < 115792089237316195423570985008687907853269984665640564039457584007913129639936 /\
+(* ========================================================================= *)
+(* T11.116.7 width-generic selection/correction lemmas.                       *)
+(*                                                                           *)
+(* Each of these facts was previously re-proved once per limb width n=4..9   *)
+(* after substituting the width-dependent modulus/radix numerals.  They are  *)
+(* now proved once symbolically over the radix R, reduction constant C and   *)
+(* modulus P, and instantiated at each width below (MONT_SELECT_MOD for n=4   *)
+(* here; MONT_SELECT_MOD_N5..N9 and MONT_CORRECTION_N5..N9 in the generated  *)
+(* width file).  No task id, modulus literal, limb count or register name     *)
+(* occurs in the generic statements or proofs.                                *)
+(* ========================================================================= *)
+
+let mont_coprime_shift = prove(
+ `!P C R:num. P + C = R /\ coprime(C,R) ==> coprime(P,R)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[COPRIME_GCD] THEN NUMBER_TAC);;
+
+let mont_coprime_r_pow2 = prove(
+ `!k C:num. ODD C ==> coprime(C, 2 EXP k)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MATCH_MP_TAC COPRIME_EXP THEN
+  REWRITE_TAC[COPRIME_2] THEN ASM_REWRITE_TAC[]);;
+
+let mont_t_lt_2p_gen = prove(
+ `!R P Q AB Tv:num.
+   0 < R /\ 0 < P /\ Q < R /\ AB <= R * P /\ AB + P * Q = R * Tv
+   ==> Tv < 2 * P`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  (SUBGOAL_THEN `P * Q < P * R` ASSUME_TAC THENL
+   [ REWRITE_TAC[LT_MULT_LCANCEL] THEN
+     SUBGOAL_THEN `~(P = 0)` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+     ASM_SIMP_TAC[];
+     ALL_TAC]) THEN
+  (SUBGOAL_THEN `P * Q < R * P` ASSUME_TAC THENL
+   [ SUBST1_TAC (SPECL [`R:num`;`P:num`] MULT_SYM) THEN ASM_SIMP_TAC[];
+     ALL_TAC]) THEN
+  (SUBGOAL_THEN `AB + P * Q < R * P + R * P` ASSUME_TAC THENL
+   [ MATCH_MP_TAC LET_ADD2 THEN CONJ_TAC THEN FIRST_ASSUM MATCH_ACCEPT_TAC;
+     ALL_TAC]) THEN
+  (SUBGOAL_THEN `R * P + R * P = R * (2 * P)` ASSUME_TAC THENL
+   [ SIMP_TAC[MULT_2; LEFT_ADD_DISTRIB]; ALL_TAC]) THEN
+  (SUBGOAL_THEN `R * Tv < R * (2 * P)` ASSUME_TAC THENL
+   [ ASM_ARITH_TAC; ALL_TAC]) THEN
+  UNDISCH_TAC `R * Tv < R * (2 * P)` THEN
+  REWRITE_TAC[LT_MULT_LCANCEL] THEN
+  STRIP_TAC THEN ASM_SIMP_TAC[]);;
+
+let mont_select_mod_gen = prove(
+ `!R C P Rlow s Sval c cond sel Tv:num.
+   0 < P ==> P + C = R ==>
+   Rlow < R /\
    s <= 1 /\
-   Tv = Rlow + 115792089237316195423570985008687907853269984665640564039457584007913129639936 * s /\
-   Sval < 115792089237316195423570985008687907853269984665640564039457584007913129639936 /\
+   Tv = Rlow + R * s /\
+   Sval < R /\
    c <= 1 /\
-   Sval + 115792089237316195423570985008687907853269984665640564039457584007913129639936 * c = Rlow + 4294967305 /\
-   Tv < 2 * 115792089237316195423570985008687907853269984665640564039457584007908834672631 /\
+   Sval + R * c = Rlow + C /\
+   Tv < 2 * P /\
    cond <= 1 /\
    (cond = 1 <=> (s = 1 \/ c = 1)) /\
    (cond = 1 ==> sel = Sval) /\
    (cond = 0 ==> sel = Rlow)
-   ==> sel = Tv MOD 115792089237316195423570985008687907853269984665640564039457584007908834672631`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN `Tv MOD 115792089237316195423570985008687907853269984665640564039457584007908834672631 =
-                (if Tv < 115792089237316195423570985008687907853269984665640564039457584007908834672631 then Tv else Tv - 115792089237316195423570985008687907853269984665640564039457584007908834672631)` ASSUME_TAC THENL
+   ==> sel = Tv MOD P`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN DISCH_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `Tv MOD P = if Tv < P then Tv else Tv - P` ASSUME_TAC THENL
    [ASM_SIMP_TAC[MOD_CASES]; ALL_TAC] THEN
   ASM_REWRITE_TAC[] THEN
   SUBGOAL_THEN `(s = 0 \/ s = 1) /\ (c = 0 \/ c = 1) /\ (cond = 0 \/ cond = 1)` ASSUME_TAC THENL
    [ASM_ARITH_TAC; ALL_TAC] THEN
-  POP_ASSUM(REPEAT_TCL CONJUNCTS_THEN (REPEAT_TCL DISJ_CASES_THEN ASSUME_TAC)) THEN
-  ASM_SIMP_TAC[] THEN
+  POP_ASSUM(REPEAT_TCL CONJUNCTS_THEN (REPEAT_TCL DISJ_CASES_THEN SUBST_ALL_TAC)) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[MULT_CLAUSES; ADD_CLAUSES; EQ_CLAUSES; COND_CLAUSES;
+    ARITH_RULE `(0:num) = 1 <=> F`; ARITH_RULE `(1:num) = 0 <=> F`; IMP_CLAUSES]) THEN
+  ASM_SIMP_TAC[MULT_CLAUSES; ADD_CLAUSES; EQ_CLAUSES; COND_CLAUSES; IMP_CLAUSES;
+    ARITH_RULE `(0:num) = 1 <=> F`; ARITH_RULE `(1:num) = 0 <=> F`] THEN
   TRY(ASM_ARITH_TAC) THEN
-  COND_CASES_TAC THEN ASM_ARITH_TAC);;
+  COND_CASES_TAC THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[MULT_CLAUSES; ADD_CLAUSES; COND_CLAUSES]) THEN
+  ASM_SIMP_TAC[MULT_CLAUSES; ADD_CLAUSES; COND_CLAUSES] THEN
+  ASM_ARITH_TAC);;
+
+let mont_require_conv label tm =
+  try EQT_ELIM (NUM_REDUCE_CONV tm)
+  with _ -> failwith ("mont_inst: " ^ label ^ " not satisfied");;
+
+let mont_num_term s = mk_numeral (num_of_string s);;
+
+let mont_inst_select_mod r_s c_s p_s =
+  let r = mont_num_term r_s and c = mont_num_term c_s and p = mont_num_term p_s in
+  let zero = `0:num` in
+  let side1 = mont_require_conv "0 < P"
+    (mk_binop `(<):num->num->bool` zero p) in
+  let side2 = mont_require_conv "P + C = R"
+    (mk_eq (mk_binop `(+):num->num->num` p c, r)) in
+  let vs = List.map (fun s -> mk_var(s,`:num`))
+    ["Rlow";"s";"Sval";"c";"cond";"sel";"Tv"] in
+  let th = MP (MP (SPECL (r :: c :: p :: vs) mont_select_mod_gen) side1) side2 in
+  GENL vs th;;
+
+(* n = 4 instance (kept at the original binding name/position). *)
+let MONT_SELECT_MOD = mont_inst_select_mod
+  "115792089237316195423570985008687907853269984665640564039457584007913129639936"
+  "4294967305"
+  "115792089237316195423570985008687907853269984665640564039457584007908834672631";;
 
 let MONT_CONG_CANCEL = prove(
  `!P R Tv AB iv:num.
@@ -230,51 +306,76 @@ let MONT_CONG_CANCEL = prove(
   RULE_ASSUM_TAC(REWRITE_RULE[CONG]) THEN
   REWRITE_TAC[CONG] THEN ASM_REWRITE_TAC[]);;
 
-let MONT_CORRECTION_N4 = prove(
- `!AB Q Tv Rlow s Sval c cond sel:num.
-   Q < 115792089237316195423570985008687907853269984665640564039457584007913129639936 /\
-   AB <= 115792089237316195423570985008687907853269984665640564039457584007913129639936 *
-         115792089237316195423570985008687907853269984665640564039457584007908834672631 /\
-   AB + 115792089237316195423570985008687907853269984665640564039457584007908834672631 * Q =
-   115792089237316195423570985008687907853269984665640564039457584007913129639936 * Tv /\
-   Rlow < 115792089237316195423570985008687907853269984665640564039457584007913129639936 /\
+let mont_correction_gen = prove(
+ `!R C P AB Q Tv Rlow s Sval c cond sel:num.
+   0 < P ==> P + C = R ==> coprime(C,R) ==>
+   Q < R /\
+   AB <= R * P /\
+   AB + P * Q = R * Tv /\
+   Rlow < R /\
    s <= 1 /\
-   Tv = Rlow + 115792089237316195423570985008687907853269984665640564039457584007913129639936 * s /\
-   Sval < 115792089237316195423570985008687907853269984665640564039457584007913129639936 /\
+   Tv = Rlow + R * s /\
+   Sval < R /\
    c <= 1 /\
-   Sval + 115792089237316195423570985008687907853269984665640564039457584007913129639936 * c = Rlow + 4294967305 /\
+   Sval + R * c = Rlow + C /\
    cond <= 1 /\
    (cond = 1 <=> (s = 1 \/ c = 1)) /\
    (cond = 1 ==> sel = Sval) /\
    (cond = 0 ==> sel = Rlow)
-   ==> sel = (inverse_mod 115792089237316195423570985008687907853269984665640564039457584007908834672631
-                115792089237316195423570985008687907853269984665640564039457584007913129639936 * AB)
-             MOD 115792089237316195423570985008687907853269984665640564039457584007908834672631`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN `Tv < 2 * 115792089237316195423570985008687907853269984665640564039457584007908834672631` ASSUME_TAC THENL
-   [ASM_ARITH_TAC; ALL_TAC] THEN
-  SUBGOAL_THEN `sel = Tv MOD 115792089237316195423570985008687907853269984665640564039457584007908834672631` ASSUME_TAC THENL
-   [MP_TAC (SPECL [`Rlow:num`;`s:num`;`Sval:num`;`c:num`;`cond:num`;`sel:num`;`Tv:num`] MONT_SELECT_MOD) THEN
-    ASM_REWRITE_TAC[]; ALL_TAC] THEN
-  SUBGOAL_THEN `(Tv == inverse_mod 115792089237316195423570985008687907853269984665640564039457584007908834672631
-                           115792089237316195423570985008687907853269984665640564039457584007913129639936 * AB)
-                (mod 115792089237316195423570985008687907853269984665640564039457584007908834672631)` ASSUME_TAC THENL
-   [MATCH_MP_TAC MONT_CONG_CANCEL THEN
-    EXISTS_TAC `115792089237316195423570985008687907853269984665640564039457584007913129639936` THEN
-    CONJ_TAC THENL
-     [ARITH_TAC;
-      CONJ_TAC THENL
-       [REWRITE_TAC[CONG] THEN MATCH_MP_TAC MOD_EQ THEN EXISTS_TAC `Q:num` THEN ASM_ARITH_TAC;
-        MATCH_MP_TAC INVERSE_MOD_LMUL THEN
-        REWRITE_TAC[COPRIME_GCD] THEN
-        CONV_TAC(ONCE_DEPTH_CONV GCD_CONV) THEN CONV_TAC NUM_REDUCE_CONV]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `Tv MOD 115792089237316195423570985008687907853269984665640564039457584007908834672631 =
-                (inverse_mod 115792089237316195423570985008687907853269984665640564039457584007908834672631
-                   115792089237316195423570985008687907853269984665640564039457584007913129639936 * AB) MOD
-                115792089237316195423570985008687907853269984665640564039457584007908834672631` ASSUME_TAC THENL
-   [POP_ASSUM MP_TAC THEN REWRITE_TAC[CONG] THEN SIMP_TAC[]; ALL_TAC] THEN
+   ==> sel = (inverse_mod P R * AB) MOD P`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN DISCH_TAC THEN DISCH_TAC THEN
+  STRIP_TAC THEN
+  (SUBGOAL_THEN `Tv < 2 * P` ASSUME_TAC THENL
+   [ MATCH_MP_TAC (SPECL [`R:num`;`P:num`;`Q:num`;`AB:num`;`Tv:num`] mont_t_lt_2p_gen) THEN
+     (SUBGOAL_THEN `0 < R` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC]) THEN
+     ASM_SIMP_TAC[];
+     ALL_TAC]) THEN
+  (SUBGOAL_THEN `sel = Tv MOD P` ASSUME_TAC THENL
+   [ MP_TAC (SPECL [`R:num`;`C:num`;`P:num`;`Rlow:num`;`s:num`;`Sval:num`;`c:num`;`cond:num`;`sel:num`;`Tv:num`] mont_select_mod_gen) THEN
+     ASM_SIMP_TAC[];
+     ALL_TAC]) THEN
+  (SUBGOAL_THEN `(Tv == inverse_mod P R * AB) (mod P)` ASSUME_TAC THENL
+   [ MATCH_MP_TAC MONT_CONG_CANCEL THEN
+     EXISTS_TAC `R:num` THEN
+     CONJ_TAC THENL
+      [ ASM_ARITH_TAC;
+        CONJ_TAC THENL
+         [ REWRITE_TAC[CONG] THEN MATCH_MP_TAC MOD_EQ THEN
+           EXISTS_TAC `Q:num` THEN ASM_ARITH_TAC;
+           MATCH_MP_TAC INVERSE_MOD_LMUL THEN
+           MATCH_MP_TAC (SPECL [`P:num`;`C:num`;`R:num`] mont_coprime_shift) THEN
+           ASM_SIMP_TAC[] ] ];
+     ALL_TAC]) THEN
+  (SUBGOAL_THEN `Tv MOD P = (inverse_mod P R * AB) MOD P` ASSUME_TAC THENL
+   [ POP_ASSUM MP_TAC THEN REWRITE_TAC[CONG] THEN SIMP_TAC[];
+     ALL_TAC]) THEN
   ASM_REWRITE_TAC[]);;
+
+let mont_inst_correction r_s c_s p_s n =
+  if n < 1 then failwith "mont_inst: width must be positive";
+  let r = mont_num_term r_s and c = mont_num_term c_s and p = mont_num_term p_s in
+  let zero = `0:num` in
+  let side1 = mont_require_conv "0 < P"
+    (mk_binop `(<):num->num->bool` zero p) in
+  let side2 = mont_require_conv "P + C = R"
+    (mk_eq (mk_binop `(+):num->num->num` p c, r)) in
+  let odd_c = mont_require_conv "ODD C" (mk_comb (`ODD`, c)) in
+  let exp_tm = mont_num_term (string_of_int (64 * n)) in
+  let pow_tm = mk_binop `(EXP):num->num->num` (mont_num_term "2") exp_tm in
+  let pow_eq = mont_require_conv "R = 2 EXP (64 * n)"
+    (mk_eq (pow_tm, r)) in
+  let cop0 = MP (SPECL [exp_tm; c] mont_coprime_r_pow2) odd_c in
+  let cop = CONV_RULE (RAND_CONV (REWRITE_CONV[pow_eq])) cop0 in
+  let vs = List.map (fun s -> mk_var(s,`:num`))
+    ["AB";"Q";"Tv";"Rlow";"s";"Sval";"c";"cond";"sel"] in
+  let th = MP (MP (MP (SPECL (r :: c :: p :: vs) mont_correction_gen) side1) side2) cop in
+  GENL vs th;;
+
+(* n = 4 instance (kept at the original binding name/position). *)
+let MONT_CORRECTION_N4 = mont_inst_correction
+  "115792089237316195423570985008687907853269984665640564039457584007913129639936"
+  "4294967305"
+  "115792089237316195423570985008687907853269984665640564039457584007908834672631" 4;;
 
 let SUM4_WORDLIST = prove(
  `!a0 a1 a2 a3:int64.

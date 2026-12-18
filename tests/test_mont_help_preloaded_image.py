@@ -40,7 +40,7 @@ SOURCES = [
     MONT / "mont_help_extra.ml",
     MONT / "mont_help_widths.ml",
 ]
-THEOREM_RE = re.compile(r"(?m)^let\s+([A-Za-z0-9_]+)\s*=\s*(?:prove|TAUT)\b")
+THEOREM_RE = re.compile(r"(?m)^let\s+([A-Z][A-Z0-9_]*)\s*=\s*(?:prove|TAUT|mont_inst_select_mod|mont_inst_correction)\b")
 
 
 def sha256_file(path: Path) -> str:

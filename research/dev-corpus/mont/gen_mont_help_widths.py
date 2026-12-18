@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Deterministic generator for the committed Montgomery width helpers (n = 5..9).
 
-Promoted from the XCII.637 scratch generator `.bench/xcii637/gen_helpers.py`,
-with its input changed from git-ignored scratch (`final_test.ml`) to the
-committed n = 4 source blocks in ``research/dev-corpus/mont/mont_help_extra.ml``.
-The n = 4 proof bodies (`MONT_SELECT_MOD`, `MONT_CORRECTION_N4`) are read from
-that committed file; the per-width statements and proofs for widths 5..9 are
-rendered exactly as before.
+T11.116.7: the width-dependent select/correction family is proved once in
+``mont_help_extra.ml`` as symbolic lemmas (``mont_select_mod_gen`` and
+``mont_correction_gen``) and instantiated here at widths 5..9 through the
+committed helper functions ``mont_inst_select_mod`` / ``mont_inst_correction``.
+The remaining cheap per-width arithmetic helpers are still rendered per width.
+No proof body or numeral is copied between widths for the converted family.
 
 Usage:
 
@@ -27,11 +27,7 @@ import sys
 from pathlib import Path
 
 B = 2**64
-R4 = "115792089237316195423570985008687907853269984665640564039457584007913129639936"
-P4 = "115792089237316195423570985008687907853269984665640564039457584007908834672631"
-C4 = "4294967305"
 HERE = Path(__file__).resolve().parent
-DEFAULT_EXTRA = HERE / "mont_help_extra.ml"
 DEFAULT_OUT = HERE / "mont_help_widths.ml"
 WIDTHS = range(5, 10)
 
@@ -40,39 +36,7 @@ def bpow(k: int) -> str:
     return str(B**k)
 
 
-def _block(source: str, start_marker: str, end_marker: str, name: str) -> str:
-    try:
-        a = source.index(start_marker)
-        b = source.index(end_marker, a)
-    except ValueError as exc:
-        raise SystemExit(
-            f"gen_mont_help_widths: cannot find {name} block markers in source: {exc}"
-        ) from exc
-    return source[a:b]
-
-
-def extract_n4_proofs(source: str) -> tuple[str, str]:
-    selmod_block = _block(
-        source,
-        "let MONT_SELECT_MOD = prove(",
-        "let MONT_CONG_CANCEL",
-        "MONT_SELECT_MOD",
-    )
-    # Normalise the inter-lemma separation: the committed extra source has a
-    # blank line between lemmas, whereas the original proof bodies end with a
-    # single newline before the generator's `\n\n` join.
-    selmod_proof = selmod_block.split("`,\n", 1)[1].rstrip("\n") + "\n"
-    corr_block = _block(
-        source,
-        "let MONT_CORRECTION_N4 = prove(",
-        "let SUM4_WORDLIST",
-        "MONT_CORRECTION_N4",
-    )
-    corr_proof = corr_block.split("`,\n", 1)[1].rstrip("\n") + "\n"
-    return selmod_proof, corr_proof
-
-
-def gen_width(n: int, selmod_proof: str, corr_proof: str) -> str:
+def gen_width(n: int) -> str:
     R = str(B**n)
     C = str(4294967296 + (2 * n + 1))
     P = str(int(R) - int(C))
@@ -240,61 +204,15 @@ def gen_width(n: int, selmod_proof: str, corr_proof: str) -> str:
    ==> Tv < 2 * {P}`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_ARITH_TAC);;"""
     )
-    # MONT_SELECT_MOD templated
-    sm = (
-        selmod_proof.replace(P4, P)
-        .replace(R4, R)
-        .replace(C4, C)
-        .replace("MONT_SELECT_MOD", f"MONT_SELECT_MOD_N{n}")
+    # MONT_SELECT_MOD / MONT_CORRECTION: width-generic lemmas instantiated here.
+    s.append(
+        f"""let MONT_SELECT_MOD_N{n} =
+  mont_inst_select_mod "{R}" "{C}" "{P}";;"""
     )
-    # statement also in selmod_proof? no proof only; create full with new statement
-    stmt = (
-        f"""let MONT_SELECT_MOD_N{n} = prove(
- `!Rlow s Sval c cond sel Tv:num.
-   Rlow < {R} /\\
-   s <= 1 /\\
-   Tv = Rlow + {R} * s /\\
-   Sval < {R} /\\
-   c <= 1 /\\
-   Sval + {R} * c = Rlow + {C} /\\
-   Tv < 2 * {P} /\\
-   cond <= 1 /\\
-   (cond = 1 <=> (s = 1 \\/ c = 1)) /\\
-   (cond = 1 ==> sel = Sval) /\\
-   (cond = 0 ==> sel = Rlow)
-   ==> sel = Tv MOD {P}`,
-"""
-        + sm
+    s.append(
+        f"""let MONT_CORRECTION_N{n} =
+  mont_inst_correction "{R}" "{C}" "{P}" {n};;"""
     )
-    s.append(stmt)
-    # correction theorem
-    cp = (
-        corr_proof.replace(P4, P)
-        .replace(R4, R)
-        .replace(C4, C)
-        .replace("MONT_SELECT_MOD", f"MONT_SELECT_MOD_N{n}")
-    )
-    stmt2 = (
-        f"""let MONT_CORRECTION_N{n} = prove(
- `!AB Q Tv Rlow s Sval c cond sel:num.
-   Q < {R} /\\
-   AB <= {R} * {P} /\\
-   AB + {P} * Q = {R} * Tv /\\
-   Rlow < {R} /\\
-   s <= 1 /\\
-   Tv = Rlow + {R} * s /\\
-   Sval < {R} /\\
-   c <= 1 /\\
-   Sval + {R} * c = Rlow + {C} /\\
-   cond <= 1 /\\
-   (cond = 1 <=> (s = 1 \\/ c = 1)) /\\
-   (cond = 1 ==> sel = Sval) /\\
-   (cond = 0 ==> sel = Rlow)
-   ==> sel = (inverse_mod {P} {R} * AB) MOD {P}`,
-"""
-        + cp
-    )
-    s.append(stmt2)
     # MONT_TV_REASSOC
     rsum = " + ".join((f"a{i}" if i == 0 else f"{Bp[i]} * a{i}") for i in range(n))
     # build nested parentheses right-assoc for lhs:
@@ -317,18 +235,12 @@ def gen_width(n: int, selmod_proof: str, corr_proof: str) -> str:
     return "\n\n".join(s) + "\n"
 
 
-def render(extra_source: str) -> str:
-    selmod_proof, corr_proof = extract_n4_proofs(extra_source)
-    return "\n\n".join(gen_width(n, selmod_proof, corr_proof) for n in WIDTHS)
+def render() -> str:
+    return "\n\n".join(gen_width(n) for n in WIDTHS)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument(
-        "--extra",
-        default=str(DEFAULT_EXTRA),
-        help="committed n=4 helper source (default: research/dev-corpus/mont/mont_help_extra.ml)",
-    )
     ap.add_argument(
         "--out",
         default=str(DEFAULT_OUT),
@@ -340,7 +252,7 @@ def main(argv: list[str] | None = None) -> int:
         help="compare generated text with --out without writing it",
     )
     args = ap.parse_args(argv)
-    text = render(Path(args.extra).read_text(encoding="utf-8"))
+    text = render()
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     lines = len(text.splitlines())
     out = Path(args.out)

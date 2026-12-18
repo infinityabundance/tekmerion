@@ -25147,12 +25147,25 @@ changed-lemma 2 calls (289 reused, 2 affected lemmas), development and sealed
 reports admission_ok=true; no `src/**` change/refreeze, proof exposure log 0;
 no coverage/reserve/kernel-speedup claim.
 
-- [ ] **T11.116.7 (P0) Width-generic lemmas proved once.** Identify repeated
+- [x] **T11.116.7 (P0) Width-generic lemmas proved once.** Identify repeated
 facts re-derived per width (4–9 limbs) in constructors and factor them into
 width-generic lemmas instantiated across widths/implementations, with
 unchanged conclusions and no hand-choice regression.  *Acceptance:* one real
 fact/constructor family converted with before/after proof-cost and emission
-identity evidence; pushed/mirrored.
+identity evidence; pushed/mirrored. Done XCII.729 (receipt
+`research/receipts/xcii729-width-generic-instantiation.md`, JSON
+`research/receipts/xcii729-width-generic-instantiation.json`): the
+`MONT_SELECT_MOD`/`MONT_CORRECTION` width family (6 widths x 2 lemmas) is now
+five symbolic lemmas proved once (`mont_coprime_shift`,
+`mont_coprime_r_pow2`, `mont_t_lt_2p_gen`, `mont_select_mod_gen`,
+`mont_correction_gen`) and instantiated at widths 4–9 by `mont_inst_*`
+helpers (no `prove` per width); family proof cost 582.105 s -> 6.707 s
+(86.791x), total proof time 586.257 s -> 11.104 s, timed load 622.596 s ->
+42.274 s; all 118 exported theorem names and the semantic table
+(`5fe7db98...`) byte-identical, regenerated doubled-build image
+`2fed0993...` (1,742,276 B), dev-corpus n=4 kernel-replay verdict identity
+`30d770e6...`; generic instantiation/refusal harness passed; no `src/**`
+change, proof exposure log 0; no coverage/reserve claim.
 
 - [ ] **T11.116.8 (P0) Native exact checking for pure arithmetic certificates.**
 Where obligations are pure arithmetic (telescoping/linear certificates, LRAT,
