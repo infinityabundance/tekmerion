@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tekmerion.invalid/schemas/lifecycle-perf-receipt.schema.json",
+  "title": "Tekmerion full-lifecycle performance receipt (T11.116.15 / XCII.739)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "receipt",
+    "generated_by",
+    "lifecycle_stages",
+    "stage_definitions",
+    "tool_availability",
+    "provenance",
+    "runs",
+    "required_metric_coverage",
+    "integration",
+    "limits",
+    "honest_nulls"
+  ],
+  "properties": {
+    "schema": {"const": "tekmerion.lifecycle-perf-receipt/v1"},
+    "task": {"const": "T11.116.15"},
+    "receipt": {"type": "string", "minLength": 1},
+    "generated_by": {"const": "tools/lifecycle_perf_receipt.py"},
+    "lifecycle_stages": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "uniqueItems": true,
+      "prefixItems": [
+        {"const": "environment_init"},
+        {"const": "input_validation"},
+        {"const": "decode"},
+        {"const": "semantics_normalise"},
+        {"const": "relationships_construct_canonicalise"},
+        {"const": "certificate_eliminate_reconstruct"},
+        {"const": "obstruction_discovery_search"},
+        {"const": "proof_emit"},
+        {"const": "kernel_init_adjudicate"},
+        {"const": "evidence_serialise_replay"}
+      ],
+      "items": false
+    },
+    "stage_definitions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "environment_init",
+        "input_validation",
+        "decode",
+        "semantics_normalise",
+        "relationships_construct_canonicalise",
+        "certificate_eliminate_reconstruct",
+        "obstruction_discovery_search",
+        "proof_emit",
+        "kernel_init_adjudicate",
+        "evidence_serialise_replay"
+      ],
+      "patternProperties": {"^[a-z_]+$": {"type": "string", "minLength": 1}}
+    },
+    "tool_availability": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tool", "available", "probe", "detail"],
+        "properties": {
+          "tool": {"type": "string", "minLength": 1},
+          "available": {"type": "boolean"},
+          "probe": {"type": "string", "minLength": 1},
+          "detail": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "provenance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "role", "sha256", "bytes"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "role": {"type": "string", "minLength": 1},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "bytes": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "runs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "description",
+          "tool",
+          "stages",
+          "metrics",
+          "resource",
+          "notes"
+        ],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["reused_committed_profile", "measured_probe_run"]},
+          "description": {"type": "string", "minLength": 1},
+          "tool": {"type": "string", "minLength": 1},
+          "command": {"type": "string", "minLength": 1},
+          "returncode": {"type": ["integer", "null"]},
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "sha256", "bytes"],
+              "properties": {
+                "name": {"type": "string", "minLength": 1},
+                "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                "bytes": {"type": "integer", "minimum": 0}
+              }
+            }
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "sha256", "bytes"],
+              "properties": {
+                "path": {"type": "string", "minLength": 1},
+                "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                "bytes": {"type": "integer", "minimum": 0}
+              }
+            }
+          },
+          "stages": {
+            "type": "array",
+            "minItems": 10,
+            "maxItems": 10,
+            "items": {"$ref": "#/$defs/stage"}
+          },
+          "metrics": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"$ref": "#/$defs/metric"}
+          },
+          "resource": {
+            "type": "object",
+            "required": ["status", "source"],
+            "properties": {
+              "status": {"enum": ["measured", "partial", "unmeasured"]},
+              "source": {"type": "string", "minLength": 1}
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "required_metric_coverage": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["metric", "status", "where", "note"],
+        "properties": {
+          "metric": {"type": "string", "minLength": 1},
+          "status": {"enum": ["measured", "unmeasured", "not_applicable"]},
+          "where": {"type": "array", "items": {"type": "string"}},
+          "note": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "integration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["marginal_cost", "proof_exposure_log", "sealed_mode"],
+      "properties": {
+        "marginal_cost": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "schema", "sha256"],
+          "properties": {
+            "path": {"type": "string", "minLength": 1},
+            "schema": {"type": "string", "minLength": 1},
+            "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+          }
+        },
+        "proof_exposure_log": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "lines"],
+          "properties": {
+            "path": {"type": "string", "minLength": 1},
+            "lines": {"type": "integer", "minimum": 0}
+          }
+        },
+        "sealed_mode": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["standalone_tools_only", "note"],
+          "properties": {
+            "standalone_tools_only": {"type": "boolean"},
+            "note": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "honest_nulls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1}
+    }
+  },
+  "$defs": {
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage",
+        "status",
+        "wall_s",
+        "cpu_user_s",
+        "cpu_sys_s",
+        "peak_rss_kb",
+        "rss_kb",
+        "allocations",
+        "alloc_bytes",
+        "deallocations",
+        "method",
+        "sources",
+        "unmeasured",
+        "reason"
+      ],
+      "properties": {
+        "stage": {
+          "enum": [
+            "environment_init",
+            "input_validation",
+            "decode",
+            "semantics_normalise",
+            "relationships_construct_canonicalise",
+            "certificate_eliminate_reconstruct",
+            "obstruction_discovery_search",
+            "proof_emit",
+            "kernel_init_adjudicate",
+            "evidence_serialise_replay"
+          ]
+        },
+        "status": {
+          "enum": ["measured", "partial", "not_applicable", "unmeasured"]
+        },
+        "wall_s": {"type": ["number", "null"], "minimum": 0},
+        "cpu_user_s": {"type": ["number", "null"], "minimum": 0},
+        "cpu_sys_s": {"type": ["number", "null"], "minimum": 0},
+        "peak_rss_kb": {"type": ["integer", "null"], "minimum": 0},
+        "rss_kb": {"type": ["integer", "null"], "minimum": 0},
+        "allocations": {"type": ["integer", "null"], "minimum": 0},
+        "alloc_bytes": {"type": ["integer", "null"], "minimum": 0},
+        "deallocations": {"type": ["integer", "null"], "minimum": 0},
+        "method": {"type": "string", "minLength": 1},
+        "sources": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "unmeasured": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["field", "reason"],
+            "properties": {
+              "field": {"type": "string", "minLength": 1},
+              "reason": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "reason": {"type": ["string", "null"]}
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric",
+        "value",
+        "unit",
+        "status",
+        "source",
+        "method",
+        "reason"
+      ],
+      "properties": {
+        "metric": {"type": "string", "minLength": 1},
+        "value": {"type": ["number", "integer", "boolean", "string", "null"]},
+        "unit": {"type": "string", "minLength": 1},
+        "status": {"enum": ["measured", "unmeasured", "not_applicable"]},
+        "source": {"type": "string", "minLength": 1},
+        "method": {"type": "string", "minLength": 1},
+        "reason": {"type": ["string", "null"]}
+      }
+    }
+  }
+}
