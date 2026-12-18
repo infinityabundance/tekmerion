@@ -1546,7 +1546,7 @@
       "sha256": "1d456d4e40171f03d0b7c951b8f291a9c2c3571b0488c1b487527a12cfde799c"
     }
   ],
-  "freeze_digest": "c6d97099e9c99096d4d9029a2c103874c7373800d3ec285bb166617efe56c7a0",
+  "freeze_digest": "df2c5b8a42039e0a98bb7ee074ff074329daf5ed8916293989973ebb40e740bc",
   "image_files": [
     {
       "bytes": 3878,
@@ -1619,9 +1619,14 @@
       "sha256": "5e1227eb64b117359067c0c1ea10632eb86a8e670878036aae34f58301a0cdf6"
     },
     {
-      "bytes": 25021,
+      "bytes": 822,
+      "path": "src/sealed_clean_rlimit.c",
+      "sha256": "ea48187b9f39f659f5d120fc611dbcdf63e532054789f162e051dfe7b37fd6ce"
+    },
+    {
+      "bytes": 34970,
       "path": "src/sealed_clean_server.ml",
-      "sha256": "8260cda34d27b275e129b43e2bea03beb3a984b481657804ffb7257fb57816ca"
+      "sha256": "6b1d400cae911494a41acfbb981eadbdcd1b94c0112b18fb974b068df3594e02"
     }
   ],
   "modules": [

@@ -1,8 +1,9 @@
-# Sealed-clean kernel image and warm fork server (T11.116.3)
+# Sealed-clean kernel image and warm fork server (T11.116.3 / T11.116.4)
 
 This directory holds the explicit allowlist and frozen manifests for the
-sealed-clean HOL/kernel image, plus the decision record
-`research/decisions/0011-sealed-clean-image-and-fork-server.md`.
+sealed-clean HOL/kernel image, plus the decision records
+`research/decisions/0011-sealed-clean-image-and-fork-server.md` and
+`research/decisions/0012-bounded-parallel-sealed-batch.md`.
 
 ## What the image is
 
@@ -12,7 +13,12 @@ The image is assembled **only** from `allowlist.json`:
   (`.bench/hol-light-stamp3/hol_lib.cmxa`, `hol_lib.a`, sources/objects);
 - approved machine semantics and generic tactics: `X25_prelude_arm` or
   `X25_prelude_x86`, `X25_defs`;
-- approved generic definitions only: `X25_bignum_defs`.
+- Approved generic definitions only: `X25_bignum_defs`.
+
+The generated image also carries the deterministic C stub
+`src/sealed_clean_rlimit.c` used only by the fork-server child to lower its own
+`RLIMIT_AS` (soft and hard) to the explicit per-worker budget before loading a
+plugin; it is not part of the trusted kernel.
 
 It is never built by deleting theorems from a development session, never
 contains target-specific proofs/relationships/search hints, and never contains
@@ -73,20 +79,63 @@ Mont_help marker/Marshal library is refused without any dev opt-in), refuses
 reachable upstream proof modules, and runs the same independent adjudicator as
 `tools/sealed_capture.sh`.
 
+## Bounded parallel batch endpoint (T11.116.4)
+
+The same warm server accepts a deterministic batch request (`batch=1`,
+`batch_id=...`, `job_count=...`, `job.<idx>.<field>=...`) on one Unix socket.
+Every job is validated before any child is forked (wrong SHA, prohibited token,
+wrong arch, duplicate id, overlapping paths and bad job counts are refused with
+no spawn). The parent schedules at most `--max-workers` fresh copy-on-write
+children concurrently, where the effective worker count is
+`min(requested, memory_budget_mb / per_worker_memory_mb)` (hard limit 64).
+Each child lowers its own soft and hard `RLIMIT_AS` to
+`--per-worker-memory-mb` before `Dynlink.loadfile`; children stay in the parent
+process group (no `setsid`), have distinct 0700 scratch directories, closed
+inherited FDs, and are purged after exit. Responses are emitted in submission
+order (`BATCH_BEGIN`, ordered `RESULT` rows, `BATCH_END`), independent of
+completion order; progress lines go to the server log.
+
+Example bounded obligation batch (run under `tools/cap.sh --timeout ... 16G --`):
+
+```sh
+python3 tools/sealed_clean_batch.py \
+  --spec batch.json --image-dir .bench/sealed-clean/arm/image \
+  --workdir .bench/t1111164/obligation_batch \
+  --workers 2 --memory-budget-gb 16 --per-worker-memory-gb 4 --cap 16G --timeout 300
+```
+
+`tools/sealed_clean_batch.py` computes safe concurrency from `free -g` and the
+3x-cap safety rule, builds obligation plugins via `sealed_clean_capture.py
+--build-only` under the compile cap, sends one batch, adjudicates each job and
+writes `batch-manifest.deterministic.json` (ordered, timing-free records with a
+canonical `deterministic_results_digest`) plus `batch-manifest.json` (same order
+with timings/PIDs).
+
 ## Live isolation/adversarial selftest
 
 ```sh
+# single-request isolation regression (25 checks)
 tools/cap.sh --timeout 600 16G -- python3 tools/sealed_clean_fork_selftest.py \
   --image-dir .bench/sealed-clean/arm/image \
   --workdir .bench/t1111163/selftest --cap 16G --timeout 300
+
+# bounded parallel batch + isolation/adversarial selftest (23 checks)
+tools/cap.sh --timeout 900 16G -- python3 tools/sealed_clean_parallel_selftest.py \
+  --image-dir .bench/sealed-clean/arm/image \
+  --workdir .bench/t1111164/parallel_selftest --cap 16G --timeout 300
 ```
 
-It checks warm child startup, distinct PIDs, open FDs = 0,1,2, parent process
+They check warm child startup, distinct PIDs, open FDs = 0,1,2, parent process
 group preservation (no `setsid`), COW cross-child isolation (child definition
 and sentinel mutation not visible in parent or later child), scratch purge,
 plugin SHA/token refusals, workdir freshness/mode refusals, frozen-image path
 refusal, poisoned environment and tampered-manifest startup refusals, and that
-the existing preloaded `Mont_help` trust fence still refuses its library.
+the existing preloaded `Mont_help` trust fence still refuses its library. The
+parallel selftest additionally verifies serial-vs-parallel deterministic
+digest/order equality, repeat-batch digest equality, max_active/interval
+overlap bounded by `max_workers`, per-worker `RLIMIT_AS` witness and an
+allocation probe blocked by it, adversarial batch refusals before spawn, and
+the batch CLI manifest.
 
 ## Limits
 
@@ -96,7 +145,15 @@ the existing preloaded `Mont_help` trust fence still refuses its library.
   image and refused by the sealed-clean capture path; this work accelerates the
   approved foundational environment startup, not development helper replay.
 - Parent initialization is paid once per server session; acceleration across
-  obligations requires using the same warm parent (the server handles requests
-  sequentially, one child at a time).
-- Every heavy command runs under `tools/cap.sh`; `RLIMIT_AS` is per-process and
-  aggregate tree memory is not capped (AGENTS §7a).
+  obligations requires using the same warm parent. Single requests are handled
+  sequentially; a batch uses the bounded worker pool described above.
+- Every heavy command runs under `tools/cap.sh`; the parent keeps the outer
+  process cap (16G default). Batch children additionally lower their own soft
+  and hard `RLIMIT_AS` to the per-worker budget, so a bounded pool of N workers
+  has nominal aggregate ceiling N x per-worker limit (within the explicit 16G
+  budget by default: 4 workers x 4G). Aggregate tree memory is still not
+  enforced by cgroups (AGENTS §7a).
+- The T11.116.4 measured demo uses sealed-clean decode/warm children for the
+  serial-vs-parallel deterministic-digest isolation suite and two checked
+  `arm.bignum_add` obligations for the real batch CLI demo; it makes no
+  coverage, admission, reserve or soundness claim.

@@ -52,6 +52,36 @@ let module_init_end = Unix.gettimeofday ()
 let () = Printf.eprintf "SEALED_CLEAN_MODULE_INIT_END %.6f\\n%!" module_init_end
 """
 
+# Deterministic C stub used only by the fork-server child to lower its own
+# RLIMIT_AS (soft and hard) to the explicit per-worker memory budget.  It is
+# not part of the trusted kernel; the parent keeps the outer cap.
+RLIMIT_SOURCE = """/* generated deterministic sealed-clean rlimit stub; do not edit */
+#include <sys/resource.h>
+#include <errno.h>
+#include <caml/mlvalues.h>
+#include <caml/fail.h>
+#include <caml/memory.h>
+
+CAMLprim value tekmerion_set_rlimit_as_mb(value v_mb) {
+  CAMLparam1(v_mb);
+  long mb = Long_val(v_mb);
+  if (mb <= 0) caml_invalid_argument("mb");
+  struct rlimit rl;
+  if (getrlimit(RLIMIT_AS, &rl) != 0) {
+    caml_failwith("getrlimit(RLIMIT_AS) failed");
+  }
+  rlim_t lim = (rlim_t)mb * (rlim_t)1024 * (rlim_t)1024;
+  if (rl.rlim_max != RLIM_INFINITY && lim > rl.rlim_max) lim = rl.rlim_max;
+  if (rl.rlim_cur != RLIM_INFINITY && rl.rlim_cur < lim) lim = rl.rlim_cur;
+  rl.rlim_cur = lim;
+  rl.rlim_max = lim;
+  if (setrlimit(RLIMIT_AS, &rl) != 0) {
+    caml_failwith("setrlimit(RLIMIT_AS) failed");
+  }
+  CAMLreturn(Val_unit);
+}
+"""
+
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -283,6 +313,17 @@ def build_image(args: argparse.Namespace) -> int:
             "path": "src/sealed_clean_probe.ml",
             "bytes": len(probe_bytes),
             "sha256": sha256_bytes(probe_bytes),
+        }
+    )
+
+    rlimit_bytes = RLIMIT_SOURCE.encode("utf-8")
+    (src / "sealed_clean_rlimit.c").write_bytes(rlimit_bytes)
+    file_bytes["src/sealed_clean_rlimit.c"] = rlimit_bytes
+    image_files.append(
+        {
+            "path": "src/sealed_clean_rlimit.c",
+            "bytes": len(rlimit_bytes),
+            "sha256": sha256_bytes(rlimit_bytes),
         }
     )
     image_files.sort(key=lambda r: r["path"])

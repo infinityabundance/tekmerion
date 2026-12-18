@@ -285,6 +285,93 @@ def build_plugin(
     return plugin, sha256_file(plugin)
 
 
+def available_memory_gb(free_cmd: str = "free") -> int:
+    """Read available RAM in GiB from `free -g` (or /proc/meminfo fallback)."""
+    try:
+        proc = subprocess.run(
+            [free_cmd, "-g"], capture_output=True, text=True, check=False
+        )
+        if proc.returncode == 0:
+            for line in proc.stdout.splitlines():
+                if line.startswith("Mem:"):
+                    fields = line.split()
+                    if fields:
+                        return int(fields[-1])
+    except (OSError, ValueError):
+        pass
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            if line.startswith("MemAvailable:"):
+                kb = int(line.split()[1])
+                return kb // (1024 * 1024)
+    except (OSError, ValueError, IndexError):
+        pass
+    raise ValueError("available-memory-unreadable")
+
+
+def compute_worker_plan(
+    available_gb: int,
+    requested_workers: int = 0,
+    memory_budget_gb: int = 16,
+    per_worker_gb: int = 4,
+    heavy_cap_gb: int = 16,
+    hard_max_workers: int = 64,
+) -> dict:
+    """Bound worker concurrency from available RAM, aggregate budget and caps.
+
+    The outer heavy run is capped at `heavy_cap_gb` (16G default) and AGENTS
+    para 7a requires at least 3x that cap available.  Workers divide an
+    explicit aggregate memory budget by an explicit per-worker reservation;
+    the lower of that, the 3x-safety memory bound and the requested/hard
+    limits is used.  Never returns an unbounded or zero pool.
+    """
+    for name, value in (
+        ("available_gb", available_gb),
+        ("memory_budget_gb", memory_budget_gb),
+        ("per_worker_gb", per_worker_gb),
+        ("heavy_cap_gb", heavy_cap_gb),
+        ("hard_max_workers", hard_max_workers),
+    ):
+        if not isinstance(value, int) or value <= 0:
+            raise ValueError(f"bad-{name}:{value!r}")
+    if requested_workers and (not isinstance(requested_workers, int) or requested_workers < 1):
+        raise ValueError(f"bad-requested-workers:{requested_workers!r}")
+    if available_gb < 3 * heavy_cap_gb:
+        raise ValueError(
+            f"insufficient-available-memory:available={available_gb}G "
+            f"requires>={3 * heavy_cap_gb}G for cap={heavy_cap_gb}G"
+        )
+    if available_gb < 3 * memory_budget_gb:
+        raise ValueError(
+            f"insufficient-available-memory-for-budget:available={available_gb}G "
+            f"requires>={3 * memory_budget_gb}G for budget={memory_budget_gb}G"
+        )
+    budget_workers = memory_budget_gb // per_worker_gb
+    if budget_workers < 1:
+        raise ValueError("worker-budget-zero")
+    memory_safe_workers = available_gb // (3 * per_worker_gb)
+    if memory_safe_workers < 1:
+        raise ValueError("memory-safe-workers-zero")
+    limit = min(hard_max_workers, budget_workers, memory_safe_workers)
+    if requested_workers:
+        limit = min(limit, requested_workers)
+    if limit < 1:
+        raise ValueError("worker-limit-zero")
+    return {
+        "available_gb": available_gb,
+        "requested_workers": requested_workers,
+        "max_workers": limit,
+        "memory_budget_gb": memory_budget_gb,
+        "memory_budget_mb": memory_budget_gb * 1024,
+        "per_worker_gb": per_worker_gb,
+        "per_worker_memory_mb": per_worker_gb * 1024,
+        "heavy_cap_gb": heavy_cap_gb,
+        "budget_workers": budget_workers,
+        "memory_safe_workers": memory_safe_workers,
+        "hard_max_workers": hard_max_workers,
+    }
+
+
 def start_server(
     image_dir: Path,
     server_bin: Path,
@@ -293,17 +380,27 @@ def start_server(
     timeout_s: int = 180,
     pass_fds: tuple[int, ...] = (),
     env: dict[str, str] | None = None,
+    max_workers: int | None = None,
+    memory_budget_mb: int | None = None,
+    per_worker_memory_mb: int | None = None,
 ) -> subprocess.Popen:
     if socket_path.exists():
         socket_path.unlink()
     log_handle = open(log_path, "wb")
     t0 = time.time()
+    argv = [
+        str(server_bin),
+        "--image", str(image_dir),
+        "--socket", str(socket_path),
+    ]
+    if max_workers is not None:
+        argv += ["--max-workers", str(max_workers)]
+    if memory_budget_mb is not None:
+        argv += ["--memory-budget-mb", str(memory_budget_mb)]
+    if per_worker_memory_mb is not None:
+        argv += ["--per-worker-memory-mb", str(per_worker_memory_mb)]
     proc = subprocess.Popen(
-        [
-            str(server_bin),
-            "--image", str(image_dir),
-            "--socket", str(socket_path),
-        ],
+        argv,
         stdout=subprocess.DEVNULL,
         stderr=log_handle,
         close_fds=True,
@@ -340,7 +437,81 @@ def start_server(
         )
     setattr(proc, "_log_handle", log_handle)
     setattr(proc, "_ready_wall", ready_wall)
+    ready_line = ""
+    try:
+        for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if "SEALED_CLEAN_SERVER_READY" in line:
+                ready_line = line
+                break
+    except OSError:
+        pass
+    ready_fields: dict[str, str] = {}
+    for token in ready_line.split(" "):
+        if "=" in token:
+            k, v = token.split("=", 1)
+            ready_fields[k] = v
+    setattr(proc, "_ready_fields", ready_fields)
     return proc
+
+
+def _fields_from_tokens(tokens: list[str]) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for token in tokens:
+        if "=" in token:
+            k, v = token.split("=", 1)
+            out[k] = v
+    return out
+
+
+def parse_reply_lines(text: str) -> list[dict[str, str]]:
+    records: list[dict[str, str]] = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("RESULT "):
+            rec = {"_kind": "RESULT"}
+            rec.update(_fields_from_tokens(line[len("RESULT ") :].split(" ")))
+            records.append(rec)
+        elif line.startswith("REFUSED "):
+            rec = {"_kind": "REFUSED"}
+            body = line[len("REFUSED ") :].strip()
+            if body.startswith("reason="):
+                body = body[len("reason=") :]
+            rec["reason"] = body
+            records.append(rec)
+        elif line.startswith("BATCH_BEGIN "):
+            rec = {"_kind": "BATCH_BEGIN"}
+            rec.update(_fields_from_tokens(line[len("BATCH_BEGIN ") :].split(" ")))
+            records.append(rec)
+        elif line.startswith("BATCH_END "):
+            rec = {"_kind": "BATCH_END"}
+            rec.update(_fields_from_tokens(line[len("BATCH_END ") :].split(" ")))
+            records.append(rec)
+        else:
+            records.append({"_kind": "UNKNOWN", "raw": line})
+    return records
+
+
+def _encode_request_fields(fields: dict[str, str]) -> bytes:
+    lines: list[str] = []
+    for k, v in fields.items():
+        value = str(v)
+        if any(ch in value for ch in ("\n", "\r", "\x00")):
+            raise ValueError(f"newline-in-request-value:{k}")
+        lines.append(f"{k}={value}")
+    lines += ["END", ""]
+    return "\n".join(lines).encode("utf-8")
+
+
+def _read_until_eof(sock: socket.socket) -> str:
+    chunks = []
+    while True:
+        data = sock.recv(65536)
+        if not data:
+            break
+        chunks.append(data)
+    return b"".join(chunks).decode("utf-8", errors="replace").strip()
 
 
 def send_request(
@@ -348,40 +519,74 @@ def send_request(
     fields: dict[str, str],
     timeout_s: int,
 ) -> dict[str, str]:
-    lines = [f"{k}={v}" for k, v in fields.items()] + ["END", ""]
+    payload = _encode_request_fields(fields)
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     sock.settimeout(timeout_s)
     try:
         sock.connect(str(socket_path))
-        sock.sendall("\n".join(lines).encode("utf-8"))
-        chunks = []
-        while True:
-            data = sock.recv(4096)
-            if not data:
-                break
-            chunks.append(data)
-            if b"\n" in data:
-                break
-        reply = b"".join(chunks).decode("utf-8", errors="replace").strip()
+        sock.sendall(payload)
+        reply = _read_until_eof(sock)
     finally:
         sock.close()
-    out: dict[str, str] = {}
-    if reply.startswith("RESULT "):
-        out["_kind"] = "RESULT"
-        for token in reply[len("RESULT ") :].split(" "):
-            if "=" in token:
-                k, v = token.split("=", 1)
-                out[k] = v
-    elif reply.startswith("REFUSED "):
-        out["_kind"] = "REFUSED"
-        body = reply[len("REFUSED ") :].strip()
-        if body.startswith("reason="):
-            body = body[len("reason=") :]
-        out["reason"] = body
-    else:
-        out["_kind"] = "UNKNOWN"
-        out["raw"] = reply
-    return out
+    records = parse_reply_lines(reply)
+    if len(records) == 1:
+        return records[0]
+    if not records:
+        return {"_kind": "UNKNOWN", "raw": reply}
+    rec = records[0]
+    rec["raw"] = reply
+    return rec
+
+
+def send_batch_request(
+    socket_path: Path,
+    batch_id: str,
+    jobs: list[dict[str, str]],
+    timeout_s: int,
+) -> dict:
+    if not jobs:
+        return {"_kind": "REFUSED", "reason": "empty-batch"}
+    fields: dict[str, str] = {
+        "batch": "1",
+        "batch_id": batch_id,
+        "job_count": str(len(jobs)),
+    }
+    for idx, job in enumerate(jobs):
+        for key, value in job.items():
+            fields[f"job.{idx}.{key}"] = str(value)
+    payload = _encode_request_fields(fields)
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    sock.settimeout(timeout_s)
+    try:
+        sock.connect(str(socket_path))
+        sock.sendall(payload)
+        reply = _read_until_eof(sock)
+    finally:
+        sock.close()
+    records = parse_reply_lines(reply)
+    if not records:
+        return {"_kind": "UNKNOWN", "raw": reply}
+    if records[0].get("_kind") == "REFUSED":
+        records[0]["raw"] = reply
+        return records[0]
+    if records[0].get("_kind") != "BATCH_BEGIN":
+        return {"_kind": "UNKNOWN", "raw": reply}
+    results: list[dict[str, str]] = []
+    end_rec: dict[str, str] | None = None
+    for rec in records[1:]:
+        if rec.get("_kind") == "RESULT":
+            results.append(rec)
+        elif rec.get("_kind") == "BATCH_END":
+            end_rec = rec
+            break
+    return {
+        "_kind": "BATCH",
+        "batch_id": batch_id,
+        "begin": records[0],
+        "results": results,
+        "end": end_rec or {},
+        "raw": reply,
+    }
 
 
 def replace_once(text: str, old: str, new: str, what: str) -> str:
@@ -418,6 +623,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--workdir", default="")
     parser.add_argument("--keep-workdir", action="store_true")
+    parser.add_argument("--build-only", action="store_true")
+    parser.add_argument("--plan-out", default="")
     args = parser.parse_args(argv)
 
     image_dir = Path(args.image_dir).resolve()
@@ -655,6 +862,51 @@ def main(argv: list[str] | None = None) -> int:
 
     transcript = run_dir / "verdict.transcript"
     isolation = run_dir / "isolation.txt"
+    if args.build_only:
+        plan = {
+            "protocol": "tekmerion-sealed-clean-capture-plan/v1",
+            "task": task,
+            "arch": args.arch,
+            "theorem": theorem,
+            "image_dir": str(image_dir),
+            "image_manifest_path": str(manifest_path),
+            "image_manifest_sha256": sha256_file(manifest_path),
+            "image_freeze_digest": image_manifest.get("freeze_digest"),
+            "server_bin": str(server_bin),
+            "adjudicator": str(adjudicator),
+            "library_dir": str(library_dir),
+            "needed": needed,
+            "object_path": str(object_path),
+            "object_abs": object_abs,
+            "statement_abs": str(statement_abs),
+            "expected": expected,
+            "expected_source": expected_source,
+            "expected_object": expected_object,
+            "derive_inline": derive_inline,
+            "manifest_statement": manifest_statement,
+            "answer_path": str(answer_path),
+            "answer_fed": str(answer_fed),
+            "answer_fed_sha": answer_fed_sha,
+            "sealed_manifest": str(sealed_manifest),
+            "plugin": str(plugin),
+            "plugin_sha": plugin_sha,
+            "workdir": str(workdir),
+            "run_dir": str(run_dir),
+            "child_work": str(child_work),
+            "transcript": str(transcript),
+            "isolation": str(isolation),
+            "exec_ctor": exec_ctor,
+            "upstream": str(upstream),
+        }
+        text = json.dumps(plan, indent=2, sort_keys=True) + "\n"
+        if args.plan_out:
+            plan_path = Path(args.plan_out).resolve()
+            plan_path.parent.mkdir(parents=True, exist_ok=True)
+            plan_path.write_text(text, encoding="utf-8")
+        else:
+            sys.stdout.write(text)
+        return 0
+
     proc = None
     ready_wall = None
     parent_pid = ""

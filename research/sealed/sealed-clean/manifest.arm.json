@@ -1550,7 +1550,7 @@
       "sha256": "47cd1bd25526b592b4b6b10cce78ea25f0c1e5886ffc5ab878671ad84f9e6853"
     }
   ],
-  "freeze_digest": "b7fd5199ac185edc63b4f0427bf60ad827bd84a913bdf0cebac8028698dcc98d",
+  "freeze_digest": "3dd9b87d8d715d67ea7e1386ed3a073402ef36b9521e52b0934a571dc32b4d01",
   "image_files": [
     {
       "bytes": 3878,
@@ -1623,9 +1623,14 @@
       "sha256": "5e1227eb64b117359067c0c1ea10632eb86a8e670878036aae34f58301a0cdf6"
     },
     {
-      "bytes": 25021,
+      "bytes": 822,
+      "path": "src/sealed_clean_rlimit.c",
+      "sha256": "ea48187b9f39f659f5d120fc611dbcdf63e532054789f162e051dfe7b37fd6ce"
+    },
+    {
+      "bytes": 34970,
       "path": "src/sealed_clean_server.ml",
-      "sha256": "8260cda34d27b275e129b43e2bea03beb3a984b481657804ffb7257fb57816ca"
+      "sha256": "6b1d400cae911494a41acfbb981eadbdcd1b94c0112b18fb974b068df3594e02"
     }
   ],
   "modules": [

@@ -80,11 +80,14 @@ for a in "${ARCHES[@]}"; do
   LIB="$WORK/image/lib"
   cp "$WORK/image/src/sealed_clean_probe.ml" "$WORK/build/sealed_clean_probe.ml"
   cp "$WORK/image/src/sealed_clean_server.ml" "$WORK/build/sealed_clean_server.ml"
+  cp "$WORK/image/src/sealed_clean_rlimit.c" "$WORK/build/sealed_clean_rlimit.c"
   (
     cd "$WORK/build"
     "$ROOT/tools/cap.sh" --timeout "$TIMEOUT" "$CAP" -- \
       "$B/ocamlopt.byte" -I "$H" -I "$LIB" -I +unix \
       -c sealed_clean_probe.ml -w -a
+    "$ROOT/tools/cap.sh" --timeout "$TIMEOUT" "$CAP" -- \
+      "$B/ocamlopt.byte" -I "$H" -c sealed_clean_rlimit.c
     "$ROOT/tools/cap.sh" --timeout "$TIMEOUT" "$CAP" -- \
       "$B/ocamlopt.byte" -I "$H" -I "$LIB" -I "$WORK/build" \
       -c sealed_clean_meta.ml -w -a
@@ -97,6 +100,7 @@ for a in "${ARCHES[@]}"; do
       "$LIB/x25_prelude_${a}.cmx" "$LIB/x25_defs.cmx" \
       "$LIB/x25_bignum_defs.cmx" \
       sealed_clean_probe.cmx sealed_clean_meta.cmx sealed_clean_server.cmx \
+      sealed_clean_rlimit.o \
       -o "$WORK/bin/sealed_clean_server.exe"
   ) > "$WORK/build/compile.log" 2>&1 || {
     echo "build_sealed_clean_image: compile/link failed for $a" >&2
