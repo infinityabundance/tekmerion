@@ -423,9 +423,10 @@ class ReserveScopeV4Tests(unittest.TestCase):
 
 
 class ReserveScopeCurrentReserveTests(unittest.TestCase):
+    # T11.117.15 spent arm.bignum_tomont_p384; the active reserve has 32 ids
+    # and the four remaining private-witness-backed ids are all in scope.
     IN_SCOPE_IDS = sorted(
         [
-            "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
             "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
             "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
             "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
@@ -446,9 +447,9 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
         "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT": "constant_multiply_mod",
     }
 
-    def test_current_33_active_reserve_ids_scope_matches_witnesses(self) -> None:
+    def test_current_32_active_reserve_ids_scope_matches_witnesses(self) -> None:
         reserve = json.loads((ROOT / "research/axis-a/sealed-reserve.json").read_text())
-        self.assertEqual(len(reserve["tasks"]), 33)
+        self.assertEqual(len(reserve["tasks"]), 32)
         classifier_path = ROOT / "research/experiments/xcii678/classify_reserve.py"
         spec = importlib.util.spec_from_file_location(
             "xcii678_classify_reserve_test", classifier_path
@@ -463,7 +464,7 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
         )
         document = reserve_scope.load_witnesses()
         in_scope, evaluated = reserve_scope.filter_in_scope(classification["rows"], document)
-        self.assertEqual(len(evaluated), 33)
+        self.assertEqual(len(evaluated), 32)
         self.assertEqual(in_scope, self.IN_SCOPE_IDS)
         self.assertEqual(
             reserve_scope.select_reserve(classification["rows"], document, cap=4),
@@ -519,11 +520,11 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
         spec.loader.exec_module(selector)
         selector.require_scope_module()
         selection = selector.build_selection()
-        # The reserve3 selector sees the five private-witness-backed ids through
-        # tools/reserve_scope.py (three tomont, two x86 cmul).  Selection is
-        # capped at 4, so the sorted first four are selected.  It is a
-        # selection-only report; no spend is performed and no benchmark proof
-        # path is touched.
+        # After T11.117.15 spent arm.bignum_tomont_p384, the reserve3 selector
+        # sees the four remaining private-witness-backed ids through
+        # tools/reserve_scope.py (two tomont, two x86 cmul) and selects all four
+        # within the cap.  It is a selection-only report; no spend is performed
+        # and no benchmark proof path is touched.
         self.assertEqual(selection["in_scope_ids_sorted"], self.IN_SCOPE_IDS)
         self.assertEqual(selection["selected_task_ids"], self.IN_SCOPE_IDS[:4])
         self.assertTrue(selection["spend_permitted"])

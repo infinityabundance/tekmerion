@@ -859,18 +859,22 @@ class ReservePopulationV4FixtureTests(unittest.TestCase):
 
 
 class CommittedReservePopulationTests(unittest.TestCase):
-    def test_committed_registry_preserves_33_with_no_spend(self) -> None:
+    def test_committed_registry_preserves_historical_33_and_post_spend_32(self) -> None:
         reserve = json.loads(
             (ROOT / "research/axis-a/sealed-reserve.json").read_text(encoding="utf-8")
         )
+        archive = json.loads(
+            (ROOT / "research/axis-a/sealed-reserve-v3.json").read_text(encoding="utf-8")
+        )
         registry_path = ROOT / "research/sealed/reserve-populations.json"
         registry = json.loads(registry_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(reserve["tasks"]), 33)
+        self.assertEqual(len(reserve["tasks"]), 32)
+        self.assertEqual(len(archive["tasks"]), 33)
         self.assertEqual(registry["schema"], rp.SCHEMA)
         self.assertEqual(registry["counts"]["total"], 33)
         part = registry["partition"]
         self.assertFalse(set(part["A"]) & set(part["B"]))
-        self.assertEqual(sorted(part["A"] + part["B"]), sorted(reserve["tasks"]))
+        self.assertEqual(sorted(part["A"] + part["B"]), sorted(archive["tasks"]))
         self.assertFalse(registry["spend"]["reserve_spent"])
         self.assertEqual(registry["counts"]["spendable_total"], 0)
         for row in registry["rows"]:
@@ -931,9 +935,12 @@ class CommittedReservePopulationTests(unittest.TestCase):
         selected = rp.select_population(
             "A", root=ROOT, registry_path=v2_path
         )
-        self.assertEqual(selected["eligible_ids_sorted"], expected_a)
-        # Three ids are below the cap of four; select mode still never spends.
-        self.assertEqual(selected["selected_task_ids"], expected_a)
+        # T11.117.15 spent arm.bignum_tomont_p384; a spent id is never
+        # reselected from a historical registry.
+        spent_target = "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+        expected_unspent = [task for task in expected_a if task != spent_target]
+        self.assertEqual(selected["eligible_ids_sorted"], expected_unspent)
+        self.assertEqual(selected["selected_task_ids"], expected_unspent)
         self.assertFalse(selected["spent"])
         self.assertEqual({path: sha256_file(path) for path in watched}, before)
         self.assertEqual(sha256_file(v1_path), v1_sha)
@@ -941,8 +948,10 @@ class CommittedReservePopulationTests(unittest.TestCase):
         spent = json.loads(
             (ROOT / "research/axis-a/sealed-reserve-spent.json").read_text(encoding="utf-8")
         )
+        self.assertIn(spent_target, spent["spent"])
         for task in expected_a:
-            self.assertNotIn(task, spent["spent"])
+            if task != spent_target:
+                self.assertNotIn(task, spent["spent"])
 
     def test_committed_v3_registry_makes_five_ids_a_eligible_no_spend(self) -> None:
         v1_path = ROOT / "research/sealed/reserve-populations.json"
@@ -1003,8 +1012,10 @@ class CommittedReservePopulationTests(unittest.TestCase):
         ]
         before = {path: sha256_file(path) for path in watched}
         selected = rp.select_population("A", root=ROOT, registry_path=v3_path)
-        self.assertEqual(selected["eligible_ids_sorted"], expected_a)
-        self.assertEqual(selected["selected_task_ids"], expected_a[:4])
+        spent_target = "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+        expected_unspent = [task for task in expected_a if task != spent_target]
+        self.assertEqual(selected["eligible_ids_sorted"], expected_unspent)
+        self.assertEqual(selected["selected_task_ids"], expected_unspent[:4])
         self.assertFalse(selected["spent"])
         self.assertEqual({path: sha256_file(path) for path in watched}, before)
         self.assertEqual(sha256_file(v1_path), v1_sha)
@@ -1020,8 +1031,10 @@ class CommittedReservePopulationTests(unittest.TestCase):
         spent = json.loads(
             (ROOT / "research/axis-a/sealed-reserve-spent.json").read_text(encoding="utf-8")
         )
+        self.assertIn(spent_target, spent["spent"])
         for task in expected_a:
-            self.assertNotIn(task, spent["spent"])
+            if task != spent_target:
+                self.assertNotIn(task, spent["spent"])
 
     def test_old_v1_v2_v3_registries_verify_unchanged(self) -> None:
         expected = {
@@ -1166,9 +1179,13 @@ class CommittedReservePopulationTests(unittest.TestCase):
                 encoding="utf-8"
             )
         )
-        self.assertEqual(len(spent["spent"]), 7)
+        self.assertEqual(len(spent["spent"]), 8)
+        spent_target = "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
         for row in registry["rows"]:
-            self.assertNotIn(row["task"], spent["spent"])
+            if row["task"] == spent_target:
+                self.assertIn(row["task"], spent["spent"])
+            else:
+                self.assertNotIn(row["task"], spent["spent"])
             self.assertIs(row["spendable"], False)
 
 

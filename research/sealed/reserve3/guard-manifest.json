@@ -1,0 +1,8 @@
+{
+  "freeze_commit": "51675cfb03ef28d45825d73363c6eae39f44be3e",
+  "freeze_tag": "51675cfb03ef28d45825d73363c6eae39f44be3e",
+  "note": "T11.117.15 / XCII.728 single-target reserve3 spend: immutable commit SHA freeze identity, one arm forward-Montgomery p384 target, public query/object only; no proof path is stored, read or hashed.",
+  "sealed_ids": [
+    "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+  ]
+}

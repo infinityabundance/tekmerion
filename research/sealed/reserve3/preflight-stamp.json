@@ -1,0 +1,112 @@
+{
+  "checks": {
+    "blindness": {
+      "corpus": "git:51675cfb03ef28d45825d73363c6eae39f44be3e",
+      "failures": [],
+      "ok": true,
+      "ops_source": "preregistration.targets",
+      "relaxation_recorded": true,
+      "relaxed_ops": [
+        "tomont"
+      ],
+      "relaxed_task_ids": [
+        "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+      ],
+      "selected_ops_named": [
+        "tomont"
+      ],
+      "selected_task_ids_named": [
+        "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+      ],
+      "selected_task_ids_relaxed": [
+        "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+      ],
+      "selected_task_ids_unrelaxed": [],
+      "task_relaxation_entries": [
+        {
+          "kind": "publicly-enumerated-reserve",
+          "tasks": [
+            "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+          ]
+        }
+      ]
+    },
+    "digest_pins": {
+      "computed": {
+        "attestation": "5661abf7bbb81972f9eb489e5dd360ec4ceadcfe620072aa4bf87aa8a0962c4c",
+        "freeze": "72e6efc58412a0ca3656b6257546c01d6a1961cb4a1a2a4a2bc59e0f87ea0578",
+        "guard": "dca41c2c2b29b8f529a4ec70f43c46392d6825684ed0c685ab413500361847c0",
+        "manifest": "8dd671d8fa339d05b61ef33e0ab2320bd58eb1e868ec8c8e5b004307f0613881"
+      },
+      "failures": [],
+      "manifest_key": "harness_manifest_jail_sha256",
+      "ok": true
+    },
+    "freeze_identity": {
+      "attestation": "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/freeze-attestation.json",
+      "failures": [],
+      "freeze_commit": "51675cfb03ef28d45825d73363c6eae39f44be3e",
+      "ok": true,
+      "refs": [
+        {
+          "value": "51675cfb03ef28d45825d73363c6eae39f44be3e",
+          "where": "guard_manifest.freeze_tag"
+        },
+        {
+          "value": "51675cfb03ef28d45825d73363c6eae39f44be3e",
+          "where": "manifest.sealed_guard.freeze_tag"
+        }
+      ],
+      "resolved_commit": "51675cfb03ef28d45825d73363c6eae39f44be3e",
+      "source_commit": "51675cfb03ef28d45825d73363c6eae39f44be3e"
+    },
+    "jail_selftest": {
+      "command": [
+        "/mnt/1tb_kingston/Tekmerion/tools/cap.sh",
+        "--timeout",
+        "300",
+        "8G",
+        "--",
+        "/mnt/1tb_kingston/Tekmerion/tools/sealed_jail_selftest.sh"
+      ],
+      "ok": true,
+      "rc": 0,
+      "tail": [
+        "SEALED_GUARD ok tampered-emitter refused rc=1",
+        "refused: emitter digest 0bdff6fbebb542eae060d216069e9d1161430303013222ea79dc56431b72a142 does not match the freeze attestation (0000000000000000000000000000000000000000000000000000000000000000)",
+        "SELFTEST_RESULT denied=all object=readable sealed_guard=list+unlisted+manifest+emitter rc=0",
+        "cap.sh: preflight memory available_gb=69 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0",
+        "cap.sh: group=1078360 rc=0 sampled_group_peak_rss_kb=17488 max_process_vmhwm_kb=6700 elapsed_s=0.197"
+      ]
+    },
+    "reserve": {
+      "failures": [],
+      "leaks": {},
+      "ok": true,
+      "reserve_path": "/mnt/1tb_kingston/Tekmerion/research/axis-a/sealed-reserve.json",
+      "reserve_size": 32,
+      "selected_count": 1,
+      "spent_sources": {
+        "/mnt/1tb_kingston/Tekmerion/research/axis-a/disclosed-development-allowlist.json": 69,
+        "/mnt/1tb_kingston/Tekmerion/research/axis-a/sealed-reserve-spent.json": 8
+      }
+    }
+  },
+  "digests": {
+    "freeze_attestation": "5661abf7bbb81972f9eb489e5dd360ec4ceadcfe620072aa4bf87aa8a0962c4c",
+    "frozen_json": "72e6efc58412a0ca3656b6257546c01d6a1961cb4a1a2a4a2bc59e0f87ea0578",
+    "guard_manifest": "dca41c2c2b29b8f529a4ec70f43c46392d6825684ed0c685ab413500361847c0",
+    "manifest": "8dd671d8fa339d05b61ef33e0ab2320bd58eb1e868ec8c8e5b004307f0613881",
+    "manifest_key": "harness_manifest_jail_sha256"
+  },
+  "failures": [],
+  "freeze": "research/sealed/reserve3/frozen.json",
+  "guards": "research/sealed/reserve3/guard-manifest.json",
+  "manifest": "research/sealed/reserve3/harness-manifest-jail.json",
+  "ok": true,
+  "preregistration": "research/sealed/reserve3/preregistration.json",
+  "protocol": "tekmerion-sealed-preflight",
+  "receipts_at": "51675cfb03ef28d45825d73363c6eae39f44be3e",
+  "task": "T11.99.1",
+  "version": 1
+}
