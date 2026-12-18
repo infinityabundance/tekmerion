@@ -25579,7 +25579,7 @@ of semantics/candidates from raw decoded assembly into `relationship_discovery`/
 `defect` and the kernel path is not wired; no coverage/reserve/HOL-speed claim,
 proof exposure log 0.
 
-- [ ] **T11.116.24 (P1) General modular reduction, inversion and iterative
+- [x] **T11.116.24 (P1) General modular reduction, inversion and iterative
 arithmetic.** Support pseudo-Mersenne/Solinas/Barrett/Montgomery/generic/
 variable-modulus/wide-input reduction derived from modulus identities; add
 inversion/iterative arithmetic with inductive invariants (`ua+vp=g`, Bezout,
@@ -25587,6 +25587,28 @@ ranking/termination, conditional state transitions, divstep/matrix transforms,
 fixed-iteration bounds, compositional loop summaries).  *Acceptance:* one
 substantive reduction or inversion instance checked/tested or precise blocker;
 pushed/mirrored.
+Done XCII.745 (`research/receipts/xcii745-modular-arithmetic.md`, evidence
+`research/receipts/xcii745-modular-arithmetic-results.json`): standalone
+`tools/modular_arith.py` derives reduction classes from numeric modulus
+identities (no task/modulus-name branching): pseudo-Mersenne `p=2^k-d` exact
+fold with telescoped `x=q*p+r`, sparse Solinas NAF decomposition `C=2^k-p`,
+Barrett reciprocal quotient estimation with exact rational endpoint derivation
+`q-2 <= q_hat <= q`, `r0<3p` and at most two conditional subtractions, wide
+multi-chunk Barrett composition `x=Q*p+r`, Montgomery radix cancellation
+`T+m*p=U*R` (`U<2p`), generic fixed/variable modulus and binary long division
+with per-bit positional invariant. Inversion covers extended Euclid with
+per-step `r_i=c_i*p+d_i*a` invariant, unimodular quotient matrices, Fibonacci
+fixed-iteration bound and matrix-product loop summary, plus binary GCD with
+conditional parity/subtraction transitions, `u=x_u*a+y_u*p` invariant, strict
+`u+v` ranking decrease, derived fixed bound and Bezout witness. Committed
+synthetic fixture `research/fixtures/modular-arithmetic/cases.json` has 90
+cases (74 exact certificates, 16 typed refusals, including Barrett error-2
+tight boundary `p=17,b=8,x=2703`, non-invertible/even-modulus/out-of-range
+cases); independent exact reference checks, tamper/malformed/strict-JSON/guard
+tests pass (14 new tests, 426 full suite). No `src/**` change or refreeze;
+exact integration blocker: wiring these typed identities/certificates into the
+Rust emitter/proof constructors and kernel path is not implemented; no
+coverage/reserve/HOL-speed claim, proof exposure log 0.
 
 - [x] **T11.116.25 (P1) Coverage frontier, capability dependency graph and
 leverage scheduling.** Classify every unsupported obligation by missing
