@@ -25519,7 +25519,7 @@ fixed-iteration bounds, compositional loop summaries).  *Acceptance:* one
 substantive reduction or inversion instance checked/tested or precise blocker;
 pushed/mirrored.
 
-- [ ] **T11.116.25 (P1) Coverage frontier, capability dependency graph and
+- [x] **T11.116.25 (P1) Coverage frontier, capability dependency graph and
 leverage scheduling.** Classify every unsupported obligation by missing
 capability (decode/recognition/discovery/bounds/reduction/invariant/
 certificate/kernel/admission), connect blockers to obligations and prioritise
@@ -25527,6 +25527,14 @@ by leverage `sum w_t Delta P_t(c) / cost(c)` without leaking protected-target
 hints into constructor development.  *Acceptance:* generated frontier report +
 dependency graph + deterministic prioritisation from permitted metadata;
 pushed/mirrored.
+Done XCII.740 (`tools/coverage_frontier.py`,
+`tests/test_coverage_frontier.py`, `research/axis-a/coverage-frontier.json`,
+`research/axis-a/coverage-frontier.md`,
+`research/axis-a/capability-dependency-graph.json`): 619/619 unsupported
+obligations classified by public missing-capability metadata into 9 declared
+capabilities, deterministic graph and heuristic leverage ranking with explicit
+protected-target/indirect-hint caveats; proof exposure log 0; no coverage,
+reserve, admission or kernel claim.
 
 - [ ] **T11.116.26 (P1) Systematic family closure toward 898/898.** Prefer shared
 blocker removals and reusable family advances over per-row work; keep every
