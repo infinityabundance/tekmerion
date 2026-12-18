@@ -38,7 +38,7 @@ WITNESSES_REL = "research/axis-a/reserve-shape-witnesses.json"
 PROBLEMS_REL = ".bench/problems.json"
 CONTRACTS_REL = "research/axis-a/reserve-target-contracts-v4.json"
 PUBLIC_MODULUS_REL = reserve_scope.PUBLIC_MODULUS_REL
-DEV_CORPORA = ("tomont", "cmul")
+DEV_CORPORA = ("tomont", "cmul", "tomont-real")
 OBJECT_SHA_RE = re.compile(r"\bobject_sha256=([0-9a-f]{64})\b")
 
 

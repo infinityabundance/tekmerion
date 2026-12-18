@@ -28,6 +28,36 @@
   "construction_records": [
     {
       "emitter_reproduces": true,
+      "evidence_count": 3,
+      "evidence_paths": [
+        "research/receipts/xcii719-tomont-real-witnesses.md",
+        "research/dev-corpus/tomont-real/manifest.json",
+        "research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt"
+      ],
+      "hand_choices_count": 3,
+      "independently_constructed": false,
+      "method": "templated",
+      "schema": "tekmerion.construction-record/1",
+      "source": "research/axis-a/construction-records/arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT.construction.json",
+      "task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT"
+    },
+    {
+      "emitter_reproduces": true,
+      "evidence_count": 3,
+      "evidence_paths": [
+        "research/receipts/xcii719-tomont-real-witnesses.md",
+        "research/dev-corpus/tomont-real/manifest.json",
+        "research/dev-corpus/tomont-real/query_bignum_tomont_real_p521.txt"
+      ],
+      "hand_choices_count": 3,
+      "independently_constructed": false,
+      "method": "templated",
+      "schema": "tekmerion.construction-record/1",
+      "source": "research/axis-a/construction-records/arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT.construction.json",
+      "task": "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT"
+    },
+    {
+      "emitter_reproduces": true,
       "evidence_count": 16,
       "evidence_paths": [
         "research/receipts/xcii635-cmadd-emitter.md",
@@ -172,6 +202,21 @@
       "schema": "tekmerion.construction-record/1",
       "source": "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
       "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    },
+    {
+      "emitter_reproduces": true,
+      "evidence_count": 3,
+      "evidence_paths": [
+        "research/receipts/xcii719-tomont-real-witnesses.md",
+        "research/dev-corpus/tomont-real/manifest.json",
+        "research/dev-corpus/tomont-real/query_bignum_tomont_real_x86_p384.txt"
+      ],
+      "hand_choices_count": 3,
+      "independently_constructed": false,
+      "method": "templated",
+      "schema": "tekmerion.construction-record/1",
+      "source": "research/axis-a/construction-records/x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT.construction.json",
+      "task": "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT"
     }
   ],
   "coverage": {
@@ -301,31 +346,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "0d7db387b4af6610c97f96ca25b9a9662c068bde": 279
+      "11d735f95ea7c647af9c4ac699126abae616775e": 279
     },
     "emission_path": {
       "standard": 279
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "4483b76781861c0af3241ffe045236f7d7a51d341f674834a21c34a68a0f0b24",
+        "emitter_sha256": "a5440a535de8066b0b015a4b3f6f18463384910f574f4356f962b3078d94827d",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "7a86d9499d92490450d0a47149fd83e5a3cc7eef2506385ae292541915a0a814",
+        "emitter_sha256": "5899dd3becb7bcd224f8ea508db4c6b67ad72ab06ef5e0216e824718d2a68a24",
         "rows": 151
       }
     },
     "emitter_bytes_sha256": {
-      "4483b76781861c0af3241ffe045236f7d7a51d341f674834a21c34a68a0f0b24": 128,
-      "7a86d9499d92490450d0a47149fd83e5a3cc7eef2506385ae292541915a0a814": 151
+      "5899dd3becb7bcd224f8ea508db4c6b67ad72ab06ef5e0216e824718d2a68a24": 151,
+      "a5440a535de8066b0b015a4b3f6f18463384910f574f4356f962b3078d94827d": 128
     },
     "emitter_sha256": {
-      "4483b76781861c0af3241ffe045236f7d7a51d341f674834a21c34a68a0f0b24": 128,
-      "7a86d9499d92490450d0a47149fd83e5a3cc7eef2506385ae292541915a0a814": 151
+      "5899dd3becb7bcd224f8ea508db4c6b67ad72ab06ef5e0216e824718d2a68a24": 151,
+      "a5440a535de8066b0b015a4b3f6f18463384910f574f4356f962b3078d94827d": 128
     },
     "emitter_source_sha256": {
-      "c692561e381a830c309b8be0d62690b73c54a942e0bf7ea4a65bbb7171560943": 279
+      "d8573f55ebe5383211fefe7e7f2c6aba95c96e91f921ec5f376414a5523dfe41": 279
     },
     "matches": {
       "no": 46,
@@ -675,18 +720,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Remaining XCII.714 review integration asks and pointers. Track explicitly without marking open research"
-      },
-      {
-        "acceptance": "private sources/manifests/receipts, kernel-checked `hyp=0 frees=0` verdicts, zero hand-choice evidence, updated v4 qualification report; pushed/mirrored.",
-        "id": "T11.115.2",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Rebuild private `tomont` witnesses with real target arithmetic. Replace the multiply-by-3 `p = 2^(64n) - 3` witness with private routines that perform the target's real work: (a) a pseudo-Mersenne modulus where `2^(64n) MOD p` spans several limbs (p384-like `2^128 + 2^96 - 2^32 + 1`), and (b) a p521-kind modulus where `2^(64n) MOD p` is a power of two (shift). Keep the query shape `(2 EXP N * a) MOD p`, derive the constructor from decoded machine semantics with zero task/modulus/register specialisation and zero hand choices, close on the frozen engine through kernel replay under caps, record exact verdict/newline evidence and construction-level/hand-choice counts, and update witnesses/registry only through versioned preregistration"
       },
       {
         "acceptance": "unguarded private query/source, kernel evidence, tests, v4 qualification report; pushed/mirrored.",
@@ -1234,13 +1267,13 @@
         "blocked": 0,
         "heading": "T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification",
         "in_progress": 0,
-        "open": 24,
-        "p0": 15,
+        "open": 23,
+        "p0": 14,
         "p1": 8,
-        "todo": 24
+        "todo": 23
       }
     ],
-    "open_items_in_review_intakes": 117,
+    "open_items_in_review_intakes": 116,
     "priority_ordering": {
       "items": [
         {
@@ -1345,6 +1378,6 @@
     },
     "source": "TODO.md",
     "total_items": 3350,
-    "total_open_items": 1938
+    "total_open_items": 1937
   }
 }

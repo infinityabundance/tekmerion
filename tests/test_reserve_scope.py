@@ -479,10 +479,11 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
                     self.SHAPE_CLASS_BY_TASK[item["task"]],
                     item["task"],
                 )
-        # The forward-Montgomery class has three private witnesses and the
-        # constant-multiply-mod class has four private witnesses (ARM/x86,
-        # widths 6 and 9); the fixed-width x86 de-Montgomery class retains its
-        # exposed witnesses.
+        # The forward-Montgomery class has six private witnesses (the three
+        # original multiply-by-3 witnesses and the three real-arithmetic
+        # witnesses) and the constant-multiply-mod class has four private
+        # witnesses (ARM/x86, widths 6 and 9); the fixed-width x86
+        # de-Montgomery class retains its exposed witnesses.
         self.assertTrue(
             reserve_scope.evaluate_class(
                 "forward_montgomery_conversion", document
@@ -492,7 +493,7 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
             reserve_scope.evaluate_class(
                 "forward_montgomery_conversion", document
             )["valid_witness_count"],
-            3,
+            6,
         )
         cmul = reserve_scope.evaluate_class("constant_multiply_mod", document)
         self.assertTrue(cmul["witness_present"])

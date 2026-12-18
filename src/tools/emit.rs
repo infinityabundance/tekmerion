@@ -1383,6 +1383,13 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
         .filter(|p| !p.is_empty())
         .map(|p| p.to_string())
         .collect();
+    if matches!(conclusion, Conclusion::NatForwardMont { .. }) && !guard.is_empty() {
+        return Err(
+            "forward Montgomery conversion query is guarded; the decoded constructor \
+             requires an unguarded query"
+                .to_string(),
+        );
+    }
 
     let mut var_types: BTreeMap<String, String> = BTreeMap::new();
     let mut pointers: Vec<&str> = refs.iter().map(|r| r.pointer.as_str()).collect();
@@ -36905,6 +36912,13 @@ fn build_arm_with_spec_mode(
     // conclusion (`a EXP 2` or `a * b`), so the tail is limb-count and
     // operation agnostic; a square expands one operand, a product both.
     let tactic = if matches!(spec.conclusion, Conclusion::NatForwardMont { .. }) {
+        if !spec.guard.is_empty() {
+            return Err(EmitError::Other(format!(
+                "REFUSED by structure: {task:?} (forward-mont) is guarded; the decoded \
+                 constructor requires an unguarded query"
+            )));
+        }
+        accumulate = arm_forward_mont_accumulate(&steps, &accumulate, last);
         emit_route_selection("forward-mont");
         println!(
             "ROUTE_REASON reason=forward-mont limbs={} last={last}",
@@ -37780,6 +37794,55 @@ pub fn arm_schoolbook_accumulate(
             && matches!(
                 step.mnemonic.as_str(),
                 "mul" | "umulh" | "adds" | "adcs" | "adc"
+            )
+        {
+            out.push(step.index);
+        }
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The structural accumulate set for a decoded forward-Montgomery routine:
+/// the derived carry chain plus every arithmetic/product/subtraction step in
+/// the simulated span.  The decoded close reads the machine rows for products,
+/// carries and borrows, so all of them must carry an accumulator relation.
+/// No task id, modulus, limb count or register name participates.
+pub fn arm_forward_mont_accumulate(
+    steps: &[derive::Step],
+    derived: &[usize],
+    last: usize,
+) -> Vec<usize> {
+    let mut out: Vec<usize> = derived.iter().copied().filter(|&n| n <= last).collect();
+    for step in steps {
+        if step.index <= last
+            && matches!(
+                step.mnemonic.as_str(),
+                "mul" | "umulh" | "adds" | "adcs" | "adc" | "subs" | "sbcs" | "add" | "sub"
+            )
+        {
+            out.push(step.index);
+        }
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The x86 sibling of [`arm_forward_mont_accumulate`]: all arithmetic rows
+/// (products, carries, subtractions/borrows) in the simulated span.
+pub fn x86_forward_mont_accumulate(
+    steps: &[derive::Step],
+    derived: &[usize],
+    last: usize,
+) -> Vec<usize> {
+    let mut out: Vec<usize> = derived.iter().copied().filter(|&n| n <= last).collect();
+    for step in steps {
+        if step.index <= last
+            && matches!(
+                step.mnemonic.as_str(),
+                "mul" | "add" | "adc" | "sub" | "sbb"
             )
         {
             out.push(step.index);
@@ -39034,6 +39097,13 @@ pub fn build_x86_with_spec(
     let is_x86_schoolbook = matches!(mul_class, Some(shape::MulClass::Schoolbook));
     let is_x86_mulx = !is_x86_schoolbook && matches!(&mulx_plan, Some(Ok(_)));
     let tactic = if matches!(spec.conclusion, Conclusion::NatForwardMont { .. }) {
+        if !spec.guard.is_empty() {
+            return Err(EmitError::Other(format!(
+                "REFUSED by structure: {task:?} (forward-mont-x86) is guarded; the decoded \
+                 constructor requires an unguarded query"
+            )));
+        }
+        accumulate = x86_forward_mont_accumulate(&steps, &accumulate, last);
         emit_route_selection("forward-mont");
         println!(
             "ROUTE_REASON reason=forward-mont-x86 limbs={} last={last}",
@@ -40731,6 +40801,60 @@ mod backend_tests {
         assert!(post.contains("p_tomont_dev_n6"));
         assert!(!post.contains("BIGNUM_TOMONT_"));
         assert_eq!(post.matches("unknown operation").count(), 0);
+    }
+
+    #[test]
+    fn forward_montgomery_guarded_query_is_refused() {
+        let guarded = "`!z x a pc.\n\
+            nonoverlapping (word pc,0x10) (z,8 * 6)\n\
+            ==> ensures arm\n\
+                 (\\s. C_ARGUMENTS [z; x] s /\\\n\
+                      bignum_from_memory (x,6) s = a)\n\
+                 (\\s. read PC s = word (pc + 0x8) /\\\n\
+                      (a < p_384 ==>\n\
+                       bignum_from_memory (z,6) s =\n\
+                           (2 EXP 384 * a) MOD p_384))\n\
+                 (MAYCHANGE [PC] ,, MAYCHANGE [events])`";
+        let err = parse_spec(guarded).expect_err("guarded forward-Montgomery must refuse");
+        assert!(err.contains("guarded"), "{err}");
+    }
+
+    #[test]
+    fn forward_montgomery_accumulation_is_structural_and_covers_borrows() {
+        let arm: Vec<derive::Step> = [
+            (1, "ldr"),
+            (2, "mul"),
+            (3, "umulh"),
+            (4, "adds"),
+            (5, "adcs"),
+            (6, "adc"),
+            (7, "subs"),
+            (8, "sbcs"),
+            (9, "csel"),
+            (10, "ret"),
+        ]
+        .iter()
+        .map(|&(i, m)| derive::Step::new(i, m, Vec::new()))
+        .collect();
+        assert_eq!(
+            arm_forward_mont_accumulate(&arm, &[4], 10),
+            vec![2, 3, 4, 5, 6, 7, 8]
+        );
+        let x86: Vec<derive::Step> = [
+            (1, "mul"),
+            (2, "add"),
+            (3, "adc"),
+            (4, "sub"),
+            (5, "sbb"),
+            (6, "ret"),
+        ]
+        .iter()
+        .map(|&(i, m)| derive::Step::new(i, m, Vec::new()))
+        .collect();
+        assert_eq!(
+            x86_forward_mont_accumulate(&x86, &[3], 6),
+            vec![1, 2, 3, 4, 5]
+        );
     }
 
     #[test]

@@ -24742,7 +24742,7 @@ requirements, never claimed complete without end-to-end proof.
   and full Python suite (222 tests, OK skipped=1) pass; receipt and TODO updated,
   pushed and mirrored.
 
-- [ ] **T11.115.2 (P0) Rebuild private `tomont` witnesses with real target
+- [x] **T11.115.2 (P0) Rebuild private `tomont` witnesses with real target
   arithmetic.** Replace the multiply-by-3 `p = 2^(64n) - 3` witness with
   private routines that perform the target's real work: (a) a pseudo-Mersenne
   modulus where `2^(64n) MOD p` spans several limbs (p384-like
@@ -24755,6 +24755,31 @@ requirements, never claimed complete without end-to-end proof.
   update witnesses/registry only through versioned preregistration.  *Acceptance:*
   private sources/manifests/receipts, kernel-checked `hyp=0 frees=0` verdicts,
   zero hand-choice evidence, updated v4 qualification report; pushed/mirrored.
+  **Done XCII.719** (`research/receipts/xcii719-tomont-real-witnesses.md`):
+  deterministic private `tomont-real` corpus
+  (`tools/dev_corpus_tomont_real.py`, `research/dev-corpus/tomont-real/`) with
+  ARM p384-like multi-limb (width 6, residue 129 bits), ARM p521-like shift
+  (width 9, residue `2^55`), and x86 p384-like multi-limb siblings;
+  numeric self-check `ok=43` each. Generic decoded constructor in
+  `src/tools/emit.rs` + `tools/bridge_fwd_mont.ml` derives the residue from the
+  parsed modulus theorem with zero task/modulus/register specialisation
+  (guarded queries refused; negative controls covered by tests). Kernel replay
+  verdicts (fresh replay, sequential, capped): `P_TOMONT_REAL_P384_CORRECT`,
+  `P_TOMONT_REAL_P521_CORRECT`, `P_TOMONT_REAL_X86_P384_CORRECT`, all
+  `status=checked ... hyp=0 frees=0 axiom_mask=1,2,3`; old C=3 reference route
+  re-checked. Hand-choice accounting is **non-zero** (honest): one hand-written
+  generic template text (`tools/bridge_fwd_mont.ml`, 75 definitions/31 lemmas/5
+  heuristic limits) and 3 construction records each `method=templated`,
+  `hand_choices.count=3` (1 routine-specific template text + 2 historical
+  items); `hand_choices.py` total 12 across 10 records. Three new witnesses
+  added with v4 metadata (old v1/v2/v3/v4 registry bytes untouched); re-derived
+  v4 eligibility report shows `v4_eligible=3/33` with the three `tomont`
+  reserve ids eligible (`arm` p384/p521, `x86` p384) and the two `cmul` ids
+  still ineligible. `src/**` changed, so release rebuild/double-freeze/artifact
+  store-verify/baseline cmadd `316f7887...`/nonreg `diff=0`/279-row census
+  refreshed; no reserve spend, no coverage claim, proof exposure 0. Tests:
+  Rust 2610 passed, clippy clean, Python 222 OK; checks green; pushed and
+  mirrored.
 
 - [ ] **T11.115.3 (P0) Rebuild private `cmul` witness for full modular
   reduction.** Remove the `a < 2^(64(n-1))` guard and the easy

@@ -1,0 +1,106 @@
+{
+  "schema": "tekmerion.construction-record/1",
+  "task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+  "method": "templated",
+  "independently_constructed": false,
+  "emitter_reproduces": true,
+  "object": {
+    "path": "research/dev-corpus/tomont-real/bignum_tomont_real_p384.o",
+    "sha256": "b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338"
+  },
+  "statement": {
+    "source": "research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt",
+    "frozen_sha256": "804d5bacb40d7af41da7f40c8c3b8ab6fc5b817586626650ec534bfa43ba5428",
+    "expected_conclusion_sha256": "1d565801011f01335c85e44ef3ac55f9e9ab0682c76012d3a52a71ee9a77ff58"
+  },
+  "certificate": {
+    "answer_sha256": "1324f2af3fee5e9867530ba8f5bc869b680cb0a0472c1b5f9617ac95164c2928",
+    "answer_source": ".bench/t111152/arm_p384_final.answer (git-ignored scratch; authenticated by the receipt/verdict)",
+    "conclusion_sha256": "1d565801011f01335c85e44ef3ac55f9e9ab0682c76012d3a52a71ee9a77ff58"
+  },
+  "sealed_verdict": {
+    "theorem": "P_TOMONT_REAL_P384_CORRECT",
+    "status": "CHECKED",
+    "kernel_rc": 0,
+    "adjudicator_rc": 0,
+    "hyp": 0,
+    "frees": 0,
+    "axiom_mask": [
+      1,
+      2,
+      3
+    ],
+    "answer_sha256": "1324f2af3fee5e9867530ba8f5bc869b680cb0a0472c1b5f9617ac95164c2928",
+    "conclusion_sha256": "1d565801011f01335c85e44ef3ac55f9e9ab0682c76012d3a52a71ee9a77ff58",
+    "object_sha256": "b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338",
+    "source": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT"
+  },
+  "answer_binding": {
+    "harness_answer_sha256": "1324f2af3fee5e9867530ba8f5bc869b680cb0a0472c1b5f9617ac95164c2928",
+    "sealed_verdict_answer_sha256": "1324f2af3fee5e9867530ba8f5bc869b680cb0a0472c1b5f9617ac95164c2928",
+    "differ": false,
+    "binds": "sealed_verdict_answer_sha256",
+    "note": "same final emitted answer checked by the sealed capture"
+  },
+  "evidence": [
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii719-tomont-real-witnesses.md",
+      "sha256": "623f1214d6a0eda48f8497687d1fec56feea7f8f797c010afc6d7764bf8e5a50",
+      "role": "kernel capture verdicts, construction accounting and v4 eligibility"
+    },
+    {
+      "kind": "artifact",
+      "path": "research/dev-corpus/tomont-real/manifest.json",
+      "sha256": "3991d3e0a23a55b3518b7d33ab3f9579516dde9a80f496d0c8d09e02b271262e",
+      "role": "private dev-corpus manifest with object/query/modulus digests"
+    },
+    {
+      "kind": "artifact",
+      "path": "research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt",
+      "sha256": "804d5bacb40d7af41da7f40c8c3b8ab6fc5b817586626650ec534bfa43ba5428",
+      "role": "frozen private query statement"
+    }
+  ],
+  "hand_choices": {
+    "count": 3,
+    "summary": "Hand-written generic template/engine: tools/bridge_fwd_mont.ml is a hand-authored 1108-line OCaml proof template (75 top-level definitions, 31 prove lemmas, heuristic limits 4096/1000/4/6/8) used by the emitter; it has no task-id/modulus-literal/register-name specialisation. One routine-specific hand-authored text is counted, plus two documented hand-supplied premises/facts. This is not zero hand choices and not independent synthesis.",
+    "routine_specific_hand_authored_texts": 1,
+    "still_hand_supplied": 0,
+    "count_basis": "1 routine-specific hand-authored template text (tools/bridge_fwd_mont.ml) + 2 historical premises/terminal-stitch facts = 3",
+    "hand_authored_texts": [
+      {
+        "name": "bridge_fwd_mont_decoded_engine",
+        "kind": "text",
+        "source": "tools/bridge_fwd_mont.ml",
+        "lines": 1108,
+        "keyed_on": "forward_montgomery_conversion decoded linear-certificate close",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs: NatForwardMont route emits BRIDGE_FWD_MONT_REF_TAC; route_support_sources inlines tools/bridge_fwd_mont.ml",
+        "evidence": [
+          "tools/bridge_fwd_mont.ml",
+          "src/tools/emit.rs forward-mont route"
+        ]
+      }
+    ],
+    "premises": [
+      "The generic decoded forward-Montgomery linear-certificate engine in tools/bridge_fwd_mont.ml is hand-authored, not independently derived."
+    ],
+    "terminal_stitch_facts": [
+      "The final equality is discharged by the generic FWD_MOD_UNIQ_CURRY/FWD_FACTOR_SPLIT closure from the parsed modulus theorem; no task-specific stitch."
+    ],
+    "chosen_by": {
+      "as_recorded": "hand-authored generic template; orchestrator/subagent recorded 2026-12-18 (no invented session id)"
+    },
+    "chosen_at": "2026-12-18"
+  },
+  "claims": {
+    "independently_constructed": false,
+    "emitter_reproduced": true,
+    "statement": "Private synthetic-corpus witness constructed with a hand-written generic forward-Montgomery template (non-zero hand choices); not independent synthesis, not benchmark coverage/admission, no reserve spent."
+  },
+  "recorded_at": "2026-12-18",
+  "recorded_by": "Tekmerion orchestrator (T11.115.2)"
+}
