@@ -25333,13 +25333,40 @@ modest sparse speedup, scratch reuse 0.967-1.072x; cachegrind unavailable on
 host loader, no cache-miss claim); no `src/**` change/frozen manifest change,
 proof exposure log 0; no coverage/reserve/HOL/kernel/soundness claim.
 
-- [ ] **T11.116.14 (P1) Bounded internal parallelism inside the sealed
+- [x] **T11.116.14 (P1) Bounded internal parallelism inside the sealed
 boundary.** Parallelise independent modular solves/matrix blocks/candidate
 strategies/subproofs/isolated tasks with bounded pools and explicit memory
 budgets; prevent worker knowledge exchange; deterministic candidate selection
 so evidence does not depend on race order.  *Acceptance:* deterministic
 parallel-vs-serial evidence identity + isolation/memory-bound tests and
-measured throughput; pushed/mirrored.
+measured throughput; pushed/mirrored. Done XCII.738 (`8a59ce61`, receipt
+`research/receipts/xcii738-bounded-parallel.md`, benchmark
+`research/receipts/xcii738-bounded-parallel-benchmark.json`): standalone Rust
+`tools/bounded_parallel.rs` with explicit bounded plan (requested workers,
+4096 MB default budget, 1024 MB per-worker reservation, 16 GiB ceiling,
+3x available-RAM safety and fail-closed refusals), fixed scoped worker pool
+(no unbounded spawn; task-input snapshots and task-local state only; shared
+state limited to cursor/counters/disjoint result slots), deterministic
+index-ordered collection and reverse-stagger completion-order control over
+four workloads (windowed modular prime solves, connected block solves,
+incremental candidate evaluations, candidate-strategy portfolio of four
+schedules); all parallel results exact-verified and digest/evidence-identical
+to serial on both committed sparse-linear fixtures and all three committed
+incremental-DSFB fixtures, with 30 Rust tests and 12 Python tests (36-test
+combined run with XCII.733/734 suites) plus 11 self-test checks covering
+worker/memory bounds, out-of-order completion, task-local isolation and
+serial-vs-parallel equality; measured medians at 1/2/4 workers show near-linear
+scaling for the four independent candidate strategies (fold4 2.170/1.199/0.628
+ms = 3.45x; top 23.549/12.284/6.399 ms = 3.68x; top12 24.578/12.651/6.818 ms =
+3.60x), limited modular scaling (fold4 1.99/2.00/1.87 ms; montmul_n4
+10.476/9.528/9.294 ms = 1.13x, serial CRT/reconstruction/verification
+bottleneck), honest no-gain nulls where committed fixtures have a single
+connected block (blocks timing ~unchanged) or candidate evaluations are tiny
+(0.89-0.93x), and limited synthetic four-block scaling (1.17x) with serial
+exact final verification dominating; isolated peak RSS 3.6-48 MB within the
+explicit 4096 MB reservation budget; additive public wrappers only in
+`tools/sparse_linear_cert.rs`; no `src/**` change/frozen manifest change,
+proof exposure log 0; no HOL/kernel/coverage/soundness claim.
 
 - [ ] **T11.116.15 (P0) Full lifecycle instrumentation and automatic performance
 receipts.** Instrument stages documented above plus allocation counts, cache
