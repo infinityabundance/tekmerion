@@ -25523,13 +25523,31 @@ is an explicit named blocker: the prototype is not wired into the Rust
 emitter or OCaml bridges (no proof text emitted); migration plan is in the
 receipt.
 
-- [ ] **T11.116.22 (P1) Unified Montgomery calculus and operation/output contract
+- [x] **T11.116.22 (P1) Unified Montgomery calculus and operation/output contract
 separation.** Share a construction core across `montmul`, `amontmul`,
 `montsqr`, `amontsqr`, `tomont`, `demont`, `deamont`, separating arithmetic
 operation from guarded/unguarded/congruence/canonical output obligations;
 investigate remaining x86 `lg`/`adx` and n25519 instruction-level closure.
 *Acceptance:* concrete shared-core reuse/refactor and checked instance;
 pushed/mirrored.
+Done XCII.743 (`research/receipts/xcii743-mont-calculus.md`, metrics
+`research/receipts/xcii743-mont-calculus-metrics.json`): new typed
+`arith_derive/mont_calculus.rs` (1,487 lines) separates the seven operators
+(`MontOperation` -> `MontArithmetic`: product/square/forward/reduction, factor
+direction, arity) from the independent `MontOutputContract`
+(guarded/unguarded, congruence/canonical, bounds, correction) and shares one
+`MontConstructionCore` lowering through `scalar_calculus` and selecting the
+`mont_unguarded_primitives` recipe; `emit.rs` Montgomery-kind and unguarded
+recipe selection and `montgomery.rs` product-split IR consume the shared core;
+10 module + 5 integration tests pass with generic decoded roles; three x86
+deamont answers (`45fb3622…`, `2a78216c…`, `acab67c3…`) and the private
+tomont-real p384 answer (`9c759dfc…`, 428,113 B) re-emit byte-identically and
+the private fixture re-closes `checked hyp=0 frees=0 mask=[1,2,3]` conclusion
+`0a8ded…`; engine refrozen `1fd7e735…`/`465e7133…`, census identity-only 279
+rows (233 yes/46 no); remaining x86 `lg`/`adx` and n25519 instruction-level
+closure are named blockers (legacy `imul`/`mul`/`sbb` vs `mulx`+dual-carry;
+`SHLD_SHRD_DECODE`, `SUB_SBB_BORROW_CHAIN`, `MADD_LIMB_LOOP`); proof exposure
+log 0; no coverage/reserve/HOL-speed claim.
 
 - [ ] **T11.116.23 (P1) Production DSFB obstruction-directed discovery.** Derive
 missing relationships (carry bounds, zero-carry, modular cancellation, quotient

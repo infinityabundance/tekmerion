@@ -1,9 +1,9 @@
 {
   "arith_boundary": {
     "arith_derive_all": {
-      "bytes": 3276166,
-      "files": 60,
-      "lines": 82914,
+      "bytes": 3330835,
+      "files": 61,
+      "lines": 84398,
       "proof_string_blocks": 8,
       "proof_string_bytes": 29005
     },
@@ -84,8 +84,8 @@
       }
     },
     "emit": {
-      "bytes": 2038465,
-      "lines": 44884,
+      "bytes": 2039874,
+      "lines": 44913,
       "macro_rules": 0,
       "path": "src/tools/emit.rs",
       "proof_string_blocks": 82,

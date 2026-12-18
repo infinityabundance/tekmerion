@@ -141,7 +141,7 @@ Formula: `leverage(c) = sum_{t in blocked(c)} w_t * DeltaP_t(c) / estimated_cost
 | `research/axis-a/construction-exposure.json` | `5d26d2e006f540004b0390db682df8716f857ce5b697e3b4bdce6c98caf17221` | 62733 |
 | `research/axis-a/coverage-summary.json` | `f09628d9894a4347da937249f6d1f572feabb48b77f12a30bf8d8accd85092c7` | 4099 |
 | `research/axis-a/coverage.csv` | `200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4` | 110228 |
-| `research/axis-a/current-emission.csv` | `aad1c6c5fd52a9701cb73f520231a98eec092c54304b0049f456d944d6522736` | 208404 |
+| `research/axis-a/current-emission.csv` | `fdba712d35f0f2ffa9c3e624e72ac1b1a731a5e0fd16fe9e6d03eb01dc2a39f7` | 208404 |
 | `research/axis-a/disclosed-development-allowlist.json` | `0bf9f2b91413b1c89dc93e4ce172508635ba4e9371fe7566469766406df1eefc` | 18223 |
 | `research/axis-a/evidence-record-completeness.json` | `23a96749ab8b8541c0c95e323c3a5895b1c9cd55ba2e37f10f21e10ee9bebf46` | 60135 |
 | `research/axis-a/evidence-refusals.csv` | `5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887` | 12612 |
