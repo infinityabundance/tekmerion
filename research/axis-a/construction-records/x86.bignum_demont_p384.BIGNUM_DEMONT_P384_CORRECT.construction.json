@@ -47,7 +47,7 @@
     {
       "kind": "other",
       "path": "src/tools/emit.rs",
-      "sha256": "5c61f44648ffce1de2976c705068604f7145d8ac3b13275fb03bfb7e15fd7b8f",
+      "sha256": "5a0bd739b33a6b92c624faacc96d4f54f00963079401b9215a570b4c77562b1f",
       "role": "the general decoded x86 Montgomery-reduction shift-cancel constructor (XCII.667)"
     },
     {
