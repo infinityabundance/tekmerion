@@ -12,7 +12,7 @@ actual output (stored under `research/receipts/`).
 
 - [ ] Working tree reviewed; intended files staged (`git add`) so `cargo package`
       includes them. `git status --short` read and understood.
-- [ ] `free -g` recorded. Cap is `min(12G, available/3)`; available must be
+- [ ] `free -g` recorded. Cap is `min(16G, available/3)`; available must be
       `>= 6G`. All builds run through `tools/cap.sh`, one at a time.
 - [ ] Offline: `CARGO_NET_OFFLINE=true`, `cargo ... --offline`. No network.
 - [ ] `.bench/` is present (it is git-ignored and **not** in the crate). The
@@ -23,14 +23,14 @@ actual output (stored under `research/receipts/`).
 ## 1. Package
 
 - [ ] `rm -rf target/package`
-- [ ] `tools/cap.sh 12G -- cargo package --offline --allow-dirty`
+- [ ] `tools/cap.sh 16G -- cargo package --offline --allow-dirty`
 - [ ] Record the archive: `sha256sum target/package/tekmerion-<version>.crate`
       and `stat -c '%s' ...`. The receipt quotes both.
 
 ## 2. Build the distributed binaries from the unpacked crate
 
 - [ ] Unpack the `.crate` into a scratch dir (`tar -xzf ... --strip-components=1`).
-- [ ] `tools/cap.sh 12G -- cargo build --offline --manifest-path <unpacked>/Cargo.toml --bin emit --bin emit_x86 --bin adjudicate`
+- [ ] `tools/cap.sh 16G -- cargo build --offline --manifest-path <unpacked>/Cargo.toml --bin emit --bin emit_x86 --bin adjudicate`
 - [ ] Record the three installed binary paths and their SHA-256s.
 
 ## 3. Explicit asset root

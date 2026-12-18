@@ -13,8 +13,8 @@
 #
 # Examples:
 #   tools/cap_cargo.sh --timeout 600 6G -- cargo test --offline --test relational_ct
-#   tools/cap_cargo.sh --timeout 900 12G -- cargo test --offline
-#   tools/cap_cargo.sh --timeout 900 12G -- cargo build --offline --bins
+#   tools/cap_cargo.sh --timeout 900 16G -- cargo test --offline
+#   tools/cap_cargo.sh --timeout 900 16G -- cargo build --offline --bins
 #
 # Default environment (exported unless the caller already set a non-empty value):
 #   CARGO_PROFILE_DEV_DEBUG=0    no dev-profile debug info (less memory/disk)

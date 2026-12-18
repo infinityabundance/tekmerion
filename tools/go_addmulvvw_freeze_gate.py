@@ -11,7 +11,7 @@ as the statement of a run) **only if** the concrete-instance gate accepts it:
 
 exits 0.  The hook runs `tools/run_go_addmulvvw_concrete_gate.sh
 --freeze-check <FILE>`, which compiles and runs `tools/go_addmulvvw_concrete_gate.ml`
-under `tools/cap.sh 12G` and instantiates the statement's postcondition with
+under `tools/cap.sh 16G` and instantiates the statement's postcondition with
 concrete vectors, reducing each instance with `NUM_REDUCE_CONV`.
 
 The superseded `go-addmulvvw-statement.txt` fails this gate on `V0_falsifier`

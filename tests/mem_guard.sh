@@ -47,12 +47,13 @@ run() {
   err=$(cat "$tmp/err")
 }
 
-# 1. Plenty of memory -> allow, chosen == class cap.
+# 1. Plenty of memory -> allow, chosen == class cap (build default is 16G).
 run 108 0.00 build
 if [ "$rc" -eq 0 ] &&
    printf '%s' "$out" | grep -q 'verdict=allow' &&
-   printf '%s' "$out" | grep -q 'chosen_gb=12'; then
-  ok "case 1: available=108G build -> allow, chosen_gb=12"
+   printf '%s' "$out" | grep -q 'class_cap_gb=16' &&
+   printf '%s' "$out" | grep -q 'chosen_gb=16'; then
+  ok "case 1: available=108G build -> allow, chosen_gb=16"
 else
   no "case 1: rc=$rc out=[$out] err=[$err]"
 fi
@@ -85,6 +86,56 @@ if [ "$rc" -eq 0 ] &&
   ok "case 4: available=108G full avg10=42% -> allow with warning"
 else
   no "case 4: rc=$rc out=[$out] err=[$err]"
+fi
+
+# 5. The 16G build/test default refuses below 3x = 48G available.
+run 47 0.00 build
+if [ "$rc" -eq 3 ] &&
+   printf '%s' "$out" | grep -q 'class_cap_gb=16' &&
+   printf '%s' "$out" | grep -q 'verdict=refuse' &&
+   printf '%s' "$err" | grep -q 'available=47G < 3 \* class_cap=48G'; then
+  ok "case 5: available=47G build (16G cap needs 48G) -> refuse, exit 3"
+else
+  no "case 5: rc=$rc out=[$out] err=[$err]"
+fi
+
+# 6. Exactly 48G available allows the 16G default.
+run 48 0.00 build
+if [ "$rc" -eq 0 ] &&
+   printf '%s' "$out" | grep -q 'class_cap_gb=16' &&
+   printf '%s' "$out" | grep -q 'chosen_gb=16' &&
+   printf '%s' "$out" | grep -q 'verdict=allow'; then
+  ok "case 6: available=48G == 3x build cap 16G -> allow, chosen_gb=16"
+else
+  no "case 6: rc=$rc out=[$out] err=[$err]"
+fi
+
+# 7. The test class also defaults to 16G.
+run 108 0.00 test
+if [ "$rc" -eq 0 ] &&
+   printf '%s' "$out" | grep -q 'class=test' &&
+   printf '%s' "$out" | grep -q 'class_cap_gb=16'; then
+  ok "case 7: available=108G test -> class_cap_gb=16"
+else
+  no "case 7: rc=$rc out=[$out] err=[$err]"
+fi
+
+# 8. Deliberate lower task-sized classes stay lower.
+run 108 0.00 capture
+if [ "$rc" -eq 0 ] &&
+   printf '%s' "$out" | grep -q 'class_cap_gb=3' &&
+   printf '%s' "$out" | grep -q 'chosen_gb=3'; then
+  ok "case 8: available=108G capture -> class_cap_gb=3"
+else
+  no "case 8: rc=$rc out=[$out] err=[$err]"
+fi
+run 108 0.00 lemma
+if [ "$rc" -eq 0 ] &&
+   printf '%s' "$out" | grep -q 'class_cap_gb=6' &&
+   printf '%s' "$out" | grep -q 'chosen_gb=6'; then
+  ok "case 9: available=108G lemma -> class_cap_gb=6"
+else
+  no "case 9: rc=$rc out=[$out] err=[$err]"
 fi
 
 printf '\nmem_guard tests: %s passed, %s failed\n' "$pass" "$fail"

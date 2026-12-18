@@ -36,7 +36,7 @@
 # Usage:
 #   tools/capture_emitted.sh --task <task> --arch <arm|x86> \
 #       --object <file> --query <file> [--mode answer|partial] \
-#       [--prelude <dir>] [--lemmas <file>]... [--cap 12G] [--timeout 2400] \
+#       [--prelude <dir>] [--lemmas <file>]... [--cap 16G] [--timeout 2400] \
 #       [--workdir <dir>] [--mc-name <name>] [--exec-name <name>] \
 #       [--emit-bin <path>] [--outcome-bin <path>] \
 #       [--conclusion-sha256 <hex>] [--object-sha256 <hex>] \
@@ -51,7 +51,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 H="$ROOT/.bench/hol-light-stamp3"
 B="$H/_opam/bin"
-CAP="${TEKMERION_CAPTURE_CAP:-12G}"
+CAP="${TEKMERION_CAPTURE_CAP:-16G}"
 CAP_TIMEOUT="${TEKMERION_CAPTURE_TIMEOUT:-2400}"
 
 task="" arch="" mode="answer" object="" query=""

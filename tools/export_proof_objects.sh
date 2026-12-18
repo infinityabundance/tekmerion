@@ -88,7 +88,7 @@ free -g | sed -n '1,2p'
   TEKMERION_PROOF_RAW="$raw" \
   CAML_LD_LIBRARY_PATH="$OPAM_LIB/stublibs:$OPAM_LIB/ocaml/stublibs:$OPAM_LIB/ocaml" \
   HOLLIGHT_DIR="$HOL" HOLLIGHT_USE_MODULE=1 \
-    "$ROOT/tools/cap.sh" --timeout 3600 12G -- \
+    "$ROOT/tools/cap.sh" --timeout 3600 16G -- \
       "$HOL/ocaml-hol" -init "$HOL/hol.ml" -I "$HOL" < "$driver"
 ) > "$runlog" 2>&1 || {
   echo "RECORD_FAILED $tag (see $runlog)" >&2

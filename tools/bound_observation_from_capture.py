@@ -644,7 +644,7 @@ def main(argv):
     parser.add_argument(
         "--frozen", default=os.path.join(ROOT, "research", "sealed", "frozen.json")
     )
-    parser.add_argument("--cap", default="12G")
+    parser.add_argument("--cap", default="16G")
     parser.add_argument("--timeout", type=int, default=1800)
     build(parser.parse_args(argv))
     return 0

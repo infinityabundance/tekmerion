@@ -126,7 +126,7 @@ does not have:
 - **22–24 (spec gate, freeze gate, mutation).** They compile and run
   `tools/go_addmulvvw_concrete_gate.ml` against the stamped HOL Light image
   (`.bench/hol-light-stamp3`, git-ignored and absent in a clean checkout). The
-  runner caps the build (`tools/cap.sh 12G`) and takes minutes. Command, from the
+  runner caps the build (`tools/cap.sh 16G`) and takes minutes. Command, from the
   repository root with the stamped image present:
 
   ```

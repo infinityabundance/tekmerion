@@ -77,12 +77,14 @@ These are hard rules, not guidance.
   test over the bench — **must** run through `tools/cap.sh`:
 
   ```
-  tools/cap.sh 12G -- make -j1 HOLDIR=… <target>.correct
-  tools/cap.sh 12G -- cargo test --offline
+  tools/cap.sh 16G -- make -j1 HOLDIR=… <target>.correct
+  tools/cap.sh 16G -- cargo test --offline
   ```
 
-  The default cap for a single HOL Light proof is **12G** (a proof needs ~5G;
-  12G leaves headroom for OCaml's reserves). Raising it is a decision recorded in
+  The default cap for a single HOL Light proof is **16G** (decision
+  `research/decisions/0010-raised-memory-cap-16gb.md`; raised from 12G at the
+  explicit request of the repository owner. A proof needs ~5G; 16G leaves
+  headroom for OCaml's reserves). Raising it further is a decision recorded in
   the brief that asks for it, never a convenience.
 - **Never run two proof builds at once.** `-j1`, one target at a time, always. A
   sweep is sequential even when the tasks look independent.
@@ -99,7 +101,7 @@ These are hard rules, not guidance.
   The group kill below is the strongest tree-wide stop available here, and it
   is time-based, not memory-based.
 - The command runs in its own process group (`setsid`). `--timeout <secs>` is an
-  additive option: `tools/cap.sh --timeout 600 12G -- make -j1 … <target>.correct`.
+  additive option: `tools/cap.sh --timeout 600 16G -- make -j1 … <target>.correct`.
   On expiry the whole group receives TERM and then KILL, not just the leaf. A
   descendant that deliberately calls `setsid` itself leaves the group; common
   build tools do not do this. The existing `tools/cap.sh <MEM> -- <cmd>` form is
@@ -112,7 +114,8 @@ These are hard rules, not guidance.
   where present it gives the direct child's maximum only, never tree accounting.
   The group-kill control is `tests/cap_group_kill.sh` (XVI.E3).
 - Before any long run, check `free -g` and record it in the receipt. If available
-  memory is under 3× the cap, stop and report instead of running.
+  memory is under 3× the cap, stop and report instead of running (the 16G
+  default therefore requires at least 48G available).
 - A cap that fires is a **result**, not a retry: record it as `capped` with the
   limit, and do not silently re-run without it.
 

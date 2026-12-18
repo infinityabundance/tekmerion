@@ -49,7 +49,7 @@ PRELUDE="$ROOT/.bench/xcii34/gen"
 task="$1"
 arch="$2"
 answer="$3"
-CAP="${TEKMERION_CAPTURE_CAP:-12G}"
+CAP="${TEKMERION_CAPTURE_CAP:-16G}"
 CAP_TIMEOUT="${TEKMERION_CAPTURE_TIMEOUT:-1800}"
 # The theorem identity carried by the strict verdict line (T7.24).  It is the
 # last dot-separated component of the task id.
@@ -169,12 +169,12 @@ PP="camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I \"$H\" pa_j.cmo"
 # from an earlier run must never be executed in place of a failed build.
 ( cd "$wd" \
   && "$B/ocamlc" -pp "$PP" -I "$H" -I "$PRELUDE" -I +unix -c capture.mli 2>/dev/null \
-  && OCAMLRUNPARAM=l=2000000000 "$ROOT/tools/cap.sh" 12G -- "$B/ocamlopt.byte" -pp "$PP" \
+  && OCAMLRUNPARAM=l=2000000000 "$ROOT/tools/cap.sh" "$CAP" -- "$B/ocamlopt.byte" -pp "$PP" \
        -I "$H" -I "$PRELUDE" -I +unix \
        -c "$H/hol_lib.cmxa" capture.ml -w -a > capture.compile.log 2>&1 ) \
   || { echo "COMPILE FAILED"; tail -30 "$wd/capture.compile.log"; exit 1; }
 ( cd "$wd" \
-  && "$ROOT/tools/cap.sh" 12G -- "$B/ocamlfind" ocamlopt -package zarith,unix -linkpkg \
+  && "$ROOT/tools/cap.sh" "$CAP" -- "$B/ocamlfind" ocamlopt -package zarith,unix -linkpkg \
        "$H/hol_lib.cmxa" -I "$H" -I "$PRELUDE" \
        "$PRELUDE/x25_prelude_$arch.cmx" "$PRELUDE/x25_defs.cmx" capture.cmx -o capture.exe \
        >/dev/null 2>&1 ) \

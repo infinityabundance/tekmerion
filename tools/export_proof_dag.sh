@@ -89,7 +89,7 @@ rm -f "$ADIR/$objdir/$base.correct" "$ADIR/$objdir/$base.native" "$CHANNEL"
 free -g | sed -n '1,2p'
 (
   cd "$ADIR" || exit 99
-  "$ROOT/tools/cap.sh" --timeout 3600 12G -- \
+  "$ROOT/tools/cap.sh" --timeout 3600 16G -- \
     opam exec --switch "$HOL" -- \
       make -j1 HOLDIR="$HOL" "$objdir/$base.native"
 ) > "$COMPILELOG" 2>&1 || {
@@ -105,7 +105,7 @@ if [ "$transport" = "file" ]; then
   (
     cd "$ADIR_ROOT" || exit 99
     TEKMERION_PROOF_RAW="$RAW" \
-      "$ROOT/tools/cap.sh" --timeout 7200 12G -- \
+      "$ROOT/tools/cap.sh" --timeout 7200 16G -- \
         "$arch/$objdir/$base.native"
   ) > "$RUNLOG" 2>&1 || { rc=$?; echo "RECORD_FAILED $tag rc=$rc (see $RUNLOG)" >&2; exit 1; }
   cp "$PRISTINE" "$LIVE"
@@ -113,7 +113,7 @@ if [ "$transport" = "file" ]; then
   if [ "${PROOF_DAG_KEEP_RAW:-0}" != "1" ]; then
     :
   fi
-  "$ROOT/tools/cap.sh" --timeout 3600 12G -- \
+  "$ROOT/tools/cap.sh" --timeout 3600 16G -- \
     "$BIN" hash --raw "$RAW" --internal "$INTERNAL" --leaves "$LEAVES" \
       --json "$out/$tag.hash.json" --label "$tag" --canon "$canon" \
     > "$HASHLOG" 2>&1 || {
@@ -127,11 +127,11 @@ else
   (
     cd "$ADIR_ROOT" || exit 99
     TEKMERION_PROOF_RAW="$CHANNEL" \
-      "$ROOT/tools/cap.sh" --timeout 7200 12G -- \
+      "$ROOT/tools/cap.sh" --timeout 7200 16G -- \
         "$arch/$objdir/$base.native"
   ) > "$RUNLOG" 2>&1 &
   proof_pid=$!
-  "$ROOT/tools/cap.sh" --timeout 7200 12G -- \
+  "$ROOT/tools/cap.sh" --timeout 7200 16G -- \
     "$BIN" hash --raw "$CHANNEL" --internal "$INTERNAL" --leaves "$LEAVES" \
       --json "$out/$tag.hash.json" --label "$tag" --canon "$canon" \
     > "$HASHLOG" 2>&1 &

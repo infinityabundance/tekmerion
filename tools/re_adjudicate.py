@@ -10,7 +10,7 @@ For each task the driver:
    observation directory and copies the answer bytes that will be fed;
 3. runs the *real* capture path -- `tools/sealed_capture.sh`, which compiles the
    sealed HOL unit, runs `target/debug/adjudicate` and writes
-   `verdict.transcript` -- with the 12 G cap, one task at a time;
+   `verdict.transcript` -- with the 16 G cap, one task at a time;
 4. binds, at adjudication time, the artifact, statement, answer, ISA semantics,
    dependency closure, frozen target manifest, the exact engine binaries used,
    the HOL entry/library/script digests actually loaded, and the transcript
@@ -35,7 +35,7 @@ Usage:
 Options:
     --out-dir DIR   where the observation records are written
                     (default research/axis-a/observations)
-    --cap MEM       per-process cap passed to sealed_capture.sh (default 12G)
+    --cap MEM       per-process cap passed to sealed_capture.sh (default 16G)
     --timeout SECS  per-capture timeout (default 1800)
     --force         re-capture even when an admitted record exists
     --admit-only    do not capture; re-run admission on every existing record
@@ -922,7 +922,7 @@ def main(argv):
     parser.add_argument(
         "--out-dir", default=os.path.join(ROOT, "research", "axis-a", "observations")
     )
-    parser.add_argument("--cap", default="12G")
+    parser.add_argument("--cap", default="16G")
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--force", action="store_true")

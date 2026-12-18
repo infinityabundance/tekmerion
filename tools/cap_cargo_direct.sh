@@ -10,7 +10,7 @@
 #
 # Defaults (never weakened here; explicit env overrides are allowed):
 #   TEKMERION_CARGO_TIMEOUT=1200   whole-tree timeout in seconds
-#   TEKMERION_CARGO_CAP=6G         RLIMIT_AS per process in tools/cap.sh
+#   TEKMERION_CARGO_CAP=16G        RLIMIT_AS per process in tools/cap.sh
 #
 # The wrapper calls tools/cap_cargo.sh by path, never `cargo` from PATH, so the
 # shell function/alias cannot recurse into itself.  Any inherited shell function
@@ -26,7 +26,7 @@ set -u
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cap_cargo="${TEKMERION_CAP_CARGO_HELPER:-$here/cap_cargo.sh}"
 timeout_secs="${TEKMERION_CARGO_TIMEOUT:-1200}"
-mem="${TEKMERION_CARGO_CAP:-6G}"
+mem="${TEKMERION_CARGO_CAP:-16G}"
 
 case "$timeout_secs" in
   ''|*[!0-9]*)
@@ -41,7 +41,7 @@ fi
 
 case "$mem" in
   ''|*[!0-9BbKkMmGg]*)
-    echo "cap_cargo_direct.sh: bad TEKMERION_CARGO_CAP '$mem' (expected e.g. 6G, 512M)" >&2
+    echo "cap_cargo_direct.sh: bad TEKMERION_CARGO_CAP '$mem' (expected e.g. 16G, 512M)" >&2
     exit 2
     ;;
 esac

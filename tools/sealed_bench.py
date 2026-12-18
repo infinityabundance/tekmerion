@@ -47,9 +47,9 @@ Usage
 -----
     python3 tools/sealed_bench.py --manifest <manifest.json> \
         --compiler '<command template>' [--out <csv>] [--workdir <dir>] \
-        [--timeout <secs>] [--cap 12G] [--load-path <dir>]...
+        [--timeout <secs>] [--cap 16G] [--load-path <dir>]...
     python3 tools/sealed_bench.py --manifest <manifest.json> --jail \
-        [--out <csv>] [--workdir <dir>] [--timeout <secs>] [--cap 12G]
+        [--out <csv>] [--workdir <dir>] [--timeout <secs>] [--cap 16G]
 
 The ``--compiler`` template is split with shell-like quoting (no shell is
 invoked) and supports these placeholders: ``{task}``, ``{arch}``, ``{object}``,
@@ -733,7 +733,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--cap",
-        help="wrap each engine run in tools/cap.sh with this memory cap (e.g. 12G); "
+        help="wrap each engine run in tools/cap.sh with this memory cap (e.g. 16G); "
         "recommended for any real proof build",
     )
     parser.add_argument(

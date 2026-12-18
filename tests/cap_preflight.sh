@@ -9,6 +9,9 @@
 #   4. just below 3x boundary -> refused
 #   5. low memory + CAP_GUARD_OVERRIDE=1 -> allowed with override_allow
 #   6. sufficient memory + CAP_GUARD_OVERRIDE=1 -> allowed with override=1
+#   7. 16G cap at available 48G (3x) -> allowed
+#   8. 16G cap at available 47G (<3x) -> refused (no launch)
+#   9. cap.sh still requires an explicit MEM argument
 #
 # TEKMERION_CAP_LEDGER is passed through to cap.sh when set by the caller.
 
@@ -113,6 +116,36 @@ if [ "$rc" -eq 0 ] && [ -e "$marker" ] &&
   ok "case 6: available=108G cap=12G CAP_GUARD_OVERRIDE=1 -> allow override=1"
 else
   no "case 6: rc=$rc marker=$([ -e "$marker" ] && echo yes || echo no) err=[$err]"
+fi
+
+# 7. The 16G heavy default is allowed at exactly 3x = 48G available.
+run_case 48 0 16G
+if [ "$rc" -eq 0 ] && [ -e "$marker" ] &&
+   printf '%s\n' "$err" | grep -q 'requested_cap_kb=16777216' &&
+   printf '%s\n' "$err" | grep -q 'required_available_kb=50331648' &&
+   printf '%s\n' "$err" | grep -q 'preflight memory.*verdict=allow override=0'; then
+  ok "case 7: available=48G == 3x cap=16G -> allow and command ran"
+else
+  no "case 7: rc=$rc marker=$([ -e "$marker" ] && echo yes || echo no) err=[$err]"
+fi
+
+# 8. Refuse the 16G cap when available is below 48G.
+run_case 47 0 16G
+if [ "$rc" -eq 3 ] && [ ! -e "$marker" ] &&
+   printf '%s\n' "$err" | grep -q 'REFUSE: available=47G' &&
+   printf '%s\n' "$err" | grep -q 'preflight memory.*verdict=refuse override=0'; then
+  ok "case 8: available=47G < 3x cap=16G -> refuse (exit 3), command not run"
+else
+  no "case 8: rc=$rc marker=$([ -e "$marker" ] && echo yes || echo no) err=[$err]"
+fi
+
+# 9. cap.sh still requires an explicit MEM argument.
+tools/cap.sh -- true >"$tmp/out" 2>"$tmp/err"
+rc=$?
+if [ "$rc" -eq 2 ] && grep -q 'usage: tools/cap.sh' "$tmp/err"; then
+  ok "case 9: missing MEM -> usage refusal (exit 2)"
+else
+  no "case 9: rc=$rc err=[$(cat "$tmp/err")]"
 fi
 
 printf '\ncap_preflight tests: %s passed, %s failed\n' "$pass" "$fail"

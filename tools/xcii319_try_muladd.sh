@@ -19,7 +19,7 @@
 #   OBJECT      default .bench/s2n-bignum/x86/generic/bignum_muladd10.o
 #   LEMMAS      default tools/muladd_check.ml
 #   PRELUDE     default .bench/xcii34/gen
-#   CAP         default 12G (passes through tools/cap.sh)
+#   CAP         default 16G (passes through tools/cap.sh)
 #   CAP_TIMEOUT default 2400 seconds
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -36,7 +36,7 @@ TASK="${TASK:-x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT}"
 PRELUDE="${PRELUDE:-$ROOT/.bench/xcii34/gen}"
 OBJECT="${OBJECT:-$ROOT/.bench/s2n-bignum/x86/generic/bignum_muladd10.o}"
 LEMMAS="${LEMMAS:-$ROOT/tools/muladd_check.ml}"
-CAP="${CAP:-12G}"
+CAP="${CAP:-16G}"
 CAP_TIMEOUT="${CAP_TIMEOUT:-2400}"
 
 tactic="${1:?usage: tools/xcii319_try_muladd.sh <tactic-file> [workdir]}"

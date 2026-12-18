@@ -86,7 +86,7 @@ done
 echo "=== 3. derive the expected statement digest ==="
 "$ROOT/tools/sealed_capture.sh" --task "$TASK" --arch x86 --statement "$QUERY" \
   --library-dir "$LIBDIR" --object "$OBJECT" --derive-expected \
-  --cap 12G --timeout 1800 --workdir "$WORK/derive" >"$WORK/derive.log" 2>&1 || {
+  --cap 16G --timeout 1800 --workdir "$WORK/derive" >"$WORK/derive.log" 2>&1 || {
     echo "xcii323: derive-expected failed" >&2; tail -20 "$WORK/derive.log"; exit 1; }
 EXPECTED="$(sed -n 's/^===EXPECTED=== //p' "$WORK/derive.log" | head -1)"
 [ -n "$EXPECTED" ] || { echo "xcii323: no expected digest" >&2; exit 1; }
@@ -104,7 +104,7 @@ run_capture() {
   local wd="$WORK/$name"
   "$ROOT/tools/sealed_capture.sh" --task "$TASK" --arch x86 --statement "$QUERY" \
     --library-dir "$LIBDIR" --object "$OBJECT" --expected-statements "$CSV" \
-    --answer "$answer" --cap 12G --timeout 1800 --workdir "$wd" \
+    --answer "$answer" --cap 16G --timeout 1800 --workdir "$wd" \
     >"$WORK/$name.capture.log" 2>&1
   local caprc=$?
   local digest; digest="$(sha "$wd/answer.fed")"

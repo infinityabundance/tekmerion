@@ -146,7 +146,7 @@ $ python3 tools/strict_endpoint.py --target x86.bignum_muladd10.BIGNUM_MULADD10_
     --ledger research/sealed/dryrun/x86.bignum_muladd10.strict.observed.json \
     --control-ledger research/sealed/dryrun/x86.bignum_muladd10.noop.observed.json
 $ python3 tools/freeze_sealed_engine.py --out /tmp/frozen.json && cmp research/sealed/frozen.json /tmp/frozen.json
-$ tools/cap.sh 12G -- cargo test --offline --test xcii228_sealed_freeze
+$ tools/cap.sh 16G -- cargo test --offline --test xcii228_sealed_freeze
 ```
 
 The dependency-closed replay and the official evaluator require a HOL run and are not reproduced by

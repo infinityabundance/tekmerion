@@ -26,7 +26,7 @@
 # process at a time) and every process is memory-capped through tools/cap.sh.
 #
 # Usage:
-#   tools/check_kernel_library.sh [--cap 12G] [--timeout 1800] [--log-dir DIR]
+#   tools/check_kernel_library.sh [--cap 16G] [--timeout 1800] [--log-dir DIR]
 #
 # Exit status: 0 when every theorem matches, 1 on drift or a failed proof run,
 # 2 on a missing prerequisite.
@@ -36,7 +36,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 H="$ROOT/.bench/hol-light-stamp3"
 HOL="$H/hol.sh"
 JSON="$ROOT/research/axis-a/kernel-lemmas.json"
-CAP="${TEKMERION_KERNEL_CAP:-12G}"
+CAP="${TEKMERION_KERNEL_CAP:-16G}"
 TIMEOUT="${TEKMERION_KERNEL_TIMEOUT:-1800}"
 LOG_DIR="${TEKMERION_KERNEL_LOG_DIR:-$ROOT/.bench/kernel-library-check}"
 

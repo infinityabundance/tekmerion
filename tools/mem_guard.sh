@@ -15,7 +15,7 @@
 #   no cap.
 #
 # Task classes map to a cap:
-#   capture -> 3G    lemma -> 6G    build -> 12G    test -> 12G
+#   capture -> 3G    lemma -> 6G    build -> 16G    test -> 16G
 # or pass an explicit `--cap <N>G`.
 #
 # Output:
@@ -35,7 +35,7 @@ set -u
 usage() {
   echo "usage: tools/mem_guard.sh <class> [--cap <N>G]" >&2
   echo "       tools/mem_guard.sh --cap <N>G" >&2
-  echo "  class is one of: capture (3G), lemma (6G), build (12G), test (12G)" >&2
+  echo "  class is one of: capture (3G), lemma (6G), build (16G), test (16G)" >&2
   echo "  MEMGUARD_FREE     command to run instead of 'free'" >&2
   echo "  MEMGUARD_PRESSURE path to read instead of /proc/pressure/memory" >&2
   exit 2
@@ -74,13 +74,13 @@ if [ -z "$class" ] && [ -z "$cap" ]; then
   usage
 fi
 
-# Parse an explicit cap, e.g. 3G / 12g / 12 / 12GB. Only whole gigabytes.
+# Parse an explicit cap, e.g. 16G / 3g / 16 / 16GB. Only whole gigabytes.
 class_cap=""
 if [ -n "$cap" ]; then
   num=$(printf '%s' "$cap" | sed 's/[GgBb]*$//')
   case "$num" in
     ''|*[!0-9]*)
-      echo "mem_guard.sh: bad --cap value '$cap' (expected e.g. 12G)" >&2
+      echo "mem_guard.sh: bad --cap value '$cap' (expected e.g. 16G)" >&2
       exit 2
       ;;
   esac
@@ -97,7 +97,7 @@ if [ -z "$class_cap" ]; then
   case "$class" in
     capture) class_cap=3 ;;
     lemma) class_cap=6 ;;
-    build|test) class_cap=12 ;;
+    build|test) class_cap=16 ;;
     *) usage ;;
   esac
 fi

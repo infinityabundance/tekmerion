@@ -79,10 +79,10 @@ CAP_SH="$ROOT/tools/cap.sh"
 [ -x "$CAP_SH" ] || { echo "package_gate: missing $CAP_SH" >&2; exit 3; }
 [ -d "$ROOT/.bench" ] || { echo "package_gate: no .bench under $ROOT" >&2; exit 3; }
 
-# Cap = min(12G, available/3).  Never run a build uncapped (AGENTS.md 7a).
+# Cap = min(16G, available/3).  Never run a build uncapped (AGENTS.md 7a).
 avail_gb="$(free -g | awk '/^Mem:/{print $7+0}')"
-cap_gb=12
-if [ $((avail_gb / 3)) -lt 12 ]; then cap_gb=$((avail_gb / 3)); fi
+cap_gb=16
+if [ $((avail_gb / 3)) -lt 16 ]; then cap_gb=$((avail_gb / 3)); fi
 if [ "$cap_gb" -lt 2 ]; then
   echo "package_gate: only ${avail_gb}G available; refusing to run (need >= 6G)" >&2
   exit 3
@@ -106,7 +106,7 @@ trap cleanup EXIT
 echo "=== environment ==="
 free -g
 echo "source_root=$ROOT"
-echo "cap=$CAP (min(12G, available/3)) runtime_cap=$RUNTIME_CAP"
+echo "cap=$CAP (min(16G, available/3)) runtime_cap=$RUNTIME_CAP"
 echo
 
 # --- 1. package ------------------------------------------------------------

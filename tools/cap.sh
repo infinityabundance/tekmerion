@@ -7,8 +7,11 @@
 # cap makes such a failure local to the child instead of the whole machine.
 #
 # Usage: tools/cap.sh [--timeout <secs>] <MEM> -- <command> [args...]
-#   e.g. tools/cap.sh 12G -- make -j1 HOLDIR=... curve25519/bignum_add_p25519.correct
-#        tools/cap.sh --timeout 600 12G -- make -j1 HOLDIR=... <target>.correct
+#   e.g. tools/cap.sh 16G -- make -j1 HOLDIR=... curve25519/bignum_add_p25519.correct
+#        tools/cap.sh --timeout 600 16G -- make -j1 HOLDIR=... <target>.correct
+#
+# MEM remains explicit and required. The standard heavy-run default is 16G
+# (decision 0010); callers pass it explicitly so every run records its cap.
 #
 # WHAT IS GUARANTEED
 #   * Per process. Every process in the tree inherits RLIMIT_AS = <MEM> via
@@ -92,7 +95,7 @@ esac
 
 usage() {
   echo "usage: tools/cap.sh [--timeout <secs>] <MEM> -- <command> [args...]" >&2
-  echo "  MEM is e.g. 512M, 8G, 12G (suffix K/M/G, optional trailing B)" >&2
+  echo "  MEM is e.g. 512M, 8G, 16G (suffix K/M/G, optional trailing B)" >&2
   echo "  --timeout <secs> kills the command's whole process group on expiry" >&2
   exit 2
 }

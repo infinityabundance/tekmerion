@@ -50,7 +50,7 @@
  *
  * Run (the existing stamped HOL Light image; no rebuild):
  *
- *   tools/cap.sh --timeout 2400 12G -- sh -c \
+ *   tools/cap.sh --timeout 2400 16G -- sh -c \
  *     'cat tools/cmadd_principal_check.ml | .bench/hol-light-stamp3/hol.sh'
  *)
 

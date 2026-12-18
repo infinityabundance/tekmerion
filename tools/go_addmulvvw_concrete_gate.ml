@@ -104,7 +104,7 @@
 (*                                 residue of each vector.                    *)
 (*                                                                           *)
 (* Run only through `tools/run_go_addmulvvw_concrete_gate.sh`, which          *)
-(* compiles/links/runs under `tools/cap.sh 12G`.  No network, no proof.       *)
+(* compiles/links/runs under `tools/cap.sh 16G`.  No network, no proof.       *)
 (*                                                                           *)
 (* The vector fields are tuples, not a record: the camlp5 grammar shipped     *)
 (* with this HOL image cannot parse a module-qualified type in a record        *)

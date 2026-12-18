@@ -2,7 +2,7 @@
 # tools/run_go_addmulvvw_concrete_gate.sh -- T11.63.4.1 / T11.64.3
 #
 # Compile, link and run tools/go_addmulvvw_concrete_gate.ml under
-# `tools/cap.sh 12G`, one process at a time.  Nothing is emitted or sealed.
+# `tools/cap.sh 16G`, one process at a time.  Nothing is emitted or sealed.
 #
 # Usage:
 #   tools/run_go_addmulvvw_concrete_gate.sh                # selftest: old rejected, r2 accepted
@@ -29,7 +29,7 @@
 # Environment:
 #   HOL_LIGHT_DIR  stamped HOL Light directory (default .bench/hol-light-stamp3)
 #   WORKDIR        build directory (default .bench/go-addmulvvw-concrete-gate)
-#   CAPMEM         address-space cap (default 12G)
+#   CAPMEM         address-space cap (default 16G)
 #   RUNTO          run timeout in seconds (default 600)
 #
 # Exit status: the gate's own exit status.  --selftest/--freeze-check exit 0
@@ -45,7 +45,7 @@ NEW="$ROOT/research/specs/go-addmulvvw-statement-r3.txt"
 MUTDIR_DEFAULT="$ROOT/research/specs/mutants"
 FACT="${DISPATCH_FACT:-$ROOT/research/specs/go-addmulvvw-dispatch.tsv}"
 WORK="${WORKDIR:-$ROOT/.bench/go-addmulvvw-concrete-gate}"
-CAPMEM="${CAPMEM:-12G}"
+CAPMEM="${CAPMEM:-16G}"
 RUNTO="${RUNTO:-600}"
 
 # Mode: choose the gate arguments and the files whose digests are printed.

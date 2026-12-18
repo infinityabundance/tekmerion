@@ -90,7 +90,7 @@ class CargoGuardTests(unittest.TestCase):
                 [
                     "--timeout",
                     "1200",
-                    "6G",
+                    "16G",
                     "--",
                     "cargo",
                     "test",
@@ -176,7 +176,7 @@ class CargoGuardTests(unittest.TestCase):
             self.assertFalse(marker.exists(), "exported cargo function was invoked")
             argv = json.loads(record.read_text(encoding="utf-8"))["argv"]
             self.assertEqual(
-                argv, ["--timeout", "1200", "6G", "--", "cargo", "test", "--offline"]
+                argv, ["--timeout", "1200", "16G", "--", "cargo", "test", "--offline"]
             )
 
     def test_guard_defines_cargo_function_delegating_to_direct_wrapper(self) -> None:
@@ -207,7 +207,7 @@ class CargoGuardTests(unittest.TestCase):
             self.assertEqual(completed.stdout.splitlines()[0], "function")
             argv = json.loads(record.read_text(encoding="utf-8"))["argv"]
             self.assertEqual(
-                argv, ["--timeout", "1200", "6G", "--", "cargo", "test", "--offline"]
+                argv, ["--timeout", "1200", "16G", "--", "cargo", "test", "--offline"]
             )
 
     def test_project_zed_settings_exclude_large_trees_and_rust_analyzer_dirs(self) -> None:
