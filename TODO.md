@@ -25490,7 +25490,7 @@ counterexample failures and four distinct outcomes `accepted`, `refused`,
 `exhausted`, `false-with-counterexample`; count attempts against budget.
 *Acceptance:* schema/bundle/tests + real fixture; pushed/mirrored.
 
-- [ ] **T11.117.15 (P0) Preregister and execute the first cold protected spend
+- [x] **T11.117.15 (P0) Preregister and execute the first cold protected spend
 only after blockers clear.** After T11.117.1/.2/.6 (and green suite),
 OTS-anchor v4 registry, eligibility file, target contracts and sequential
 preregistration; claim class `templated`, honest modulus names (p384/p521),
@@ -25498,6 +25498,26 @@ generator-exposure statement, cold one-target-at-a-time protocol starting
 with `arm.bignum_tomont_p384`; run once and fix only from the spent target
 before any next target.  *Acceptance:* anchors/hashes/preflight + actual
 verdict/attempt record or honest no-spend blocker; pushed/mirrored.
+Done XCII.728 (freeze commit `51675cfb`, artifact commit `1f0dd244`, receipt
+`research/receipts/xcii728-reserve3-cold-spend.md`): OTS-stamped the exact
+bytes of `research/sealed/reserve-populations-v4.json` (33846d4c),
+`reserve-populations-v4-eligibility.json` (5522c803),
+`research/axis-a/reserve-target-contracts-v4.json` (567259e3) and the
+deterministic single-target `research/sealed/reserve3/preregistration.json`
+(6f68fa63) plus the pre-spend `sealed-reserve-v3.json` archive (656c65d9)
+with `.bench/ots-venv/bin/ots` v0.8.0 (pending calendar attestations); the
+preregistration records the single id, claim class `templated`, real public
+modulus p_384 (no `-like`), generator-exposure statement, cold non-fork mode,
+frozen engine/image/helper digests, v4 hashes, attempt budget 1 and the exact
+commands; preflight passed all five gates (`PREFLIGHT OK`, stamp sha256
+252603df); the single emission attempt through the frozen engine in the
+sealed jail returned rc=1 with no answer
+(`not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task`),
+so kernel replay was not started (kernel_verdict=not-run, no residual),
+attempts 1/1 exhausted, no retry/second target/constructor change; the spent
+ledger now has 8 ids and active reserve 32, archive v3 recorded; full Python
+suite 256 OK (skipped=1), receipt_lint/dashboard/marginal-cost checks green,
+proof-exposure log 0, no `src/**` change; no coverage/admission claim.
 
 - [ ] **T11.117.16 (P1) Cache transparency and proof-carrying entries.**
 Establish logical transparency (`Cached(x,E,P) ~ Fresh(x,E,P)`) and epistemic
