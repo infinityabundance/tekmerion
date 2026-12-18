@@ -25479,12 +25479,25 @@ target before the next.  Preserve failures and separate protected populations.
 *Acceptance:* updated receipts/anchors/preregistration and actual sequential
 result or no-spend blocker; pushed/mirrored.
 
-- [ ] **T11.116.20 (P1) Consolidate scalar arithmetic calculus.** Extract the
+- [x] **T11.116.20 (P1) Consolidate scalar arithmetic calculus.** Extract the
 local limb-product/carry relation `a_i b_j + s + k = r + B k'` shared by
 `cmul`, `cmadd`, `madd`, `mul`, `mul_trunc`, `sqr`, `montmul`, `montsqr` as
 typed primitives; refactor incrementally without jeopardising coverage.
 *Acceptance:* shared primitive reuse test with before/after code/session cost;
 pushed/mirrored.
+Done XCII.741 (`research/receipts/xcii741-scalar-calculus.md`): new typed
+module `src/tools/arith_derive/scalar_calculus.rs` encodes the local
+product/carry relation, weighted limb reconstruction, limb split, carry
+telescope, positional sum, quotient/remainder and conditional-correction
+primitives with exact width/overflow/role/link refusal; `weighted_sum` and
+`montgomery` constructors now consume it, and the reuse test demonstrates the
+same primitives across `cmul`, `cmadd`, `madd`, `tomont`, `montmul` and
+`montsqr` at widths 32/64 without task/modulus/register specialisation. The
+279-row emission census is unchanged (all emitted hashes identical), the
+refrozen engine is pinned and verified, and the existing cmul-real fixture
+kernel replay is unchanged (`d5c56d...`, `eae4fb...`); tests, clippy,
+refreeze/identity evidence, metrics and limits are in the receipt. No
+coverage/reserve/HOL-speed claim.
 
 - [ ] **T11.116.21 (P1) General multiplication/squaring recognition.** Recover
 schoolbook/Comba/interleaved/independent-carry product lattices independently
