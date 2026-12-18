@@ -25152,7 +25152,7 @@ facts re-derived per width (4–9 limbs) in constructors and factor them into
 width-generic lemmas instantiated across widths/implementations, with
 unchanged conclusions and no hand-choice regression.  *Acceptance:* one real
 fact/constructor family converted with before/after proof-cost and emission
-identity evidence; pushed/mirrored. Done XCII.729 (receipt
+identity evidence; pushed/mirrored. Done XCII.729 (`da4f3f1e`, receipt
 `research/receipts/xcii729-width-generic-instantiation.md`, JSON
 `research/receipts/xcii729-width-generic-instantiation.json`): the
 `MONT_SELECT_MOD`/`MONT_CORRECTION` width family (6 widths x 2 lemmas) is now
