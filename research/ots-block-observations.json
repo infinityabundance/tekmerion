@@ -1,0 +1,181 @@
+{
+  "blocks": {
+    "979360": {
+      "hash": "0000000000000000000179aaf335e607fbfca164ccf54f9e6f39b17d9ed3f1ce",
+      "matches_proof": true,
+      "merkle_root": "8b15a15d8bd3b95684c368532e5954b565c006b29b7e0d3c083536656090fb6b",
+      "proof_merkle_root": "8b15a15d8bd3b95684c368532e5954b565c006b29b7e0d3c083536656090fb6b",
+      "timestamp": 1796785367
+    },
+    "979390": {
+      "hash": "00000000000000000001a333833d5ed9de4dbe6778bd1a22935349ed14495bc8",
+      "matches_proof": true,
+      "merkle_root": "f455323e8f8ce53da6c65a456c05e9b538e58d0c3549e1b7bb266d26f27a4c68",
+      "proof_merkle_root": "f455323e8f8ce53da6c65a456c05e9b538e58d0c3549e1b7bb266d26f27a4c68",
+      "timestamp": 1796801608
+    },
+    "979394": {
+      "hash": "000000000000000000005948e8809850a72a95f004fbca09dd8a72122d427a90",
+      "matches_proof": true,
+      "merkle_root": "64c9ea7f16dabc41ba33cbe15b150147207a62a8708f06e10828239dcf55ee1a",
+      "proof_merkle_root": "64c9ea7f16dabc41ba33cbe15b150147207a62a8708f06e10828239dcf55ee1a",
+      "timestamp": 1796802757
+    },
+    "979441": {
+      "hash": "000000000000000000003cfe64bcf0faec3fc5122e5a7ae9cc9985c0e1c4c81f",
+      "matches_proof": true,
+      "merkle_root": "8865549bfb79508792aa7cee89412626c86caad752f8b5a0f3a959efcb5cc53d",
+      "proof_merkle_root": "8865549bfb79508792aa7cee89412626c86caad752f8b5a0f3a959efcb5cc53d",
+      "timestamp": 1796831973
+    },
+    "979483": {
+      "hash": "00000000000000000001238a2011e80ef1bd55278d308b284eb8b994956111f3",
+      "matches_proof": true,
+      "merkle_root": "8de4716b439d7ceaacce3e4c2094dcc6c1068a22e7390421ac60dc8881cee31c",
+      "proof_merkle_root": "8de4716b439d7ceaacce3e4c2094dcc6c1068a22e7390421ac60dc8881cee31c",
+      "timestamp": 1796861298
+    },
+    "979490": {
+      "hash": "000000000000000000007abbff0f35651affd812f551c026a8326820b90cb45c",
+      "matches_proof": true,
+      "merkle_root": "72fb1dc0f3da1bb3e438a9b717fd0323a3f77943cfbdf0e951b6429815c849b1",
+      "proof_merkle_root": "72fb1dc0f3da1bb3e438a9b717fd0323a3f77943cfbdf0e951b6429815c849b1",
+      "timestamp": 1796864226
+    },
+    "979502": {
+      "hash": "000000000000000000007fce0b84db64b5509ab9be575e9bb18da7c836047259",
+      "matches_proof": true,
+      "merkle_root": "effed179f25c32a5dfce7d91ddb576fea233bc183e8ec7acba98be382114eb59",
+      "proof_merkle_root": "effed179f25c32a5dfce7d91ddb576fea233bc183e8ec7acba98be382114eb59",
+      "timestamp": 1796874197
+    },
+    "979503": {
+      "hash": "00000000000000000001d21c507140906874e20d74953bc375e38ea51ee5f221",
+      "matches_proof": true,
+      "merkle_root": "1b933b4aa720d3b5d2d2522370eb78f198afb6836b40486eb880797a8d777e6d",
+      "proof_merkle_root": "1b933b4aa720d3b5d2d2522370eb78f198afb6836b40486eb880797a8d777e6d",
+      "timestamp": 1796874280
+    },
+    "979608": {
+      "hash": "000000000000000000019caa70efc7ad335ef243e774924d23308892f7f65f27",
+      "matches_proof": true,
+      "merkle_root": "e17810bff412795c2d44d474961c0fb97eed685c300b2f196778e7c77d18a3f2",
+      "proof_merkle_root": "e17810bff412795c2d44d474961c0fb97eed685c300b2f196778e7c77d18a3f2",
+      "timestamp": 1796942847
+    },
+    "979626": {
+      "hash": "000000000000000000001758f84e8c6cbd025db301f05fea436ffe56c34f7f57",
+      "matches_proof": true,
+      "merkle_root": "0021b71d2234ab23f8d98aed17dff05799fe90b426aa1646af946c980e9610fd",
+      "proof_merkle_root": "0021b71d2234ab23f8d98aed17dff05799fe90b426aa1646af946c980e9610fd",
+      "timestamp": 1796953997
+    },
+    "979643": {
+      "hash": "0000000000000000000073853079338460ffde47b91dd282a86df65d9ba528b1",
+      "matches_proof": true,
+      "merkle_root": "8f74329672cd8610ee5667117814b741f0d687ddfb0d1570b7c62b66008ac46d",
+      "proof_merkle_root": "8f74329672cd8610ee5667117814b741f0d687ddfb0d1570b7c62b66008ac46d",
+      "timestamp": 1796964429
+    },
+    "980131": {
+      "hash": "00000000000000000000239cb0132eaabaeb4cd5d7cecb875b0828e5155d4e44",
+      "matches_proof": true,
+      "merkle_root": "d13a050bf3aee78c22ecaef8a180336a3a2b502ae5303f43af73540bbe0f1e7b",
+      "proof_merkle_root": "d13a050bf3aee78c22ecaef8a180336a3a2b502ae5303f43af73540bbe0f1e7b",
+      "timestamp": 1797250259
+    },
+    "980132": {
+      "hash": "00000000000000000001ffde33f06cafe85850255bfec559fd469dd0cb3ae1df",
+      "matches_proof": true,
+      "merkle_root": "e2d81740034a347561998155b679f43f44ef561c68ecba8a5de941f018de9650",
+      "proof_merkle_root": "e2d81740034a347561998155b679f43f44ef561c68ecba8a5de941f018de9650",
+      "timestamp": 1797250531
+    },
+    "980137": {
+      "hash": "000000000000000000006fe8d6f66e911ebee1ac451ebd6b3bc39c8763886276",
+      "matches_proof": true,
+      "merkle_root": "9bcd950f737ebb82cac45a5d103ba7bc2a51e84936717afb6dc56e95d8e93ad2",
+      "proof_merkle_root": "9bcd950f737ebb82cac45a5d103ba7bc2a51e84936717afb6dc56e95d8e93ad2",
+      "timestamp": 1797254282
+    },
+    "980149": {
+      "hash": "000000000000000000009485c08ac05a175854c4603521587d3c22de0d4f539b",
+      "matches_proof": true,
+      "merkle_root": "b1f7f279c11212f9a52d90679225d51c66038617c272bc27ba522aa9a419324b",
+      "proof_merkle_root": "b1f7f279c11212f9a52d90679225d51c66038617c272bc27ba522aa9a419324b",
+      "timestamp": 1797260096
+    },
+    "980398": {
+      "hash": "0000000000000000000206cd5fc3f8a4359e8c70841b7a3d263655a32c5ce577",
+      "matches_proof": true,
+      "merkle_root": "01b62ef2dbbc544ca1d5309115d55cbdadb2a304296877a6ee3a296ff44c5a46",
+      "proof_merkle_root": "01b62ef2dbbc544ca1d5309115d55cbdadb2a304296877a6ee3a296ff44c5a46",
+      "timestamp": 1797419517
+    },
+    "980400": {
+      "hash": "00000000000000000000056b08bdaaabebb6d6874256fdb227865b7d587fea60",
+      "matches_proof": true,
+      "merkle_root": "c6291c17b1424e21f5676891b66c18d1cbbebab18225c5ab299032f66416d32a",
+      "proof_merkle_root": "c6291c17b1424e21f5676891b66c18d1cbbebab18225c5ab299032f66416d32a",
+      "timestamp": 1797420652
+    },
+    "980455": {
+      "hash": "000000000000000000012ceb88b80f6547b182a3fe01fb2c693f50a6f8be960f",
+      "matches_proof": true,
+      "merkle_root": "07f94e7de863a1d13c1cbcccac9e9b7706ba325e5bda489d07503f5b52d5f43d",
+      "proof_merkle_root": "07f94e7de863a1d13c1cbcccac9e9b7706ba325e5bda489d07503f5b52d5f43d",
+      "timestamp": 1797453694
+    },
+    "980459": {
+      "hash": "00000000000000000000e8e50c2f92029f1e5a20b39694615707ce88e9ea442d",
+      "matches_proof": true,
+      "merkle_root": "8b196485dbbf656a4e96343d13d9712f20eddadb90ea447103b05c8b4aa32f91",
+      "proof_merkle_root": "8b196485dbbf656a4e96343d13d9712f20eddadb90ea447103b05c8b4aa32f91",
+      "timestamp": 1797455907
+    },
+    "980467": {
+      "hash": "000000000000000000008ed369b4753a3de62c9006e9c719aa5e509fee350166",
+      "matches_proof": true,
+      "merkle_root": "0f07f7190ca950464bb8bb72c28e879c12f04c1b97a6711aef7d560915939948",
+      "proof_merkle_root": "0f07f7190ca950464bb8bb72c28e879c12f04c1b97a6711aef7d560915939948",
+      "timestamp": 1797460549
+    },
+    "980494": {
+      "hash": "000000000000000000008b7d70523b064a67f0cf9338aba8746554117056ea89",
+      "matches_proof": true,
+      "merkle_root": "411834286906c1785309ac25f303c3d88021a686c8d5b74afb7447d7f3187b60",
+      "proof_merkle_root": "411834286906c1785309ac25f303c3d88021a686c8d5b74afb7447d7f3187b60",
+      "timestamp": 1797468355
+    },
+    "980689": {
+      "hash": "00000000000000000000d75bee944dd7433f9028898a00c899b0a24ec648e1f1",
+      "matches_proof": true,
+      "merkle_root": "5f778e05322d39dc827b7a718942e395254533b4aa4302c94edf047dee6ac5d6",
+      "proof_merkle_root": "5f778e05322d39dc827b7a718942e395254533b4aa4302c94edf047dee6ac5d6",
+      "timestamp": 1797611338
+    },
+    "980690": {
+      "hash": "000000000000000000004e1d6f763ee637011886c0547c29ac0e0d3b2332646e",
+      "matches_proof": true,
+      "merkle_root": "d759a009b1308ac2f9c2fa826a5c1836a29ff5f886df24590e87a5a659243a9a",
+      "proof_merkle_root": "d759a009b1308ac2f9c2fa826a5c1836a29ff5f886df24590e87a5a659243a9a",
+      "timestamp": 1797611493
+    },
+    "980710": {
+      "hash": "00000000000000000000076d7e8bf117fb6da45aeca1426fdf07f531080b2029",
+      "matches_proof": true,
+      "merkle_root": "4b2408bc786cbd1303e25902d0d4d70f313243e831e53f8b6d1f47329e98c3cc",
+      "proof_merkle_root": "4b2408bc786cbd1303e25902d0d4d70f313243e831e53f8b6d1f47329e98c3cc",
+      "timestamp": 1797627832
+    },
+    "980715": {
+      "hash": "000000000000000000019e2e8baf6b5d170ed3d146c1b0b163f8595f3716a19b",
+      "matches_proof": true,
+      "merkle_root": "57bfd5695ef8e33fdb49a3654a5457595cf7cfb008af5dd0f7bf14302b613396",
+      "proof_merkle_root": "57bfd5695ef8e33fdb49a3654a5457595cf7cfb008af5dd0f7bf14302b613396",
+      "timestamp": 1797631183
+    }
+  },
+  "fetched_utc": "2026-12-19T00:45:02Z",
+  "source": "https://blockstream.info/api"
+}

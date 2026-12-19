@@ -26005,11 +26005,29 @@ without production wiring.
   0; no coverage/reserve/HOL speed claim; receipt
   `research/receipts/xcii752-kernel-attempt-ledger.md`.
 
-- [ ] **T11.118.8 (P0) Finish OpenTimestamps upgrades when attestations arrive.**
+- [x] **T11.118.8 (P0) Finish OpenTimestamps upgrades when attestations arrive.**
   Run `ots upgrade` where Bitcoin/calendar attestations are available, record
   updated `.ots`/confirmation status, never edit anchored bytes; document which
   anchors remain pending and when/how to upgrade.  *Acceptance:* OTS status report
   / command log/tests; pushed/mirrored.
+  **Done (XCII.753):** 20 committed `.ots` anchors inventoried; all are
+  hash-pinned so originals were left byte-identical (test-asserted) and
+  upgraded proofs were committed beside them under `research/ots-upgrades/`
+  with the same anchored file digest. `ots upgrade` (client v0.8.0) added
+  Bitcoin block header attestations to 14 anchors (rc=0; 2 already had them:
+  blocks 979360, 979490), leaving 4 calendar-only pending (reserve v4/v5,
+  reserve3 attempt2 preregistration, void-attempt1; rc=1, transactions waiting
+  for 6 confirmations). 25 unique attested block merkle roots match
+  blockstream.info observations; local `ots verify` remains blocked by the
+  absent Bitcoin node and is recorded honestly, not claimed. Added
+  `tools/ots_status.py` (offline OTS parser, `--check`/`--json`/`--write`),
+  `research/ots-status.json`, `research/ots-upgrade-log.txt`,
+  `research/ots-block-observations.json`, and 12 passing tests in
+  `tests/test_t11_118_8_ots_status.py`; two historical target-digest
+  mismatches (`sealed-reserve.json.ots` anchors v1 content;
+  eligibility `.ots` anchors pre-`09143e7f` bytes) recorded, not edited. Proof
+  exposure 0; no coverage/reserve claim; receipt
+  `research/receipts/xcii753-ots-upgrades.md`.
 
 - [ ] **T11.118.9 (P0) No new standalone prototype until wired into production
   and demonstrably useful.** Adopt and enforce the rule: no new prototype until

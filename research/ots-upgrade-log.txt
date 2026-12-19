@@ -1,0 +1,513 @@
+# T11.118.8 — OpenTimestamps upgrade command log (actual output)
+# base: c9223338a9797feb2b414204916a40ab69a4727d (staging)
+# client: .bench/ots-venv/bin/ots v0.8.0
+# Procedure: each committed .ots (and its target file when present) was copied
+# byte-identically to .bench/t111188/upgrade/NN/, then upgraded and inspected:
+#   .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/NN/<basename>
+#   .bench/ots-venv/bin/ots info    .bench/t111188/upgrade/NN/<basename>
+# Original committed .ots files were never modified; upgraded proofs that
+# gained a BitcoinBlockHeaderAttestation were copied to research/ots-upgrades/.
+
+=== research/axis-a/reserve-target-contracts-v4.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/00/reserve-target-contracts-v4.json.ots
+rc=0
+original_sha256=dce7aaeac4fca1036faaab2f081f311cbe81596e8b3ecbe368b36304640ff83b
+upgraded_sha256=6dec9dc611ae9fb082d4eb89dd3c4cfc76a09b6c66cc16be9e4d53b778ecd421
+changed=true
+--stdout--
+
+--stderr--
+Got 1 attestation(s) from https://alice.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://bob.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://finney.calendar.eternitywall.com
+Got 1 attestation(s) from https://btc.calendar.catallaxy.com
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: 567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980689)
+    # Bitcoin block merkle root 5f778e05322d39dc827b7a718942e395254533b4aa4302c94edf047dee6ac5d6
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980690)
+    # Bitcoin block merkle root d759a009b1308ac2f9c2fa826a5c1836a29ff5f886df24590e87a5a659243a9a
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify BitcoinBlockHeaderAttestation(980715)
+    # Bitcoin block merkle root 57bfd5695ef8e33fdb49a3654a5457595cf7cfb008af5dd0f7bf14302b613396
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify BitcoinBlockHeaderAttestation(980710)
+    # Bitcoin block merkle root 4b2408bc786cbd1303e25902d0d4d70f313243e831e53f8b6d1f47329e98c3cc
+
+=== research/axis-a/sealed-reserve-v1.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/01/sealed-reserve-v1.json.ots
+rc=0
+original_sha256=80b6c9d2e2b87a431d08e639799e3e8423238ca0d460141a8a3af1adc6245304
+upgraded_sha256=50bad45ef3fcb143f551a04b23f9235a140255a9dce94a490bdd9851a18d2499
+changed=true
+--stdout--
+
+--stderr--
+Got 1 attestation(s) from https://alice.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://btc.calendar.catallaxy.com
+Got 1 attestation(s) from https://finney.calendar.eternitywall.com
+Got 1 attestation(s) from https://bob.btc.calendar.opentimestamps.org
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: 21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980132)
+    # Bitcoin block merkle root e2d81740034a347561998155b679f43f44ef561c68ecba8a5de941f018de9650
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify BitcoinBlockHeaderAttestation(980137)
+    # Bitcoin block merkle root 9bcd950f737ebb82cac45a5d103ba7bc2a51e84936717afb6dc56e95d8e93ad2
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify BitcoinBlockHeaderAttestation(980149)
+    # Bitcoin block merkle root b1f7f279c11212f9a52d90679225d51c66038617c272bc27ba522aa9a419324b
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980131)
+    # Bitcoin block merkle root d13a050bf3aee78c22ecaef8a180336a3a2b502ae5303f43af73540bbe0f1e7b
+
+=== research/axis-a/sealed-reserve-v2.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/02/sealed-reserve-v2.json.ots
+rc=0
+original_sha256=2e87a63adf7049a16f67ff72f3e04e1f889b0d80e8e460be143ae2bf5221b760
+upgraded_sha256=682f66c9ee9940849cf1898cd1cf42b984d5cdb797da6ad7a917f88c15f2c266
+changed=true
+--stdout--
+
+--stderr--
+Got 2 attestation(s) from cache
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: 8699a2a0dada0c3c667a85049fec9c265cfe9186e2dfbe9a7dcdc8604fe1dcf7
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980400)
+    # Bitcoin block merkle root c6291c17b1424e21f5676891b66c18d1cbbebab18225c5ab299032f66416d32a
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980398)
+    # Bitcoin block merkle root 01b62ef2dbbc544ca1d5309115d55cbdadb2a304296877a6ee3a296ff44c5a46
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+
+=== research/axis-a/sealed-reserve-v3.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/03/sealed-reserve-v3.json.ots
+rc=0
+original_sha256=d305a505bb440adba7c911b5a62f04f97808fee7018bd6d3e0afccb3625752f9
+upgraded_sha256=2bd3a649ff3759e9c90b9d336b7538afa569de9c7c3f0eecafc5c81f13df7170
+changed=true
+--stdout--
+
+--stderr--
+Got 1 attestation(s) from https://bob.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://btc.calendar.catallaxy.com
+Got 1 attestation(s) from https://alice.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://finney.calendar.eternitywall.com
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: 656c65d939f2285dfcbba7e9a5c725376daa4358d5454fbed3d936149dd5105b
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980690)
+    # Bitcoin block merkle root d759a009b1308ac2f9c2fa826a5c1836a29ff5f886df24590e87a5a659243a9a
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify BitcoinBlockHeaderAttestation(980710)
+    # Bitcoin block merkle root 4b2408bc786cbd1303e25902d0d4d70f313243e831e53f8b6d1f47329e98c3cc
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980689)
+    # Bitcoin block merkle root 5f778e05322d39dc827b7a718942e395254533b4aa4302c94edf047dee6ac5d6
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify BitcoinBlockHeaderAttestation(980715)
+    # Bitcoin block merkle root 57bfd5695ef8e33fdb49a3654a5457595cf7cfb008af5dd0f7bf14302b613396
+
+=== research/axis-a/sealed-reserve-v4.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/04/sealed-reserve-v4.json.ots
+rc=1
+original_sha256=20f37c57e8b4ee922ab0504611a3458f228ed2d1d012a1971d735abf3b6a2e40
+upgraded_sha256=20f37c57e8b4ee922ab0504611a3458f228ed2d1d012a1971d735abf3b6a2e40
+changed=false
+--stdout--
+
+--stderr--
+Calendar https://finney.calendar.eternitywall.com: Pending confirmation in Bitcoin blockchain
+Calendar https://alice.btc.calendar.opentimestamps.org: Timestamped by transaction 680198ee95286dec137083dc8d4d73df68ec7cce417d50793bda14d1edbce450; waiting for 6 confirmations
+Calendar https://bob.btc.calendar.opentimestamps.org: Timestamped by transaction 3785542457ea815fe5adba56ca8bd869a1fa06bed17488d61c88a9ca6a99bcff; waiting for 6 confirmations
+Calendar https://btc.calendar.catallaxy.com: Pending confirmation in Bitcoin blockchain
+Failed! Timestamp not complete
+--ots info (attestations and file digest only)--
+File sha256 hash: a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+
+=== research/axis-a/sealed-reserve-v5.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/05/sealed-reserve-v5.json.ots
+rc=1
+original_sha256=2ad94298bc189805051f3a459f67e4a6f1b99aa8d8842f5985a0b5e764bd52a5
+upgraded_sha256=2ad94298bc189805051f3a459f67e4a6f1b99aa8d8842f5985a0b5e764bd52a5
+changed=false
+--stdout--
+
+--stderr--
+Calendar https://bob.btc.calendar.opentimestamps.org: Timestamped by transaction 3785542457ea815fe5adba56ca8bd869a1fa06bed17488d61c88a9ca6a99bcff; waiting for 6 confirmations
+Calendar https://btc.calendar.catallaxy.com: Pending confirmation in Bitcoin blockchain
+Calendar https://alice.btc.calendar.opentimestamps.org: Timestamped by transaction 680198ee95286dec137083dc8d4d73df68ec7cce417d50793bda14d1edbce450; waiting for 6 confirmations
+Calendar https://finney.calendar.eternitywall.com: Pending confirmation in Bitcoin blockchain
+Failed! Timestamp not complete
+--ots info (attestations and file digest only)--
+File sha256 hash: 22c81e2e7553d14c56543162ee830eeccbc6b10a7e2d92162aa2010f3e190e29
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+
+=== research/axis-a/sealed-reserve.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/06/sealed-reserve.json.ots
+rc=0
+original_sha256=80b6c9d2e2b87a431d08e639799e3e8423238ca0d460141a8a3af1adc6245304
+upgraded_sha256=50bad45ef3fcb143f551a04b23f9235a140255a9dce94a490bdd9851a18d2499
+changed=true
+--stdout--
+
+--stderr--
+Got 4 attestation(s) from cache
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: 21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980132)
+    # Bitcoin block merkle root e2d81740034a347561998155b679f43f44ef561c68ecba8a5de941f018de9650
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify BitcoinBlockHeaderAttestation(980137)
+    # Bitcoin block merkle root 9bcd950f737ebb82cac45a5d103ba7bc2a51e84936717afb6dc56e95d8e93ad2
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify BitcoinBlockHeaderAttestation(980149)
+    # Bitcoin block merkle root b1f7f279c11212f9a52d90679225d51c66038617c272bc27ba522aa9a419324b
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980131)
+    # Bitcoin block merkle root d13a050bf3aee78c22ecaef8a180336a3a2b502ae5303f43af73540bbe0f1e7b
+
+=== research/evidence/crates/tekmerion-0.5.0.sha256.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/07/tekmerion-0.5.0.sha256.ots
+rc=0
+original_sha256=ea8370fe9811f539df1fd05990dcd2cedb311a40d8be0c9559b08e8ebe5ab14a
+upgraded_sha256=f48a91c1acad32838bb066ae6598adb74ce12fb6a795ca353e16d5aa3a9e895a
+changed=true
+--stdout--
+
+--stderr--
+Got 1 attestation(s) from https://finney.calendar.eternitywall.com
+Got 1 attestation(s) from https://alice.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://bob.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://btc.calendar.catallaxy.com
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: ec5e5d3c880803fafdac9beec9194c5d87a7837a809a980da9fff2d8b8753482
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify BitcoinBlockHeaderAttestation(979626)
+    # Bitcoin block merkle root 0021b71d2234ab23f8d98aed17dff05799fe90b426aa1646af946c980e9610fd
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(979608)
+    # Bitcoin block merkle root e17810bff412795c2d44d474961c0fb97eed685c300b2f196778e7c77d18a3f2
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify BitcoinBlockHeaderAttestation(979643)
+    # Bitcoin block merkle root 8f74329672cd8610ee5667117814b741f0d687ddfb0d1570b7c62b66008ac46d
+
+=== research/evidence/crates/tekmerion-0.5.1.sha256.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/08/tekmerion-0.5.1.sha256.ots
+rc=0
+original_sha256=4721c6232e3a716cdcaf008e04c8b57480ec71faf075c2383027b97f200ef8f9
+upgraded_sha256=8283e3f6fc324335aa4b4a60dcb10068534bcb34bab8823fe44afe03f14cb54f
+changed=true
+--stdout--
+
+--stderr--
+Got 1 attestation(s) from https://alice.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://btc.calendar.catallaxy.com
+Got 1 attestation(s) from https://finney.calendar.eternitywall.com
+Got 1 attestation(s) from https://bob.btc.calendar.opentimestamps.org
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: a3dae1590488e30de88c3b103296d715b8da11c5b160e3e9e55a4cfd62e9c537
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(979608)
+    # Bitcoin block merkle root e17810bff412795c2d44d474961c0fb97eed685c300b2f196778e7c77d18a3f2
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify BitcoinBlockHeaderAttestation(979643)
+    # Bitcoin block merkle root 8f74329672cd8610ee5667117814b741f0d687ddfb0d1570b7c62b66008ac46d
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify BitcoinBlockHeaderAttestation(979626)
+    # Bitcoin block merkle root 0021b71d2234ab23f8d98aed17dff05799fe90b426aa1646af946c980e9610fd
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+
+=== research/hf-mirror-map.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/09/hf-mirror-map.json.ots
+rc=0
+original_sha256=7193e503313fe8e499740cd83b05ad63d3ee4b55a750d945ccd45344e0e9a008
+upgraded_sha256=6419d4654498f90854625605498319edc1600630782e6e38a069d67f6afa0ba5
+changed=true
+--stdout--
+
+--stderr--
+Got 1 attestation(s) from https://finney.calendar.eternitywall.com
+Got 1 attestation(s) from https://alice.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://bob.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://btc.calendar.catallaxy.com
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: 528d57cb7490d1f2384471d71e46a8600d70ba2211b2ff86265fcc2eb2e69c22
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify BitcoinBlockHeaderAttestation(980467)
+    # Bitcoin block merkle root 0f07f7190ca950464bb8bb72c28e879c12f04c1b97a6711aef7d560915939948
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980455)
+    # Bitcoin block merkle root 07f94e7de863a1d13c1cbcccac9e9b7706ba325e5bda489d07503f5b52d5f43d
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980459)
+    # Bitcoin block merkle root 8b196485dbbf656a4e96343d13d9712f20eddadb90ea447103b05c8b4aa32f91
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify BitcoinBlockHeaderAttestation(980494)
+    # Bitcoin block merkle root 411834286906c1785309ac25f303c3d88021a686c8d5b74afb7447d7f3187b60
+
+=== research/sealed/reserve-populations-v4-eligibility.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/10/reserve-populations-v4-eligibility.json.ots
+rc=0
+original_sha256=683c238fdee3c40ad447a4d27f0eb77ed3579b18e429f9731ad2be78afd00f63
+upgraded_sha256=575df5b0e505a2ec40e71d78619eeae227d21e3029a529ce480cc452b02c0bea
+changed=true
+--stdout--
+
+--stderr--
+Got 1 attestation(s) from https://finney.calendar.eternitywall.com
+Got 1 attestation(s) from https://btc.calendar.catallaxy.com
+Got 1 attestation(s) from https://alice.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://bob.btc.calendar.opentimestamps.org
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: 5522c803da6527130a4c66ab45e113ef4361611dc71f1c86ba75c44a5a9a1ec9
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify BitcoinBlockHeaderAttestation(980715)
+    # Bitcoin block merkle root 57bfd5695ef8e33fdb49a3654a5457595cf7cfb008af5dd0f7bf14302b613396
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify BitcoinBlockHeaderAttestation(980710)
+    # Bitcoin block merkle root 4b2408bc786cbd1303e25902d0d4d70f313243e831e53f8b6d1f47329e98c3cc
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980689)
+    # Bitcoin block merkle root 5f778e05322d39dc827b7a718942e395254533b4aa4302c94edf047dee6ac5d6
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980690)
+    # Bitcoin block merkle root d759a009b1308ac2f9c2fa826a5c1836a29ff5f886df24590e87a5a659243a9a
+
+=== research/sealed/reserve-populations-v4.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/11/reserve-populations-v4.json.ots
+rc=0
+original_sha256=bd075b45eb1f373e71e71bf65951ddc46a56b0927fbeb1cbaadd8b2632703bf8
+upgraded_sha256=e02dccf0c2737df2f616d6342d39b920abcb0525b832876f58903d01e4eb9ab8
+changed=true
+--stdout--
+
+--stderr--
+Got 1 attestation(s) from https://finney.calendar.eternitywall.com
+Got 1 attestation(s) from https://alice.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://btc.calendar.catallaxy.com
+Got 1 attestation(s) from https://bob.btc.calendar.opentimestamps.org
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: 33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify BitcoinBlockHeaderAttestation(980715)
+    # Bitcoin block merkle root 57bfd5695ef8e33fdb49a3654a5457595cf7cfb008af5dd0f7bf14302b613396
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980689)
+    # Bitcoin block merkle root 5f778e05322d39dc827b7a718942e395254533b4aa4302c94edf047dee6ac5d6
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify BitcoinBlockHeaderAttestation(980710)
+    # Bitcoin block merkle root 4b2408bc786cbd1303e25902d0d4d70f313243e831e53f8b6d1f47329e98c3cc
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980690)
+    # Bitcoin block merkle root d759a009b1308ac2f9c2fa826a5c1836a29ff5f886df24590e87a5a659243a9a
+
+=== research/sealed/reserve2/preregistration.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/12/preregistration.json.ots
+rc=0
+original_sha256=e44b3c6970f6cb103e239456321da93f10e072b94fe51d8bba914ae2be987b48
+upgraded_sha256=4bf4a5de8977bdd40ff8a021ddda1554ef0588b930b6570a4ffca21ca616a71e
+changed=true
+--stdout--
+
+--stderr--
+Got 2 attestation(s) from cache
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: 2e41e7e8285fd42da05dca3c1e289e51d7b8fc4d4cfd1dc73f5d7b4aacd61abb
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980398)
+    # Bitcoin block merkle root 01b62ef2dbbc544ca1d5309115d55cbdadb2a304296877a6ee3a296ff44c5a46
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980400)
+    # Bitcoin block merkle root c6291c17b1424e21f5676891b66c18d1cbbebab18225c5ab299032f66416d32a
+
+=== research/sealed/reserve3/attempt2/preregistration.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/13/preregistration.json.ots
+rc=1
+original_sha256=de115b0798c89725f99f99234e41fa0ee0c1731a6fa08d8c8abd69f1cf2fbfc8
+upgraded_sha256=de115b0798c89725f99f99234e41fa0ee0c1731a6fa08d8c8abd69f1cf2fbfc8
+changed=false
+--stdout--
+
+--stderr--
+Calendar https://alice.btc.calendar.opentimestamps.org: Timestamped by transaction 680198ee95286dec137083dc8d4d73df68ec7cce417d50793bda14d1edbce450; waiting for 6 confirmations
+Calendar https://btc.calendar.catallaxy.com: Pending confirmation in Bitcoin blockchain
+Calendar https://finney.calendar.eternitywall.com: Pending confirmation in Bitcoin blockchain
+Calendar https://bob.btc.calendar.opentimestamps.org: Timestamped by transaction 3785542457ea815fe5adba56ca8bd869a1fa06bed17488d61c88a9ca6a99bcff; waiting for 6 confirmations
+Failed! Timestamp not complete
+--ots info (attestations and file digest only)--
+File sha256 hash: f9855d0b367f7f93d1178197f3e376a31961a14ad8c5d85482ddbb79ddbce42a
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+
+=== research/sealed/reserve3/preregistration.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/14/preregistration.json.ots
+rc=0
+original_sha256=b4acde9d8273deb092fb54c510d86abe16df2f06d3334fa8f2aebcf7201cf036
+upgraded_sha256=248f3fbdd521ec0af46deca188859bb57d850380fe933db3751c741feb03161e
+changed=true
+--stdout--
+
+--stderr--
+Got 1 attestation(s) from https://finney.calendar.eternitywall.com
+Got 1 attestation(s) from https://bob.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://alice.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://btc.calendar.catallaxy.com
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: 6f68fa637f9878bbbbcb61b0cb02196a29ec930c6b324f03685d36c6cbf464f8
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify BitcoinBlockHeaderAttestation(980715)
+    # Bitcoin block merkle root 57bfd5695ef8e33fdb49a3654a5457595cf7cfb008af5dd0f7bf14302b613396
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980690)
+    # Bitcoin block merkle root d759a009b1308ac2f9c2fa826a5c1836a29ff5f886df24590e87a5a659243a9a
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(980689)
+    # Bitcoin block merkle root 5f778e05322d39dc827b7a718942e395254533b4aa4302c94edf047dee6ac5d6
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify BitcoinBlockHeaderAttestation(980710)
+    # Bitcoin block merkle root 4b2408bc786cbd1303e25902d0d4d70f313243e831e53f8b6d1f47329e98c3cc
+
+=== research/sealed/reserve3/void-attempt1.json.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/15/void-attempt1.json.ots
+rc=1
+original_sha256=469ec344478173f0ecd9e26b0fa48f320832e9125086fb329eca55ca896410eb
+upgraded_sha256=469ec344478173f0ecd9e26b0fa48f320832e9125086fb329eca55ca896410eb
+changed=false
+--stdout--
+
+--stderr--
+Calendar https://btc.calendar.catallaxy.com: Pending confirmation in Bitcoin blockchain
+Calendar https://finney.calendar.eternitywall.com: Pending confirmation in Bitcoin blockchain
+Calendar https://alice.btc.calendar.opentimestamps.org: Timestamped by transaction 680198ee95286dec137083dc8d4d73df68ec7cce417d50793bda14d1edbce450; waiting for 6 confirmations
+Calendar https://bob.btc.calendar.opentimestamps.org: Timestamped by transaction 3785542457ea815fe5adba56ca8bd869a1fa06bed17488d61c88a9ca6a99bcff; waiting for 6 confirmations
+Failed! Timestamp not complete
+--ots info (attestations and file digest only)--
+File sha256 hash: abcf4c94a3c28f4de6fa45b6063a5041cb6f4be524950a1cc954e331ae84ec1b
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+
+=== research/specs/go-addmulvvw-statement-r2.txt.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/16/go-addmulvvw-statement-r2.txt.ots
+rc=0
+original_sha256=4ef6f89d55baac11fe1698b22fb256c53e07e89abb9131c84f26ec12509819f7
+upgraded_sha256=4ef6f89d55baac11fe1698b22fb256c53e07e89abb9131c84f26ec12509819f7
+changed=false
+--stdout--
+
+--stderr--
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: bd9cb0b79aec20de16ca119a1cbdf06fc7ec92578a7116c7dcad75f463e8730f
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify BitcoinBlockHeaderAttestation(979360)
+    # Bitcoin block merkle root 8b15a15d8bd3b95684c368532e5954b565c006b29b7e0d3c083536656090fb6b
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+
+=== research/specs/go-addmulvvw-statement-r3.txt.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/17/go-addmulvvw-statement-r3.txt.ots
+rc=0
+original_sha256=e62b541ea5aeba2a57769264762cf93b3ab5522cea1815fa0209986d9ced2161
+upgraded_sha256=4dd8804442d6553cab777355f7f832afab2ea682ac1695f43fe8de8f97dcca5e
+changed=true
+--stdout--
+
+--stderr--
+Got 1 attestation(s) from https://bob.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://finney.calendar.eternitywall.com
+Got 1 attestation(s) from https://btc.calendar.catallaxy.com
+Got 1 attestation(s) from https://alice.btc.calendar.opentimestamps.org
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: 32ba37264840e9664f0511c6c0a3276ea029ce0a1faad877ba05fbdc26435262
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(979483)
+    # Bitcoin block merkle root 8de4716b439d7ceaacce3e4c2094dcc6c1068a22e7390421ac60dc8881cee31c
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+    verify BitcoinBlockHeaderAttestation(979502)
+    # Bitcoin block merkle root effed179f25c32a5dfce7d91ddb576fea233bc183e8ec7acba98be382114eb59
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify BitcoinBlockHeaderAttestation(979503)
+    # Bitcoin block merkle root 1b933b4aa720d3b5d2d2522370eb78f198afb6836b40486eb880797a8d777e6d
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+
+=== research/specs/go-holdouts-declaration-r2.md.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/18/go-holdouts-declaration-r2.md.ots
+rc=0
+original_sha256=8429ffb1b024e205160b4afaf8128c0c720caa129da5a288e23474000de82568
+upgraded_sha256=8429ffb1b024e205160b4afaf8128c0c720caa129da5a288e23474000de82568
+changed=false
+--stdout--
+
+--stderr--
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: b9bb7ec117f69aa3a96b252767bab54f30695edae25b4a2b5580a3f1f2f0138c
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(979490)
+    # Bitcoin block merkle root 72fb1dc0f3da1bb3e438a9b717fd0323a3f77943cfbdf0e951b6429815c849b1
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+
+=== research/specs/go-holdouts-declaration.md.ots
+$ .bench/ots-venv/bin/ots upgrade .bench/t111188/upgrade/19/go-holdouts-declaration.md.ots
+rc=0
+original_sha256=d28615b0d1d0370295668ff329454e1860b4aa50f9523c5d94d1d3872e2f0b64
+upgraded_sha256=8fc40dc716e0d9076b09e6a5727b3876776aac4e81fdf07f4371598f8d7e7d6f
+changed=true
+--stdout--
+
+--stderr--
+Got 1 attestation(s) from https://btc.calendar.catallaxy.com
+Got 1 attestation(s) from https://alice.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://bob.btc.calendar.opentimestamps.org
+Got 1 attestation(s) from https://finney.calendar.eternitywall.com
+Success! Timestamp complete
+--ots info (attestations and file digest only)--
+File sha256 hash: 11d4a31ff4f3e0c7d487dbde4bf2b0110f3d8308ce8daf3d7547fe7fbd435392
+    verify PendingAttestation('https://btc.calendar.catallaxy.com')
+    verify BitcoinBlockHeaderAttestation(979441)
+    # Bitcoin block merkle root 8865549bfb79508792aa7cee89412626c86caad752f8b5a0f3a959efcb5cc53d
+    verify PendingAttestation('https://alice.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(979390)
+    # Bitcoin block merkle root f455323e8f8ce53da6c65a456c05e9b538e58d0c3549e1b7bb266d26f27a4c68
+    verify PendingAttestation('https://bob.btc.calendar.opentimestamps.org')
+    verify BitcoinBlockHeaderAttestation(979394)
+    # Bitcoin block merkle root 64c9ea7f16dabc41ba33cbe15b150147207a62a8708f06e10828239dcf55ee1a
+    verify PendingAttestation('https://finney.calendar.eternitywall.com')
+
