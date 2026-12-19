@@ -251,6 +251,75 @@ def parse_cap_summary(cap_lines: list[dict]) -> dict:
     return out
 
 
+def normalize_signature_options(options: dict) -> dict:
+    """Canonical instrumentation options with explicit defaults.
+
+    Older measurements may omit a key whose value was the default (for
+    example `skip_decoded` before it was always written).  Missing keys are
+    normalized to their documented defaults so absence is not confused with
+    a different instrumentation choice.
+    """
+    opts = options if isinstance(options, dict) else {}
+
+    def pick(key, default):
+        val = opts.get(key)
+        return default if val is None else val
+
+    def as_bool(key, default=False):
+        return bool(pick(key, default))
+
+    def as_int(key, default):
+        val = pick(key, default)
+        try:
+            return int(val)
+        except (TypeError, ValueError):
+            return default
+
+    return {
+        "full_gc": str(pick("full_gc", "auto")),
+        "objects": as_int("objects", 0),
+        "trace": as_bool("trace"),
+        "skip_decoded": as_bool("skip_decoded"),
+        "step_stride": as_int("step_stride", 1),
+        "memprof": as_bool("memprof"),
+        "memprof_sites": as_bool("memprof_sites"),
+        "force_gc": as_bool("force_gc"),
+        "policy": str(pick("policy", "legacy")),
+        "cap": pick("cap", None),
+    }
+
+
+def patch_profile(meta: dict) -> list[dict]:
+    patch = meta.get("patched_answer", {}).get("patch", {}) if isinstance(meta, dict) else {}
+    repls = patch.get("replacements", []) if isinstance(patch, dict) else []
+    profile = []
+    for rec in repls if isinstance(repls, list) else []:
+        if not isinstance(rec, dict):
+            continue
+        what = rec.get("what")
+        if not isinstance(what, str):
+            continue
+        try:
+            count = int(rec.get("count", 1))
+        except (TypeError, ValueError):
+            count = 0
+        profile.append({"what": what, "count": count})
+    profile.sort(key=lambda r: (r["what"], r["count"]))
+    return profile
+
+
+def instrumentation_signature(meta: dict) -> dict:
+    probe = meta.get("probe") if isinstance(meta, dict) else None
+    probe_sha = probe.get("source_sha256") if isinstance(probe, dict) else None
+    return {
+        "options": normalize_signature_options(
+            meta.get("options", {}) if isinstance(meta, dict) else {}
+        ),
+        "probe_source_sha256": probe_sha,
+        "patch_profile": patch_profile(meta),
+    }
+
+
 def normalize_objects(objects: list[dict]) -> list[dict]:
     out = []
     for rec in objects or []:
@@ -720,7 +789,9 @@ def analyze_measurement(doc: dict, source_path: str | None = None) -> dict:
                 k: phase_answer.get(k) for k in ("sha256", "bytes", "wall_s", "child_peak_rss_kb")
             } if isinstance(phase_answer, dict) else None,
             "probe_source_sha256": meta.get("probe", {}).get("source_sha256") if isinstance(meta.get("probe"), dict) else None,
+            "patch_profile": patch_profile(meta),
         },
+        "instrumentation_signature": instrumentation_signature(meta),
         "bytes_accounting": {
             "cumulative_alloc_bytes_start": alloc_start,
             "cumulative_alloc_bytes_end": alloc_end,
@@ -905,10 +976,9 @@ def build_ledger(
             "runs": [],
             "matched_instrumentation": True,
         })
-        signature = {
-            k: w.get("options", {}).get(k)
-            for k in ("full_gc", "objects", "trace", "skip_decoded", "step_stride", "policy", "cap")
-        }
+        signature = w.get("instrumentation_signature") or instrumentation_signature(
+            {"options": w.get("options", {})}
+        )
         grp["runs"].append({
             "workload": w.get("workload"),
             "source": w.get("source"),
@@ -1081,9 +1151,12 @@ def gate_measurements(
         )
 
     matched = compare_key(baseline) == compare_key(candidate)
-    sig_keys = ("full_gc", "objects", "trace", "skip_decoded", "step_stride", "policy", "cap")
-    sig_b = {k: baseline.get("options", {}).get(k) for k in sig_keys}
-    sig_c = {k: candidate.get("options", {}).get(k) for k in sig_keys}
+    sig_b = baseline.get("instrumentation_signature") or instrumentation_signature(
+        {"options": baseline.get("options", {})}
+    )
+    sig_c = candidate.get("instrumentation_signature") or instrumentation_signature(
+        {"options": candidate.get("options", {})}
+    )
     matched_instrumentation = sig_b == sig_c
     comparable = (matched and matched_instrumentation) or allow_cross_workload
 
@@ -1174,6 +1247,10 @@ def gate_measurements(
         "matched_instrumentation": matched_instrumentation,
         "comparable": comparable,
         "allow_cross_workload": allow_cross_workload,
+        "instrumentation": {
+            "baseline": sig_b,
+            "candidate": sig_c,
+        },
         "thresholds": {
             "peak_rss_factor": peak_rss_factor,
             "peak_live_factor": peak_live_factor,

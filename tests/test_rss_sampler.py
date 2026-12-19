@@ -32,6 +32,7 @@ class RssSamplerTests(unittest.TestCase):
         log = self.tmp / "rss.jsonl"
         ready = self.tmp / "ready"
         stop = self.tmp / "stop"
+        done = self.tmp / "done"
         proc = subprocess.Popen(
             [
                 sys.executable,
@@ -47,6 +48,8 @@ class RssSamplerTests(unittest.TestCase):
                 str(ready),
                 "--stop-file",
                 str(stop),
+                "--done-file",
+                str(done),
             ],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -71,6 +74,8 @@ class RssSamplerTests(unittest.TestCase):
                 proc.communicate(timeout=5)
         self.assertEqual(proc.returncode, 0, err)
         self.assertEqual(out, "")
+        self.assertTrue(done.is_file(), "done handshake file was not written")
+        self.assertEqual(done.read_text(encoding="utf-8").strip(), "done rc=0")
         records = [
             json.loads(line)
             for line in log.read_text(encoding="utf-8").splitlines()
@@ -107,6 +112,148 @@ class RssSamplerTests(unittest.TestCase):
         self.assertEqual(summary["max_bytes"], 400000)
         self.assertGreater(summary["overall_slope_bytes_per_s"], 0)
         self.assertIn("tail_slope_bytes_per_s", summary)
+
+    def test_large_rss_and_long_span_preserved(self) -> None:
+        cg = self.tmp / "cg_large"
+        cg.mkdir()
+        big = 24_696_061_952  # 23 GiB, above 2^34
+        (cg / "memory.current").write_text(f"{big}\n", encoding="utf-8")
+        (cg / "memory.peak").write_text(f"{big}\n", encoding="utf-8")
+        log = self.tmp / "large.jsonl"
+        ready = self.tmp / "large.ready"
+        stop = self.tmp / "large.stop"
+        done = self.tmp / "large.done"
+        proc = subprocess.Popen(
+            [
+                sys.executable,
+                str(SAMPLER),
+                "sample",
+                "--cgroup-dir",
+                str(cg),
+                "--output",
+                str(log),
+                "--interval",
+                "0.05",
+                "--ready-file",
+                str(ready),
+                "--stop-file",
+                str(stop),
+                "--done-file",
+                str(done),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        try:
+            deadline = time.time() + 5
+            while not ready.exists() and time.time() < deadline:
+                if proc.poll() is not None:
+                    break
+                time.sleep(0.01)
+            self.assertTrue(ready.exists(), "sampler did not become ready")
+            time.sleep(0.12)
+            stop.write_text("stop\n", encoding="utf-8")
+            out, err = proc.communicate(timeout=10)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.communicate(timeout=5)
+        self.assertEqual(proc.returncode, 0, err)
+        records = [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines() if l.strip()]
+        self.assertGreaterEqual(len(records), 2, records)
+        self.assertTrue(all(r["memory_current_bytes"] == big for r in records))
+        self.assertTrue(all(r["memory_peak_bytes"] == big for r in records))
+        # Long-run summary (8 hours, >23 GiB values) keeps exact integer peaks
+        # and finite slopes without overflow or truncation.
+        long_log = self.tmp / "long.jsonl"
+        lines = []
+        for i in range(5):
+            lines.append(
+                json.dumps(
+                    {
+                        "elapsed_s": float(i * 7200),
+                        "epoch_s": 1_800_000_000.0 + i * 7200,
+                        "memory_current_bytes": big + i * 1024 * 1024,
+                        "memory_peak_bytes": big + i * 1024 * 1024,
+                        "sample_index": i,
+                    },
+                    sort_keys=True,
+                )
+            )
+        long_log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        summary_proc = subprocess.run(
+            [sys.executable, str(SAMPLER), "summarize", "--input", str(long_log)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(summary_proc.returncode, 0, summary_proc.stderr)
+        summary = json.loads(summary_proc.stdout)
+        self.assertEqual(summary["span_s"], 28800.0)
+        self.assertEqual(summary["min_bytes"], big)
+        self.assertEqual(summary["max_bytes"], big + 4 * 1024 * 1024)
+        self.assertEqual(summary["max_peak_bytes"], big + 4 * 1024 * 1024)
+        self.assertGreater(summary["overall_slope_bytes_per_s"], 0)
+        self.assertGreaterEqual(summary["n_samples"], 5)
+
+    def test_malformed_cgroup_and_unwritable_output_refuse(self) -> None:
+        for name, contents in (("nonnumeric", "oops\n"), ("negative", "-1\n"), ("empty", "")):
+            cg = self.tmp / f"cg_{name}"
+            cg.mkdir()
+            (cg / "memory.current").write_text(contents, encoding="utf-8")
+            log = self.tmp / f"{name}.jsonl"
+            ready = self.tmp / f"{name}.ready"
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(SAMPLER),
+                    "sample",
+                    "--cgroup-dir",
+                    str(cg),
+                    "--output",
+                    str(log),
+                    "--interval",
+                    "0.1",
+                    "--ready-file",
+                    str(ready),
+                    "--stop-file",
+                    str(self.tmp / "stop"),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 3, result.stderr)
+            self.assertIn("REFUSE", result.stderr)
+            self.assertFalse(log.exists())
+            self.assertFalse(ready.exists())
+        cg = self.tmp / "cg_ok"
+        cg.mkdir()
+        (cg / "memory.current").write_text("123\n", encoding="utf-8")
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(SAMPLER),
+                "sample",
+                "--cgroup-dir",
+                str(cg),
+                "--output",
+                str(self.tmp / "no-such-dir" / "rss.jsonl"),
+                "--interval",
+                "0.1",
+                "--ready-file",
+                str(self.tmp / "unwritable.ready"),
+                "--stop-file",
+                str(self.tmp / "stop"),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertIn("REFUSE", result.stderr)
+        self.assertFalse((self.tmp / "unwritable.ready").exists())
 
     def test_missing_cgroup_refused_without_output(self) -> None:
         log = self.tmp / "rss.jsonl"
@@ -156,6 +303,22 @@ class RssSamplerTests(unittest.TestCase):
         )
         self.assertEqual(proc2.returncode, 2)
         self.assertIn("missing", proc2.stderr)
+        for name, bad_line in (
+            ("negative", '{"elapsed_s":0,"epoch_s":1,"memory_current_bytes":-5}\n'),
+            ("nonnumeric", '{"elapsed_s":0,"epoch_s":1,"memory_current_bytes":"big"}\n'),
+            ("nan", '{"elapsed_s":NaN,"epoch_s":1,"memory_current_bytes":5}\n'),
+            ("bad_peak", '{"elapsed_s":0,"epoch_s":1,"memory_current_bytes":5,"memory_peak_bytes":-1}\n'),
+        ):
+            bad2 = self.tmp / f"bad_{name}.jsonl"
+            bad2.write_text(bad_line, encoding="utf-8")
+            p = subprocess.run(
+                [sys.executable, str(SAMPLER), "summarize", "--input", str(bad2)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(p.returncode, 2, (name, p.stderr))
+            self.assertIn("rss_sampler: cannot summarize", p.stderr)
 
 
 if __name__ == "__main__":

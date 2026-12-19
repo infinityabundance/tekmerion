@@ -1,0 +1,32 @@
+test_large_rss_and_long_span_preserved (tests.test_rss_sampler.RssSamplerTests.test_large_rss_and_long_span_preserved) ... ok
+test_malformed_cgroup_and_unwritable_output_refuse (tests.test_rss_sampler.RssSamplerTests.test_malformed_cgroup_and_unwritable_output_refuse) ... ok
+test_missing_cgroup_refused_without_output (tests.test_rss_sampler.RssSamplerTests.test_missing_cgroup_refused_without_output) ... ok
+test_samples_cgroup_and_summarizes_curve (tests.test_rss_sampler.RssSamplerTests.test_samples_cgroup_and_summarizes_curve) ... ok
+test_summarize_rejects_empty_or_malformed (tests.test_rss_sampler.RssSamplerTests.test_summarize_rejects_empty_or_malformed) ... ok
+test_adjudicate_rejects_tampered_ledger (tests.test_memory_ledger.MemoryLedgerTest.test_adjudicate_rejects_tampered_ledger) ... ok
+test_build_is_deterministic_and_accounts_objects_and_phases (tests.test_memory_ledger.MemoryLedgerTest.test_build_is_deterministic_and_accounts_objects_and_phases) ... ok
+test_committed_ledger_if_present_is_fresh_and_valid (tests.test_memory_ledger.MemoryLedgerTest.test_committed_ledger_if_present_is_fresh_and_valid) ... ok
+test_decision_0028_scope_and_authorization (tests.test_memory_ledger.MemoryLedgerTest.test_decision_0028_scope_and_authorization) ... ok
+test_hotspot_classification_mechanisms (tests.test_memory_ledger.MemoryLedgerTest.test_hotspot_classification_mechanisms) ... ok
+test_ledger_integration_references_existing_lifecycle_receipt (tests.test_memory_ledger.MemoryLedgerTest.test_ledger_integration_references_existing_lifecycle_receipt) ... ok
+test_parse_objects_and_rss_summary (tests.test_memory_ledger.MemoryLedgerTest.test_parse_objects_and_rss_summary) ... ok
+test_patch_compat_preserves_legacy_code_path (tests.test_memory_ledger.MemoryLedgerTest.test_patch_compat_preserves_legacy_code_path) ... ok
+test_probe_patch_is_measurement_only_and_handles_all_anchors (tests.test_memory_ledger.MemoryLedgerTest.test_probe_patch_is_measurement_only_and_handles_all_anchors) ... ok
+test_probe_source_has_required_accounting_fields (tests.test_memory_ledger.MemoryLedgerTest.test_probe_source_has_required_accounting_fields) ... ok
+test_proof_consultations_log_stays_empty (tests.test_memory_ledger.MemoryLedgerTest.test_proof_consultations_log_stays_empty) ... ok
+test_regression_gate_and_gate_adjudication (tests.test_memory_ledger.MemoryLedgerTest.test_regression_gate_and_gate_adjudication) ... ok
+test_bridge_call_sites_route_through_dispatcher (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_bridge_call_sites_route_through_dispatcher) ... ok
+test_certificate_block_is_generic (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_certificate_block_is_generic) ... ok
+test_failed_proof_reclaims_transient_heap_and_bounds_message (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_failed_proof_reclaims_transient_heap_and_bounds_message) ... ok
+test_force_atom_decides_outside_and_never_probes (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_force_atom_decides_outside_and_never_probes) ... ok
+test_general_int_arith_only_behind_guard (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_general_int_arith_only_behind_guard) ... ok
+test_guard_threshold_and_diagnostics (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_guard_threshold_and_diagnostics) ... ok
+test_integer_rounding_and_decide_are_generic (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_integer_rounding_and_decide_are_generic) ... ok
+test_markers_unique (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_markers_unique) ... ok
+test_selftest_assets (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_selftest_assets) ... ok
+test_trace_harness_anchors_match_once (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_trace_harness_anchors_match_once) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 2.022s
+
+OK

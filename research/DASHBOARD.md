@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19); T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19); T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19); T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2024 open items in `TODO.md` (174 in review-intake sections; 39 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2022 open items in `TODO.md` (172 in review-intake sections; 37 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -74,7 +74,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19) | 7 | 6 | 1 | 0 | 0 | 7 |
 | T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19) | 5 | 3 | 2 | 0 | 0 | 5 |
 | T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19) | 15 | 15 | 0 | 0 | 0 | 15 |
-| T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19) | 13 | 11 | 2 | 0 | 0 | 13 |
+| T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19) | 11 | 9 | 2 | 0 | 0 | 11 |
 | T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19) | 6 | 6 | 0 | 0 | 0 | 6 |
 
 ### Current P0/P1 blockers (last four review intakes)
@@ -169,14 +169,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 - **T11.124.1 (P0; [ ] todo)** Integer rounding and decide outside; close development `tomont_p384`. Find each residual quotient's exact integer range by exact interval reasoning over decoded bounds outside HOL; decide whether the atom is 0/1 outside the kernel; emit one kernel-checked certificate for the true branch (never probe with a failing proof). Add integer rounding inside the certificate: derive `a*x <= b` with integer coefficients and round to `a*x <= floor(b)` via a Chvátal–Gomory-style kernel step (e.g. a single kernel step from `x < y + 1` to `x <= y`); each rounding step must be linear to check so memory stays bounded. Refuse uncertifiable atoms explicitly; never fall back to an open-ended decision procedure. Add tests across query/equality/inequality/quotient/rounding cases; run private p384 witness and development `tomont_p384` (under decision 0028/authorized dev cap only) to a kernel-checked verdict if possible, measuring peak memory/allocations and ledger gate
   - **Acceptance:** generic rounding+decide-outside implementation, tests, development run result/closed verdict or exact next blocker, receipt; pushed/mirrored.
   - **Latest progress:** **Progress (XCII.780):** added derived `FWD_INT_LT_SUC_LE`, bounded Chvátal–Gomory rounding replay, exact integer interval propagation and decide-outside in `tools/bridge_fwd_mont.ml`; `fwd_try_force_atom` now emits at most one certificate and refuses uncertifiable atoms explicitly with `FWD_UNCERTIFIABLE_ATOM`. 69-check OCaml selftest + 9 Python tests pass; private p384 witness still checked (cgroup peak 466,337,792 B); development `tomont_p384` markers 532→382, cgroup peak 556,765,184 B, max live 443,809,128 B, failing-proof probes 150→0, ledger gate pass. Next blocker: 75/75 residual quotient atoms are not singleton 0/1 (32 free binary carry atoms 0..1 and 43 non-binary word/input atoms); need branch/case handling of free binary atoms and/or generic decoded normalisation before a verdict. Receipt `t11_124_1-fwd-rounding-decide.md`; keep open.
-
-- **T11.124.2 (P0; [ ] todo)** Find and fix the ~20 GiB live-heap reference holder. A failed `prove` left ~20 GiB live after returning; determine whether it is the exception value, bridge memo table, `try_val` retaining its argument, or probe instrumentation, and fix the root cause generically. Verify with targeted OCaml lifetime/GC/Memprof probes that failed/caught certificate attempts no longer retain gigabytes
-  - **Acceptance:** reproduced mechanism, fix/tests, before/after live-heap evidence; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.124.3 (P0; [ ] todo)** Fix RSS sampler conflict and make witness comparison comparable. The 23G trace's sampled group RSS (~71,360 kB) conflicted with the probe's ~20.9 GiB live measurement. Diagnose and fix `rss_sampler.py` sampling/cgroup path/reporting so future memory claims are trustworthy, and add tests for large-RSS/long-run cases. Also run the private p384 witness through the same probe/log and record, at the same marker, assumption count, whether `fwd_zero` succeeded first, and memory; the missing 60× comparison must exist. Fix instrumentation comparability (probe source/skip_decoded metadata) so the ledger gate can fire: witness cgroup 397,303,808 B → 454,541,312 B was `not_comparable` despite ratio 1.1441 > 1.10; make comparable or establish a valid matched baseline and honestly report any real regression
-  - **Acceptance:** sampler fix/tests, witness comparison, comparable gate or corrected baseline; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.124.4 (P0; [ ] todo)** Filter relevant assumptions and decide outside the kernel. For every bridge goal, select only hypotheses sharing variables with the goal (transitively through dependencies); usually a handful, not 46. Keep the decision outside HOL and emit one certificate for the true branch; never run a general decision procedure as an oracle that must fail to return a verdict. Add measurement of assumption closure size and first successful branch
   - **Acceptance:** implementation/tests + measured closure reduction; pushed/mirrored.

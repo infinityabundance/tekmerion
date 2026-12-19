@@ -419,7 +419,71 @@ class MemoryLedgerTest(unittest.TestCase):
         rnc = self.run_cli(["gate", "--baseline-measurement", base, "--candidate-measurement", other,
                             "--out-json", gate_nc])
         self.assertEqual(rnc.returncode, 3)
-        self.assertEqual(json.loads(gate_nc.read_text())["overall"], "not_comparable")
+        self.assertEqual(json.loads(gate_nc.read_text(encoding="utf-8"))["overall"], "not_comparable")
+        # Older measurements before skip_decoded was always recorded normalize
+        # the missing key to its default, so matched probe/patch runs compare.
+        legacy_opt_doc = mk_measurement(
+            markers=[
+                mk_marker(1, "phase:answer_start", rss_kb=90000, gc_live_bytes=900_000, gc_full_live_bytes=900_000),
+                mk_marker(2, "sim_step:1:0", rss_kb=180000, gc_live_bytes=1_800_000, gc_full_live_bytes=1_800_000,
+                          sharing_ratio=3.1, byte_sharing_ratio=3.1),
+            ],
+            objects=[],
+            instruction_count=3,
+        )
+        legacy_opt_doc["meta"]["options"].pop("skip_decoded")
+        legacy_opt = self.write("legacy_opt.json", legacy_opt_doc)
+        gate_legacy = self.dir / "gate_legacy.json"
+        rlg = self.run_cli(["gate", "--baseline-measurement", base,
+                            "--candidate-measurement", legacy_opt,
+                            "--out-json", gate_legacy])
+        self.assertEqual(rlg.returncode, 0, rlg.stderr)
+        gl = json.loads(gate_legacy.read_text(encoding="utf-8"))
+        self.assertTrue(gl["matched_instrumentation"])
+        self.assertEqual(gl["overall"], "pass")
+        # A different probe source is not matched instrumentation, even when
+        # all options agree; the gate refuses to call it comparable.
+        probe_diff_doc = mk_measurement(
+            markers=[
+                mk_marker(1, "phase:answer_start", rss_kb=90000, gc_live_bytes=900_000, gc_full_live_bytes=900_000),
+                mk_marker(2, "sim_step:1:0", rss_kb=180000, gc_live_bytes=1_800_000, gc_full_live_bytes=1_800_000,
+                          sharing_ratio=3.1, byte_sharing_ratio=3.1),
+            ],
+            objects=[],
+            instruction_count=3,
+        )
+        probe_diff_doc["meta"]["probe"]["source_sha256"] = "e" * 64
+        probe_diff = self.write("probe_diff.json", probe_diff_doc)
+        gate_probe = self.dir / "gate_probe.json"
+        rpd = self.run_cli(["gate", "--baseline-measurement", base,
+                            "--candidate-measurement", probe_diff,
+                            "--out-json", gate_probe])
+        self.assertEqual(rpd.returncode, 3)
+        gp = json.loads(gate_probe.read_text(encoding="utf-8"))
+        self.assertFalse(gp["matched_instrumentation"])
+        self.assertEqual(gp["overall"], "not_comparable")
+        # A different marker-patch profile is likewise not matched.
+        patch_diff_doc = mk_measurement(
+            markers=[
+                mk_marker(1, "phase:answer_start", rss_kb=90000, gc_live_bytes=900_000, gc_full_live_bytes=900_000),
+                mk_marker(2, "sim_step:1:0", rss_kb=180000, gc_live_bytes=1_800_000, gc_full_live_bytes=1_800_000,
+                          sharing_ratio=3.1, byte_sharing_ratio=3.1),
+            ],
+            objects=[],
+            instruction_count=3,
+        )
+        patch_diff_doc["meta"]["patched_answer"]["patch"]["replacements"].append(
+            {"what": "extra_marker", "count": 1}
+        )
+        patch_diff = self.write("patch_diff.json", patch_diff_doc)
+        gate_patch = self.dir / "gate_patch.json"
+        rpt = self.run_cli(["gate", "--baseline-measurement", base,
+                            "--candidate-measurement", patch_diff,
+                            "--out-json", gate_patch])
+        self.assertEqual(rpt.returncode, 3)
+        gpt = json.loads(gate_patch.read_text(encoding="utf-8"))
+        self.assertFalse(gpt["matched_instrumentation"])
+        self.assertEqual(gpt["overall"], "not_comparable")
 
     def test_probe_patch_is_measurement_only_and_handles_all_anchors(self):
         parts = [
@@ -449,6 +513,48 @@ class MemoryLedgerTest(unittest.TestCase):
         meta_text = json.dumps(meta, sort_keys=True)
         self.assertNotIn("ARM_ACCSTEPS_TAC", meta_text)
         self.assertNotIn("BRIDGE_FWD_MONT_DECODED_TAC", meta_text)
+
+    def test_patch_compat_preserves_legacy_code_path(self):
+        parts = [
+            TMD.CSAT_MARK_OLD,
+            TMD.CSAT_MARK_AT_OLD,
+            TMD.CSAT_MARK_GOAL_OLD,
+            TMD.DECODED_OLD,
+            TMD.PROPAGATE_OLD,
+            TMD.LEGACY_ANCHORS["trace_prove_bound"][0],
+        ]
+        for what, old, _new in TMD.SOLVE_TRACE_PATCHES:
+            if what in TMD.LEGACY_ANCHORS:
+                parts.append(TMD.LEGACY_ANCHORS[what][0])
+            else:
+                parts.append(old)
+        for what, anchor, _replacement in TMD.BRIDGE_STAGE_PATCHES:
+            if what in TMD.LEGACY_ANCHORS:
+                parts.append(TMD.LEGACY_ANCHORS[what][0])
+            else:
+                parts.append(anchor)
+        parts.append("ARM_ACCSTEPS_TAC execth [`SP`] (1--3)")
+        legacy = "\n".join(parts)
+        patched, meta = TMD.patch_phase_answer(legacy)
+        # The marker profile is identical to the current-instrumentation one.
+        current_parts = [
+            TMD.CSAT_MARK_OLD,
+            TMD.CSAT_MARK_AT_OLD,
+            TMD.CSAT_MARK_GOAL_OLD,
+            TMD.DECODED_OLD,
+            TMD.PROPAGATE_OLD,
+            TMD.PROVE_BOUND_OLD,
+        ]
+        current_parts.extend(old for _, old, _ in TMD.SOLVE_TRACE_PATCHES)
+        current_parts.extend(a for _, a, _ in TMD.BRIDGE_STAGE_PATCHES)
+        current_parts.append("ARM_ACCSTEPS_TAC execth [`SP`] (1--3)")
+        _patched_cur, meta_cur = TMD.patch_phase_answer("\n".join(current_parts))
+        prof = lambda m: [(r["what"], r["count"]) for r in m["replacements"]]
+        self.assertEqual(prof(meta), prof(meta_cur))
+        # Legacy baseline code must remain on `prove(... INT_ARITH_TAC)`, not be
+        # rewritten to the new bounded dispatcher.
+        self.assertIn("let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in", patched)
+        self.assertNotIn("fwd_prove_imps \"fwd_try_force_atom\"", patched)
 
     def test_parse_objects_and_rss_summary(self):
         transcript = self.dir / "verdict.transcript"

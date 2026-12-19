@@ -663,28 +663,6 @@ requirement:
   and/or generic decoded normalisation before a verdict. Receipt
   `t11_124_1-fwd-rounding-decide.md`; keep open.
 
-- [ ] **T11.124.2 (P0) Find and fix the ~20 GiB live-heap reference holder.**
-  A failed `prove` left ~20 GiB live after returning; determine whether it is
-  the exception value, bridge memo table, `try_val` retaining its argument,
-  or probe instrumentation, and fix the root cause generically. Verify with
-  targeted OCaml lifetime/GC/Memprof probes that failed/caught certificate
-  attempts no longer retain gigabytes. *Acceptance:* reproduced mechanism,
-  fix/tests, before/after live-heap evidence; pushed/mirrored.
-
-- [ ] **T11.124.3 (P0) Fix RSS sampler conflict and make witness comparison
-  comparable.** The 23G trace's sampled group RSS (~71,360 kB) conflicted with
-  the probe's ~20.9 GiB live measurement. Diagnose and fix `rss_sampler.py`
-  sampling/cgroup path/reporting so future memory claims are trustworthy, and
-  add tests for large-RSS/long-run cases. Also run the private p384 witness
-  through the same probe/log and record, at the same marker, assumption count,
-  whether `fwd_zero` succeeded first, and memory; the missing 60× comparison
-  must exist. Fix instrumentation comparability (probe source/skip_decoded
-  metadata) so the ledger gate can fire: witness cgroup 397,303,808 B →
-  454,541,312 B was `not_comparable` despite ratio 1.1441 > 1.10; make
-  comparable or establish a valid matched baseline and honestly report any
-  real regression. *Acceptance:* sampler fix/tests, witness comparison,
-  comparable gate or corrected baseline; pushed/mirrored.
-
 - [ ] **T11.124.4 (P0) Filter relevant assumptions and decide outside the
   kernel.** For every bridge goal, select only hypotheses sharing variables
   with the goal (transitively through dependencies); usually a handful, not

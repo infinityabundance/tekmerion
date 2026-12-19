@@ -350,6 +350,88 @@ class CapRssTests(unittest.TestCase):
         assert peak is not None
         self.assertGreaterEqual(peak, 8 * 1024 * 1024)
 
+    def test_rss_log_survives_workload_oom_and_records_final_sample(self) -> None:
+        self.require_cgroup()
+        log_path = self.tmpdir / "rss-oom.jsonl"
+        if log_path.exists():
+            log_path.unlink()
+        code = (
+            "b = bytearray(300 * 1024 * 1024); "
+            "print('should-not-print', len(b))"
+        )
+        result = self.run_rss(
+            [
+                "--timeout", "60",
+                "--rss-log", str(log_path),
+                "128M",
+                "--",
+                sys.executable, "-c", code,
+            ],
+            timeout=90,
+        )
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("should-not-print", result.stdout)
+        self.assertIn("rss_sampler_rc=0", result.stderr)
+        self.assertTrue(log_path.is_file(), "rss log missing after OOM run")
+        lines = [
+            json.loads(line)
+            for line in log_path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        self.assertGreaterEqual(len(lines), 2, lines)
+        self.assertIn("rss_samples=", result.stderr)
+        samples = parse_int(result.stderr, "rss_samples")
+        self.assertIsNotNone(samples)
+        assert samples is not None
+        self.assertEqual(samples, len(lines))
+        peak_seen = max(
+            (r.get("memory_peak_bytes") or r["memory_current_bytes"] for r in lines),
+            default=0,
+        )
+        self.assertGreaterEqual(peak_seen, CAP_128M // 2)
+        peak = parse_int(result.stderr, "memory.peak_bytes")
+        self.assertIsNotNone(peak)
+        assert peak is not None
+        self.assertGreaterEqual(peak, CAP_128M // 2)
+        self.assertLessEqual(peak, CAP_128M)
+
+    def test_outer_group_sampler_sees_nested_cap_session(self) -> None:
+        self.require_cgroup()
+        code = (
+            "import time; "
+            "b = bytearray(64 * 1024 * 1024); "
+            "time.sleep(1.2); "
+            "print('nested-ok', len(b))"
+        )
+        result = self.run_rss(
+            [
+                "256M",
+                "--",
+                str(CAP), "256M", "--",
+                sys.executable, "-c", code,
+            ],
+            timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("nested-ok 67108864", result.stdout)
+        cap_lines = [
+            line for line in result.stderr.splitlines()
+            if line.startswith("cap.sh: group=")
+        ]
+        self.assertGreaterEqual(len(cap_lines), 2, cap_lines)
+        # The outer cap.sh line is printed after its nested command completes;
+        # its tree sampler must include the nested setsid session's allocation.
+        outer = cap_lines[-1]
+        self.assertIn("rlimit_as=disabled", outer)
+        outer_peak = parse_int(outer, "sampled_group_peak_rss_kb")
+        self.assertIsNotNone(outer_peak, outer)
+        assert outer_peak is not None
+        self.assertGreaterEqual(
+            outer_peak,
+            50 * 1024,
+            f"outer tree sampler missed nested allocation: {outer!r}",
+        )
+
     def test_rss_log_unwritable_refuses_before_command(self) -> None:
         self.require_cgroup()
         marker = self.tmpdir / "unwritable-log-ran"

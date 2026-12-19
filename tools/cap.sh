@@ -84,8 +84,14 @@
 #   the wall time of this invocation from wrapper start to child completion,
 #   formatted to three decimal places.
 #   `sampled_group_peak_rss_kb` is the maximum, over samples (0.5 s), of the sum
-#   of RSS for processes whose PGID is <pgid>. It can miss a short peak. The
-#   per-process `VmHWM` high-water mark is exact for processes observed alive.
+#   of RSS for processes in the command's process subtree (the group leader
+#   recorded as <pgid>, every process whose PGID is <pgid>, and every
+#   descendant by parent/child chain, including descendants that start a new
+#   session such as a nested `tools/cap.sh`). Earlier versions matched only
+#   PGID and therefore missed nested `setsid` workloads (e.g. reporting ~71 MB
+#   while the cgroup peak was ~21 GiB). It can still miss a short peak or a
+#   descendant orphaned to init after its parent exits. The per-process
+#   `VmHWM` high-water mark is exact for processes observed alive.
 #   `/usr/bin/time -v` is ABSENT on this host; where it exists it reports the
 #   direct child's `ru_maxrss`, not the tree's, so it is never treated as tree
 #   accounting.
@@ -662,12 +668,32 @@ if [ -n "$pgid" ]; then
     peak=0
     hwm=0
     while kill -0 "$pgid" 2>/dev/null; do
-      rss=$(ps -eo pgid=,rss= 2>/dev/null |
-            awk -v g="$pgid" '$1==g {s+=$2} END {print s+0}')
+      sample=$(ps -eo pid=,ppid=,pgid=,rss= 2>/dev/null |
+        awk -v g="$pgid" '
+          { pid[NR]=$1; par[$1]=$2; ppg[$1]=$3; rss[$1]=$4; n=NR }
+          END {
+            sum=0; pids="";
+            for (i=1; i<=n; i++) {
+              p=pid[i]; q=p; steps=0; intree=(p==g);
+              while (!intree && q>1 && steps<256) {
+                q=par[q]+0;
+                if (q==0) break;
+                if (q==g) intree=1;
+                steps++
+              }
+              if (intree || ppg[p]==g) {
+                sum += rss[p] + 0;
+                pids = pids " " p
+              }
+            }
+            print sum;
+            print pids
+          }')
+      rss=$(printf '%s\n' "$sample" | sed -n '1p')
+      pids=$(printf '%s\n' "$sample" | sed -n '2p')
       [ -n "$rss" ] || rss=0
       if [ "$rss" -gt "$peak" ]; then peak="$rss"; fi
-      for p in $(ps -eo pgid=,pid= 2>/dev/null |
-                 awk -v g="$pgid" '$1==g {print $2}'); do
+      for p in $pids; do
         h=$(awk '/^VmHWM:/ {print $2}' "/proc/$p/status" 2>/dev/null)
         if [ -n "$h" ] && [ "$h" -gt "$hwm" ]; then hwm="$h"; fi
       done

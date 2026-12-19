@@ -543,7 +543,11 @@ sentinel="$(mktemp "${TMPDIR:-/tmp}/cap_rss.XXXXXX")" || {
   echo "cap_rss.sh: REFUSE: cannot create a verification sentinel" >&2
   exit 3
 }
-cleanup_sentinel() { rm -f "$sentinel" "$sentinel.rss-ready" "$sentinel.rss-stop" 2>/dev/null || true; }
+cleanup_sentinel() {
+  rm -f "$sentinel" "$sentinel.cgdir" "$sentinel.stats" \
+        "$sentinel.rss-ready" "$sentinel.rss-stop" "$sentinel.rss-done" \
+        "$sentinel.rss-refuse" 2>/dev/null || true
+}
 trap cleanup_sentinel EXIT
 
 IFS= read -r -d '' inner_script <<'INNER' || true
@@ -579,6 +583,19 @@ if [ "$swapmax" != "0" ]; then
   echo "cap_rss.sh: REFUSE: cgroup memory.swap.max is '${swapmax:-missing}', requested 0; swap escape not enforced" >&2
   exit 3
 fi
+if [ -n "$rss_log" ]; then
+  current_probe=$(cat "$cgdir/memory.current" 2>/dev/null || true)
+  case "$current_probe" in
+    ''|*[!0-9]*)
+      echo "cap_rss.sh: REFUSE: cgroup memory.current is unreadable at $cgdir; cannot sample RSS" >&2
+      exit 3
+      ;;
+  esac
+  printf '%s' "$cgdir" > "$sentinel.cgdir" || {
+    echo "cap_rss.sh: REFUSE: cannot record verified cgroup path" >&2
+    exit 3
+  }
+fi
 printf 'verified\n' > "$sentinel" || {
   echo "cap_rss.sh: REFUSE: cannot write the verification sentinel" >&2
   exit 3
@@ -589,51 +606,20 @@ if [ "$inherited_vm_limit" != "unlimited" ]; then
   echo "cap_rss.sh: WARNING: inherited RLIMIT_AS=$inherited_vm_limit is active; cgroup memory.max is not the sole memory limit (invoke cap_rss.sh standalone or via tools/cap.sh --no-rlimit)" >&2
 fi
 
-sampler_pid=""
-sampler_rc="na"
 ready_file="$sentinel.rss-ready"
 stop_file="$sentinel.rss-stop"
+done_file="$sentinel.rss-done"
 if [ -n "$rss_log" ]; then
-  current_probe=$(cat "$cgdir/memory.current" 2>/dev/null || true)
-  case "$current_probe" in
-    ''|*[!0-9]*)
-      echo "cap_rss.sh: REFUSE: cgroup memory.current is unreadable at $cgdir; cannot sample RSS" >&2
-      exit 3
-      ;;
-  esac
-  if ! command -v python3 >/dev/null 2>&1; then
-    echo "cap_rss.sh: REFUSE: python3 not found; cannot start RSS sampler" >&2
-    exit 3
-  fi
-  if [ ! -f "$sampler_py" ]; then
-    echo "cap_rss.sh: REFUSE: RSS sampler not found: $sampler_py" >&2
-    exit 3
-  fi
-  rm -f "$ready_file" "$stop_file"
-  if ! : > "$rss_log" 2>/dev/null; then
-    echo "cap_rss.sh: REFUSE: cannot open RSS log '$rss_log' for writing" >&2
-    exit 3
-  fi
-  python3 "$sampler_py" sample --cgroup-dir "$cgdir" --output "$rss_log" \
-    --interval 1.0 --ready-file "$ready_file" --stop-file "$stop_file" \
-    </dev/null >/dev/null 2>&1 &
-  sampler_pid=$!
   tries=0
   while [ ! -e "$ready_file" ]; do
-    if ! kill -0 "$sampler_pid" 2>/dev/null; then
-      wait "$sampler_pid"
-      sampler_rc=$?
-      echo "cap_rss.sh: REFUSE: RSS sampler failed to start (rc=$sampler_rc); command not run" >&2
-      rm -f "$rss_log" "$ready_file" "$stop_file" 2>/dev/null || true
+    if [ -e "$sentinel.rss-refuse" ]; then
+      echo "cap_rss.sh: REFUSE: RSS sampler failed to start; command not run" >&2
       exit 3
     fi
     sleep 0.05
     tries=$((tries + 1))
     if [ "$tries" -ge 100 ]; then
-      kill "$sampler_pid" 2>/dev/null || true
-      wait "$sampler_pid" 2>/dev/null || true
       echo "cap_rss.sh: REFUSE: RSS sampler did not become ready; command not run" >&2
-      rm -f "$rss_log" "$ready_file" "$stop_file" 2>/dev/null || true
       exit 3
     fi
   done
@@ -651,17 +637,16 @@ unset TEKMERION_CAP_RSS_PENDING
 "$@"
 rc=$?
 
-rss_samples=0
-if [ -n "$sampler_pid" ]; then
+rss_done_present=0
+if [ -n "$rss_log" ]; then
   : > "$stop_file" 2>/dev/null || true
-  wait "$sampler_pid"
-  sampler_rc=$?
-  if [ -f "$rss_log" ]; then
-    rss_samples=$(wc -l < "$rss_log" 2>/dev/null || echo 0)
-    rss_samples=$(printf '%s' "$rss_samples" | tr -d '[:space:]')
-    [ -n "$rss_samples" ] || rss_samples=0
-  fi
-  rm -f "$ready_file" "$stop_file" 2>/dev/null || true
+  tries=0
+  while [ ! -e "$done_file" ]; do
+    sleep 0.05
+    tries=$((tries + 1))
+    if [ "$tries" -ge 100 ]; then break; fi
+  done
+  if [ -f "$done_file" ]; then rss_done_present=1; fi
 fi
 
 peak=$(cat "$cgdir/memory.peak" 2>/dev/null || true)
@@ -678,6 +663,158 @@ ev_oom_group=$(getev oom_group_kill)
 [ -n "$ev_oom" ] || ev_oom=missing
 [ -n "$ev_oom_kill" ] || ev_oom_kill=missing
 [ -n "$ev_oom_group" ] || ev_oom_group=missing
+{
+  printf 'cg=%s\n' "$cg"
+  printf 'max=%s\n' "$max"
+  printf 'swapmax=%s\n' "$swapmax"
+  printf 'peak=%s\n' "$peak"
+  printf 'ev_max=%s\n' "$ev_max"
+  printf 'ev_oom=%s\n' "$ev_oom"
+  printf 'ev_oom_kill=%s\n' "$ev_oom_kill"
+  printf 'ev_oom_group=%s\n' "$ev_oom_group"
+  printf 'rlimit_as=%s\n' "$inherited_vm_limit"
+  printf 'rss_done=%s\n' "$rss_done_present"
+} > "$sentinel.stats" || {
+  echo "cap_rss.sh: ERROR: cannot write scope stats" >&2
+  exit 3
+}
+exit "$rc"
+INNER
+
+# Preflight sampler prerequisites in the outer wrapper (outside the measured
+# cgroup) so an unusable RSS log refuses before the command can run.
+ready_file="$sentinel.rss-ready"
+stop_file="$sentinel.rss-stop"
+done_file="$sentinel.rss-done"
+if [ -n "$rss_log" ]; then
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "cap_rss.sh: REFUSE: python3 not found; cannot start RSS sampler" >&2
+    exit 3
+  fi
+  if [ ! -f "$sampler_py" ]; then
+    echo "cap_rss.sh: REFUSE: RSS sampler not found: $sampler_py" >&2
+    exit 3
+  fi
+  if ! : > "$rss_log" 2>/dev/null; then
+    echo "cap_rss.sh: REFUSE: cannot open RSS log '$rss_log' for writing" >&2
+    exit 3
+  fi
+  rm -f "$ready_file" "$stop_file" "$done_file" "$sentinel.rss-refuse" 2>/dev/null || true
+fi
+
+if [ -e /dev/fd/0 ]; then
+  "$systemd_run" --user --scope --quiet \
+    -p "MemoryMax=$cap_bytes" \
+    -p "MemorySwapMax=0" \
+    -p "OOMPolicy=continue" \
+    -- bash -c "$inner_script" cap_rss_inner "$sentinel" "$cap_bytes" "$cap_spec" \
+         "$decision_path" "$rss_log" "$sampler_py" "$repo_root" "$@" 0<&0 &
+else
+  "$systemd_run" --user --scope --quiet \
+    -p "MemoryMax=$cap_bytes" \
+    -p "MemorySwapMax=0" \
+    -p "OOMPolicy=continue" \
+    -- bash -c "$inner_script" cap_rss_inner "$sentinel" "$cap_bytes" "$cap_spec" \
+         "$decision_path" "$rss_log" "$sampler_py" "$repo_root" "$@" </dev/null &
+fi
+scope_pid=$!
+
+tries=0
+while [ ! -s "$sentinel" ] && kill -0 "$scope_pid" 2>/dev/null; do
+  sleep 0.05
+  tries=$((tries + 1))
+  if [ "$tries" -ge 400 ]; then break; fi
+done
+if [ ! -s "$sentinel" ]; then
+  wait "$scope_pid"
+  rc=$?
+  echo "cap_rss.sh: REFUSE: cgroup v2 scope did not start or verify (systemd-run rc=$rc); command not run" >&2
+  exit 3
+fi
+
+sampler_pid=""
+sampler_rc="na"
+if [ -n "$rss_log" ]; then
+  cgdir="$(cat "$sentinel.cgdir" 2>/dev/null || true)"
+  case "$cgdir" in
+    /sys/fs/cgroup/*) ;;
+    *)
+      : > "$sentinel.rss-refuse" 2>/dev/null || true
+      echo "cap_rss.sh: REFUSE: verified cgroup path is missing or invalid; cannot sample RSS" >&2
+      wait "$scope_pid" 2>/dev/null || true
+      exit 3
+      ;;
+  esac
+  python3 "$sampler_py" sample --cgroup-dir "$cgdir" --output "$rss_log" \
+    --interval 1.0 --ready-file "$ready_file" --stop-file "$stop_file" \
+    --done-file "$done_file" </dev/null >/dev/null 2>&1 &
+  sampler_pid=$!
+  sampler_failed=0
+  tries=0
+  while [ ! -e "$ready_file" ]; do
+    if ! kill -0 "$sampler_pid" 2>/dev/null; then
+      wait "$sampler_pid"
+      sampler_rc=$?
+      echo "cap_rss.sh: REFUSE: RSS sampler failed to start (rc=$sampler_rc); command not run" >&2
+      sampler_failed=1
+      break
+    fi
+    sleep 0.05
+    tries=$((tries + 1))
+    if [ "$tries" -ge 100 ]; then
+      kill "$sampler_pid" 2>/dev/null || true
+      wait "$sampler_pid" 2>/dev/null || true
+      echo "cap_rss.sh: REFUSE: RSS sampler did not become ready; command not run" >&2
+      sampler_failed=1
+      break
+    fi
+  done
+  if [ "$sampler_failed" -eq 1 ]; then
+    : > "$sentinel.rss-refuse" 2>/dev/null || true
+    kill "$sampler_pid" 2>/dev/null || true
+    wait "$sampler_pid" 2>/dev/null || true
+    rm -f "$rss_log" "$ready_file" "$stop_file" "$done_file" 2>/dev/null || true
+    wait "$scope_pid" 2>/dev/null || true
+    exit 3
+  fi
+fi
+
+wait "$scope_pid"
+rc=$?
+
+if [ -n "$sampler_pid" ]; then
+  : > "$stop_file" 2>/dev/null || true
+  wait "$sampler_pid"
+  sampler_rc=$?
+fi
+rss_samples=0
+if [ -n "$rss_log" ] && [ -f "$rss_log" ]; then
+  rss_samples=$(wc -l < "$rss_log" 2>/dev/null || echo 0)
+  rss_samples=$(printf '%s' "$rss_samples" | tr -d '[:space:]')
+  [ -n "$rss_samples" ] || rss_samples=0
+fi
+
+cg=""; max=""; swapmax=""; peak="missing"
+ev_max="missing"; ev_oom="missing"; ev_oom_kill="missing"; ev_oom_group="missing"
+inherited_vm_limit="unknown"; rss_done_present=0
+if [ -f "$sentinel.stats" ]; then
+  while IFS='=' read -r k v; do
+    case "$k" in
+      cg) cg="$v" ;;
+      max) max="$v" ;;
+      swapmax) swapmax="$v" ;;
+      peak) peak="$v" ;;
+      ev_max) ev_max="$v" ;;
+      ev_oom) ev_oom="$v" ;;
+      ev_oom_kill) ev_oom_kill="$v" ;;
+      ev_oom_group) ev_oom_group="$v" ;;
+      rlimit_as) inherited_vm_limit="$v" ;;
+      rss_done) rss_done_present="$v" ;;
+    esac
+  done < "$sentinel.stats"
+else
+  echo "cap_rss.sh: ERROR: scope finished without stats (rc=$rc); cgroup peak/events unavailable" >&2
+fi
 peak_kb=unknown
 case "$peak" in
   ''|*[!0-9]*) ;;
@@ -686,18 +823,7 @@ esac
 log_field=${rss_log:-none}
 decision_field=${decision_path:-none}
 echo "cap_rss.sh: cgroup=$cg rss_cap_bytes=$cap_bytes rss_cap=$cap_spec rc=$rc memory.max=$max memory.swap.max=$swapmax memory.peak_bytes=$peak memory.peak_kb=$peak_kb memory.events.max=$ev_max memory.events.oom=$ev_oom memory.events.oom_kill=$ev_oom_kill memory.events.oom_group_kill=$ev_oom_group rss_log=$log_field rss_samples=$rss_samples rss_sampler_rc=$sampler_rc decision=$decision_field rlimit_as=$inherited_vm_limit" >&2
-exit "$rc"
-INNER
-
-"$systemd_run" --user --scope --quiet \
-  -p "MemoryMax=$cap_bytes" \
-  -p "MemorySwapMax=0" \
-  -p "OOMPolicy=continue" \
-  -- bash -c "$inner_script" cap_rss_inner "$sentinel" "$cap_bytes" "$cap_spec" \
-       "$decision_path" "$rss_log" "$sampler_py" "$repo_root" "$@"
-rc=$?
-if [ ! -s "$sentinel" ]; then
-  echo "cap_rss.sh: REFUSE: cgroup v2 scope did not start or verify (systemd-run rc=$rc); command not run" >&2
-  exit 3
+if [ "$rss_done_present" != "1" ] && [ -n "$rss_log" ]; then
+  echo "cap_rss.sh: ERROR: RSS sampler did not report completion (rc=$sampler_rc)" >&2
 fi
 exit "$rc"

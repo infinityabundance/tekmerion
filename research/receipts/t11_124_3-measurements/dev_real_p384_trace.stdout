@@ -1,0 +1,3 @@
+tomont_memory_diagnosis: markers=2072 out=research/receipts/t11_124_3-measurements/dev_real_p384_trace.json
+tomont_memory_diagnosis: peak_marker=bridge:update_tbl:hi:entry rss_kb=424192 gc_live_words=40061281 gc_heap_words=44581032 unique_nodes=0 total_nodes=0 sharing_ratio=0.0
+tomont_memory_diagnosis: verdict_checked=True run_rc=0

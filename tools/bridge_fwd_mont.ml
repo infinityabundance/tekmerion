@@ -359,13 +359,57 @@ let fwd_has_prefix p s =
   let n = String.length p in
   String.length s >= n && String.sub s 0 n = p;;
 
+(* ------------------------------------------------------------------------- *)
+(* Failed-proof transient heap reclaim (T11.124.2).                          *)
+(*                                                                           *)
+(* A failed general INT_ARITH_TAC on a large closure leaves the transient   *)
+(* search state unreachable in the major heap but uncollected: quick_stat    *)
+(* still counts it as live and the next major GC cycle can be scheduled far *)
+(* away, so a subsequent attempt stacks gigabytes (measured 21.5 GB at the   *)
+(* old 46-assumption failure; a synthetic failed closure left 1.35 GB quick  *)
+(* live that Gc.stat reclaimed to 0.039 GB, while the exception message was  *)
+(* only 1,735 bytes).  The exception value, bridge memo tables, try_val      *)
+(* arguments and probe instrumentation are not the holder.  On any failed    *)
+(* certificate attempt, reclaim meaningful growth with a full major GC and   *)
+(* bound the failure message.  Success paths do no GC work.                  *)
+(* ------------------------------------------------------------------------- *)
+
+let fwd_failure_message_limit = 512;;
+
+let fwd_truncate_failure_message s =
+  if String.length s <= fwd_failure_message_limit then s
+  else
+    String.sub s 0 fwd_failure_message_limit ^
+      Printf.sprintf "...(truncated %d bytes)"
+        (String.length s - fwd_failure_message_limit);;
+
+let fwd_reclaim_growth_bytes = 32 * 1024 * 1024;;
+let fwd_reclaim_count = ref 0;;
+
+let fwd_reclaim_after_failure
+    ?(threshold_bytes = fwd_reclaim_growth_bytes) before_live_words =
+  let after_live_words = (Gc.quick_stat ()).Gc.live_words in
+  let word_bytes = Sys.word_size / 8 in
+  if after_live_words > before_live_words &&
+     (after_live_words - before_live_words) * word_bytes >= threshold_bytes
+  then begin
+    incr fwd_reclaim_count;
+    Gc.full_major ()
+  end;;
+
 let fwd_guarded_int_arith label ths goal =
   let n = List.length ths in
   if n > fwd_int_arith_guard_limit then
     failwith (Printf.sprintf
       "FWD_ARITH_GUARD: refusing general INT_ARITH_TAC for %s on %d assumptions (limit %d)"
       label n fwd_int_arith_guard_limit)
-  else prove(bridge_mk_imps ths goal, INT_ARITH_TAC);;
+  else begin
+    let before = (Gc.quick_stat ()).Gc.live_words in
+    try prove(bridge_mk_imps ths goal, INT_ARITH_TAC)
+    with Failure s ->
+      fwd_reclaim_after_failure before;
+      failwith (fwd_truncate_failure_message s)
+  end;;
 
 let FWD_NOT_NEG_GE = prove
  (`!G:int. ~(&0 <= --G - &1) <=> (&0 <= G)`,
@@ -1105,17 +1149,22 @@ let fwd_prove_imps label ths goal =
   let n = List.length ths in
   if n <= fwd_int_arith_guard_limit then
     fwd_guarded_int_arith label ths goal
-  else
+  else begin
+    let before = (Gc.quick_stat ()).Gc.live_words in
     try fwd_linear_cert_prove ths goal
     with Failure s ->
-      if s = "FWD_CERT_NOMATCH" then
-        failwith (Printf.sprintf
-          "FWD_CERT_NOMATCH: no explicit linear certificate for %s (%d assumptions)"
-          label n)
-      else
-        failwith (Printf.sprintf
-          "FWD_ARITH_GUARD: refusing general INT_ARITH_TAC for %s on %d assumptions (limit %d): %s"
-          label n fwd_int_arith_guard_limit s);;
+      fwd_reclaim_after_failure before;
+      let msg =
+        if s = "FWD_CERT_NOMATCH" then
+          Printf.sprintf
+            "FWD_CERT_NOMATCH: no explicit linear certificate for %s (%d assumptions)"
+            label n
+        else
+          Printf.sprintf
+            "FWD_ARITH_GUARD: refusing general INT_ARITH_TAC for %s on %d assumptions (limit %d): %s"
+            label n fwd_int_arith_guard_limit s in
+      failwith (fwd_truncate_failure_message msg)
+  end;;
 (* END FWD_CERT_STANDALONE *)
 
 let fwd_val_hi_le atom w =

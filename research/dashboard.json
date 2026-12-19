@@ -954,30 +954,6 @@
         "title": "Integer rounding and decide outside; close development `tomont_p384`. Find each residual quotient's exact integer range by exact interval reasoning over decoded bounds outside HOL; decide whether the atom is 0/1 outside the kernel; emit one kernel-checked certificate for the true branch (never probe with a failing proof). Add integer rounding inside the certificate: derive `a*x <= b` with integer coefficients and round to `a*x <= floor(b)` via a Chvátal–Gomory-style kernel step (e.g. a single kernel step from `x < y + 1` to `x <= y`); each rounding step must be linear to check so memory stays bounded. Refuse uncertifiable atoms explicitly; never fall back to an open-ended decision procedure. Add tests across query/equality/inequality/quotient/rounding cases; run private p384 witness and development `tomont_p384` (under decision 0028/authorized dev cap only) to a kernel-checked verdict if possible, measuring peak memory/allocations and ledger gate"
       },
       {
-        "acceptance": "reproduced mechanism, fix/tests, before/after live-heap evidence; pushed/mirrored.",
-        "id": "T11.124.2",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Find and fix the ~20 GiB live-heap reference holder. A failed `prove` left ~20 GiB live after returning; determine whether it is the exception value, bridge memo table, `try_val` retaining its argument, or probe instrumentation, and fix the root cause generically. Verify with targeted OCaml lifetime/GC/Memprof probes that failed/caught certificate attempts no longer retain gigabytes"
-      },
-      {
-        "acceptance": "sampler fix/tests, witness comparison, comparable gate or corrected baseline; pushed/mirrored.",
-        "id": "T11.124.3",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Fix RSS sampler conflict and make witness comparison comparable. The 23G trace's sampled group RSS (~71,360 kB) conflicted with the probe's ~20.9 GiB live measurement. Diagnose and fix `rss_sampler.py` sampling/cgroup path/reporting so future memory claims are trustworthy, and add tests for large-RSS/long-run cases. Also run the private p384 witness through the same probe/log and record, at the same marker, assumption count, whether `fwd_zero` succeeded first, and memory; the missing 60× comparison must exist. Fix instrumentation comparability (probe source/skip_decoded metadata) so the ledger gate can fire: witness cgroup 397,303,808 B → 454,541,312 B was `not_comparable` despite ratio 1.1441 > 1.10; make comparable or establish a valid matched baseline and honestly report any real regression"
-      },
-      {
         "acceptance": "implementation/tests + measured closure reduction; pushed/mirrored.",
         "id": "T11.124.4",
         "latest_progress": null,
@@ -1234,10 +1210,10 @@
         "blocked": 0,
         "heading": "T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)",
         "in_progress": 0,
-        "open": 13,
-        "p0": 11,
+        "open": 11,
+        "p0": 9,
         "p1": 2,
-        "todo": 13
+        "todo": 11
       },
       {
         "blocked": 0,
@@ -1249,7 +1225,7 @@
         "todo": 6
       }
     ],
-    "open_items_in_review_intakes": 174,
+    "open_items_in_review_intakes": 172,
     "priority_ordering": {
       "items": [
         {
@@ -1354,6 +1330,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3502,
-    "total_open_items": 2024
+    "total_open_items": 2022
   }
 }

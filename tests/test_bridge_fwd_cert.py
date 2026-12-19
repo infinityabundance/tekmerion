@@ -163,6 +163,17 @@ class BridgeFwdCertStructural(unittest.TestCase):
         for tag in ("decided", "binary", "uncertifiable", "infeasible"):
             self.assertIn(tag, self.block, tag)
 
+    def test_failed_proof_reclaims_transient_heap_and_bounds_message(self):
+        self.assertIn("fwd_reclaim_after_failure", self.block)
+        self.assertIn("fwd_truncate_failure_message", self.block)
+        self.assertIn("Gc.full_major ()", self.block)
+        guarded = self.block[self.block.index("let fwd_guarded_int_arith"):]
+        guarded = guarded[: guarded.index("let FWD_NOT_NEG_GE")]
+        self.assertIn("fwd_reclaim_after_failure before", guarded)
+        self.assertIn("fwd_truncate_failure_message s", guarded)
+        self.assertIn("let fwd_failure_message_limit = 512", self.block)
+        self.assertIn("let fwd_reclaim_growth_bytes = 32 * 1024 * 1024", self.block)
+
     def test_force_atom_decides_outside_and_never_probes(self):
         fn = self.text[self.text.index("let fwd_try_force_atom "):]
         fn = fn[: fn.index("let fwd_try_force_bound ")]
@@ -222,6 +233,9 @@ class BridgeFwdCertStructural(unittest.TestCase):
             "FWD_CERT_NOMATCH",
             "BRIDGE_FWD_CERT_OK",
             "fwd_cert_decide_atom",
+            "fwd_reclaim_after_failure",
+            "fwd_truncate_failure_message",
+            "reclaim: helper triggers",
             "round: 2*x<=1",
             "round: 2*x<=3",
             "round: 2*x<=-1",

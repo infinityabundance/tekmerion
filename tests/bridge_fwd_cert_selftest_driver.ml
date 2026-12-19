@@ -276,5 +276,37 @@ let () =
     (d_inf = "infeasible");
 ;;
 
+(* --- 6. Failed-proof transient heap reclaim (T11.124.2) ------------ *)
+
+let () =
+  check "failure: short message unchanged"
+    (fwd_truncate_failure_message "abc" = "abc");
+  let longmsg = String.make (fwd_failure_message_limit + 100) 'x' in
+  let tr = fwd_truncate_failure_message longmsg in
+  check "failure: long message truncated preserving prefix"
+    (String.length tr < String.length longmsg &&
+     String.length tr > fwd_failure_message_limit &&
+     String.sub tr 0 8 = "xxxxxxxx" &&
+     contains "(truncated 100 bytes)" tr);
+  ignore (Gc.full_major ());
+  let before = (Gc.quick_stat ()).Gc.live_words in
+  let holder = ref (Some (Array.make (8 * 1024 * 1024) 0)) in
+  let big_quick = (Gc.quick_stat ()).Gc.live_words in
+  let growth_bytes = (big_quick - before) * (Sys.word_size / 8) in
+  holder := None;
+  let rc0 = !fwd_reclaim_count in
+  fwd_reclaim_after_failure before;
+  let after_quick = (Gc.quick_stat ()).Gc.live_words in
+  let after_bytes = (after_quick - before) * (Sys.word_size / 8) in
+  check "reclaim: helper triggers on >32 MiB transient growth"
+    (growth_bytes >= 32 * 1024 * 1024 && !fwd_reclaim_count = rc0 + 1);
+  check "reclaim: full major GC removes transient garbage"
+    (after_bytes < 8 * 1024 * 1024);
+  let rc1 = !fwd_reclaim_count in
+  fwd_reclaim_after_failure before;
+  check "reclaim: no collection below threshold"
+    (!fwd_reclaim_count = rc1);
+;;
+
 Printf.printf "BRIDGE_FWD_CERT_OK checks=%d failures=%d\n%!" !checks !failures;;
 if !failures <> 0 then exit 1;;

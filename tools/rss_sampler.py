@@ -73,6 +73,7 @@ def cmd_sample(args: argparse.Namespace) -> int:
     output = Path(args.output)
     ready_file = Path(args.ready_file)
     stop_file = Path(args.stop_file)
+    done_file = Path(args.done_file) if args.done_file else None
     interval = float(args.interval)
     if not math.isfinite(interval) or interval <= 0:
         print("rss_sampler: interval must be a positive number", file=sys.stderr)
@@ -100,6 +101,7 @@ def cmd_sample(args: argparse.Namespace) -> int:
 
     start_mono = time.monotonic()
     index = 0
+    rc = 0
     try:
         write_sample(handle, index, start_mono, cgroup_dir)
         index += 1
@@ -107,7 +109,8 @@ def cmd_sample(args: argparse.Namespace) -> int:
             ready_file.write_text("ready\n", encoding="utf-8")
         except OSError as exc:
             print(f"rss_sampler: REFUSE: cannot write ready file: {exc}", file=sys.stderr)
-            return 3
+            rc = 3
+            return rc
         next_sample = start_mono + interval
         while not stopping and not stop_file.exists():
             now = time.monotonic()
@@ -122,10 +125,18 @@ def cmd_sample(args: argparse.Namespace) -> int:
         write_sample(handle, index, start_mono, cgroup_dir)
     except (OSError, ValueError) as exc:
         print(f"rss_sampler: ERROR: sampling failed: {exc}", file=sys.stderr)
-        return 4
+        rc = 4
+        return rc
     finally:
-        handle.close()
-    return 0
+        try:
+            handle.close()
+        finally:
+            if done_file is not None:
+                try:
+                    done_file.write_text(f"done rc={rc}\n", encoding="utf-8")
+                except OSError:
+                    pass
+    return rc
 
 
 def linear_slope(points: list[tuple[float, int]]) -> float:
@@ -156,6 +167,20 @@ def cmd_summarize(args: argparse.Namespace) -> int:
             for key in ("elapsed_s", "epoch_s", "memory_current_bytes"):
                 if key not in record:
                     raise ValueError(f"sample missing {key}")
+            for key in ("elapsed_s", "epoch_s"):
+                val = record[key]
+                if isinstance(val, bool) or not isinstance(val, (int, float)):
+                    raise ValueError(f"sample {key} is not numeric")
+                if not math.isfinite(float(val)) or float(val) < 0:
+                    raise ValueError(f"sample {key} is not a finite non-negative number")
+            cur = record["memory_current_bytes"]
+            if isinstance(cur, bool) or not isinstance(cur, int) or cur < 0:
+                raise ValueError("sample memory_current_bytes is not a non-negative integer")
+            peak = record.get("memory_peak_bytes")
+            if peak is not None and (
+                isinstance(peak, bool) or not isinstance(peak, int) or peak < 0
+            ):
+                raise ValueError("sample memory_peak_bytes is not a non-negative integer")
             samples.append(record)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"rss_sampler: cannot summarize {path}: {exc}", file=sys.stderr)
@@ -219,6 +244,7 @@ def build_parser() -> argparse.ArgumentParser:
     sample.add_argument("--interval", default="1.0")
     sample.add_argument("--ready-file", required=True)
     sample.add_argument("--stop-file", required=True)
+    sample.add_argument("--done-file", default="")
     sample.set_defaults(func=cmd_sample)
 
     summ = sub.add_parser("summarize", help="summarize a JSONL sample log")

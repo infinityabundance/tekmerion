@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 69,
-    "archive": 1478,
+    "active": 67,
+    "archive": 1480,
     "blocked": 100,
-    "done": 1478,
+    "done": 1480,
     "in_progress": 220,
-    "open": 2024,
+    "open": 2022,
     "open_backlog": 1955,
-    "todo": 1704,
+    "todo": 1702,
     "total": 3502
   },
   "duplicate_ids": [
@@ -11403,28 +11403,32 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.124",
       "id": "T11.124.2",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_124_2_3-holder-rss-comparability.md"
+      ],
       "section": "T11.124 \u2014 Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.124.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Find and fix the ~20 GiB live-heap reference holder.** A failed `prove` left ~20 GiB live after returning; determine whether it is the exception value, bridge memo table, `..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.124",
       "id": "T11.124.3",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_124_2_3-holder-rss-comparability.md"
+      ],
       "section": "T11.124 \u2014 Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.124.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Fix RSS sampler conflict and make witness comparison comparable.** The 23G trace's sampled group RSS (~71,360 kB) conflicted with the probe's ~20.9 GiB live measurement. Di..."
     },
     {

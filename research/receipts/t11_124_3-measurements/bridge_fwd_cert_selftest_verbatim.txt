@@ -1,0 +1,1 @@
+OK: bridge_fwd_cert_selftest (#   BRIDGE_FWD_CERT_OK checks=74 failures=0)

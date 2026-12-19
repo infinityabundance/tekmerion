@@ -376,6 +376,90 @@ def replace_once(text: str, old: str, new: str, what: str) -> tuple[str, dict]:
     return text.replace(old, new), {"what": what, "count": count}
 
 
+# Legacy pre-T11.123.9 anchors: applying the same measurement markers to an
+# older disposable phase answer must not change the answer's proof path.  These
+# exist only so a baseline measurement can be re-run with the current probe and
+# marker set (matched instrumentation); the replacement keeps the old call.
+LEGACY_ANCHORS = {
+    "trace_prove_bound": (
+        "let fwd_prove_bound atom ths side v =\n"
+        "  let goal = fwd_bound_tgt atom side v in\n"
+        "  let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in",
+        "let fwd_prove_bound atom ths side v =\n"
+        "  let goal = fwd_bound_tgt atom side v in\n"
+        '  Tek_mem_probe.trace_stage (Printf.sprintf "bridge:prove_bound:%d:%d:entry" side (List.length ths));\n'
+        "  let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in\n"
+        '  Tek_mem_probe.trace_stage (Printf.sprintf "bridge:prove_bound:%d:%d:exit" side (List.length ths));',
+    ),
+    "trace_try_val": (
+        "  let try_val v =\n"
+        "    let goal = mk_eq(target, bridge_int_lit v) in\n"
+        "    try\n"
+        "      let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in\n"
+        "      Some (List.fold_left (fun acc h -> MP acc h) th ths)\n"
+        "    with Failure _ -> None in",
+        "  let try_val v =\n"
+        "    let goal = mk_eq(target, bridge_int_lit v) in\n"
+        '    Tek_mem_probe.trace_stage (Printf.sprintf "bridge:force_atom:prove:entry:%d" (List.length ths));\n'
+        "    try\n"
+        "      let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in\n"
+        '      Tek_mem_probe.trace_stage "bridge:force_atom:prove:exit";\n'
+        "      Some (List.fold_left (fun acc h -> MP acc h) th ths)\n"
+        "    with Failure _ -> None in",
+    ),
+    "trace_force_bound_prove": (
+        "  let goal = if side = 0 then BRIDGE_INT_LE (bridge_int_lit v) target\n"
+        "             else BRIDGE_INT_LE target (bridge_int_lit v) in\n"
+        "  try\n"
+        "    let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in",
+        '  Tek_mem_probe.trace_stage (Printf.sprintf "bridge:force_bound:prove:entry:%d:%d:%d" side (List.length ths) max_rows);\n'
+        "  let goal = if side = 0 then BRIDGE_INT_LE (bridge_int_lit v) target\n"
+        "             else BRIDGE_INT_LE target (bridge_int_lit v) in\n"
+        "  try\n"
+        "    let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in\n"
+        '    Tek_mem_probe.trace_stage (Printf.sprintf "bridge:force_bound:prove:exit:%d" side);',
+    ),
+    "trace_update_tbl_lo": (
+        "        let lo_th = let imp = prove(bridge_mk_imps [eqth] lo_goal, INT_ARITH_TAC) in\n"
+        "          MP imp eqth in",
+        '        Tek_mem_probe.trace_stage "bridge:update_tbl:lo:entry";\n'
+        "        let lo_th = let imp = prove(bridge_mk_imps [eqth] lo_goal, INT_ARITH_TAC) in\n"
+        "          MP imp eqth in\n"
+        '        Tek_mem_probe.trace_stage "bridge:update_tbl:lo:exit";',
+    ),
+    "trace_update_tbl_hi": (
+        "        let hi_th = let imp = prove(bridge_mk_imps [eqth] hi_goal, INT_ARITH_TAC) in\n"
+        "          MP imp eqth in",
+        '        Tek_mem_probe.trace_stage "bridge:update_tbl:hi:entry";\n'
+        "        let hi_th = let imp = prove(bridge_mk_imps [eqth] hi_goal, INT_ARITH_TAC) in\n"
+        "          MP imp eqth in\n"
+        '        Tek_mem_probe.trace_stage "bridge:update_tbl:hi:exit";',
+    ),
+    "before_cert": (
+        "      let imp = try prove(bridge_mk_imps [combined] want_int_tm, INT_ARITH_TAC)",
+        '      let () = Tek_mem_probe.stage_terms "bridge:before_cert"\n'
+        "        [want_int_tm; w] in\n"
+        "      let imp = try prove(bridge_mk_imps [combined] want_int_tm, INT_ARITH_TAC)",
+    ),
+}
+
+
+def replace_once_compat(text: str, old: str, new: str, what: str) -> tuple[str, dict]:
+    count = text.count(old)
+    if count == 1:
+        return text.replace(old, new), {"what": what, "count": count}
+    legacy = LEGACY_ANCHORS.get(what)
+    if count == 0 and legacy is not None:
+        lold, lnew = legacy
+        lcount = text.count(lold)
+        if lcount != 1:
+            raise RuntimeError(
+                f"patch: expected 1 occurrence for {what} (or legacy), got {count}/{lcount}"
+            )
+        return text.replace(lold, lnew), {"what": what, "count": lcount}
+    raise RuntimeError(f"patch: expected 1 occurrence for {what}, got {count}")
+
+
 def patch_phase_answer(text: str) -> tuple[str, dict]:
     """Apply measurement-only identity markers; never returns/prints answer text."""
     meta: dict = {"replacements": []}
@@ -394,21 +478,26 @@ def patch_phase_answer(text: str) -> tuple[str, dict]:
         ("trace_propagate", PROPAGATE_OLD, PROPAGATE_NEW),
         ("trace_prove_bound", PROVE_BOUND_OLD, PROVE_BOUND_NEW),
     ] + SOLVE_TRACE_PATCHES:
-        text, rec = replace_once(text, old, new, what)
+        text, rec = replace_once_compat(text, old, new, what)
         meta["replacements"].append(rec)
 
     # Bridge internal stage probes (replacements may overlap; apply sequentially
     # by appending the inserted text after the anchor, verifying the anchor is
     # still uniquely present).
     for what, anchor, replacement in BRIDGE_STAGE_PATCHES:
-        if text.count(anchor) != 1:
+        legacy = LEGACY_ANCHORS.get(what)
+        if text.count(anchor) == 1:
+            use_anchor, use_replacement = anchor, replacement
+        elif text.count(anchor) == 0 and legacy is not None and text.count(legacy[0]) == 1:
+            use_anchor, use_replacement = legacy
+        else:
             raise RuntimeError(
                 f"patch: expected 1 occurrence for {what}, got {text.count(anchor)}"
             )
         # Each replacement either includes the original anchor or prepends to it.
-        if anchor not in replacement:
+        if use_anchor not in use_replacement:
             raise RuntimeError(f"patch: internal anchor mismatch for {what}")
-        text = text.replace(anchor, replacement)
+        text = text.replace(use_anchor, use_replacement)
         meta["replacements"].append({"what": what, "count": 1})
 
     # Replace the simulation call with a step-marking wrapper preserving the
