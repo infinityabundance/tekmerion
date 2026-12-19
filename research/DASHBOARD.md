@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks); T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19); T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19); T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2009 open items in `TODO.md` (159 in review-intake sections; 45 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2005 open items in `TODO.md` (155 in review-intake sections; 41 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -99,9 +99,9 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification | 22 | 13 | 8 | 0 | 0 | 22 |
 | T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate, | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks) | 14 | 8 | 6 | 0 | 0 | 14 |
-| T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19) | 8 | 7 | 1 | 0 | 0 | 8 |
-| T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19) | 6 | 4 | 2 | 0 | 0 | 6 |
-| T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19) | 17 | 17 | 0 | 0 | 0 | 17 |
+| T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19) | 7 | 6 | 1 | 0 | 0 | 7 |
+| T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19) | 5 | 3 | 2 | 0 | 0 | 5 |
+| T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19) | 15 | 15 | 0 | 0 | 0 | 15 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -173,10 +173,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** stamped continuation preregistration, environment/credentials audit and provisioning result or exact blocker, witness check, preserved-proof execution, measurement/verdict or honest resource-limit continuation report; pushed/mirrored. **Partial / blocked (XCII.775):** OTS-anchored continuation preregistration created at `research/sealed/reserve3/attempt2/reexecution/continuation/` (prereg `16252b04…`, `.ots` `af4347cb…`, 200G cgroup-only plan, defaults then optional lower `o`, 6h timeout, 1s RSS/PSS/virtual/GC/per-phase, witness first) but NOT executed: audit found host total **125.45 GiB** (available ~65G), below the 128 GiB minimum and far below 200G cap/600G 3× headroom; provider CLIs (`aws`, `gcloud`, `az`, `hcloud`, `doctl`, `terraform`, etc.) and credentials are absent. No rental/purchase was made. **Blocker:** an authorized >=128 GiB (preferably 256+ GiB with headroom) host plus credentials/authorization is required before the continuation can run.
   - **Latest progress:** None recorded in the open item.
 
-- **T11.121.3 (P0; [ ] todo)** Diagnose the 22.82 GiB memory blow-up on spent `tomont_p384` as an open development row. Human proofs stay locked. Re-run the pinned answer as a development diagnostic job with per-phase memory accounting (symbolic simulation vs forward-Montgomery bridge arithmetic normalisation vs final justification), heap size (`Gc.quick_stat`/GC stats) per tactic, growing-prefix step location, term sharing with/without sharing, max term depth, retained theorem/state counts, rewriting/allocation rates, RSS/PSS/virtual/cgroup memory and Memprof allocation attribution if available. Record the actual dominant
-  - **Acceptance:** instrumented per-phase/prefix report, identified hotspot or exact blocker, remediation plan, tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
 - **T11.121.4 (P0; [ ] todo)** Bounded-live-state proof construction programme. Investigate and implement the leading memory-efficiency mechanisms with evidence: hash-consed immutable mathematical DAGs (with certified correspondence), representation-amplification measurement `A_i = memory_after/memory_before` at boundaries, proof liveness `last(v)` and peak live state `M_peak = max_t sum_{v in L(t)} size(v)`, memory-aware topological scheduling, discarding dead assumptions/intermediate state, named large numerals, linear-combination certificates instead of general arithmetic decision procedures, reference-counted/arena lifetimes, bounded proof-state retention, streaming certificate checking, compositional proof segmentation and native exact certificates. Establish the 2×/10×/50×/100× peak-memory targets with honest measured
   - **Acceptance:** measured mechanism analysis, prototype/implementation/tests/report and remediation plan or precise blockers; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
@@ -205,10 +201,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 #### T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19)
 
-- **T11.122.2 (P0; [ ] todo)** Per-phase mathematical memory diagnosis and memory ledger on admissible development `tomont_p384` obligations. Establish the actual memory
-  - **Acceptance:** instrumented report identifying exact hotspot/
-  - **Latest progress:** mechanism or honest blocker, memory ledger/metrics tool+tests, remediation plan; pushed/mirrored.
-
 - **T11.122.3 (P0; [ ] todo)** Bounded-live-state and representation-efficiency programme with 2×/10×/50×/100× targets. Implement/demonstrate asymptotic reductions without weakening correctness/sealed integrity/adjudication: hash-consed immutable mathematical DAGs, certified canonicalisation, sparse exact arithmetic, mathematical liveness `last(v)`/peak live-state and dependency-aware reclamation, phase-scoped allocation, bounded proof-state retention, streaming certificate checking, compositional proof segmentation, compact native Rust certificates, elimination of repeated symbolic expansion and memory-aware execution scheduling; ensure improvements survive the whole Rust-to-HOL pipeline and do not merely relocate amplification. Measure 2×/10×/50×/100× peak-memory targets on matched equivalent obligations with honest negative results. Deeply research term sharing/proof compression/ certifying algorithms/graph pebbling/compiler liveness/memory-aware scheduling/OCaml runtime in local receipts and public literature with verified citations
   - **Acceptance:** per-mechanism implementation/prototype or measured defect, matched baselines/regression gates, literature note, tests/ receipt; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
@@ -231,15 +223,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 #### T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)
-
-- **T11.123.1 (P0; [ ] todo)** Stage 0 — exact root-cause allocation and mathematical-state profiling (extends T11.122.2/T11.121.3). Instrument the development copy of `tomont_p384` (pinned answer) at each tactic boundary and across the full Rust→OCaml/HOL pipeline: Rust allocation/deallocation; OCaml minor/major heap, live heap after full GC, reserved heap, cumulative allocated bytes, GC frequency/time, `Gc.quick_stat` and `Memprof` allocation sites; RSS, PSS and virtual address space; cgroup `memory.current`/`memory.peak_bytes`/events; retained object graphs/reference chains; unique versus total mathematical expression nodes, sharing ratio and `dest_comb`/subterm sharing; goal size with and without sharing; assumption count and largest assumption term size; max term depth; intermediate theorem counts/sizes; symbolic expression expansion; rewriting/normalisation amplification; tactic-level allocations; proof-state retention; certificate construction/replay; Rust-to-OCaml representation amplification; memory by mathematical operation and construction phase. Run growing prefixes to locate the first step where live heap jumps and distinguish: (a) live heap grows smoothly with instruction count (state retained past last use), (b) unshared/shared ratio explodes at one step (rewrite unrolled sharing), (c) one arithmetic call allocates gigabytes (decision procedure on huge term). Record the actual
-  - **Acceptance:** instrumented per-phase/prefix report + exact hotspot or honest blocker + memory ledger + remediation plan + tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.121.3` (open), `T11.122.2` (open)
-
-- **T11.123.2 (P0; [ ] todo)** Mathematical memory ledger. First-class accounting of mathematical object identity, size, dependencies, provenance, creation, final use, retention and reclamation; mathematical information density; structural sharing ratio; representation amplification `A_i=memory_after/memory_before`; allocation amplification; live-state amplification; memory per established relationship and per independently adjudicated obligation; unnecessary retention; repeated mathematical work; unique/total nodes, bytes allocated/retained/released, peak live state, per-relationship memory, matched-workload baselines and scaling curves; integrate with existing lifecycle performance infrastructure and add independently adjudicated regression gates
-  - **Acceptance:** deterministic tool/report/tests; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.123.3 (P0; [ ] todo)** Persistent canonical immutable mathematical DAG. Investigate/implement where justified: hash-consing, structural interning, certified canonicalisation, compact typed node identifiers, shared immutable subexpressions, content-addressed mathematical objects, efficient structural equality, copy-on-write state, persistent dependency graphs, weak or bounded interning to prevent retention leaks, compact snapshot representations; avoid repeatedly allocating equivalent objects; establish semantic equivalence through certified transformations, not assumed from hash identity
   - **Acceptance:** measured mechanism/prototype + certified correspondence/tests, or exact blocker; pushed/mirrored.
@@ -319,8 +302,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | `T11.122.6` | `T11.121.1` | open |
 | `T11.122.6` | `T11.122.1` | done |
 | `T11.122.6` | `T11.122.4` | open |
-| `T11.123.1` | `T11.121.3` | open |
-| `T11.123.1` | `T11.122.2` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 

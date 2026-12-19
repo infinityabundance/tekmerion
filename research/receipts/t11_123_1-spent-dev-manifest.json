@@ -1,0 +1,7 @@
+{
+  "decision": "T11.123.1/T11.123.2/T11.122.2/T11.121.3 development-only memory diagnosis of the spent arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT row; see research/decisions/0028-development-tomont-p384-memory-diagnosis-cap.md and research/receipts/t11_123_1-tomont-memory-diagnosis.md. No sealed claim, no retry spend, no coverage/admission change, answer text not read.",
+  "note": "Development diagnostic scope only; pinned answer is used as hash/size only; the disposable --mode phase development copy is generated from the public query/object; protected proof paths are never inspected.",
+  "spent": {
+    "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT": "Spent reserve3 attempt 2 development row; Stage-0 memory diagnosis only under decision 0028 (decision 0025 preserved unchanged)."
+  }
+}

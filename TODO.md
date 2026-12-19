@@ -26828,7 +26828,7 @@ resource exhaustion is never treated as mathematical refutation.
   outcome labels/continuation); receipt
   `research/receipts/xcii775-resource-corrected-continuation-prereg.md`.
 
-- [ ] **T11.121.3 (P0) Diagnose the 22.82 GiB memory blow-up on spent
+- [x] **T11.121.3 (P0) Diagnose the 22.82 GiB memory blow-up on spent
   `tomont_p384` as an open development row.** Human proofs stay locked. Re-run
   the pinned answer as a development diagnostic job with per-phase memory
   accounting (symbolic simulation vs forward-Montgomery bridge arithmetic
@@ -26841,6 +26841,14 @@ resource exhaustion is never treated as mathematical refutation.
   plateau as levelling. *Acceptance:* instrumented per-phase/prefix report,
   identified hotspot or exact blocker, remediation plan, tests/receipt;
   pushed/mirrored.
+  **Done (XCII.777):** Stage 0 instrumentation (`tools/tomont_memory_probe.ml`,
+  `tools/tomont_memory_diagnosis.py`), decision 0028 development-only 23G cap,
+  and ledger/receipt `t11_123_1-tomont-memory-diagnosis.md`. Hotspot is one
+  arithmetic call: `fwd_try_force_atom` → `prove(bridge_mk_imps ths goal,
+  INT_ARITH_TAC)` on 46 assumptions at the first `try_val fwd_zero`; trace run
+  saw +98.16 GB allocated and +21.10 GB live between seq 307 and 308, sharing
+  delta 0.0, then hit the 23 GiB cgroup cap. Peak sharing 5.594 in the
+  instrumental full run; peak live term bytes ~0.42 MiB.
 
 - [ ] **T11.121.4 (P0) Bounded-live-state proof construction programme.**
   Investigate and implement the leading memory-efficiency mechanisms with
@@ -26946,7 +26954,7 @@ verdict remains separate from optimising memory:
   audit. Receipt `xcii776-memory-policy-exclusive-host-audit.md`; no kill/
   restart; legacy 3× default and Decision 0026 limits unchanged.
 
-- [ ] **T11.122.2 (P0) Per-phase mathematical memory diagnosis and memory
+- [x] **T11.122.2 (P0) Per-phase mathematical memory diagnosis and memory
   ledger on admissible development `tomont_p384` obligations.** Establish the
   actual memory mechanism before optimising: per-phase accounting (symbolic
   simulation vs forward-Montgomery bridge arithmetic normalisation vs final
@@ -26962,6 +26970,13 @@ verdict remains separate from optimising memory:
   as levelling. *Acceptance:* instrumented report identifying exact hotspot/
   mechanism or honest blocker, memory ledger/metrics tool+tests, remediation
   plan; pushed/mirrored.
+  **Done (XCII.777):** hotspot classified
+  `one_arithmetic_call_allocates_gigabytes`; sparse phase table and capped
+  4G/23G trace/full run measurements in
+  `research/receipts/t11_123_1-tomont-memory-diagnosis.md`; mathematical memory
+  ledger `research/axis-a/mathematical-memory-ledger.{json,md}` with 5
+  workloads and 11 passing tests. Baseline matches absent
+  (`comparable=false`), recorded honestly.
 
 - [ ] **T11.122.3 (P0) Bounded-live-state and representation-efficiency
   programme with 2×/10×/50×/100× targets.** Implement/demonstrate asymptotic
@@ -27030,7 +27045,7 @@ snapshots, canonicalisation, generalisation, incremental exact computation,
 DSFB, dependency-directed invalidation, provenance, sealed knowledge and
 independent adjudication. Capture every requirement and execute sequentially:
 
-- [ ] **T11.123.1 (P0) Stage 0 — exact root-cause allocation and mathematical-state
+- [x] **T11.123.1 (P0) Stage 0 — exact root-cause allocation and mathematical-state
   profiling (extends T11.122.2/T11.121.3).** Instrument the development copy of
   `tomont_p384` (pinned answer) at each tactic boundary and across the full
   Rust→OCaml/HOL pipeline: Rust allocation/deallocation; OCaml minor/major heap,
@@ -27054,8 +27069,18 @@ independent adjudication. Capture every requirement and execute sequentially:
   only. *Acceptance:* instrumented per-phase/prefix report + exact hotspot or
   honest blocker + memory ledger + remediation plan + tests/receipt;
   pushed/mirrored.
+  **Done (XCII.777):** actual mechanism measured: `fwd_try_force_atom` calls
+  `INT_ARITH_TAC` on a 46-assumption goal; first `try_val fwd_zero` allocated
+  ~98.16 GB cumulative and retained ~21.1 GB live (sharing delta 0), then cap
+  hit. Full instrumented run peaked 12.29 GB cgroup memory at 1201 s timeout
+  with cap not hit; trace runs reach same hotspot in ~20 s. Rust allocation
+  attribution blocked by missing `dhat`/`heaptrack`/`perf`; RTL boundary shows
+  430,608 B phase answer / 0.02978 s / 113 MB child RSS. Remediation plan in
+  receipt §10: replace giant `INT_ARITH_TAC` with bounded explicit
+  linear-combination certificate (generic), add structural threshold guard,
+  use sparse/off full-GC for timing, retain ledger gate for matched runs.
 
-- [ ] **T11.123.2 (P0) Mathematical memory ledger.** First-class accounting of
+- [x] **T11.123.2 (P0) Mathematical memory ledger.** First-class accounting of
   mathematical object identity, size, dependencies, provenance, creation,
   final use, retention and reclamation; mathematical information density;
   structural sharing ratio; representation amplification
@@ -27067,6 +27092,12 @@ independent adjudication. Capture every requirement and execute sequentially:
   integrate with existing lifecycle performance infrastructure and add
   independently adjudicated regression gates. *Acceptance:* deterministic
   tool/report/tests; pushed/mirrored.
+  **Done (XCII.777):** `tools/memory_ledger.py` (build/validate/check/
+  adjudicate/gate; schema `tekmerion.mathematical-memory-ledger/v1`) +
+  `tests/test_memory_ledger.py` (11 tests) + committed ledger JSON (7,911,294 B,
+  <8 MiB) and Markdown. 730 tracked objects in `tomont_p384_full`, 0 retained
+  at end, 730 reclaimed; no matched equivalent baseline exists yet, all groups
+  honest `comparable=false`.
 
 - [ ] **T11.123.3 (P0) Persistent canonical immutable mathematical DAG.**
   Investigate/implement where justified: hash-consing, structural interning,
