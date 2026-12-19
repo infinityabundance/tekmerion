@@ -64,12 +64,16 @@ def build(root: str, task: str, observations_root: str | None = None) -> str:
         root, f"{arch}/proofs/base.ml", b"semantics-fixture"
     )
     obj_path, obj_sha, obj_bytes = _write(root, "object.o", b"compiled-object-fixture")
+    # Self-contained answer/query bytes so the T11.118.2 admission condition
+    # admits the fixture (the scanner sees no unbound identifier).
+    answer_bytes = b"(fun g -> g)\n"
+    query_bytes = b"`!x. x = x`\n"
     stmt_path, stmt_file_sha, stmt_bytes = _write(
-        root, "statement.txt", b"statement-fixture"
+        root, "statement.txt", query_bytes
     )
-    cert_path, cert_sha, cert_bytes = _write(root, "answer.fed", b"answer-fixture")
+    cert_path, cert_sha, cert_bytes = _write(root, "answer.fed", answer_bytes)
     emit_path, emit_sha, emit_bytes = _write(
-        root, "emitted.answer", b"answer-fixture"
+        root, "emitted.answer", answer_bytes
     )
     adj_path, adj_sha, adj_bytes = _write(root, "adjudicate", b"adjudicator-fixture")
     runner_path, runner_sha, runner_bytes = _write(

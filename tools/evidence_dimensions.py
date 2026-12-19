@@ -261,7 +261,11 @@ unavailable); for a frozen JSON descriptor it re-hashes every recorded artifact.
 component from the bytes it names, re-derives the structured verdict and the
 observation digest from the captured transcript, and admits the record only when
 all seven `K_proof` components, both `K_construction` inputs and both
-`K_observation` inputs are available and equal to the recorded values.  It also
+`K_observation` inputs are available and equal to the recorded values.  Since
+T11.118.2 it also fails closed unless the bound answer is self-contained
+against its public query and the committed allowlist (no unbound proof-local
+identifiers).  `--admit-strict` enforces the same self-containment condition on
+a strict CSV table's certificate and statement bytes.  It also
 requires the record's `adjudication` block: the capture log is re-hashed and its
 `CheckedVerdict.answer_sha256` and manifest `answer_fed` digest must equal the
 certificate bytes' digest and the statement/object/task/adjudicator the record
@@ -426,6 +430,10 @@ try:
     import attempt_ledger as attempt_ledger_module
 except Exception:  # pragma: no cover - committed beside this file
     attempt_ledger_module = None
+try:
+    import answer_self_containment
+except Exception:  # pragma: no cover - committed beside this file
+    answer_self_containment = None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -5110,6 +5118,15 @@ def admit_strict(rows: list[dict[str, str]]):
         if refusal:
             refusals.append((task, refusal))
             continue
+        # T11.118.2: an answer is not admissible unless it is self-contained
+        # against the public query and the committed allowlist.  This re-reads
+        # the same certificate/statement bytes already hashed above.
+        containment_refusal = _self_containment_refusal(
+            task, row.get("certificate_path"), row.get("statement_path")
+        )
+        if containment_refusal:
+            refusals.append((task, containment_refusal))
+            continue
         admitted.append(task)
     return admitted, refusals
 
@@ -5594,6 +5611,54 @@ def _record_path(path):
     return path if os.path.isabs(path) else os.path.join(ROOT, path)
 
 
+def _self_containment_problems(task, certificate_path, statement_path):
+    """Fail-closed self-containment check over an answer/query byte pair.
+
+    T11.118.2 admission condition: an answer is admissible only when every
+    identifier resolves to the answer itself, the public query, or the
+    committed allowlist.  A missing module, unreadable file or scanner error is
+    a refusal, never a pass.
+    """
+    if answer_self_containment is None:
+        return ["self_containment:module-unavailable"]
+    if not isinstance(task, str) or not task:
+        return ["self_containment:task-missing"]
+    answer_path = _record_path(certificate_path)
+    query_path = _record_path(statement_path)
+    if answer_path is None:
+        return ["self_containment:certificate-path-missing"]
+    if query_path is None:
+        return ["self_containment:statement-path-missing"]
+    try:
+        problems, _scanned = answer_self_containment.check_answer_files(
+            pathlib.Path(ROOT),
+            task,
+            pathlib.Path(answer_path),
+            pathlib.Path(query_path),
+        )
+    except Exception as exc:  # fail closed on any checker defect
+        return [f"self_containment:scan-failed:{type(exc).__name__}:{exc}"]
+    return list(problems or [])
+
+
+def _self_containment_refusal(task, certificate_path, statement_path):
+    problems = _self_containment_problems(task, certificate_path, statement_path)
+    return "; ".join(problems)
+
+
+def answer_self_containment_problems(record):
+    """Self-containment problems for one `bound-observation/v1` record."""
+    if not isinstance(record, dict):
+        return ["self_containment:record-not-an-object"]
+    certificate = record.get("certificate") or {}
+    statement = record.get("statement") or {}
+    if not isinstance(certificate, dict) or not isinstance(statement, dict):
+        return ["self_containment:certificate-or-statement-not-an-object"]
+    return _self_containment_problems(
+        record.get("task"), certificate.get("path"), statement.get("path")
+    )
+
+
 def _digest_of_recorded_bytes(problems, label, entry, field="sha256"):
     """Re-hash one `{path, bytes, sha256}` artifact; return its digest or None.
 
@@ -5967,6 +6032,12 @@ def recompute_bound_observation(
     components["certificate"] = _digest_of_recorded_bytes(
         problems, "certificate", certificate
     )
+
+    # T11.118.2: the permanent admission condition.  An answer is not admissible
+    # unless it is self-contained against its public query and the committed
+    # allowlist; unbound proof-local identifiers or unreadable bytes fail closed.
+    for containment_problem in answer_self_containment_problems(record):
+        problems.append(containment_problem)
 
     semantics = record.get("semantics") or {}
     components["semantics"] = _digest_of_recorded_bytes(problems, "semantics", semantics)
@@ -7598,8 +7669,12 @@ def self_test() -> int:
             return path, hashlib.sha256(data).hexdigest()
 
         artifact_path, artifact_sha = write_bytes("object.o", b"compiled-object")
-        certificate_path, certificate_sha = write_bytes("answer.fed", b"answer")
-        statement_path, statement_file_sha = write_bytes("statement.txt", b"spec")
+        certificate_path, certificate_sha = write_bytes(
+            "answer.fed", b"(fun g -> g)\n"
+        )
+        statement_path, statement_file_sha = write_bytes(
+            "statement.txt", b"`!x. x = x`\n"
+        )
         transcript_path, _compressed_sha = write_bytes(
             "transcript.gz", gzip.compress(b"captured transcript")
         )
@@ -7673,9 +7748,11 @@ def self_test() -> int:
 
         sem_path, sem_sha, sem_bytes = write("arm/proofs/base.ml", b"semantics")
         obj_path, obj_sha, obj_bytes = write("object.o", b"compiled-object")
-        stmt_path, stmt_file_sha, stmt_bytes = write("statement.txt", b"spec")
-        cert_path, cert_sha, cert_bytes = write("answer.fed", b"answer")
-        emit_path, emit_sha, emit_bytes = write("emitted.answer", b"answer")
+        answer_bytes = b"(fun g -> g)\n"
+        query_bytes = b"`!x. x = x`\n"
+        stmt_path, stmt_file_sha, stmt_bytes = write("statement.txt", query_bytes)
+        cert_path, cert_sha, cert_bytes = write("answer.fed", answer_bytes)
+        emit_path, emit_sha, emit_bytes = write("emitted.answer", answer_bytes)
         adj_path, adj_sha, adj_bytes = write("adjudicate", b"adjudicator")
         runner_path, runner_sha, runner_bytes = write("sealed.exe", b"runner")
         hol_path, hol_sha, hol_bytes = write("hol.sh", b"hol")
@@ -8195,7 +8272,7 @@ def self_test() -> int:
             # Restore the original answer bytes so the unmodified record (which
             # points at the same path) still admits through the same code path.
             with open(record["certificate"]["path"], "wb") as handle:
-                handle.write(b"answer")
+                handle.write(b"(fun g -> g)\n")
 
             # The unsubstituted record still admits through the same path.
             buffer = io.StringIO()

@@ -11,7 +11,9 @@ query, or the allowlisted generic HOL library.
 The result is fail-closed: any identifier that cannot be resolved to one of
 those three sources is reported as an unbound proof-local name and marks the
 row ``unbound``.  The scanning default exits non-zero when any accepted row is
-unbound.
+unbound.  ``check_answer_files`` is the same check as a reusable admission
+condition: `tools/evidence_dimensions.py` calls it on the bound answer and
+query bytes before admitting a record or strict table row.
 
 Surface syntax and limits
 -------------------------
@@ -391,6 +393,78 @@ def load_allowlist(root: Path) -> tuple[set[str], dict]:
             raw = p.read_text(encoding="utf-8", errors="replace")
             symbols.update(IDENT.findall(strip_ocaml_surface(raw)))
     return symbols, cfg
+
+
+_ALLOWLIST_CACHE: dict[tuple[str, str], tuple[set[str], dict]] = {}
+
+
+def load_allowlist_cached(root: Path) -> tuple[set[str], dict]:
+    """Load the committed allowlist once per allowlist byte digest.
+
+    Admission recomputes many records in one process; caching keyed by the
+    actual allowlist file digest keeps every record's decision tied to the
+    committed bytes while avoiding a full rescan of the generic HOL sources
+    for each record.
+    """
+    path = root / ALLOWLIST_REL
+    if not path.is_file():
+        raise ScanError(f"allowlist missing: {ALLOWLIST_REL}")
+    digest = sha256_file(path)
+    key = (str(root.resolve()), digest)
+    cached = _ALLOWLIST_CACHE.get(key)
+    if cached is None:
+        cached = load_allowlist(root)
+        _ALLOWLIST_CACHE[key] = cached
+    return cached
+
+
+def check_answer_files(
+    root: Path,
+    task: str,
+    answer_path: Path | str,
+    query_path: Path | str,
+    library_symbols: set[str] | None = None,
+) -> tuple[list[str], dict]:
+    """Fail-closed admission check for one answer/query byte pair (T11.118.2).
+
+    Returns ``(problems, scanned)``.  ``problems`` is empty only when both
+    files are readable, the allowlist is available, and the scanner resolves
+    every identifier to the answer itself, the public query, or the allowlist.
+    A missing file, an unavailable allowlist, or any unbound proof-local
+    identifier is a refusal; nothing is inferred from a recorded hash.
+    """
+    problems: list[str] = []
+    if library_symbols is None:
+        try:
+            library_symbols, _cfg = load_allowlist_cached(root)
+        except ScanError as exc:
+            return [f"self_containment:allowlist-unavailable:{exc}"], {}
+    answer = Path(answer_path)
+    query = Path(query_path)
+    try:
+        answer_text = answer.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        return [
+            f"self_containment:answer-unreadable:{answer}:"
+            f"{exc.strerror or type(exc).__name__}"
+        ], {}
+    try:
+        query_text = query.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        return [
+            f"self_containment:query-unreadable:{query}:"
+            f"{exc.strerror or type(exc).__name__}"
+        ], {}
+    try:
+        scanned = scan_answer(task, answer_text, query_text, library_symbols)
+    except Exception as exc:  # fail closed on any scanner defect
+        return [f"self_containment:scan-failed:{type(exc).__name__}:{exc}"], {}
+    if scanned.get("status") != "self_contained":
+        names = ",".join(
+            item.get("name", "?") for item in scanned.get("unbound_identifiers", [])
+        ) or "unknown"
+        problems.append(f"self_containment:unbound:{names}")
+    return problems, scanned
 
 
 def query_symbols(query_text: str, task: str) -> set[str]:

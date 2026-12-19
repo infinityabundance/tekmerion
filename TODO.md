@@ -25904,7 +25904,7 @@ without production wiring.
   12 distinct unbound names (including `mmlemma` 3 rows, `swlemma` 5 rows);
   proof exposure log 0; no coverage/ledger change.
 
-- [ ] **T11.118.2 (P0) No-prefix sealed replay of every accepted row and
+- [x] **T11.118.2 (P0) No-prefix sealed replay of every accepted row and
   permanent self-containment admission condition.** Replay each of the 279
   accepted rows through the no-prefix sealed environment so every row is shown
   self-contained against query + allowlist; record pass/fail results and exact
@@ -25914,6 +25914,18 @@ without production wiring.
   repair/removal review rather than hiding them.  *Acceptance:* reproducible
   all-rows replay matrix or bounded honest blocker, admission-condition code/tests,
   receipt; pushed/mirrored.
+  **Done (XCII.755):** self-containment is now a fail-closed admission condition
+  in `tools/evidence_dimensions.py` (`--admit-observation`, `--admit-strict`,
+  bound-record fold) via `answer_self_containment.check_answer_files`, with
+  positive/negative/adversarial tests (`tests/test_self_containment_admission.py`).
+  `tools/self_containment_replay.py` builds the deterministic all-279-row matrix:
+  246 self-contained / 33 unbound, 11 rows replay-verified by real sequential
+  no-prefix sealed captures (8 pass, 3 unbound; 3G cap, 300s) and 268
+  evidence-derived from committed sealed observations/refusals, 0 invalid, 0
+  unrun; 33 unbound rows recorded for repair/removal review (coverage unchanged
+  279/898); proof exposure log 0; report
+  `research/axis-a/self-containment-replay.{json,md}`, logs under
+  `research/axis-a/self-containment-replay-logs/`, decision `0016`.
 
 - [x] **T11.118.3 (P0) Fix sealed spend routing for `tomont` generically and
   refreeze once.** Fix the frozen spend path's CLI/emitter routing: add `tomont`
