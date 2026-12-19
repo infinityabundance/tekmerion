@@ -44,6 +44,7 @@ const SOURCES: [&str; 5] = [
     "tools/bridge.ml",
 ];
 
+// TEMPLATE_PROVENANCE id=src/tools/inline_answer.rs::TACTIC_ADD_REF commit=f9a2e6525e51614f034e9ccccbe50492a8c9b1c9 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/slice-b-rust-emitters.md
 const TACTIC_ADD_REF: &str = r#"MAP_EVERY X_GEN_TAC
  [`z:int64`; `x:int64`; `y:int64`; `m:num`; `n:num`; `pc:num`] THEN
 REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
@@ -58,6 +59,7 @@ CONV_TAC SYM_CONV THEN CONV_TAC(RAND_CONV BIGNUM_LEXPAND_CONV) THEN
 ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC "s22" THEN
 BRIDGE_ADD_REF_TAC (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) p_256"#;
 
+// TEMPLATE_PROVENANCE id=src/tools/inline_answer.rs::TACTIC_SUB commit=f9a2e6525e51614f034e9ccccbe50492a8c9b1c9 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/slice-b-rust-emitters.md
 const TACTIC_SUB: &str = r#"MAP_EVERY X_GEN_TAC
  [`z:int64`; `x:int64`; `y:int64`; `m:num`; `n:num`; `pc:num`] THEN
 REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
@@ -81,6 +83,7 @@ CONV_TAC(LAND_CONV(RAND_CONV BIGNUM_EXPAND_CONV)) THEN
 ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC "s17" THEN
 BRIDGE_SUB_TAC (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) p_256"#;
 
+// TEMPLATE_PROVENANCE id=src/tools/inline_answer.rs::TACTIC_NEG commit=f9a2e6525e51614f034e9ccccbe50492a8c9b1c9 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/slice-b-rust-emitters.md
 const TACTIC_NEG: &str = r#"MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `n:num`; `pc:num`] THEN
 REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
 DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
@@ -93,6 +96,7 @@ ASM_REWRITE_TAC[] THEN DISCARD_STATE_TAC "s15" THEN
 REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
 BRIDGE_NEG_TAC (CONV_TAC (ONCE_DEPTH_CONV BIGNUM_OF_WORDLIST_CONV)) p_256"#;
 
+// TEMPLATE_PROVENANCE id=src/tools/inline_answer.rs::TACTIC_ADD_P384 commit=f9a2e6525e51614f034e9ccccbe50492a8c9b1c9 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/slice-b-rust-emitters.md
 const TACTIC_ADD_P384: &str = r#"MAP_EVERY X_GEN_TAC
  [`z:int64`; `x:int64`; `y:int64`; `m:num`; `n:num`; `pc:num`] THEN
 REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN

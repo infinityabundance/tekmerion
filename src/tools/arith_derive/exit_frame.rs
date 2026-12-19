@@ -358,6 +358,7 @@ pub fn derive_product_bridge(
 ///
 /// The low word is the remainder and the high word the quotient of `x*y` by the
 /// base, so the identity is `DIVISION` -- checked in the kernel, not assumed.
+// TEMPLATE_PROVENANCE id=src/tools/arith_derive/exit_frame.rs::PRODUCT_BRIDGE_LEMMA commit=d788c13bf4075d87021ec2164811fd425650a297 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii429-nested-conservation.md
 pub const PRODUCT_BRIDGE_LEMMA: &str = r#"let NESTED_PRODUCT_BRIDGE = prove
  (`!B lo hi x y:num.
      ~(B = 0) /\ x < B /\ y < B /\ lo = (x*y) MOD B /\ hi = (x*y) DIV B

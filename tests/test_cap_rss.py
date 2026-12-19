@@ -54,6 +54,19 @@ def parse_int(stderr: str, key: str) -> int | None:
     return int(match.group(1)) if match else None
 
 
+def outer_cap_session_active() -> bool:
+    """True when this test process runs inside an outer tools/cap.sh session."""
+    owner = os.environ.get("TEKMERION_CAP_LOCK_OWNER_PID", "")
+    repo = os.environ.get("TEKMERION_CAP_LOCK_REPO", "")
+    if not owner.isdigit() or not repo:
+        return False
+    try:
+        os.kill(int(owner), 0)
+    except OSError:
+        return False
+    return Path(repo).resolve() == ROOT.resolve()
+
+
 class CapRssTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -157,7 +170,8 @@ class CapRssTests(unittest.TestCase):
         self.assertIn("memory.max=134217728", result.stderr)
         self.assertIn("memory.swap.max=0", result.stderr)
         self.assertEqual(parse_int(result.stderr, "memory.events.oom_kill"), 0)
-        self.assertIn("cap.sh: group=", result.stderr)
+        if not outer_cap_session_active():
+            self.assertIn("cap.sh: group=", result.stderr)
         peak = parse_int(result.stderr, "memory.peak_bytes")
         self.assertIsNotNone(peak)
         assert peak is not None
@@ -232,6 +246,8 @@ class CapRssTests(unittest.TestCase):
 
     def test_at_most_one_heavy_session(self) -> None:
         self.require_cgroup()
+        if outer_cap_session_active():
+            self.skipTest("outer cap.sh session already holds the single heavy-session lock")
         started = self.tmpdir / "first-started"
         second_marker = self.tmpdir / "second-ran"
         code = (

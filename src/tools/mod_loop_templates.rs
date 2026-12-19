@@ -6,6 +6,7 @@
 //! This is a disclosed port: the provenance measurement labels the
 //! answers, it is not upgraded by assertion.
 
+// TEMPLATE_PROVENANCE id=src/tools/mod_loop_templates.rs::ARM_MODADD commit=d50857f34d10b53c2da52dc944fed8164b4ba485 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii53-modular-loops.md
 pub const ARM_MODADD: &str = r##"W64_GEN_TAC `k:num` THEN
   MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `y:int64`; `m:int64`] THEN
   MAP_EVERY X_GEN_TAC [`a:num`; `b:num`;` n:num`; `pc:num`] THEN
@@ -247,6 +248,7 @@ pub const ARM_MODADD: &str = r##"W64_GEN_TAC `k:num` THEN
    `(&2 pow e * h + l) / &2 pow e = h + l / &2 pow e`] THEN
   REAL_INTEGER_TAC"##;
 
+// TEMPLATE_PROVENANCE id=src/tools/mod_loop_templates.rs::ARM_MODSUB commit=d50857f34d10b53c2da52dc944fed8164b4ba485 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii53-modular-loops.md
 pub const ARM_MODSUB: &str = r##"W64_GEN_TAC `k:num` THEN
   MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `y:int64`; `m:int64`] THEN
   MAP_EVERY X_GEN_TAC [`a:num`; `b:num`;` n:num`; `pc:num`] THEN
@@ -440,6 +442,7 @@ pub const ARM_MODSUB: &str = r##"W64_GEN_TAC `k:num` THEN
   SIMP_TAC[REAL_MUL_LINV; REAL_POW_EQ_0; REAL_OF_NUM_EQ; ARITH_EQ] THEN
   REAL_INTEGER_TAC"##;
 
+// TEMPLATE_PROVENANCE id=src/tools/mod_loop_templates.rs::ARM_MODDOUBLE commit=d50857f34d10b53c2da52dc944fed8164b4ba485 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii53-modular-loops.md
 pub const ARM_MODDOUBLE: &str = r##"W64_GEN_TAC `k:num` THEN
   MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `m:int64`] THEN
   MAP_EVERY X_GEN_TAC [`a:num`; `n:num`; `pc:num`] THEN
@@ -710,6 +713,7 @@ pub const ARM_MODDOUBLE: &str = r##"W64_GEN_TAC `k:num` THEN
   REWRITE_TAC[EXP_EQ_0; ARITH_EQ] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
   REWRITE_TAC[CONG; lowdigits] THEN CONV_TAC MOD_DOWN_CONV THEN REFL_TAC"##;
 
+// TEMPLATE_PROVENANCE id=src/tools/mod_loop_templates.rs::ARM_MODOPTNEG commit=d50857f34d10b53c2da52dc944fed8164b4ba485 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii53-modular-loops.md
 pub const ARM_MODOPTNEG: &str = r##"W64_GEN_TAC `k:num` THEN
   MAP_EVERY X_GEN_TAC [`z:int64`; `p:int64`; `x:int64`; `m:int64`] THEN
   MAP_EVERY X_GEN_TAC [`a:num`; `n:num`; `pc:num`] THEN
@@ -838,6 +842,7 @@ pub const ARM_MODOPTNEG: &str = r##"W64_GEN_TAC `k:num` THEN
   REWRITE_TAC[REAL_FIELD `&2 pow n * inv(&2 pow n) = &1`] THEN
   REAL_INTEGER_TAC"##;
 
+// TEMPLATE_PROVENANCE id=src/tools/mod_loop_templates.rs::X86_MODADD commit=d50857f34d10b53c2da52dc944fed8164b4ba485 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii53-modular-loops.md
 pub const X86_MODADD: &str = r##"W64_GEN_TAC `k:num` THEN
   MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `y:int64`; `m:int64`] THEN
   MAP_EVERY X_GEN_TAC [`a:num`; `b:num`;` n:num`; `pc:num`] THEN
@@ -1084,6 +1089,7 @@ pub const X86_MODADD: &str = r##"W64_GEN_TAC `k:num` THEN
    `(&2 pow e * h + l) / &2 pow e = h + l / &2 pow e`] THEN
   REAL_INTEGER_TAC"##;
 
+// TEMPLATE_PROVENANCE id=src/tools/mod_loop_templates.rs::X86_MODSUB commit=d50857f34d10b53c2da52dc944fed8164b4ba485 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii53-modular-loops.md
 pub const X86_MODSUB: &str = r##"W64_GEN_TAC `k:num` THEN
   MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `y:int64`; `m:int64`] THEN
   MAP_EVERY X_GEN_TAC [`a:num`; `b:num`;` n:num`; `pc:num`] THEN
@@ -1281,6 +1287,7 @@ pub const X86_MODSUB: &str = r##"W64_GEN_TAC `k:num` THEN
   SIMP_TAC[REAL_MUL_LINV; REAL_POW_EQ_0; REAL_OF_NUM_EQ; ARITH_EQ] THEN
   REAL_INTEGER_TAC"##;
 
+// TEMPLATE_PROVENANCE id=src/tools/mod_loop_templates.rs::X86_MODDOUBLE commit=d50857f34d10b53c2da52dc944fed8164b4ba485 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii53-modular-loops.md
 pub const X86_MODDOUBLE: &str = r##"W64_GEN_TAC `k:num` THEN
   MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `m:int64`] THEN
   MAP_EVERY X_GEN_TAC [`a:num`; `n:num`; `pc:num`] THEN
@@ -1562,6 +1569,7 @@ pub const X86_MODDOUBLE: &str = r##"W64_GEN_TAC `k:num` THEN
   REWRITE_TAC[EXP_EQ_0; ARITH_EQ] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
   REWRITE_TAC[CONG; lowdigits] THEN CONV_TAC MOD_DOWN_CONV THEN REFL_TAC"##;
 
+// TEMPLATE_PROVENANCE id=src/tools/mod_loop_templates.rs::X86_MODOPTNEG commit=d50857f34d10b53c2da52dc944fed8164b4ba485 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii53-modular-loops.md
 pub const X86_MODOPTNEG: &str = r##"W64_GEN_TAC `k:num` THEN
   MAP_EVERY X_GEN_TAC [`z:int64`; `p:int64`; `x:int64`; `m:int64`] THEN
   MAP_EVERY X_GEN_TAC [`a:num`; `n:num`; `pc:num`] THEN

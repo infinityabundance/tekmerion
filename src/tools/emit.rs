@@ -4787,6 +4787,7 @@ fn plan_mont_reduction(
 /// `((2^s + 1) * C) MOD 2^64 = 1` to replace the product low word by the input
 /// word, after which `DECARRY_RULE`/`BOUNDER_TAC` discharge the bound.  Both the
 /// shift factor and the product constant come from [`MontShiftCancel`].
+// TEMPLATE_PROVENANCE id=emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS commit=de86d5fba48f1a280dd3979985e15b114fef319c exposure=consulted-proof-derived proof_local_helpers=mmlemma,mmlemma_comm,swlemma,trivsublemma source=research/receipts/xcii667-x86-demont-p384.md
 fn mont_shift_cancel_lemmas(cancel: &MontShiftCancel) -> String {
     let s = cancel.shift;
     let f = cancel.factor;
@@ -4837,6 +4838,7 @@ let mmlemma_comm = prove
 /// Marking a non-arithmetic step as an accumulator is inert (`ACCUMULATE_ARITH_TAC`
 /// is `TRY`-guarded), so the whole range is a sound general choice and is what
 /// the hand p256/sm2 proofs use.
+// TEMPLATE_PROVENANCE id=emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION commit=de86d5fba48f1a280dd3979985e15b114fef319c exposure=consulted-proof-derived proof_local_helpers=mmlemma,mmlemma_comm,swlemma,trivsublemma source=research/receipts/xcii667-x86-demont-p384.md
 fn mont_reduction_simulation(plan: &MontReductionPlan, exec: &str) -> String {
     let n = plan.executed;
     if plan.shift_cancel.is_some() {
@@ -4970,6 +4972,7 @@ CONJ_TAC THENL\n\
 /// low-word cancellation rewrites have already been applied to the accumulator
 /// hypotheses; the bound and congruence then close exactly as in the hand
 /// p256-style proof (unscaled `BOUNDER_TAC` after `DECARRY_RULE`).
+// TEMPLATE_PROVENANCE id=emit.rs::dynamic::MONT_SHIFT_CANCEL_CLOSE commit=de86d5fba48f1a280dd3979985e15b114fef319c exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii667-x86-demont-p384.md
 fn mont_shift_cancel_close(plan: &MontReductionPlan, head: &str) -> String {
     let m = &plan.modulus;
     let a = &plan.operand;
@@ -4994,6 +4997,7 @@ CONJ_TAC THENL [BOUNDER_TAC[]; REAL_INTEGER_TAC]"
 /// parsed query, never from a task id or literal.  The tactic text is composed
 /// from the typed reusable primitives in
 /// [`crate::tools::arith_derive::mont_unguarded_primitives`].
+// TEMPLATE_PROVENANCE id=emit.rs::dynamic::MONT_UNGUARDED_CLOSE commit=9241fb96483aff99da95ffb7f768991c7efb1937 exposure=post-lock-no-human-proof-recorded proof_local_helpers=none source=research/receipts/xcii681-x86-deamont-dis-ch-tac.md
 fn mont_reduction_close_unguarded(plan: &MontReductionPlan) -> String {
     let bindings = arith_derive::MontUnguardedBindings::from_decoded(
         &plan.modulus,
@@ -5887,6 +5891,7 @@ fn x86_simulation_range(exec_name: &str, accumulate: &[usize], from: usize, to: 
     }
 }
 
+// TEMPLATE_PROVENANCE id=emit.rs::NEG_CF_REWRITE commit=d19388d196b580c6da33badd54080a214fb9b545 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/slice-b-rust-emitters.md
 const NEG_CF_REWRITE: &str = "RULE_ASSUM_TAC(REWRITE_RULE[WORD_NEG_EQ_0; WORD_BITVAL_EQ_0])";
 
 /// The x86 close: the NEG-derived CF is `~(x = 0)`, so the two eq-0 facts are
@@ -5973,7 +5978,9 @@ pub fn phase_class(line: &str) -> PhaseClass {
     }
 }
 
+// TEMPLATE_PROVENANCE id=emit.rs::PHASE_PREFIX commit=17544cbddd56d71d814e4174df54b9b2987f601b exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/ix65-same-obligation-and-phases.md
 const PHASE_PREFIX: &str = "(csat_mark_reader := inference_count;\ncsat_mark_enabled := true;\n";
+// TEMPLATE_PROVENANCE id=emit.rs::INIT_MARK commit=17544cbddd56d71d814e4174df54b9b2987f601b exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/ix65-same-obligation-and-phases.md
 const INIT_MARK: &str = "csat_mark \"init finalisation\" THEN ";
 
 /// The measurement prefix, including the task id so that the library's
@@ -6321,6 +6328,7 @@ pub const ANSWER_SOURCES: &[&str] = &[
 /// The name of the ARM simulation tactic the generated proofs call (XXX.G3).
 /// It is Tekmerion-owned: the shared s2n-bignum framework is untouched, and
 /// nothing but an emitted answer refers to this name.
+// TEMPLATE_PROVENANCE id=emit.rs::TEKMERION_ARM_SIMULATION commit=7546ac20cfeb798f8f9d1fde17b80180ce8b0b87 exposure=consulted-proof-derived proof_local_helpers=none source=src/tools/emit.rs
 pub const TEKMERION_ARM_SIMULATION: &str = "TEKMERION_ARM_ACCSTEPS_TAC";
 
 /// Measurement hooks for the Tekmerion ARM tactic.  The tactic text never names
@@ -6337,10 +6345,12 @@ pub const TEKMERION_ARM_SIMULATION: &str = "TEKMERION_ARM_ACCSTEPS_TAC";
 ///
 /// This is why the portable answer contains no reference to an
 /// instrumented-kernel-only function while running exactly the same tactics.
+// TEMPLATE_PROVENANCE id=emit.rs::MEASURE_PREAMBLE_PORTABLE commit=afec547c59b3d909fd8c122866c62d68a52ecd4a exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xxx-state-propagation-feasibility.md
 pub const MEASURE_PREAMBLE_PORTABLE: &str =
     "let TEKMERION_MEASURE = ref false;;\nlet TEKMERION_INF : (unit -> int) ref = ref (fun () -> 0);;";
 
 /// The instrumented preamble; the only place `inference_count` is named.
+// TEMPLATE_PROVENANCE id=emit.rs::MEASURE_PREAMBLE_INSTRUMENTED commit=afec547c59b3d909fd8c122866c62d68a52ecd4a exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xxx-state-propagation-feasibility.md
 pub const MEASURE_PREAMBLE_INSTRUMENTED: &str =
     "let TEKMERION_MEASURE = ref true;;\nlet TEKMERION_INF : (unit -> int) ref = ref inference_count;;";
 
@@ -6375,6 +6385,7 @@ pub const MEASURE_PREAMBLE_INSTRUMENTED: &str =
 ///
 /// It adds no step, rule or axiom: it derives the same theorems through fewer
 /// kernel calls.
+// TEMPLATE_PROVENANCE id=emit.rs::TEKMERION_ARM_TACTIC commit=7546ac20cfeb798f8f9d1fde17b80180ce8b0b87 exposure=consulted-proof-derived proof_local_helpers=none source=src/tools/emit.rs
 pub const TEKMERION_ARM_TACTIC: &str = r#"(* ========================================================================= *)
 (* TEKMERION-OWNED ARM simulation tactic (XXX.G3).                           *)
 (*                                                                           *)
@@ -8111,6 +8122,7 @@ REWRITE_TAC[CONG_RMOD; BIGNUM_OF_WORDLIST_SING] THEN REWRITE_TAC[CONG_SYM]"
 // Single-word closes
 // ---------------------------------------------------------------------------
 
+// TEMPLATE_PROVENANCE id=emit.rs::WORD_BYTE_REVERSE_ARM_CLOSE commit=fa75ab10d3ec10b4f7992b2124b37a46f5f1053f exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii35-word-functional.md
 const WORD_BYTE_REVERSE_ARM_CLOSE: &str = "CONV_TAC EXPAND_CASES_CONV THEN REPEAT CONJ_TAC THEN\n\
 GEN_REWRITE_TAC I [WORD_EQ_BITS_ALT] THEN REWRITE_TAC[DIMINDEX_8] THEN\n\
 CONV_TAC EXPAND_CASES_CONV THEN REPEAT CONJ_TAC THEN\n\
@@ -8118,6 +8130,7 @@ REWRITE_TAC[BIT_WORD_OR; BIT_WORD_AND; BIT_WORD_SUBWORD; BIT_WORD_JOIN] THEN\n\
 REWRITE_TAC[DIMINDEX_64; DIMINDEX_128] THEN\n\
 CONV_TAC NUM_REDUCE_CONV THEN CONV_TAC WORD_REDUCE_CONV";
 
+// TEMPLATE_PROVENANCE id=emit.rs::WORD_BYTE_REVERSE_X86_CLOSE commit=fa75ab10d3ec10b4f7992b2124b37a46f5f1053f exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii35-word-functional.md
 const WORD_BYTE_REVERSE_X86_CLOSE: &str = "CONV_TAC EXPAND_CASES_CONV THEN REPEAT CONJ_TAC THEN\n\
 GEN_REWRITE_TAC I [WORD_EQ_BITS_ALT] THEN REWRITE_TAC[DIMINDEX_8] THEN\n\
 CONV_TAC EXPAND_CASES_CONV THEN REPEAT CONJ_TAC THEN\n\
@@ -17697,6 +17710,7 @@ fn cmadd_principal_answer_tactic(
 /// copied verbatim as a comment so the partial answer carries the identity its
 /// loop invariant instantiates.  It is a HOL comment, so the answer remains a
 /// raw tactic expression for the residual capture driver.
+// TEMPLATE_PROVENANCE id=emit.rs::MULADD_FOLD_N_HELPER commit=6b8aa7caff0b408311e32992d81a74ba0c708bae exposure=pre-lock-local-source proof_local_helpers=none source=research/receipts/xcii318-muladd-partial.md
 const MULADD_FOLD_N_HELPER: &str = r"let MULADD_FOLD_N = prove
  (`!B a n (h:num->num) (s:num->num) (c:num->num) cin:num.
      0 < B /\ cin < B /\ a <= B /\
@@ -18475,6 +18489,7 @@ fn prestore_decomposition(result: &str, body_index: &str, len_p: &str, pre_state
 /// shift step indices) and the decoded states.  Every lemma is a general
 /// kernel lemma; the terms are the plan's.  A missing premise leaves a
 /// printed, named residual rather than a silent revert.
+// TEMPLATE_PROVENANCE id=emit.rs::X86_EXIT_CONSERVATION_CLOSE_TEMPLATE commit=6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii435-exit-carrier.md
 const X86_EXIT_CONSERVATION_CLOSE_TEMPLATE: &str = r#"
 (* normalise the two carry bits to the decoded flags *)
 SUBGOAL_THEN `bitval (read CF @SHIFT@) = bitval (2 EXP 64 <= val (read @MID@ @ENTRY@) + 0 + bitval (2 EXP 64 <= val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) + val (read @LOW@ @PRE@)))` (fun th -> REWRITE_TAC[SYM th]) THENL
@@ -19258,6 +19273,7 @@ pub enum ConstructionMode {
 /// failure, unlike the `negate` control's parse-time type error.  Never set on a
 /// real run.
 fn break_p3_chain(core: &str) -> String {
+    // TEMPLATE_PROVENANCE id=emit.rs::TAIL#break_p3_chain commit=7944435f1147bc644fd5701878bc73a446a78086 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii236-strict-controls.md
     const TAIL: &str = "ASM_REWRITE_TAC[]";
     match core.rfind(TAIL) {
         Some(at) => format!("{}{}{}", &core[..at], "ALL_TAC", &core[at + TAIL.len()..]),
@@ -19385,6 +19401,7 @@ fn accumulator_driver(
 /// NO_TAC` then raises, which is the `TacticFailed` this control must observe.
 /// Never set on a real run.
 fn break_accumulator_chain(core: &str) -> String {
+    // TEMPLATE_PROVENANCE id=emit.rs::TAIL#break_accumulator_chain commit=1fc86929da1e3cea4e2834a1a752bd63dfa56846 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii236-strict-controls.md
     const TAIL: &str = "REPEAT CONJ_TAC THEN ASM_REWRITE_TAC[]";
     match core.rfind(TAIL) {
         Some(at) => format!(
@@ -19466,6 +19483,7 @@ fn carrier_p3_chain(
 /// the natural `MIN`/subtraction, and the pure bridge is the identity
 /// `(~(val l <= val u) \/ val (word_sub u l) = 0) <=> val u <= val l`, so the
 /// branch is exactly the extent dichotomy the residual already carries.
+// TEMPLATE_PROVENANCE id=emit.rs::MADD_PROLOGUE_BRANCH_HELPERS commit=8864a7f53a5bb41c746a7789e26a5185f70bd5a5 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii224-ensures.md
 const MADD_PROLOGUE_BRANCH_HELPERS: &str = r#"let MADD_VAL_CSEL_MIN = prove
  (`!a:int64 m:num. m < 2 EXP 64 ==> val (if val a < m then a else word m) = MIN (val a) m`,
   REPEAT GEN_TAC THEN DISCH_TAC THEN
@@ -19500,6 +19518,7 @@ let MADD_LS_PURE = prove
 /// literal `bitval` spelling into the three-word accumulator identity.  Both
 /// are local to the emitted tactic (no prelude change), like the prologue
 /// helpers above.
+// TEMPLATE_PROVENANCE id=emit.rs::MADD_ACC_CLOSE_HELPERS commit=fdb8e31c301807348079e8cf7f5d7ff6e5e3c023 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii239-close.md
 const MADD_ACC_CLOSE_HELPERS: &str = r#"let MADD_ADC_CARRY = prove
  (`!k:bool s n:num.
       s < 2 EXP 64 /\ 2 EXP 64 * bitval k + s = n
@@ -19541,6 +19560,7 @@ let MADD_ACC_FOLD = prove
 /// and `NSUM_APPEND_I` splits the `i`-th term off the running outer sum.  Every
 /// proof is the verified one; the block is a local `let ... in`, so the answer
 /// gains no new library root.
+// TEMPLATE_PROVENANCE id=emit.rs::MADD_ZERO_TRIP_HELPERS commit=4787af9004c5c1d6d3251fb27b5432d63d9fab8f exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii245-zero-trip.md
 const MADD_ZERO_TRIP_HELPERS: &str = r#"let MADD_ACC_FOLD = prove
  (`!h0 l0 Z b2 b3 s2 s3:num.
       h0 < 2 EXP 64 /\ l0 < 2 EXP 64 /\ Z < 2 EXP 64 /\
@@ -19599,6 +19619,7 @@ let NSUM_APPEND_I = prove
 /// `NSUM_APPEND_I`, and fold the accumulator with `ZT_FOLD`.  The identifiers
 /// are `@...@` placeholders substituted from the decoded `KernelPlan`, the
 /// decoded states and the register roles; nothing is keyed to the routine.
+// TEMPLATE_PROVENANCE id=emit.rs::MADD_ZERO_TRIP_CLOSE_TEMPLATE commit=4787af9004c5c1d6d3251fb27b5432d63d9fab8f exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii245-zero-trip.md
 const MADD_ZERO_TRIP_CLOSE_TEMPLATE: &str = r#"(* zero-trip: define the complement ghost at the pre-store state *)
 ABBREV_TAC `Rghost = @GHOST@` THEN
 (* pre-store decomposition: Z(@PRE@) = B^@I@ * z_i(@PRE@) + Rghost *)
@@ -19663,6 +19684,7 @@ REPEAT CONJ_TAC THENL [ REWRITE_TAC[ADD_AC] ; REWRITE_TAC[ASSUME `val (read (mem
 /// reusable by Montgomery and the inner exit.  Every identifier is a `@...@`
 /// placeholder filled from the decoded plan, the decoded states and the register
 /// roles; nothing is keyed to a mnemonic list or a register name.
+// TEMPLATE_PROVENANCE id=emit.rs::MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE commit=aca7b89a25fdf6abe877331e58a9dc181af68f7c exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii428-store-frame.md
 const MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE: &str = r#"(* T11.72.3b: register-only store-frame conservation, derived from the decoded
    read-modify-write store `add [base],value`; the destination word before/after
    and the two adc carry words instantiate STORE_FRAME_CONSERVATION. *)
@@ -19849,12 +19871,14 @@ pub fn exit_carry_prelude() -> String {
     out
 }
 
+// TEMPLATE_PROVENANCE id=emit.rs::EXIT_BITVAL_CONG_LEMMA commit=6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii435-exit-carrier.md
 const EXIT_BITVAL_CONG_LEMMA: &str = r#"let BITVAL_CONG = prove
  (`!a b:bool. (a <=> b) ==> bitval a = bitval b`,
   REPEAT GEN_TAC THEN REWRITE_TAC[bitval] THEN
   ASM_CASES_TAC `a:bool` THEN ASM_CASES_TAC `b:bool` THEN ASM_REWRITE_TAC[]) in
 "#;
 
+// TEMPLATE_PROVENANCE id=emit.rs::EXIT_STORE_CARRY_LEMMA commit=6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii435-exit-carrier.md
 const EXIT_STORE_CARRY_LEMMA: &str = r#"let STORE_FRAME_CARRY = prove
  (`!B (x:int64) (y:int64) z:num b:bool.
      B = 2 EXP 64 /\ z = val(word_add x y) /\ (b <=> (B <= val x + val y))
@@ -19872,6 +19896,7 @@ const EXIT_STORE_CARRY_LEMMA: &str = r#"let STORE_FRAME_CARRY = prove
      MATCH_ACCEPT_TAC (ISPECL [`2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + val (y:int64))`; `val (word_add (x:int64) (y:int64))`] ADD_SYM) ]) in
 "#;
 
+// TEMPLATE_PROVENANCE id=emit.rs::EXIT_SHIFT_CARRY_LEMMA commit=6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii435-exit-carrier.md
 const EXIT_SHIFT_CARRY_LEMMA: &str = r#"let STORE_FRAME_SHIFT_CARRY = prove
  (`!B (x:int64) h b c:bool z:num.
      B = 2 EXP 64 /\ h = val x /\ z = val(word_add x (word(bitval b))) /\
@@ -19891,6 +19916,7 @@ const EXIT_SHIFT_CARRY_LEMMA: &str = r#"let STORE_FRAME_SHIFT_CARRY = prove
      MATCH_ACCEPT_TAC (ISPECL [`2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + bitval b)`; `val (word_add x (word (bitval b)))`] ADD_SYM) ]) in
 "#;
 
+// TEMPLATE_PROVENANCE id=emit.rs::EXIT_SHIFT_NO_TOP_LEMMA commit=6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii435-exit-carrier.md
 const EXIT_SHIFT_NO_TOP_LEMMA: &str = r#"let MADD_SHIFT_NO_TOP = prove
  (`!B (x:int64) b:bool z:num.
      B = 2 EXP 64 /\ z = val(word_add x (word(bitval b))) /\
@@ -19908,6 +19934,7 @@ const EXIT_SHIFT_NO_TOP_LEMMA: &str = r#"let MADD_SHIFT_NO_TOP = prove
         REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES] ] ]) in
 "#;
 
+// TEMPLATE_PROVENANCE id=emit.rs::EXIT_TOP_BOUND_LEMMA commit=6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii435-exit-carrier.md
 const EXIT_TOP_BOUND_LEMMA: &str = r#"let MADD_EXIT_TOP_BOUND_X = prove
  (`!B a13 a14 a15 h0 l0 P:num.
      B = 2 EXP 64 /\
@@ -19928,6 +19955,7 @@ const EXIT_TOP_BOUND_LEMMA: &str = r#"let MADD_EXIT_TOP_BOUND_X = prove
   ASM_ARITH_TAC) in
 "#;
 
+// TEMPLATE_PROVENANCE id=emit.rs::EXIT_SUM_BOUND_LEMMA commit=6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii435-exit-carrier.md
 const EXIT_SUM_BOUND_LEMMA: &str = r#"let MADD_EXIT_SUM_BOUND = prove
  (`!a b m n i:num.
      m < 2 EXP 64
@@ -20213,6 +20241,7 @@ fn x86_zero_trip_store_frame_close(
 /// `THEN NO_TAC` then raises `Failure("NO_TAC")` -- a leftover-goal failure,
 /// unlike a parse-time error.  Never set on a real run.
 fn break_zero_trip_close(core: &str) -> String {
+    // TEMPLATE_PROVENANCE id=emit.rs::TAIL#break_zero_trip_close commit=4787af9004c5c1d6d3251fb27b5432d63d9fab8f exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii236-strict-controls.md
     const TAIL: &str = "ASM_REWRITE_TAC[]";
     match core.rfind(TAIL) {
         Some(at) => format!("{}{}{}", &core[..at], "ALL_TAC", &core[at + TAIL.len()..]),
@@ -20474,6 +20503,7 @@ fn prologue_branch_decision(kernel: &arith_derive::KernelPlan, taken: bool) -> S
 /// hand harness proves (`INNER_INIT_WORD_ADD`, `INNER_INIT_RBX`); re-bound here
 /// as a local `let ... in` so the answer gains no new library root and the ARM
 /// answer is untouched (this block is emitted on the x86 route only).
+// TEMPLATE_PROVENANCE id=emit.rs::MADD_X86_INIT_HELPERS commit=07e92f2db5f38436c9ce14732d26dd5413d7dd7f exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii427-zero-trip-routing.md
 const MADD_X86_INIT_HELPERS: &str = r#"let INNER_INIT_WORD_ADD = prove
  (`!i. i < 2 EXP 64 /\ i + 1 < 2 EXP 64
       ==> (word_add ((word i):int64) ((word 1):int64) = word (i + 1))`,
@@ -20565,6 +20595,7 @@ let MADD_VAL_CMOVB_SUB = prove
      ASM_REWRITE_TAC[COND_CLAUSES] THEN ASM_ARITH_TAC ]) in
 "#;
 
+// TEMPLATE_PROVENANCE id=emit.rs::X86_PADOWN_BRANCH_HELPERS commit=60141a79cc022dbec65d60c06323b9c93b0a57b8 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii364-x86-madd.md
 pub const X86_PADOWN_BRANCH_HELPERS: &str = r#"let INNER_JBE_WORD = prove
  (`!i m n.
       i < 2 EXP 64 /\ i + 1 < 2 EXP 64 /\ m < 2 EXP 64 /\ n < 2 EXP 64 /\
@@ -30790,6 +30821,7 @@ DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC"#,
 /// not new axioms.  This is a **port**, not a from-scratch structural
 /// derivation: it names intermediate states (`q0`, `q2`, `q3`, `xd`, `yd`) and
 /// block boundaries.
+// TEMPLATE_PROVENANCE id=emit.rs::KARATSUBA_MUL_6_12_CLOSE commit=03242f27f090ec57d9a74f0da54ff3ca97692592 exposure=consulted-proof-derived proof_local_helpers=ADK_36_TAC source=research/receipts/xcii14-karatsuba-3limb.md
 const KARATSUBA_MUL_6_12_CLOSE: &str = r#"  MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
   REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN
@@ -31391,6 +31423,7 @@ DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC"
 }
 
 /// Ported staged close for `MODMUL_P256K1_MUL_CLOSE`; gated by `shape::classify_modmul`.
+// TEMPLATE_PROVENANCE id=emit.rs::MODMUL_P256K1_MUL_CLOSE commit=8ad18b5bce54f7f568b97dd925bc919caf3f7386 exposure=consulted-proof-derived proof_local_helpers=p256k1redlemma source=research/receipts/xcii16-compositional-modp.md
 const MODMUL_P256K1_MUL_CLOSE: &str = r##"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `y:int64`; `m:num`; `n:num`; `pc:num`] THEN
@@ -31493,6 +31526,7 @@ fn modmul_p256k1_mul_tactic(exec: &str) -> String {
 }
 
 /// Ported staged close for `MODMUL_P256K1_SQR_CLOSE`; gated by `shape::classify_modmul`.
+// TEMPLATE_PROVENANCE id=emit.rs::MODMUL_P256K1_SQR_CLOSE commit=8ad18b5bce54f7f568b97dd925bc919caf3f7386 exposure=consulted-proof-derived proof_local_helpers=p256k1redlemma source=research/receipts/xcii16-compositional-modp.md
 const MODMUL_P256K1_SQR_CLOSE: &str = r##"
   MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `n:num`; `pc:num`] THEN
   REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
@@ -31594,6 +31628,7 @@ fn modmul_p256k1_sqr_tactic(exec: &str) -> String {
 }
 
 /// Ported staged close for `MODMUL_P521_MUL_CLOSE`; gated by `shape::classify_modmul`.
+// TEMPLATE_PROVENANCE id=emit.rs::MODMUL_P521_MUL_CLOSE commit=8ad18b5bce54f7f568b97dd925bc919caf3f7386 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii16-compositional-modp.md
 const MODMUL_P521_MUL_CLOSE: &str = r##"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`;
@@ -31761,6 +31796,7 @@ fn modmul_p521_mul_tactic(exec: &str) -> String {
 }
 
 /// Ported staged close for `MODMUL_P521_SQR_CLOSE`; gated by `shape::classify_modmul`.
+// TEMPLATE_PROVENANCE id=emit.rs::MODMUL_P521_SQR_CLOSE commit=8ad18b5bce54f7f568b97dd925bc919caf3f7386 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii16-compositional-modp.md
 const MODMUL_P521_SQR_CLOSE: &str = r##"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `n:num`; `pc:num`] THEN
@@ -31960,6 +31996,7 @@ fn modmul_p521_sqr_tactic(exec: &str) -> String {
 // XCII.16 precedent: the region boundaries and route decision are structural,
 // the arithmetic core is ported.
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_P256_MUL_CLOSE commit=8c05be4fff0e012021e4432d9111e61ca76086d4 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii17-montgomery.md
 const MONT_P256_MUL_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
@@ -32042,6 +32079,7 @@ const MONT_P256_MUL_CLOSE: &str = r####"
   DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
 "####;
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_P256_SQR_CLOSE commit=8c05be4fff0e012021e4432d9111e61ca76086d4 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii17-montgomery.md
 const MONT_P256_SQR_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `a:num`; `pc:num`] THEN
   REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
@@ -32121,6 +32159,7 @@ const MONT_P256_SQR_CLOSE: &str = r####"
   DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
 "####;
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_P384_MUL_CLOSE commit=8c05be4fff0e012021e4432d9111e61ca76086d4 exposure=consulted-proof-derived proof_local_helpers=mmlemma source=research/receipts/xcii17-montgomery.md
 const MONT_P384_MUL_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
@@ -32225,6 +32264,7 @@ const MONT_P384_MUL_CLOSE: &str = r####"
   DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
 "####;
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_P384_SQR_CLOSE commit=8c05be4fff0e012021e4432d9111e61ca76086d4 exposure=consulted-proof-derived proof_local_helpers=mmlemma source=research/receipts/xcii17-montgomery.md
 const MONT_P384_SQR_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `a:num`; `pc:num`] THEN
@@ -32328,6 +32368,7 @@ const MONT_P384_SQR_CLOSE: &str = r####"
   DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
 "####;
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_P521_MUL_CLOSE commit=8c05be4fff0e012021e4432d9111e61ca76086d4 exposure=consulted-proof-derived proof_local_helpers=BIGNUM_FROM_MEMORY_LT_P521 source=research/receipts/xcii17-montgomery.md
 const MONT_P521_MUL_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`;
@@ -32554,6 +32595,7 @@ const MONT_P521_MUL_CLOSE: &str = r####"
     REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN REAL_INTEGER_TAC]
 "####;
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_P521_SQR_CLOSE commit=8c05be4fff0e012021e4432d9111e61ca76086d4 exposure=consulted-proof-derived proof_local_helpers=BIGNUM_FROM_MEMORY_LT_P521 source=research/receipts/xcii17-montgomery.md
 const MONT_P521_SQR_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `n:num`; `pc:num`] THEN
@@ -32791,6 +32833,7 @@ const MONT_P521_SQR_CLOSE: &str = r####"
 /// simulation is the reduced product's; the final stage closes the congruence
 /// `z == R^-1 x y (mod p)` instead of the reduced equality (upstream
 /// `BIGNUM_AMONTMUL_P256_ALT_CORRECT`).
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_AMONTMUL_P256_ALT_CLOSE commit=3e1b113858c8a7514a06a68bb9fb07dd25403175 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii18-montgomery-nonalt.md
 const MONT_AMONTMUL_P256_ALT_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
@@ -32875,6 +32918,7 @@ const MONT_AMONTMUL_P256_ALT_CLOSE: &str = r####"
 
 /// Ported almost-Montgomery tail for the 6-limb `_alt` object (upstream
 /// `BIGNUM_AMONTMUL_P384_ALT_CORRECT`).
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_AMONTMUL_P384_ALT_CLOSE commit=3e1b113858c8a7514a06a68bb9fb07dd25403175 exposure=consulted-proof-derived proof_local_helpers=mmlemma source=research/receipts/xcii18-montgomery-nonalt.md
 const MONT_AMONTMUL_P384_ALT_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
@@ -32980,6 +33024,7 @@ const MONT_AMONTMUL_P384_ALT_CLOSE: &str = r####"
   CONV_TAC WORD_REDUCE_CONV THEN REAL_INTEGER_TAC
 "####;
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_AMONTSQR_P256_ALT_CLOSE commit=3827a048faa864635e49ad2ab1612ce8257bef85 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii712-amontsqr-production-generalisation.md
 const MONT_AMONTSQR_P256_ALT_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `a:num`; `pc:num`] THEN
   REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
@@ -33060,6 +33105,7 @@ const MONT_AMONTSQR_P256_ALT_CLOSE: &str = r####"
 "####;
 
 /// Ported almost-Montgomery square tail for the 6-limb ARM `_alt` object.
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_AMONTSQR_P384_ALT_CLOSE commit=3827a048faa864635e49ad2ab1612ce8257bef85 exposure=consulted-proof-derived proof_local_helpers=mmlemma source=research/receipts/xcii712-amontsqr-production-generalisation.md
 const MONT_AMONTSQR_P384_ALT_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `a:num`; `pc:num`] THEN
@@ -33181,6 +33227,7 @@ pub const MONT_NONALT_REFUSAL: &str = "montgomery-core-theorem-cheated";
 // product column map and a generic reduction-certificate driver
 // (XCII.17 §10), which this task did not build.
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_P256_MUL_CLOSE commit=c91ba8fb8911bd953bd6333cc1927d1f4157235a exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii19-x86-montgomery.md
 const MONT_X86_P256_MUL_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
@@ -33263,6 +33310,7 @@ const MONT_X86_P256_MUL_CLOSE: &str = r####"
   DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
 "####;
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_P256_SQR_CLOSE commit=c91ba8fb8911bd953bd6333cc1927d1f4157235a exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii19-x86-montgomery.md
 const MONT_X86_P256_SQR_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `a:num`; `pc:num`] THEN
   REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
@@ -33345,6 +33393,7 @@ const MONT_X86_P256_SQR_CLOSE: &str = r####"
   DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
 "####;
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_P384_MUL_CLOSE commit=c91ba8fb8911bd953bd6333cc1927d1f4157235a exposure=consulted-proof-derived proof_local_helpers=mmlemma,swlemma source=research/receipts/xcii19-x86-montgomery.md
 const MONT_X86_P384_MUL_CLOSE: &str = r####"
 (let mmlemma = prove
  (`!h (l:int64) (x:int64).
@@ -33476,6 +33525,7 @@ const MONT_X86_P384_MUL_CLOSE: &str = r####"
 )
 "####;
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_P384_SQR_CLOSE commit=c91ba8fb8911bd953bd6333cc1927d1f4157235a exposure=consulted-proof-derived proof_local_helpers=mmlemma,swlemma source=research/receipts/xcii19-x86-montgomery.md
 const MONT_X86_P384_SQR_CLOSE: &str = r####"
 (let mmlemma = prove
  (`!h (l:int64) (x:int64).
@@ -33598,6 +33648,7 @@ const MONT_X86_P384_SQR_CLOSE: &str = r####"
 )
 "####;
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_P521_MUL_CLOSE commit=c91ba8fb8911bd953bd6333cc1927d1f4157235a exposure=consulted-proof-derived proof_local_helpers=BIGNUM_FROM_MEMORY_LT_P521 source=research/receipts/xcii19-x86-montgomery.md
 const MONT_X86_P521_MUL_CLOSE: &str = r####"
 (let P_521 = prove
  (`p_521 = 2 EXP 521 - 1`,
@@ -33872,6 +33923,7 @@ const MONT_X86_P521_MUL_CLOSE: &str = r####"
 )
 "####;
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_P521_SQR_CLOSE commit=c91ba8fb8911bd953bd6333cc1927d1f4157235a exposure=consulted-proof-derived proof_local_helpers=BIGNUM_FROM_MEMORY_LT_P521 source=research/receipts/xcii19-x86-montgomery.md
 const MONT_X86_P521_SQR_CLOSE: &str = r####"
 (let P_521 = prove
  (`p_521 = 2 EXP 521 - 1`,
@@ -34141,6 +34193,7 @@ const MONT_X86_P521_SQR_CLOSE: &str = r####"
 
 /// Ported x86 almost-Montgomery tail for the 4-limb `_alt` object
 /// (upstream `BIGNUM_AMONTMUL_P256_ALT_CORRECT`).
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_AMONTMUL_P256_ALT_CLOSE commit=c34b235ad144b83d84768ae5a91f72f38e0e4f52 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii20-x86-amontmul.md
 const MONT_X86_AMONTMUL_P256_ALT_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
@@ -34226,6 +34279,7 @@ const MONT_X86_AMONTMUL_P256_ALT_CLOSE: &str = r####"
 /// Ported x86 almost-Montgomery tail for the 6-limb `_alt` object
 /// (upstream `BIGNUM_AMONTMUL_P384_ALT_CORRECT`); the genuine `mmlemma`
 /// proof is inlined so the cheated setup copy is shadowed.
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_AMONTMUL_P384_ALT_CLOSE commit=c34b235ad144b83d84768ae5a91f72f38e0e4f52 exposure=consulted-proof-derived proof_local_helpers=mmlemma,swlemma source=research/receipts/xcii20-x86-amontmul.md
 const MONT_X86_AMONTMUL_P384_ALT_CLOSE: &str = r####"
 ( let mmlemma = prove
  (`!h (l:int64) (x:int64).
@@ -34357,6 +34411,7 @@ const MONT_X86_AMONTMUL_P384_ALT_CLOSE: &str = r####"
 )
 "####;
 
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_AMONTSQR_P256_ALT_CLOSE commit=3827a048faa864635e49ad2ab1612ce8257bef85 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii712-amontsqr-production-generalisation.md
 const MONT_X86_AMONTSQR_P256_ALT_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `a:num`; `pc:num`] THEN
   REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
@@ -34440,6 +34495,7 @@ const MONT_X86_AMONTSQR_P256_ALT_CLOSE: &str = r####"
 "####;
 
 /// Ported x86 almost-Montgomery square tail for the 6-limb `_alt` object.
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_AMONTSQR_P384_ALT_CLOSE commit=3827a048faa864635e49ad2ab1612ce8257bef85 exposure=consulted-proof-derived proof_local_helpers=mmlemma,swlemma source=research/receipts/xcii712-amontsqr-production-generalisation.md
 const MONT_X86_AMONTSQR_P384_ALT_CLOSE: &str = r####"
 (let mmlemma = prove
  (`!h (l:int64) (x:int64).
@@ -34565,6 +34621,7 @@ const MONT_X86_AMONTSQR_P384_ALT_CLOSE: &str = r####"
 /// Ported x86 non-`_alt` product close for the 4-limb object
 /// (upstream `BIGNUM_MONTMUL_P256_CORRECT`); the product engine is
 /// `mulx`+`adcx`/`adox`, so the body is the genuine upstream simulation.
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_MULX_P256_MONTMUL_CLOSE commit=c34b235ad144b83d84768ae5a91f72f38e0e4f52 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii20-x86-amontmul.md
 const MONT_X86_MULX_P256_MONTMUL_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
@@ -34645,6 +34702,7 @@ const MONT_X86_MULX_P256_MONTMUL_CLOSE: &str = r####"
 /// Ported x86 non-`_alt` square close for the 4-limb object
 /// (upstream `BIGNUM_MONTSQR_P256_CORRECT`); the product engine is
 /// `mulx`+`adcx`/`adox`, so the body is the genuine upstream simulation.
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_MULX_P256_MONTSQR_CLOSE commit=c34b235ad144b83d84768ae5a91f72f38e0e4f52 exposure=consulted-proof-derived proof_local_helpers=none source=research/receipts/xcii20-x86-amontmul.md
 const MONT_X86_MULX_P256_MONTSQR_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `a:num`; `pc:num`] THEN
   REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
@@ -34722,6 +34780,7 @@ const MONT_X86_MULX_P256_MONTSQR_CLOSE: &str = r####"
 /// Ported x86 non-`_alt` product close for the 6-limb object
 /// (upstream `BIGNUM_MONTMUL_P384_CORRECT`); the product engine is
 /// `mulx`+`adcx`/`adox`, so the body is the genuine upstream simulation.
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_MULX_P384_MONTMUL_CLOSE commit=c34b235ad144b83d84768ae5a91f72f38e0e4f52 exposure=consulted-proof-derived proof_local_helpers=mmlemma,swlemma source=research/receipts/xcii20-x86-amontmul.md
 const MONT_X86_MULX_P384_MONTMUL_CLOSE: &str = r####"
 ( let mmlemma = prove
  (`!h (l:int64) (x:int64).
@@ -34864,6 +34923,7 @@ const MONT_X86_MULX_P384_MONTMUL_CLOSE: &str = r####"
 /// Ported x86 non-`_alt` square close for the 6-limb object
 /// (upstream `BIGNUM_MONTSQR_P384_CORRECT`); the product engine is
 /// `mulx`+`adcx`/`adox`, so the body is the genuine upstream simulation.
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_MULX_P384_MONTSQR_CLOSE commit=c34b235ad144b83d84768ae5a91f72f38e0e4f52 exposure=consulted-proof-derived proof_local_helpers=mmlemma,swlemma source=research/receipts/xcii20-x86-amontmul.md
 const MONT_X86_MULX_P384_MONTSQR_CLOSE: &str = r####"
 ( let mmlemma = prove
  (`!h (l:int64) (x:int64).
@@ -34996,6 +35056,7 @@ const MONT_X86_MULX_P384_MONTSQR_CLOSE: &str = r####"
 /// Ported x86 non-`_alt` product close for the 9-limb object
 /// (upstream `BIGNUM_MONTMUL_P521_CORRECT`); the genuine P521 helpers
 /// are inlined so the cheated setup copies are shadowed.
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_MULX_P521_MONTMUL_CLOSE commit=c34b235ad144b83d84768ae5a91f72f38e0e4f52 exposure=consulted-proof-derived proof_local_helpers=BIGNUM_FROM_MEMORY_LT_P521 source=research/receipts/xcii20-x86-amontmul.md
 const MONT_X86_MULX_P521_MONTMUL_CLOSE: &str = r####"
 ( let P_521 = prove
  (`p_521 = 2 EXP 521 - 1`,
@@ -35260,6 +35321,7 @@ const MONT_X86_MULX_P521_MONTMUL_CLOSE: &str = r####"
 /// Ported x86 non-`_alt` square close for the 9-limb object
 /// (upstream `BIGNUM_MONTSQR_P521_CORRECT`); the genuine P521 helpers
 /// are inlined so the cheated setup copies are shadowed.
+// TEMPLATE_PROVENANCE id=emit.rs::MONT_X86_MULX_P521_MONTSQR_CLOSE commit=c34b235ad144b83d84768ae5a91f72f38e0e4f52 exposure=consulted-proof-derived proof_local_helpers=BIGNUM_FROM_MEMORY_LT_P521 source=research/receipts/xcii20-x86-amontmul.md
 const MONT_X86_MULX_P521_MONTSQR_CLOSE: &str = r####"
 ( let P_521 = prove
  (`p_521 = 2 EXP 521 - 1`,

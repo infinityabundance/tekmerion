@@ -47,7 +47,7 @@
     {
       "kind": "other",
       "path": "src/tools/emit.rs",
-      "sha256": "5a0bd739b33a6b92c624faacc96d4f54f00963079401b9215a570b4c77562b1f",
+      "sha256": "9e16007d82b73220b89f70271a27684eaf95ca355d81e4e8e41a991371db5b43",
       "role": "the general decoded x86 Montgomery-reduction constructor including the XCII.681 unguarded mask/carry and conditional-select closes (no task-id or modulus-literal branch)"
     },
     {
@@ -273,5 +273,148 @@
     "statement": "This construction is NOT independently constructed. The live production emitter reproduces the sealed CheckedVerdict answer byte-for-byte and the unmodified official evaluator accepted it OK (XCII.682), but the answer comes from the general decoded x86 Montgomery-reduction constructor in src/tools/emit.rs (XCII.681) whose generic unguarded close templates are hand-authored (general, keyed on the decoded shape), the target is a spent reserve2 development diagnostic (development-exposed, publicly enumerated), no human proof was read (decision 0002), and no withholding record exists."
   },
   "recorded_at": "2026-12-16",
-  "recorded_by": "XCII.682 admission (T11.109.10)"
+  "recorded_by": "XCII.682 admission (T11.109.10)",
+  "template_provenance": {
+    "schema": "tekmerion.template-provenance-tag/1",
+    "map": "research/axis-a/template-provenance.json",
+    "map_sha256": "1455a7d52b32d237e537762c7df4f818a7433cf0d405086315c3ea78363d9f4a",
+    "templates": [
+      {
+        "id": "emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS",
+        "name": "MONT_SHIFT_CANCEL_LEMMAS",
+        "source": "src/tools/emit.rs",
+        "kind": "dynamic-template-fn",
+        "introducing_commit": "de86d5fba48f1a280dd3979985e15b114fef319c",
+        "introducing_commit_date": "2026-12-16",
+        "introducing_subject": "T11.108.1 done: decoded shift-cancel construction for x86 demont_p384 and p384_alt",
+        "exposure_class": "consulted-proof-derived",
+        "legacy_exposure_class": "development-exposed",
+        "human_proof_consulted": "yes",
+        "proof_local_helpers": [
+          "mmlemma",
+          "mmlemma_comm",
+          "swlemma",
+          "trivsublemma"
+        ],
+        "source_sha256": "ab21d92e1bab5cc83824c2cfba840dc74e3e6e8eae70cd684041843df6def9a7",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii667-x86-demont-p384.md",
+            "role": "§2 lines 126-142: both p384 human proof files were read read-only during the decoded shift-cancel construction; the identities match swlemma/trivsublemma/mmlemma"
+          },
+          {
+            "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+            "role": "provenance trace; shift-cancel generator added in de86d5fb (T11.108.1)"
+          },
+          {
+            "path": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+            "role": "§2 records the dynamic generator as the shift-cancel source for the deamont rows"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "XCII.667 is the last consulted case; consulted construction is development-exposed"
+          }
+        ],
+        "notes": "Dynamic template (format! in mont_shift_cancel_lemmas); emits local swlemma/trivsublemma/mmlemma/mmlemma_comm definitions. Origin is the consulted XCII.667 shift-cancel work."
+      },
+      {
+        "id": "emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION",
+        "name": "MONT_SHIFT_CANCEL_SIMULATION",
+        "source": "src/tools/emit.rs",
+        "kind": "dynamic-template-fn",
+        "introducing_commit": "de86d5fba48f1a280dd3979985e15b114fef319c",
+        "introducing_commit_date": "2026-12-16",
+        "introducing_subject": "T11.108.1 done: decoded shift-cancel construction for x86 demont_p384 and p384_alt",
+        "exposure_class": "consulted-proof-derived",
+        "legacy_exposure_class": "development-exposed",
+        "human_proof_consulted": "yes",
+        "proof_local_helpers": [
+          "mmlemma",
+          "mmlemma_comm",
+          "swlemma",
+          "trivsublemma"
+        ],
+        "source_sha256": "ff71cd5080e0cd7c45a8d4d3ff521a68a5fc9d8fd9f90238d187f20e1aa87d7b",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii667-x86-demont-p384.md",
+            "role": "§3 shift-cancel simulation branch added in de86d5fb; §2 records the read-only human-proof inspection"
+          },
+          {
+            "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+            "role": "provenance trace of swlemma/mmlemma in the p384 templates and the XCII.667 generator"
+          }
+        ],
+        "notes": "Dynamic shift-cancel branch inside mont_reduction_simulation; emitted only when plan.shift_cancel is Some."
+      },
+      {
+        "id": "emit.rs::dynamic::MONT_UNGUARDED_CLOSE",
+        "name": "MONT_UNGUARDED_CLOSE",
+        "source": "src/tools/emit.rs",
+        "kind": "dynamic-template-fn",
+        "introducing_commit": "9241fb96483aff99da95ffb7f768991c7efb1937",
+        "introducing_commit_date": "2026-12-16",
+        "introducing_subject": "T11.109.9 done: unguarded x86 montgomery-reduction construction for deamont",
+        "exposure_class": "post-lock-no-human-proof-recorded",
+        "legacy_exposure_class": "candidate-clean",
+        "human_proof_consulted": "no",
+        "proof_local_helpers": [],
+        "source_sha256": "8364ea3c31d225b90a2df5df3173b9d5a8eff1ce6ffb198b77c73502a7f2352e",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+            "role": "§1/§10: no human proof file was opened or read during the XCII.681 unguarded construction (decision 0002)"
+          },
+          {
+            "path": "research/receipts/xcii700-mont-unguarded-primitives.md",
+            "role": "T11.112.2 extracted the unguarded closes into typed primitives; no human proof was read"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule after XCII.667"
+          }
+        ],
+        "notes": "Dynamic dispatch/close function; delegates to the typed primitives in src/tools/arith_derive/mont_unguarded_primitives.rs. Post-lock with no human-proof consultation recorded; not an independence claim."
+      },
+      {
+        "id": "src/tools/arith_derive/mont_unguarded_primitives.rs::MONT_UNGUARDED_MASK_TACTIC",
+        "name": "MONT_UNGUARDED_MASK_TACTIC",
+        "source": "src/tools/arith_derive/mont_unguarded_primitives.rs",
+        "kind": "const",
+        "introducing_commit": "9241fb96483aff99da95ffb7f768991c7efb1937",
+        "introducing_commit_date": "2026-12-16",
+        "introducing_subject": "T11.109.9 done: unguarded x86 montgomery-reduction construction for deamont",
+        "exposure_class": "post-lock-no-human-proof-recorded",
+        "legacy_exposure_class": "candidate-clean",
+        "human_proof_consulted": "no",
+        "proof_local_helpers": [],
+        "source_sha256": "b386338fe4d807ab89dae2f4011d98d95746e797dcc1f3166b5c4b35b8e74ce9",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+            "role": "§10: no human proof file was opened or read during the XCII.681 unguarded construction"
+          },
+          {
+            "path": "research/receipts/xcii700-mont-unguarded-primitives.md",
+            "role": "T11.112.2 extracted the closes into typed primitives; no human proof read"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Post-lock unguarded close templates; XCII.681 introduced the text, XCII.700 moved it into typed primitives. No human proof consultation recorded; not an independence claim."
+      }
+    ],
+    "origin_exposure_classes": [
+      "consulted-proof-derived",
+      "post-lock-no-human-proof-recorded"
+    ],
+    "origin_exposure_summary": "mixed",
+    "legacy_template_exposure_class": "development-exposed",
+    "row_construction_exposure_class": "development-exposed",
+    "self_contained_claim_separate": true,
+    "independently_built_claim": false,
+    "notes": "Template-origin exposure carried into the construction level. Self-containment is a separate audit (research/axis-a/answer-self-containment.json). No row is claimed independently constructed; no coverage/admission change is made."
+  }
 }

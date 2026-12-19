@@ -83,7 +83,17 @@ Tekmerion proves. A defect in any of them is outside the boundary below.
    repairs, the `currently_reproducible` split for the historical 255-row pass is **211 yes /
    44 no / 0 unknown** (`xcii364-evidence-repairs.md` §8.3). On the current 279-row evidence
    dimensions `currently_reproducible` is **233 yes / 46 no / 0 unknown**.
-7. **Answer self-containment.** The 279 accepted answers are checked by a static fail-closed
+7. **Template provenance.** The template map `research/axis-a/template-provenance.json`
+   classifies **81** emitter/template strings and functions (77 constants + 4 dynamic
+   templates, plus 8 related lemma source groups) by introducing commit and origin
+   exposure: **44 consulted-proof-derived**, **31 pre-lock-unknown**, **3
+   pre-lock-local-source**, **3 post-lock-no-human-proof-recorded**, **0
+   unknown-needs-review**; 21 emit proof-local helper names. All seven tagged Rust
+   files carry source comments and all seven construction records carry the additive
+   `template_provenance` tag; the row view matches 108 of 279 accepted rows and leaves
+   171 explicitly `unknown-needs-review`. This is an origin classification, not an
+   independence or self-containment claim (T11.119.6 / XCII.770).
+8. **Answer self-containment.** The 279 accepted answers are checked by a static fail-closed
    scanner against the public query and committed allowlist for proof-local bindings and
    prohibited constructs, and the condition is a permanent admission gate (XCII.747/XCII.755;
    decisions `0015` and `0016`). The official ledger remains **279/898**; the strict
@@ -167,11 +177,12 @@ by this repository.
   v4-ineligible** (the spent `arm.bignum_tomont_p384` is `spent_excluded`;
   XCII.751). No spend occurs without a separately preregistered run under the
   sequential-stopping and attempt-budget protocols (XCII.758/XCII.759).
-- **OTS status (XCII.753).** 20 committed anchors: 2 originally Bitcoin-block
-  attested, 14 gained upgraded Bitcoin-block attestations, and 4 remain
+- **OTS status (XCII.753).** 21 committed anchors: 2 originally Bitcoin-block
+  attested, 14 gained upgraded Bitcoin-block attestations, and 5 remain
   calendar-only pending (`sealed-reserve-v4.json.ots`,
   `sealed-reserve-v5.json.ots`,
   `research/sealed/reserve3/attempt2/preregistration.json.ots`,
+  `research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots`,
   `research/sealed/reserve3/void-attempt1.json.ots`). Pending proofs are not
   confirmed timestamps; original `.ots` files are immutable and two historical
   target-digest mismatches are reported, not edited.

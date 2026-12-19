@@ -26418,7 +26418,7 @@ without production wiring.
   related tests pass; no answer/ledger edits; proof exposure 0; receipt
   `research/receipts/xcii768-self-containment-pending-repair-ledger.md`.
 
-- [ ] **T11.119.6 (P0) Tag every emitter template with origin commit and
+- [x] **T11.119.6 (P0) Tag every emitter template with origin commit and
   exposure class and carry it into construction level.** Build a reviewable
   template provenance map for `src/tools/emit.rs` (and related template/lemma
   sources) naming each template's introducing commit and exposure class
@@ -26429,6 +26429,25 @@ without production wiring.
   when memory permits or record the exact blocker without faking. *Acceptance:*
   provenance map/report/tests + propagated construction-level tag;
   pushed/mirrored.
+  **Done (XCII.770):** `tools/template_provenance.py` builds the deterministic
+  81-template map (`44 consulted-proof-derived`, `31 pre-lock-unknown`,
+  `3 pre-lock-local-source`, `3 post-lock-no-human-proof-recorded`,
+  `0 unknown-needs-review`; 77 constants + 4 dynamic templates + 8 related
+  lemma source groups; 21 templates emit proof-local helper names) with the
+  introducing commit, exposure class, evidence and source tags in all seven
+  tagged Rust files; tags propagate into all seven construction records and
+  the recalibrated hand-choices ledger (schema `template_provenance`), and the
+  row view classifies 108 matched rows (`83 consulted`, `5 mixed`, `1 post-lock`,
+  `1 local`, `18 pre-lock unknown`) while 171 unmatched rows remain explicitly
+  `unknown-needs-review`; self-containment (246/33) is separate and no row is
+  claimed independently constructed. Comment-only source tagging required a
+  deterministic refreeze (`emit 70bb1497…`, `emit_x86 80f7a098…`, artifacts
+  stored/verified, `frozen.json` `cdaae286…`), identity-only 279-row census
+  refresh, 7 new tests + full Rust 2,653 passed / 0 failed / 9 ignored and
+  Python 678 OK (1 skipped under outer cap session); fixed shifted
+  `PASS_CLOSE_LINES` pin 598→600, perf-gate refreeze allowance, OTS status with
+  the T11.119.3 reexecution anchor (21 anchors / 5 pending), XCII.708 report;
+  receipt `research/receipts/xcii770-template-provenance-tags.md`.
 
 - [ ] **T11.119.7 (P0) Settle the 9 equivalent mutation survivors through emission
   and kernel.** Run the 9 surviving private `cmul` dev-row mutants (currently

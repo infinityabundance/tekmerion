@@ -60,7 +60,7 @@
       "path": "target/release/emit",
       "present": true,
       "profile": "release",
-      "sha256": "2f5c4465ef74c03ab30c78239d0d843ec88bc3705922c3ab392c4a67d83e1b87"
+      "sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f"
     },
     {
       "bytes": 6321592,
@@ -68,7 +68,7 @@
       "path": "target/release/emit_x86",
       "present": true,
       "profile": "release",
-      "sha256": "ff7512ef03be34170e7b4ddcde7cc1817f39959c2ffd9664de2bf46259373014"
+      "sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e"
     }
   ],
   "engine_profile": "release",

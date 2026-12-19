@@ -1,9 +1,9 @@
 {
   "arith_boundary": {
     "arith_derive_all": {
-      "bytes": 3330835,
+      "bytes": 3332624,
       "files": 61,
-      "lines": 84398,
+      "lines": 84405,
       "proof_string_blocks": 8,
       "proof_string_bytes": 29005
     },
@@ -56,8 +56,8 @@
         "raw_string_blocks": 0
       },
       "src/tools/arith_derive/mont_unguarded_primitives.rs": {
-        "bytes": 116452,
-        "lines": 2535,
+        "bytes": 117021,
+        "lines": 2537,
         "macro_rules": 74,
         "proof_string_blocks": 2,
         "proof_string_bytes": 2394,
@@ -84,8 +84,8 @@
       }
     },
     "emit": {
-      "bytes": 2043250,
-      "lines": 45006,
+      "bytes": 2056921,
+      "lines": 45068,
       "macro_rules": 0,
       "path": "src/tools/emit.rs",
       "proof_string_blocks": 82,

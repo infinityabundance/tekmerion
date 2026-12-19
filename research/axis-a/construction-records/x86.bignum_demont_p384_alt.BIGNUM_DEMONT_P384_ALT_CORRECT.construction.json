@@ -47,7 +47,7 @@
     {
       "kind": "other",
       "path": "src/tools/emit.rs",
-      "sha256": "5a0bd739b33a6b92c624faacc96d4f54f00963079401b9215a570b4c77562b1f",
+      "sha256": "9e16007d82b73220b89f70271a27684eaf95ca355d81e4e8e41a991371db5b43",
       "role": "the general decoded x86 Montgomery-reduction shift-cancel constructor (XCII.667)"
     },
     {
@@ -255,5 +255,114 @@
     "statement": "This construction is NOT independently constructed. The live production emitter reproduces the sealed CheckedVerdict answer byte-for-byte and the unmodified official evaluator accepted it OK (XCII.668), but the answer comes from the general decoded x86 Montgomery-reduction shift-cancel constructor whose generic lemmas were added by hand in XCII.667, the human proof files were read read-only during diagnosis (development-exposed/consulted), and no withholding record exists."
   },
   "recorded_at": "2026-12-16",
-  "recorded_by": "XCII.668 admission (T11.108.9)"
+  "recorded_by": "XCII.668 admission (T11.108.9)",
+  "template_provenance": {
+    "schema": "tekmerion.template-provenance-tag/1",
+    "map": "research/axis-a/template-provenance.json",
+    "map_sha256": "1455a7d52b32d237e537762c7df4f818a7433cf0d405086315c3ea78363d9f4a",
+    "templates": [
+      {
+        "id": "emit.rs::dynamic::MONT_SHIFT_CANCEL_CLOSE",
+        "name": "MONT_SHIFT_CANCEL_CLOSE",
+        "source": "src/tools/emit.rs",
+        "kind": "dynamic-template-fn",
+        "introducing_commit": "de86d5fba48f1a280dd3979985e15b114fef319c",
+        "introducing_commit_date": "2026-12-16",
+        "introducing_subject": "T11.108.1 done: decoded shift-cancel construction for x86 demont_p384 and p384_alt",
+        "exposure_class": "consulted-proof-derived",
+        "legacy_exposure_class": "development-exposed",
+        "human_proof_consulted": "yes",
+        "proof_local_helpers": [],
+        "source_sha256": "bc3469bea4f11f985f0c3ee05f2583c010fb7f64d74cee13ad2d9b4f2447a51c",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii667-x86-demont-p384.md",
+            "role": "§3 the decoded shift-cancel close added in de86d5fb; §2 records the read-only human-proof inspection"
+          },
+          {
+            "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+            "role": "provenance trace of the p384 close templates"
+          }
+        ],
+        "notes": "Dynamic close for the decoded shift-cancel route; selected when plan.shift_cancel is Some."
+      },
+      {
+        "id": "emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS",
+        "name": "MONT_SHIFT_CANCEL_LEMMAS",
+        "source": "src/tools/emit.rs",
+        "kind": "dynamic-template-fn",
+        "introducing_commit": "de86d5fba48f1a280dd3979985e15b114fef319c",
+        "introducing_commit_date": "2026-12-16",
+        "introducing_subject": "T11.108.1 done: decoded shift-cancel construction for x86 demont_p384 and p384_alt",
+        "exposure_class": "consulted-proof-derived",
+        "legacy_exposure_class": "development-exposed",
+        "human_proof_consulted": "yes",
+        "proof_local_helpers": [
+          "mmlemma",
+          "mmlemma_comm",
+          "swlemma",
+          "trivsublemma"
+        ],
+        "source_sha256": "ab21d92e1bab5cc83824c2cfba840dc74e3e6e8eae70cd684041843df6def9a7",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii667-x86-demont-p384.md",
+            "role": "§2 lines 126-142: both p384 human proof files were read read-only during the decoded shift-cancel construction; the identities match swlemma/trivsublemma/mmlemma"
+          },
+          {
+            "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+            "role": "provenance trace; shift-cancel generator added in de86d5fb (T11.108.1)"
+          },
+          {
+            "path": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+            "role": "§2 records the dynamic generator as the shift-cancel source for the deamont rows"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "XCII.667 is the last consulted case; consulted construction is development-exposed"
+          }
+        ],
+        "notes": "Dynamic template (format! in mont_shift_cancel_lemmas); emits local swlemma/trivsublemma/mmlemma/mmlemma_comm definitions. Origin is the consulted XCII.667 shift-cancel work."
+      },
+      {
+        "id": "emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION",
+        "name": "MONT_SHIFT_CANCEL_SIMULATION",
+        "source": "src/tools/emit.rs",
+        "kind": "dynamic-template-fn",
+        "introducing_commit": "de86d5fba48f1a280dd3979985e15b114fef319c",
+        "introducing_commit_date": "2026-12-16",
+        "introducing_subject": "T11.108.1 done: decoded shift-cancel construction for x86 demont_p384 and p384_alt",
+        "exposure_class": "consulted-proof-derived",
+        "legacy_exposure_class": "development-exposed",
+        "human_proof_consulted": "yes",
+        "proof_local_helpers": [
+          "mmlemma",
+          "mmlemma_comm",
+          "swlemma",
+          "trivsublemma"
+        ],
+        "source_sha256": "ff71cd5080e0cd7c45a8d4d3ff521a68a5fc9d8fd9f90238d187f20e1aa87d7b",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii667-x86-demont-p384.md",
+            "role": "§3 shift-cancel simulation branch added in de86d5fb; §2 records the read-only human-proof inspection"
+          },
+          {
+            "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+            "role": "provenance trace of swlemma/mmlemma in the p384 templates and the XCII.667 generator"
+          }
+        ],
+        "notes": "Dynamic shift-cancel branch inside mont_reduction_simulation; emitted only when plan.shift_cancel is Some."
+      }
+    ],
+    "origin_exposure_classes": [
+      "consulted-proof-derived"
+    ],
+    "origin_exposure_summary": "consulted-proof-derived",
+    "legacy_template_exposure_class": "development-exposed",
+    "row_construction_exposure_class": "development-exposed",
+    "self_contained_claim_separate": true,
+    "independently_built_claim": false,
+    "notes": "Template-origin exposure carried into the construction level. Self-containment is a separate audit (research/axis-a/answer-self-containment.json). No row is claimed independently constructed; no coverage/admission change is made."
+  }
 }

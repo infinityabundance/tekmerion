@@ -290,6 +290,7 @@ pub fn derive_pass_transport(
 
 /// The general `NESTED_CONSERVATION`-class transport for a register-only pass
 /// with a non-zero contribution `P`.  `hyps=0`, mask `[1;2;3]`, `NUM_RING`.
+// TEMPLATE_PROVENANCE id=src/tools/arith_derive/pass_conservation.rs::PASS_TRANSPORT_LEMMA commit=03d6fcab5cbb3ce8adefe2c4fe8a14c5fcc24f67 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii429-nested-conservation.md
 pub const PASS_TRANSPORT_LEMMA: &str = r#"let NESTED_PASS_TRANSPORT = prove
  (`!Radix Radix2 Radix3 Wt Cin Zi znew d1 d2 a13 a14 a15 a13b a14b Pc Cc Rg Si Ctot:num.
      Radix = 2 EXP 64 /\ Radix2 = Radix*Radix /\ Radix3 = Radix2*Radix /\
@@ -314,6 +315,7 @@ pub const PASS_TRANSPORT_LEMMA: &str = r#"let NESTED_PASS_TRANSPORT = prove
 
 /// The per-iteration accumulator recurrence (the inner body).  `hyps=0`,
 /// mask `[1;2;3]`, `NUM_RING`.
+// TEMPLATE_PROVENANCE id=src/tools/arith_derive/pass_conservation.rs::PASS_STEP_LEMMA commit=03d6fcab5cbb3ce8adefe2c4fe8a14c5fcc24f67 exposure=pre-lock-unknown proof_local_helpers=none source=research/receipts/xcii429-nested-conservation.md
 pub const PASS_STEP_LEMMA: &str = r#"let NESTED_PASS_STEP = prove
  (`!Radix Radix2 Radix3 Cin Pc prod plo hp k1 k2 k3 a13 a14 a15 a13b a14b a15b:num.
      Radix = 2 EXP 64 /\ Radix2 = Radix*Radix /\ Radix3 = Radix2*Radix /\

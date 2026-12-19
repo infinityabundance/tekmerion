@@ -499,7 +499,7 @@ PASS_CLOSE_SOURCE = "src/tools/arith_derive/pass_close.rs"
 # routine-specific text region is PASS_CLOSE_LINE_START..PASS_CLOSE_LINE_END
 # and its line count is the difference (394 lines), down from the pre-extraction
 # 791-line file / 624-line region.
-PASS_CLOSE_LINES = 598
+PASS_CLOSE_LINES = 600
 PASS_CLOSE_LINE_START = 67
 PASS_CLOSE_LINE_END = 460
 PASS_CLOSE_PRIMITIVES_SOURCE = "src/tools/arith_derive/pass_close_primitives.rs"

@@ -82,11 +82,11 @@ Refusal demonstrations:
 
 Check: `ok`; refusals: `0`.
 
-`src/tools/emit.rs`: lines `45006`, bytes `2043250`, raw string blocks `213` (`447199` B), opaque proof-string blocks `82` (`385893` B), `macro_rules!` `0`.
+`src/tools/emit.rs`: lines `45068`, bytes `2056921`, raw string blocks `213` (`447199` B), opaque proof-string blocks `82` (`385893` B), `macro_rules!` `0`.
 
 | dedicated module | lines | bytes | raw blocks | proof blocks | proof bytes | pub const &str | macro_rules |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `src/tools/arith_derive/mont_unguarded_primitives.rs` | 2535 | 116452 | 74 | 2 | 2394 | 76 | 74 |
+| `src/tools/arith_derive/mont_unguarded_primitives.rs` | 2537 | 117021 | 74 | 2 | 2394 | 76 | 74 |
 | `src/tools/arith_derive/carry_graph.rs` | 2729 | 99844 | 0 | 0 | 0 | 0 | 0 |
 | `src/tools/arith_derive/compact_certificate.rs` | 2061 | 77327 | 0 | 0 | 0 | 1 | 0 |
 | `src/tools/arith_derive/cmadd_primitives.rs` | 683 | 28876 | 23 | 1 | 1249 | 22 | 23 |
@@ -95,7 +95,7 @@ Check: `ok`; refusals: `0`.
 | `src/tools/arith_derive/linear_certificate.rs` | 2945 | 111619 | 0 | 0 | 0 | 0 | 0 |
 | `src/tools/arith_derive/check.rs` | 448 | 18107 | 0 | 0 | 0 | 0 | 0 |
 
-All `arith_derive` files: `61` files, `84398` lines, `3330835` bytes, proof-string blocks `8`.
+All `arith_derive` files: `61` files, `84405` lines, `3332624` bytes, proof-string blocks `8`.
 
 ## Sources and digests
 

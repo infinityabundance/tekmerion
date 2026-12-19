@@ -258,6 +258,111 @@
         "canonical_ledger_update": {"type": "object"}
       }
     },
+    "template_provenance": {
+      "type": "object",
+      "description": "Additive T11.119.6 template-origin exposure tag: the matched emitter/lemma templates, each introducing commit and origin exposure class, and the resulting construction-level template exposure. It is separate from self-containment and is never an independence claim.",
+      "required": [
+        "schema",
+        "map",
+        "map_sha256",
+        "templates",
+        "origin_exposure_classes",
+        "origin_exposure_summary",
+        "legacy_template_exposure_class",
+        "row_construction_exposure_class",
+        "self_contained_claim_separate",
+        "independently_built_claim"
+      ],
+      "properties": {
+        "schema": {"const": "tekmerion.template-provenance-tag/1"},
+        "map": {"const": "research/axis-a/template-provenance.json"},
+        "map_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "templates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "source",
+              "kind",
+              "introducing_commit",
+              "introducing_commit_date",
+              "exposure_class",
+              "legacy_exposure_class",
+              "human_proof_consulted",
+              "evidence"
+            ],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "name": {"type": "string"},
+              "source": {"type": "string"},
+              "kind": {"type": "string"},
+              "introducing_commit": {"type": "string"},
+              "introducing_commit_date": {"type": "string"},
+              "introducing_subject": {"type": "string"},
+              "exposure_class": {
+                "enum": [
+                  "consulted-proof-derived",
+                  "pre-lock-unknown",
+                  "pre-lock-local-source",
+                  "post-lock-no-human-proof-recorded",
+                  "unknown-needs-review"
+                ]
+              },
+              "legacy_exposure_class": {
+                "enum": ["development-exposed", "candidate-clean", "unknown"]
+              },
+              "human_proof_consulted": {"type": "string"},
+              "proof_local_helpers": {"type": "array", "items": {"type": "string"}},
+              "source_sha256": {"type": ["string", "null"]},
+              "evidence": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["path", "role"],
+                  "properties": {
+                    "path": {"type": "string"},
+                    "role": {"type": "string"}
+                  }
+                }
+              },
+              "notes": {"type": "string"}
+            }
+          }
+        },
+        "origin_exposure_classes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "consulted-proof-derived",
+              "pre-lock-unknown",
+              "pre-lock-local-source",
+              "post-lock-no-human-proof-recorded",
+              "unknown-needs-review"
+            ]
+          }
+        },
+        "origin_exposure_summary": {
+          "enum": [
+            "consulted-proof-derived",
+            "pre-lock-unknown",
+            "pre-lock-local-source",
+            "post-lock-no-human-proof-recorded",
+            "unknown-needs-review",
+            "mixed"
+          ]
+        },
+        "legacy_template_exposure_class": {"enum": ["development-exposed", "candidate-clean", "unknown"]},
+        "row_construction_exposure_class": {"enum": ["development-exposed", "candidate-clean", "unknown"]},
+        "self_contained_claim_separate": {"type": "boolean"},
+        "independently_built_claim": {"const": false},
+        "notes": {"type": "string"}
+      }
+    },
     "agent_involvement": {
       "type": "object",
       "description": "Optional explicit record of human direction and agent/subagent assistance, including what is and is not preserved historically (no invented session ids or model names). When present, the four core fields are required. Stripped Co-authored-by trailers on the HF mirror are not evidence of absence; the construction record must answer who and what made the choices.",

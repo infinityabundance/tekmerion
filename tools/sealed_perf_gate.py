@@ -720,18 +720,19 @@ def check_permitted_dependencies(
             "dependency_closure_matches_frozen": closure_matches,
         }
 
-        src_changed = git_changed_paths(root, base_ref, "src")
-        frozen_changed = any(
-            item in changed_pins
-            for item in (
-                "research/sealed/frozen.json",
-                "research/sealed/sealed-clean/allowlist.json",
-                "research/sealed/sealed-clean/manifest.arm.json",
-                "research/sealed/sealed-clean/manifest.x86.json",
-                "research/sealed/sealed-clean/meta.arm.ml",
-                "research/sealed/sealed-clean/meta.x86.ml",
-            )
+        frozen_identity_pins = (
+            "research/sealed/frozen.json",
+            "research/sealed/sealed-clean/allowlist.json",
+            "research/sealed/sealed-clean/manifest.arm.json",
+            "research/sealed/sealed-clean/manifest.x86.json",
+            "research/sealed/sealed-clean/meta.arm.ml",
+            "research/sealed/sealed-clean/meta.x86.ml",
         )
+        src_changed = git_changed_paths(root, base_ref, "src")
+        frozen_changed = any(item in changed_pins for item in frozen_identity_pins)
+        non_identity_pins_changed = [
+            item for item in changed_pins if item not in frozen_identity_pins
+        ]
         evidence["src_changed"] = src_changed
         evidence["frozen_identity_changed"] = frozen_changed
         policy = ap.load_policy(root / ap.POLICY_REL)
@@ -785,7 +786,16 @@ def check_permitted_dependencies(
 
         evidence["path_refs"] = path_refs
         evidence["dependency_issues"] = bad_uses
-        ok = not changed_pins and closure_matches and refreeze_ok and not bad_uses
+        evidence["non_identity_pins_changed"] = non_identity_pins_changed
+        # Dependency pins (Cargo.toml/Cargo.lock) may never drift.  The frozen
+        # identity pins may change only through the src_changed + valid-policy
+        # refreeze path enforced by refreeze_ok above.
+        ok = (
+            not non_identity_pins_changed
+            and closure_matches
+            and refreeze_ok
+            and not bad_uses
+        )
         return field(
             "pass" if ok else "fail",
             reason="" if ok else "permitted-dependencies-or-frozen-identity-changed",

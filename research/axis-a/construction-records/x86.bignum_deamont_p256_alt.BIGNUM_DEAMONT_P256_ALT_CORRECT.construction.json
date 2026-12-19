@@ -47,7 +47,7 @@
     {
       "kind": "other",
       "path": "src/tools/emit.rs",
-      "sha256": "5a0bd739b33a6b92c624faacc96d4f54f00963079401b9215a570b4c77562b1f",
+      "sha256": "9e16007d82b73220b89f70271a27684eaf95ca355d81e4e8e41a991371db5b43",
       "role": "the general decoded x86 Montgomery-reduction constructor including the XCII.681 unguarded mask/carry and conditional-select closes (no task-id or modulus-literal branch)"
     },
     {
@@ -236,5 +236,79 @@
     "statement": "This construction is NOT independently constructed. The live production emitter reproduces the sealed CheckedVerdict answer byte-for-byte and the unmodified official evaluator accepted it OK (XCII.682), but the answer comes from the general decoded x86 Montgomery-reduction constructor in src/tools/emit.rs (XCII.681) whose generic unguarded close templates are hand-authored (general, keyed on the decoded shape), the target is a spent reserve2 development diagnostic (development-exposed, publicly enumerated), no human proof was read (decision 0002), and no withholding record exists."
   },
   "recorded_at": "2026-12-16",
-  "recorded_by": "XCII.682 admission (T11.109.10)"
+  "recorded_by": "XCII.682 admission (T11.109.10)",
+  "template_provenance": {
+    "schema": "tekmerion.template-provenance-tag/1",
+    "map": "research/axis-a/template-provenance.json",
+    "map_sha256": "1455a7d52b32d237e537762c7df4f818a7433cf0d405086315c3ea78363d9f4a",
+    "templates": [
+      {
+        "id": "emit.rs::dynamic::MONT_UNGUARDED_CLOSE",
+        "name": "MONT_UNGUARDED_CLOSE",
+        "source": "src/tools/emit.rs",
+        "kind": "dynamic-template-fn",
+        "introducing_commit": "9241fb96483aff99da95ffb7f768991c7efb1937",
+        "introducing_commit_date": "2026-12-16",
+        "introducing_subject": "T11.109.9 done: unguarded x86 montgomery-reduction construction for deamont",
+        "exposure_class": "post-lock-no-human-proof-recorded",
+        "legacy_exposure_class": "candidate-clean",
+        "human_proof_consulted": "no",
+        "proof_local_helpers": [],
+        "source_sha256": "8364ea3c31d225b90a2df5df3173b9d5a8eff1ce6ffb198b77c73502a7f2352e",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+            "role": "§1/§10: no human proof file was opened or read during the XCII.681 unguarded construction (decision 0002)"
+          },
+          {
+            "path": "research/receipts/xcii700-mont-unguarded-primitives.md",
+            "role": "T11.112.2 extracted the unguarded closes into typed primitives; no human proof was read"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule after XCII.667"
+          }
+        ],
+        "notes": "Dynamic dispatch/close function; delegates to the typed primitives in src/tools/arith_derive/mont_unguarded_primitives.rs. Post-lock with no human-proof consultation recorded; not an independence claim."
+      },
+      {
+        "id": "src/tools/arith_derive/mont_unguarded_primitives.rs::MONT_UNGUARDED_CONDITIONAL_TACTIC",
+        "name": "MONT_UNGUARDED_CONDITIONAL_TACTIC",
+        "source": "src/tools/arith_derive/mont_unguarded_primitives.rs",
+        "kind": "const",
+        "introducing_commit": "9241fb96483aff99da95ffb7f768991c7efb1937",
+        "introducing_commit_date": "2026-12-16",
+        "introducing_subject": "T11.109.9 done: unguarded x86 montgomery-reduction construction for deamont",
+        "exposure_class": "post-lock-no-human-proof-recorded",
+        "legacy_exposure_class": "candidate-clean",
+        "human_proof_consulted": "no",
+        "proof_local_helpers": [],
+        "source_sha256": "9dd2558b01904c3695b79ce5e3628471c0fc9cb388190c2393d544d5ea40373a",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+            "role": "§10: no human proof file was opened or read during the XCII.681 unguarded construction"
+          },
+          {
+            "path": "research/receipts/xcii700-mont-unguarded-primitives.md",
+            "role": "T11.112.2 extracted the closes into typed primitives; no human proof read"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Post-lock unguarded close templates; XCII.681 introduced the text, XCII.700 moved it into typed primitives. No human proof consultation recorded; not an independence claim."
+      }
+    ],
+    "origin_exposure_classes": [
+      "post-lock-no-human-proof-recorded"
+    ],
+    "origin_exposure_summary": "post-lock-no-human-proof-recorded",
+    "legacy_template_exposure_class": "candidate-clean",
+    "row_construction_exposure_class": "development-exposed",
+    "self_contained_claim_separate": true,
+    "independently_built_claim": false,
+    "notes": "Template-origin exposure carried into the construction level. Self-containment is a separate audit (research/axis-a/answer-self-containment.json). No row is claimed independently constructed; no coverage/admission change is made."
+  }
 }

@@ -472,6 +472,7 @@ macro_rules! pass_close_tactic {
 /// [`PASS_CLOSE_TACTIC_DIAGNOSTIC`] and is selected only for the substituted-
 /// address shape, so the standard `madd`, the xor-only substitutions and every
 /// schedule variant keep these exact bytes.
+// TEMPLATE_PROVENANCE id=src/tools/arith_derive/pass_close.rs::PASS_CLOSE_TACTIC commit=a34713e0d7f1f7b95d6b4c250b50dc5f1274707e exposure=pre-lock-local-source proof_local_helpers=none source=research/receipts/xcii437-pass-contribution.md
 pub const PASS_CLOSE_TACTIC: &str = pass_close_tactic!("", ")\n");
 
 /// The fail-closed **diagnostic** form of the closing (XCII.505).
@@ -482,6 +483,7 @@ pub const PASS_CLOSE_TACTIC: &str = pass_close_tactic!("", ")\n");
 /// when the decoded two-operand address rewrite is present (the substituted-
 /// address shape); every other shape uses the original constant so its answer
 /// bytes are unchanged.
+// TEMPLATE_PROVENANCE id=src/tools/arith_derive/pass_close.rs::PASS_CLOSE_TACTIC_DIAGNOSTIC commit=03af7ff0bd6eedaf172a659692795a6358a86758 exposure=pre-lock-local-source proof_local_helpers=none source=research/receipts/xcii437-pass-contribution.md
 pub const PASS_CLOSE_TACTIC_DIAGNOSTIC: &str = pass_close_tactic!(
     "   try\n",
     "\n   with e ->\n     (print_string (\"TOTAL_GOAL_NOT_TERMINAL: \" ^ Printexc.to_string e ^ \"\\n\");\n      ALL_TAC (asl,w)))\n"

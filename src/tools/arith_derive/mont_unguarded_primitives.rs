@@ -1349,6 +1349,7 @@ macro_rules! tactic_paren_close_conditional_text {
 pub const TACTIC_PAREN_CLOSE_CONDITIONAL: &str = tactic_paren_close_conditional_text!();
 
 /// The exact `MONT_UNGUARDED_MASK_TACTIC` template with decoded placeholders intact.
+// TEMPLATE_PROVENANCE id=src/tools/arith_derive/mont_unguarded_primitives.rs::MONT_UNGUARDED_MASK_TACTIC commit=9241fb96483aff99da95ffb7f768991c7efb1937 exposure=post-lock-no-human-proof-recorded proof_local_helpers=none source=research/receipts/xcii681-x86-deamont-dis-ch-tac.md
 pub const MONT_UNGUARDED_MASK_TACTIC: &str = concat!(
     tactic_paren_open_text!(),
     mask_word_identity_text!(),
@@ -1412,6 +1413,7 @@ pub const MONT_UNGUARDED_MASK_TACTIC: &str = concat!(
 );
 
 /// The exact `MONT_UNGUARDED_CONDITIONAL_TACTIC` template with decoded placeholders intact.
+// TEMPLATE_PROVENANCE id=src/tools/arith_derive/mont_unguarded_primitives.rs::MONT_UNGUARDED_CONDITIONAL_TACTIC commit=9241fb96483aff99da95ffb7f768991c7efb1937 exposure=post-lock-no-human-proof-recorded proof_local_helpers=none source=research/receipts/xcii681-x86-deamont-dis-ch-tac.md
 pub const MONT_UNGUARDED_CONDITIONAL_TACTIC: &str = concat!(
     tactic_paren_open_text!(),
     mask_word_identity_text!(),

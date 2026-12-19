@@ -428,5 +428,175 @@
     "statement": "This construction is NOT independently constructed. It is a templated construction: the current emitter expands the committed routine-specific route template (tools/cmadd_tactic_template.ml) with decoded statement roles, register roles and offsets and inlines the committed hand-authored outer library script (tools/cmadd_library_check.ml), while composing the `MIN p n = 1` helper library from typed single-source primitives (src/tools/arith_derive/cmadd_primitives.rs) and assembling the answer through typed construction operators (src/tools/arith_derive/structured_answer.rs) (XCII.689). It reproduces the sealed CheckedVerdict answer (sha256 316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4) that the unmodified official evaluator accepted OK (XCII.635/XCII.636), so emitter_reproduced is true. Independence stays false, no withholding record exists, the target is development-exposed, and the measured token-LCS coverage 0.683333 is structural (< 0.88 cutoff), not independent synthesis."
   },
   "recorded_at": "2026-12-15",
-  "recorded_by": "T11.105 construction-record authoring session (XCII.653)"
+  "recorded_by": "T11.105 construction-record authoring session (XCII.653)",
+  "template_provenance": {
+    "schema": "tekmerion.template-provenance-tag/1",
+    "map": "research/axis-a/template-provenance.json",
+    "map_sha256": "1455a7d52b32d237e537762c7df4f818a7433cf0d405086315c3ea78363d9f4a",
+    "templates": [
+      {
+        "id": "src/tools/arith_derive/cmadd.rs",
+        "name": "cmadd.rs",
+        "source": "src/tools/arith_derive/cmadd.rs",
+        "kind": "file-group",
+        "introducing_commit": "32823469cf28bbc68a71316a4094b93609e25b90",
+        "introducing_commit_date": "2026-12-15",
+        "introducing_subject": "T11.105.9: cmadd emitter route with sealed verdict and official evaluator OK",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "1c6c4bf336a329ad01dfbc461d56065ee104ecd4f316e5df9561336efce107f0",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii635-cmadd-emitter.md",
+            "role": "T11.105.9 cmadd emitter assembly module"
+          },
+          {
+            "path": "research/receipts/xcii689-typed-cmadd-operators.md",
+            "role": "typed construction operators extraction"
+          }
+        ],
+        "notes": "Emitter assembly module that expands tools/cmadd_tactic_template.ml; file-level provenance entry, not a template-string constant."
+      },
+      {
+        "id": "src/tools/arith_derive/cmadd_primitives.rs",
+        "name": "cmadd_primitives.rs",
+        "source": "src/tools/arith_derive/cmadd_primitives.rs",
+        "kind": "file-group",
+        "introducing_commit": "ebf2cc3e89ba966c3c9005c1fef40b45fed2a3f5",
+        "introducing_commit_date": "2026-12-16",
+        "introducing_subject": "T11.108.3 done: typed cmadd construction operators",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "8cc21ef5a9c440f4d419484478bd6fd581f35db09138a5768d79d9dc3ab3bbd0",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii636-cmadd-coverage.md",
+            "role": "XCII.636 cmadd provenance and coverage"
+          },
+          {
+            "path": "research/receipts/xcii689-typed-cmadd-operators.md",
+            "role": "typed single-source m1 primitives extracted in XCII.689"
+          }
+        ],
+        "notes": "Macro-generated proof primitives used by the cmadd route; group-level provenance entry."
+      },
+      {
+        "id": "src/tools/arith_derive/structured_answer.rs",
+        "name": "structured_answer.rs",
+        "source": "src/tools/arith_derive/structured_answer.rs",
+        "kind": "file-group",
+        "introducing_commit": "ebf2cc3e89ba966c3c9005c1fef40b45fed2a3f5",
+        "introducing_commit_date": "2026-12-16",
+        "introducing_subject": "T11.108.3 done: typed cmadd construction operators",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "0cbf8944287d0108e93fa071768830f11e6970d7c304e18368e58975a7648f09",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii635-cmadd-emitter.md",
+            "role": "T11.105.9 cmadd emitter route assembly"
+          },
+          {
+            "path": "research/receipts/xcii689-typed-cmadd-operators.md",
+            "role": "typed construction operators extracted in XCII.689"
+          }
+        ],
+        "notes": "Typed answer-assembly operators used by cmadd; group-level provenance entry."
+      },
+      {
+        "id": "tools/cmadd_library_check.ml",
+        "name": "cmadd_library_check.ml",
+        "source": "tools/cmadd_library_check.ml",
+        "kind": "file-group",
+        "introducing_commit": "32823469cf28bbc68a71316a4094b93609e25b90",
+        "introducing_commit_date": "2026-12-15",
+        "introducing_subject": "T11.105.9: cmadd emitter route with sealed verdict and official evaluator OK",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "c62331f5474270c33f814cc6db6d0174edb9de152ee84155490ef5df6787acd8",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii635-cmadd-emitter.md",
+            "role": "T11.105.9 hand-authored outer library inlined by the cmadd route"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "no withholding protocol was in force before the lock"
+          }
+        ],
+        "notes": "Hand-authored outer library script; content-addressed, not comment-tagged."
+      },
+      {
+        "id": "tools/cmadd_m1_library_check.ml",
+        "name": "cmadd_m1_library_check.ml",
+        "source": "tools/cmadd_m1_library_check.ml",
+        "kind": "file-group",
+        "introducing_commit": "32823469cf28bbc68a71316a4094b93609e25b90",
+        "introducing_commit_date": "2026-12-15",
+        "introducing_subject": "T11.105.9: cmadd emitter route with sealed verdict and official evaluator OK",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "b42e34b899451a6e6d5fbbe1d208decc04a7ecd91558242b64713bee9657cc52",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii634-cmadd-min-case.md",
+            "role": "XCII.634 MIN p n = 1 helper script"
+          },
+          {
+            "path": "research/receipts/xcii635-cmadd-emitter.md",
+            "role": "T11.105.9 cmadd emitter route"
+          }
+        ],
+        "notes": "Historical MIN p n = 1 helper script; later extracted into typed primitives in cmadd_primitives.rs. Content-addressed, not comment-tagged."
+      },
+      {
+        "id": "tools/cmadd_tactic_template.ml",
+        "name": "cmadd_tactic_template.ml",
+        "source": "tools/cmadd_tactic_template.ml",
+        "kind": "file-group",
+        "introducing_commit": "32823469cf28bbc68a71316a4094b93609e25b90",
+        "introducing_commit_date": "2026-12-15",
+        "introducing_subject": "T11.105.9: cmadd emitter route with sealed verdict and official evaluator OK",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "72bed238b36daeae5dd2ebd879bb304359904801c11e34e4e12104e750ad35ed",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii635-cmadd-emitter.md",
+            "role": "T11.105.9 cmadd emitter route; iterative construction against the benchmark object"
+          },
+          {
+            "path": "research/receipts/xcii636-cmadd-coverage.md",
+            "role": "XCII.636 provenance audit: structural classification, 0.683333 token-LCS"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "no withholding protocol was in force before the lock"
+          }
+        ],
+        "notes": "Routine-specific hand-authored route template inlined by the cmadd emitter. Not edited by this tool because its bytes are emitted into answer.fed."
+      }
+    ],
+    "origin_exposure_classes": [
+      "pre-lock-unknown"
+    ],
+    "origin_exposure_summary": "pre-lock-unknown",
+    "legacy_template_exposure_class": "unknown",
+    "row_construction_exposure_class": "development-exposed",
+    "self_contained_claim_separate": true,
+    "independently_built_claim": false,
+    "notes": "Template-origin exposure carried into the construction level. Self-containment is a separate audit (research/axis-a/answer-self-containment.json). No row is claimed independently constructed; no coverage/admission change is made."
+  }
 }

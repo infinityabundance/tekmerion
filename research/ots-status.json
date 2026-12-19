@@ -745,6 +745,35 @@
       "upgrade_state": "pending_after_upgrade_attempt"
     },
     {
+      "path": "research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots",
+      "sha256": "a66085f9bbda85918b99ae4bf75d7e924e37d206040134f4b413fb7b1f1e01ee",
+      "bytes": 980,
+      "file_hash_algorithm": "sha256",
+      "anchored_file_digest": "b490354e46a01bea81e4bef678e13c8713f65925bb851e3cf1097e0709a607d4",
+      "status": "calendar_only_pending",
+      "bitcoin_attestations": [],
+      "litecoin_attestations": [],
+      "pending_calendars": [
+        "https://alice.btc.calendar.opentimestamps.org",
+        "https://bob.btc.calendar.opentimestamps.org",
+        "https://btc.calendar.catallaxy.com",
+        "https://finney.calendar.eternitywall.com"
+      ],
+      "unknown_attestation_tags": [],
+      "other_attestation_types": [],
+      "target": {
+        "path": "research/sealed/reserve3/attempt2/reexecution/preregistration.json",
+        "exists": true,
+        "sha256": "b490354e46a01bea81e4bef678e13c8713f65925bb851e3cf1097e0709a607d4",
+        "matches_anchored_digest": true,
+        "matching_current_targets": [
+          "research/sealed/reserve3/attempt2/reexecution/preregistration.json"
+        ]
+      },
+      "upgraded": null,
+      "upgrade_state": "pending_after_upgrade_attempt"
+    },
+    {
       "path": "research/sealed/reserve3/preregistration.json.ots",
       "sha256": "b4acde9d8273deb092fb54c510d86abe16df2f06d3334fa8f2aebcf7201cf036",
       "bytes": 945,
@@ -1021,15 +1050,16 @@
     }
   ],
   "summary": {
-    "anchor_count": 20,
+    "anchor_count": 21,
     "original_bitcoin_block_attested": 2,
     "upgraded_bitcoin_block_attested": 14,
-    "pending_after_upgrade_attempt": 4,
+    "pending_after_upgrade_attempt": 5,
     "upgraded_proofs_committed": 14,
     "pending_paths": [
       "research/axis-a/sealed-reserve-v4.json.ots",
       "research/axis-a/sealed-reserve-v5.json.ots",
       "research/sealed/reserve3/attempt2/preregistration.json.ots",
+      "research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots",
       "research/sealed/reserve3/void-attempt1.json.ots"
     ],
     "target_digest_mismatch_paths": [
