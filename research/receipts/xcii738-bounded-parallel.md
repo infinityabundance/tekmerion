@@ -51,7 +51,7 @@ read-only child-module suites, 11 self-test checks), `tools/bounded_parallel_ben
 can reuse existing exact primitives without changing any existing behavior.
 All parallel paths produce exact-verified results with certificate/evidence
 digests identical to their serial references on the two committed sparse-linear
-fixtures and all three committed incremental-DSFB fixtures.  Measured at 1/2/4
+fixtures and all three committed incremental-DSFB (residual-directed discovery) fixtures.  Measured at 1/2/4
 workers: the four independent candidate-strategy solves scale near-linearly
 (3.45–3.68x at 4 workers), modular prime parallel solves have limited scaling
 (1.07x fold4, 1.13x montmul_n4) because serial CRT/reconstruction/exact

@@ -4,7 +4,7 @@ T11.116.16 (P0).  This receipt records the executable fail-closed sealed
 performance regression and assurance gate (`tools/sealed_perf_gate.py`), its
 machine-readable candidate manifest and report, its permanent tests, and one
 real optimization run through the gate.  The run gates the committed
-incremental DSFB residual-intelligence optimization (T11.116.12) against its
+incremental DSFB (residual-directed discovery) residual-intelligence optimization (T11.116.12) against its
 full-recomputation baseline on the committed `montmul_n4_missing_net_top12`
 logical fixture.  No file under `src/` changed; no frozen sealed-clean
 manifest/allowlist/meta or `research/sealed/frozen.json` changed; no human

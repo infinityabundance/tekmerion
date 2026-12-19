@@ -1,4 +1,4 @@
-# XCII.734 — T11.116.12 incremental DSFB residual intelligence
+# XCII.734 — T11.116.12 incremental DSFB (residual-directed discovery) residual intelligence
 
 T11.116.12 (P0).  This receipt records the standalone Rust prototype
 `tools/incremental_dsfb.rs` for task-local incremental exact linear algebra and

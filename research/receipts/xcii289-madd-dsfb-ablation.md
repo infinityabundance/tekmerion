@@ -1,4 +1,4 @@
-# XCII.289 — matched DSFB baseline ablation of the `madd` P3 discovery
+# XCII.289 — matched DSFB (residual-directed discovery) baseline ablation of the `madd` P3 discovery
 
 - **Date:** 2026-12-07
 - **Repository:** `/mnt/1tb_kingston/Tekmerion`

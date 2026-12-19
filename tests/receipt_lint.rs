@@ -19,6 +19,12 @@
 //!   refused: a file cannot contain the hash of the commit that adds it.
 //! * `fenced_quoted_output_is_accepted` — quoted command output is exempt.
 //! * `committed_ledger_is_clean` — the real ledger carries no unresolved claim.
+//! * `count_mismatch_is_refused` / `count_match_is_accepted` — T11.118.17 count
+//!   arithmetic: an explicit breakdown that does not sum to its stated total is
+//!   refused, while a matching breakdown passes.
+//! * `undefined_acronym_is_refused` / `defined_acronym_is_accepted` /
+//!   `acronym_erratum_marker_is_accepted` — T11.118.17 acronym expansion:
+//!   DSFB must be expanded on first prose use unless an erratum marker is present.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -155,6 +161,83 @@ fn fenced_quoted_output_is_accepted() {
     let out = run_on(&dir, &[]);
     let text = combined(&out);
     assert!(out.status.success(), "fenced output was refused:\n{text}");
+}
+
+#[test]
+fn count_match_is_accepted() {
+    let dir = scratch("count-ok");
+    write(
+        &dir,
+        "ok.md",
+        "15 typed candidates: 5 required, 4 refused, 6 irrelevant.\n",
+    );
+    let out = run_on(&dir, &[]);
+    let text = combined(&out);
+    assert!(out.status.success(), "matching count was refused:\n{text}");
+}
+
+#[test]
+fn count_mismatch_is_refused() {
+    let dir = scratch("count-bad");
+    write(
+        &dir,
+        "bad.md",
+        "15 typed candidates: 5 required, 4 refused, 5 irrelevant.\n",
+    );
+    let out = run_on(&dir, &[]);
+    let text = combined(&out);
+    assert!(
+        !out.status.success(),
+        "mismatched count was accepted:\n{text}"
+    );
+    assert!(text.contains("REFUSED"), "no REFUSED marker:\n{text}");
+    assert!(
+        text.contains("count-sum:15!=14"),
+        "count mismatch not reported:\n{text}"
+    );
+}
+
+#[test]
+fn defined_acronym_is_accepted() {
+    let dir = scratch("acronym-ok");
+    write(
+        &dir,
+        "ok.md",
+        "residual-directed discovery (DSFB) is used here.\n",
+    );
+    let out = run_on(&dir, &[]);
+    let text = combined(&out);
+    assert!(out.status.success(), "defined acronym was refused:\n{text}");
+}
+
+#[test]
+fn undefined_acronym_is_refused() {
+    let dir = scratch("acronym-bad");
+    write(&dir, "bad.md", "DSFB is used here.\n");
+    let out = run_on(&dir, &[]);
+    let text = combined(&out);
+    assert!(
+        !out.status.success(),
+        "undefined acronym was accepted:\n{text}"
+    );
+    assert!(text.contains("REFUSED"), "no REFUSED marker:\n{text}");
+    assert!(
+        text.contains("acronym-undefined:DSFB"),
+        "acronym offence not reported:\n{text}"
+    );
+}
+
+#[test]
+fn acronym_erratum_marker_is_accepted() {
+    let dir = scratch("acronym-erratum");
+    write(
+        &dir,
+        "ok.md",
+        "DSFB is used here.\n<!-- receipt-quality-lint: corrected -->\n",
+    );
+    let out = run_on(&dir, &[]);
+    let text = combined(&out);
+    assert!(out.status.success(), "erratum marker was refused:\n{text}");
 }
 
 #[test]

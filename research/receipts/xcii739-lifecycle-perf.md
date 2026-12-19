@@ -6,7 +6,7 @@ with stage-level wall/CPU/peak-memory/allocation data and relevant metrics
 (exact matrix density, elimination fill-in, exact coefficient bit lengths,
 certificate/evidence sizes), reusing the committed XCII.721 sealed-check profile
 for the HOL/kernel path and running a small real standalone-tool probe on
-committed sparse-linear and incremental-DSFB fixtures.  No unmeasured value is
+committed sparse-linear and incremental-DSFB (residual-directed discovery) fixtures.  No unmeasured value is
 invented: absent or inapplicable data is labelled `N/A` or `unmeasured` with a
 reason, and profiler availability is honestly probed (`perf`, flamegraph,
 DHAT, heaptrack, Criterion, tracing absent; valgrind Cachegrind fails on the

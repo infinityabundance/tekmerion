@@ -51,6 +51,18 @@ Usage
     python3 tools/receipt_lint.py DIR        # scan another directory (tests)
     python3 tools/receipt_lint.py --self-test
 
+Since T11.118.17 the lint also enforces two receipt-quality rules:
+
+* an explicit count breakdown of the form ``N <noun>: k1 <label>, ...`` (in a
+  prose line or markdown table cell) must sum to ``N``; quoted code blocks are
+  exempt;
+* key acronyms (currently ``DSFB``) must be expanded on their first prose use
+  as ``residual-directed discovery (DSFB)`` or the reverse order, ignoring
+  inline/fenced code and identifiers such as ``TEKMERION_DSFB_BASELINE``; a
+  receipt carrying ``<!-- receipt-quality-lint: corrected -->`` or an explicit
+  ``receipt-quality-lint: corrected`` erratum is exempt, and a SHA-256-pinned
+  allowlist covers older receipts that mention DSFB only in passing.
+
 The lint is offline and reproducible: the only external input is ``git ls-files``
 in the repository that contains the scanned directory.
 """
@@ -58,6 +70,7 @@ in the repository that contains the scanned directory.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 import subprocess
@@ -133,6 +146,77 @@ CORRECTION = re.compile(
 FENCE = re.compile(r"^\s*(```|~~~)")
 CORRECTION_MARKER = "<!-- receipt-state-lint: corrected -->"
 
+# --- receipt-quality rules (T11.118.17) ------------------------------------
+
+# An appended erratum may acknowledge an unexpanded acronym or a corrected count.
+QUALITY_CORRECTION = re.compile(
+    r"receipt-quality-lint:\s*corrected|<!--\s*receipt-quality-lint:\s*corrected\s*-->",
+    re.IGNORECASE,
+)
+
+COUNT_WORDS = {
+    "zero": 0,
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+    "thirteen": 13,
+    "fourteen": 14,
+    "fifteen": 15,
+    "sixteen": 16,
+    "seventeen": 17,
+    "eighteen": 18,
+    "nineteen": 19,
+    "twenty": 20,
+    "thirty": 30,
+    "forty": 40,
+    "fifty": 50,
+    "hundred": 100,
+}
+COUNT_NUM_PATTERN = r"(?:\d+|" + "|".join(sorted(COUNT_WORDS, key=len, reverse=True)) + r")"
+COUNT_HEAD = re.compile(
+    r"(?<![\w/.-])(?P<total>" + COUNT_NUM_PATTERN + r")\s+"
+    r"(?:[A-Za-z][A-Za-z/-]+\s+){0,3}"
+    r"(?P<noun>[A-Za-z][A-Za-z-]*s)\s*:\s*(?P<rest>.+)$",
+    re.IGNORECASE,
+)
+COUNT_SPLIT = re.compile(r"\s*(?:,|;|\band\b|\+)\s*", re.IGNORECASE)
+COUNT_ITEM = re.compile(
+    r"^(?P<num>" + COUNT_NUM_PATTERN + r")\s+"
+    r"(?P<label>[A-Za-z][A-Za-z0-9 /()._-]*)$",
+    re.IGNORECASE,
+)
+
+# Key acronyms and the project gloss accepted as their expansion.  The canonical
+# gloss is the one used by src/tools/residual.rs and XCII.62.
+ACRONYM_EXPANSIONS = {"DSFB": ("residual-directed discovery",)}
+
+# Historical receipts predating T11.118.17 that use DSFB only in passing prose.
+# Each entry is pinned by the file's SHA-256; an edited file is no longer exempt.
+ACRONYM_ALLOWLIST = {
+    "m-n-c-r-triage.md": "e688f5efabb0306d687f8a0d6a5920e74466a4ca92ac082491b5f012bded2e96",
+    "xcii102-admissibility.md": "f915413b36d3cc543eb19c1455d98ea846276fad4759483e3a396975a11f519c",
+    "xcii105-live-adjudication.md": "2961af600d81350291e0ec10bfeb6b701be431c157abca7555c0331402ddd926",
+    "xcii116-exact-poly.md": "c3892803d08019faf02d7132cacc8f10ffb2772cc2429566c85fe9d5ce207e83",
+    "xcii117-compose-body.md": "805891616db01b6364c8aaec8b306d06c0364b9e13788af9ff1d92cadd549f8c",
+    "xcii118-widening-product.md": "4310bfd1c025170bd26270cc2c8aa9f6c25ce3aa3d113bf05edc4e08b67e6377",
+    "xcii119-inner-sum.md": "3060342539b2c8a705d71d2a7e08ecbefb67078879b3fd5bb0c4732d77d49650",
+    "xcii188-literature-positioning.md": "7306ca6f06e9380e1744e21a88a5a3dce2a5c0059348ee438607501150ce5e18",
+    "xcii197-coarsening-session.md": "22d0b8a6bbdd8845bea7d414db3663590db60c31b274b375a2bb277e1f590c1d",
+    "xcii225-session.md": "252be73879fc2114a1f866dc1016bd579dd55c6510b056e2453d18fb3d9483bc",
+    "xcii257-pilot-smoke.md": "ae911f335823f05c910d39b2b1d9aaf200f01d9fca18838a29fd6d7534a226ed",
+    "xcii721-sealed-check-profiling.md": "1d0e35b110b4eff62c987ef683a0768dae040ff38930eb62d9e1f1a93064376b",
+    "xcii79-release-0.4.0.md": "c431b4a9774f1fc4caaf0f1cab7603993212bb3251c1f94ad6ca5ade5127e295",
+}
+
 
 def git_tracked(root: str) -> set[str] | None:
     """The set of tracked paths (relative to the git root), or None if not git."""
@@ -171,6 +255,115 @@ def find_git_root(root: str) -> str | None:
 
 def strip_backticks(line: str) -> str:
     return line.replace("`", "")
+
+
+def strip_inline_code(line: str) -> str:
+    return re.sub(r"`[^`]*`", " ", line)
+
+
+def parse_count_number(token: str) -> int | None:
+    token = token.lower()
+    if token.isdigit():
+        return int(token)
+    return COUNT_WORDS.get(token)
+
+
+def count_offences(text: str) -> list[tuple[int, str, str]]:
+    """Check parseable ``N <noun>: k1 <label>, ...`` breakdowns."""
+    offences: list[tuple[int, str, str]] = []
+    in_fence = False
+    for number, line in enumerate(text.splitlines(), 1):
+        if FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        plain = strip_inline_code(line)
+        if not plain.strip():
+            continue
+        candidates = [plain]
+        if plain.strip().startswith("|"):
+            candidates = [cell.strip() for cell in plain.strip().strip("|").split("|")]
+        checked: set[str] = set()
+        for candidate in candidates:
+            body = candidate.strip()
+            if not body or body in checked:
+                continue
+            checked.add(body)
+            body = re.sub(r"^\s*(?:[-*>]\s*)+\s*", "", body)
+            match = COUNT_HEAD.search(body)
+            if not match:
+                continue
+            total = parse_count_number(match.group("total"))
+            rest = re.sub(r"\([^)]*\)", "", match.group("rest")).strip()
+            rest = rest.rstrip(".; ").strip()
+            parts = [part.strip() for part in COUNT_SPLIT.split(rest) if part.strip()]
+            if total is None or len(parts) < 2:
+                continue
+            values: list[int] = []
+            for part in parts:
+                item = COUNT_ITEM.match(part)
+                if not item:
+                    values = []
+                    break
+                value = parse_count_number(item.group("num"))
+                if value is None:
+                    values = []
+                    break
+                values.append(value)
+            if not values:
+                continue
+            # A total smaller than a single listed count is not a breakdown sum
+            # (for example, "Two numbers ...: 217 lemmas and 72 lemmas").
+            if total < max(values):
+                continue
+            got = sum(values)
+            if got != total:
+                offences.append(
+                    (
+                        number,
+                        f"count-sum:{total}!={got}",
+                        line.strip()[:120],
+                    )
+                )
+    return offences
+
+
+def acronym_offences(
+    text: str, allowlisted: bool = False
+) -> list[tuple[int, str, str]]:
+    """Require every key acronym to be expanded on its first prose use."""
+    if allowlisted or QUALITY_CORRECTION.search(text):
+        return []
+    in_fence = False
+    previous = ""
+    for number, line in enumerate(text.splitlines(), 1):
+        if FENCE.match(line):
+            in_fence = not in_fence
+            previous = ""
+            continue
+        if in_fence:
+            previous = ""
+            continue
+        plain = strip_inline_code(line)
+        for acronym, expansions in ACRONYM_EXPANSIONS.items():
+            pattern = r"(?<![A-Za-z0-9_])" + re.escape(acronym) + r"(?![A-Za-z0-9_])"
+            if not re.search(pattern, plain):
+                continue
+            window = (previous + "\n" + plain).lower()
+            if any(expansion.lower() in window for expansion in expansions):
+                return []
+            return [(number, f"acronym-undefined:{acronym}", line.strip()[:120])]
+        previous = plain
+    return []
+
+
+def quality_offences(
+    text: str, allowlisted: bool = False
+) -> list[tuple[int, str, str]]:
+    if QUALITY_CORRECTION.search(text):
+        return []
+    return count_offences(text) + acronym_offences(text, allowlisted=allowlisted)
 
 
 def is_git_quoting(text: str) -> bool:
@@ -217,8 +410,9 @@ def scan_file(
     path: str, tracked: set[str] | None
 ) -> tuple[list[tuple[int, str, str]], bool]:
     """Return (offences, corrected)."""
-    with open(path, "r", encoding="utf-8", errors="replace") as handle:
-        text = handle.read()
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    text = raw.decode("utf-8", errors="replace")
     lines = text.splitlines()
 
     corrected = bool(CORRECTION.search(text)) or CORRECTION_MARKER in text
@@ -238,6 +432,11 @@ def scan_file(
         if kind == "no-commit-claim" and not has_commit_evidence:
             continue
         offences.append((number, kind, line.strip()[:120]))
+    if not QUALITY_CORRECTION.search(text):
+        digest = hashlib.sha256(raw).hexdigest()
+        allowlisted = ACRONYM_ALLOWLIST.get(os.path.basename(path)) == digest
+        offences.extend(count_offences(text))
+        offences.extend(acronym_offences(text, allowlisted=allowlisted))
     return offences, corrected
 
 
@@ -261,6 +460,58 @@ def scan_dir(target: str) -> tuple[list[tuple[str, list[tuple[int, str, str]]]],
             corrected.append(path)
     return offenders, corrected
 
+
+QUALITY_SELF_TEST_CASES = [
+    # (name, body, expect_offender, allowlisted)
+    (
+        "count-sum-match-is-accepted",
+        "15 typed candidates: 5 required, 4 refused, 6 irrelevant.\n",
+        False,
+        False,
+    ),
+    (
+        "count-sum-mismatch-is-refused",
+        "15 typed candidates: 5 required, 4 refused, 5 irrelevant.\n",
+        True,
+        False,
+    ),
+    (
+        "count-word-match-is-accepted",
+        "ten non-accepted candidates: 1 false, 1 not-entailed, 2 irrelevant, 6 refused.\n",
+        False,
+        False,
+    ),
+    (
+        "acronym-defined-is-accepted",
+        "residual-directed discovery (DSFB) is used here.\n",
+        False,
+        False,
+    ),
+    (
+        "acronym-undefined-is-refused",
+        "DSFB is used here.\n",
+        True,
+        False,
+    ),
+    (
+        "acronym-errata-marker-is-accepted",
+        "DSFB is used here.\n<!-- receipt-quality-lint: corrected -->\n",
+        False,
+        False,
+    ),
+    (
+        "acronym-in-inline-code-is-ignored",
+        "See `research/16-DSFB-FRONTIER.md`.\n",
+        False,
+        False,
+    ),
+    (
+        "acronym-allowlisted-is-accepted",
+        "DSFB is used here.\n",
+        False,
+        True,
+    ),
+]
 
 SELF_TEST_CASES = [
     # (name, body, expect_offender)
@@ -350,10 +601,19 @@ def self_test() -> int:
         print(f"receipt_lint self-test {'ok' if ok else 'FAIL'} {name}")
         if not ok:
             failures += 1
+    for name, body, expect, allowlisted in QUALITY_SELF_TEST_CASES:
+        got = bool(quality_offences(body, allowlisted=allowlisted))
+        ok = got == expect
+        print(f"receipt_lint self-test {'ok' if ok else 'FAIL'} {name}")
+        if not ok:
+            failures += 1
     if failures:
         print(f"receipt_lint self-test FAILED: {failures} case(s)")
         return 1
-    print(f"receipt_lint self-test ok: {len(SELF_TEST_CASES)} cases")
+    print(
+        f"receipt_lint self-test ok: "
+        f"{len(SELF_TEST_CASES) + len(QUALITY_SELF_TEST_CASES)} cases"
+    )
     return 0
 
 

@@ -43,7 +43,7 @@ Added `tools/tiered_exact_arith.rs` (9 built-in Rust tests, strict parsers,
 tests and a committed benchmark report
 (`research/receipts/xcii737-tiered-exact-arith-benchmark.json`).  All exact
 result digests agree across representations and layouts on all five committed
-fixtures (two sparse-linear plus three incremental-DSFB with candidates) and
+fixtures (two sparse-linear plus three incremental-DSFB (residual-directed discovery) with candidates) and
 five small representative systems.  Measured trade-offs are mixed and
 reported honestly: checked native paths beat the tiered enum where applicable
 (`int_i64_checked_vs_tiered_speedup` 1.414–1.442, `int_i128_checked_vs_tiered_speedup`

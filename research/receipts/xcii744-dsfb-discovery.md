@@ -1,4 +1,4 @@
-# XCII.744 — T11.116.23 production DSFB obstruction-directed discovery
+# XCII.744 — T11.116.23 production DSFB (residual-directed discovery) obstruction-directed discovery
 
 T11.116.23 (P1). This receipt records the standalone typed obstruction-directed
 relationship discovery prototype added to `tools/incremental_dsfb.rs`
@@ -46,7 +46,9 @@ synthetic restricted-typed instance `folded_correction` (`2x11` base, exact
 obstruction witness `v = c=1/1 ; e^T v = 1/1`) it discovers the five required
 relationships `c7,c8,c9,c10,c11` (carry bound, conditional correction,
 zero-borrow, modular cancellation congruence, quotient bound), refuses
-relevant-but-false `c0` (`c = 0`, dot `1/1`) and twelve other typed decoys, and
+relevant-but-false `c0` (`c = 0`, dot `1/1`) and the other nine non-accepted
+candidates (10 of the 15 typed candidates are non-accepted: 1 false-but-relevant,
+1 not-entailed, 2 certified-irrelevant, 6 typed class/invalid refusals), and
 emits certificate digest
 `821b42b3516b35e6c0751b932dcd9aceb74fe90257bc96081fe90c11629f32dd`.
 

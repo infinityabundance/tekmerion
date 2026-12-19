@@ -109,7 +109,7 @@ generator produces the direction-aware recurrence, the boundary terms and the
 telescoped relation, but not that split invariant. This is the precise reason
 no `shr` close is claimed.
 
-### E. DSFB vs baseline
+### E. DSFB (residual-directed discovery) vs baseline
 
 `ShiftInput::baseline` keeps the same arithmetic relationships and candidate
 grammar but refuses to consume the residual: it reports the naive invariant

@@ -1,4 +1,4 @@
-# XCII.498 — DSFB discovery/transfer prototype (T11.89.20, P1)
+# XCII.498 — DSFB (residual-directed discovery): discovery/transfer prototype (T11.89.20, P1)
 
 - **Repository:** `/mnt/1tb_kingston/Tekmerion`
 - **Branch:** `staging` (no branch created or switched; nothing committed, pushed

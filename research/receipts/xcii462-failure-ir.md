@@ -9,7 +9,7 @@
 
 ## 1. Boundary
 
-This is an **exploration-plane** module. It is not integrated into DSFB, the
+This is an **exploration-plane** module. It is not integrated into DSFB (residual-directed discovery), the
 emitter, the native verdict path, or any production API, and `native::check`
 never calls it. Nothing in the module is a theorem, a certificate or a verdict.
 
