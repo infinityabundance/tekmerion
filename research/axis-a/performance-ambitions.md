@@ -6,7 +6,7 @@ Maps existing actual measurements (XCII.721 profiling, XCII.722-735 receipts/too
 
 ## Targets and provenance
 
-Targets parsed from `TODO.md` (sha256 `9dc4cb5a32a908d24d953a60f58c5e993b9df227cdafcd92872653318a0afe35`).
+Targets parsed from `TODO.md` (sha256 `372741761999d26eedbf37abbcf67a395a34ef9f821308aa0454a60dbd704aac`).
 
 | metric | initial | stretch |
 |---|---:|---:|
@@ -381,7 +381,7 @@ Comparative references only: no external code is imported, inspected or benchmar
 
 | path | role | bytes | sha256 |
 |---|---|---:|---|
-| `TODO.md` | targets-and-task-definition | 2047691 | `9dc4cb5a32a908d24d953a60f58c5e993b9df227cdafcd92872653318a0afe35` |
+| `TODO.md` | targets-and-task-definition | 2055901 | `372741761999d26eedbf37abbcf67a395a34ef9f821308aa0454a60dbd704aac` |
 | `research/receipts/xcii721-sealed-check-profile.json` | profile-json | 64380 | `b6e47abe4a6e5ef15eaf0a83e199ad254ad476ca5b0df640c8679bd4c3637070` |
 | `research/receipts/xcii721-sealed-check-profiling.md` | profile-receipt | 23454 | `1d0e35b110b4eff62c987ef683a0768dae040ff38930eb62d9e1f1a93064376b` |
 | `research/receipts/xcii722-sealed-clean-image-fork-server.md` | sealed-clean-fork-receipt | 29243 | `28a892dd5c765734f5f06e7365cf41d3b64d1b885a101810b68b6c424a196f04` |

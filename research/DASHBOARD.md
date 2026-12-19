@@ -62,9 +62,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks); T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification; T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate,; T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification; T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate,; T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks); T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1978 open items in `TODO.md` (128 in review-intake sections; 40 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1987 open items in `TODO.md` (137 in review-intake sections; 44 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -99,31 +99,9 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification | 22 | 13 | 8 | 0 | 0 | 22 |
 | T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate, | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks) | 14 | 8 | 6 | 0 | 0 | 14 |
+| T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19) | 9 | 8 | 1 | 0 | 0 | 9 |
 
 ### Current P0/P1 blockers (last four review intakes)
-
-#### T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)
-
-- **T11.114.4 (P1; [ ] todo)** Fresh-seed `cmadd` substitution sweep on the final engine. Register permutation is already 8/8 on fresh seed 6923 with the final engine; substitution has not been run on a fresh seed against the final engine. Use the four-form/13-sound-candidate substitution catalogue from `research/experiments/xcii691/generate_cmadd_variants.py` and the XCII.704 fresh-seed harness, choose a fresh seed, dedupe against all prior manifests, emit 8 substitution variants with the frozen final `emit_x86`, run the kernel sweep sequentially under the cap, and report per-variant results, rates, and any failed variant defects. This is development/harness evidence, not a benchmark admission
-  - **Acceptance:** reproducible manifest/script, capped kernel table with actual verdicts, receipt, TODO mark, pushed and mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.114.6 (P1; [ ] todo)** Automatic nonnegativity/carry-bound witness derivation. `relationship_discovery.rs` currently requires the caller to supply a nonnegativity witness (`SuppliedNonnegativityWitness` / `MachineSemantics::with_nonnegativity`). Derive the nonnegativity/range witness automatically from decoded machine types/semantics (carries and borrows are bits/word masks; `0 <= atom <= bound`) so the concrete carry-bound path no longer relies on manual supply, while preserving false/unverified/ zero-effect refusals. Add unit/integration tests and a concrete decoded instance; no unsupported claim
-  - **Acceptance:** decoded derivation code, tests/refusals, receipt, TODO mark, pushed and mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.114.7 (P1; [ ] todo)** Reserve registry OpenTimestamps anchor and XCII.705 footer erratum. Stamp the exact bytes of `research/sealed/reserve-populations.json` with OpenTimestamps (the XCII.705 receipt says it is not yet stamped), using an available/installed `ots` client, verify/record the stamp
-  - **Acceptance:** `.ots` proof/stamp record and bytes check, erratum + tooling convention, tests if applicable, receipt, TODO mark, pushed and mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.114.8 (P1; [ ] todo)** Public constant-time event-trace target/generator report. XCII.710 established that 830 of 898 functional-correctness queries expose `MAYCHANGE [events]`, giving the event-trace generator a large public target. Run/extend `research/experiments/xcii710/gen_event_trace.py` against a safe public/dev query specification and produce a deterministic applicability and coverage report over the public event-exposing metadata (exact counts, method, limits), verifying the generated two-run event-trace theorem shape on one public/dev instance if feasible. Do not read proofs or change benchmark
-  - **Acceptance:** reproducible script/report with exact counts and one verified generator instance or named blocker, receipt, TODO mark, pushed and mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.114.9 (P1; [ ] todo)** Remaining XCII.714 review integration asks and pointers. Track explicitly without marking open research
-  - **Acceptance:** pointer audit plus small implementable demos/measurements with receipts where performed; no coverage or frontier claim without evidence. Pushed and mirrored.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.108.5` (open), `T11.111.7` (open), `T11.113.5` (done), `T11.114.1` (done), `T11.114.6` (open)
 
 #### T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification
 
@@ -273,23 +251,61 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** preregistered protocol + measured integrated demo or precise blocker; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
+#### T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19)
+
+- **T11.121.1 (P0; [ ] todo)** Resource-corrected continuation for attempt-2 pinned proof (separate preregistered investigation). Preserve the original XCII.773 experiment and evidence untouched; reopen as a separately preregistered resource-corrected continuation seeking an authoritative kernel verdict on the exact frozen engine, answer `7ea3fd16…`, theorem statement, artifact, admissible dependencies and sealed knowledge restrictions. Include all ten review requirements: preserve every frozen input byte-for-byte; investigate `RLIMIT_AS` vs OCaml heap/virtual address-space vs physical RSS/cgroup enforcement; remove unnecessary virtual-address restrictions and use cgroup v2 physical-memory enforcement with sufficient host headroom; provision a sufficiently large execution environment (preferably 128 GiB RAM or more, e.g. a rented 256+ GiB machine if available and authorized — otherwise record the exact hardware/credential blocker honestly); record RSS, PSS, virtual memory, cgroup memory, allocation rates, GC statistics, elapsed time and termination causes; avoid arbitrary ceilings that prevent adjudication; do not modify proof/constructor/assumptions/knowledge to obtain success; execute the preserved proof for a verdict; preserve all original and continuation evidence and report the continuation separately without retroactively changing the original result or misclassifying independence; if resources still exhaust, identify the actual
+  - **Acceptance:** stamped continuation preregistration, environment/credentials audit and provisioning result or exact blocker, witness check, preserved-proof execution, measurement/verdict or honest resource-limit continuation report; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.121.2 (P0; [ ] todo)** Correct resource enforcement and outcome labels. When `tools/cap_rss.sh` is in charge, nested `tools/cap.sh` must not apply a `ulimit -v`/`RLIMIT_AS` address-space limit; make the cgroup the sole memory limit and keep fail-closed preflights/timeouts. Record resource-limited runs as outcome class `no_verdict_resource` (not `failed`/refused) consistently in run-result and ledgers, preserving historical XCII.773 evidence. Add tests for nested no-RLIMIT behavior and the canonical outcome label
+  - **Acceptance:** wrapper/tool/tests + receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.121.3 (P0; [ ] todo)** Diagnose the 22.82 GiB memory blow-up on spent `tomont_p384` as an open development row. Human proofs stay locked. Re-run the pinned answer as a development diagnostic job with per-phase memory accounting (symbolic simulation vs forward-Montgomery bridge arithmetic normalisation vs final justification), heap size (`Gc.quick_stat`/GC stats) per tactic, growing-prefix step location, term sharing with/without sharing, max term depth, retained theorem/state counts, rewriting/allocation rates, RSS/PSS/virtual/cgroup memory and Memprof allocation attribution if available. Record the actual dominant
+  - **Acceptance:** instrumented per-phase/prefix report, identified hotspot or exact blocker, remediation plan, tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.121.4 (P0; [ ] todo)** Bounded-live-state proof construction programme. Investigate and implement the leading memory-efficiency mechanisms with evidence: hash-consed immutable mathematical DAGs (with certified correspondence), representation-amplification measurement `A_i = memory_after/memory_before` at boundaries, proof liveness `last(v)` and peak live state `M_peak = max_t sum_{v in L(t)} size(v)`, memory-aware topological scheduling, discarding dead assumptions/intermediate state, named large numerals, linear-combination certificates instead of general arithmetic decision procedures, reference-counted/arena lifetimes, bounded proof-state retention, streaming certificate checking, compositional proof segmentation and native exact certificates. Establish the 2×/10×/50×/100× peak-memory targets with honest measured
+  - **Acceptance:** measured mechanism analysis, prototype/implementation/tests/report and remediation plan or precise blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.121.5 (P0; [ ] todo)** Admissible memory-scaling development population and witness families. Do not use the spent protected target for iterative optimisation; build an admissible development population of increasingly difficult arithmetic implementations and measure peak-memory scaling versus instruction count, limb width, expression expansion, relationship count and dependencies. Implement witness families with several algorithms (Montgomery multiplication by R², shift-and-fold over the special form, interleaved reduction); require closing every variant within a preregistered resource budget, use the family to validate generic constructor fixes, then test untouched reserve ids `arm.bignum_tomont_p521` and `x86.bignum_tomont_p384` with a preregistered memory budget
+  - **Acceptance:** population/variants + measured scaling + generic fix validation + reserve prereg/result or exact blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.121.6 (P0; [ ] todo)** Permanent semantic compatibility census for every committed development row (extends T11.120.7). For every engine revision and committed dev row establish: constructible under its original specification, reproducible under its original engine, compatible with the current engine, independently checkable, and eligible for evidence reuse, with automatic drift detection and exact per-row reasons
+  - **Acceptance:** deterministic tool/check/tests/report/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.120.7` (open)
+
+- **T11.121.7 (P1; [ ] todo)** Expand the concrete semantic model beyond 6/48 sampled rows. Extend the instruction/concrete model to support more ARM/x86 mnemonics and memory forms so mutation testing and DSFB candidate falsification gain leverage; keep unsupported rows explicit and honest
+  - **Acceptance:** supported-set expansion, score table/tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.121.8 (P0; [ ] todo)** Production snapshot integration as a research objective. The prototype restore/cold ratio (~0.99) demonstrates no speedup yet and no HOL kernel-state serialization; integrate production snapshots with real mathematical-state reuse and measure honestly (cross-ref T11.119.9 / T11.120.9)
+  - **Acceptance:** production integration/prototype with measured restore/cold and HOL serialization blocker/result or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.119.9` (open), `T11.120.9` (open)
+
+- **T11.121.9 (P0; [ ] todo)** Updated priority order and continuous foundations. Track the revised order explicitly: 1 production snapshots, 2 certified canonicalisation, 3 bounded-live-state construction, 4 repair 33 pending rows, 5 certified generalisation, 6 integrated bound synthesis, 7 dependency-directed invalidation, 8 DSFB production integration, 9 capability-portfolio execution; G3 executable refinement and independent adjudication remain continuous
+  - **Acceptance:** each direction has a tracked task, evidence or named blocker; get the mathematical verdict first and optimise memory afterwards; never confuse resource failure with mathematical failure.
+  - **Latest progress:** None recorded in the open item.
+
 ## Dependency relationships
 
 ### Cross-references from current open items
 
 | Source item | Referenced item | Referenced status in TODO |
 | --- | --- | --- |
-| `T11.114.9` | `T11.108.5` | open |
-| `T11.114.9` | `T11.111.7` | open |
-| `T11.114.9` | `T11.113.5` | done |
-| `T11.114.9` | `T11.114.1` | done |
-| `T11.114.9` | `T11.114.6` | open |
 | `T11.120.9` | `T11.119.9` | open |
 | `T11.120.13` | `T11.119.11` | open |
 | `T11.120.14` | `T11.119.10` | open |
 | `T11.120.14` | `T11.119.13` | open |
 | `T11.120.16` | `T11.119.14` | open |
 | `T11.120.16` | `T11.119.15` | open |
+| `T11.121.6` | `T11.120.7` | open |
+| `T11.121.8` | `T11.119.9` | open |
+| `T11.121.8` | `T11.120.9` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 

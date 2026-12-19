@@ -26761,3 +26761,128 @@ the existing T11.119 entries rather than dropping either statement.
   unfamiliar mathematical population, reporting honest negative results and
   ablations. *Acceptance:* preregistered protocol + measured integrated demo or
   precise blocker; pushed/mirrored.
+
+## T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19)
+
+Every requirement from the resource-corrected-continuation and memory-efficiency
+review messages is captured here. Original XCII.773 evidence/outcome is preserved;
+resource exhaustion is never treated as mathematical refutation.
+
+- [ ] **T11.121.1 (P0) Resource-corrected continuation for attempt-2 pinned proof
+  (separate preregistered investigation).** Preserve the original XCII.773
+  experiment and evidence untouched; reopen as a separately preregistered
+  resource-corrected continuation seeking an authoritative kernel verdict on the
+  exact frozen engine, answer `7ea3fd16…`, theorem statement, artifact,
+  admissible dependencies and sealed knowledge restrictions. Include all ten
+  review requirements: preserve every frozen input byte-for-byte; investigate
+  `RLIMIT_AS` vs OCaml heap/virtual address-space vs physical RSS/cgroup
+  enforcement; remove unnecessary virtual-address restrictions and use cgroup v2
+  physical-memory enforcement with sufficient host headroom; provision a
+  sufficiently large execution environment (preferably 128 GiB RAM or more,
+  e.g. a rented 256+ GiB machine if available and authorized — otherwise record
+  the exact hardware/credential blocker honestly); record RSS, PSS, virtual
+  memory, cgroup memory, allocation rates, GC statistics, elapsed time and
+  termination causes; avoid arbitrary ceilings that prevent adjudication; do
+  not modify proof/constructor/assumptions/knowledge to obtain success; execute
+  the preserved proof for a verdict; preserve all original and continuation
+  evidence and report the continuation separately without retroactively
+  changing the original result or misclassifying independence; if resources
+  still exhaust, identify the actual mechanism and an evidence-driven
+  remediation plan. Preregister and OTS-anchor the memory limit (~200G cgroup
+  `memory.max`, `memory.swap.max=0`), GC settings (defaults first; optional
+  lower `OCAMLRUNPARAM` `o` as a separately preregistered run), wall time
+  (several hours), any follow-up run, 1 s RSS + per-phase markers and outcome
+  classes before running. Run the private p384 witness on the same machine
+  first to confirm setup. *Acceptance:* stamped continuation preregistration,
+  environment/credentials audit and provisioning result or exact blocker,
+  witness check, preserved-proof execution, measurement/verdict or honest
+  resource-limit continuation report; pushed/mirrored.
+
+- [ ] **T11.121.2 (P0) Correct resource enforcement and outcome labels.** When
+  `tools/cap_rss.sh` is in charge, nested `tools/cap.sh` must not apply a
+  `ulimit -v`/`RLIMIT_AS` address-space limit; make the cgroup the sole memory
+  limit and keep fail-closed preflights/timeouts. Record resource-limited runs
+  as outcome class `no_verdict_resource` (not `failed`/refused) consistently in
+  run-result and ledgers, preserving historical XCII.773 evidence. Add tests
+  for nested no-RLIMIT behavior and the canonical outcome label. *Acceptance:*
+  wrapper/tool/tests + receipt; pushed/mirrored.
+
+- [ ] **T11.121.3 (P0) Diagnose the 22.82 GiB memory blow-up on spent
+  `tomont_p384` as an open development row.** Human proofs stay locked. Re-run
+  the pinned answer as a development diagnostic job with per-phase memory
+  accounting (symbolic simulation vs forward-Montgomery bridge arithmetic
+  normalisation vs final justification), heap size (`Gc.quick_stat`/GC stats)
+  per tactic, growing-prefix step location, term sharing with/without sharing,
+  max term depth, retained theorem/state counts, rewriting/allocation rates,
+  RSS/PSS/virtual/cgroup memory and Memprof allocation attribution if
+  available. Record the actual dominant mechanism and an evidence-driven
+  remediation plan; do not modify the pinned answer or treat the 23G ceiling
+  plateau as levelling. *Acceptance:* instrumented per-phase/prefix report,
+  identified hotspot or exact blocker, remediation plan, tests/receipt;
+  pushed/mirrored.
+
+- [ ] **T11.121.4 (P0) Bounded-live-state proof construction programme.**
+  Investigate and implement the leading memory-efficiency mechanisms with
+  evidence: hash-consed immutable mathematical DAGs (with certified
+  correspondence), representation-amplification measurement
+  `A_i = memory_after/memory_before` at boundaries, proof liveness
+  `last(v)` and peak live state
+  `M_peak = max_t sum_{v in L(t)} size(v)`, memory-aware topological
+  scheduling, discarding dead assumptions/intermediate state, named large
+  numerals, linear-combination certificates instead of general arithmetic
+  decision procedures, reference-counted/arena lifetimes, bounded proof-state
+  retention, streaming certificate checking, compositional proof segmentation
+  and native exact certificates. Establish the 2×/10×/50×/100× peak-memory
+  targets with honest measured progress and the shared representation across
+  snapshots/canonicalisation/generalisation/hash-consing/liveness/incremental/
+  DSFB/dependency-invalidation. *Acceptance:* measured mechanism analysis,
+  prototype/implementation/tests/report and remediation plan or precise
+  blockers; pushed/mirrored.
+
+- [ ] **T11.121.5 (P0) Admissible memory-scaling development population and
+  witness families.** Do not use the spent protected target for iterative
+  optimisation; build an admissible development population of increasingly
+  difficult arithmetic implementations and measure peak-memory scaling versus
+  instruction count, limb width, expression expansion, relationship count and
+  dependencies. Implement witness families with several algorithms (Montgomery
+  multiplication by R², shift-and-fold over the special form, interleaved
+  reduction); require closing every variant within a preregistered resource
+  budget, use the family to validate generic constructor fixes, then test
+  untouched reserve ids `arm.bignum_tomont_p521` and `x86.bignum_tomont_p384`
+  with a preregistered memory budget. *Acceptance:* population/variants + 
+  measured scaling + generic fix validation + reserve prereg/result or exact
+  blockers; pushed/mirrored.
+
+- [ ] **T11.121.6 (P0) Permanent semantic compatibility census for every
+  committed development row (extends T11.120.7).** For every engine revision
+  and committed dev row establish: constructible under its original
+  specification, reproducible under its original engine, compatible with the
+  current engine, independently checkable, and eligible for evidence reuse,
+  with automatic drift detection and exact per-row reasons. *Acceptance:*
+  deterministic tool/check/tests/report/receipt; pushed/mirrored.
+
+- [ ] **T11.121.7 (P1) Expand the concrete semantic model beyond 6/48 sampled
+  rows.** Extend the instruction/concrete model to support more ARM/x86
+  mnemonics and memory forms so mutation testing and DSFB candidate
+  falsification gain leverage; keep unsupported rows explicit and honest.
+  *Acceptance:* supported-set expansion, score table/tests/receipt;
+  pushed/mirrored.
+
+- [ ] **T11.121.8 (P0) Production snapshot integration as a research objective.**
+  The prototype restore/cold ratio (~0.99) demonstrates no speedup yet and no
+  HOL kernel-state serialization; integrate production snapshots with real
+  mathematical-state reuse and measure honestly (cross-ref T11.119.9 /
+  T11.120.9). *Acceptance:* production integration/prototype with measured
+  restore/cold and HOL serialization blocker/result or exact blocker;
+  pushed/mirrored.
+
+- [ ] **T11.121.9 (P0) Updated priority order and continuous foundations.**
+  Track the revised order explicitly: 1 production snapshots, 2 certified
+  canonicalisation, 3 bounded-live-state construction, 4 repair 33 pending
+  rows, 5 certified generalisation, 6 integrated bound synthesis, 7
+  dependency-directed invalidation, 8 DSFB production integration, 9
+  capability-portfolio execution; G3 executable refinement and independent
+  adjudication remain continuous. *Acceptance:* each direction has a tracked
+  task, evidence or named blocker; get the mathematical verdict first and
+  optimise memory afterwards; never confuse resource failure with mathematical
+  failure.
