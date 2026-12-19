@@ -836,7 +836,96 @@ of the previous memory and evidence that the improvement transfers.
   strict admissions toward 898/898; prioritise production measurements over
   roadmap expansion. Focus on asymptotic memory efficiency (a 10× constant
   win that retains exponential growth eventually fails). *Acceptance:*
+  *Acceptance:*
   end-to-end production improvement + coverage tracking receipt or exact
   blockers; pushed/mirrored.
+
+## T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)
+
+The 75 residual quotient atoms are uncertifiable because their values depend on
+inputs; do not branch on 32 binary carry atoms (2^32 cases). Define every atom
+with generic exact equations the linear system can use so the final identity
+holds symbolically for every input. Carry case splitting is at most a bounded
+last resort (2–4 splits) and refused beyond.
+
+- [ ] **T11.126.1 (P0) Linearise carry and word-operation atoms generically for
+  every bridge.** Add each instruction's weighted-sum carry row
+  `val s + 2^64*c_out = val x + val y + c_in` using the generic carry telescope
+  (`DEV_WC_TEL_N`), so carries are determined by inputs and the residual lies
+  in the span with no case split. Add exact defining facts proved once:
+  `val(word_not x)=2^64-1-val x` (linear); `word_shl x k`/`word_ushr x k`
+  exact equation + bounded integer quotient/remainder auxiliary (rounding
+  handles); `word_subword` quotient/remainder split with bounds; recognise
+  constant-time mask patterns such as `word_and (word_neg carry_bit) c` as
+  `carry * val c` (linear), and refuse `and`/`xor` of two symbolic values.
+  Each defining fact proved generically once; no target special case. Retry
+  development `tomont_p384` under decision 0028; measure live heap/cgroup/
+  ledger gate; seek kernel-checked verdict or exact next blocker. *Acceptance:*
+  generic linearisation implementation + tests + dev run/verdict or exact
+  blocker/receipt; pushed/mirrored.
+
+- [ ] **T11.126.2 (P0) Bounded case-split fallback only.** If any split remains,
+  limit it to at most 2–4 splits and refuse beyond; never branch over 32 free
+  carry atoms. Ensure a bounded path cannot reintroduce exponential memory
+  growth; classify refusal explicitly. *Acceptance:* guard/tests/measurements;
+  pushed/mirrored.
+
+- [ ] **T11.126.3 (P0) Pin memory gate to the pre-programme baseline and find
+  the extra ~54 MB.** Use the honest matched pre-change baseline
+  404,275,200 B, not the post-programme 454 MB value; do not re-baseline after
+  each change. Current witness 458,412,032 B / ratio 1.133911 / gate fail is
+  the real comparison. Answer grew only ~16 KB, so investigate loading/
+  compiling the larger bridge and reclaim the extra ~54 MB or report exact
+  cause. Keep the gate pinned and permanent. *Acceptance:* pinned baseline,
+  measured fix or exact blocker, gate/tests/receipt; pushed/mirrored.
+
+- [ ] **T11.126.4 (P0) Mathematical transactions as a core architectural
+  primitive.** Every speculative construction behaves as a transaction: rollback
+  discards expensive intermediate state while retaining compact admissible
+  obstruction/knowledge for DSFB and defeater ledger. Establish failure
+  isolation, snapshot isolation, structural sharing, explicit lifetimes,
+  compact failure evidence, bounded caches, resource-aware scheduling and
+  verified commit; investigate persistent DAGs, transaction-scoped arenas,
+  weak interning and dependency-directed reclamation. For the OCaml path first
+  remove retaining references at source (forced GC is not a substitute for
+  correct object lifetimes). *Acceptance:* design/invariant + prototype/tests/
+  measurements or exact blockers; pushed/mirrored.
+
+- [ ] **T11.126.5 (P0) Measurement taxonomy and matched
+  methodology as permanent acceptance requirements.** Track separately peak
+  RSS, peak PSS, cgroup memory peak, live OCaml heap, reserved heap, cumulative
+  allocations, post-failure live heap, post-failure RSS and mathematical node
+  count; do not infer math complexity from RSS or OS return from GC reclaim.
+  All performance claims use matched baselines/configurations. *Acceptance:*
+  schema/report/tests + permanent gate; pushed/mirrored.
+
+- [ ] **T11.126.6 (P0) Permanent failed-construction scaling benchmark.**
+  Measure 1, 10, 100, 1,000 and 10,000 failed constructions, mixed
+  successful/failed constructions, and repeated snapshot restoration; require
+  return near baseline live heap, no cumulative retention trend, bounded
+  live-state consumption and stable long-running execution; distinguish
+  legitimate growth of established knowledge from abandoned construction
+  state. *Acceptance:* benchmark harness + matched measurements/scaling curve/
+  tests/receipt; pushed/mirrored.
+
+- [ ] **T11.126.7 (P1) Compact evidence infrastructure.** Address the 426,571
+  added lines / large uncompressed JSON measurement artifacts using
+  content-addressed storage, compression, streaming analysis, compact event
+  encodings and deduplication of repeated trace metadata; preserve complete
+  original evidence, integrity and reproducibility. *Acceptance:* storage/
+  tooling prototype + measured size/lookup improvement or exact blocker;
+  pushed/mirrored.
+
+- [ ] **T11.126.8 (P1) Adopt the architectural doctrine and keep 898/898 as
+  the objective.** Never compute twice what can be snapshotted; never solve
+  twice what can be canonicalised; never prove individually what can be
+  generalised; never reconstruct what can be incrementally extended; never
+  expand what can be represented compactly; never retain what is mathematically
+  dead; never search blindly where an exact obstruction can guide discovery.
+  Fail cheaply, discover efficiently, remember selectively, verify rigorously;
+  integrate memory efficiency with DSFB/transactions/snapshots/canonicalisation/
+  provenance/adjudication and translate into strict admissions toward 898/898.
+  *Acceptance:* tracked progress/integrated measurements/receipt; pushed/
+  mirrored.
 
 ---

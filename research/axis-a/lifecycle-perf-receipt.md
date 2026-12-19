@@ -35,7 +35,7 @@ Combines the reusable XCII.721 sealed-check profile with two measured standalone
 
 | path | role | bytes | sha256 |
 |---|---|---:|---|
-| `TODO.md` | task-queue | 53613 | `468e7701700eb882e7cc55f77346649b1343550abc6cb3ec972171633adcdb49` |
+| `TODO.md` | task-queue | 59252 | `14be903b71519a8d8574c829726dee3bc6c993f499fd33334a015773156e05eb` |
 | `research/axis-a/lifecycle-perf-receipt.schema.json` | receipt-schema | 10018 | `000eeb1eb6985d12c0fb6583c1c776c0c8599aa5d4b28d08b9810a53509c4716` |
 | `research/axis-a/marginal-cost.json` | marginal-cost-report | 510802 | `2afc133529269b5e9745ab3fc778606c82079c7a82c7648b20530a2993aec2f2` |
 | `research/axis-a/proof-consultations.jsonl` | proof-exposure-log | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |

@@ -62,9 +62,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19); T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19); T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19); T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19); T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19); T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19); T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2022 open items in `TODO.md` (172 in review-intake sections; 37 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2030 open items in `TODO.md` (180 in review-intake sections; 40 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -76,31 +76,9 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19) | 15 | 15 | 0 | 0 | 0 | 15 |
 | T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19) | 11 | 9 | 2 | 0 | 0 | 11 |
 | T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19) | 6 | 6 | 0 | 0 | 0 | 6 |
+| T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) | 8 | 6 | 2 | 0 | 0 | 8 |
 
 ### Current P0/P1 blockers (last four review intakes)
-
-#### T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19)
-
-- **T11.122.3 (P0; [ ] todo)** Bounded-live-state and representation-efficiency programme with 2×/10×/50×/100× targets. Implement/demonstrate asymptotic reductions without weakening correctness/sealed integrity/adjudication: hash-consed immutable mathematical DAGs, certified canonicalisation, sparse exact arithmetic, mathematical liveness `last(v)`/peak live-state and dependency-aware reclamation, phase-scoped allocation, bounded proof-state retention, streaming certificate checking, compositional proof segmentation, compact native Rust certificates, elimination of repeated symbolic expansion and memory-aware execution scheduling; ensure improvements survive the whole Rust-to-HOL pipeline and do not merely relocate amplification. Measure 2×/10×/50×/100× peak-memory targets on matched equivalent obligations with honest negative results. Deeply research term sharing/proof compression/ certifying algorithms/graph pebbling/compiler liveness/memory-aware scheduling/OCaml runtime in local receipts and public literature with verified citations
-  - **Acceptance:** per-mechanism implementation/prototype or measured defect, matched baselines/regression gates, literature note, tests/ receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.122.4 (P0; [ ] todo)** Resource-corrected continuation within the existing-host safe budget. Replace the external-hardware prerequisite: use the justified exclusive-host safe cap (up to ~100G if validated) on the existing machine with cgroup-only enforcement, swap off, witness-first, frozen proof/engine/ knowledge unchanged, separately preregistered and OTS-anchored; preserve the original XCII.773 outcome. If diagnosis shows the pinned answer levels off below ~100G, execute the attempt-2 exclusive-host re-execution as well. If it still exhausts, record the exact
-  - **Acceptance:** revised locally feasible prereg/OTS, execution result/verdict or honest resource-limit, separate classification; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.122.5 (P1; [ ] todo)** Housekeeping: upgrade the 7 pending OTS timestamps and run the fresh full test suite before calling batches final. Run `.bench/ots-venv/bin/ots upgrade` on the 7 pending anchors (record actual outcomes; pending/non-confirmed claims remain honest), and run full Rust + Python discovery + derived checks fresh with actual outputs in the receipt
-  - **Acceptance:** OTS upgrade logs/status, fresh full test outputs; pushed/ mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.122.6 (P0; [ ] todo)** Remove hardware procurement as an execution blocker. Reopen T11.121.1 from hardware-
-  - **Acceptance:** revised decision/prereg/continuation plan tied to T11.122.1–.4; pushed/mirrored. **Partial (XCII.776):** decision 0027 records the existing-host budget and removes hardware procurement as a prerequisite; the OTS-anchored 200G continuation prereg remains immutable and must be superseded by a separately registered existing-host plan (T11.122.4) after exclusive-host blockers are resolved.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.121.1` (open), `T11.122.1` (done), `T11.122.4` (open)
-
-- **T11.122.7 (P1; [ ] todo)** Provenance/third-headline follow-through. Keep the third headline (1/898 post-lock clean-provenance self-contained) separate and grow it via clean constructions; no change to the 279 historical / 246 strict headline without sanctioned repair
-  - **Acceptance:** tracked in dashboard/receipts; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 #### T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)
 
@@ -233,18 +211,48 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 - **T11.125.6 (P0; [ ] todo)** Production integration and coverage acceleration. Integrate bounded certificates with snapshots, canonicalisation, generalisation, liveness, DSFB, dependency invalidation and memory-aware planning; avoid standalone prototypes; translate memory efficiency into new strict admissions toward 898/898; prioritise production measurements over roadmap expansion. Focus on asymptotic memory efficiency (a 10× constant win that retains exponential growth eventually fails)
-  - **Acceptance:** end-to-end production improvement + coverage tracking receipt or exact blockers; pushed/mirrored.
+  - **Acceptance:** *Acceptance:* end-to-end production improvement + coverage tracking receipt or exact blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+#### T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)
+
+- **T11.126.1 (P0; [ ] todo)** Linearise carry and word-operation atoms generically for every bridge. Add each instruction's weighted-sum carry row `val s + 2^64*c_out = val x + val y + c_in` using the generic carry telescope (`DEV_WC_TEL_N`), so carries are determined by inputs and the residual lies in the span with no case split. Add exact defining facts proved once: `val(word_not x)=2^64-1-val x` (linear); `word_shl x k`/`word_ushr x k` exact equation + bounded integer quotient/remainder auxiliary (rounding handles); `word_subword` quotient/remainder split with bounds; recognise constant-time mask patterns such as `word_and (word_neg carry_bit) c` as `carry * val c` (linear), and refuse `and`/`xor` of two symbolic values. Each defining fact proved generically once; no target special case. Retry development `tomont_p384` under decision 0028; measure live heap/cgroup/ ledger gate; seek kernel-checked verdict or exact next blocker
+  - **Acceptance:** generic linearisation implementation + tests + dev run/verdict or exact blocker/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.126.2 (P0; [ ] todo)** Bounded case-split fallback only. If any split remains, limit it to at most 2–4 splits and refuse beyond; never branch over 32 free carry atoms. Ensure a bounded path cannot reintroduce exponential memory growth; classify refusal explicitly
+  - **Acceptance:** guard/tests/measurements; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.126.3 (P0; [ ] todo)** Pin memory gate to the pre-programme baseline and find the extra ~54 MB. Use the honest matched pre-change baseline 404,275,200 B, not the post-programme 454 MB value; do not re-baseline after each change. Current witness 458,412,032 B / ratio 1.133911 / gate fail is the real comparison. Answer grew only ~16 KB, so investigate loading/ compiling the larger bridge and reclaim the extra ~54 MB or report exact cause. Keep the gate pinned and permanent
+  - **Acceptance:** pinned baseline, measured fix or exact blocker, gate/tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.126.4 (P0; [ ] todo)** Mathematical transactions as a core architectural primitive. Every speculative construction behaves as a transaction: rollback discards expensive intermediate state while retaining compact admissible obstruction/knowledge for DSFB and defeater ledger. Establish failure isolation, snapshot isolation, structural sharing, explicit lifetimes, compact failure evidence, bounded caches, resource-aware scheduling and verified commit; investigate persistent DAGs, transaction-scoped arenas, weak interning and dependency-directed reclamation. For the OCaml path first remove retaining references at source (forced GC is not a substitute for correct object lifetimes)
+  - **Acceptance:** design/invariant + prototype/tests/ measurements or exact blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.126.5 (P0; [ ] todo)** Measurement taxonomy and matched methodology as permanent acceptance requirements. Track separately peak RSS, peak PSS, cgroup memory peak, live OCaml heap, reserved heap, cumulative allocations, post-failure live heap, post-failure RSS and mathematical node count; do not infer math complexity from RSS or OS return from GC reclaim. All performance claims use matched baselines/configurations
+  - **Acceptance:** schema/report/tests + permanent gate; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.126.6 (P0; [ ] todo)** Permanent failed-construction scaling benchmark. Measure 1, 10, 100, 1,000 and 10,000 failed constructions, mixed successful/failed constructions, and repeated snapshot restoration; require return near baseline live heap, no cumulative retention trend, bounded live-state consumption and stable long-running execution; distinguish legitimate growth of established knowledge from abandoned construction state
+  - **Acceptance:** benchmark harness + matched measurements/scaling curve/ tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.126.7 (P1; [ ] todo)** Compact evidence infrastructure. Address the 426,571 added lines / large uncompressed JSON measurement artifacts using content-addressed storage, compression, streaming analysis, compact event encodings and deduplication of repeated trace metadata; preserve complete original evidence, integrity and reproducibility
+  - **Acceptance:** storage/ tooling prototype + measured size/lookup improvement or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.126.8 (P1; [ ] todo)** Adopt the architectural doctrine and keep 898/898 as the objective. Never compute twice what can be snapshotted; never solve twice what can be canonicalised; never prove individually what can be generalised; never reconstruct what can be incrementally extended; never expand what can be represented compactly; never retain what is mathematically dead; never search blindly where an exact obstruction can guide discovery. Fail cheaply, discover efficiently, remember selectively, verify rigorously; integrate memory efficiency with DSFB/transactions/snapshots/canonicalisation/ provenance/adjudication and translate into strict admissions toward 898/898
+  - **Acceptance:** tracked progress/integrated measurements/receipt; pushed/ mirrored.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships
 
 ### Cross-references from current open items
 
-| Source item | Referenced item | Referenced status in TODO |
-| --- | --- | --- |
-| `T11.122.6` | `T11.121.1` | open |
-| `T11.122.6` | `T11.122.1` | done |
-| `T11.122.6` | `T11.122.4` | open |
+_No cross-references found in current open items._
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 
