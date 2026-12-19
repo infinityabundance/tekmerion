@@ -47,21 +47,42 @@ The current coverage ledger is **279 / 898 (31.07%) accepted** — ARM **128 / 4
 
 **Honest template count.** `tools/hand_choices.py` reports **1 routine-specific hand-authored text** (`PASS_CLOSE_TACTIC`, 394 lines, keyed on `VarArith::Madd`; 14 reusable primitives are extracted into `pass_close_primitives.rs`, XCII.650) and **0 still-hand-supplied historical items**; the 18 historical items underneath are 13 derived and 5 no longer needed. The row is **templated**, not discovered, and `independently_constructed` is **false**. This is not "zero hand choices". The x86 `bignum_cmadd` construction record separately reports **4** routine-specific hand-authored texts and **4** decisions (`method=templated`, `independently_constructed=false`), with exposure `development-exposed` and the 444-manifest exposure investigation (XCII.653). Its held-out mutation route is now register/span/order parametric and checks **18/18** on the XCII.655 population (XCII.661–665). Fresh held-out cmadd evidence is **schedule reordering only**: **11/12** before the XCII.665 fix (XCII.664) and **20/20** after it (XCII.666), the 20 fresh objects checked through **12 distinct proof answer files** (groups 5/3/2/2); register permutations 5/5 and substitution 1/1 are development results from the exhaustive sets used in XCII.655, not fresh held-out operators. This is mutation robustness under a templated route, not independent synthesis. The x86 `bignum_demont_p384` / `bignum_demont_p384_alt` construction records record `human_proof_consulted=yes` (read-only diagnostic inspection; development-exposed, not clean or sealed) with `method=emitter` and `independently_constructed=false`; the decoded shift-cancel decoder was built with that human-proof consultation, and decision 0002 in `research/decisions/0002-constructor-development-without-human-proofs.md` records the standing rule that future constructors are developed only from failure output, the private corpus and mutated objects, never from human proofs (XCII.667 is the last consulted case; the dated XCII.684 addendum adds the default-deny permission lock and mandatory exposure-record path). The three x86 `bignum_deamont_p256_alt` / `bignum_deamont_p384` / `bignum_deamont_p384_alt` reserve2 construction records record `human_proof_consulted=no`, `method=emitter`, `independently_constructed=false`, exposure `development-exposed` (not blind or sealed).
 
-**Template provenance (T11.119.6 / XCII.770).** The reviewable map
+**Template provenance (T11.119.6 / XCII.770; T11.120.4 / XCII.774).** The reviewable map
 `research/axis-a/template-provenance.json` classifies **81** emitter/template
 strings and functions (77 constants + 4 dynamic templates, plus 8 related lemma
 source groups) by introducing commit and origin exposure: **44
 consulted-proof-derived**, **31 pre-lock-unknown**, **3 pre-lock-local-source**,
 **3 post-lock-no-human-proof-recorded**, and **0 unknown-needs-review**; **21**
 emit proof-local helper names. Source comments tag all seven Rust template
-files, all seven construction records carry the additive `template_provenance`
-object and the regenerated `hand-choices.csv`, and the row view matches **108**
-of **279** accepted rows (83 consulted, 5 mixed, 1 post-lock, 1 local-source,
-18 pre-lock-unknown) while **171** unmatched rows remain explicitly
-`unknown-needs-review`. This is a template-origin classification, **not** an
+files and all seven construction records carry the additive `template_provenance`
+object. The row view matches **108** of **279** accepted rows (83 consulted,
+5 mixed, 1 post-lock, 1 local-source, 18 pre-lock-unknown) and classifies the
+other **171** rows from their committed construction receipt, source route and
+read-only git history: **24 consulted-proof-derived** and **147 pre-lock-unknown**
+(all **171** pre-lock; **0** unresolved, **0** remaining `unknown-needs-review`);
+the total row summary is **107 consulted-proof-derived, 5 mixed, 1
+post-lock-no-human-proof-recorded, 1 pre-lock-local-source, 165
+pre-lock-unknown**. This is a template-origin classification, **not** an
 independence or self-containment claim: self-containment remains **246
 self-contained accepted + 33 pending repair**, and no row is claimed
 independently constructed (`independently_built_claim=false` everywhere).
+
+**Third headline — post-lock clean-provenance self-contained accepted rows
+(T11.120.5 / XCII.774).** Separately from the **279/898** historical accepted
+ledger, the **246 self-contained accepted + 33 pending repair** strict status,
+and any independent-construction claim (none), **1** accepted row is built after
+the decision-0002 lock (committed construction receipt strictly after
+`2026-12-16T10:42:19Z`) with clean provenance (origin exposure exactly
+`post-lock-no-human-proof-recorded`, no consulted/mixed/unknown class, every
+matched template recording `human_proof_consulted=no`) and a strictly
+self-contained answer: `x86.bignum_deamont_p256_alt`. Its construction record
+keeps the reserve-spent/public-diagnostic `development-exposed` label with
+`human_proof_consulted=no` (not human-proof consultation, not sealed or
+independent). The **2** other post-lock rows (`deamont_p384`,
+`deamont_p384_alt`) are excluded for mixed/consulted-proof-derived provenance;
+the exact rule, included row and exclusions are in
+`research/axis-a/clean-provenance-status.{json,md}`. This is the goal metric to
+grow.
 
 **Mutation-survivor kernel check (T11.119.7 / XCII.771).** All nine XCII.747
 `cmul` dev-row fast-search survivors (`M011`, `M039`, `M041`, `M053`, `M080`,
@@ -106,7 +127,7 @@ witness peak. No retry was made.
 
 **Incomplete accepted evidence records (separate class).** **33 of the 279 accepted rows** have incomplete historical evidence records (**246 gaps across 17 components**; `research/axis-a/evidence-record-completeness.json`): all 33 carry **permanently-unrecorded** capture gaps in seven components (kernel, engine, configuration, transcript, proof_key, construction_key, observation_key; batch 1: 15 rows, batch 2: 18 rows), **15** of those 33 also carry a **policy-superseded** certificate gap (batch 1; current emission supersedes the historical certificate), and **0** are recoverable from stored bytes (231 permanently-unrecorded + 15 policy-superseded = 246 gaps). All 33 rows remain `official_accepted` and `currently_admissible=yes`; an incomplete evidence record is a separate visible class, not a refusal, and a reader must not assume every accepted row has a complete evidence record.
 
-**Proof access, sealed-results schema and OTS status.** Human-proof roots (`.bench/s2n-bignum/arm/proofs`, `.bench/s2n-bignum/x86/proofs`, `.bench/ml_files`) are default-deny locked (mode 000; 1,393 files / 7 directories) by `tools/proof_access.py`; any `unlock` or `unlock-run` requires a non-empty reason and operator and first appends a mandatory JSONL exposure record to `research/axis-a/proof-consultations.jsonl`, and `unlock-run` re-locks in a `finally` block (XCII.684; decision `0002` dated addendum). The real tree is locked and the exposure log is empty (0 records). `tools/sealed_bench.py` records the emitter-only outcome as `emitted` (never `proved`) and carries a separate `kernel_verdict` column (`not-run`/`checked`/`residual`/`refused`); the reserve2 companion CSV is normalized and the historical sealed-results CSVs remain immutable (XCII.683). OTS status is tracked durably in `research/ots-status.json`: **21 anchors, 2 originally Bitcoin-block attested, 14 gained upgraded Bitcoin-block attestations under `research/ots-upgrades/`, and 5 remain calendar-only pending** (`sealed-reserve-v4.json.ots`, `sealed-reserve-v5.json.ots`, `research/sealed/reserve3/attempt2/preregistration.json.ots`, `research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots`, `research/sealed/reserve3/void-attempt1.json.ots`), while original `.ots` files are immutable and two report historical target-digest mismatches (XCII.753). The pipeline red-team suite refuses **109/109** attacks across seven categories (XCII.761).
+**Proof access, sealed-results schema and OTS status.** Human-proof roots (`.bench/s2n-bignum/arm/proofs`, `.bench/s2n-bignum/x86/proofs`, `.bench/ml_files`) are default-deny locked (mode 000; 1,393 files / 7 directories) by `tools/proof_access.py`; any `unlock` or `unlock-run` requires a non-empty reason and operator and first appends a mandatory JSONL exposure record to `research/axis-a/proof-consultations.jsonl`, and `unlock-run` re-locks in a `finally` block (XCII.684; decision `0002` dated addendum). The real tree is locked and the exposure log is empty (0 records). `tools/sealed_bench.py` records the emitter-only outcome as `emitted` (never `proved`) and carries a separate `kernel_verdict` column (`not-run`/`checked`/`residual`/`refused`); the reserve2 companion CSV is normalized and the historical sealed-results CSVs remain immutable (XCII.683). OTS status is tracked durably in `research/ots-status.json`: **22 anchors, 2 originally Bitcoin-block attested, 14 gained upgraded Bitcoin-block attestations under `research/ots-upgrades/`, and 6 remain calendar-only pending** (`sealed-reserve-v4.json.ots`, `sealed-reserve-v5.json.ots`, `research/sealed/reserve3/attempt2/preregistration.json.ots`, `research/sealed/reserve3/attempt2/reexecution/final/preregistration.json.ots`, `research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots`, `research/sealed/reserve3/void-attempt1.json.ots`), while original `.ots` files are immutable and two report historical target-digest mismatches (XCII.753). The pipeline red-team suite refuses **109/109** attacks across seven categories (XCII.761).
 
 **Architecture in one line:** structure before search, evidence before authority, identity before admission.
 

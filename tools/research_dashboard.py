@@ -527,6 +527,116 @@ def derive_metrics(root: Path) -> dict:
         ],
     }
 
+    # --- Third headline: post-lock clean-provenance self-contained rows ---
+    clean_json = load_json(root, "research/axis-a/clean-provenance-status.json")
+    if clean_json.get("schema") != "tekmerion.clean-provenance-status.v1":
+        raise ValueError("clean-provenance-status.json schema mismatch")
+    clean_counts = clean_json.get("counts")
+    clean_rule = clean_json.get("rule")
+    clean_included = clean_json.get("included_rows")
+    clean_excluded = clean_json.get("excluded_post_lock_rows")
+    if (
+        not isinstance(clean_counts, dict)
+        or not isinstance(clean_rule, dict)
+        or not isinstance(clean_included, list)
+        or not isinstance(clean_excluded, list)
+    ):
+        raise ValueError("clean-provenance-status.json is malformed")
+    clean_included_tasks = sorted(
+        str(r.get("task")) for r in clean_included if isinstance(r, dict)
+    )
+    clean_excluded_tasks = sorted(
+        str(r.get("task")) for r in clean_excluded if isinstance(r, dict)
+    )
+    if len(clean_included_tasks) != len(clean_included):
+        raise ValueError("clean-provenance-status.json included row has no task")
+    if len(clean_excluded_tasks) != len(clean_excluded):
+        raise ValueError("clean-provenance-status.json excluded row has no task")
+    if clean_counts.get("official_accepted_rows") != len(strict_rows):
+        raise ValueError(
+            "clean-provenance-status.json official_accepted_rows disagrees with accepted ledger"
+        )
+    if clean_counts.get("strict_self_contained_accepted") != derived_strict_self:
+        raise ValueError(
+            "clean-provenance-status.json strict_self_contained_accepted disagrees"
+        )
+    if clean_counts.get("strict_pending_repair") != derived_strict_pending:
+        raise ValueError(
+            "clean-provenance-status.json strict_pending_repair disagrees"
+        )
+    if clean_counts.get("included_rows") != len(clean_included):
+        raise ValueError("clean-provenance-status.json included_rows count disagrees")
+    if clean_counts.get("excluded_post_lock_rows") != len(clean_excluded):
+        raise ValueError("clean-provenance-status.json excluded rows count disagrees")
+    included_set = set(clean_included_tasks)
+    if included_set & set(clean_excluded_tasks):
+        raise ValueError(
+            "clean-provenance-status.json row appears as both included and excluded"
+        )
+    accepted_task_set = {str(r.get("task")).strip() for r in accepted_rows}
+    if not included_set <= accepted_task_set or not set(clean_excluded_tasks) <= accepted_task_set:
+        raise ValueError(
+            "clean-provenance-status.json lists a task outside official_accepted rows"
+        )
+    strict_by_task = {str(r.get("task")): r for r in strict_rows}
+    for row in clean_included:
+        task = str(row.get("task"))
+        strict_row = strict_by_task.get(task)
+        if strict_row is None or strict_row.get("strict_admission_eligible") is not True:
+            raise ValueError(
+                f"clean-provenance-status.json included row {task} is not strict self-contained"
+            )
+        if (
+            row.get("origin_exposure_summary") != "post-lock-no-human-proof-recorded"
+            or row.get("origin_exposure_classes")
+            != ["post-lock-no-human-proof-recorded"]
+            or row.get("self_contained_status") != "self_contained"
+            or row.get("strict_admission_eligible") is not True
+            or row.get("construction_lock_relation") != "post-lock"
+        ):
+            raise ValueError(
+                f"clean-provenance-status.json included row {task} violates the published rule"
+            )
+    if clean_json.get("separate_from_official_coverage") is not True or (
+        clean_json.get("separate_from_strict_self_containment") is not True
+    ):
+        raise ValueError("clean-provenance-status.json separation flags are not true")
+    if clean_json.get("coverage_mutated") is not False:
+        raise ValueError("clean-provenance-status.json reports coverage_mutated")
+    if clean_json.get("independently_constructed_claim") is not False:
+        raise ValueError(
+            "clean-provenance-status.json must not claim independent construction"
+        )
+    expected_clean_headline_prefix = (
+        f"{len(clean_included)} post-lock clean-provenance self-contained accepted"
+    )
+    if not str(clean_json.get("headline", "")).startswith(expected_clean_headline_prefix):
+        raise ValueError("clean-provenance-status.json headline disagrees with rows")
+    clean_provenance = {
+        "headline": clean_json.get("headline"),
+        "count": len(clean_included),
+        "tasks": clean_included_tasks,
+        "rule_id": clean_rule.get("id"),
+        "rule_definition": clean_rule.get("definition"),
+        "post_lock_rows_exact_boundary": clean_counts.get(
+            "post_lock_rows_exact_boundary"
+        ),
+        "excluded_post_lock_rows": clean_counts.get("excluded_post_lock_rows"),
+        "excluded_tasks": clean_excluded_tasks,
+        "included_rows": clean_included,
+        "goal_metric": bool(clean_json.get("goal_metric")),
+        "separate_from_official_coverage": True,
+        "separate_from_strict_self_containment": True,
+        "independently_constructed_claim": False,
+        "sources": [
+            "research/axis-a/clean-provenance-status.json",
+            "research/axis-a/template-provenance-rows.json",
+            "research/axis-a/template-provenance.json",
+            "research/axis-a/self-containment-admission-status.json",
+            "research/axis-a/coverage.csv",
+        ],
+    }
+
     # --- Current emission census ------------------------------------------
     emission_rows = load_csv(root, "research/axis-a/current-emission.csv")
     emission_matches = Counter(r["matches"] for r in emission_rows)
@@ -911,6 +1021,7 @@ def derive_metrics(root: Path) -> dict:
         "scope_statement": SCOPE_STATEMENT,
         "coverage": coverage,
         "strict_self_containment": strict_self_containment,
+        "clean_provenance": clean_provenance,
         "emission": emission,
         "evidence": evidence,
         "exposure": exposure,
@@ -982,6 +1093,7 @@ def _metric_rows(m: dict) -> list[list[str]]:
     )
     dim_counts = dim["counts"]
     strict_sc = m["strict_self_containment"]
+    clean = m["clean_provenance"]
     rows = [
         [
             "Ledger accepted coverage (Counter 1)",
@@ -1007,6 +1119,26 @@ def _metric_rows(m: dict) -> list[list[str]]:
                 "`research/axis-a/self-containment-admission-status.json`; "
                 "`research/axis-a/answer-self-containment.json`; "
                 "`research/axis-a/coverage.csv`"
+            ),
+        ],
+        [
+            "Third headline: post-lock clean-provenance self-contained accepted",
+            (
+                f"{clean['headline']} "
+                f"({clean['post_lock_rows_exact_boundary']} post-lock rows at the exact "
+                f"decision-0002 boundary; {clean['excluded_post_lock_rows']} excluded for "
+                "consulted/mixed/unknown provenance; separate from the 279 historical, "
+                "the 246 strict self-contained + 33 pending repair, and any independent-construction claim; goal metric to grow)"
+            ),
+            (
+                f"rule `{clean['rule_id']}`: "
+                f"{clean['rule_definition']}"
+            ),
+            (
+                "`research/axis-a/clean-provenance-status.json`; "
+                "`research/axis-a/template-provenance-rows.json`; "
+                "`research/axis-a/template-provenance.json`; "
+                "`research/axis-a/self-containment-admission-status.json`"
             ),
         ],
         [
@@ -1272,19 +1404,19 @@ def render_dashboard(m: dict) -> str:
     lines.append("")
     lines.append("### Coverage ledger")
     lines.append("")
-    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[:8]))
+    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[:9]))
     lines.append("")
     lines.append("### Emission census and reproduction")
     lines.append("")
-    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[8:12]))
+    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[9:13]))
     lines.append("")
     lines.append("### Evidence dimensions and completeness")
     lines.append("")
-    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[12:20]))
+    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[13:21]))
     lines.append("")
     lines.append("### Exposure, disclosure and reserve")
     lines.append("")
-    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[20:]))
+    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[21:]))
     lines.append("")
     if exp_ruling:
         lines.append(f"**Exposure ruling (`research/axis-a/construction-exposure.json`):** {exp_ruling}")
@@ -1475,7 +1607,7 @@ def render_json(m: dict) -> str:
 
 def render_claims_block(m: dict) -> str:
     rows = _metric_rows(m)
-    selected = rows[:23]
+    selected = rows[:24]
     lines = [
         BEGIN_MARKER,
         "## Current metrics (generated)",

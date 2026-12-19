@@ -39,6 +39,9 @@ COPY_FILES = [
     "research/axis-a/coverage.csv",
     "research/axis-a/answer-self-containment.json",
     "research/axis-a/self-containment-admission-status.json",
+    "research/axis-a/clean-provenance-status.json",
+    "research/axis-a/template-provenance-rows.json",
+    "research/axis-a/template-provenance.json",
     "research/axis-a/current-emission.csv",
     "research/axis-a/evidence-dimensions.csv",
     "research/axis-a/evidence-record-completeness.json",
@@ -140,6 +143,53 @@ class ResearchDashboardTests(unittest.TestCase):
             result = run_script(tmp, "--check")
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("ERROR", result.stderr + result.stdout)
+
+    def test_third_headline_clean_provenance_and_fail_closed(self):
+        m = rd.derive_metrics(ROOT)
+        clean = m["clean_provenance"]
+        self.assertEqual(clean["count"], 1)
+        self.assertEqual(
+            clean["tasks"],
+            ["x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT"],
+        )
+        self.assertIn("1 post-lock clean-provenance self-contained accepted", clean["headline"])
+        self.assertEqual(clean["post_lock_rows_exact_boundary"], 3)
+        self.assertEqual(clean["excluded_post_lock_rows"], 2)
+        self.assertTrue(clean["separate_from_official_coverage"])
+        self.assertTrue(clean["separate_from_strict_self_containment"])
+        self.assertFalse(clean["independently_constructed_claim"])
+        self.assertTrue(clean["goal_metric"])
+        row = [
+            r
+            for r in rd._metric_rows(m)
+            if r[0].startswith("Third headline: post-lock clean-provenance")
+        ][0]
+        self.assertIn("x86.bignum_deamont_p256_alt", row[1])
+        self.assertIn("279 historical", row[1])
+        self.assertIn("246 strict self-contained", row[1])
+        self.assertIn("independent-construction", row[1])
+        self.assertIn("post-lock-clean-provenance-self-contained-accepted", row[2])
+
+        with tempfile.TemporaryDirectory() as directory:
+            tmp = make_temp_root(directory)
+            path = tmp / "research/axis-a/clean-provenance-status.json"
+            obj = json.loads(path.read_text(encoding="utf-8"))
+            obj["included_rows"] = []
+            path.write_text(json.dumps(obj), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                rd.derive_metrics(tmp)
+            result = run_script(tmp, "--check")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("ERROR", result.stderr + result.stdout)
+
+        with tempfile.TemporaryDirectory() as directory:
+            tmp = make_temp_root(directory)
+            path = tmp / "research/axis-a/clean-provenance-status.json"
+            obj = json.loads(path.read_text(encoding="utf-8"))
+            obj["included_rows"][0]["origin_exposure_summary"] = "mixed"
+            path.write_text(json.dumps(obj), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                rd.derive_metrics(tmp)
 
     def test_canonical_values_match_ledgers(self):
         summary = json.loads(

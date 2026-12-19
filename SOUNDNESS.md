@@ -90,9 +90,13 @@ Tekmerion proves. A defect in any of them is outside the boundary below.
    pre-lock-local-source**, **3 post-lock-no-human-proof-recorded**, **0
    unknown-needs-review**; 21 emit proof-local helper names. All seven tagged Rust
    files carry source comments and all seven construction records carry the additive
-   `template_provenance` tag; the row view matches 108 of 279 accepted rows and leaves
-   171 explicitly `unknown-needs-review`. This is an origin classification, not an
-   independence or self-containment claim (T11.119.6 / XCII.770).
+   `template_provenance` tag. The row view matches 108 of 279 accepted rows (83
+   consulted, 5 mixed, 1 post-lock, 1 local-source, 18 pre-lock-unknown) and
+   classifies the other 171 rows from their committed construction receipt, source
+   route and read-only git history: **24 consulted-proof-derived** and **147
+   pre-lock-unknown** (all 171 pre-lock; 0 unresolved; 0 remaining
+   `unknown-needs-review`). This is an origin classification, not an independence
+   or self-containment claim (T11.119.6 / XCII.770; T11.120.4 / XCII.774).
 8. **Mutation-survivor kernel check.** All nine XCII.747 `cmul` dev-row
    fast-search survivors were re-emitted and run through the sealed
    kernel/adjudicator with per-mutant `attempt_budget=1`: **0/9 closed**
@@ -133,6 +137,20 @@ GC`), adjudicator rc=1. The 1 s RSS curve climbed to ~24.5 GB decimal by
    pending repair/removal review with no coverage edit. A deterministic no-prefix replay matrix
    verified committed evidence for all 279 rows and re-executed a bounded 11-row subset
    (8 pass, 3 unbound); the other 268 rows are explicitly evidence-derived, not freshly re-run.
+12. **Third headline — post-lock clean-provenance self-contained accepted rows.**
+   Separate from the 279/898 historical accepted ledger, the 246 strict self-contained
+   accepted + 33 pending repair status, and any independent-construction claim (none),
+   **1** accepted row (`x86.bignum_deamont_p256_alt`) is built after the decision-0002
+   lock (construction receipt commit strictly after `2026-12-16T10:42:19Z`) with origin
+   exposure exactly `post-lock-no-human-proof-recorded` (no consulted/mixed/unknown
+   provenance; every matched template records `human_proof_consulted=no`) and a
+   strictly self-contained answer; its construction record retains the
+   reserve-spent/public-diagnostic `development-exposed` label with
+   `human_proof_consulted=no` (not human-proof consultation, not sealed or independent).
+   The 2 other post-lock rows (`deamont_p384`, `deamont_p384_alt`) are excluded for
+   mixed/consulted-proof-derived provenance. Rule, included row and exclusions:
+   `research/axis-a/clean-provenance-status.{json,md}` (T11.120.5 / XCII.774). This is
+   the goal metric to grow.
 
 ---
 
@@ -204,11 +222,12 @@ by this repository.
   v4-ineligible** (the spent `arm.bignum_tomont_p384` is `spent_excluded`;
   XCII.751). No spend occurs without a separately preregistered run under the
   sequential-stopping and attempt-budget protocols (XCII.758/XCII.759).
-- **OTS status (XCII.753).** 21 committed anchors: 2 originally Bitcoin-block
-  attested, 14 gained upgraded Bitcoin-block attestations, and 5 remain
+- **OTS status (XCII.753).** 22 committed anchors: 2 originally Bitcoin-block
+  attested, 14 gained upgraded Bitcoin-block attestations, and 6 remain
   calendar-only pending (`sealed-reserve-v4.json.ots`,
   `sealed-reserve-v5.json.ots`,
   `research/sealed/reserve3/attempt2/preregistration.json.ots`,
+  `research/sealed/reserve3/attempt2/reexecution/final/preregistration.json.ots`,
   `research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots`,
   `research/sealed/reserve3/void-attempt1.json.ots`). Pending proofs are not
   confirmed timestamps; original `.ots` files are immutable and two historical

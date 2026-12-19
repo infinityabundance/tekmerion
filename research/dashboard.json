@@ -25,6 +25,58 @@
     "task_rows_with_kept_names": 4,
     "task_rows_with_refusal": 44
   },
+  "clean_provenance": {
+    "count": 1,
+    "excluded_post_lock_rows": 2,
+    "excluded_tasks": [
+      "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+      "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+    ],
+    "goal_metric": true,
+    "headline": "1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)",
+    "included_rows": [
+      {
+        "answer_sha256": "45fb36228b4f1b49a816267edc1c1f1ad0f40b3e5627c5f76051272e23ad77a2",
+        "arch": "x86",
+        "construction_lock_relation": "post-lock",
+        "construction_receipt": "research/receipts/xcii682-deamont-admission.md",
+        "construction_receipt_commit": "af06842d3b425d2c98b9c52627e0b28a94d550be",
+        "construction_receipt_date": "2026-12-16",
+        "construction_receipt_timestamp": "2026-12-16T14:17:28Z",
+        "construction_record": "research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json",
+        "construction_record_exposure_class": "development-exposed",
+        "construction_record_human_proof_consulted": "no",
+        "origin_exposure_classes": [
+          "post-lock-no-human-proof-recorded"
+        ],
+        "origin_exposure_summary": "post-lock-no-human-proof-recorded",
+        "row_construction_exposure_class": "development-exposed",
+        "self_contained_status": "self_contained",
+        "strict_admission_eligible": true,
+        "task": "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+        "template_ids": [
+          "emit.rs::dynamic::MONT_UNGUARDED_CLOSE",
+          "src/tools/arith_derive/mont_unguarded_primitives.rs::MONT_UNGUARDED_CONDITIONAL_TACTIC"
+        ]
+      }
+    ],
+    "independently_constructed_claim": false,
+    "post_lock_rows_exact_boundary": 3,
+    "rule_definition": "A row counts for the third headline iff it is official_accepted in research/axis-a/coverage.csv; its committed construction-receipt commit is strictly after the decision-0002 lock commit timestamp (2026-12-16T10:42:19Z, commit 84b59dba7e3a9e0da6092d7e91d288789f340dd4); its origin exposure summary and every origin/template exposure class are exactly post-lock-no-human-proof-recorded (no consulted-proof-derived, mixed, pre-lock-* or unknown-needs-review class; every matched template records human_proof_consulted beginning with 'no'); any committed construction record must record human_proof_consulted beginning with 'no' and must not be unknown (a reserve-spent/public-diagnostic development-exposed label with human_proof_consulted=no is recorded as a caveat, not treated as human-proof consultation); and its answer is strictly self-contained (scanner status self_contained, strict_admission_eligible=true, zero unbound identifiers). Post-lock rows with consulted/mixed/unknown provenance or unbound answers are excluded.",
+    "rule_id": "post-lock-clean-provenance-self-contained-accepted",
+    "separate_from_official_coverage": true,
+    "separate_from_strict_self_containment": true,
+    "sources": [
+      "research/axis-a/clean-provenance-status.json",
+      "research/axis-a/template-provenance-rows.json",
+      "research/axis-a/template-provenance.json",
+      "research/axis-a/self-containment-admission-status.json",
+      "research/axis-a/coverage.csv"
+    ],
+    "tasks": [
+      "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT"
+    ]
+  },
   "construction_records": [
     {
       "emitter_reproduces": true,
@@ -996,30 +1048,6 @@
         "title": "Rehearsed-path equals run-path guard. Eliminate the recurring path mismatch (the copied driver `ROOT` resolving to `.bench/`): add absolute/canonical path resolution and a preflight assertion/test that the rehearsed path and the executed path are identical before launch"
       },
       {
-        "acceptance": "updated provenance map/row report/tool/tests/receipt; pushed/mirrored.",
-        "id": "T11.120.4",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Classify the 171 unmatched rows from git history. Resolve template origin and date against the lock for all 171 rows currently marked `unknown-needs-review` in `research/axis-a/template-provenance-rows. json`, naming each row's introducing commit/template origin and exposure class; keep any genuine unknowns explicit"
-      },
-      {
-        "acceptance": "derived status/report/tests/docs updated and checked; pushed/mirrored.",
-        "id": "T11.120.5",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Publish the third headline: post-lock clean-provenance and self-contained accepted rows. Add a separate headline counting rows built after the lock with clean provenance and self-contained answers (expected small), without conflating it with the 279 historical, 246 strict self-contained, or any independent-construction claim. Surface it in the derived"
-      },
-      {
         "acceptance": "regenerated row + 100-mutant results + survivor settlement + tests/receipt; pushed/mirrored.",
         "id": "T11.120.6",
         "latest_progress": null,
@@ -1512,13 +1540,13 @@
         "blocked": 0,
         "heading": "T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)",
         "in_progress": 0,
-        "open": 16,
-        "p0": 10,
+        "open": 14,
+        "p0": 8,
         "p1": 6,
-        "todo": 16
+        "todo": 14
       }
     ],
-    "open_items_in_review_intakes": 130,
+    "open_items_in_review_intakes": 128,
     "priority_ordering": {
       "items": [
         {
@@ -1623,6 +1651,6 @@
     },
     "source": "TODO.md",
     "total_items": 3449,
-    "total_open_items": 1980
+    "total_open_items": 1978
   }
 }

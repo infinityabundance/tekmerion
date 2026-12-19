@@ -26622,14 +26622,23 @@ the existing T11.119 entries rather than dropping either statement.
   the rehearsed path and the executed path are identical before launch.
   *Acceptance:* guard/tool test and receipt; pushed/mirrored.
 
-- [ ] **T11.120.4 (P0) Classify the 171 unmatched rows from git history.**
+- [x] **T11.120.4 (P0) Classify the 171 unmatched rows from git history.**
   Resolve template origin and date against the lock for all 171 rows currently
   marked `unknown-needs-review` in `research/axis-a/template-provenance-rows.
   json`, naming each row's introducing commit/template origin and exposure
   class; keep any genuine unknowns explicit. *Acceptance:* updated provenance
   map/row report/tool/tests/receipt; pushed/mirrored.
+  **Done (XCII.774):** all **171/171** previously unmatched rows are
+  deterministically classified from committed receipts/source routes and
+  read-only git history (`unresolved=0`): **24 consulted-proof-derived**,
+  **147 pre-lock-unknown** (explicit reason: pre-lock no receipt decides
+  exposure; not claimed clean), **0 post-lock among the 171**, **0 remaining
+  unknown-needs-review**; per-row route/introducing commit/date/subject/lock
+  relation/evidence recorded; 108 existing matches and 81-template map
+  unchanged. Receipt
+  `research/receipts/xcii774-provenance-completion-third-headline.md`.
 
-- [ ] **T11.120.5 (P0) Publish the third headline: post-lock clean-provenance
+- [x] **T11.120.5 (P0) Publish the third headline: post-lock clean-provenance
   and self-contained accepted rows.** Add a separate headline counting rows
   built after the lock with clean provenance and self-contained answers
   (expected small), without conflating it with the 279 historical, 246 strict
@@ -26637,6 +26646,19 @@ the existing T11.119 entries rather than dropping either statement.
   derived status/dashboard/CLAIMS/README/SOUNDNESS and track it as the goal
   metric to grow. *Acceptance:* derived status/report/tests/docs updated and
   checked; pushed/mirrored.
+  **Done (XCII.774):** `tools/clean_provenance_status.py` publishes the separate
+  third headline in `research/axis-a/clean-provenance-status.{json,md}`:
+  **1 post-lock clean-provenance self-contained accepted row**
+  (`x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT`); 3 post-lock
+  rows exist, the other 2 (`deamont_p384`, `deamont_p384_alt`) are excluded as
+  mixed/consulted; calendar-day boundary sensitivity disclosed (5 post-lock-day
+  rows, 1 included, 4 excluded). Rule requires receipt after decision-0002 lock
+  (`2026-12-16T10:42:19Z`), every origin/template class exactly
+  `post-lock-no-human-proof-recorded` with `human_proof_consulted=no`, and
+  strictly self-contained answer; kept separate from 279 historical, 246 strict
+  self-contained, 33 pending repair, and any independent-construction claim;
+  surfaced in dashboard/CLAIMS/README/SOUNDNESS; 13 new/focused tests pass;
+  receipt `research/receipts/xcii774-provenance-completion-third-headline.md`.
 
 - [ ] **T11.120.6 (P0) Regenerate the drifted `cmul` dev row under the current
   contract and re-settle its 100 mutants.** Regenerate the private `cmul` dev

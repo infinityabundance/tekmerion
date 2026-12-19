@@ -40,6 +40,7 @@ ORIGINAL_OTS_SHA256 = {
     "research/sealed/reserve-populations-v4.json.ots": "bd075b45eb1f373e71e71bf65951ddc46a56b0927fbeb1cbaadd8b2632703bf8",
     "research/sealed/reserve2/preregistration.json.ots": "e44b3c6970f6cb103e239456321da93f10e072b94fe51d8bba914ae2be987b48",
     "research/sealed/reserve3/attempt2/preregistration.json.ots": "de115b0798c89725f99f99234e41fa0ee0c1731a6fa08d8c8abd69f1cf2fbfc8",
+    "research/sealed/reserve3/attempt2/reexecution/final/preregistration.json.ots": "32ce867e2caeb31de979408dfe597e9034aebcae6f42abeddb909dda1b1aa7f8",
     "research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots": "a66085f9bbda85918b99ae4bf75d7e924e37d206040134f4b413fb7b1f1e01ee",
     "research/sealed/reserve3/preregistration.json.ots": "b4acde9d8273deb092fb54c510d86abe16df2f06d3334fa8f2aebcf7201cf036",
     "research/sealed/reserve3/void-attempt1.json.ots": "469ec344478173f0ecd9e26b0fa48f320832e9125086fb329eca55ca896410eb",
@@ -53,6 +54,7 @@ PENDING_ANCHORS = [
     "research/axis-a/sealed-reserve-v4.json.ots",
     "research/axis-a/sealed-reserve-v5.json.ots",
     "research/sealed/reserve3/attempt2/preregistration.json.ots",
+    "research/sealed/reserve3/attempt2/reexecution/final/preregistration.json.ots",
     "research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots",
     "research/sealed/reserve3/void-attempt1.json.ots",
 ]
@@ -164,7 +166,7 @@ class OtsStatusToolTests(unittest.TestCase):
         proc = run_tool("--check")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn(
-            "SUMMARY: anchors=21 original_bitcoin=2 upgraded_bitcoin=14 pending=5 upgraded_files=14",
+            "SUMMARY: anchors=22 original_bitcoin=2 upgraded_bitcoin=14 pending=6 upgraded_files=14",
             proc.stdout,
         )
         self.assertIn("PENDING: " + ", ".join(PENDING_ANCHORS), proc.stdout)
@@ -190,10 +192,10 @@ class OtsStatusToolTests(unittest.TestCase):
     def test_summary_counts_and_upgrades(self) -> None:
         status = json.loads(STATUS_FILE.read_text(encoding="utf-8"))
         summary = status["summary"]
-        self.assertEqual(summary["anchor_count"], 21)
+        self.assertEqual(summary["anchor_count"], 22)
         self.assertEqual(summary["original_bitcoin_block_attested"], 2)
         self.assertEqual(summary["upgraded_bitcoin_block_attested"], 14)
-        self.assertEqual(summary["pending_after_upgrade_attempt"], 5)
+        self.assertEqual(summary["pending_after_upgrade_attempt"], 6)
         self.assertEqual(summary["upgraded_proofs_committed"], 14)
         self.assertEqual(summary["pending_paths"], PENDING_ANCHORS)
         self.assertEqual(

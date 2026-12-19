@@ -653,6 +653,10 @@
       "source_tagging": "not-tagged-content-addressed"
     }
   ],
+  "row_origin_resolution_counts": {
+    "classified-from-construction-receipt": 171,
+    "matched-template": 108
+  },
   "schema": "tekmerion.template-provenance.v1",
   "scope": {
     "hash_definition": "text_sha256 is the SHA-256 of the decoded literal text for literal constants and of the declaration/function source span for macro/concat/dynamic templates; bytes is the decoded literal length or the source-span length",
@@ -3972,14 +3976,20 @@
     }
   ],
   "unknown_or_mixed": {
-    "note": "Rows without a scanned-template match are explicitly unknown-needs-review; no row is implied independent.",
+    "note": "Rows with a scanned-template match carry the template origin class; rows without a scanned-template match are classified from their committed construction receipt, source route and read-only git history. Genuine unknowns stay unknown-needs-review with an explicit reason. No row is implied independent.",
     "row_exposure_summary_counts": {
-      "consulted-proof-derived": 83,
+      "consulted-proof-derived": 107,
       "mixed": 5,
       "post-lock-no-human-proof-recorded": 1,
       "pre-lock-local-source": 1,
-      "pre-lock-unknown": 18,
-      "unknown-needs-review": 171
+      "pre-lock-unknown": 165
+    },
+    "row_origin_resolution_counts": {
+      "classified-from-construction-receipt": 171,
+      "matched-template": 108
+    },
+    "row_unmatched_lock_relation_counts": {
+      "pre-lock": 171
     },
     "templates_pre_lock_unknown": [
       "src/tools/arith_derive/exit_frame.rs::PRODUCT_BRIDGE_LEMMA",

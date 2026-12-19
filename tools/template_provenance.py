@@ -75,6 +75,9 @@ RECORDS_DIR_REL = "research/axis-a/construction-records"
 HAND_CHOICES_REL = RECORDS_DIR_REL + "/hand-choices.csv"
 SCHEMA_REL = RECORDS_DIR_REL + "/schema.json"
 CURRENT_EMISSION_REL = "research/axis-a/current-emission.csv"
+DECISION_0002_REL = "research/decisions/0002-constructor-development-without-human-proofs.md"
+CONSTRUCTION_EXPOSURE_REL = "research/axis-a/construction-exposure.json"
+DISCLOSED_ALLOWLIST_REL = "research/axis-a/disclosed-development-allowlist.json"
 
 SCHEMA_ID = "tekmerion.template-provenance.v1"
 ROWS_SCHEMA_ID = "tekmerion.template-provenance-rows.v1"
@@ -1227,6 +1230,115 @@ def git_introducing_file(root: Path, rel: str) -> dict:
     }
 
 
+def git_introducing_file_iso(root: Path, rel: str) -> dict:
+    """Introducing commit of a path with full ISO commit timestamp."""
+    argv = [
+        "git",
+        "--no-pager",
+        "log",
+        "--reverse",
+        "--format=%H|%cI|%s",
+        "--diff-filter=A",
+        "--",
+        rel,
+    ]
+    method = " ".join(argv)
+    try:
+        proc = subprocess.run(
+            argv, cwd=str(root), capture_output=True, text=True, timeout=60
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {
+            "commit": "unknown",
+            "timestamp": "unknown",
+            "date": "unknown",
+            "subject": "unknown",
+            "method": method,
+            "output": f"error: {exc}",
+            "history_status": "unknown",
+        }
+    lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
+    if proc.returncode != 0 or not lines:
+        return {
+            "commit": "unknown",
+            "timestamp": "unknown",
+            "date": "unknown",
+            "subject": "unknown",
+            "method": method,
+            "output": (proc.stderr or proc.stdout).strip() or "(no output)",
+            "history_status": "unknown",
+        }
+    parts = lines[0].split("|", 2)
+    commit = parts[0] if parts else "unknown"
+    timestamp = parts[1] if len(parts) > 1 else "unknown"
+    subject = parts[2] if len(parts) > 2 else "unknown"
+    return {
+        "commit": commit,
+        "timestamp": timestamp,
+        "date": timestamp[:10] if len(timestamp) >= 10 else "unknown",
+        "subject": subject,
+        "method": method,
+        "output": lines[0],
+        "history_status": "determined" if re.fullmatch(r"[0-9a-f]{40}", commit) else "unknown",
+    }
+
+
+def git_introducing_token_iso(root: Path, token: str, paths: list[str]) -> dict:
+    """First commit adding/removing ``token`` in ``paths``, full ISO time."""
+    argv = [
+        "git",
+        "--no-pager",
+        "log",
+        "--reverse",
+        "--format=%H|%cI|%s",
+        "-S",
+        token,
+        "--",
+        *paths,
+    ]
+    method = " ".join(
+        repr(a) if any(ch in a for ch in " []'\"()&|;") else a for a in argv
+    )
+    try:
+        proc = subprocess.run(
+            argv, cwd=str(root), capture_output=True, text=True, timeout=120
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {
+            "commit": "unknown",
+            "timestamp": "unknown",
+            "date": "unknown",
+            "subject": "unknown",
+            "method": method,
+            "output": f"error: {exc}",
+            "history_status": "unknown",
+        }
+    lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
+    if proc.returncode != 0 or not lines:
+        return {
+            "commit": "unknown",
+            "timestamp": "unknown",
+            "date": "unknown",
+            "subject": "unknown",
+            "method": method,
+            "output": (proc.stderr or proc.stdout).strip() or "(no output)",
+            "history_status": "unknown",
+        }
+    parts = lines[0].split("|", 2)
+    commit = parts[0] if parts else "unknown"
+    timestamp = parts[1] if len(parts) > 1 else "unknown"
+    subject = parts[2] if len(parts) > 2 else "unknown"
+    return {
+        "commit": commit,
+        "timestamp": timestamp,
+        "date": timestamp[:10] if len(timestamp) >= 10 else "unknown",
+        "subject": subject,
+        "method": method,
+        "output": lines[0],
+        "history_status": "determined" if re.fullmatch(r"[0-9a-f]{40}", commit) else "unknown",
+    }
+
+
 def git_introducing(root: Path, token: str, paths: list[str]) -> dict:
     argv = [
         "git",
@@ -1665,6 +1777,636 @@ def _exposure_summary(classes: list[str]) -> tuple[str, str]:
     return summary, legacy
 
 
+def _route_spec(
+    route_id: str,
+    source_files: list[str],
+    token: str,
+    token_paths: list[str],
+    exposure: str,
+    human: str,
+    receipt: str,
+    notes: str,
+    extra_evidence: list[tuple[str, str]] | None = None,
+) -> dict:
+    evidence = [{"path": receipt, "role": "construction receipt for the row"}]
+    for path, role in extra_evidence or []:
+        evidence.append({"path": path, "role": role})
+    evidence.append({
+        "path": DECISION_0002_REL,
+        "role": "standing rule: XCII.667 is the last consulted case; pre-lock has no withholding record; post-lock clean means no human proof recorded",
+    })
+    return {
+        "route_id": route_id,
+        "source_files": source_files,
+        "introducing_token": token,
+        "introducing_paths": token_paths,
+        "exposure_class": exposure,
+        "human_proof_consulted": human,
+        "evidence": evidence,
+        "notes": notes,
+    }
+
+
+def _unmatched_route_spec(
+    root: Path, task: str, arch: str, op: str, base: str, construction: str
+) -> dict:
+    receipt = construction.split(":", 1)[1] if ":" in construction else construction
+    emit = "src/tools/emit.rs"
+    shape = "src/tools/shape.rs"
+    notes_unrecorded = (
+        "Pre-lock construction route; no committed receipt records human-proof "
+        "consultation and no withholding protocol existed before decision 0002 "
+        "(2026-12-16), so exposure stays unknown rather than clean."
+    )
+
+    if receipt == "research/receipts/xcii1-official-eval-48.md":
+        if op == "double":
+            return _route_spec(
+                "src/tools/shape.rs::x86_route::doubling -> emit.rs::build_x86",
+                [emit, shape],
+                "x86_route",
+                [shape],
+                "pre-lock-unknown",
+                "unknown",
+                receipt,
+                "XCII.1 x86 doubling D1-D4 structure route; the official-eval batch "
+                "re-generated existing answers from the current compiler. " + notes_unrecorded,
+                [("research/receipts/xcii1-doubling-cost-ledger.md", "XCII.1 doubling cost ledger")],
+            )
+        return _route_spec(
+            "src/tools/emit.rs::build_x86::fixed-width bridge residue close",
+            [emit],
+            "build_x86",
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "Early fixed-width add/sub/neg bridge-residue route in build_x86; XCII.1 "
+            "verified the already-accepted 48-task corpus with the current compiler. "
+            + notes_unrecorded,
+        )
+
+    if receipt in (
+        "research/receipts/xcii2-official-eval-half.md",
+        "research/receipts/xcii2-official-eval-heldout.md",
+    ) and op == "half":
+        return _route_spec(
+            "tools/bridge_half_ref.ml::BRIDGE_HALF_REF_TAC",
+            ["tools/bridge_half_ref.ml", emit],
+            "BRIDGE_HALF_REF_TAC",
+            ["tools/bridge_half_ref.ml"],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "Reusable halving reference route (TELOS.032); no human-proof consultation "
+            "recorded. " + notes_unrecorded,
+        )
+    if receipt in (
+        "research/receipts/xcii2-official-eval-triple.md",
+        "research/receipts/xcii2-official-eval-heldout.md",
+        "research/receipts/xcii2-official-eval-dualc.md",
+    ):
+        extra = []
+        note = (
+            "Reusable tripling reference route (TELOS.032); no human-proof consultation "
+            "recorded. " + notes_unrecorded
+        )
+        if receipt == "research/receipts/xcii2-official-eval-dualc.md":
+            extra.append(("src/tools/derive.rs", "x86 semantics table: adox added by a9848ffd (TELOS.032b)"))
+            note = (
+                "Reusable tripling reference route with the TELOS.032b x86 ADCX/ADOX "
+                "dual-carry semantics fix. " + notes_unrecorded
+            )
+        return _route_spec(
+            "tools/bridge_triple_ref.ml::BRIDGE_TRIPLE_REF_TAC",
+            ["tools/bridge_triple_ref.ml", emit],
+            "BRIDGE_TRIPLE_REF_TAC",
+            ["tools/bridge_triple_ref.ml"],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            note,
+            extra,
+        )
+
+    if receipt == "research/receipts/xcii7-x86-schoolbook.md":
+        return _route_spec(
+            "src/tools/shape.rs::classify_mul_x86 -> emit.rs x86 column-sum schoolbook close",
+            [emit, shape],
+            "classify_mul_x86",
+            [shape],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "Recogniser-gated x86 schoolbook close; the receipt records the relation "
+            "rule and upstream x86 ACCSTEPS idiom, with no human-proof consultation "
+            "recorded for construction. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii9-x86-p521-triple-close.md":
+        return _route_spec(
+            "tools/bridge_triple_ref.ml::BRIDGE_TRIPLE_RAW_REF_SEED_TAC (p521 overflow-bit lemma)",
+            ["tools/bridge_triple_ref.ml", emit],
+            "BRIDGE_TRIPLE_RAW_REF_SEED_TAC",
+            ["tools/bridge_triple_ref.ml"],
+            "consulted-proof-derived",
+            "yes: upstream overflowbit8lemma ported verbatim into tools/bridge_triple_ref.ml (XCII.9 §1)",
+            receipt,
+            "XCII.9 §1 states the lemma is ported verbatim from the upstream human proof; "
+            "both p521 siblings inline that support file. Permanent consulted-proof-derived exposure.",
+        )
+
+    if receipt == "research/receipts/xcii15-x86-karatsuba.md":
+        return _route_spec(
+            "src/tools/shape.rs::classify_mulx_dual_carry -> x86 mulx dual-carry close",
+            [emit, shape],
+            "classify_mulx_dual_carry",
+            [shape],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.15 states the close is recogniser-gated and structural, not a port; "
+            "no human-proof consultation recorded. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii32-x86-mod-condsub.md":
+        return _route_spec(
+            "src/tools/emit.rs::mod_condsub_x86_close",
+            [emit, shape],
+            "mod_condsub_x86_close",
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "x86 fixed-width modular reduction by decoded mask; receipt reports long "
+            "upstream run 8 and no consultation. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii33-byte-order.md":
+        if base == "bignum_tolebytes_p521":
+            return _route_spec(
+                "src/tools/emit.rs::byte_order_partial_to_arm/x86 (p521 tolebytes)",
+                [emit],
+                "byte_order_partial_to_arm",
+                [emit],
+                "consulted-proof-derived",
+                "yes: receipt §9 states the p521 tolebytes close reuses the upstream residue argument (re-laid-out), not an independent derivation",
+                receipt,
+                "XCII.33 §9 explicitly reports the p521 tolebytes number-theoretic argument "
+                "as reusing the upstream argument, not an independent derivation.",
+            )
+        token = "byte_order_derive" if "TO" in base or "ENDIAN" in base else "byte_order_from_arm"
+        return _route_spec(
+            f"src/tools/emit.rs::{token} (byte-order conversion)",
+            [emit, shape],
+            token,
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.33 byte-order recogniser/close generated from the decoded permutation; "
+            "maximum own-upstream run 9 (below threshold 15). " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii35-word-functional.md":
+        negmodinv = "negmodinv" in base
+        return _route_spec(
+            f"src/tools/emit.rs::word_{arch}_tactic ({op})",
+            [emit, shape],
+            f"word_{arch}_tactic",
+            [emit],
+            "consulted-proof-derived" if negmodinv else "pre-lock-unknown",
+            "yes: receipt §6/§9 states the two negmodinv closes reproduce the upstream two-phase structure and are a port of that argument, not an independent derivation"
+            if negmodinv
+            else "unknown",
+            receipt,
+            "XCII.35 negmodinv close is explicitly reported as a port of the upstream "
+            "argument (max own run 13/14)."
+            if negmodinv
+            else "XCII.35 reports the word-functional closes share at most a simulation "
+            "call or single rewrite line with upstream; no human-proof consultation "
+            "recorded. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii36-fixed-width-select.md":
+        if "optneg" in base:
+            return _route_spec(
+                "src/tools/emit.rs::fixed_width_neg_complement_close (optneg)",
+                [emit, shape],
+                "fixed_width_neg_complement_close",
+                [emit],
+                "consulted-proof-derived",
+                "yes: receipt §6 states the six optneg closes are a port of the upstream argument (line-for-line upstream proof before line regroup)",
+                receipt,
+                "XCII.36 §6 explicitly reports the six optneg closes as a port of the "
+                "upstream argument, not an independent derivation.",
+            )
+        token = "fixed_width_nonzero_close" if op == "nonzero" else "fixed_width_select_close"
+        return _route_spec(
+            f"src/tools/emit.rs::{token} ({op})",
+            [emit, shape],
+            token,
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.36 mux/nonzero fixed-width closes; receipt reports token overlap as "
+            "mixed but no human-proof consultation recorded. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii41-loop-invariants.md":
+        token = "parity_tactic" if op in ("odd", "even") else "zero_test_tactic"
+        return _route_spec(
+            f"src/tools/emit.rs::{token} ({op})",
+            [emit, shape],
+            token,
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.41 synthesized loop invariant close (parity/zero-test); "
+            "lcs_coverage 0.795-0.864. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii42-loop-extensions.md":
+        token = {"digit": "digit_tactic", "of_word": "from_word_tactic", "mux": "select_tactic"}.get(op)
+        if token is None:
+            token = "select_tactic"
+        return _route_spec(
+            f"src/tools/emit.rs::{token} ({op})",
+            [emit, shape],
+            token,
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.42 synthesized short-loop close (digit/of_word/mux); receipt reports "
+            "lcs_coverage < 0.86. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii43-copy-compare.md":
+        return _route_spec(
+            "src/tools/emit.rs::copy_tactic",
+            [emit, shape],
+            "copy_tactic",
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.43 multi-phase copy close; lcs_coverage 0.74-0.76, no upstream "
+            "tactic text quoted. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii46-comparison-fix.md":
+        token = "eq_tactic" if op == "eq" else "order_tactic"
+        return _route_spec(
+            f"src/tools/emit.rs::{token} ({op})",
+            [emit, shape],
+            token,
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.46 comparison close; lcs_coverage 0.819613-0.879359 (<0.88). "
+            + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii48-variable-arithmetic.md":
+        token = "opt_add_x86_tactic" if arch == "x86" else "opt_add_tactic"
+        return _route_spec(
+            f"src/tools/emit.rs::{token}",
+            [emit, shape],
+            token,
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.48 length-parametric optional-add close. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii50-borrow-invariants.md":
+        if op == "optsub":
+            token = "opt_sub_x86_tactic" if arch == "x86" else "opt_sub_tactic"
+        else:
+            token = "opt_neg_x86_tactic" if arch == "x86" else "opt_neg_tactic"
+        return _route_spec(
+            f"src/tools/emit.rs::{token}",
+            [emit, shape],
+            token,
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.50 borrow-threaded optsub/optneg close; x86 optneg is measured mixed "
+            "but no human-proof consultation recorded. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii52-scan-family.md":
+        return _route_spec(
+            "src/tools/emit.rs::pow2_tactic",
+            [emit, shape],
+            "pow2_tactic",
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.52 power-of-two scan close; lcs_coverage 0.9698-0.9714 (mixed), "
+            "synthesised from the decoded plan. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii55-scan-witnesses.md":
+        return _route_spec(
+            "src/tools/emit.rs::scan_tactic",
+            [emit, shape],
+            "scan_tactic",
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.55 recovered witness pair and emitted scan induction; receipt flags "
+            "lcs 0.982759-0.994595 as mixed/effectively template-equivalent but states "
+            "no upstream body is transcribed or read at emit time. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii65-shift-close.md":
+        token = "shift_small_x86_tactic" if arch == "x86" else "shift_small_tactic"
+        return _route_spec(
+            f"src/tools/emit.rs::{token} (shl_small)",
+            [emit],
+            token,
+            [emit],
+            "consulted-proof-derived",
+            "yes: receipt §6(b) states construction consulted the target human proof (not as an extraction), proof skeleton mirrors the library proof, lcs coverage 0.975 reported ported-like not independent",
+            receipt,
+            "XCII.65 §6(b) discloses consultation of the target human proof and reports "
+            "the 0.975 ported-like coverage; not an independent derivation.",
+        )
+
+    if receipt == "research/receipts/xcii67-shr-add-sub.md":
+        return _route_spec(
+            "src/tools/emit.rs::shift_small_shr_tactic (shr_small)",
+            [emit, "src/tools/lowering.rs"],
+            "shift_small_shr_tactic",
+            [emit],
+            "consulted-proof-derived",
+            "yes: receipt §5(b) states the upstream human bignum_shr_small.ml was read to understand the mathematics (disclosed), lcs coverage 0.976-0.988 reported ported-like",
+            receipt,
+            "XCII.67 §5(b) explicitly discloses reading the upstream human "
+            "bignum_shr_small.ml for the mathematics; reported ported-like, not independent.",
+        )
+
+    if receipt == "research/receipts/xcii85-add-close.md":
+        return _route_spec(
+            "src/tools/emit.rs::arith_add_close_arm",
+            [emit],
+            "arith_add_close_arm",
+            [emit],
+            "consulted-proof-derived",
+            "yes: receipt §5.2 states the ARM generic slice bignum_add.ml was read to cross-check loop counts and flag conventions",
+            receipt,
+            "XCII.85 §5.2 explicitly records reading the ARM generic bignum_add human "
+            "slice to cross-check counts and flag conventions.",
+        )
+
+    if receipt == "research/receipts/xcii88-arm-sub-close.md":
+        return _route_spec(
+            "src/tools/emit.rs::arith_close_arm (shared add/sub)",
+            [emit, "src/tools/proof_ir.rs"],
+            "arith_close_arm",
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.88 shared ARM arithmetic close; receipt records no human-proof "
+            "consultation for subtraction. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii95-x86-arith-close.md":
+        return _route_spec(
+            "src/tools/emit.rs::arith_close_x86",
+            [emit],
+            "arith_close_x86",
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.95 x86 generic addition close; receipt records no human-proof "
+            "consultation. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii97-x86-sub-close.md":
+        return _route_spec(
+            "src/tools/emit.rs::arith_close_x86_sub",
+            [emit, "src/tools/proof_ir.rs"],
+            "arith_close_x86_sub",
+            [emit],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.97 x86 subtraction close; receipt records no human-proof "
+            "consultation. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii99-windows-regions.md":
+        return _route_spec(
+            "src/tools/shape.rs::verify_region -> emit.rs::arith_close_x86(_sub) Windows region",
+            [emit, shape],
+            "verify_region",
+            [shape],
+            "pre-lock-unknown",
+            "unknown",
+            receipt,
+            "XCII.99 Windows x64 verification region derived from decoded prologue/epilogue "
+            "and the statement; no human-proof consultation recorded. " + notes_unrecorded,
+        )
+
+    if receipt == "research/receipts/xcii558-montgomery-family.md":
+        return _route_spec(
+            "src/tools/emit.rs::mont_reduction_tactic / mont_reduction_close",
+            [emit],
+            "mont_reduction_tactic",
+            [emit],
+            "consulted-proof-derived",
+            "yes: construction-exposure.json records this target human_proof_consulted=yes, exposure_class=development-exposed (XCII.552 §2 hand-proof accumulator ranges compared; XCII.558 §1)",
+            receipt,
+            "XCII.558 §1 states the ARM demont targets are development-exposed and "
+            "construction-exposure.json records human_proof_consulted=yes, "
+            "exposure_class=development-exposed.",
+            [(CONSTRUCTION_EXPOSURE_REL, "construction-exposure ledger: arm demont target human_proof_consulted=yes, development-exposed")],
+        )
+
+    if receipt == "research/receipts/xcii561-p521-montgomery.md":
+        return _route_spec(
+            "src/tools/emit.rs::decode_mont_shift_fold -> mont_shift_fold_close",
+            [emit],
+            "decode_mont_shift_fold",
+            [emit],
+            "consulted-proof-derived",
+            "yes: construction-exposure.json records arm.bignum_demont_p521 human_proof_consulted=yes, exposure_class=development-exposed (XCII.552 §2)",
+            receipt,
+            "XCII.561 adds the shift-fold close; construction-exposure.json permanently "
+            "records the ARM demont target development-exposed (human proof consulted).",
+            [(CONSTRUCTION_EXPOSURE_REL, "construction-exposure ledger: arm.bignum_demont_p521 human_proof_consulted=yes, development-exposed")],
+        )
+
+    if receipt == "research/receipts/xcii570-x86-montgomery.md":
+        return _route_spec(
+            "src/tools/emit.rs::mont_reduction_simulation x86 neg/cmov per-step route",
+            [emit],
+            "x86_neg_fold_uses_the_per_step_accumulator_loop",
+            [emit],
+            "pre-lock-unknown",
+            "unknown: receipt §5 and construction-exposure.json keep exposure=unknown, not clean",
+            receipt,
+            "XCII.570 §5 keeps human_proof_consulted=unknown, exposure_class=unknown, not "
+            "clean; measured coverage provenance=ported is token overlap only. " + notes_unrecorded,
+            [(CONSTRUCTION_EXPOSURE_REL, "construction-exposure ledger: x86.bignum_demont_p256_alt exposure_class=unknown")],
+        )
+
+    if receipt == "research/receipts/xcii583-benchmark-folds.md":
+        return _route_spec(
+            "src/tools/emit.rs::mont_multiplier_fold_close",
+            [emit],
+            "mont_multiplier_fold_close",
+            [emit],
+            "consulted-proof-derived",
+            "yes: construction-exposure.json records arm.bignum_demont_p256k1 human_proof_consulted=yes, exposure_class=development-exposed; XCII.583 §1 names the target development-exposed",
+            receipt,
+            "XCII.583 §1 states the ARM demont_p256k1 target is development-exposed; "
+            "the certified-recurrence close does not remove that permanent exposure.",
+            [(CONSTRUCTION_EXPOSURE_REL, "construction-exposure ledger: arm.bignum_demont_p256k1 human_proof_consulted=yes, development-exposed")],
+        )
+
+    if receipt == "research/receipts/xcii591-disclosed-dev.md":
+        if op == "optneg":
+            return _route_spec(
+                "src/tools/emit.rs::fixed_width_neg_complement_close (optneg)",
+                [emit, shape],
+                "fixed_width_neg_complement_close",
+                [emit],
+                "consulted-proof-derived",
+                "inherited: the optneg route close is the XCII.36 upstream-argument port (line-for-line upstream proof before regroup); XCII.591 says proof text stayed unreadable and the target is also disclosed development-exposed",
+                receipt,
+                "XCII.591/XCII.592/XCII.593 emitted and admitted the optneg targets as "
+                "development-exposed through the disclosed allow-list; the close template "
+                "itself is the XCII.36 upstream-argument port.",
+                [
+                    ("research/receipts/xcii36-fixed-width-select.md", "XCII.36 §6: the optneg close is a port of the upstream argument"),
+                    (DISCLOSED_ALLOWLIST_REL, "disclosed development allow-list: target is development-exposed"),
+                ],
+            )
+        if op == "mod":
+            return _route_spec(
+                "src/tools/emit.rs::mod_condsub_x86_close (x86 modular reduction)",
+                [emit, shape],
+                "mod_condsub_x86_close",
+                [emit],
+                "pre-lock-unknown",
+                "unknown: XCII.591 receipt records no human-proof read and the disclosed allow-list marks the target development-exposed",
+                receipt,
+                "XCII.591 emitted the x86 mod closes under a disclosed development allow-list "
+                "(proof text unreadable); origin route human-proof exposure is not recorded. "
+                + notes_unrecorded,
+                [(DISCLOSED_ALLOWLIST_REL, "disclosed development allow-list: target is development-exposed")],
+            )
+        return _route_spec(
+            "src/tools/emit.rs::mont_reduction_simulation / mont_reduction_close (x86 demont)",
+            [emit],
+            "mont_reduction_close",
+            [emit],
+            "pre-lock-unknown",
+            "unknown: XCII.591 receipt records no human-proof read and the disclosed allow-list marks the target development-exposed",
+            receipt,
+            "XCII.591 emitted x86 demont_sm2 under a disclosed development allow-list "
+            "(proof text unreadable); construction-exposure.json records exposure_class "
+            "development-exposed with human_proof_consulted=unknown. " + notes_unrecorded,
+            [(DISCLOSED_ALLOWLIST_REL, "disclosed development allow-list: target is development-exposed")],
+        )
+
+    if receipt == "research/receipts/xcii649-demont-p256-coverage.md":
+        return _route_spec(
+            "src/tools/emit.rs::mont_reduction_tactic / mont_reduction_close (x86 demont)",
+            [emit],
+            "mont_reduction_close",
+            [emit],
+            "pre-lock-unknown",
+            "unknown: receipt §5 records exposure=unknown and construction-exposure.json keeps the x86 demont target unknown, not clean",
+            receipt,
+            "XCII.649 §5 records exposure=unknown (not clean) and measured coverage "
+            "provenance=mixed; no human-proof consultation is established either way. "
+            + notes_unrecorded,
+            [(CONSTRUCTION_EXPOSURE_REL, "construction-exposure ledger: x86 demont census targets remain unknown, not clean")],
+        )
+
+    return {
+        "route_id": "unresolved",
+        "source_files": [],
+        "introducing_token": None,
+        "introducing_paths": [],
+        "exposure_class": "unknown-needs-review",
+        "human_proof_consulted": "unknown",
+        "evidence": [],
+        "notes": f"No deterministic route mapping for construction receipt {receipt!r}.",
+        "unresolved_reason": f"no route mapping for receipt {receipt!r}",
+    }
+
+
+def _exposure_overrides(root: Path) -> dict[str, dict]:
+    overrides: dict[str, dict] = {}
+    ledger_path = root / CONSTRUCTION_EXPOSURE_REL
+    if ledger_path.is_file():
+        try:
+            doc = json.loads(ledger_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            doc = {}
+        for target in doc.get("targets") or []:
+            task = target.get("task")
+            if isinstance(task, str) and target.get("exposure_class") in LEGACY_EXPOSURE_CLASSES:
+                overrides[task] = {
+                    "exposure_class": target["exposure_class"],
+                    "source": CONSTRUCTION_EXPOSURE_REL,
+                    "human_proof_consulted": target.get("human_proof_consulted", "unknown"),
+                    "reason": "construction-exposure ledger target entry",
+                }
+    allow_path = root / DISCLOSED_ALLOWLIST_REL
+    if allow_path.is_file():
+        try:
+            doc = json.loads(allow_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            doc = {}
+        spent = doc.get("spent") or {}
+        if isinstance(spent, dict):
+            for task in spent:
+                overrides.setdefault(
+                    task,
+                    {
+                        "exposure_class": "development-exposed",
+                        "source": DISCLOSED_ALLOWLIST_REL,
+                        "human_proof_consulted": "unknown",
+                        "reason": "disclosed development allow-list entry (permanent development-exposed)",
+                    },
+                )
+    return overrides
+
+
+def _lock_meta(root: Path) -> dict:
+    decision = git_introducing_file_iso(root, DECISION_0002_REL)
+    return {
+        "decision_record": DECISION_0002_REL,
+        "commit": decision["commit"],
+        "timestamp": decision["timestamp"],
+        "date": decision["date"],
+        "subject": decision["subject"],
+        "history_status": decision["history_status"],
+        "rule": (
+            "Decision 0002 standing rule: constructors are developed without human-proof "
+            "consultation; XCII.667 is the last consulted case; a consulted constructor is "
+            "permanently development-exposed. Pre-lock rows have no withholding record. "
+            "The lock boundary used here is the decision-record commit timestamp."
+        ),
+    }
+
+
 def build_rows(root: Path, map_doc: dict) -> dict:
     entries = {item["id"]: item for item in map_doc["templates"]}
     for item in map_doc["related_lemma_sources"]:
@@ -1707,10 +2449,40 @@ def build_rows(root: Path, map_doc: dict) -> dict:
                 "method": rec.get("method"),
             }
 
+    lock = _lock_meta(root)
+    exposure_overrides = _exposure_overrides(root)
+    receipt_meta_cache: dict[str, dict] = {}
+    route_meta_cache: dict[tuple, dict] = {}
+
+    def receipt_meta(receipt: str) -> dict:
+        if receipt not in receipt_meta_cache:
+            receipt_meta_cache[receipt] = git_introducing_file_iso(root, receipt)
+        return receipt_meta_cache[receipt]
+
+    def route_meta(token: str, paths: list[str]) -> dict:
+        key = (token, tuple(paths))
+        if key not in route_meta_cache:
+            route_meta_cache[key] = git_introducing_token_iso(root, token, paths)
+        return route_meta_cache[key]
+
+    def lock_relation(timestamp: str) -> str:
+        if lock["timestamp"] == "unknown" or timestamp == "unknown":
+            return "unknown"
+        return "post-lock" if timestamp > lock["timestamp"] else "pre-lock"
+
     rows = []
     for r in accepted:
         task = str(r.get("task") or "").strip()
         arch, base, theorem = _parse_task(task)
+        op = (r.get("op") or "").strip()
+        construction = (r.get("construction") or "").strip()
+        if ":" in construction:
+            construction_kind, construction_receipt = construction.split(":", 1)
+        else:
+            construction_kind, construction_receipt = "unrecorded", construction
+        rmeta = receipt_meta(construction_receipt) if construction_receipt else {
+            "commit": "unknown", "timestamp": "unknown", "date": "unknown", "subject": "unknown"
+        }
         ans_path = _answer_path(root, task)
         answer_text = ans_path.read_text(encoding="utf-8", errors="replace") if ans_path.is_file() else ""
         matches = _row_templates(root, task, answer_text, known_ids)
@@ -1718,10 +2490,81 @@ def build_rows(root: Path, map_doc: dict) -> dict:
         classes = [entries[tid]["exposure_class"] for tid in template_ids]
         summary, legacy = _exposure_summary(classes)
         record = records_by_task.get(task)
+        origin_classification = None
+        if not template_ids:
+            spec = _unmatched_route_spec(root, task, arch, op, base, construction)
+            token = spec.get("introducing_token")
+            unresolved_reason = spec.get("unresolved_reason")
+            if token and not unresolved_reason:
+                smeta = route_meta(token, spec["introducing_paths"])
+                if smeta.get("history_status") != "determined":
+                    unresolved_reason = (
+                        f"route token {token!r} in {spec['introducing_paths']} has no "
+                        "determined introducing commit in git history"
+                    )
+            else:
+                smeta = {
+                    "commit": "unknown", "timestamp": "unknown", "date": "unknown",
+                    "subject": "unknown", "method": "", "history_status": "unknown",
+                }
+            if unresolved_reason:
+                summary, legacy = "unknown-needs-review", "unknown"
+                classes = []
+                origin_classification = {
+                    "status": "unresolved",
+                    "unresolved_reason": unresolved_reason,
+                    "route_id": "unresolved",
+                    "source_files": spec.get("source_files", []),
+                    "introducing_commit": "unknown",
+                    "introducing_commit_date": "unknown",
+                    "build_date": rmeta.get("date", "unknown"),
+                    "lock_relation": lock_relation(rmeta.get("timestamp", "unknown")),
+                    "exposure_class": "unknown-needs-review",
+                    "human_proof_consulted": "unknown",
+                    "evidence": spec.get("evidence", []),
+                    "notes": spec.get("notes", ""),
+                }
+            else:
+                summary = spec["exposure_class"]
+                legacy = LEGACY_BY_ORIGIN[summary]
+                classes = [summary]
+                origin_classification = {
+                    "status": "classified",
+                    "route_id": spec["route_id"],
+                    "source_files": spec["source_files"],
+                    "introducing_token": token,
+                    "introducing_paths": spec["introducing_paths"],
+                    "introducing_commit": smeta["commit"],
+                    "introducing_commit_timestamp": smeta["timestamp"],
+                    "introducing_commit_date": smeta["date"],
+                    "introducing_subject": smeta["subject"],
+                    "introducing_method": smeta["method"],
+                    "build_commit": rmeta.get("commit", "unknown"),
+                    "build_date": rmeta.get("date", "unknown"),
+                    "build_timestamp": rmeta.get("timestamp", "unknown"),
+                    "lock_relation": lock_relation(rmeta.get("timestamp", "unknown")),
+                    "exposure_class": summary,
+                    "human_proof_consulted": spec["human_proof_consulted"],
+                    "evidence": spec["evidence"],
+                    "notes": spec["notes"],
+                }
         if record and record.get("exposure_class") in LEGACY_EXPOSURE_CLASSES:
             construction_exposure = record["exposure_class"]
+        elif not template_ids and task in exposure_overrides:
+            construction_exposure = exposure_overrides[task]["exposure_class"]
         else:
             construction_exposure = legacy
+        if not template_ids and task in exposure_overrides and origin_classification is not None:
+            ov = exposure_overrides[task]
+            origin_classification["construction_exposure_override"] = {
+                "exposure_class": ov["exposure_class"],
+                "source": ov["source"],
+                "human_proof_consulted": ov["human_proof_consulted"],
+                "reason": ov["reason"],
+            }
+            origin_classification["evidence"] = list(origin_classification.get("evidence") or []) + [
+                {"path": ov["source"], "role": ov["reason"]}
+            ]
         scan = scan_by_task.get(task) or {}
         rows.append(
             {
@@ -1729,8 +2572,15 @@ def build_rows(root: Path, map_doc: dict) -> dict:
                 "arch": arch,
                 "base": base,
                 "theorem": theorem,
-                "op": (r.get("op") or "").strip(),
+                "op": op,
                 "family": (r.get("family") or "").strip(),
+                "construction_kind": construction_kind,
+                "construction_receipt": construction_receipt or None,
+                "construction_receipt_commit": rmeta.get("commit", "unknown"),
+                "construction_receipt_timestamp": rmeta.get("timestamp", "unknown"),
+                "construction_receipt_date": rmeta.get("date", "unknown"),
+                "construction_receipt_subject": rmeta.get("subject", "unknown"),
+                "construction_lock_relation": lock_relation(rmeta.get("timestamp", "unknown")),
                 "answer_path": ans_path.relative_to(root).as_posix() if ans_path.is_file() else None,
                 "answer_sha256": _sha256(ans_path.read_bytes()) if ans_path.is_file() else None,
                 "template_ids": template_ids,
@@ -1750,6 +2600,11 @@ def build_rows(root: Path, map_doc: dict) -> dict:
                 "template_origin_exposure_classes": sorted(set(classes)),
                 "template_origin_exposure_summary": summary,
                 "template_origin_legacy_exposure_class": legacy,
+                "origin_classification": origin_classification,
+                "origin_resolution": (
+                    "matched-template" if template_ids
+                    else ("unresolved" if summary == "unknown-needs-review" else "classified-from-construction-receipt")
+                ),
                 "construction_record": record["path"] if record else None,
                 "row_construction_exposure_class": construction_exposure,
                 "independently_constructed_claim": False,
@@ -1775,6 +2630,16 @@ def build_rows(root: Path, map_doc: dict) -> dict:
         for c in row["template_origin_exposure_classes"]:
             class_counts[c] = class_counts.get(c, 0) + 1
 
+    resolution_counts = {}
+    lock_counts = {}
+    unmatched_counts = {}
+    for row in rows:
+        resolution_counts[row["origin_resolution"]] = resolution_counts.get(row["origin_resolution"], 0) + 1
+        lock_counts[row["construction_lock_relation"]] = lock_counts.get(row["construction_lock_relation"], 0) + 1
+        if not row["template_ids"]:
+            key = row["template_origin_exposure_summary"]
+            unmatched_counts[key] = unmatched_counts.get(key, 0) + 1
+
     return {
         "schema": ROWS_SCHEMA_ID,
         "generated_by": "tools/template_provenance.py",
@@ -1782,20 +2647,26 @@ def build_rows(root: Path, map_doc: dict) -> dict:
             "accepted_rows": len(rows),
             "source_ledger": COVERAGE_REL,
             "self_containment_source": SCANNER_REPORT_REL,
+            "lock": lock,
             "note": (
                 "Row-level construction-provenance view.  template_ids are matched "
                 "from the template map by structural task dispatch, committed "
                 "construction-record hand choices, and exact answer markers.  "
-                "Rows with no scanned template match are explicitly "
-                "unknown-needs-review.  independently_constructed_claim is false "
-                "for every row; self-containment is reported separately and does "
-                "not imply independent construction."
+                "Rows with no scanned template match are classified from their "
+                "committed construction receipt, source route and read-only git "
+                "history; a genuine unknown stays unknown-needs-review with an "
+                "explicit reason.  independently_constructed_claim is false for "
+                "every row; self-containment is reported separately and does not "
+                "imply independent construction."
             ),
         },
         "counts": {
             "accepted_rows": len(rows),
             "rows_with_template_match": sum(1 for r in rows if r["template_ids"]),
             "rows_without_template_match": sum(1 for r in rows if not r["template_ids"]),
+            "rows_by_origin_resolution": dict(sorted(resolution_counts.items())),
+            "rows_by_construction_lock_relation": dict(sorted(lock_counts.items())),
+            "rows_without_template_match_by_origin_exposure": dict(sorted(unmatched_counts.items())),
             "rows_by_template_origin_exposure_summary": dict(sorted(summary_counts.items())),
             "rows_by_template_origin_exposure_class": dict(sorted(class_counts.items())),
             "rows_by_row_construction_exposure_class": {
@@ -1845,6 +2716,9 @@ def render_map_md(doc: dict) -> str:
     lines.append(f"- constants: **{counts.get('const_templates', 0)}**; dynamic template functions: **{counts.get('dynamic_templates', 0)}**")
     lines.append(f"- related lemma/template source groups: **{counts.get('related_lemma_sources', 0)}**")
     lines.append(f"- unknown-needs-review templates: **{counts.get('unknown_needs_review', 0)}**; pre-lock-unknown templates: **{counts.get('pre_lock_unknown', 0)}**")
+    rows_by_resolution = doc.get("row_origin_resolution_counts") or {}
+    if rows_by_resolution:
+        lines.append("- row origin resolution: " + ", ".join(f"`{k}`={v}" for k, v in sorted(rows_by_resolution.items())))
     lines.append("- exposure classes: " + ", ".join(
         f"`{k}`={v}" for k, v in sorted(counts.get("by_exposure_class", {}).items())
     ))
@@ -1917,6 +2791,15 @@ def render_rows_md(doc: dict) -> str:
     lines.append(f"- accepted rows: **{c['accepted_rows']}**")
     lines.append(f"- rows with a scanned-template match: **{c['rows_with_template_match']}**")
     lines.append(f"- rows without a scanned-template match: **{c['rows_without_template_match']}**")
+    lines.append("- rows by origin resolution: " + ", ".join(
+        f"`{k}`={v}" for k, v in sorted(c.get("rows_by_origin_resolution", {}).items())
+    ))
+    lines.append("- rows by construction-receipt lock relation: " + ", ".join(
+        f"`{k}`={v}" for k, v in sorted(c.get("rows_by_construction_lock_relation", {}).items())
+    ))
+    lines.append("- unmatched rows by origin exposure: " + ", ".join(
+        f"`{k}`={v}" for k, v in sorted(c.get("rows_without_template_match_by_origin_exposure", {}).items())
+    ))
     lines.append("- rows by template-origin exposure summary: " + ", ".join(
         f"`{k}`={v}" for k, v in sorted(c["rows_by_template_origin_exposure_summary"].items())
     ))
@@ -1930,16 +2813,62 @@ def render_rows_md(doc: dict) -> str:
         f"`{k}`={v}" for k, v in sorted(c["rows_by_self_contained_status"].items())
     ))
     lines.append("")
+    lock = doc["scope"].get("lock") or {}
+    if lock:
+        lines.append("## Post-lock rule boundary")
+        lines.append("")
+        lines.append(
+            f"- lock decision: `{lock.get('decision_record')}` at commit "
+            f"`{lock.get('commit')}` ({lock.get('timestamp')})"
+        )
+        lines.append(f"- {lock.get('rule')}")
+        lines.append("")
     lines.append("## Per-row table")
     lines.append("")
-    lines.append("| task | template origin exposure | classes | row construction exposure | self-contained | templates |")
-    lines.append("|---|---|---|---|---|---|")
+    lines.append(
+        "| task | origin exposure | classes | construction exposure | self-contained | resolution | route / templates | route commit | build date | lock |"
+    )
+    lines.append("|---|---|---|---|---|---|---|---|---|---|")
     for row in doc["rows"]:
         templates = ", ".join(f"`{t}`" for t in row["template_ids"]) or "—"
+        oc = row.get("origin_classification")
+        if row["template_ids"]:
+            route = templates
+            route_commit = "—"
+        elif isinstance(oc, dict) and oc.get("status") == "classified":
+            route = f"`{oc.get('route_id')}`"
+            route_commit = f"`{oc.get('introducing_commit')}`"
+        else:
+            route = (oc or {}).get("unresolved_reason", "—") if isinstance(oc, dict) else "—"
+            route_commit = "—"
         lines.append(
             f"| `{row['task']}` | `{row['template_origin_exposure_summary']}` | "
             f"{', '.join(f'`{c}`' for c in row['template_origin_exposure_classes']) or '—'} | "
-            f"`{row['row_construction_exposure_class']}` | `{row['self_contained_status']}` | {templates} |"
+            f"`{row['row_construction_exposure_class']}` | `{row['self_contained_status']}` | "
+            f"`{row.get('origin_resolution')}` | {route} | {route_commit} | "
+            f"`{row.get('construction_receipt_date')}` | `{row.get('construction_lock_relation')}` |"
+        )
+    lines.append("")
+    lines.append("## Unmatched-row classification detail")
+    lines.append("")
+    lines.append(
+        "| task | route | source files | route introducing commit | route date | build receipt | build date | lock | exposure | human proof consulted | evidence |"
+    )
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
+    for row in doc["rows"]:
+        if row["template_ids"]:
+            continue
+        oc = row.get("origin_classification") or {}
+        evidence = "; ".join(
+            f"`{e.get('path')}`" for e in (oc.get("evidence") or []) if isinstance(e, dict)
+        ) or "—"
+        lines.append(
+            f"| `{row['task']}` | `{oc.get('route_id', 'unresolved')}` | "
+            f"{', '.join(f'`{p}`' for p in (oc.get('source_files') or [])) or '—'} | "
+            f"`{oc.get('introducing_commit', 'unknown')}` | `{oc.get('introducing_commit_date', 'unknown')}` | "
+            f"`{row.get('construction_receipt')}` | `{row.get('construction_receipt_date')}` | "
+            f"`{oc.get('lock_relation', 'unknown')}` | `{oc.get('exposure_class')}` | "
+            f"{oc.get('human_proof_consulted', 'unknown')} | {evidence} |"
         )
     lines.append("")
     return "\n".join(lines) + "\n"
@@ -1977,16 +2906,33 @@ def finalize_map(root: Path, map_doc: dict, rows_doc: dict) -> dict:
         ),
     }
     map_doc["accepted_rows_by_template"] = rows_doc["accepted_rows_by_template"]
+    map_doc["row_origin_resolution_counts"] = rows_doc["counts"].get(
+        "rows_by_origin_resolution", {}
+    )
     summary = rows_doc["counts"]["rows_by_template_origin_exposure_summary"]
     map_doc["unknown_or_mixed"] = {
         "row_exposure_summary_counts": summary,
+        "row_origin_resolution_counts": rows_doc["counts"].get("rows_by_origin_resolution", {}),
+        "row_unmatched_lock_relation_counts": {
+            k: sum(
+                1 for row in rows_doc["rows"]
+                if not row.get("template_ids") and row.get("construction_lock_relation") == k
+            )
+            for k in sorted({row.get("construction_lock_relation") for row in rows_doc["rows"] if not row.get("template_ids")})
+        },
         "templates_unknown_needs_review": [
             t["id"] for t in templates if t["exposure_class"] == "unknown-needs-review"
         ],
         "templates_pre_lock_unknown": [
             t["id"] for t in templates if t["exposure_class"] == "pre-lock-unknown"
         ],
-        "note": "Rows without a scanned-template match are explicitly unknown-needs-review; no row is implied independent.",
+        "note": (
+            "Rows with a scanned-template match carry the template origin class; "
+            "rows without a scanned-template match are classified from their "
+            "committed construction receipt, source route and read-only git "
+            "history. Genuine unknowns stay unknown-needs-review with an explicit "
+            "reason. No row is implied independent."
+        ),
     }
     return map_doc
 
@@ -2337,7 +3283,9 @@ def main(argv: list[str] | None = None) -> int:
             f"pre_lock_unknown={map_doc['counts']['pre_lock_unknown']} "
             f"unknown_needs_review={map_doc['counts']['unknown_needs_review']} "
             f"rows={rows_doc['counts']['accepted_rows']} "
-            f"rows_matched={rows_doc['counts']['rows_with_template_match']}"
+            f"rows_matched={rows_doc['counts']['rows_with_template_match']} "
+            f"rows_classified={rows_doc['counts'].get('rows_by_origin_resolution', {}).get('classified-from-construction-receipt', 0)} "
+            f"rows_unresolved={rows_doc['counts'].get('rows_by_origin_resolution', {}).get('unresolved', 0)}"
         )
         return 0
 
@@ -2378,6 +3326,8 @@ def main(argv: list[str] | None = None) -> int:
             f"unknown_needs_review={map_doc['counts']['unknown_needs_review']} "
             f"rows={rows_doc['counts']['accepted_rows']} "
             f"rows_matched={rows_doc['counts']['rows_with_template_match']} "
+            f"rows_classified={rows_doc['counts'].get('rows_by_origin_resolution', {}).get('classified-from-construction-receipt', 0)} "
+            f"rows_unresolved={rows_doc['counts'].get('rows_by_origin_resolution', {}).get('unresolved', 0)} "
             f"tags=ok schema=ok records=ok census=ok"
         )
         return 0

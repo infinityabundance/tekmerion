@@ -653,7 +653,7 @@
   "template_provenance": {
     "schema": "tekmerion.template-provenance-tag/1",
     "map": "research/axis-a/template-provenance.json",
-    "map_sha256": "1455a7d52b32d237e537762c7df4f818a7433cf0d405086315c3ea78363d9f4a",
+    "map_sha256": "a68dfd53c941346f21f1677d5146cdd47ccc6cc672812466b74c65eef57177cf",
     "templates": [
       {
         "id": "emit.rs::EXIT_BITVAL_CONG_LEMMA",

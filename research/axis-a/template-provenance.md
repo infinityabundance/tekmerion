@@ -19,6 +19,7 @@ claim: `independently_built` is `false` for every template and every row.
 - constants: **77**; dynamic template functions: **4**
 - related lemma/template source groups: **8**
 - unknown-needs-review templates: **0**; pre-lock-unknown templates: **31**
+- row origin resolution: `classified-from-construction-receipt`=171, `matched-template`=108
 - exposure classes: `consulted-proof-derived`=44, `post-lock-no-human-proof-recorded`=3, `pre-lock-local-source`=3, `pre-lock-unknown`=31
 - legacy exposure classes: `candidate-clean`=3, `development-exposed`=44, `unknown`=34
 - template rows with proof-local helper names: 21

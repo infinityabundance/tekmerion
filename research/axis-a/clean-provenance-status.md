@@ -1,0 +1,65 @@
+# Post-lock clean-provenance self-contained headline (T11.120.5)
+
+Deterministic output of `tools/clean_provenance_status.py --write`; do not hand-edit.
+
+This is a **separate third headline** over the 279 official accepted rows. It is not the 279/898 historical accepted count, not the 246 strict self-contained accepted (+33 pending repair) status, and not an independent-construction claim.
+
+- headline: **1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)**
+- rule id: `post-lock-clean-provenance-self-contained-accepted`
+- rule: A row counts for the third headline iff it is official_accepted in research/axis-a/coverage.csv; its committed construction-receipt commit is strictly after the decision-0002 lock commit timestamp (2026-12-16T10:42:19Z, commit 84b59dba7e3a9e0da6092d7e91d288789f340dd4); its origin exposure summary and every origin/template exposure class are exactly post-lock-no-human-proof-recorded (no consulted-proof-derived, mixed, pre-lock-* or unknown-needs-review class; every matched template records human_proof_consulted beginning with 'no'); any committed construction record must record human_proof_consulted beginning with 'no' and must not be unknown (a reserve-spent/public-diagnostic development-exposed label with human_proof_consulted=no is recorded as a caveat, not treated as human-proof consultation); and its answer is strictly self-contained (scanner status self_contained, strict_admission_eligible=true, zero unbound identifiers). Post-lock rows with consulted/mixed/unknown provenance or unbound answers are excluded.
+- lock decision: `research/decisions/0002-constructor-development-without-human-proofs.md` commit `84b59dba7e3a9e0da6092d7e91d288789f340dd4` (2026-12-16T10:42:19Z)
+- locked rule: Decision 0002 standing rule: constructors are developed without human-proof consultation; XCII.667 is the last consulted case; a consulted constructor is permanently development-exposed. Pre-lock rows have no withholding record. The lock boundary used here is the decision-record commit timestamp.
+
+## Counts
+
+- official accepted rows: **279**
+- strict self-contained accepted: **246**
+- strict pending repair: **33**
+- post-lock rows (exact commit boundary): **3**
+- included third-headline rows: **1**
+- excluded post-lock rows: **2**
+- calendar-day sensitivity (2026-12-16): post-lock rows **5**, included **1**, excluded **4**
+- classified unmatched rows from template provenance: **171** (unresolved **0**)
+
+## Included rows (goal metric to grow)
+
+| task | arch | construction receipt | build date | origin exposure | row construction exposure | construction record exposure / human proof | self-contained | answer sha256 |
+|---|---|---|---|---|---|---|---|---|
+| `x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT` | x86 | `research/receipts/xcii682-deamont-admission.md` | 2026-12-16 | `post-lock-no-human-proof-recorded` | `development-exposed` | `development-exposed` / `no` | `self_contained` | `45fb36228b4f1b49a816267edc1c1f1ad0f40b3e5627c5f76051272e23ad77a2` |
+
+## Excluded post-lock rows
+
+| task | origin exposure | construction exposure | self-contained | exclusion reasons |
+|---|---|---|---|---|
+| `x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT` | `mixed` | `development-exposed` | `self_contained` | origin exposure summary is 'mixed', not 'post-lock-no-human-proof-recorded'; origin exposure classes are ['consulted-proof-derived', 'post-lock-no-human-proof-recorded'], not exclusively 'post-lock-no-human-proof-recorded'; provenance includes consulted-proof-derived; origin legacy exposure is 'development-exposed', not 'candidate-clean'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS legacy exposure is 'development-exposed'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION legacy exposure is 'development-exposed' |
+| `x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT` | `mixed` | `development-exposed` | `self_contained` | origin exposure summary is 'mixed', not 'post-lock-no-human-proof-recorded'; origin exposure classes are ['consulted-proof-derived', 'post-lock-no-human-proof-recorded'], not exclusively 'post-lock-no-human-proof-recorded'; provenance includes consulted-proof-derived; origin legacy exposure is 'development-exposed', not 'candidate-clean'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS legacy exposure is 'development-exposed'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION legacy exposure is 'development-exposed' |
+
+## Lock-boundary sensitivity
+
+The primary boundary is the exact decision-0002 commit timestamp (2026-12-16T10:42:19Z). If the boundary were instead the calendar date 2026-12-16 (>=00:00Z), the same included row remains and the two pre-timestamp consulted-proof-derived rows on that date are still excluded (consulted provenance).
+
+Calendar-date excluded rows:
+
+| task | origin exposure | exclusion reasons |
+|---|---|---|
+| `x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT` | `mixed` | origin exposure summary is 'mixed', not 'post-lock-no-human-proof-recorded'; origin exposure classes are ['consulted-proof-derived', 'post-lock-no-human-proof-recorded'], not exclusively 'post-lock-no-human-proof-recorded'; provenance includes consulted-proof-derived; origin legacy exposure is 'development-exposed', not 'candidate-clean'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS legacy exposure is 'development-exposed'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION legacy exposure is 'development-exposed' |
+| `x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT` | `mixed` | origin exposure summary is 'mixed', not 'post-lock-no-human-proof-recorded'; origin exposure classes are ['consulted-proof-derived', 'post-lock-no-human-proof-recorded'], not exclusively 'post-lock-no-human-proof-recorded'; provenance includes consulted-proof-derived; origin legacy exposure is 'development-exposed', not 'candidate-clean'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS legacy exposure is 'development-exposed'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION legacy exposure is 'development-exposed' |
+| `x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT` | `consulted-proof-derived` | origin exposure summary is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; origin exposure classes are ['consulted-proof-derived'], not exclusively 'post-lock-no-human-proof-recorded'; provenance includes consulted-proof-derived; origin legacy exposure is 'development-exposed', not 'candidate-clean'; construction record human_proof_consulted is 'yes', not 'no...'; construction record is development-exposed without a recorded no-human-proof finding; template emit.rs::dynamic::MONT_SHIFT_CANCEL_CLOSE exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_CLOSE human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_CLOSE legacy exposure is 'development-exposed'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS legacy exposure is 'development-exposed'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION legacy exposure is 'development-exposed' |
+| `x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT` | `consulted-proof-derived` | origin exposure summary is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; origin exposure classes are ['consulted-proof-derived'], not exclusively 'post-lock-no-human-proof-recorded'; provenance includes consulted-proof-derived; origin legacy exposure is 'development-exposed', not 'candidate-clean'; construction record human_proof_consulted is 'yes', not 'no...'; construction record is development-exposed without a recorded no-human-proof finding; template emit.rs::dynamic::MONT_SHIFT_CANCEL_CLOSE exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_CLOSE human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_CLOSE legacy exposure is 'development-exposed'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS legacy exposure is 'development-exposed'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION legacy exposure is 'development-exposed' |
+
+## Sources
+
+- `research/axis-a/coverage.csv` (`200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4`)
+- `research/axis-a/template-provenance-rows.json` (`89855b2cb395fe15d95bab15b98563c42467f5efcd1ab4b1d8d761ce8ef065cf`)
+- `research/axis-a/template-provenance.json` (`a68dfd53c941346f21f1677d5146cdd47ccc6cc672812466b74c65eef57177cf`)
+- `research/axis-a/answer-self-containment.json` (`190f2df683f2ea30e5b53bc3d53329f70c85ea3e64d123f3fe6dd041c8a5d25f`)
+- `research/axis-a/self-containment-admission-status.json` (`98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0`)
+- `research/decisions/0002-constructor-development-without-human-proofs.md` (`430459c0bdf82453fd640e1e264313b610ce7ad336cb5e44abc6eb506b7d9ec7`)
+- `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json` (`ec47b9560a027d53b35e855877bb1b5725272692eedaf4e7a21a6c68ea2f6dcd`)
+- `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` (`450d1179a69766986d0ea637a1219d4c923e6244ba4e8efd4376c24779de5c17`)
+- `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` (`9eab2006597a09e5d0dfa8f009370544240f1e1e1369bd6ff5b272b9f9c23d53`)
+- `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` (`8079c9f6f92485665a0ec062c32e33dd1298cb27c84c09b367d5a11934f8e7ee`)
+- `research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json` (`26222f857e40703856efd63cbc8160a64dda15aee527fd05126024d86a62edbc`)
+- `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` (`e287678d5b482161ae158338c2c09dd9a3a6ec7babcd51daac6ae34b2213fcdc`)
+- `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` (`bfdcddc397b0fad930c39983cc527cd369281073610347cb7e304d481cfe1d45`)
+

@@ -103,21 +103,40 @@ class TemplateProvenanceTests(unittest.TestCase):
         )
         self.assertEqual(
             counts["rows_by_row_construction_exposure_class"],
-            {"development-exposed": 89, "unknown": 190},
+            {"development-exposed": 118, "unknown": 161},
         )
         self.assertEqual(
             counts["rows_by_template_origin_exposure_summary"],
             {
-                "consulted-proof-derived": 83,
+                "consulted-proof-derived": 107,
                 "mixed": 5,
                 "post-lock-no-human-proof-recorded": 1,
                 "pre-lock-local-source": 1,
-                "pre-lock-unknown": 18,
-                "unknown-needs-review": 171,
+                "pre-lock-unknown": 165,
             },
         )
+        self.assertEqual(
+            counts["rows_by_origin_resolution"],
+            {
+                "classified-from-construction-receipt": 171,
+                "matched-template": 108,
+            },
+        )
+        self.assertEqual(
+            counts["rows_without_template_match_by_origin_exposure"],
+            {"consulted-proof-derived": 24, "pre-lock-unknown": 147},
+        )
+        self.assertEqual(
+            counts["rows_by_construction_lock_relation"],
+            {"post-lock": 3, "pre-lock": 276},
+        )
+        self.assertNotIn("unknown-needs-review", counts["rows_by_template_origin_exposure_summary"])
         self.assertEqual(counts["templates_with_accepted_rows"], 69)
         self.assertEqual(len(doc["accepted_rows_by_template"]), 69)
+        lock = doc["scope"]["lock"]
+        self.assertEqual(lock["history_status"], "determined")
+        self.assertEqual(lock["commit"], "84b59dba7e3a9e0da6092d7e91d288789f340dd4")
+        self.assertEqual(lock["timestamp"], "2026-12-16T10:42:19Z")
         tasks = [row["task"] for row in doc["rows"]]
         self.assertEqual(len(tasks), len(set(tasks)))
         self.assertEqual(tasks, sorted(tasks))
@@ -127,12 +146,15 @@ class TemplateProvenanceTests(unittest.TestCase):
                 row["strict_admission_eligible"],
                 row["self_contained_status"] == "self_contained",
             )
+            self.assertEqual(row["construction_lock_relation"], "pre-lock" if row["construction_receipt_timestamp"] < lock["timestamp"] else "post-lock")
             if row["self_contained_status"] == "unbound":
                 self.assertTrue(row["unbound_identifiers"])
                 self.assertFalse(row["strict_admission_eligible"])
             else:
                 self.assertEqual(row["unbound_identifiers"], [])
             if row["template_ids"]:
+                self.assertEqual(row["origin_resolution"], "matched-template")
+                self.assertIsNone(row["origin_classification"])
                 self.assertNotEqual(
                     row["template_origin_exposure_summary"], "unknown-needs-review"
                 )
@@ -143,12 +165,69 @@ class TemplateProvenanceTests(unittest.TestCase):
                 )
             else:
                 self.assertEqual(
-                    row["template_origin_exposure_summary"], "unknown-needs-review"
+                    row["origin_resolution"], "classified-from-construction-receipt"
                 )
-                self.assertEqual(row["row_construction_exposure_class"], "unknown")
+                oc = row["origin_classification"]
+                self.assertIsInstance(oc, dict)
+                self.assertEqual(oc["status"], "classified")
+                self.assertRegex(oc["introducing_commit"], r"^[0-9a-f]{40}$")
+                self.assertTrue(oc["route_id"])
+                self.assertTrue(oc["source_files"])
+                self.assertTrue(oc["evidence"])
+                for ev in oc["evidence"]:
+                    self.assertTrue((REPO / ev["path"]).is_file(), ev["path"])
+                self.assertEqual(
+                    row["template_origin_exposure_summary"], oc["exposure_class"]
+                )
+                self.assertEqual(
+                    row["template_origin_exposure_classes"], [oc["exposure_class"]]
+                )
+                self.assertIn(
+                    row["template_origin_exposure_summary"], tp.ORIGIN_EXPOSURE_CLASSES
+                )
+                self.assertEqual(oc["lock_relation"], row["construction_lock_relation"])
         self.assertEqual(
             sum(len(v) for v in doc["accepted_rows_by_template"].values()),
             sum(len(row["template_ids"]) for row in doc["rows"]),
+        )
+
+    def test_unmatched_route_classification_spot_checks(self) -> None:
+        rows = {row["task"]: row for row in self.rows_doc["rows"]}
+        # A pre-lock structural route with no human-proof consultation record.
+        r = rows["x86.bignum_add.BIGNUM_ADD_CORRECT"]
+        self.assertEqual(r["template_origin_exposure_summary"], "pre-lock-unknown")
+        self.assertEqual(r["origin_classification"]["route_id"], "src/tools/emit.rs::arith_close_x86")
+        self.assertEqual(
+            r["origin_classification"]["introducing_commit"],
+            "58ed4fae32bb74e570a10a2b8b48a2de056955e1",
+        )
+        self.assertEqual(r["construction_lock_relation"], "pre-lock")
+        # A route whose receipt explicitly disclosed human-proof consultation.
+        r = rows["arm.bignum_add.BIGNUM_ADD_CORRECT"]
+        self.assertEqual(r["template_origin_exposure_summary"], "consulted-proof-derived")
+        self.assertIn("bignum_add.ml", r["origin_classification"]["human_proof_consulted"])
+        r = rows["arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT"]
+        self.assertEqual(r["template_origin_exposure_summary"], "consulted-proof-derived")
+        # Disclosed-dev rows keep unknown origin exposure but development-exposed construction.
+        r = rows["x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"]
+        self.assertEqual(r["template_origin_exposure_summary"], "pre-lock-unknown")
+        self.assertEqual(r["row_construction_exposure_class"], "development-exposed")
+        self.assertIn(
+            "construction_exposure_override", r["origin_classification"]
+        )
+        # Explicit unknown exposure from the receipt/ledger remains explicit.
+        r = rows["x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT"]
+        self.assertEqual(r["template_origin_exposure_summary"], "pre-lock-unknown")
+        self.assertIn("exposure=unknown", r["origin_classification"]["human_proof_consulted"])
+        # No 171-row class remains unknown-needs-review.
+        self.assertEqual(
+            sum(
+                1
+                for row in self.rows_doc["rows"]
+                if not row["template_ids"]
+                and row["template_origin_exposure_summary"] == "unknown-needs-review"
+            ),
+            0,
         )
 
     def test_source_tags_schema_and_construction_records(self) -> None:
@@ -256,7 +335,8 @@ class TemplateProvenanceTests(unittest.TestCase):
         self.assertIn(
             "template_provenance: OK templates=81 consulted=44 "
             "pre_lock_unknown=31 unknown_needs_review=0 rows=279 "
-            "rows_matched=108 tags=ok schema=ok records=ok census=ok",
+            "rows_matched=108 rows_classified=171 rows_unresolved=0 "
+            "tags=ok schema=ok records=ok census=ok",
             result.stdout,
         )
 
