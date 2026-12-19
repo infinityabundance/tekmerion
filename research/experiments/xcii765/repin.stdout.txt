@@ -1,0 +1,4 @@
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont limbs=6 last=201
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=80 total=346
+wrote /mnt/1tb_kingston/Tekmerion/.bench/t111119/emission-repin/answer.txt mode=answer task=arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT accumulate=[7, 8, 9, 10, 11, 12, 19, 21, 23, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 40, 42, 45, 46, 47, 48, 49, 51, 53, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 70, 72, 75, 76, 77, 78, 79, 81, 83, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 100, 102, 105, 106, 107, 108, 109, 111, 113, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 130, 132, 135, 136, 137, 138, 139, 141, 143, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 160, 162, 165, 166, 167, 168, 169, 171, 173, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 190, 192, 195, 196, 197, 198] bytes=428057

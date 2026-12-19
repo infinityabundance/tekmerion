@@ -1,0 +1,110 @@
+=== syntax ===
+bash -n tools/cap_rss.sh: ok
+
+=== python3 tests/test_cap_rss.py ===
+test_allocation_over_cap_is_oom_killed (__main__.CapRssTests.test_allocation_over_cap_is_oom_killed) ... ok
+test_arguments_and_exit_status_passthrough (__main__.CapRssTests.test_arguments_and_exit_status_passthrough) ... ok
+test_at_most_one_heavy_session (__main__.CapRssTests.test_at_most_one_heavy_session) ... ok
+test_default_cap_is_6g (__main__.CapRssTests.test_default_cap_is_6g) ... ok
+test_invalid_limit_or_missing_command_refused (__main__.CapRssTests.test_invalid_limit_or_missing_command_refused) ... ok
+test_refuses_limit_above_16g (__main__.CapRssTests.test_refuses_limit_above_16g) ... ok
+test_small_allocation_succeeds_under_128m (__main__.CapRssTests.test_small_allocation_succeeds_under_128m) ... ok
+test_unavailable_enforcement_refuses_without_running (__main__.CapRssTests.test_unavailable_enforcement_refuses_without_running) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 2.399s
+
+OK
+rc=0
+
+=== bash tests/cap_defaults.sh ===
+PASS: syntax: tools/cap.sh
+PASS: syntax: tools/cap_cargo.sh
+PASS: syntax: tools/sealed_capture.sh
+PASS: syntax: tools/capture_emitted.sh
+PASS: syntax: tools/residual_capture.sh
+PASS: syntax: tools/check_kernel_library.sh
+PASS: syntax: tools/mem_guard.sh
+PASS: syntax: tools/cap_cargo_direct.sh
+PASS: syntax: tools/package_gate.sh
+PASS: syntax: tools/export_proof_dag.sh
+PASS: syntax: tools/export_proof_objects.sh
+PASS: syntax: tools/run_bigdigit_correspondence.sh
+PASS: syntax: tools/run_go_addmulvvw_concrete_gate.sh
+PASS: syntax: tools/xcii319_try_muladd.sh
+PASS: syntax: tools/xcii323_strict_dryrun.sh
+PASS: syntax: tools/mem_guard.sh (sh -n)
+PASS: syntax: tools/sealed_bench.py
+PASS: syntax: tools/re_adjudicate.py
+PASS: syntax: tools/bound_observation_from_capture.py
+PASS: syntax: tools/go_addmulvvw_freeze_gate.py
+PASS: AGENTS.md states the 16G default
+PASS: AGENTS.md example uses 16G
+PASS: tools/sealed_capture.sh capture cap default is 16G
+PASS: tools/capture_emitted.sh capture cap default is 16G
+PASS: tools/residual_capture.sh capture cap default is 16G
+PASS: tools/check_kernel_library.sh kernel cap default is 16G
+PASS: tools/check_kernel_library.sh usage shows 16G
+PASS: tools/re_adjudicate.py default cap is 16G
+PASS: tools/bound_observation_from_capture.py default cap is 16G
+PASS: tools/sealed_bench.py documents 16G
+PASS: tools/mem_guard.sh class map has 16G build/test
+PASS: tools/mem_guard.sh build/test class is 16G
+PASS: tools/cap_cargo_direct.sh default cap is 16G
+PASS: tools/package_gate.sh build cap ceiling is 16G
+PASS: tools/cap.sh example uses 16G
+PASS: tools/cap_cargo.sh example uses 16G
+PASS: tools/cap.sh still requires an explicit MEM argument (exit 2)
+PASS: tools/mem_guard.sh capture class remains 3G
+PASS: tools/mem_guard.sh lemma class remains 6G
+
+cap_defaults tests: 39 passed, 0 failed
+ALL PASS
+rc=0
+
+=== bash tests/cap_preflight.sh ===
+PASS: case 1: available=108G cap=12G -> allow and command ran
+PASS: case 2: available=20G cap=12G -> refuse (exit 3), command not run
+PASS: case 3: available=36G == 3x cap=12G -> allow
+PASS: case 4: available=35G < 3x cap=12G -> refuse
+PASS: case 5: available=20G cap=12G CAP_GUARD_OVERRIDE=1 -> override_allow
+PASS: case 6: available=108G cap=12G CAP_GUARD_OVERRIDE=1 -> allow override=1
+PASS: case 7: available=48G == 3x cap=16G -> allow and command ran
+PASS: case 8: available=47G < 3x cap=16G -> refuse (exit 3), command not run
+PASS: case 9: missing MEM -> usage refusal (exit 2)
+
+cap_preflight tests: 9 passed, 0 failed
+ALL PASS
+rc=0
+
+=== bash tests/cap_heavy_lock.sh ===
+PASS: case A: concurrent cap.sh refused before launch (rc=75)
+PASS: case A: first session completed normally (rc=0)
+PASS: case B: lock released after command, next cap.sh allowed
+PASS: case C: nested cap.sh allowed under the outer active session
+PASS: case D: mkdir fallback removed stale lock (dead pid 369355) and ran
+PASS: case E: mkdir fallback refused concurrent session (rc=75)
+PASS: case E: mkdir lock released after holder completed
+
+cap_heavy_lock tests: 7 passed, 0 failed
+ALL PASS
+rc=0
+
+=== bash tests/cap_group_kill.sh ===
+cap.sh: preflight memory available_gb=85 requested_cap_kb=524288 required_available_kb=1572864 safety_factor=3 verdict=allow override=0
+Out of memory during evaluation.
+Terminated                 sleep 300
+cap.sh: TIMEOUT after 3s; process group 369896 signalled (TERM then KILL)
+cap.sh: group=369896 rc=124 sampled_group_peak_rss_kb=11028 max_process_vmhwm_kb=6544 elapsed_s=4.029
+CONTROL cap_rc=124
+CONTROL parent_pid=369896 child_pid=369898
+CONTROL recorded:
+CONTROL   CHILD_STATUS=2
+CONTROL   PARENT_SLEEPING=369896
+CONTROL   PARENT_TERM=143
+CONTROL alive_after=0
+CONTROL ps_after:
+    PID    PGID STAT COMMAND
+CONTROL PASS
+rc=0
+

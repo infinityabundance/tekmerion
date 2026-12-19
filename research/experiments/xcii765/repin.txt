@@ -1,0 +1,52 @@
+XCII.765 T11.119.2 attempt-2 answer deterministic re-emission pin (hash/size only)
+
+Task: arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
+Expected answer: sha256=7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901 bytes=428057
+
+Historical emitter restored from content-addressed store:
+  command: python3 tools/frozen_artifact.py restore --manifest research/sealed/frozen.json --store research/sealed/artifacts --digest 3c644e6b5f40afc3dfd06f9e0d722de81569f5a013f32dc52a09d3088292e6d9 --to target/release/emit
+  restore=ok name=- digest=3c644e6b5f40afc3dfd06f9e0d722de81569f5a013f32dc52a09d3088292e6d9 bytes=6174872 to=target/release/emit
+  sha256sum target/release/emit -> 3c644e6b5f40afc3dfd06f9e0d722de81569f5a013f32dc52a09d3088292e6d9
+Historical x86 emitter verified in store (not installed in target):
+  restore=ok name=- digest=ab32d706686c5b8bdc25f706f6a4deb4c53e8de71a19ada3eb8394f7d904b5c1 bytes=6321592 to=/tmp/xcii765-restore/emit_x86.hist
+  sha256 -> ab32d706686c5b8bdc25f706f6a4deb4c53e8de71a19ada3eb8394f7d904b5c1
+
+Pre-reemission live emitter (0.5.7):
+  target/release/emit     2f5c4465ef74c03ab30c78239d0d843ec88bc3705922c3ab392c4a67d83e1b87
+  target/release/emit_x86 ff7512ef03be34170e7b4ddcde7cc1817f39959c2ffd9664de2bf46259373014
+  backup: .bench/t111119/emit-0.5.7.bak (same sha256 2f5c4465...)
+
+Existing on-disk answer (hashed only, contents never read):
+  sha256=7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901
+  bytes=428057
+
+Re-emission command (new workdir and answer path; original not overwritten):
+  TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/research/experiments/xcii765/repin-sessions.jsonl \
+  TEKMERION_JAIL_SEALED_MANIFEST=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/guard-manifest.json \
+  TEKMERION_JAIL_FREEZE_ATTESTATION=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/freeze-attestation.json \
+  tools/cap.sh --timeout 900 2G -- tools/sealed_jail.sh \
+    arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT arm \
+    .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o \
+    research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt \
+    .bench/t111119/emission-repin/answer.txt .bench/t111119/emission-repin
+
+Output capture (no answer text):
+  rc=0
+  stdout: research/experiments/xcii765/repin.stdout.txt
+    sha256=3ea5492b092d947723d4cefebfac27a5a3d6fe50eeff32754601106c39962b03
+  stderr: research/experiments/xcii765/repin.stderr.txt
+    sha256=784ccd7739d117588c328e4505108704c613ad78c9ead6037d495406493ea546
+  ledger: research/experiments/xcii765/repin-sessions.jsonl
+    sha256=8d1fec41f50c4f28c742f1cd87ae92d107cb305546a7ab727261b52c77c1b161
+  cap.sh line: cap.sh: group=356131 rc=0 sampled_group_peak_rss_kb=8856 max_process_vmhwm_kb=6376 elapsed_s=0.051
+
+Re-emitted answer (hashed only):
+  sha256=7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901
+  bytes=428057
+  byte_for_byte_match=true
+
+Post-run emitter restore:
+  command: python3 tools/frozen_artifact.py restore --manifest research/sealed/frozen.json --store research/sealed/artifacts --name emit --to target/release/emit
+  restore=ok name=emit digest=2f5c4465ef74c03ab30c78239d0d843ec88bc3705922c3ab392c4a67d83e1b87 bytes=6174872 to=target/release/emit
+  target/release/emit     2f5c4465ef74c03ab30c78239d0d843ec88bc3705922c3ab392c4a67d83e1b87
+  target/release/emit_x86 ff7512ef03be34170e7b4ddcde7cc1817f39959c2ffd9664de2bf46259373014

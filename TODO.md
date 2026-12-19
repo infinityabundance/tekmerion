@@ -26309,7 +26309,7 @@ without production wiring.
 ## T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate,
 ## template provenance, mutation closure, and architectural follow-ups)
 
-- [ ] **T11.119.1 (P0) Diagnose the 2G attempt-2 cap fault, fix memory pressure,
+- [x] **T11.119.1 (P0) Diagnose the 2G attempt-2 cap fault, fix memory pressure,
   and provide an RSS-based cap plus exact-cap rehearsal.** Inspect
   `tools/cap.sh`/`cap_cargo.sh` and confirm how the cap is enforced (`RLIMIT_AS`
   address-space, not RSS; the recorded peak 1,831,916 kB was below the 2G cap).
@@ -26322,12 +26322,36 @@ without production wiring.
   record its true peak RSS/address space. *Acceptance:* diagnosis, cap
   implementation or named blocker, tests, exact-cap rehearsal evidence;
   pushed/mirrored.
+  **Done (XCII.765):** `tools/cap_rss.sh` implements a generic user-scoped
+  cgroup v2 `memory.max` RSS cap (default 6G, max 16G, `MemorySwapMax=0`,
+  `OOMPolicy=continue`, fail-closed scope verification) integrated with
+  `tools/cap.sh` lock/preflight/timeout/RLIMIT_AS; 8 tests in
+  `tests/test_cap_rss.py` plus existing cap tests pass. Diagnosis confirmed
+  `cap.sh` enforces RLIMIT_AS (`ulimit -v`): attempt-2 peak RSS 1,831,916 kB
+  was 265,236 kB below the 2,097,152 kB cap yet rc=134 minor-GC allocation
+  failure; host memory recovered to ~85 GB and the 27 preflight failures were
+  the low-memory condition, not a code defect. Exact-cap rehearsal of the
+  private ARM p384 `tomont` witness under
+  `cap.sh --timeout 1200 16G -- cap_rss.sh 6G -- ...` passed once: rc=0,
+  `CheckedVerdict ... status=checked` (`hyp=0`, `frees=0`, `mask=[1,2,3]`),
+  cgroup `memory.peak_bytes=397033472` (`387,728 kB`), kernel
+  `max_process_vmhwm_kb=315468`, `oom_kill=0`, 51 s; decision 0024; receipt
+  `research/receipts/xcii765-attempt2-reexecution-preparation.md`; proof
+  exposure 0.
 
-- [ ] **T11.119.2 (P0) Pin the attempt-2 answer by deterministic re-emission.**
+- [x] **T11.119.2 (P0) Pin the attempt-2 answer by deterministic re-emission.**
   Re-run the frozen emitter on the same target without reading the answer text
   (hash-only); it must reproduce the recorded answer SHA-256 `7ea3fd16…` byte
   for byte, proving nothing changed. Record only digests/metadata in evidence.
   *Acceptance:* pinned re-emission command output/digest evidence; pushed/mirrored.
+  **Done (XCII.765):** restored the historical `3c644e6b…` emitter from the
+  content-addressed artifact store and re-ran the exact sealed-jail emission
+  command into a new workdir without reading answer text; rc=0 and reproduced
+  sha256
+  `7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901` / 428,057 B
+  byte-for-byte; existing answer unchanged; live 0.5.7 emitters restored
+  (`emit` `2f5c4465…`, `emit_x86` `ff7512ef…`); evidence
+  `research/experiments/xcii765/repin.json`.
 
 - [ ] **T11.119.3 (P0) Preregister and execute attempt-2 kernel re-execution
   after resource fault.** Name it a kernel re-execution after resource fault for

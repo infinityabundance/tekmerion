@@ -1,0 +1,36 @@
+=== cgroup v2 user-scope verification ===
+$ systemctl --user is-system-running
+degraded
+
+$ cat /proc/self/cgroup
+1:net_cls:/
+0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-dev.zed.Zed@0ddde7fe4e0b4b05a8b8082c9704f3b9.service
+$ findmnt -no FSTYPE,OPTIONS /sys/fs/cgroup
+cgroup2 rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting
+
+$ systemd-run --user --scope -p MemoryMax=1G -p MemorySwapMax=0 -- sh -c "...read memory.max/swap.max/current/peak/events..."
+cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p363045-i382133.scope
+cgroup_dir=/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/run-p363045-i382133.scope
+memory.max=1073741824
+memory.swap.max=0
+memory.current=1658880
+memory.peak=2072576
+memory.events:
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+rc=0
+
+$ systemd-run --user --scope -p MemoryMax=128M -p MemorySwapMax=0 -p OOMPolicy=continue -- sh -c "bounded 300MB Python allocation; report rc/memory.peak/memory.events"
+inner_rc=137
+memory.max=134217728
+memory.peak=134217728
+max 38
+oom 1
+oom_kill 1
+oom_group_kill 0
+outer_rc=137

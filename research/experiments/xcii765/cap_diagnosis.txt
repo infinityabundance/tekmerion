@@ -1,0 +1,36 @@
+$ grep -n "ulimit -v\|RLIMIT_AS\|ulimit -v \"\$kb\"" tools/cap.sh | head -12
+17:#   * Per process. Every process in the tree inherits RLIMIT_AS = <MEM> via
+18:#     `ulimit -v`, so no single process can exceed the limit. The mechanism was
+26:#   * Aggregate memory of the tree. RLIMIT_AS is per-process: a tree of N
+84:# Enforcement is RLIMIT_AS via `ulimit -v`. Fail-closed: bad arguments or a
+328:if ! ( ulimit -v "$kb" 2>/dev/null ); then
+329:  echo "cap.sh: cannot set RLIMIT_AS to ${kb}K; refusing to run uncapped" >&2
+360:# execs the command; every descendant inherits both the group and RLIMIT_AS.
+372:    ulimit -v "$kb" || { echo "cap.sh: ulimit failed" >&2; exit 3; }
+380:    ulimit -v "$kb" || { echo "cap.sh: ulimit failed" >&2; exit 3; }
+
+$ tools/cap.sh 256M -- sh -c "echo ulimit_v=$(ulimit -v); grep \"Max address space\" /proc/self/limits"
+cap.sh: preflight memory available_gb=85 requested_cap_kb=262144 required_available_kb=786432 safety_factor=3 verdict=allow override=0
+ulimit_v=262144
+Max address space         268435456            268435456            bytes     
+cap.sh: group=362945 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+rc=0
+
+$ tools/cap.sh 128M -- python3 bounded-mmap probe (address-space reservation vs touched RSS)
+cap.sh: preflight memory available_gb=85 requested_cap_kb=131072 required_available_kb=393216 safety_factor=3 verdict=allow override=0
+rss_maxrss_kb_before 13684
+mmap_300mb_failed OSError [Errno 12] Cannot allocate memory
+rss_maxrss_kb_after 13684
+cap.sh: group=362981 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.026
+rc=0
+
+$ python3 extraction of reserve3 attempt-2 cap/peak metadata (non-answer fields only)
+cold_capture.cap.limit 2G
+cold_capture.kernel_rc 134
+cold_capture.kernel_verdict capped
+cold_capture.cap.inner_max_process_vmhwm_kb 1831916
+cold_capture.cap.inner_sampled_group_peak_rss_kb 1831916
+cold_capture.cap.failure Fatal error: allocation failure during minor GC
+cap_2G_in_kb 2097152
+peak_rss_below_cap_kb 265236
+peak_rss_percent_of_cap 87.35
