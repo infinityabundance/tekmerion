@@ -1,0 +1,5 @@
+argv=['tools/cap.sh', '--timeout', '1200', '16G', '--', 'tools/cap_rss.sh', '6G', '--', 'python3', '.bench/reexec-historical-tools/sealed_clean_capture.py', '--mode', 'cold', '--task', 'arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT', '--arch', 'arm', '--statement', 'research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt', '--object', '.bench/s2n-bignum/arm/p384/bignum_tomont_p384.o', '--answer', '.bench/t1111185/emission/answer.txt', '--image-dir', '.bench/sealed-clean/arm/image', '--sealed-manifest', 'research/sealed/reserve3/attempt2/harness-manifest-jail.json', '--workdir', '.bench/t111119/reexecution/cold', '--mc-name', 'bignum_tomont_p384_mc', '--exec-name', 'BIGNUM_TOMONT_P384_EXEC', '--adjudicator', '.bench/t111119/reexecution/adjudicate-ffe7906c', '--cap', '16G', '--timeout', '900']
+rc=4
+wall_elapsed_s=0.073
+stdout_bytes=0
+stderr_bytes=626

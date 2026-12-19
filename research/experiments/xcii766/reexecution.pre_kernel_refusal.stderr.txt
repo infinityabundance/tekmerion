@@ -1,0 +1,4 @@
+cap.sh: preflight memory available_gb=84 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+sealed_clean_capture: refused: no expected statement digest
+cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p378899-i394790.scope rss_cap_bytes=6442450944 rss_cap=6G rc=4 memory.max=6442450944 memory.swap.max=0 memory.peak_bytes=14880768 memory.peak_kb=14532 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0
+cap.sh: group=378874 rc=4 sampled_group_peak_rss_kb=12200 max_process_vmhwm_kb=13596 elapsed_s=0.070

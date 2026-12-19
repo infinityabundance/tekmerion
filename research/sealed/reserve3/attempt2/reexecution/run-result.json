@@ -1,0 +1,419 @@
+{
+  "answer": {
+    "bytes": 428057,
+    "changed_after_result": false,
+    "path": ".bench/t1111185/emission/answer.txt",
+    "privacy": "hash/size only; answer text is never read or printed",
+    "repin_bytes": 428057,
+    "repin_path": ".bench/t111119/emission-repin/answer.txt",
+    "repin_sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901",
+    "sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901"
+  },
+  "artifacts": {
+    "adjudicator": {
+      "bytes": 982296,
+      "path": ".bench/t111119/reexecution/adjudicate-ffe7906c",
+      "sha256": "ffe7906cc194338caedba0d8280d4311296a374f1a8911ca8cca9236593ec77f"
+    },
+    "adjudicator_matches_historical": true,
+    "answer_fed": {
+      "bytes": 428057,
+      "path": ".bench/t111119/reexecution/cold/run/answer.fed",
+      "sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901"
+    },
+    "capture_driver": {
+      "historical_expected_sha256": "bce374334440deee50cf19a04f084079ad30e5190c9d4cc06c64a9d6f2a48daa",
+      "live_path_used": false,
+      "live_tools_path_sha256": "f93726291691021d0522f647291bf832f6d7f37c9c4241fae6575fe443939aff",
+      "matches_historical": true,
+      "preregistered_path": ".bench/reexec-historical-tools/sealed_clean_capture.py",
+      "resolved_path": ".bench/sealed_clean_capture_bce374.py",
+      "sha256": "bce374334440deee50cf19a04f084079ad30e5190c9d4cc06c64a9d6f2a48daa"
+    },
+    "child_work_files": 0,
+    "cold_bin": {
+      "bytes": 27693664,
+      "path": ".bench/t111119/reexecution/cold/cold_build/sealed_clean_cold.exe",
+      "sha256": "57b5711e3e78985af8c8f1433992ef03e793ef6b55369d83bf37be394cf56bd2"
+    },
+    "cold_bin_expected_sha256": "57b5711e3e78985af8c8f1433992ef03e793ef6b55369d83bf37be394cf56bd2",
+    "cold_bin_matches_expected": true,
+    "isolation": {
+      "bytes": 884,
+      "path": ".bench/t111119/reexecution/cold/run/isolation.txt",
+      "sha256": "b3f17fcf32645382a61f2da4bb9ac05091d896ff072ca055df07d5ee6e0712ce"
+    },
+    "isolation_evidence_copy": {
+      "bytes": 884,
+      "path": "research/experiments/xcii766/isolation.txt",
+      "sha256": "b3f17fcf32645382a61f2da4bb9ac05091d896ff072ca055df07d5ee6e0712ce"
+    },
+    "manifest_absent": true,
+    "plugin": {
+      "bytes": 1892256,
+      "path": ".bench/t111119/reexecution/cold/plugin_build/sealed_plugin.cmxs",
+      "sha256": "05ad2c52965d2a726c49bf8b280712b37e0bfe4922b128946c8df2effab0dd3c"
+    },
+    "plugin_expected_sha256": "19104fb9165d36a38cfd1e591ffa6dec2b477ebe360be63a4692a7e69104aec9",
+    "plugin_matches_expected": false,
+    "plugin_mismatch_note": "historical plugin (attempt 2 workdir .bench/t1111185/cold, sha 19104fb9...) is 1,892,248 B; reexecution plugin (new preregistered workdir .bench/t111119/reexecution/cold, sha 05ad2c52...) is 1,892,256 B; the historical and live generator source templates are identical (we diffed the generator functions: same plugin source generation), all inputs (answer 7ea3fd16..., statement d3fe55e0..., object ae95ec05..., image 6a11b3ea...) are unchanged; the difference is consistent with the workdir/ setup.stub absolute path embedded in the generated plugin and build artifacts. Plugin source text was never printed or read (it contains the answer); only file sizes and digests were compared.",
+    "setup_stub": {
+      "bytes": 125,
+      "path": ".bench/t111119/reexecution/cold/setup.stub",
+      "sha256": "1401a836d6979aa8676a6d907cd26e6553cba6a8b8e45fcdc644dfe5859f8eda"
+    },
+    "transcript": {
+      "bytes": 790953,
+      "path": ".bench/t111119/reexecution/cold/run/verdict.transcript",
+      "sha256": "536cac514c38bb239df586d7cd356244822fcb656cf14655ca89e7d742d213c6"
+    },
+    "transcript_bytes": 790953,
+    "transcript_evidence_copy": {
+      "bytes": 790953,
+      "path": "research/experiments/xcii766/verdict.transcript",
+      "sha256": "536cac514c38bb239df586d7cd356244822fcb656cf14655ca89e7d742d213c6"
+    },
+    "transcript_lines": 22191,
+    "transcript_markers": {
+      "CLOSED": 0,
+      "CheckedVerdict": 0,
+      "END": 0,
+      "RESIDUAL": 0,
+      "VERDICT": 0
+    },
+    "workdir": ".bench/t111119/reexecution/cold"
+  },
+  "base_commit": "55f9c96e820dfa7215c8f504fb687a21c4d7b505",
+  "claims": {
+    "answer_text_read": false,
+    "coverage_or_admission_claimed": false,
+    "new_attempt_claimed": false,
+    "no_evaluator_run": true,
+    "no_reserve_ledger_change": true,
+    "reserve_change_claimed": false,
+    "statement": "this is a kernel re-execution after resource fault for attempt 2, not a new attempt; no coverage, admission, reserve or theorem-status claim is made; the outcome is capped and is recorded honestly; no retry was made",
+    "target_remains_spent": true
+  },
+  "evidence_files": {
+    "cold_build_log": {
+      "bytes": 1189,
+      "path": "research/experiments/xcii766/cold.build.log",
+      "sha256": "8031fe8308698d829f18e096a7521bf7c9c3e2a571d2d4386e94e66a6f63c268"
+    },
+    "isolation": {
+      "bytes": 884,
+      "path": "research/experiments/xcii766/isolation.txt",
+      "sha256": "b3f17fcf32645382a61f2da4bb9ac05091d896ff072ca055df07d5ee6e0712ce"
+    },
+    "ots_info": {
+      "bytes": 2245,
+      "path": "research/experiments/xcii766/ots-info.txt",
+      "sha256": "061e5724b73337005b449a44826950d111d0748595181d642518241818933ca8"
+    },
+    "plugin_build_log": {
+      "bytes": 537,
+      "path": "research/experiments/xcii766/plugin.build.log",
+      "sha256": "495b8ee3dabf98fd95de7e73d5c54e45a7b0ccf9c6af93685211690b88e2f2ef"
+    },
+    "pre_kernel_refusal_rc": {
+      "bytes": 905,
+      "path": "research/experiments/xcii766/reexecution.pre_kernel_refusal.rc.txt",
+      "sha256": "b2113fe6bdc500b8c82a569857773e5473e8d8ee876d97e7bbddee2531e819a6"
+    },
+    "pre_kernel_refusal_stderr": {
+      "bytes": 626,
+      "path": "research/experiments/xcii766/reexecution.pre_kernel_refusal.stderr.txt",
+      "sha256": "f60ce833871ca7314cd160be9cd452b8d2c66e81a0091119f077a38d5248da45"
+    },
+    "pre_kernel_refusal_stdout": {
+      "bytes": 0,
+      "path": "research/experiments/xcii766/reexecution.pre_kernel_refusal.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prerun_resources": {
+      "bytes": 562,
+      "path": "research/experiments/xcii766/prerun-resources.txt",
+      "sha256": "5219218178e31368e4121b57810ddec6f39fc47bbd1594d7a58f1b9db83ce3cd"
+    },
+    "reexecution_rc": {
+      "bytes": 908,
+      "path": "research/experiments/xcii766/reexecution.rc.txt",
+      "sha256": "2778af50b6e3f40785c6f0e9441deb002702da8139320b3919ab0ac8f1339172"
+    },
+    "reexecution_stderr": {
+      "bytes": 641,
+      "path": "research/experiments/xcii766/reexecution.stderr.txt",
+      "sha256": "b71d0ecc4ce8b7dd1ae936c3ba883d4fdbe716bf4b5c930ed44f55a31afa5b88"
+    },
+    "reexecution_stdout": {
+      "bytes": 0,
+      "path": "research/experiments/xcii766/reexecution.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "verdict_transcript": {
+      "bytes": 790953,
+      "path": "research/experiments/xcii766/verdict.transcript",
+      "sha256": "536cac514c38bb239df586d7cd356244822fcb656cf14655ca89e7d742d213c6"
+    }
+  },
+  "exact_command": {
+    "command": "tools/cap.sh --timeout 1200 16G -- tools/cap_rss.sh 6G -- python3 .bench/reexec-historical-tools/sealed_clean_capture.py --mode cold --task arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT --arch arm --statement research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt --object .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o --answer .bench/t1111185/emission/answer.txt --image-dir .bench/sealed-clean/arm/image --sealed-manifest research/sealed/reserve3/attempt2/harness-manifest-jail.json --workdir .bench/t111119/reexecution/cold --mc-name bignum_tomont_p384_mc --exec-name BIGNUM_TOMONT_P384_EXEC --adjudicator .bench/t111119/reexecution/adjudicate-ffe7906c --cap 16G --timeout 900",
+    "cwd": "/mnt/1tb_kingston/Tekmerion",
+    "environment_note": "standard repository environment; no extra kernel-affecting environment variables",
+    "rc_log": {
+      "bytes": 908,
+      "path": "research/experiments/xcii766/reexecution.rc.txt",
+      "sha256": "2778af50b6e3f40785c6f0e9441deb002702da8139320b3919ab0ac8f1339172"
+    },
+    "stderr_log": {
+      "bytes": 641,
+      "path": "research/experiments/xcii766/reexecution.stderr.txt",
+      "sha256": "b71d0ecc4ce8b7dd1ae936c3ba883d4fdbe716bf4b5c930ed44f55a31afa5b88"
+    },
+    "stdout_log": {
+      "bytes": 0,
+      "path": "research/experiments/xcii766/reexecution.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "wall_elapsed_s": 64.063
+  },
+  "generated_by": "T11.119.3 / XCII.766 deterministic run result (canonical JSON, sorted keys, no timestamp)",
+  "generated_for": "T11.119.3 (P0) attempt-2 kernel re-execution after resource fault; one protected kernel re-execution recorded honestly",
+  "historical_identity": {
+    "adjudicator": {
+      "historical_path": "target/release/deps/adjudicate-4a82fac2cdd31dcc",
+      "historical_sha256": "ffe7906cc194338caedba0d8280d4311296a374f1a8911ca8cca9236593ec77f",
+      "live_path": "target/release/adjudicate",
+      "live_sha256": "f3d168447156248c7e9f044cf874d73ab71e1f1e97c4957b79dbbb3dd3ba3959",
+      "note": "historical attempt-2 adjudicator bytes recovered from target/release/deps and copied to a fixed path so the verifier identity matches attempt 2 exactly",
+      "restored_copy": ".bench/t111119/reexecution/adjudicate-ffe7906c",
+      "restored_copy_sha256": "ffe7906cc194338caedba0d8280d4311296a374f1a8911ca8cca9236593ec77f"
+    },
+    "attempt2_preregistration": {
+      "ots": "research/sealed/reserve3/attempt2/preregistration.json.ots",
+      "ots_sha256": "de115b0798c89725f99f99234e41fa0ee0c1731a6fa08d8c8abd69f1cf2fbfc8",
+      "path": "research/sealed/reserve3/attempt2/preregistration.json",
+      "sha256": "f9855d0b367f7f93d1178197f3e376a31961a14ad8c5d85482ddbb79ddbce42a"
+    },
+    "conclusion_expected_sha256": null,
+    "conclusion_note": "attempt 2 never reached a verdict, so no conclusion digest was recorded",
+    "engine_emit": {
+      "note": "historical frozen emitter identity recorded for attempt-2 parity; kernel re-execution consumes the already-emitted answer and does not run the emitter",
+      "path": "target/release/emit",
+      "sha256": "3c644e6b5f40afc3dfd06f9e0d722de81569f5a013f32dc52a09d3088292e6d9",
+      "used_by_reexecution": false
+    },
+    "engine_emit_x86": {
+      "note": "historical frozen x86 emitter identity recorded for attempt-2 parity; not run",
+      "path": "target/release/emit_x86",
+      "sha256": "ab32d706686c5b8bdc25f706f6a4deb4c53e8de71a19ada3eb8394f7d904b5c1",
+      "used_by_reexecution": false
+    },
+    "expected_cold_bin_sha256": "57b5711e3e78985af8c8f1433992ef03e793ef6b55369d83bf37be394cf56bd2",
+    "expected_plugin_sha256": "19104fb9165d36a38cfd1e591ffa6dec2b477ebe360be63a4692a7e69104aec9",
+    "freeze_attestation": {
+      "path": "research/sealed/reserve3/attempt2/freeze-attestation.json",
+      "sha256": "6d1ce5d5eed3a6882d0b3833c2775a5f92a61492fce0df56b379ab6a6d3ac777"
+    },
+    "frozen_json": {
+      "live_differs": true,
+      "live_file_modified": false,
+      "live_sha256": "b95aec8da20031410105750b849ed374ef9156d75121de1f16399e0662e30f8a",
+      "note": "live 0.5.7 frozen.json differs from the historical attempt-2 pin; it is documented, not modified, and is not read by the kernel re-execution",
+      "path": "research/sealed/frozen.json",
+      "sha256": "38d6a0087251e865fb71dedda4eba52dc6b776f82f4dbafc88d4c75b452ca4e6"
+    },
+    "guard_binary": {
+      "note": "historical frozen guard identity recorded for attempt-2 parity; not run",
+      "path": "target/release/guard",
+      "sha256": "2e92bbfcb1c15af43b8acbd1124eb98bbb3880d6936594eadebf181e81739484",
+      "used_by_reexecution": false
+    },
+    "guard_manifest": {
+      "path": "research/sealed/reserve3/attempt2/guard-manifest.json",
+      "sha256": "dd4ce052481dd91a68c0f46c20ff71c0a0857c6b856a30f023cc335f38175b03"
+    },
+    "harness_manifest_jail": {
+      "path": "research/sealed/reserve3/attempt2/harness-manifest-jail.json",
+      "sha256": "16963cafe2363c5e61884b46b81474f2e931937eb599a878c1e911cc9fe0a328"
+    },
+    "image_allowlist": {
+      "path": ".bench/sealed-clean/arm/image/allowlist.json",
+      "sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab"
+    },
+    "image_freeze_digest": "3dd9b87d8d715d67ea7e1386ed3a073402ef36b9521e52b0934a571dc32b4d01",
+    "image_manifest": {
+      "path": ".bench/sealed-clean/arm/image/manifest.json",
+      "sha256": "6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e"
+    },
+    "image_meta": {
+      "path": "research/sealed/sealed-clean/meta.arm.ml",
+      "sha256": "93357596d377e8bd7eadef12fe7a0135aa92b94d456a634d7f554642fc4152d7"
+    }
+  },
+  "memory": {
+    "cap_rss_line": "cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p379132-i405731.scope rss_cap_bytes=6442450944 rss_cap=6G rc=137 memory.max=6442450944 memory.swap.max=0 memory.peak_bytes=6442450944 memory.peak_kb=6291456 memory.events.max=5158 memory.events.oom=3 memory.events.oom_kill=2 memory.events.oom_group_kill=0",
+    "cap_sh_inner_cold_line": "cap.sh: group=380082 rc=137 sampled_group_peak_rss_kb=6123320 max_process_vmhwm_kb=6127448 elapsed_s=54.980",
+    "cap_sh_outer_line": "cap.sh: group=379107 rc=137 sampled_group_peak_rss_kb=98564 max_process_vmhwm_kb=31028 elapsed_s=64.060",
+    "cap_sh_outer_preflight_line": "cap.sh: preflight memory available_gb=84 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0",
+    "cgroup": {
+      "events": {
+        "max": 5158,
+        "oom": 3,
+        "oom_group_kill": 0,
+        "oom_kill": 2
+      },
+      "memory_max_bytes": 6442450944,
+      "memory_max_spec": "6G",
+      "memory_peak_bytes": 6442450944,
+      "memory_peak_equals_max": true,
+      "memory_peak_kb": 6291456,
+      "memory_swap_max": 0,
+      "path": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p379132-i405731.scope"
+    },
+    "inner_cold_max_process_vmhwm_kb": 6127448,
+    "inner_cold_peak_rss_kb": 6123320,
+    "oom_kill_observed": true,
+    "peak_is_approximate": "cgroup memory.peak is exact high-water mark for the scope while alive; cap.sh sampled values are 0.5s samples and do not include the cgroup kill"
+  },
+  "outcome": {
+    "adjudicator_invoked": false,
+    "adjudicator_rc": null,
+    "adjudicator_reason": "capture process was also OOM-killed before it could write the capture manifest, invoke the adjudicator or print the transcript summary",
+    "attempt_ledger_written": false,
+    "checked_verdict_line": null,
+    "conclusion_sha256": null,
+    "detail": "the single kernel re-execution hit the cgroup v2 memory.max 6G cap: memory.peak_bytes=6442450944 equals memory.max=6442450944; memory.events.max=5158, oom=3, oom_kill=2; the cold kernel group was killed with rc=137 after 54.980 s and the capture parent was OOM-killed at 64.063 s (outer rc=137); no kernel verdict, conclusion, residual term or adjudicator result was produced",
+    "kernel_rc": 137,
+    "kernel_termination": "SIGKILL (rc=137) by cgroup v2 OOM kill at the preregistered 6G memory.max",
+    "kernel_verdict": "capped",
+    "manifest_path": null,
+    "manifest_written": false,
+    "no_retry_statement": "exactly one kernel re-execution was started; it hit the preregistered 6G cgroup cap and was OOM-killed; no retry, no second target, no constructor/verifier/answer change was made",
+    "outcome_class": "capped",
+    "residual_line": null,
+    "status": "capped",
+    "verdict_line": null,
+    "verdict_reached": false
+  },
+  "pre_kernel_launch_refusal": {
+    "adjudicator_invoked": false,
+    "counts_as_kernel_reexecution": false,
+    "elapsed_s": 0.07,
+    "kernel_replays_started": 0,
+    "logs": {
+      "rc": {
+        "bytes": 905,
+        "path": "research/experiments/xcii766/reexecution.pre_kernel_refusal.rc.txt",
+        "sha256": "b2113fe6bdc500b8c82a569857773e5473e8d8ee876d97e7bbddee2531e819a6"
+      },
+      "stderr": {
+        "bytes": 626,
+        "path": "research/experiments/xcii766/reexecution.pre_kernel_refusal.stderr.txt",
+        "sha256": "f60ce833871ca7314cd160be9cd452b8d2c66e81a0091119f077a38d5248da45"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "research/experiments/xcii766/reexecution.pre_kernel_refusal.stdout.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "occurred": true,
+    "plugin_or_cold_bin_built": false,
+    "rc": 4,
+    "reason": "the historical driver copy at .bench/reexec-historical-tools/sealed_clean_capture.py resolved Path(__file__).resolve().parent.parent to .bench/ (one directory too shallow), so it did not find tools/sealed_capture_binding.sh and refused with 'no expected statement digest' before creating a workdir, building a plugin, or starting any kernel",
+    "remediation": "materialized the byte-identical historical driver at .bench/sealed_clean_capture_bce374.py (sha256 bce374334440deee50cf19a04f084079ad30e5190c9d4cc06c64a9d6f2a48daa) and made the preregistered path .bench/reexec-historical-tools/sealed_clean_capture.py a symlink to it so Path(__file__).resolve().parent.parent is the repository root; preregistration and OTS bytes were not modified; the exact preregistered command was then executed once as the one and only kernel re-execution",
+    "stderr_verbatim": "cap.sh: preflight memory available_gb=84 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0\nsealed_clean_capture: refused: no expected statement digest\ncap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p378899-i394790.scope rss_cap_bytes=6442450944 rss_cap=6G rc=4 memory.max=6442450944 memory.swap.max=0 memory.peak_bytes=14880768 memory.peak_kb=14532 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0\ncap.sh: group=378874 rc=4 sampled_group_peak_rss_kb=12200 max_process_vmhwm_kb=13596 elapsed_s=0.070\n",
+    "workdir_created": false
+  },
+  "preflight_result": {
+    "all_pinned_matches": true,
+    "answer_text_read": false,
+    "kernel_executed_during_preflight": false,
+    "mismatches": []
+  },
+  "preflight_verification": {
+    "bytes": 20400,
+    "path": "research/sealed/reserve3/attempt2/reexecution/preflight-verification.json",
+    "sha256": "a13ca6e031eb137b9d5b619e3c6f5972fb4a39e7e7a9cb026669b32b94c329ae"
+  },
+  "preregistration": {
+    "anchored_before_execution": true,
+    "attempt_number": 2,
+    "bytes": 14459,
+    "bytes_unchanged_after_stamp": true,
+    "not_a_new_attempt": true,
+    "ots_bytes": 980,
+    "ots_info": {
+      "attestation_status": "pending remote calendar attestations (four calendars submitted; no confirmed Bitcoin timestamp claimed)",
+      "evidence": {
+        "bytes": 2245,
+        "path": "research/experiments/xcii766/ots-info.txt",
+        "sha256": "061e5724b73337005b449a44826950d111d0748595181d642518241818933ca8"
+      },
+      "file_sha256_hash": "b490354e46a01bea81e4bef678e13c8713f65925bb851e3cf1097e0709a607d4",
+      "matches_preregistration_sha256": true
+    },
+    "ots_path": "research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots",
+    "ots_sha256": "a66085f9bbda85918b99ae4bf75d7e924e37d206040134f4b413fb7b1f1e01ee",
+    "path": "research/sealed/reserve3/attempt2/reexecution/preregistration.json",
+    "reexecution_of_attempt": 2,
+    "sha256": "b490354e46a01bea81e4bef678e13c8713f65925bb851e3cf1097e0709a607d4",
+    "statement": "kernel re-execution after resource fault for attempt 2; first attempt was voided at routing; second attempt's one permitted kernel replay was capped at 2G RLIMIT_AS before any verdict; this is not a new attempt"
+  },
+  "proof_exposure": {
+    "content_read": false,
+    "exposure_log": "research/axis-a/proof-consultations.jsonl",
+    "exposure_log_lines": 0,
+    "locked": true,
+    "statement": "no human proof or proof source was read, copied or hashed; proof roots remain locked"
+  },
+  "receipt": "research/receipts/xcii766-attempt2-kernel-reexecution.md",
+  "resource_limit": {
+    "new_reexecution": {
+      "capture_cap_arg": "--cap 16G",
+      "capture_timeout_s": 900,
+      "memory_swap_max": "0",
+      "oom_policy": "continue",
+      "outer_cap_bytes": 17179869184,
+      "outer_cap_spec": "16G",
+      "outer_mechanism": "RLIMIT_AS defense-in-depth per process via tools/cap.sh",
+      "outer_timeout_s": 1200,
+      "rss_cap_bytes": 6442450944,
+      "rss_cap_kb": 6291456,
+      "rss_cap_spec": "6G",
+      "rss_mechanism": "cgroup v2 memory.max via tools/cap_rss.sh"
+    },
+    "old_attempt2": {
+      "capture_cap_arg": "--cap 2G",
+      "limit_bytes": 2147483648,
+      "mechanism": "RLIMIT_AS per process via tools/cap.sh",
+      "outer_command": "tools/cap.sh --timeout 1200 2G --"
+    },
+    "only_change_actual_note": "resource limit was the only experimental variable changed; however the generated plugin digest differs from the historical attempt-2 plugin because the reexecution used the preregistered new workdir path, which is embedded in the generated plugin via TEKMERION_CAPTURE_SETUP (setup.stub) and the build path; cold_bin matches the historical expected digest exactly",
+    "only_change_claimed": true
+  },
+  "schema": "tekmerion.reserve3-attempt2-reexecution-result/v1",
+  "stopping_rule_observed": "exactly one kernel re-execution was started and hit the preregistered 6G cgroup cap; recorded as capped; no retry, no second target, no constructor/verifier/answer change after the result",
+  "target": {
+    "arch": "arm",
+    "exec_ctor": "ARM_MK_EXEC_RULE",
+    "exec_name": "BIGNUM_TOMONT_P384_EXEC",
+    "expected_statement_sha256": "41ad628aacb572737e5c5b12503e492e024dcfe974e628f796a54dac2edd497c",
+    "expected_statement_source": "sealed-manifest (conclusion derived in capture)",
+    "family": "p384",
+    "mc_name": "bignum_tomont_p384_mc",
+    "object": ".bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+    "object_bytes": 1952,
+    "object_sha256": "ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da",
+    "one_target_only": true,
+    "op": "tomont",
+    "query": "research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+    "query_bytes": 639,
+    "query_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+    "statement_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+    "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "theorem": "BIGNUM_TOMONT_P384_CORRECT"
+  },
+  "task": "T11.119.3"
+}

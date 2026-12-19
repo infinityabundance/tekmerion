@@ -1,0 +1,4 @@
+cap.sh: preflight memory available_gb=84 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap_rss_inner: line 34: 379139 Killed                     "$@"
+cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p379132-i405731.scope rss_cap_bytes=6442450944 rss_cap=6G rc=137 memory.max=6442450944 memory.swap.max=0 memory.peak_bytes=6442450944 memory.peak_kb=6291456 memory.events.max=5158 memory.events.oom=3 memory.events.oom_kill=2 memory.events.oom_group_kill=0
+cap.sh: group=379107 rc=137 sampled_group_peak_rss_kb=98564 max_process_vmhwm_kb=31028 elapsed_s=64.060

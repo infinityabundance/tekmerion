@@ -1,0 +1,259 @@
+{
+  "anchoring_rule": {
+    "before_execution": true,
+    "bytes_unchanged_after_stamp": true,
+    "existing_ots_untouched": true,
+    "method": "OpenTimestamps stamp of this preregistration.json producing preregistration.json.ots",
+    "verify": "ots info file hash must equal this file's sha256"
+  },
+  "answer": {
+    "bytes": 428057,
+    "changed_after_result": false,
+    "path": ".bench/t1111185/emission/answer.txt",
+    "privacy": "hash/size only; answer text is never read or printed",
+    "repin_bytes": 428057,
+    "repin_path": ".bench/t111119/emission-repin/answer.txt",
+    "repin_sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901",
+    "sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901"
+  },
+  "attempt1_voided_at_routing": {
+    "statement": "first attempt was refused before the kernel at op_of/CLI routing; only the object SHA-256 was computed; no answer and no kernel state were produced",
+    "void_record": "research/sealed/reserve3/void-attempt1.json",
+    "void_record_ots": "research/sealed/reserve3/void-attempt1.json.ots",
+    "void_record_ots_sha256": "469ec344478173f0ecd9e26b0fa48f320832e9125086fb329eca55ca896410eb",
+    "void_record_sha256": "abcf4c94a3c28f4de6fa45b6063a5041cb6f4be524950a1cc954e331ae84ec1b"
+  },
+  "attempt2_resource_fault": {
+    "cap_limit": "2G",
+    "cap_mechanism": "RLIMIT_AS via tools/cap.sh --timeout 1200 2G -- and capture --cap 2G",
+    "failure": "Fatal error: allocation failure during minor GC",
+    "kernel_rc": 134,
+    "kernel_verdict": "capped",
+    "outcome_class": "capped",
+    "peak_rss_kb": 1831916,
+    "run_result": "research/sealed/reserve3/attempt2/run-result.json",
+    "run_result_sha256": "93be10e003b4863a99b90c44f6c24b93dfdc780c5c3f15242d7ae52655b80dbe",
+    "statement": "second attempt's one permitted kernel replay was capped at 2G RLIMIT_AS before any verdict; no verdict or conclusion was reached"
+  },
+  "attempt_number": 2,
+  "base_commit": "55f9c96e820dfa7215c8f504fb687a21c4d7b505",
+  "capture_driver": {
+    "historical_pin_sha256": "bce374334440deee50cf19a04f084079ad30e5190c9d4cc06c64a9d6f2a48daa",
+    "historical_source": "git commit 2ce4f8db7933adf61b8c1176d6f5b3849c5fe8d1:tools/sealed_clean_capture.py",
+    "live_differs": true,
+    "live_path": "tools/sealed_clean_capture.py",
+    "live_sha256": "f93726291691021d0522f647291bf832f6d7f37c9c4241fae6575fe443939aff",
+    "materialized_path": ".bench/reexec-historical-tools/sealed_clean_capture.py",
+    "materialized_sha256": "bce374334440deee50cf19a04f084079ad30e5190c9d4cc06c64a9d6f2a48daa",
+    "reason": "the live capture driver gained post-attempt-2 attempt-ledger and red-team changes (commits c9223338, 9f82dfbc); using the byte-identical historical attempt-2 driver keeps the only change at the resource limit. The historical script resolves ROOT as parent.parent, so it is materialized at .bench/reexec-historical-tools/ (depth 1 under repo root) without modifying any tracked file."
+  },
+  "claims": {
+    "coverage_or_admission_claimed": false,
+    "evaluator_run": false,
+    "new_attempt_claimed": false,
+    "reserve_change_claimed": false,
+    "statement": "this preregistration names a kernel re-execution after resource fault for attempt 2, not a new attempt; it makes no coverage, admission, reserve or theorem-status claim"
+  },
+  "exact_command": {
+    "command": "tools/cap.sh --timeout 1200 16G -- tools/cap_rss.sh 6G -- python3 .bench/reexec-historical-tools/sealed_clean_capture.py --mode cold --task arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT --arch arm --statement research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt --object .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o --answer .bench/t1111185/emission/answer.txt --image-dir .bench/sealed-clean/arm/image --sealed-manifest research/sealed/reserve3/attempt2/harness-manifest-jail.json --workdir .bench/t111119/reexecution/cold --mc-name bignum_tomont_p384_mc --exec-name BIGNUM_TOMONT_P384_EXEC --adjudicator .bench/t111119/reexecution/adjudicate-ffe7906c --cap 16G --timeout 900",
+    "cwd": "/mnt/1tb_kingston/Tekmerion",
+    "environment": {
+      "TEKMERION_CAP_LEDGER": null,
+      "note": "no extra kernel-affecting environment variables; standard repository environment only"
+    },
+    "sequential": "single sequential heavy run; no other proof or build process may run concurrently",
+    "stderr_log": "research/experiments/xcii766/reexecution.stderr.txt",
+    "stdout_log": "research/experiments/xcii766/reexecution.stdout.txt"
+  },
+  "generated_by": "T11.119.3 / XCII.766 deterministic preregistration (canonical JSON, sorted keys, no timestamp)",
+  "generated_for": "T11.119.3 (P0) attempt-2 kernel re-execution after resource fault",
+  "historical_identity": {
+    "adjudicator": {
+      "historical_path": "target/release/deps/adjudicate-4a82fac2cdd31dcc",
+      "historical_sha256": "ffe7906cc194338caedba0d8280d4311296a374f1a8911ca8cca9236593ec77f",
+      "live_path": "target/release/adjudicate",
+      "live_sha256": "f3d168447156248c7e9f044cf874d73ab71e1f1e97c4957b79dbbb3dd3ba3959",
+      "note": "historical attempt-2 adjudicator bytes recovered from target/release/deps and copied to a fixed path so the verifier identity matches attempt 2 exactly",
+      "restored_copy": ".bench/t111119/reexecution/adjudicate-ffe7906c",
+      "restored_copy_sha256": "ffe7906cc194338caedba0d8280d4311296a374f1a8911ca8cca9236593ec77f"
+    },
+    "attempt2_preregistration": {
+      "ots": "research/sealed/reserve3/attempt2/preregistration.json.ots",
+      "ots_sha256": "de115b0798c89725f99f99234e41fa0ee0c1731a6fa08d8c8abd69f1cf2fbfc8",
+      "path": "research/sealed/reserve3/attempt2/preregistration.json",
+      "sha256": "f9855d0b367f7f93d1178197f3e376a31961a14ad8c5d85482ddbb79ddbce42a"
+    },
+    "conclusion_expected_sha256": null,
+    "conclusion_note": "attempt 2 never reached a verdict, so no conclusion digest was recorded",
+    "engine_emit": {
+      "note": "historical frozen emitter identity recorded for attempt-2 parity; kernel re-execution consumes the already-emitted answer and does not run the emitter",
+      "path": "target/release/emit",
+      "sha256": "3c644e6b5f40afc3dfd06f9e0d722de81569f5a013f32dc52a09d3088292e6d9",
+      "used_by_reexecution": false
+    },
+    "engine_emit_x86": {
+      "note": "historical frozen x86 emitter identity recorded for attempt-2 parity; not run",
+      "path": "target/release/emit_x86",
+      "sha256": "ab32d706686c5b8bdc25f706f6a4deb4c53e8de71a19ada3eb8394f7d904b5c1",
+      "used_by_reexecution": false
+    },
+    "expected_cold_bin_sha256": "57b5711e3e78985af8c8f1433992ef03e793ef6b55369d83bf37be394cf56bd2",
+    "expected_plugin_sha256": "19104fb9165d36a38cfd1e591ffa6dec2b477ebe360be63a4692a7e69104aec9",
+    "freeze_attestation": {
+      "path": "research/sealed/reserve3/attempt2/freeze-attestation.json",
+      "sha256": "6d1ce5d5eed3a6882d0b3833c2775a5f92a61492fce0df56b379ab6a6d3ac777"
+    },
+    "frozen_json": {
+      "live_differs": true,
+      "live_file_modified": false,
+      "live_sha256": "b95aec8da20031410105750b849ed374ef9156d75121de1f16399e0662e30f8a",
+      "note": "live 0.5.7 frozen.json differs from the historical attempt-2 pin; it is documented, not modified, and is not read by the kernel re-execution",
+      "path": "research/sealed/frozen.json",
+      "sha256": "38d6a0087251e865fb71dedda4eba52dc6b776f82f4dbafc88d4c75b452ca4e6"
+    },
+    "guard_binary": {
+      "note": "historical frozen guard identity recorded for attempt-2 parity; not run",
+      "path": "target/release/guard",
+      "sha256": "2e92bbfcb1c15af43b8acbd1124eb98bbb3880d6936594eadebf181e81739484",
+      "used_by_reexecution": false
+    },
+    "guard_manifest": {
+      "path": "research/sealed/reserve3/attempt2/guard-manifest.json",
+      "sha256": "dd4ce052481dd91a68c0f46c20ff71c0a0857c6b856a30f023cc335f38175b03"
+    },
+    "harness_manifest_jail": {
+      "path": "research/sealed/reserve3/attempt2/harness-manifest-jail.json",
+      "sha256": "16963cafe2363c5e61884b46b81474f2e931937eb599a878c1e911cc9fe0a328"
+    },
+    "image_allowlist": {
+      "path": ".bench/sealed-clean/arm/image/allowlist.json",
+      "sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab"
+    },
+    "image_freeze_digest": "3dd9b87d8d715d67ea7e1386ed3a073402ef36b9521e52b0934a571dc32b4d01",
+    "image_manifest": {
+      "path": ".bench/sealed-clean/arm/image/manifest.json",
+      "sha256": "6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e"
+    },
+    "image_meta": {
+      "path": "research/sealed/sealed-clean/meta.arm.ml",
+      "sha256": "93357596d377e8bd7eadef12fe7a0135aa92b94d456a634d7f554642fc4152d7"
+    }
+  },
+  "not_a_new_attempt": true,
+  "outcome_policy": {
+    "if_capped_or_failed_or_refused": "record that outcome honestly and stop; no retry",
+    "if_checked": "record conclusion_sha256, object/hyp/frees/mask exactly as emitted",
+    "no_coverage_or_admission_claim": true,
+    "no_reserve_ledger_change": true,
+    "record_actual_outcome": "record status, rc, verdict/residual line, kernel rc, adjudicator rc, cgroup memory.peak/memory.events, cap.sh summary lines, elapsed and transcript hash",
+    "target_remains_spent": true
+  },
+  "preflight_verification": {
+    "all_pinned_matches": true,
+    "answer_text_read": false,
+    "bytes": 20400,
+    "kernel_executed": false,
+    "path": "research/sealed/reserve3/attempt2/reexecution/preflight-verification.json",
+    "proof_exposure_log_lines": 0,
+    "sha256": "a13ca6e031eb137b9d5b619e3c6f5972fb4a39e7e7a9cb026669b32b94c329ae"
+  },
+  "proof_exposure_precondition": {
+    "content_read": false,
+    "exposure_log": "research/axis-a/proof-consultations.jsonl",
+    "exposure_log_lines": 0,
+    "locked": true,
+    "statement": "no human proof or proof source is read, copied or hashed; proof roots remain locked"
+  },
+  "protected_paths": {
+    "not_modified": [
+      "research/sealed/reserve3/preregistration.json",
+      "research/sealed/reserve3/preregistration.json.ots",
+      "research/sealed/reserve3/run-result.json",
+      "research/sealed/reserve3/run-result.json.ots",
+      "research/sealed/reserve3/attempt2/preregistration.json",
+      "research/sealed/reserve3/attempt2/preregistration.json.ots",
+      "research/sealed/reserve3/attempt2/run-result.json",
+      "research/sealed/reserve3/void-attempt1.json",
+      "research/sealed/reserve3/void-attempt1.json.ots",
+      "any existing *.ots",
+      "research/sealed/frozen.json",
+      "TODO.md",
+      "coverage/evidence/reserve ledgers",
+      "proof trees (human proofs)"
+    ]
+  },
+  "receipt": "research/receipts/xcii766-attempt2-kernel-reexecution.md",
+  "reexecution_of_attempt": 2,
+  "resource_limit_change": {
+    "attempt2_old": {
+      "capture_cap_arg": "--cap 2G",
+      "limit_bytes": 2147483648,
+      "mechanism": "RLIMIT_AS (ulimit -v) per process via tools/cap.sh",
+      "outer_command": "tools/cap.sh --timeout 1200 2G --"
+    },
+    "memory_preflight": {
+      "observed_available_gb_at_rehearsal": 85,
+      "required_available_gb": 48
+    },
+    "only_change": true,
+    "reexecution_new": {
+      "capture_cap_arg": "--cap 16G",
+      "capture_timeout_s": 900,
+      "outer_cap_bytes": 17179869184,
+      "outer_cap_mechanism": "RLIMIT_AS defense-in-depth per process via tools/cap.sh",
+      "outer_cap_spec": "16G",
+      "outer_timeout_s": 1200,
+      "rss_cap_bytes": 6442450944,
+      "rss_cap_kb": 6291456,
+      "rss_cap_mechanism": "cgroup v2 memory.max with MemorySwapMax=0 and OOMPolicy=continue via tools/cap_rss.sh",
+      "rss_cap_spec": "6G"
+    },
+    "rehearsal_reference": {
+      "decision": "research/decisions/0024-rss-cgroup-cap-for-attempt2-reexecution.md",
+      "receipt": "research/receipts/xcii765-attempt2-reexecution-preparation.md",
+      "result": "private ARM p384 witness cold capture succeeded under the exact cap: rc=0, status=checked, memory.peak_bytes=397033472, max_process_vmhwm_kb=315468, oom_kill=0"
+    },
+    "statement": "only the resource limit changed: from RLIMIT_AS 2G to cgroup v2 RSS memory.max 6G via tools/cap_rss.sh, with outer tools/cap.sh 16G RLIMIT_AS defense-in-depth; no constructor, verifier, answer, object, query, image, manifest or adjudicator change"
+  },
+  "schema": "tekmerion.reserve3-attempt2-reexecution-preregistration/v1",
+  "single_run_stopping_rule": {
+    "answer_change_after_result_permitted": false,
+    "automatic_retry_permitted": false,
+    "constructor_change_after_result_permitted": false,
+    "kernel_reexecutions_permitted": 1,
+    "manual_switch_permitted": false,
+    "outcome_classes": [
+      "checked",
+      "capped",
+      "refused",
+      "failed"
+    ],
+    "outcome_recorded_regardless": true,
+    "retries_permitted": 0,
+    "second_target_permitted": false,
+    "statement": "execute exactly one kernel re-execution under the preregistered cap; never retry, never run a second target, and never change constructor, verifier or answer after the result; any checked, capped, refused or failed outcome is recorded honestly and the run stops",
+    "verifier_change_after_result_permitted": false
+  },
+  "statement": "kernel re-execution after resource fault for attempt 2; first attempt was voided at routing; second attempt's one permitted kernel replay was capped at 2G RLIMIT_AS before any verdict; this is not a new attempt",
+  "target": {
+    "arch": "arm",
+    "exec_ctor": "ARM_MK_EXEC_RULE",
+    "exec_name": "BIGNUM_TOMONT_P384_EXEC",
+    "expected_statement_sha256": "41ad628aacb572737e5c5b12503e492e024dcfe974e628f796a54dac2edd497c",
+    "expected_statement_source": "sealed-manifest (conclusion derived in capture)",
+    "family": "p384",
+    "mc_name": "bignum_tomont_p384_mc",
+    "object": ".bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+    "object_bytes": 1952,
+    "object_sha256": "ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da",
+    "one_target_only": true,
+    "op": "tomont",
+    "query": "research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+    "query_bytes": 639,
+    "query_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+    "statement_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+    "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "theorem": "BIGNUM_TOMONT_P384_CORRECT"
+  },
+  "task": "T11.119.3"
+}

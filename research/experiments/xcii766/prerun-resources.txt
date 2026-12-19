@@ -1,0 +1,8 @@
+2026-12-19T08:30:54Z
+               total        used        free      shared  buff/cache   available
+Mem:             125          40          55           0          29          84
+Swap:            125           0         125
+               total        used        free      shared  buff/cache   available
+Mem:          128480       41634       56458         702       29868       86845
+Swap:         128479           1      128478
+mem_guard: available_gb=84 full_avg10=0.00 class=custom class_cap_gb=16 recommended_gb=28 chosen_gb=16 verdict=allow reason=ok

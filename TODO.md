@@ -26353,7 +26353,7 @@ without production wiring.
   (`emit` `2f5c4465…`, `emit_x86` `ff7512ef…`); evidence
   `research/experiments/xcii765/repin.json`.
 
-- [ ] **T11.119.3 (P0) Preregister and execute attempt-2 kernel re-execution
+- [x] **T11.119.3 (P0) Preregister and execute attempt-2 kernel re-execution
   after resource fault.** Name it a kernel re-execution after resource fault for
   attempt 2 (not a new attempt): same engine digests, same answer hash
   `7ea3fd16…`, only the resource limit changed (RSS-based cap from T11.119.1).
@@ -26362,6 +26362,21 @@ without production wiring.
   (including `capped`/failure if it occurs), and do not retry. *Acceptance:*
   anchored preregistration, single-run result/verdict evidence, updated reserve
   ledger/receipt; pushed/mirrored.
+  **Done (XCII.766):** preregistration `research/sealed/reserve3/attempt2/
+  reexecution/preregistration.json` (sha256 `b490354e…`) anchored with OTS
+  (`a66085f9…`, pending calendar) before the run; historical engine/manifests/
+  answer `7ea3fd16…` (428,057 B) and historical adjudicator `ffe7906c…`
+  restored from deps; the single kernel re-execution under
+  `cap.sh --timeout 1200 16G -- cap_rss.sh 6G -- python3 <historical capture
+  driver> ... --cap 16G --timeout 900` hit the 6G cgroup RSS cap
+  (`memory.peak_bytes=6442450944`, `events.max=5158`, `oom_kill=2`, cold
+  kernel rc=137 after 54.980 s, outer rc=137; no verdict/residual/conclusion).
+  Outcome recorded honestly as **`capped`**; no retry; no coverage/admission\
+  reserve ledger change (target already spent); first pre-kernel launch refused
+  rc=4 with zero kernel replays (historical driver path resolution recorded);
+  plugin sha differs `05ad2c52…` vs `19104fb9…` from workdir path (template
+  identical, documented); result `reexecution/run-result.json`; proof exposure
+  0; receipt `research/receipts/xcii766-attempt2-kernel-reexecution.md`.
 
 - [ ] **T11.119.4 (P0) Apply the self-containment admission gate to existing
   admitted rows.** The fail-closed condition must apply to all 279 existing

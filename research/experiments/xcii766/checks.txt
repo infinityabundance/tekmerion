@@ -1,0 +1,34 @@
+$ python3 tools/receipt_lint.py
+receipt_lint: 12 receipt(s) carry an appended correction (historical claims acknowledged):
+  corrected xcii184-representation.md
+  corrected xcii259-semantic-ordering.md
+  corrected xcii267-carry-graph.md
+  corrected xcii364-coefficient-parameters.md
+  corrected xcii364-go-assembly.md
+  corrected xcii364-mont-discovery.md
+  corrected xcii365-go-addmulvvw-concrete-gate.md
+  corrected xcii572-x86-p384.md
+  corrected xcii576-p384-witness.md
+  corrected xcii582-dev-recurrence.md
+  corrected xcii583-benchmark-folds.md
+  corrected xcii589-montmul-core.md
+receipt_lint: 0 offender(s), 12 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts
+rc=0
+
+$ python3 tools/research_dashboard.py --check
+research_dashboard: OK (accepted=279/898, unsupported=619; metrics match research/DASHBOARD.md, research/dashboard.json, research/CLAIMS.md)
+rc=0
+
+$ python3 tools/marginal_cost.py --check
+marginal_cost: accepted=279/898 windows=10 measured_receipts=63 measured_kernel_sessions=2795 measured_elapsed_s=106201.075 construction_linked_rows=5 unmeasured_rows=274 construction_records=7
+marginal_cost: check=ok json=research/axis-a/marginal-cost.json md=research/axis-a/marginal-cost.md
+rc=0
+
+$ python3 tools/current_evidence.py --check
+BASE_ROWS 279
+EVENTS_APPLIED 165
+REJECTIONS 0
+ACCEPTED_TASKS 279
+RESOLVED_IDENTITIES 279
+MISSING 0
+rc=0
