@@ -26133,11 +26133,23 @@ without production wiring.
   *Acceptance:* concrete integration + end-to-end evidence or precise blocker;
   pushed/mirrored.
 
-- [ ] **T11.118.17 (P1) Receipt quality checks: count arithmetic and acronym
+- [x] **T11.118.17 (P1) Receipt quality checks: count arithmetic and acronym
   expansion.** Fix the count error in the DSFB discovery receipt (stated decoys
   vs breakdown) and expand `DSFB` on first use in standalone receipts; add a
   lint check that stated counts add up and key acronyms are defined.  *Acceptance:*
   corrected receipt + lint/test; pushed/mirrored.
+  Done XCII.754 (`research/receipts/xcii754-receipt-quality-lint.md`,
+  `tools/receipt_lint.py`, `tests/receipt_lint.rs`): corrected XCII.744's
+  "twelve other typed decoys" to nine other non-accepted candidates (10
+  non-accepted of 15 typed candidates: 1 false-but-relevant, 1 not-entailed,
+  2 certified-irrelevant, 6 typed class/invalid refusals, matching the evidence
+  JSON and fixture); expanded `DSFB` (residual-directed discovery) on first use
+  in XCII.744 and related DSFB receipts (XCII.64/289/462/498/734/735/737/738/
+  739), with 13 old/pinned receipts pinned by SHA-256 allowlist; `receipt_lint.py`
+  now refuses non-summing explicit count breakdowns and unexpanded key acronyms
+  (errata-marker exempt), with 19 self-test cases and 11 Rust tests;
+  `receipt_lint` 0 offenders, dashboard/marginal-cost checks ok, blobs <8 MiB,
+  exposure log 0; no coverage/reserve claim; pushed/mirrored.
 
 - [ ] **T11.118.18 (P0) Eligibility requires exact frozen production entry-point
   reachability.** Strengthen reserve eligibility to require a demonstrated

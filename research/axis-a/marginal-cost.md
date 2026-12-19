@@ -88,12 +88,12 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/receipts/xcii731-concrete-counterexample-failure-memory.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `33648871ccb2772ea5c42b364971cb0ec1c6f8109ff391e7cb6c81810a94c470` |
 | `research/receipts/xcii732-sealed-safe-acceleration-policy.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `c10823563a1eb284206ce783d005e45ffd0338671473b73566fc38a7859e7d71` |
 | `research/receipts/xcii733-adaptive-sparse-linear-certificate.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `45b7694c462bd9f73418e8b10458fe4aaa958aaf417b8127e183360615970e81` |
-| `research/receipts/xcii734-incremental-dsfb.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `c2ed8c080ef0f7789cfaf6109026af8a392f4708411fa7e0c63df10bb68ac94a` |
-| `research/receipts/xcii735-sealed-performance-gate.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `1e07b7f80c2fa21da05af60086ccf59a393e7aef185fb6d776a1e7e2885a27fd` |
+| `research/receipts/xcii734-incremental-dsfb.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `a3a2605de671b9c2b39a451a7b244d07608be4d8e81d72d7d7f27c92fee35640` |
+| `research/receipts/xcii735-sealed-performance-gate.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `72b6472f0ce5e182234a7d88d41f829838784cdf33b3760f124e7d25e0e666e5` |
 | `research/receipts/xcii736-performance-ambitions.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `2e0f807118e1287924184671d18153830bee1dad115bd25acc97fc58d9d69631` |
-| `research/receipts/xcii737-tiered-exact-arith.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `1938d3c371bfd574608659bcd744b2354d799d4ce585b6ee6189c620f2b4ba9a` |
-| `research/receipts/xcii738-bounded-parallel.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `9e3804bb9721b9903df177a8c44ed07c9d653943e4cc10af55f3305dc34afe49` |
-| `research/receipts/xcii739-lifecycle-perf.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `664fb7565490a409fa87a77e064c8d15d0f72597ee7a2ba5bd1effb26eb0ee7e` |
+| `research/receipts/xcii737-tiered-exact-arith.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `3dd78220d9c06d15f8817776cc67ac251f112d601e8e9c43d7bf3436ee62346b` |
+| `research/receipts/xcii738-bounded-parallel.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `22f163a4c630e98b254397251434894f17d95c64c60318a68d3c6ad85d601d58` |
+| `research/receipts/xcii739-lifecycle-perf.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `1b136d7f33a58acf4293d0d6f07ede31b7ac12e008e405ded35684907e2deb50` |
 | `research/receipts/xcii746-amontsqr-kernel-eval-checks.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `edee7e69715847baa2f727d1d9859505d6b67b88ad70a324a1db60b6150098d4` |
 | `src/tools/arith_derive/pass_close_primitives.rs` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `753bd7ec21252e74fdc25771f59131759288041c99746c2cbd86ae3cb58d4c1c` |
 | `research/axis-a/coverage.csv` | v0.4.0 | fe74eabaab08bde749ae7d8da4c19edf51f025f7 | release-coverage-snapshot | `7baae2c9879a834a111a2489d56830943f6dea9ca5e1213d78cad49f4bb480b2` |

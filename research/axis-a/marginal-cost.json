@@ -7944,7 +7944,7 @@
       "roles": [
         "measured-receipt-footer"
       ],
-      "sha256": "c2ed8c080ef0f7789cfaf6109026af8a392f4708411fa7e0c63df10bb68ac94a"
+      "sha256": "a3a2605de671b9c2b39a451a7b244d07608be4d8e81d72d7d7f27c92fee35640"
     },
     {
       "commit": null,
@@ -7953,7 +7953,7 @@
       "roles": [
         "measured-receipt-footer"
       ],
-      "sha256": "1e07b7f80c2fa21da05af60086ccf59a393e7aef185fb6d776a1e7e2885a27fd"
+      "sha256": "72b6472f0ce5e182234a7d88d41f829838784cdf33b3760f124e7d25e0e666e5"
     },
     {
       "commit": null,
@@ -7971,7 +7971,7 @@
       "roles": [
         "measured-receipt-footer"
       ],
-      "sha256": "1938d3c371bfd574608659bcd744b2354d799d4ce585b6ee6189c620f2b4ba9a"
+      "sha256": "3dd78220d9c06d15f8817776cc67ac251f112d601e8e9c43d7bf3436ee62346b"
     },
     {
       "commit": null,
@@ -7980,7 +7980,7 @@
       "roles": [
         "measured-receipt-footer"
       ],
-      "sha256": "9e3804bb9721b9903df177a8c44ed07c9d653943e4cc10af55f3305dc34afe49"
+      "sha256": "22f163a4c630e98b254397251434894f17d95c64c60318a68d3c6ad85d601d58"
     },
     {
       "commit": null,
@@ -7989,7 +7989,7 @@
       "roles": [
         "measured-receipt-footer"
       ],
-      "sha256": "664fb7565490a409fa87a77e064c8d15d0f72597ee7a2ba5bd1effb26eb0ee7e"
+      "sha256": "1b136d7f33a58acf4293d0d6f07ede31b7ac12e008e405ded35684907e2deb50"
     },
     {
       "commit": null,
@@ -9882,7 +9882,7 @@
         "nonzero_rc": 0,
         "path": "research/receipts/xcii734-incremental-dsfb.md",
         "recorded_footer": null,
-        "sha256": "c2ed8c080ef0f7789cfaf6109026af8a392f4708411fa7e0c63df10bb68ac94a",
+        "sha256": "a3a2605de671b9c2b39a451a7b244d07608be4d8e81d72d7d7f27c92fee35640",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       },
@@ -9905,7 +9905,7 @@
         "nonzero_rc": 0,
         "path": "research/receipts/xcii735-sealed-performance-gate.md",
         "recorded_footer": null,
-        "sha256": "1e07b7f80c2fa21da05af60086ccf59a393e7aef185fb6d776a1e7e2885a27fd",
+        "sha256": "72b6472f0ce5e182234a7d88d41f829838784cdf33b3760f124e7d25e0e666e5",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       },
@@ -9951,7 +9951,7 @@
         "nonzero_rc": 0,
         "path": "research/receipts/xcii737-tiered-exact-arith.md",
         "recorded_footer": null,
-        "sha256": "1938d3c371bfd574608659bcd744b2354d799d4ce585b6ee6189c620f2b4ba9a",
+        "sha256": "3dd78220d9c06d15f8817776cc67ac251f112d601e8e9c43d7bf3436ee62346b",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       },
@@ -9974,7 +9974,7 @@
         "nonzero_rc": 0,
         "path": "research/receipts/xcii738-bounded-parallel.md",
         "recorded_footer": null,
-        "sha256": "9e3804bb9721b9903df177a8c44ed07c9d653943e4cc10af55f3305dc34afe49",
+        "sha256": "22f163a4c630e98b254397251434894f17d95c64c60318a68d3c6ad85d601d58",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       },
@@ -9997,7 +9997,7 @@
         "nonzero_rc": 1,
         "path": "research/receipts/xcii739-lifecycle-perf.md",
         "recorded_footer": null,
-        "sha256": "664fb7565490a409fa87a77e064c8d15d0f72597ee7a2ba5bd1effb26eb0ee7e",
+        "sha256": "1b136d7f33a58acf4293d0d6f07ede31b7ac12e008e405ded35684907e2deb50",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       },
