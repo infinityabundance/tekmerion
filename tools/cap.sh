@@ -7,12 +7,32 @@
 # cap makes such a failure local to the child instead of the whole machine.
 #
 # Usage: tools/cap.sh [--no-rlimit] [--timeout <secs>] <MEM> -- <command> [args...]
+#        tools/cap.sh --no-rlimit --policy reserve [--reserve <MEM>]
+#                     [--margin <MEM>] [--exclusive-host --exclusive-intent <text>]
+#                     [--baseline-pid <pid>]... <MEM> -- <command> [args...]
 #   e.g. tools/cap.sh 16G -- make -j1 HOLDIR=... curve25519/bignum_add_p25519.correct
 #        tools/cap.sh --timeout 600 16G -- make -j1 HOLDIR=... <target>.correct
 #
 # MEM remains explicit and required (it is the preflight cap and, in normal
 # mode, the RLIMIT_AS value). The standard heavy-run default is 16G
 # (decision 0010); callers pass it explicitly so every run records its cap.
+#
+# OPT-IN VALIDATED RESERVE POLICY (decision 0027)
+#   The default preflight remains the legacy 3x rule below. Passing
+#   `--policy reserve` (or CAP_GUARD_POLICY=reserve) opts into the validated
+#   reserve model: MemAvailable >= cap + explicit host reserve (default 8G,
+#   `--reserve <MEM>`), aggregate cgroup v2 containment (requires the
+#   cgroup-only contract from tools/cap_rss.sh, verified memory controller and
+#   readable memory.current), and a PSI full/some gate. It never claims that a
+#   cgroup caps system-wide memory. `--exclusive-host` additionally requires
+#   explicit `--exclusive-intent <text>`, the single heavy-session lock held,
+#   swap off, no competing process at/above the heavy threshold (1 GiB PSS or
+#   RSS fallback; declare an interactive baseline with `--baseline-pid`), and
+#   MemAvailable >= cap + explicit margin (default = reserve). Unknown state is
+#   refused. See tools/mem_policy.py and decision 0027.
+#
+# CAP_GUARD_OVERRIDE=1 is a documented TEST-ONLY override of the legacy 3x
+# preflight only; it is refused in the validated/exclusive modes.
 #
 # --no-rlimit (explicit cgroup-only mode, decision 0026):
 #   The single-heavy-session lock, the 3x availability preflight (against
@@ -120,11 +140,30 @@ usage() {
   echo "  MEM is e.g. 512M, 8G, 16G (suffix K/M/G, optional trailing B)" >&2
   echo "  --timeout <secs> kills the command's whole process group on expiry" >&2
   echo "  --no-rlimit skips ulimit -v/RLIMIT_AS (cgroup-only mode for tools/cap_rss.sh)" >&2
+  echo "  --policy reserve opts into the validated reserve model (decision 0027)" >&2
+  echo "  --reserve <MEM> explicit host safety reserve (default 8G; reserve policy)" >&2
+  echo "  --exclusive-host requires lock, swap off, no competitor, intent, margin" >&2
+  echo "  --exclusive-intent <text> explicit exclusive-host intent (required)" >&2
+  echo "  --margin <MEM> explicit exclusive-host margin (default = reserve)" >&2
+  echo "  --baseline-pid <pid> declare an interactive baseline PID (exclusive mode)" >&2
   exit 2
 }
 
 timeout_secs=""
 no_rlimit_flag=0
+policy="${CAP_GUARD_POLICY:-legacy}"
+policy_set=0
+if [ -n "${CAP_GUARD_POLICY:-}" ]; then
+  policy_set=1
+fi
+reserve_spec="${CAP_GUARD_RESERVE:-}"
+margin_spec="${CAP_GUARD_MARGIN:-}"
+exclusive_host=0
+if [ "${CAP_GUARD_EXCLUSIVE_HOST:-0}" = "1" ]; then
+  exclusive_host=1
+fi
+exclusive_intent="${CAP_GUARD_EXCLUSIVE_INTENT:-}"
+baseline_pids=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --no-rlimit)
@@ -140,6 +179,57 @@ while [ "$#" -gt 0 ]; do
       timeout_secs="${1#--timeout=}"
       shift
       ;;
+    --policy)
+      [ "$#" -ge 2 ] || usage
+      policy="$2"
+      policy_set=1
+      shift 2
+      ;;
+    --policy=*)
+      policy="${1#--policy=}"
+      policy_set=1
+      shift
+      ;;
+    --reserve)
+      [ "$#" -ge 2 ] || usage
+      reserve_spec="$2"
+      shift 2
+      ;;
+    --reserve=*)
+      reserve_spec="${1#--reserve=}"
+      shift
+      ;;
+    --margin)
+      [ "$#" -ge 2 ] || usage
+      margin_spec="$2"
+      shift 2
+      ;;
+    --margin=*)
+      margin_spec="${1#--margin=}"
+      shift
+      ;;
+    --exclusive-host)
+      exclusive_host=1
+      shift
+      ;;
+    --exclusive-intent)
+      [ "$#" -ge 2 ] || usage
+      exclusive_intent="$2"
+      shift 2
+      ;;
+    --exclusive-intent=*)
+      exclusive_intent="${1#--exclusive-intent=}"
+      shift
+      ;;
+    --baseline-pid)
+      [ "$#" -ge 2 ] || usage
+      baseline_pids+=("$2")
+      shift 2
+      ;;
+    --baseline-pid=*)
+      baseline_pids+=("${1#--baseline-pid=}")
+      shift
+      ;;
     --)
       shift
       break
@@ -153,6 +243,29 @@ while [ "$#" -gt 0 ]; do
       ;;
   esac
 done
+
+case "$policy" in
+  legacy|reserve) ;;
+  *)
+    echo "cap.sh: bad --policy '$policy' (expected legacy or reserve)" >&2
+    exit 2
+    ;;
+esac
+if [ "$exclusive_host" -eq 1 ]; then
+  if [ "$policy" = "legacy" ] && [ "$policy_set" -eq 1 ]; then
+    echo "cap.sh: --exclusive-host requires --policy reserve (or omit --policy)" >&2
+    exit 2
+  fi
+  policy="reserve"
+fi
+if [ "$policy" = "legacy" ] && {
+  [ -n "$reserve_spec" ] || [ -n "$margin_spec" ] ||
+  [ "$exclusive_host" -eq 1 ] || [ -n "$exclusive_intent" ] ||
+  [ "${#baseline_pids[@]}" -gt 0 ];
+}; then
+  echo "cap.sh: --reserve/--margin/--exclusive-host/--exclusive-intent/--baseline-pid require policy=reserve" >&2
+  exit 2
+fi
 
 [ "$#" -ge 3 ] || usage
 mem="$1"
@@ -184,6 +297,39 @@ case "$unit" in
   *) echo "cap.sh: bad memory unit in '$mem'" >&2; exit 2 ;;
 esac
 [ "$kb" -gt 0 ] || { echo "cap.sh: limit must be positive" >&2; exit 2; }
+
+parse_policy_mem_kb() {
+  spec="$1"
+  label="$2"
+  pnum=$(printf '%s' "$spec" | sed 's/[BbKkMmGg]*$//')
+  punit=$(printf '%s' "$spec" | sed 's/^[0-9]*//' | tr 'A-Z' 'a-z' | sed 's/b$//')
+  case "$pnum" in
+    ''|*[!0-9]*)
+      echo "cap.sh: bad $label memory limit '$spec'" >&2
+      exit 2
+      ;;
+  esac
+  case "$punit" in
+    ''|k) printf '%s' "$pnum" ;;
+    m) printf '%s' "$((pnum * 1024))" ;;
+    g) printf '%s' "$((pnum * 1024 * 1024))" ;;
+    *)
+      echo "cap.sh: bad memory unit in $label '$spec'" >&2
+      exit 2
+      ;;
+  esac
+}
+
+reserve_kb=""
+if [ -n "$reserve_spec" ]; then
+  reserve_kb="$(parse_policy_mem_kb "$reserve_spec" --reserve)" || exit 2
+  [ "$reserve_kb" -gt 0 ] || { echo "cap.sh: --reserve must be positive" >&2; exit 2; }
+fi
+margin_kb=""
+if [ -n "$margin_spec" ]; then
+  margin_kb="$(parse_policy_mem_kb "$margin_spec" --margin)" || exit 2
+  [ "$margin_kb" -gt 0 ] || { echo "cap.sh: --margin must be positive" >&2; exit 2; }
+fi
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 heavy_lock_file="$repo_root/.bench/.heavy.lock"
@@ -240,8 +386,12 @@ is_ancestor() {
 # cap_rss.sh cgroup scope. A normal cap.sh invocation sets neither and keeps
 # RLIMIT_AS exactly as before.
 no_rlimit=0
+cgroup_containment=0
 if [ "$no_rlimit_flag" -eq 1 ]; then
   no_rlimit=1
+  if [ "${TEKMERION_CAP_RSS_PENDING:-0}" = "1" ]; then
+    cgroup_containment=1
+  fi
 fi
 if [ "$no_rlimit" -eq 0 ]; then
   cg_only_owner="${TEKMERION_CAP_CGROUP_OWNER_PID:-}"
@@ -253,6 +403,7 @@ if [ "$no_rlimit" -eq 0 ]; then
          kill -0 "$cg_only_owner" 2>/dev/null &&
          is_ancestor "$cg_only_owner"; then
         no_rlimit=1
+        cgroup_containment=1
       fi
       ;;
   esac
@@ -325,6 +476,45 @@ if [ "$lock_nested" -eq 0 ]; then
 fi
 
 # ---- preflight memory availability ----------------------------------------
+if [ "$policy" = "reserve" ]; then
+  if [ "${CAP_GUARD_OVERRIDE:-0}" = "1" ]; then
+    echo "cap.sh: REFUSE: CAP_GUARD_OVERRIDE=1 is not honored in validated/exclusive memory policy; refusing to launch" >&2
+    exit 3
+  fi
+  if [ "$cgroup_containment" -ne 1 ]; then
+    echo "cap.sh: REFUSE: policy=reserve requires cgroup-only containment from tools/cap_rss.sh (aggregate cgroup v2 memory.max); refusing to launch" >&2
+    exit 3
+  fi
+  policy_helper="$repo_root/tools/mem_policy.py"
+  if ! command -v python3 >/dev/null 2>&1 || [ ! -f "$policy_helper" ]; then
+    echo "cap.sh: REFUSE: validated memory policy requires python3 and $policy_helper; refusing to launch" >&2
+    exit 3
+  fi
+  policy_args=(python3 "$policy_helper" check --policy reserve --cap-kb "$kb" --cgroup-only --exclude-pid "$$" --lock-file "$heavy_lock_file" --lock-dir "$heavy_lock_dir")
+  if [ -n "$reserve_kb" ]; then
+    policy_args+=(--reserve-kb "$reserve_kb")
+  fi
+  if [ -n "$margin_kb" ]; then
+    policy_args+=(--margin-kb "$margin_kb")
+  fi
+  if [ "$exclusive_host" -eq 1 ]; then
+    policy_args+=(--exclusive-host)
+    if [ -n "$exclusive_intent" ]; then
+      policy_args+=(--exclusive-intent "$exclusive_intent")
+    fi
+  fi
+  for pid in "${baseline_pids[@]}"; do
+    policy_args+=(--baseline-pid "$pid")
+  done
+  "${policy_args[@]}" >&2
+  policy_rc=$?
+  if [ "$policy_rc" -ne 0 ]; then
+    case "$policy_rc" in
+      2) exit 2 ;;
+      *) exit 3 ;;
+    esac
+  fi
+else
 guard_free_cmd="${CAP_GUARD_FREE:-free}"
 available_kb=""
 available_gb=""
@@ -373,6 +563,7 @@ elif [ "$available_kb" -lt "$guard_need_kb" ]; then
   fi
 else
   echo "cap.sh: preflight memory available_gb=$available_gb requested_cap_kb=$kb required_available_kb=$guard_need_kb safety_factor=$guard_safety_factor verdict=allow override=$guard_override" >&2
+fi
 fi
 
 # Sanity: prove the mechanism works in this shell before trusting it. In

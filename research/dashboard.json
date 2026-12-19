@@ -993,18 +993,6 @@
         "title": "Updated priority order and continuous foundations. Track the revised order explicitly: 1 production snapshots, 2 certified canonicalisation, 3 bounded-live-state construction, 4 repair 33 pending rows, 5 certified generalisation, 6 integrated bound synthesis, 7 dependency-directed invalidation, 8 DSFB production integration, 9 capability-portfolio execution; G3 executable refinement and independent adjudication remain continuous"
       },
       {
-        "acceptance": "policy/decision, validator/ preflight code+tests, measured max safe budget and host audit; receipt/ pushed/mirrored.",
-        "id": "T11.122.1",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Replace the arbitrary 3× guard with a justified exclusive-host safe-budget policy. Investigate whether 3× duplicates correctly enforced cgroup v2 accounting; build an evidence-based model using explicit host safety reservations, aggregate in-cgroup accounting, memory pressure and fail-closed containment; do not weaken actual host safety. Add a decision record for an exclusive-host mode that checks before launch: single heavy-session lock held, no other heavy processes, exclusive intent, swap off, host memory available >= cap + margin. Establish the maximum safe execution budget on the existing host (target up to ~100G if safely available), never requiring a 3× cap when cgroup + explicit reservation is validated. Identify and close the 55–60 GB host memory holder (e.g. prior editor incident XCII.698) or report the exact nonshareable holder; no hardware purchase as substitute"
-      },
-      {
         "acceptance": "instrumented report identifying exact hotspot/",
         "id": "T11.122.2",
         "latest_progress": "mechanism or honest blocker, memory ledger/metrics tool+tests, remediation plan; pushed/mirrored.",
@@ -1055,7 +1043,7 @@
         "title": "Housekeeping: upgrade the 7 pending OTS timestamps and run the fresh full test suite before calling batches final. Run `.bench/ots-venv/bin/ots upgrade` on the 7 pending anchors (record actual outcomes; pending/non-confirmed claims remain honest), and run full Rust + Python discovery + derived checks fresh with actual outputs in the receipt"
       },
       {
-        "acceptance": "revised decision/prereg/continuation plan tied to T11.122.1–.4; pushed/mirrored.",
+        "acceptance": "revised decision/prereg/continuation plan tied to T11.122.1–.4; pushed/mirrored. **Partial (XCII.776):** decision 0027 records the existing-host budget and removes hardware procurement as a prerequisite; the OTS-anchored 200G continuation prereg remains immutable and must be superseded by a separately registered existing-host plan (T11.122.4) after exclusive-host blockers are resolved.",
         "id": "T11.122.6",
         "latest_progress": null,
         "priority": "P0",
@@ -1067,6 +1055,10 @@
           },
           {
             "to": "T11.122.1",
+            "to_status": "done"
+          },
+          {
+            "to": "T11.122.4",
             "to_status": "open"
           }
         ],
@@ -1148,6 +1140,11 @@
       {
         "from": "T11.122.6",
         "to": "T11.122.1",
+        "to_status": "done"
+      },
+      {
+        "from": "T11.122.6",
+        "to": "T11.122.4",
         "to_status": "open"
       }
     ],
@@ -1426,13 +1423,13 @@
         "blocked": 0,
         "heading": "T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19)",
         "in_progress": 0,
-        "open": 7,
-        "p0": 5,
+        "open": 6,
+        "p0": 4,
         "p1": 2,
-        "todo": 7
+        "todo": 6
       }
     ],
-    "open_items_in_review_intakes": 143,
+    "open_items_in_review_intakes": 142,
     "priority_ordering": {
       "items": [
         {
@@ -1537,6 +1534,6 @@
     },
     "source": "TODO.md",
     "total_items": 3465,
-    "total_open_items": 1993
+    "total_open_items": 1992
   }
 }

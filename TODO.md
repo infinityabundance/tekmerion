@@ -26921,7 +26921,7 @@ sealed test. If the diagnosis shows the pinned answer levels off below ~100G,
 also run the exclusive-host attempt-2 continuation. Getting the mathematical
 verdict remains separate from optimising memory:
 
-- [ ] **T11.122.1 (P0) Replace the arbitrary 3× guard with a justified
+- [x] **T11.122.1 (P0) Replace the arbitrary 3× guard with a justified
   exclusive-host safe-budget policy.** Investigate whether 3× duplicates
   correctly enforced cgroup v2 accounting; build an evidence-based model using
   explicit host safety reservations, aggregate in-cgroup accounting, memory
@@ -26936,6 +26936,15 @@ verdict remains separate from optimising memory:
   hardware purchase as substitute. *Acceptance:* policy/decision, validator/
   preflight code+tests, measured max safe budget and host audit; receipt/
   pushed/mirrored.
+  **Done (XCII.776):** added opt-in reserve policy + fail-closed exclusive-host
+  mode (`tools/mem_policy.py`, `cap.sh`, `cap_rss.sh`, `mem_guard.sh`, decision
+  0027, 20 new tests; all cap suites green). Max safe cap with default 8 GiB
+  reserve measured **75 GiB** (estimated ~83.5 GiB available; ~20.4 GiB
+  nonshareable active editor PSS); ~100 GiB is not currently safe. Exclusive
+  mode is ineligible now: host swap active (`/dev/zram0`), undeclared heavy
+  baseline processes >1 GiB PSS, and no launch lock held during standalone
+  audit. Receipt `xcii776-memory-policy-exclusive-host-audit.md`; no kill/
+  restart; legacy 3× default and Decision 0026 limits unchanged.
 
 - [ ] **T11.122.2 (P0) Per-phase mathematical memory diagnosis and memory
   ledger on admissible development `tomont_p384` obligations.** Establish the
@@ -26997,6 +27006,11 @@ verdict remains separate from optimising memory:
   dependency. Record explicitly that better algorithms reduce requirements for
   all 898 obligations. *Acceptance:* revised decision/prereg/continuation plan
   tied to T11.122.1–.4; pushed/mirrored.
+  **Partial (XCII.776):** decision 0027 records the existing-host budget and
+  removes hardware procurement as a prerequisite; the OTS-anchored 200G
+  continuation prereg remains immutable and must be superseded by a separately
+  registered existing-host plan (T11.122.4) after exclusive-host blockers are
+  resolved.
 
 - [ ] **T11.122.7 (P1) Provenance/third-headline follow-through.** Keep the
   third headline (**1/898** post-lock clean-provenance self-contained) separate

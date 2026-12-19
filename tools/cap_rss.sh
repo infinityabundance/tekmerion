@@ -14,7 +14,17 @@
 # Usage:
 #   tools/cap_rss.sh [--timeout <secs>] [--as-cap <MEM>] [--cap <MEM>]
 #                    [--decision <path>] [--rss-log <path>]
+#                    [--policy reserve] [--reserve <MEM>] [--margin <MEM>]
+#                    [--exclusive-host --exclusive-intent <text>]
+#                    [--baseline-pid <pid>]...
 #                    [<RSS_MEM>] -- <command> [args...]
+#
+#   The legacy 3x availability preflight remains the default. Passing
+#   `--policy reserve` (or CAP_GUARD_POLICY=reserve) selects the validated
+#   reserve model, and `--exclusive-host` selects fail-closed exclusive-host
+#   checking (decision 0027; see tools/mem_policy.py). In both opt-in modes
+#   the cgroup v2 memory.max/memory.swap.max=0 verification below remains the
+#   enforcement boundary; no system-wide memory claim is made.
 #
 #   RSS_MEM     cgroup memory.max limit, e.g. 6G, 128M.  Default 6G when
 #               omitted.  `--cap <MEM>` is an equivalent spelling.  Caps up to
@@ -99,7 +109,7 @@
 set -u
 
 usage() {
-  echo "usage: tools/cap_rss.sh [--timeout <secs>] [--as-cap <MEM>] [--cap <MEM>] [--decision <path>] [--rss-log <path>] [<RSS_MEM>] -- <command> [args...]" >&2
+  echo "usage: tools/cap_rss.sh [--timeout <secs>] [--as-cap <MEM>] [--cap <MEM>] [--decision <path>] [--rss-log <path>] [--policy reserve] [--reserve <MEM>] [--margin <MEM>] [--exclusive-host --exclusive-intent <text>] [--baseline-pid <pid>] [<RSS_MEM>] -- <command> [args...]" >&2
   echo "  RSS_MEM is e.g. 6G, 128M (K/M/G suffix; default 6G; maximum 16G normally, up to 28G only with --decision)" >&2
   exit 2
 }
@@ -109,6 +119,19 @@ as_cap="16G"
 cap_spec=""
 decision_path=""
 rss_log=""
+policy="${CAP_GUARD_POLICY:-}"
+policy_set=0
+if [ -n "${CAP_GUARD_POLICY:-}" ]; then
+  policy_set=1
+fi
+reserve_spec="${CAP_GUARD_RESERVE:-}"
+margin_spec="${CAP_GUARD_MARGIN:-}"
+exclusive_host=0
+if [ "${CAP_GUARD_EXCLUSIVE_HOST:-0}" = "1" ]; then
+  exclusive_host=1
+fi
+exclusive_intent="${CAP_GUARD_EXCLUSIVE_INTENT:-}"
+baseline_pids=()
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -157,6 +180,57 @@ while [ "$#" -gt 0 ]; do
       rss_log="${1#--rss-log=}"
       shift
       ;;
+    --policy)
+      [ "$#" -ge 2 ] || usage
+      policy="$2"
+      policy_set=1
+      shift 2
+      ;;
+    --policy=*)
+      policy="${1#--policy=}"
+      policy_set=1
+      shift
+      ;;
+    --reserve)
+      [ "$#" -ge 2 ] || usage
+      reserve_spec="$2"
+      shift 2
+      ;;
+    --reserve=*)
+      reserve_spec="${1#--reserve=}"
+      shift
+      ;;
+    --margin)
+      [ "$#" -ge 2 ] || usage
+      margin_spec="$2"
+      shift 2
+      ;;
+    --margin=*)
+      margin_spec="${1#--margin=}"
+      shift
+      ;;
+    --exclusive-host)
+      exclusive_host=1
+      shift
+      ;;
+    --exclusive-intent)
+      [ "$#" -ge 2 ] || usage
+      exclusive_intent="$2"
+      shift 2
+      ;;
+    --exclusive-intent=*)
+      exclusive_intent="${1#--exclusive-intent=}"
+      shift
+      ;;
+    --baseline-pid)
+      [ "$#" -ge 2 ] || usage
+      baseline_pids+=("$2")
+      shift 2
+      ;;
+    --baseline-pid=*)
+      baseline_pids+=("${1#--baseline-pid=}")
+      shift
+      ;;
     -h|--help)
       usage
       ;;
@@ -182,6 +256,32 @@ done
 
 [ -n "$cap_spec" ] || cap_spec="6G"
 [ "$#" -ge 1 ] || usage
+
+case "$policy" in
+  ''|legacy|reserve) ;;
+  *)
+    echo "cap_rss.sh: bad --policy '$policy' (expected legacy or reserve)" >&2
+    exit 2
+    ;;
+esac
+if [ "$exclusive_host" -eq 1 ]; then
+  if [ "$policy" = "legacy" ] && [ "$policy_set" -eq 1 ]; then
+    echo "cap_rss.sh: --exclusive-host requires --policy reserve (or omit --policy)" >&2
+    exit 2
+  fi
+  policy="reserve"
+fi
+if [ -z "$policy" ]; then
+  policy="legacy"
+fi
+if [ "$policy" = "legacy" ] && {
+  [ -n "$reserve_spec" ] || [ -n "$margin_spec" ] ||
+  [ "$exclusive_host" -eq 1 ] || [ -n "$exclusive_intent" ] ||
+  [ "${#baseline_pids[@]}" -gt 0 ];
+}; then
+  echo "cap_rss.sh: --reserve/--margin/--exclusive-host/--exclusive-intent/--baseline-pid require policy=reserve" >&2
+  exit 2
+fi
 
 case "$timeout_secs" in
   '') ;;
@@ -309,6 +409,39 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 script_path="$repo_root/tools/$(basename "${BASH_SOURCE[0]}")"
 sampler_py="$repo_root/tools/rss_sampler.py"
 
+parse_policy_mem_kb() {
+  spec="$1"
+  label="$2"
+  pnum=$(printf '%s' "$spec" | sed 's/[BbKkMmGg]*$//')
+  punit=$(printf '%s' "$spec" | sed 's/^[0-9]*//' | tr 'A-Z' 'a-z' | sed 's/b$//')
+  case "$pnum" in
+    ''|*[!0-9]*)
+      echo "cap_rss.sh: bad $label memory limit '$spec'" >&2
+      exit 2
+      ;;
+  esac
+  case "$punit" in
+    ''|k) printf '%s' "$pnum" ;;
+    m) printf '%s' "$((pnum * 1024))" ;;
+    g) printf '%s' "$((pnum * 1024 * 1024))" ;;
+    *)
+      echo "cap_rss.sh: bad memory unit in $label '$spec'" >&2
+      exit 2
+      ;;
+  esac
+}
+
+reserve_kb=""
+if [ -n "$reserve_spec" ]; then
+  reserve_kb="$(parse_policy_mem_kb "$reserve_spec" --reserve)" || exit 2
+  [ "$reserve_kb" -gt 0 ] || { echo "cap_rss.sh: --reserve must be positive" >&2; exit 2; }
+fi
+margin_kb=""
+if [ -n "$margin_spec" ]; then
+  margin_kb="$(parse_policy_mem_kb "$margin_spec" --margin)" || exit 2
+  [ "$margin_kb" -gt 0 ] || { echo "cap_rss.sh: --margin must be positive" >&2; exit 2; }
+fi
+
 is_ancestor() {
   local target="$1" cur="$$" i=0 parent=""
   while [ "$i" -lt 200 ]; do
@@ -346,6 +479,16 @@ if [ "$under_cap" -eq 0 ]; then
   # applied by the outer cap.sh (--no-rlimit). The cgroup memory.max is the
   # sole memory limit.
   cap_args=("$repo_root/tools/cap.sh" "--no-rlimit")
+  if [ "$policy" = "reserve" ]; then
+    cap_args+=(--policy reserve)
+    if [ -n "$reserve_spec" ]; then cap_args+=(--reserve "$reserve_spec"); fi
+    if [ -n "$margin_spec" ]; then cap_args+=(--margin "$margin_spec"); fi
+    if [ "$exclusive_host" -eq 1 ]; then
+      cap_args+=(--exclusive-host)
+      if [ -n "$exclusive_intent" ]; then cap_args+=(--exclusive-intent "$exclusive_intent"); fi
+    fi
+    for pid in "${baseline_pids[@]}"; do cap_args+=(--baseline-pid "$pid"); done
+  fi
   if [ -n "$timeout_secs" ]; then
     cap_args+=(--timeout "$timeout_secs")
   fi
@@ -357,7 +500,32 @@ if [ "$under_cap" -eq 0 ]; then
     cap_args+=(--rss-log "$rss_log")
   fi
   cap_args+=("$cap_spec" -- "$@")
+  export TEKMERION_CAP_RSS_PENDING=1
   exec "${cap_args[@]}"
+fi
+
+if [ "$policy" = "reserve" ] && [ "$under_cap" -eq 1 ]; then
+  policy_helper="$repo_root/tools/mem_policy.py"
+  if ! command -v python3 >/dev/null 2>&1 || [ ! -f "$policy_helper" ]; then
+    echo "cap_rss.sh: REFUSE: validated memory policy requires python3 and $policy_helper; refusing to launch" >&2
+    exit 3
+  fi
+  policy_args=(python3 "$policy_helper" check --policy reserve --cap-kb "$((cap_bytes / 1024))" --cgroup-only --exclude-pid "$$" --lock-file "$repo_root/.bench/.heavy.lock" --lock-dir "$repo_root/.bench/.heavy.lock.d")
+  if [ -n "$reserve_kb" ]; then policy_args+=(--reserve-kb "$reserve_kb"); fi
+  if [ -n "$margin_kb" ]; then policy_args+=(--margin-kb "$margin_kb"); fi
+  if [ "$exclusive_host" -eq 1 ]; then
+    policy_args+=(--exclusive-host)
+    if [ -n "$exclusive_intent" ]; then policy_args+=(--exclusive-intent "$exclusive_intent"); fi
+  fi
+  for pid in "${baseline_pids[@]}"; do policy_args+=(--baseline-pid "$pid"); done
+  "${policy_args[@]}" >&2
+  policy_rc=$?
+  if [ "$policy_rc" -ne 0 ]; then
+    case "$policy_rc" in
+      2) exit 2 ;;
+      *) exit 3 ;;
+    esac
+  fi
 fi
 
 # Inside a capped session: enforce the cgroup v2 RSS cap in a user scope.
@@ -478,6 +646,7 @@ fi
 export TEKMERION_CAP_CGROUP_ONLY=1
 export TEKMERION_CAP_CGROUP_REPO="$repo_root"
 export TEKMERION_CAP_CGROUP_OWNER_PID="$BASHPID"
+unset TEKMERION_CAP_RSS_PENDING
 
 "$@"
 rc=$?

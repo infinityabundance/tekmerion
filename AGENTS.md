@@ -116,6 +116,17 @@ These are hard rules, not guidance.
 - Before any long run, check `free -g` and record it in the receipt. If available
   memory is under 3× the cap, stop and report instead of running (the 16G
   default therefore requires at least 48G available).
+- The 3× rule is the default for per-process `RLIMIT_AS` runs and is unchanged.
+  For `tools/cap_rss.sh` runs whose sole memory limit is an aggregate cgroup v2
+  `memory.max` with `memory.swap.max=0`, the opt-in validated policy
+  (`--policy reserve`, decision 0027) replaces the blanket 3× factor with an
+  explicit host safety reserve: require `MemAvailable >= cap + reserve`
+  (default reserve 8G), a PSI gate, verified cgroup v2 memory controller and
+  `memory.current`, and fail-closed refusal on unknown state. It does not claim
+  a cgroup caps system-wide memory. `--exclusive-host` additionally requires an
+  explicit intent, the single heavy-session lock held, swap off, no competing
+  heavy process (1 GiB PSS threshold unless declared baseline), and
+  `MemAvailable >= cap + margin`. The 16G proof default is unchanged.
 - A cap that fires is a **result**, not a retry: record it as `capped` with the
   limit, and do not silently re-run without it.
 

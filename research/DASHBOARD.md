@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate,; T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks); T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19); T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1993 open items in `TODO.md` (143 in review-intake sections; 29 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1992 open items in `TODO.md` (142 in review-intake sections; 28 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -100,7 +100,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate, | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks) | 14 | 8 | 6 | 0 | 0 | 14 |
 | T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19) | 8 | 7 | 1 | 0 | 0 | 8 |
-| T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19) | 7 | 5 | 2 | 0 | 0 | 7 |
+| T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19) | 6 | 4 | 2 | 0 | 0 | 6 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -204,10 +204,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 #### T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19)
 
-- **T11.122.1 (P0; [ ] todo)** Replace the arbitrary 3× guard with a justified exclusive-host safe-budget policy. Investigate whether 3× duplicates correctly enforced cgroup v2 accounting; build an evidence-based model using explicit host safety reservations, aggregate in-cgroup accounting, memory pressure and fail-closed containment; do not weaken actual host safety. Add a decision record for an exclusive-host mode that checks before launch: single heavy-session lock held, no other heavy processes, exclusive intent, swap off, host memory available >= cap + margin. Establish the maximum safe execution budget on the existing host (target up to ~100G if safely available), never requiring a 3× cap when cgroup + explicit reservation is validated. Identify and close the 55–60 GB host memory holder (e.g. prior editor incident XCII.698) or report the exact nonshareable holder; no hardware purchase as substitute
-  - **Acceptance:** policy/decision, validator/ preflight code+tests, measured max safe budget and host audit; receipt/ pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
 - **T11.122.2 (P0; [ ] todo)** Per-phase mathematical memory diagnosis and memory ledger on admissible development `tomont_p384` obligations. Establish the actual memory
   - **Acceptance:** instrumented report identifying exact hotspot/
   - **Latest progress:** mechanism or honest blocker, memory ledger/metrics tool+tests, remediation plan; pushed/mirrored.
@@ -225,9 +221,9 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 - **T11.122.6 (P0; [ ] todo)** Remove hardware procurement as an execution blocker. Reopen T11.121.1 from hardware-
-  - **Acceptance:** revised decision/prereg/continuation plan tied to T11.122.1–.4; pushed/mirrored.
+  - **Acceptance:** revised decision/prereg/continuation plan tied to T11.122.1–.4; pushed/mirrored. **Partial (XCII.776):** decision 0027 records the existing-host budget and removes hardware procurement as a prerequisite; the OTS-anchored 200G continuation prereg remains immutable and must be superseded by a separately registered existing-host plan (T11.122.4) after exclusive-host blockers are resolved.
   - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.121.1` (open), `T11.122.1` (open)
+  - **References:** `T11.121.1` (open), `T11.122.1` (done), `T11.122.4` (open)
 
 - **T11.122.7 (P1; [ ] todo)** Provenance/third-headline follow-through. Keep the third headline (1/898 post-lock clean-provenance self-contained) separate and grow it via clean constructions; no change to the 279 historical / 246 strict headline without sanctioned repair
   - **Acceptance:** tracked in dashboard/receipts; pushed/mirrored.
@@ -249,7 +245,8 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | `T11.121.8` | `T11.119.9` | open |
 | `T11.121.8` | `T11.120.9` | open |
 | `T11.122.6` | `T11.121.1` | open |
-| `T11.122.6` | `T11.122.1` | open |
+| `T11.122.6` | `T11.122.1` | done |
+| `T11.122.6` | `T11.122.4` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 
