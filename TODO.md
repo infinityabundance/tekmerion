@@ -25979,13 +25979,31 @@ without production wiring.
   unit/integration tests + xcii720 append-only correction; proof exposure 0;
   no coverage/spend claim; receipt `research/receipts/xcii751-spent-void-eligibility-exclusion.md`.
 
-- [ ] **T11.118.7 (P0) Log every kernel attempt and execution-constructor
+- [x] **T11.118.7 (P0) Log every kernel attempt and execution-constructor
   switch.** Record failed default `X86_MK_EXEC_RULE` attempts as well as
   successful `--exec-ctor X86_MK_CORE_EXEC_RULE` retries; count a manual switch
   as a hand choice or make the constructor choose the rule automatically, since
   a sealed run cannot ask for help.  Add tests.  *Acceptance:* attempt ledger with
   both attempts, automatic-switch or hand-choice accounting, receipt;
   pushed/mirrored.
+  **Done (XCII.752):** `tools/attempt_ledger.py` writes
+  `tekmerion.kernel-attempt-ledger/v1` (every attempt: index, constructor, rc,
+  reason, transcript path/sha256/bytes, `default`/`automatic_retry`/
+  `manual_switch`, hand-choice accounting; fails closed on missing transcript
+  or attempt). `tools/sealed_capture.sh` and `tools/sealed_clean_capture.py`
+  both retain and log every attempt; `sealed_clean_capture.py` now performs the
+  generic structural x86 retry (`can't find ... bytes_loaded` ->
+  `X86_MK_CORE_EXEC_RULE`, no task/register/modulus specialisation), and an
+  explicit non-default override is labelled `manual_switch` with
+  `hand_choice=true`. `tools/re_adjudicate.py` requires, validates and persists
+  the ledger plus gzipped attempt transcripts, including refusals. The three
+  historical x86 dev-corpus records (XCII.720/727) account their manual switches
+  as `manual_switch_hand_choices=1` + `attempt_accounting` (hand-choice count
+  3->4), enforced by `tools/evidence_dimensions.py`/`tools/hand_choices.py`.
+  Six focused tests pass using the committed XCII.555 failure-log excerpt (no
+  proof files); no `src/**` change (frozen manifest unchanged); proof exposure
+  0; no coverage/reserve/HOL speed claim; receipt
+  `research/receipts/xcii752-kernel-attempt-ledger.md`.
 
 - [ ] **T11.118.8 (P0) Finish OpenTimestamps upgrades when attestations arrive.**
   Run `ots upgrade` where Bitcoin/calendar attestations are available, record

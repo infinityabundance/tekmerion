@@ -422,6 +422,10 @@ try:
     import current_evidence
 except Exception:  # pragma: no cover - the resolver is committed beside this file
     current_evidence = None
+try:
+    import attempt_ledger as attempt_ledger_module
+except Exception:  # pragma: no cover - committed beside this file
+    attempt_ledger_module = None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -470,6 +474,7 @@ CONSTRUCTION_METHODS = (
 HAND_CHOICE_STATES = ("derived", "no_longer_needed", "still_hand_supplied")
 HAND_CHOICE_ITEM_KINDS = ("premise", "terminal_stitch_fact")
 HAND_CHOICE_MIGRATION_SCHEMA = "tekmerion.construction-record/1+hand-choice-items"
+ATTEMPT_ACCOUNTING_SCHEMA = "tekmerion.attempt-accounting/v1"
 HAND_AUTHORED_TEXT_KINDS = ("text", "decision")
 HAND_AUTHORED_TEXT_FLAGS = (
     "routine_specific",
@@ -987,6 +992,18 @@ def configuration_identity(source) -> str | None:
             "exec_ctor_retried", kernel.get("exec_ctor_retried")
         ),
     }
+    # T11.118.7: only records that bind the attempt ledger carry these keys, so
+    # historical records keep their existing configuration identity unchanged.
+    for name in (
+        "exec_ctor_switch_kind",
+        "exec_ctor_automatic_retry",
+        "exec_ctor_manual_switch",
+        "exec_ctor_hand_choice",
+        "exec_ctor_hand_choice_count",
+    ):
+        value = source.get(name, kernel.get(name))
+        if value is not None:
+            configuration[name] = value
     if all(
         configuration[name] in (None, "")
         for name in ("arch", "emission_path", "exec_ctor")
@@ -1964,6 +1981,137 @@ def _hand_authored_text_counts(choices: dict):
     return entries, counted, problems
 
 
+def _manual_switch_hand_choice_count(choices: dict, problems: list[str]) -> int:
+    value = choices.get("manual_switch_hand_choices", 0)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        problems.append(f"hand-choices-manual-switch-hand-choices:{value!r}")
+        return 0
+    return value
+
+
+def _validate_attempt_accounting(record: dict, choices: dict, problems: list[str]) -> None:
+    """Validate optional construction-record attempt accounting (T11.118.7).
+
+    A manual execution-constructor switch is a hand choice.  When a record
+    carries `attempt_accounting`, every attempt must name its constructor, rc,
+    reason, switch classification and transcript disposition; a manual switch
+    must set `hand_choice=true` and be counted in both
+    `attempt_accounting.manual_switch_hand_choice_count` and
+    `hand_choices.manual_switch_hand_choices`.
+    """
+    accounting = record.get("attempt_accounting")
+    if accounting is None:
+        declared = choices.get("manual_switch_hand_choices", 0)
+        if isinstance(declared, int) and not isinstance(declared, bool) and declared > 0:
+            problems.append("attempt-accounting-missing-for-manual-switch-hand-choice")
+        return
+    if not isinstance(accounting, dict):
+        problems.append("attempt-accounting-not-an-object")
+        return
+    if accounting.get("schema") != ATTEMPT_ACCOUNTING_SCHEMA:
+        problems.append(f"attempt-accounting-schema:{accounting.get('schema')!r}")
+    if not str(accounting.get("default_exec_ctor") or "").strip():
+        problems.append("attempt-accounting-default-exec-ctor-missing")
+    attempts = accounting.get("attempts")
+    if not isinstance(attempts, list) or not attempts:
+        problems.append("attempt-accounting-attempts-missing-or-empty")
+        attempts = []
+    switch_kinds = (
+        attempt_ledger_module.SWITCH_KINDS
+        if attempt_ledger_module is not None
+        else ("default", "automatic_retry", "manual_switch")
+    )
+    statuses = (
+        attempt_ledger_module.STATUSES
+        if attempt_ledger_module is not None
+        else ("failed", "passing", "unknown")
+    )
+    manual_switch_count = 0
+    for position, attempt in enumerate(attempts, 1):
+        label = f"attempt-accounting-attempts[{position - 1}]"
+        if not isinstance(attempt, dict):
+            problems.append(f"{label}-not-an-object")
+            continue
+        index = attempt.get("attempt_index")
+        if isinstance(index, bool) or not isinstance(index, int) or index != position:
+            problems.append(f"{label}-index:{index!r}")
+        if not str(attempt.get("constructor") or "").strip():
+            problems.append(f"{label}-constructor-missing")
+        switch_kind = str(attempt.get("switch_kind") or "").strip()
+        if switch_kind not in switch_kinds:
+            problems.append(f"{label}-switch-kind:{switch_kind!r}")
+        if not str(attempt.get("switch_reason") or "").strip():
+            problems.append(f"{label}-switch-reason-missing")
+        automatic = attempt.get("automatic_retry")
+        manual = attempt.get("manual_switch")
+        hand = attempt.get("hand_choice")
+        for name, value in (
+            ("automatic_retry", automatic),
+            ("manual_switch", manual),
+            ("hand_choice", hand),
+        ):
+            if not isinstance(value, bool):
+                problems.append(f"{label}-{name}-not-a-boolean")
+        if isinstance(automatic, bool) and automatic != (switch_kind == "automatic_retry"):
+            problems.append(f"{label}-automatic-retry-disagrees-with-switch-kind")
+        if isinstance(manual, bool) and manual != (switch_kind == "manual_switch"):
+            problems.append(f"{label}-manual-switch-disagrees-with-switch-kind")
+        if isinstance(manual, bool) and isinstance(hand, bool) and manual != hand:
+            problems.append(f"{label}-manual-switch-without-hand-choice")
+        if manual:
+            manual_switch_count += 1
+            expected_kind = (
+                attempt_ledger_module.HAND_CHOICE_KIND
+                if attempt_ledger_module is not None
+                else "exec-ctor-manual-switch"
+            )
+            if str(attempt.get("hand_choice_kind") or "").strip() != expected_kind:
+                problems.append(f"{label}-hand-choice-kind:{attempt.get('hand_choice_kind')!r}")
+        status = str(attempt.get("status") or "").strip()
+        if status not in statuses:
+            problems.append(f"{label}-status:{status!r}")
+        kernel_rc = attempt.get("kernel_rc")
+        if isinstance(kernel_rc, bool) or not isinstance(kernel_rc, int):
+            problems.append(f"{label}-kernel-rc:{kernel_rc!r}")
+        adjudicator_rc = attempt.get("adjudicator_rc")
+        if adjudicator_rc is not None and (
+            isinstance(adjudicator_rc, bool) or not isinstance(adjudicator_rc, int)
+        ):
+            problems.append(f"{label}-adjudicator-rc:{adjudicator_rc!r}")
+        if not str(attempt.get("reason") or "").strip():
+            problems.append(f"{label}-reason-missing")
+        retained = attempt.get("transcript_retained")
+        if not isinstance(retained, bool):
+            problems.append(f"{label}-transcript-retained-not-a-boolean")
+        elif retained:
+            if not is_hex64(str(attempt.get("transcript_sha256") or "").strip().lower()):
+                problems.append(f"{label}-transcript-sha256-malformed")
+            if not str(attempt.get("transcript") or "").strip():
+                problems.append(f"{label}-transcript-missing")
+        else:
+            if not str(attempt.get("transcript_unavailable_reason") or "").strip():
+                problems.append(f"{label}-transcript-unavailable-reason-missing")
+    declared = accounting.get("manual_switch_hand_choice_count")
+    if isinstance(declared, bool) or not isinstance(declared, int) or declared < 0:
+        problems.append(f"attempt-accounting-manual-switch-count:{declared!r}")
+    else:
+        if declared != manual_switch_count:
+            problems.append(
+                f"attempt-accounting-manual-switch-count:{declared}!=manual-switches={manual_switch_count}"
+            )
+        hand_count = choices.get("manual_switch_hand_choices", 0)
+        if manual_switch_count > 0:
+            if accounting.get("hand_choice_accounted") is not True:
+                problems.append("attempt-accounting-manual-switch-not-accounted")
+            if hand_count != manual_switch_count:
+                problems.append(
+                    "attempt-accounting-hand-choices-manual-switch-count:"
+                    f"{hand_count}!={manual_switch_count}"
+                )
+    if not isinstance(accounting.get("hand_choice_accounted"), bool):
+        problems.append("attempt-accounting-hand-choice-accounted-not-a-boolean")
+
+
 def _validate_hand_choice_items(
     choices: dict, problems: list[str], text_count: int = 0
 ) -> None:
@@ -1972,17 +2120,20 @@ def _validate_hand_choice_items(
     The migration keeps the original `premises` and `terminal_stitch_facts`
     arrays as historical input and adds `items`, one object per historical
     entry.  The reported `count` is the number of `still_hand_supplied` items
-    plus the number of routine-specific hand-authored texts (T11.77.1); when
+    plus the number of routine-specific hand-authored texts (T11.77.1) plus
+    any manual execution-constructor switch hand choices (T11.118.7); when
     `items` is absent, the legacy rule
-    (`count == len(premises) + len(terminal_stitch_facts) + text_count`) applies.
+    (`count == len(premises) + len(terminal_stitch_facts) + text_count +
+    manual_switch_hand_choices`) applies.
     """
+    manual_count = _manual_switch_hand_choice_count(choices, problems)
     items = choices.get("items")
     if items is None:
         if "count" in choices:
             premises = choices.get("premises")
             terminal = choices.get("terminal_stitch_facts")
             if isinstance(premises, list) and isinstance(terminal, list):
-                expected = len(premises) + len(terminal) + text_count
+                expected = len(premises) + len(terminal) + text_count + manual_count
                 if choices.get("count") != expected:
                     problems.append(
                         f"hand-choices-count:{choices.get('count')!r}-is-not-{expected}"
@@ -2057,9 +2208,9 @@ def _validate_hand_choice_items(
             "hand-choices-routine-specific-hand-authored-texts:"
             f"{choices.get('routine_specific_hand_authored_texts')!r}-is-not-{text_count}"
         )
-    if "count" in choices and choices.get("count") != still + text_count:
+    if "count" in choices and choices.get("count") != still + text_count + manual_count:
         problems.append(
-            f"hand-choices-count:{choices.get('count')!r}-is-not-{still}+{text_count}"
+            f"hand-choices-count:{choices.get('count')!r}-is-not-{still}+{text_count}+{manual_count}"
         )
 
 
@@ -2097,8 +2248,13 @@ def _validate_recomputation(recomputation, choices, problems: list[str]) -> None
         choices if isinstance(choices, dict) else {}
     )
     text_count = len(counted)
+    manual_count = 0
+    if isinstance(choices, dict):
+        candidate = choices.get("manual_switch_hand_choices", 0)
+        if isinstance(candidate, int) and not isinstance(candidate, bool) and candidate >= 0:
+            manual_count = candidate
     if isinstance(choices, dict) and choices.get("count") != (
-        states["still_hand_supplied"] + text_count
+        states["still_hand_supplied"] + text_count + manual_count
     ):
         problems.append("recomputation-count-disagrees-with-hand-choices-count")
     if recomputation.get("count") != choices.get("count"):
@@ -2280,6 +2436,7 @@ def validate_construction_record(record, record_path: str) -> list[str]:
         if text_count > 0 and choices.get("count") == 0:
             problems.append(f"hand-authored-text-uncounted:{counted[0]['name']}")
         _validate_hand_choice_items(choices, problems, text_count)
+        _validate_attempt_accounting(record, choices, problems)
 
     claims = record.get("claims")
     if not isinstance(claims, dict):
@@ -2556,6 +2713,17 @@ def check_construction_record(path: str, protocol_path: str = WITHHOLDING_PROTOC
         "  hand_terminal_stitch_facts "
         + str(len(choices["terminal_stitch_facts"]))
     )
+    manual_switches = choices.get("manual_switch_hand_choices", 0)
+    if manual_switches:
+        print(f"  hand_manual_switch_choices {manual_switches}")
+    accounting = record.get("attempt_accounting")
+    if isinstance(accounting, dict):
+        print(
+            "  attempt_accounting "
+            f"attempts={len(accounting.get('attempts') or [])} "
+            f"manual_switch_hand_choice_count={accounting.get('manual_switch_hand_choice_count')} "
+            f"hand_choice_accounted={str(accounting.get('hand_choice_accounted')).lower()}"
+        )
     print("admitted 1")
     return 0
 
@@ -3259,7 +3427,14 @@ def recompute_construction_record(
             print(f"recompute: refused {problem}")
         return 1
     text_count = len(counted_texts)
-    count = still_count + text_count
+    manual_count = 0
+    raw_manual = choices.get("manual_switch_hand_choices", 0)
+    if isinstance(raw_manual, int) and not isinstance(raw_manual, bool) and raw_manual >= 0:
+        manual_count = raw_manual
+    else:
+        print(f"recompute: refused manual_switch_hand_choices:{raw_manual!r}")
+        return 1
+    count = still_count + text_count + manual_count
 
     previous = {
         "emitter_reproduces": record.get("emitter_reproduces"),

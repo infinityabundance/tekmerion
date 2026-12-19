@@ -34,6 +34,9 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import attempt_ledger as al  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ROOT / "tools"
 H_DEFAULT = Path(os.environ.get("HOL_LIGHT_DIR", str(ROOT / ".bench/hol-light-stamp3")))
@@ -48,6 +51,25 @@ LIBRARY_GUARD = TOOLS / "library_trust_guard.py"
 ALLOWED_EXTRA_MODULES = {"x25_bignum_defs"}
 COLD_MAIN = TOOLS / "sealed_clean_cold_main.ml"
 COMMITTED_META = ROOT / "research/sealed/sealed-clean"
+
+
+def automatic_retry_decision(
+    arch: str,
+    exec_ctor: str,
+    explicit_constructor: bool,
+    transcript_text: str,
+) -> bool:
+    """Whether a first attempt triggers the generic x86 constructor retry.
+
+    Structural only: no task id, register, modulus or proof name is consulted.
+    An explicit constructor disables the automatic retry.
+    """
+    return (
+        not explicit_constructor
+        and arch == "x86"
+        and exec_ctor == "X86_MK_EXEC_RULE"
+        and al.is_structural_mismatch(transcript_text)
+    )
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -921,6 +943,8 @@ def main(argv: list[str] | None = None) -> int:
         trim_name = f"{mc_name[:-3]}_tmc" if mc_name.endswith("_mc") else f"{mc_name}_tmc"
         exec_ctor = "X86_MK_EXEC_RULE"
         object_const = trim_name
+    default_exec_ctor = exec_ctor
+    explicit_constructor = bool(args.exec_ctor)
     if args.exec_ctor:
         if (args.arch, args.exec_ctor) not in {
             ("arm", "ARM_MK_EXEC_RULE"),
@@ -930,6 +954,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"sealed_clean_capture: refused: invalid exec ctor {args.exec_ctor}", file=sys.stderr)
             return 2
         exec_ctor = args.exec_ctor
+    first_switch = al.classify_switch(
+        args.arch,
+        default_exec_ctor,
+        exec_ctor,
+        explicit_constructor=explicit_constructor,
+    )
     exec_name = args.exec_name or f"{base.upper()}_EXEC"
 
     workdir = Path(args.workdir).resolve() if args.workdir else ROOT / ".bench/sealed_clean_capture" / task
@@ -1007,6 +1037,13 @@ def main(argv: list[str] | None = None) -> int:
             "transcript": str(transcript),
             "isolation": str(isolation),
             "exec_ctor": exec_ctor,
+            "default_exec_ctor": default_exec_ctor,
+            "exec_ctor_explicit": explicit_constructor,
+            "exec_ctor_switch_kind": first_switch["switch_kind"],
+            "exec_ctor_automatic_retry": first_switch["automatic_retry"],
+            "exec_ctor_manual_switch": first_switch["manual_switch"],
+            "exec_ctor_hand_choice": first_switch["hand_choice"],
+            "attempt_ledger": str(workdir / "attempt-ledger.json"),
             "upstream": str(upstream),
         }
         text = json.dumps(plan, indent=2, sort_keys=True) + "\n"
@@ -1024,16 +1061,11 @@ def main(argv: list[str] | None = None) -> int:
     cold_bin: Path | None = None
     cold_bin_sha = ""
     cold_pid = ""
+    prohibited_tokens = list(image_manifest.get("prohibited_plugin_tokens", []))
     if args.mode == "cold":
         meta_error = meta_pin_check(image_dir, manifest_path, args.arch)
         if meta_error:
             print(f"sealed_clean_capture: refused: {meta_error}", file=sys.stderr)
-            return 3
-        plugin_error = plugin_policy_check(
-            plugin, plugin_sha, list(image_manifest.get("prohibited_plugin_tokens", []))
-        )
-        if plugin_error:
-            print(f"sealed_clean_capture: refused: {plugin_error}", file=sys.stderr)
             return 3
         if args.cold_bin:
             cold_bin = Path(args.cold_bin).resolve()
@@ -1049,34 +1081,49 @@ def main(argv: list[str] | None = None) -> int:
                 cap=args.cap,
                 timeout=args.timeout,
             )
-        start_t0 = time.time()
-        cold_argv = [
-            str(TOOLS / "cap.sh"), "--timeout", str(args.timeout), args.cap, "--",
-            str(cold_bin), "--image", str(image_dir), "--plugin", str(plugin),
-            "--plugin-sha256", plugin_sha, "--isolation", str(isolation),
-            "--workdir", str(child_work),
-        ]
-        log_handle = open(transcript, "wb")
-        try:
-            proc = subprocess.Popen(
-                cold_argv, cwd=str(ROOT), stdout=log_handle,
-                stderr=subprocess.STDOUT, close_fds=True,
+
+    def execute_once(
+        plugin_path: Path,
+        plugin_sha_value: str,
+        attempt_transcript: Path,
+        attempt_isolation: Path,
+    ):
+        nonlocal proc, ready_wall, parent_pid, cold_pid
+        if args.mode == "cold":
+            plugin_error = plugin_policy_check(
+                plugin_path, plugin_sha_value, prohibited_tokens
             )
-            cold_pid = str(proc.pid)
-            rc = proc.wait()
-        finally:
-            log_handle.close()
-        total_wall = time.time() - start_t0
-        response = {
-            "_kind": "RESULT",
-            "id": f"obligation-cold-{int(start_t0)}",
-            "rc": str(rc),
-            "child_pid": cold_pid,
-            "child_wall_s": f"{total_wall:.6f}",
-            "parent_unchanged": "n/a-cold",
-            "scratch_purged": "yes",
-        }
-    else:
+            if plugin_error:
+                raise RuntimeError(plugin_error)
+            assert cold_bin is not None
+            start_t0 = time.time()
+            cold_argv = [
+                str(TOOLS / "cap.sh"), "--timeout", str(args.timeout), args.cap, "--",
+                str(cold_bin), "--image", str(image_dir), "--plugin", str(plugin_path),
+                "--plugin-sha256", plugin_sha_value, "--isolation", str(attempt_isolation),
+                "--workdir", str(child_work),
+            ]
+            log_handle = open(attempt_transcript, "wb")
+            try:
+                proc = subprocess.Popen(
+                    cold_argv, cwd=str(ROOT), stdout=log_handle,
+                    stderr=subprocess.STDOUT, close_fds=True,
+                )
+                cold_pid = str(proc.pid)
+                rc = proc.wait()
+            finally:
+                log_handle.close()
+            wall = time.time() - start_t0
+            response_local = {
+                "_kind": "RESULT",
+                "id": f"obligation-cold-{int(start_t0)}",
+                "rc": str(rc),
+                "child_pid": cold_pid,
+                "child_wall_s": f"{wall:.6f}",
+                "parent_unchanged": "n/a-cold",
+                "scratch_purged": "yes",
+            }
+            return response_local, wall, cold_pid, parent_pid, ready_wall
         if args.server_socket:
             socket_path = Path(args.server_socket).resolve()
             if args.server_log:
@@ -1091,7 +1138,8 @@ def main(argv: list[str] | None = None) -> int:
             socket_path = run_dir / "fork.sock"
             server_log = run_dir / "server.log"
         start_t0 = time.time()
-        if proc is None and not args.server_socket:
+        proc = None
+        if not args.server_socket:
             proc = start_server(image_dir, server_bin, socket_path, server_log, timeout_s=180)
             parent_pid = str(proc.pid)
             ready_wall = getattr(proc, "_ready_wall", None)
@@ -1099,14 +1147,14 @@ def main(argv: list[str] | None = None) -> int:
             request = {
                 "id": f"obligation-{int(time.time())}",
                 "arch": args.arch,
-                "plugin": str(plugin),
-                "plugin_sha256": plugin_sha,
-                "out": str(transcript),
-                "isolation": str(isolation),
+                "plugin": str(plugin_path),
+                "plugin_sha256": plugin_sha_value,
+                "out": str(attempt_transcript),
+                "isolation": str(attempt_isolation),
                 "workdir": str(child_work),
                 "cleanup": "1",
             }
-            response = send_request(socket_path, request, timeout_s=args.timeout)
+            response_local = send_request(socket_path, request, timeout_s=args.timeout)
         finally:
             if proc is not None:
                 try:
@@ -1121,16 +1169,168 @@ def main(argv: list[str] | None = None) -> int:
                     proc._log_handle.close()  # type: ignore[attr-defined]
                 except Exception:
                     pass
-    total_wall = time.time() - start_t0
-    ready_wall = getattr(proc, "_ready_wall", ready_wall) if proc is not None and args.mode == "fork" else ready_wall
+        wall = time.time() - start_t0
+        if proc is not None:
+            ready_wall = getattr(proc, "_ready_wall", ready_wall)
+        return response_local, wall, cold_pid, parent_pid, ready_wall
 
+    attempt_ledger_path = workdir / "attempt-ledger.json"
+
+    def record_kernel_attempt(
+        ctor: str,
+        switch_kind: str,
+        explicit_flag: bool,
+        kernel_rc_value: int,
+        attempt_transcript: Path,
+    ) -> dict:
+        return al.record_attempt(
+            str(attempt_ledger_path),
+            task=task,
+            arch=args.arch,
+            default_constructor=default_exec_ctor,
+            constructor=ctor,
+            kernel_rc=kernel_rc_value,
+            transcript_path=str(attempt_transcript),
+            switch_kind=switch_kind,
+            explicit_constructor=explicit_flag,
+        )
+
+    def finalize_kernel_attempt(
+        outcome: str,
+        status: str,
+        reason: str,
+        adjudicator_rc: int | None = None,
+    ) -> dict:
+        return al.finalize_attempt(
+            str(attempt_ledger_path),
+            outcome=outcome,
+            status=status,
+            reason=reason,
+            adjudicator_rc=adjudicator_rc,
+        )
+
+    transcript = run_dir / "verdict.transcript"
+    isolation = run_dir / "isolation.txt"
+    attempt1_transcript = run_dir / "verdict.attempt1.transcript"
+    attempt1_isolation = run_dir / "isolation.attempt1.txt"
+    try:
+        response, total_wall, cold_pid, parent_pid, ready_wall = execute_once(
+            plugin, plugin_sha, attempt1_transcript, attempt1_isolation
+        )
+    except RuntimeError as exc:
+        print(f"sealed_clean_capture: refused: {exc}", file=sys.stderr)
+        return 3
     kernel_rc = int(response.get("rc", "255")) if response.get("_kind") == "RESULT" else 1
+    try:
+        record_kernel_attempt(
+            exec_ctor,
+            first_switch["switch_kind"],
+            explicit_constructor,
+            kernel_rc,
+            attempt1_transcript,
+        )
+    except ValueError as exc:
+        print(f"sealed_clean_capture: REFUSED: cannot record attempt: {exc}", file=sys.stderr)
+        return 7
+    retried = 0
+    attempt_count = 1
+    manual_switch_flag = 1 if first_switch["manual_switch"] else 0
+    first_text = (
+        attempt1_transcript.read_text(encoding="utf-8", errors="replace")
+        if attempt1_transcript.is_file()
+        else ""
+    )
+    if automatic_retry_decision(
+        args.arch, exec_ctor, explicit_constructor, first_text
+    ):
+        retried = 1
+        attempt_count = 2
+        for src_name, dst_name in (
+            ("sealed_plugin.ml", "sealed_plugin.attempt1.ml"),
+            ("plugin.build.log", "plugin.attempt1.build.log"),
+        ):
+            src_path = build_dir / src_name
+            if src_path.is_file():
+                shutil.copyfile(src_path, run_dir / dst_name)
+        print(
+            "sealed_clean_capture: RETRY: first transcript shows the bytes_loaded "
+            "constructor mismatch; rebuilding with X86_MK_CORE_EXEC_RULE"
+        )
+        exec_ctor = "X86_MK_CORE_EXEC_RULE"
+        plugin, plugin_sha = build_plugin(
+            image_dir=image_dir,
+            build_dir=build_dir,
+            arch=args.arch,
+            task=task,
+            theorem=theorem,
+            statement_path=statement_abs,
+            object_abs=object_abs,
+            answer_fed=answer_fed,
+            mc_name=mc_name,
+            trim_name=trim_name,
+            exec_name=exec_name,
+            exec_ctor=exec_ctor,
+            setup_stub=setup_stub,
+            extra_modules=extra_modules,
+            derive_inline=derive_inline == 1,
+            cap=args.cap,
+            timeout=args.timeout,
+        )
+        attempt2_transcript = run_dir / "verdict.attempt2.transcript"
+        attempt2_isolation = run_dir / "isolation.attempt2.txt"
+        try:
+            response, total_wall, cold_pid, parent_pid, ready_wall = execute_once(
+                plugin, plugin_sha, attempt2_transcript, attempt2_isolation
+            )
+        except RuntimeError as exc:
+            finalize_kernel_attempt("refused", "failed", f"retry-refused-{exc}")
+            print(f"sealed_clean_capture: refused: {exc}", file=sys.stderr)
+            return 3
+        kernel_rc = int(response.get("rc", "255")) if response.get("_kind") == "RESULT" else 1
+        try:
+            record_kernel_attempt(
+                "X86_MK_CORE_EXEC_RULE",
+                "automatic_retry",
+                False,
+                kernel_rc,
+                attempt2_transcript,
+            )
+        except ValueError as exc:
+            print(
+                f"sealed_clean_capture: REFUSED: cannot record retry attempt: {exc}",
+                file=sys.stderr,
+            )
+            return 7
+        shutil.copyfile(attempt2_transcript, transcript)
+        if attempt2_isolation.is_file():
+            shutil.copyfile(attempt2_isolation, isolation)
+    else:
+        shutil.copyfile(attempt1_transcript, transcript)
+        if attempt1_isolation.is_file():
+            shutil.copyfile(attempt1_isolation, isolation)
+
+    if not transcript.is_file():
+        print("sealed_clean_capture: REFUSED: final transcript missing", file=sys.stderr)
+        return 7
+    _, ledger_problems = al.validate_ledger_file(
+        str(attempt_ledger_path), require_transcripts=True
+    )
+    if ledger_problems:
+        for problem in ledger_problems:
+            print(f"sealed_clean_capture: attempt ledger: {problem}", file=sys.stderr)
+        print(
+            "sealed_clean_capture: REFUSED: kernel attempt ledger invalid or transcript missing",
+            file=sys.stderr,
+        )
+        return 7
+
     if derive_inline == 1:
         proc_extract = subprocess.run(
             [str(BINDING), "extract", "--transcript", str(transcript)],
             capture_output=True, text=True, check=False,
         )
         if proc_extract.returncode != 0:
+            finalize_kernel_attempt("refused", "failed", "expected-digest-missing")
             print("sealed_clean_capture: REFUSED: no derivable expected digest in transcript", file=sys.stderr)
             return 4
         expected = proc_extract.stdout.strip()
@@ -1150,6 +1350,12 @@ def main(argv: list[str] | None = None) -> int:
         manifest_lines.append(f"server_bin={server_bin} sha256={sha256_file(server_bin)}")
     manifest_lines += [
         f"exec_ctor={exec_ctor}",
+        f"exec_ctor_default={default_exec_ctor}",
+        f"exec_ctor_explicit={str(explicit_constructor).lower()}",
+        f"exec_ctor_attempts={attempt_count}",
+        f"exec_ctor_manual_switch={manual_switch_flag}",
+        f"hand_choice_count={manual_switch_flag}",
+        f"attempt_ledger={attempt_ledger_path}",
         f"library_dir={library_dir}",
     ]
     for name in needed:
@@ -1203,7 +1409,16 @@ def main(argv: list[str] | None = None) -> int:
     manifest_file.write_text("\n".join(manifest_lines) + "\n", encoding="utf-8")
     print("\n".join(manifest_lines))
     print(f"===FORK RESPONSE=== {response}")
-    print(f"===EXEC CTOR=== ctor={exec_ctor} retried=0")
+    print(
+        f"===EXEC CTOR=== ctor={exec_ctor} retried={retried} "
+        f"attempts={attempt_count} manual_switch={manual_switch_flag} "
+        f"hand_choice_count={manual_switch_flag}"
+    )
+    try:
+        for line in al.summary_lines(al.load_ledger(str(attempt_ledger_path))):
+            print(f"===KERNEL ATTEMPT=== {line}")
+    except (OSError, ValueError, json.JSONDecodeError):
+        pass
     if transcript.is_file():
         sys.stdout.write(transcript.read_text(encoding="utf-8", errors="replace"))
         if not transcript.read_text(encoding="utf-8", errors="replace").endswith("\n"):
@@ -1224,11 +1439,27 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.write(adj.stdout)
     sys.stderr.write(adj.stderr)
     if adj.returncode != 0:
+        finalize_kernel_attempt(
+            "refused", "failed", f"adjudicator-rejected-rc-{adj.returncode}", adj.returncode
+        )
+        for line in al.summary_lines(al.load_ledger(str(attempt_ledger_path))):
+            print(f"===KERNEL ATTEMPT=== {line}")
         print(
             f"sealed_clean_capture: REFUSED: adjudicator rejected (rc={adj.returncode}, kernel rc={kernel_rc})",
             file=sys.stderr,
         )
         return 5
+    finalize_kernel_attempt("checked", "passing", "adjudicated-checked", 0)
+    _, final_problems = al.validate_ledger_file(
+        str(attempt_ledger_path), require_transcripts=True, expected_outcome="checked"
+    )
+    if final_problems:
+        for problem in final_problems:
+            print(f"sealed_clean_capture: attempt ledger: {problem}", file=sys.stderr)
+        print("sealed_clean_capture: REFUSED: final attempt ledger invalid", file=sys.stderr)
+        return 7
+    for line in al.summary_lines(al.load_ledger(str(attempt_ledger_path))):
+        print(f"===KERNEL ATTEMPT=== {line}")
     print(f"sealed_clean_capture: CHECKED: kernel rc={kernel_rc}, adjudicator rc=0")
     # Destroyed after adjudication: purge and remove the child scratch directory.
     if child_work.exists():

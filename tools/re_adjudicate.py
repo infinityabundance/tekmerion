@@ -59,6 +59,7 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TOOLS)
 sys.path.insert(0, TOOLS)
 
+import attempt_ledger as al  # noqa: E402
 import current_evidence  # noqa: E402
 import evidence_dimensions as ed  # noqa: E402
 
@@ -256,6 +257,94 @@ def exec_ctor_from_manifest(workdir: str):
     return None
 
 
+def persist_attempt_evidence(
+    obs_dir: str,
+    workdir: str,
+    *,
+    require_valid: bool = False,
+    expected_outcome: str | None = None,
+):
+    """Preserve the kernel attempt ledger and every attempt transcript.
+
+    Returns `(record, problems)`.  The committed copy is the ledger JSON plus
+    one gzipped transcript per attempt, so a failed attempt is never silently
+    discarded.
+    """
+    ledger_path = os.path.join(workdir, "attempt-ledger.json")
+    if not os.path.isfile(ledger_path):
+        return None, [f"attempt-ledger-missing:{ledger_path}"]
+    ledger, problems = al.validate_ledger_file(
+        ledger_path,
+        base_dir=workdir,
+        require_transcripts=require_valid,
+        expected_outcome=expected_outcome,
+    )
+    if problems and require_valid:
+        return None, problems
+    try:
+        shutil.copyfile(ledger_path, os.path.join(obs_dir, "attempt-ledger.json"))
+    except OSError as exc:
+        return None, [f"attempt-ledger-copy-failed:{exc}"]
+    dest_ledger = os.path.join(obs_dir, "attempt-ledger.json")
+    raw_attempts = []
+    if isinstance(ledger, dict) and isinstance(ledger.get("attempts"), list):
+        raw_attempts = ledger["attempts"]
+    attempts_out = []
+    for attempt in raw_attempts:
+        if not isinstance(attempt, dict):
+            continue
+        index = attempt.get("attempt_index")
+        src = str(attempt.get("transcript") or "")
+        if src and not os.path.isabs(src):
+            src = os.path.join(workdir, src)
+        transcript_record = None
+        if src and os.path.isfile(src):
+            with open(src, "rb") as handle:
+                raw = handle.read()
+            dst = os.path.join(obs_dir, f"attempt-{index}.transcript.gz")
+            with open(dst, "wb") as handle:
+                handle.write(gzip.compress(raw, 9))
+            transcript_record = {
+                "path": rel(dst),
+                "encoding": "gzip",
+                "bytes": len(raw),
+                "sha256": hashlib.sha256(raw).hexdigest(),
+            }
+        attempts_out.append(
+            {
+                "attempt_index": index,
+                "constructor": attempt.get("constructor"),
+                "default_constructor": attempt.get("default_constructor"),
+                "explicit_constructor": attempt.get("explicit_constructor"),
+                "switch_kind": attempt.get("switch_kind"),
+                "automatic_retry": attempt.get("automatic_retry"),
+                "manual_switch": attempt.get("manual_switch"),
+                "hand_choice": attempt.get("hand_choice"),
+                "hand_choice_kind": attempt.get("hand_choice_kind"),
+                "status": attempt.get("status"),
+                "kernel_rc": attempt.get("kernel_rc"),
+                "adjudicator_rc": attempt.get("adjudicator_rc"),
+                "reason": attempt.get("reason"),
+                "transcript": transcript_record
+                if transcript_record is not None
+                else {
+                    "unavailable": True,
+                    "recorded_sha256": attempt.get("transcript_sha256"),
+                },
+            }
+        )
+    record = {
+        "path": rel(dest_ledger),
+        "bytes": os.path.getsize(dest_ledger),
+        "sha256": sha256_file(dest_ledger),
+        "hand_choice_count": (
+            ledger.get("hand_choice_count") if isinstance(ledger, dict) else None
+        ),
+        "attempts": attempts_out,
+    }
+    return record, problems
+
+
 def persist_capture_evidence(obs_dir: str, workdir: str, capture_log_path: str):
     """Keep a refusal's transcript and log, gzipped, for the record."""
     transcript_record = None
@@ -272,6 +361,7 @@ def persist_capture_evidence(obs_dir: str, workdir: str, capture_log_path: str):
             "bytes": len(raw),
             "sha256": hashlib.sha256(raw).hexdigest(),
         }
+    persist_attempt_evidence(obs_dir, workdir)
     if os.path.isfile(capture_log_path):
         with open(capture_log_path, "rb") as handle:
             log = handle.read()
@@ -304,7 +394,38 @@ def admit(path: str):
     return completed.returncode, completed.stdout + completed.stderr
 
 
-def load_exec_ctor(workdir: str, capture_log: str):
+def load_exec_ctor(workdir: str, capture_log: str, require_ledger: bool = False):
+    ledger_path = os.path.join(workdir, "attempt-ledger.json")
+    if os.path.isfile(ledger_path):
+        ledger, problems = al.validate_ledger_file(
+            ledger_path, base_dir=workdir, require_transcripts=True
+        )
+        if problems:
+            raise ValueError("attempt-ledger-invalid:" + ";".join(problems[:3]))
+        attempts = ledger["attempts"]
+        last = attempts[-1]
+        return {
+            "exec_ctor": last["constructor"],
+            "exec_ctor_retried": bool(last["automatic_retry"]),
+            "exec_ctor_attempts": len(attempts),
+            "exec_ctor_switch_kind": last["switch_kind"],
+            "exec_ctor_automatic_retry": any(
+                item.get("automatic_retry") for item in attempts
+            ),
+            "exec_ctor_manual_switch": any(
+                item.get("manual_switch") for item in attempts
+            ),
+            "exec_ctor_hand_choice": any(
+                item.get("hand_choice") for item in attempts
+            ),
+            "exec_ctor_hand_choice_count": ledger.get("hand_choice_count", 0),
+            "attempt_ledger": rel(ledger_path),
+            "attempt_ledger_sha256": sha256_file(ledger_path),
+        }
+    if require_ledger:
+        raise ValueError(f"attempt-ledger-missing:{ledger_path}")
+    # Historical captures predate the attempt ledger; keep their parser as a
+    # fallback for forensic rebuilds, but new captures must carry the ledger.
     ctor = exec_ctor_from_manifest(workdir)
     retried = 0
     attempts = 1
@@ -518,6 +639,19 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
     if not has_verdict_line(capture_log):
         persist_capture_evidence(obs_dir, workdir, capture_log_path)
         return refuse("capture-log-without-admission-line")
+    ledger_path = os.path.join(workdir, "attempt-ledger.json")
+    if not os.path.isfile(ledger_path):
+        persist_capture_evidence(obs_dir, workdir, capture_log_path)
+        return refuse("capture-wrote-no-attempt-ledger")
+    ledger_doc, ledger_problems = al.validate_ledger_file(
+        ledger_path,
+        base_dir=workdir,
+        require_transcripts=True,
+        expected_outcome="checked",
+    )
+    if ledger_problems:
+        persist_capture_evidence(obs_dir, workdir, capture_log_path)
+        return refuse("attempt-ledger-invalid:" + ";".join(ledger_problems[:3]))
     with open(capture_log_path + ".gz", "wb") as handle:
         handle.write(gzip.compress(capture_log.encode("utf-8"), 9))
     os.remove(capture_log_path)
@@ -579,10 +713,20 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
         "manifest.txt",
         "sealed.attempt1.ml",
         "manifest.attempt1.txt",
+        "sealed.attempt2.ml",
+        "manifest.attempt2.txt",
     ):
         source = os.path.join(workdir, name)
         if os.path.isfile(source):
             shutil.copyfile(source, os.path.join(run_dir, name))
+    attempt_evidence, attempt_problems = persist_attempt_evidence(
+        obs_dir,
+        workdir,
+        require_valid=True,
+        expected_outcome="checked",
+    )
+    if attempt_problems:
+        return refuse("attempt-evidence-invalid:" + ";".join(attempt_problems[:3]))
 
     # ---------------------------------------------------------------- engine
     engine_binaries = [
@@ -765,7 +909,10 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
              "nhyps": 0, "nfrees": 0}
         ),
     }
-    ctor_info = load_exec_ctor(workdir, capture_log)
+    try:
+        ctor_info = load_exec_ctor(workdir, capture_log, require_ledger=True)
+    except ValueError as exc:
+        return refuse(str(exc))
     configuration_source = {
         "arch": arch,
         "emission_path": emission.get(task, {}).get("emission_path", ""),
@@ -849,6 +996,7 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
             "doc": kernel_doc,
             **ctor_info,
         },
+        "attempt_ledger": attempt_evidence,
         "configuration": {
             "sha256": configuration_sha,
             "source": configuration_source,

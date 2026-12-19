@@ -81,7 +81,12 @@
 #                       `can't find bytes_loaded` constructor-mismatch failure
 #                       is rebuilt once with X86_MK_CORE_EXEC_RULE; the
 #                       transcript handed to the adjudicator is the successful
-#                       second run, never the failed first one.
+#                       second run, never the failed first one.  Every kernel
+#                       attempt (failed and passing) is recorded in
+#                       `attempt-ledger.json` with its constructor, exit code,
+#                       reason, transcript digest and switch classification
+#                       (default, automatic_retry or manual_switch); a manual
+#                       switch is accounted as a hand choice (T11.118.7).
 #
 # `--library-dir` is required.  The approved library is never located by a
 # hidden default: the invocation names it, and its digests are recorded.
@@ -271,6 +276,7 @@ case "$arch" in
     echo "sealed: refused: unsupported architecture '$arch' (supported: arm, x86)" >&2
     exit 2;;
 esac
+default_exec_ctor="$exec_ctor"
 if [ -n "$exec_ctor_explicit" ]; then
   case "$arch:$exec_ctor_explicit" in
     arm:ARM_MK_EXEC_RULE|x86:X86_MK_EXEC_RULE|x86:X86_MK_CORE_EXEC_RULE)
@@ -280,6 +286,16 @@ if [ -n "$exec_ctor_explicit" ]; then
       exit 2;;
   esac
 fi
+explicit_ctor_flag=0
+first_switch_kind="default"
+if [ -n "$exec_ctor_explicit" ]; then
+  explicit_ctor_flag=1
+  if [ "$exec_ctor" != "$default_exec_ctor" ]; then
+    first_switch_kind="manual_switch"
+  fi
+fi
+manual_switch_flag=0
+[ "$first_switch_kind" = "manual_switch" ] && manual_switch_flag=1
 [ -n "$exec_name" ] || exec_name="$(printf '%s' "$base" | tr '[:lower:]' '[:upper:]')_EXEC"
 
 # The object path is an independent committed binding, not a line read from the
@@ -619,6 +635,45 @@ run_kernel() {
   return "$rc"
 }
 
+ATTEMPT_LEDGER="$workdir/attempt-ledger.json"
+record_attempt() {
+  local transcript="$1" ctor="$2" rc="$3" switch_kind="$4" explicit_flag="$5"
+  local -a record_args=(
+    python3 "$ROOT/tools/attempt_ledger.py" record
+    --ledger "$ATTEMPT_LEDGER"
+    --task "$task"
+    --arch "$arch"
+    --default-constructor "$default_exec_ctor"
+    --constructor "$ctor"
+    --switch-kind "$switch_kind"
+    --kernel-rc "$rc"
+    --transcript "$transcript"
+  )
+  if [ "$explicit_flag" = "1" ]; then
+    record_args+=(--explicit-constructor)
+  fi
+  "${record_args[@]}"
+}
+
+finalize_attempt() {
+  local outcome="$1" status="$2" reason="$3" adj_rc="${4:-}"
+  local -a finalize_args=(
+    python3 "$ROOT/tools/attempt_ledger.py" finalize
+    --ledger "$ATTEMPT_LEDGER"
+    --outcome "$outcome"
+    --status "$status"
+    --reason "$reason"
+  )
+  if [ -n "$adj_rc" ]; then
+    finalize_args+=(--adjudicator-rc "$adj_rc")
+  fi
+  "${finalize_args[@]}"
+}
+
+validate_attempt_ledger() {
+  python3 "$ROOT/tools/attempt_ledger.py" validate --ledger "$ATTEMPT_LEDGER" "$@"
+}
+
 ctor_mode="default"
 [ -z "$exec_ctor_explicit" ] || ctor_mode="explicit"
 build_unit "$exec_ctor" || exit 1
@@ -627,10 +682,18 @@ write_manifest "$exec_ctor" attempt1 "$ctor_mode"
 if [ "$derive" -eq 1 ]; then
   cp "$workdir/manifest.attempt1.txt" "$workdir/manifest.txt"
   cat "$workdir/manifest.txt"
-  ( cd "$workdir" \
-    && TEKMERION_CAPTURE_SETUP="$setup_stub" \
-       "$ROOT/tools/cap.sh" --timeout "$CAP_TIMEOUT" "$CAP" -- "$workdir/sealed.exe" )
-  exit $?
+  derive_transcript="$workdir/verdict.transcript"
+  run_kernel "$derive_transcript"
+  derive_rc=$?
+  record_attempt "$derive_transcript" "$exec_ctor" "$derive_rc" "$first_switch_kind" "$explicit_ctor_flag" || {
+    echo "sealed: REFUSED: cannot record the kernel attempt" >&2
+    exit 7
+  }
+  validate_attempt_ledger || {
+    echo "sealed: REFUSED: kernel attempt ledger invalid" >&2
+    exit 7
+  }
+  exit "$derive_rc"
 fi
 
 # ---------------------------------------------------------------------------
@@ -655,6 +718,10 @@ kernel_rc=$?
 final_ctor="$exec_ctor"
 final_tag="attempt1"
 retried=0
+record_attempt "$first_transcript" "$exec_ctor" "$kernel_rc" "$first_switch_kind" "$explicit_ctor_flag" || {
+  echo "sealed: REFUSED: cannot record the kernel attempt" >&2
+  exit 7
+}
 if [ -z "$exec_ctor_explicit" ] && [ "$arch" = "x86" ] \
    && [ "$exec_ctor" = "X86_MK_EXEC_RULE" ] \
    && grep -q "can.t find .*bytes_loaded" "$first_transcript"; then
@@ -665,24 +732,55 @@ if [ -z "$exec_ctor_explicit" ] && [ "$arch" = "x86" ] \
   echo "sealed: RETRY: first transcript shows the bytes_loaded constructor mismatch; rebuilding with X86_MK_CORE_EXEC_RULE"
   build_unit "X86_MK_CORE_EXEC_RULE" || exit 1
   write_manifest "X86_MK_CORE_EXEC_RULE" attempt2 "retry-after-bytes-loaded-mismatch"
-  run_kernel "$workdir/verdict.transcript"
+  second_transcript="$workdir/verdict.attempt2.transcript"
+  run_kernel "$second_transcript"
   kernel_rc=$?
+  cp "$second_transcript" "$workdir/verdict.transcript"
+  record_attempt "$second_transcript" "X86_MK_CORE_EXEC_RULE" "$kernel_rc" "automatic_retry" "0" || {
+    echo "sealed: REFUSED: cannot record the automatic-retry kernel attempt" >&2
+    exit 7
+  }
   final_ctor="X86_MK_CORE_EXEC_RULE"
   final_tag="attempt2"
 else
-  mv "$first_transcript" "$workdir/verdict.transcript"
+  cp "$first_transcript" "$workdir/verdict.transcript"
 fi
 transcript="$workdir/verdict.transcript"
+if [ ! -f "$transcript" ]; then
+  echo "sealed: REFUSED: the final kernel transcript is missing" >&2
+  exit 7
+fi
+validate_attempt_ledger || {
+  echo "sealed: REFUSED: kernel attempt ledger invalid or a transcript is missing" >&2
+  exit 7
+}
 if [ "$derive_inline" -eq 1 ]; then
   # The digest was printed by the same unit that applied the tactic.  Extract it
   # from the admitted transcript; no second capture and no side channel.
   if ! expected="$("$BINDING" extract --transcript "$transcript")"; then
+    finalize_attempt refused failed expected-digest-missing
     echo "sealed: REFUSED: the capture printed no derivable expected statement digest" >&2
     exit 4
   fi
   echo "===EXPECTED SOURCE=== source=sealed-manifest conclusion_sha256=$expected object_sha256=$expected_object"
 fi
 cp "$workdir/manifest.$final_tag.txt" "$workdir/manifest.txt"
+{
+  echo "attempt_ledger=$ATTEMPT_LEDGER"
+  echo "exec_ctor_default=$default_exec_ctor"
+  echo "exec_ctor_explicit=$explicit_ctor_flag"
+  echo "exec_ctor_attempts=$((1 + retried))"
+  echo "exec_ctor_manual_switch=$manual_switch_flag"
+  echo "hand_choice_count=$manual_switch_flag"
+} >> "$workdir/manifest.$final_tag.txt"
+{
+  echo "attempt_ledger=$ATTEMPT_LEDGER"
+  echo "exec_ctor_default=$default_exec_ctor"
+  echo "exec_ctor_explicit=$explicit_ctor_flag"
+  echo "exec_ctor_attempts=$((1 + retried))"
+  echo "exec_ctor_manual_switch=$manual_switch_flag"
+  echo "hand_choice_count=$manual_switch_flag"
+} >> "$workdir/manifest.txt"
 if [ "$derive_inline" -eq 1 ]; then
   for mf in "$workdir/manifest.$final_tag.txt" "$workdir/manifest.txt"; do
     {
@@ -693,9 +791,10 @@ if [ "$derive_inline" -eq 1 ]; then
   done
 fi
 cat "$workdir/manifest.txt"
-echo "===EXEC CTOR=== ctor=$final_ctor retried=$retried"
+echo "===EXEC CTOR=== ctor=$final_ctor retried=$retried attempts=$((1 + retried)) manual_switch=$manual_switch_flag hand_choice_count=$manual_switch_flag"
 
 if [ ! -x "$ADJUDICATOR" ]; then
+  finalize_attempt refused failed adjudicator-missing
   echo "sealed: REFUSED: adjudicator not found or not executable: $ADJUDICATOR" >&2
   echo "sealed: build it with: cargo build --offline --bin adjudicate" >&2
   exit 6
@@ -712,9 +811,18 @@ fi
   --source "$task"
 adj_rc=$?
 if [ "$adj_rc" -ne 0 ]; then
+  finalize_attempt refused failed "adjudicator-rejected-rc-$adj_rc" "$adj_rc"
   echo "sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=$adj_rc, kernel rc=$kernel_rc)" >&2
   exit 5
 fi
+finalize_attempt checked passing adjudicated-checked 0 || {
+  echo "sealed: REFUSED: cannot finalize the kernel attempt ledger" >&2
+  exit 7
+}
+validate_attempt_ledger --expect-outcome checked || {
+  echo "sealed: REFUSED: final kernel attempt ledger invalid" >&2
+  exit 7
+}
 # A zero adjudicator exit is a checked kernel verdict, not an admission.  The
 # sealed line says CHECKED; historical capture logs printed `sealed: ADMITTED:`
 # and parsers accept both forms.

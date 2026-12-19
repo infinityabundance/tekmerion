@@ -56,8 +56,11 @@ const EXPECTED_ALLOWED: &[(&str, usize, FailOpenKind)] = &[
     // `dev_moduli_mod`), shifting the site from 503 to 507; the site and its
     // reason are unchanged.  T11.114.3 (preloaded-image trust fence) inserted
     // the library trust guard invocation above it, shifting the site from 507
-    // to 537; the site and its reason are unchanged.
-    ("tools/sealed_capture.sh", 537, FailOpenKind::SilentCatch),
+    // to 537; the site and its reason are unchanged.  T11.118.7 (kernel
+    // attempt ledger and constructor-switch accounting) inserted the default
+    // constructor tracking above it, shifting the site from 537 to 553; the
+    // site and its reason are unchanged.
+    ("tools/sealed_capture.sh", 553, FailOpenKind::SilentCatch),
 ];
 
 fn root() -> PathBuf {

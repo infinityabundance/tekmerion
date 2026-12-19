@@ -63,11 +63,12 @@
     }
   ],
   "hand_choices": {
-    "count": 3,
-    "summary": "Hand-written generic template/engine: tools/bridge_cmul.ml is a hand-authored 1623-line OCaml proof template (111 top-level definitions, 32 prove lemmas, heuristic limits) used by the emitter; it has no task-id/modulus-literal/register-name specialisation. One routine-specific hand-authored text is counted, plus two documented hand-supplied premises/facts. This is not zero hand choices and not independent synthesis.",
+    "count": 4,
+    "summary": "Hand-written generic template/engine: tools/bridge_cmul.ml is a hand-authored 1623-line OCaml proof template (111 top-level definitions, 32 prove lemmas, heuristic limits) used by the emitter; it has no task-id/modulus-literal/register-name specialisation. One routine-specific hand-authored text is counted, plus two documented hand-supplied premises/facts, plus one manual execution-constructor switch hand choice (explicit X86_MK_CORE_EXEC_RULE instead of the default X86_MK_EXEC_RULE; T11.118.7). This is not zero hand choices and not independent synthesis.",
     "routine_specific_hand_authored_texts": 1,
+    "manual_switch_hand_choices": 1,
     "still_hand_supplied": 0,
-    "count_basis": "1 routine-specific hand-authored template text (tools/bridge_cmul.ml) + 2 historical premises/terminal-stitch facts = 3",
+    "count_basis": "1 routine-specific hand-authored template text (tools/bridge_cmul.ml) + 2 historical premises/terminal-stitch facts + 1 manual-switch hand choice = 4",
     "hand_authored_texts": [
       {
         "name": "bridge_cmul_decoded_engine",
@@ -95,6 +96,32 @@
       "as_recorded": "hand-authored generic template; orchestrator/subagent recorded 2026-12-18 (no invented session id)"
     },
     "chosen_at": "2026-12-18"
+  },
+  "attempt_accounting": {
+    "schema": "tekmerion.attempt-accounting/v1",
+    "default_exec_ctor": "X86_MK_EXEC_RULE",
+    "manual_switch_hand_choice_count": 1,
+    "hand_choice_accounted": true,
+    "source": "research/receipts/xcii720-cmul-real-witnesses.md §3 (explicit --exec-ctor X86_MK_CORE_EXEC_RULE)",
+    "attempts": [
+      {
+        "attempt_index": 1,
+        "constructor": "X86_MK_CORE_EXEC_RULE",
+        "switch_kind": "manual_switch",
+        "switch_reason": "manual-explicit-override",
+        "automatic_retry": false,
+        "manual_switch": true,
+        "hand_choice": true,
+        "hand_choice_kind": "exec-ctor-manual-switch",
+        "status": "passing",
+        "kernel_rc": 0,
+        "adjudicator_rc": 0,
+        "reason": "adjudicated-checked",
+        "transcript": ".bench/t111153/work_x86_p521_final/verdict.transcript (git-ignored scratch; authenticated by receipt XCII.720 §3 verdict)",
+        "transcript_sha256": "14e247901e85f950f247ddbc4fd5853c465c5c7bd76cc3588034c85171e9d219",
+        "transcript_retained": true
+      }
+    ]
   },
   "claims": {
     "independently_constructed": false,

@@ -146,6 +146,11 @@
           "minimum": 0,
           "description": "The number of hand_authored_texts entries that are kind=text, routine_specific, used_by_emitter and not independently_derived. They add to `count`."
         },
+        "manual_switch_hand_choices": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Manual execution-constructor switches counted as hand choices (T11.118.7). They add to `count` and must agree with attempt_accounting.manual_switch_hand_choice_count."
+        },
         "count_basis": {
           "type": "string",
           "description": "The rule used to compute `count`, stated so a reader never has to infer it."
@@ -284,6 +289,55 @@
           "type": "string",
           "minLength": 1,
           "description": "Optional model name, recorded only when historically preserved; never invent one."
+        }
+      }
+    },
+    "attempt_accounting": {
+      "type": "object",
+      "description": "Optional per-attempt kernel constructor accounting (T11.118.7). Every attempt (failed and passing) is listed with constructor, rc, reason, switch classification and transcript disposition; a manual switch is a hand choice and must be counted in hand_choices.manual_switch_hand_choices.",
+      "required": ["schema", "default_exec_ctor", "attempts", "manual_switch_hand_choice_count", "hand_choice_accounted"],
+      "properties": {
+        "schema": {"const": "tekmerion.attempt-accounting/v1"},
+        "default_exec_ctor": {"type": "string"},
+        "hand_choice_accounted": {"type": "boolean"},
+        "manual_switch_hand_choice_count": {"type": "integer", "minimum": 0},
+        "attempts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "attempt_index",
+              "constructor",
+              "switch_kind",
+              "switch_reason",
+              "automatic_retry",
+              "manual_switch",
+              "hand_choice",
+              "status",
+              "kernel_rc",
+              "reason",
+              "transcript_retained"
+            ],
+            "properties": {
+              "attempt_index": {"type": "integer", "minimum": 1},
+              "constructor": {"type": "string"},
+              "switch_kind": {"enum": ["default", "automatic_retry", "manual_switch"]},
+              "switch_reason": {"type": "string"},
+              "automatic_retry": {"type": "boolean"},
+              "manual_switch": {"type": "boolean"},
+              "hand_choice": {"type": "boolean"},
+              "hand_choice_kind": {"type": "string"},
+              "status": {"enum": ["failed", "passing", "unknown"]},
+              "kernel_rc": {"type": "integer"},
+              "adjudicator_rc": {"type": ["integer", "null"]},
+              "reason": {"type": "string"},
+              "transcript": {"type": "string"},
+              "transcript_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+              "transcript_retained": {"type": "boolean"},
+              "transcript_unavailable_reason": {"type": "string"}
+            }
+          }
         }
       }
     },

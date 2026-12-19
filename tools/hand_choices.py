@@ -137,14 +137,30 @@ def authored_text_counts(choices: dict):
     return entries, counted
 
 
+def manual_switch_count(choices: dict) -> int:
+    """Validate and return `hand_choices.manual_switch_hand_choices`.
+
+    A manual execution-constructor switch is a hand choice (T11.118.7).  The
+    field is optional for records that did not use one and must be a
+    non-negative integer when present.
+    """
+    value = choices.get("manual_switch_hand_choices", 0)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(
+            f"manual_switch_hand_choices is not a non-negative integer: {value!r}"
+        )
+    return value
+
+
 def record_count(path: str):
     """Return `(task, count, premises, terminal, item_counts, historical,
-    text_count, counted_texts, still)`.
+    text_count, counted_texts, still, manual_switch)`.
 
     `item_counts` is `{state: n}` when the record carries `hand_choices.items`,
     else `None`.  `historical` is `len(premises) + len(terminal_stitch_facts)`.
     `count` is the reported count: `text_count` routine-specific hand-authored
-    texts plus `still` still-hand-supplied historical items.
+    texts plus `still` still-hand-supplied historical items plus
+    `manual_switch` manual execution-constructor switches.
     """
     with open(path, "rb") as handle:
         record = json.load(handle)
@@ -174,14 +190,16 @@ def record_count(path: str):
         # text is present but the record reports zero.  Name the text.
         raise ValueError(f"hand-authored-text-uncounted:{counted_texts[0]['name']}")
 
+    manual_count = manual_switch_count(choices)
     items = choices.get("items")
     if items is None:
-        expected = historical + text_count
+        expected = historical + text_count + manual_count
         if count != expected:
             raise ValueError(
                 f"hand_choices.count {count} != premises {len(premises)} "
                 f"+ terminal_stitch_facts {len(terminal)} = {historical} "
-                f"+ routine-specific hand-authored texts {text_count} = {expected}"
+                f"+ routine-specific hand-authored texts {text_count} "
+                f"+ manual-switch hand choices {manual_count} = {expected}"
             )
         return (
             task,
@@ -193,6 +211,7 @@ def record_count(path: str):
             text_count,
             counted_texts,
             historical,
+            manual_count,
         )
 
     if not isinstance(items, list) or not items:
@@ -208,11 +227,12 @@ def record_count(path: str):
             )
         item_counts[state] += 1
     still = item_counts["still_hand_supplied"]
-    expected = still + text_count
+    expected = still + text_count + manual_count
     if count != expected:
         raise ValueError(
             f"hand_choices.count {count} != still_hand_supplied {still} "
-            f"+ routine-specific hand-authored texts {text_count} = {expected} "
+            f"+ routine-specific hand-authored texts {text_count} "
+            f"+ manual-switch hand choices {manual_count} = {expected} "
             f"over {len(items)} items"
         )
     if len(items) != historical:
@@ -243,6 +263,7 @@ def record_count(path: str):
         text_count,
         counted_texts,
         still,
+        manual_count,
     )
 
 
@@ -281,13 +302,20 @@ def total(directory: str) -> int:
             text_count,
             counted_texts,
             still,
+            manual_count,
         ) = summary
+        manual_phrase = (
+            f" + {manual_count} manual-switch hand choice"
+            f"{'s' if manual_count != 1 else ''}"
+            if manual_count
+            else ""
+        )
         if item_counts is None:
             print(
                 f"{short_label(task)}: {count}  "
                 f"({text_count} routine-specific hand-authored text"
                 f"{'s' if text_count != 1 else ''} + {still} still-hand-supplied "
-                f"historical items; historical {premises} premises + {terminal} "
+                f"historical items{manual_phrase}; historical {premises} premises + {terminal} "
                 f"terminal-stitch facts; task {task})"
             )
         else:
@@ -295,7 +323,7 @@ def total(directory: str) -> int:
                 f"{short_label(task)}: "
                 f"{text_count} routine-specific hand-authored text"
                 f"{'s' if text_count != 1 else ''} + "
-                f"{still} still-hand-supplied historical items "
+                f"{still} still-hand-supplied historical items{manual_phrase} "
                 f"({item_counts['derived']} derived, "
                 f"{item_counts['no_longer_needed']} no longer needed of "
                 f"{historical})"
@@ -338,24 +366,37 @@ def total(directory: str) -> int:
     total_terminal = sum(row[3] for row in rows)
     total_texts = sum(row[6] for row in rows)
     total_still = sum(row[8] for row in rows)
+    total_manual = sum(row[9] for row in rows)
     classified = [row for row in rows if row[4] is not None]
     if classified:
         total_derived = sum(row[4]["derived"] for row in classified)
         total_no_longer = sum(row[4]["no_longer_needed"] for row in classified)
+        manual_total = (
+            f" + {total_manual} manual-switch hand choice"
+            f"{'s' if total_manual != 1 else ''}"
+            if total_manual
+            else ""
+        )
         print(
             f"TOTAL: {total_count} hand choice(s) across {len(rows)} record(s) "
             f"({total_texts} routine-specific hand-authored text"
             f"{'s' if total_texts != 1 else ''} + {total_still} still hand-supplied "
-            f"historical items; {total_derived} derived, {total_no_longer} no longer "
+            f"historical items{manual_total}; {total_derived} derived, {total_no_longer} no longer "
             f"needed; historical {total_premises} premises + {total_terminal} "
             f"terminal-stitch facts)"
         )
     else:
+        manual_total = (
+            f" + {total_manual} manual-switch hand choice"
+            f"{'s' if total_manual != 1 else ''}"
+            if total_manual
+            else ""
+        )
         print(
             f"TOTAL: {total_count} hand choice(s) across {len(rows)} record(s) "
             f"({total_texts} routine-specific hand-authored text"
             f"{'s' if total_texts != 1 else ''} + {total_still} still hand-supplied "
-            f"historical items; historical {total_premises} premises + "
+            f"historical items{manual_total}; historical {total_premises} premises + "
             f"{total_terminal} terminal-stitch facts)"
         )
     print(
@@ -412,7 +453,12 @@ def recompute(path: str) -> int:
         print(f"hand_choices: FAIL: {exc}", file=sys.stderr)
         return 1
     text_count = len(counted_texts)
-    reported = still + text_count
+    try:
+        manual_count = manual_switch_count(choices)
+    except ValueError as exc:
+        print(f"hand_choices: FAIL: {exc}", file=sys.stderr)
+        return 1
+    reported = still + text_count + manual_count
     old = choices.get("count")
     if (
         old == reported

@@ -41,6 +41,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ROOT / "tools"
 sys.path.insert(0, str(TOOLS))
+import attempt_ledger as al  # noqa: E402
 import sealed_clean_capture as scc  # type: ignore
 
 BATCH_PROTOCOL = "tekmerion-sealed-clean-batch/v1"
@@ -591,18 +592,81 @@ def main(argv: list[str] | None = None) -> int:
         )
         extra: dict = {}
         status_ok = response_row.get("_kind") == "RESULT" and response_row.get("rc") == "0"
+        ledger_path = None
         if info["kind"] == "obligation":
             adj_ok, adj_info = adjudicate_obligation(info, response_row)
             status_ok = status_ok and adj_ok
+            plan = info["plan"]
+            arch = str(plan.get("arch") or desc["arch"])
+            default_ctor = str(
+                plan.get("default_exec_ctor")
+                or al.DEFAULT_CONSTRUCTORS.get(arch, "")
+            )
+            ctor = str(plan.get("exec_ctor") or default_ctor)
+            explicit_flag = bool(plan.get("exec_ctor_explicit", False))
+            switch_kind = str(plan.get("exec_ctor_switch_kind") or "")
+            if not switch_kind:
+                if ctor != default_ctor:
+                    switch_kind = "manual_switch"
+                    explicit_flag = True
+                else:
+                    switch_kind = "default"
+            ledger_dir = Path(str(plan.get("workdir") or info["job_dir"]))
+            ledger_dir.mkdir(parents=True, exist_ok=True)
+            ledger_path = ledger_dir / "attempt-ledger.json"
+            kernel_rc = (
+                int(response_row.get("rc", "255"))
+                if response_row.get("_kind") == "RESULT"
+                else 1
+            )
+            try:
+                al.record_attempt(
+                    str(ledger_path),
+                    task=str(plan["task"]),
+                    arch=arch,
+                    default_constructor=default_ctor,
+                    constructor=ctor,
+                    kernel_rc=kernel_rc,
+                    transcript_path=str(transcript_path),
+                    switch_kind=switch_kind,
+                    explicit_constructor=explicit_flag,
+                    adjudicator_rc=adj_info.get("adjudicator_rc"),
+                )
+                al.finalize_attempt(
+                    str(ledger_path),
+                    outcome="checked" if status_ok else "refused",
+                    status="passing" if status_ok else "failed",
+                    reason=(
+                        "adjudicated-checked"
+                        if status_ok
+                        else f"batch-failed-kernel-rc-{kernel_rc}-adjudicator-rc-{adj_info.get('adjudicator_rc')}"
+                    ),
+                    adjudicator_rc=adj_info.get("adjudicator_rc"),
+                )
+                _, ledger_problems = al.validate_ledger_file(
+                    str(ledger_path), require_transcripts=True
+                )
+                if ledger_problems:
+                    raise ValueError(";".join(ledger_problems[:3]))
+            except (OSError, ValueError) as exc:
+                print(
+                    f"sealed_clean_batch: refused: attempt ledger for {desc['id']}: {exc}",
+                    file=sys.stderr,
+                )
+                return 7
             extra.update(
                 {
-                    "task": info["plan"]["task"],
-                    "theorem": info["plan"]["theorem"],
-                    "statement_sha256": sha256_file(Path(info["plan"]["statement_abs"])),
-                    "object_sha256": sha256_file(Path(info["plan"]["object_path"])),
-                    "answer_sha256": sha256_file(Path(info["plan"]["answer_path"])),
+                    "task": plan["task"],
+                    "theorem": plan["theorem"],
+                    "statement_sha256": sha256_file(Path(plan["statement_abs"])),
+                    "object_sha256": sha256_file(Path(plan["object_path"])),
+                    "answer_sha256": sha256_file(Path(plan["answer_path"])),
                     "expected_statement_sha256": adj_info.get("expected", ""),
                     "adjudicator_rc": adj_info.get("adjudicator_rc"),
+                    "attempt_count": 1,
+                    "exec_ctor_switch_kind": switch_kind,
+                    "manual_switch": switch_kind == "manual_switch",
+                    "hand_choice": switch_kind == "manual_switch",
                 }
             )
         if not status_ok:
@@ -628,6 +692,14 @@ def main(argv: list[str] | None = None) -> int:
                 "plugin": desc["plugin"],
                 "out": desc["out"],
                 "workdir": desc["workdir"],
+                **(
+                    {
+                        "attempt_ledger": str(ledger_path),
+                        "attempt_ledger_sha256": sha256_file(ledger_path),
+                    }
+                    if ledger_path is not None and ledger_path.is_file()
+                    else {}
+                ),
             }
         )
         print(
