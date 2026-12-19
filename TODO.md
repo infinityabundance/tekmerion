@@ -25764,13 +25764,33 @@ not look" into a verifiable check and report exact provenance per proof.
 *Acceptance:* tool/report/tests + one real admitted-proof provenance trace;
 pushed/mirrored.
 
-- [ ] **T11.117.8 (P0) Mutation-test the theorem/specification, not just the
+- [x] **T11.117.8 (P0) Mutation-test the theorem/specification, not just the
 generator.** For each closed row, mutate routine instructions (flip/drop/swap)
 and require the same theorem to fail on every mutant; weaken the conclusion or
 loosen a precondition and require the adjudicator to refuse it.  Publish a
 mutation score per row and keep every surviving mutant as a defect.  *Acceptance:*
 mutation harness + actual mutation score table for at least one checked row
 and refusal tests; pushed/mirrored.
+  Done XCII.747 (`tools/mutation_harness.py`,
+  `tests/test_mutation_harness.py`, evidence
+  `research/experiments/xcii747/{mutants,fast-results,statements}.json` and
+  `kernel/*.json`, receipt
+  `research/receipts/xcii747-mutation-harness.md`): tested the checked private
+  dev-corpus row `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` (committed
+  source/object/statement, generated answer digest `ebffdb9f…`) with 100
+  deterministic instruction mutants (42 drop, 42 flip, 16 dependent swap; 1
+  dead instruction excluded): fast bounded concrete search killed 91/100
+  (`proves_correct=false`; baseline 260 cases, no counterexample) and the 9
+  survivors are kept as defect-ledger entries with precise equivalence reasons
+  (first-limb x20=0 carry block or top-limb zero under the stated guard); a
+  bounded 5-mutant kernel/adjudicator subset (drop store, flip load/mul/adds/
+  adc) was refused 5/5 (`sealed_capture_rc=5`, `TacticException`, adjudicator
+  `rc=1`; sequential, 16G then justified 3G under memory pressure); weakened-
+  conclusion and loosened-precondition statements were refused 2/2 by the
+  digest/binding checker (`rc=4`) and by `adjudicate` (`ConclusionMismatch`,
+  `rc=1`); 12 new tests pass (20 with concrete tests; full discovery 487 pass,
+  skipped=1 after derived refresh); no `src/**`/frozen manifest change, proof
+  exposure log 0; no coverage/reserve/soundness claim; pushed/mirrored.
 
 - [ ] **T11.117.9 (P0) Engine result prediction before sealed/held-out runs.**
 Before any sealed/held-out run, write a timestamped prediction: expected
