@@ -62,9 +62,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks); T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19); T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19); T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19); T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19); T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19); T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2005 open items in `TODO.md` (155 in review-intake sections; 41 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2018 open items in `TODO.md` (168 in review-intake sections; 40 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -102,70 +102,9 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19) | 7 | 6 | 1 | 0 | 0 | 7 |
 | T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19) | 5 | 3 | 2 | 0 | 0 | 5 |
 | T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19) | 15 | 15 | 0 | 0 | 0 | 15 |
+| T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19) | 13 | 11 | 2 | 0 | 0 | 13 |
 
 ### Current P0/P1 blockers (last four review intakes)
-
-#### T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)
-
-- **T11.120.2 (P0; [ ] todo)** Witness families rather than single witnesses. For each eligible family, write several private implementations using different algorithms — Montgomery multiplication by R², shift-and-fold over the special form, and interleaved reduction — and require eligibility to close every variant within a preregistered resource budget
-  - **Acceptance:** family variants generated/committed, all run under preregistered budgets, per- variant results and eligibility rule recorded; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.120.3 (P1; [ ] todo)** Rehearsed-path equals run-path guard. Eliminate the recurring path mismatch (the copied driver `ROOT` resolving to `.bench/`): add absolute/canonical path resolution and a preflight assertion/test that the rehearsed path and the executed path are identical before launch
-  - **Acceptance:** guard/tool test and receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.120.6 (P0; [ ] todo)** Regenerate the drifted `cmul` dev row under the current contract and re-settle its 100 mutants. Regenerate the private `cmul` dev row (`arm.bignum_cmul_dev_n6`) and its query/object/manifest under the current full-reduction guard contract (`a < p_cmul_dev_n6`), re-run the 100-mutant campaign, then settle every survivor through emission and the kernel with attempt ledgers; update the defect ledger honestly
-  - **Acceptance:** regenerated row + 100-mutant results + survivor settlement + tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.120.7 (P0; [ ] todo)** Automatic dev-row freeze-drift census check. Add a census/check proving the current freeze can re-emit every committed dev row (catching row/engine drift such as the legacy-guard mismatch automatically), with permanent tests and report/`--check`
-  - **Acceptance:** tool/check/tests/ report/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.120.8 (P0; [ ] todo)** Repair the 33 pending self-containment rows (review priority 1). Repair/replace through sanctioned generation/admission tooling (no raw answer/ledger edits; exact blockers where not yet repairable) so strict admissions can grow back toward 279, while keeping the 33 rows explicitly pending until repaired
-  - **Acceptance:** repair plan/tooling/tests, repaired rows or exact blockers, strict headline updated honestly; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.120.9 (P0; [ ] todo)** Production snapshot trust boundary, provenance closure and dependency-directed invalidation (review priorities 2 & 7; formalizes T11.119.9). Implement `Restore(s,c)=Ok(v) => Valid(v) & Applicable(v,c) & Admissible(v,c)` with private-constructor validated snapshot types and no unchecked deserialization; propagate provenance transitively through every mathematical object (`P(v)=P_local(v) ∪ ⋃ P(u_i)`) including relationships, bounds, certificates, canonicalisation, DSFB, lemmas and snapshots; enforce knowledge-policy admissibility on the full dependency closure while keeping mathematical validity and knowledge admissibility separate; and investigate fine-grained dependency-directed invalidation that preserves unaffected work only when equivalence/dependency conditions are independently established. Move toward the production/Rust boundary where feasible or record the exact blocker
-  - **Acceptance:** spec/invariant, implementation/tests, provenance- closure policy checks, invalidation design/prototype or blocker, measured checks/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.119.9` (open)
-
-- **T11.120.10 (P1; [ ] todo)** Certified canonicalisation expansion (review priority 3). Expand certified canonicalisation/admissible structural reuse across additional mathematical forms, with exact certificates and transfer tests
-  - **Acceptance:** implemented checked canonicalisation extensions + tests/receipt or precise blockers; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.120.11 (P1; [ ] todo)** Template replacement programme (review priority 4). For each target template family (Montgomery mul/sqr, almost-Montgomery, P521, P256K1, Karatsuba, MADD/CMADD, carry/exit-frame, modular loops), track four stages — inventory (
-  - **Acceptance:** per-family stage ledger, at least one end-to-end general derivation/replacement with provenance and transfer validation or exact blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.120.12 (P1; [ ] todo)** Mathematical dependency-compression metrics. Publish the metrics alongside 898/898: \`L_math = N_supported_obligations / N_specialised_construction_rules\`, routine-specific proof text, specialised mathematical rules, general certified primitives, obligations per primitive, unfamiliar-implementation success, construction effort per obligation, and strictly admissible coverage, with desired trajectories and honest denominators
-  - **Acceptance:** deterministic derived metric tool/report/tests/ docs; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.120.13 (P0; [ ] todo)** Certified generalisation and integrated bound synthesis (review priorities 5 & 6; extends T11.119.11). Extend exact certified bound synthesis to integer/congruence/nonlinear/inductive reasoning integrated with DSFB, incremental relational constraints, canonicalisation and persistent snapshots; add certified generalisation across families
-  - **Acceptance:** checked extensions/tests/receipt or precise blockers per extension; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.119.11` (open)
-
-- **T11.120.14 (P1; [ ] todo)** Integrated DSFB discovery and capability-portfolio execution (review priorities 8 & 9; overlaps T11.119.10/13). Advance integrated DSFB discovery and execute the frozen capability portfolio on admissible development populations, measuring predicted vs observed unlocks
-  - **Acceptance:** measured portfolio/discovery results or precise blockers; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.119.10` (open), `T11.119.13` (open)
-
-- **T11.120.15 (P0; [ ] todo)** Adversarial corpus mandatory across every execution path. Make the permanent adversarial corpus a mandatory regression gate for every authoritative release and exercise the same cases across cold, warm, snapshot-restored, canonicalised, parallel and API-mediated execution paths; an invalid result must not be accepted because it enters through a different path
-  - **Acceptance:** path-matrix tests/tool/report + release/issuance hook and receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.120.16 (P0; [ ] todo)** Keep executable Rust–Lean refinement (G3), verdict integrity and independent evaluation continuously advanced (continuous foundation; overlaps T11.119.14/15). Close concrete refinement obligations for new arithmetic/acceptance paths, keep verdict integrity gates current, and pursue independent sealed validation only after private production-path reachability/rehearsal; record concrete
-  - **Acceptance:** refinement obligations/progress, verdict-integrity evidence, preregistered independent evaluation or exact blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.119.14` (open), `T11.119.15` (open)
-
-- **T11.120.17 (P1; [ ] todo)** Combined six-component unfamiliar-population demo. Demonstrate snapshots, canonicalisation, generalisation, DSFB, provenance enforcement and permanent adversarial tests together on a substantial unfamiliar mathematical population, reporting honest negative results and ablations
-  - **Acceptance:** preregistered protocol + measured integrated demo or precise blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 #### T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19)
 
@@ -284,18 +223,66 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** literature note + ordered task ledger + progress receipts; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
+#### T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)
+
+- **T11.124.1 (P0; [ ] todo)** Integer rounding and decide outside; close development `tomont_p384`. Find each residual quotient's exact integer range by exact interval reasoning over decoded bounds outside HOL; decide whether the atom is 0/1 outside the kernel; emit one kernel-checked certificate for the true branch (never probe with a failing proof). Add integer rounding inside the certificate: derive `a*x <= b` with integer coefficients and round to `a*x <= floor(b)` via a Chvátal–Gomory-style kernel step (e.g. a single kernel step from `x < y + 1` to `x <= y`); each rounding step must be linear to check so memory stays bounded. Refuse uncertifiable atoms explicitly; never fall back to an open-ended decision procedure. Add tests across query/equality/inequality/quotient/rounding cases; run private p384 witness and development `tomont_p384` (under decision 0028/authorized dev cap only) to a kernel-checked verdict if possible, measuring peak memory/allocations and ledger gate
+  - **Acceptance:** generic rounding+decide-outside implementation, tests, development run result/closed verdict or exact next blocker, receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.124.2 (P0; [ ] todo)** Find and fix the ~20 GiB live-heap reference holder. A failed `prove` left ~20 GiB live after returning; determine whether it is the exception value, bridge memo table, `try_val` retaining its argument, or probe instrumentation, and fix the root cause generically. Verify with targeted OCaml lifetime/GC/Memprof probes that failed/caught certificate attempts no longer retain gigabytes
+  - **Acceptance:** reproduced mechanism, fix/tests, before/after live-heap evidence; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.124.3 (P0; [ ] todo)** Fix RSS sampler conflict and make witness comparison comparable. The 23G trace's sampled group RSS (~71,360 kB) conflicted with the probe's ~20.9 GiB live measurement. Diagnose and fix `rss_sampler.py` sampling/cgroup path/reporting so future memory claims are trustworthy, and add tests for large-RSS/long-run cases. Also run the private p384 witness through the same probe/log and record, at the same marker, assumption count, whether `fwd_zero` succeeded first, and memory; the missing 60× comparison must exist. Fix instrumentation comparability (probe source/skip_decoded metadata) so the ledger gate can fire: witness cgroup 397,303,808 B → 454,541,312 B was `not_comparable` despite ratio 1.1441 > 1.10; make comparable or establish a valid matched baseline and honestly report any real regression
+  - **Acceptance:** sampler fix/tests, witness comparison, comparable gate or corrected baseline; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.124.4 (P0; [ ] todo)** Filter relevant assumptions and decide outside the kernel. For every bridge goal, select only hypotheses sharing variables with the goal (transitively through dependencies); usually a handful, not 46. Keep the decision outside HOL and emit one certificate for the true branch; never run a general decision procedure as an oracle that must fail to return a verdict. Add measurement of assumption closure size and first successful branch
+  - **Acceptance:** implementation/tests + measured closure reduction; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.124.5 (P0; [ ] todo)** Make the guard permanent in every bridge, with explicit resource guarantees/classified refusal. Apply the bounded assumption threshold guard and certificate path to all bridge routes, including the remaining direct `INT_ARITH_TAC` sites in `tools/bridge.ml` (approx lines 1914, 1922, 3383, 3458, 3478, 4548, 4598, 4611, 6008), not just forward-Montgomery. Refuse above threshold fail-closed; no silent fallback to the expensive algorithm. Classify refusals explicitly and guarantee that a bounded path cannot reintroduce the original memory explosion. Add tests/static checks for every route
+  - **Acceptance:** all routes routed/guarded, refusal classes/tests, equivalence/census validation plan or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.124.6 (P0; [ ] todo)** Verify bounded-path measurements and full run. Independently verify the 43× memory reduction (24,696,061,952 B → 570,793,984 B cgroup peak; live heap 21,548,603,688 B → 488,969,632 B; runtime 110.928 s killed → 61.791 s) and resolve the 1200 s timeout issue so the development proof can complete instead of timing out without hitting the cap. Establish an authoritative kernel-checked verdict and peak memory per row; target sub-gigabyte / <1 GB execution where feasible. Do not compare incomplete resource-limited runs with completed runs
+  - **Acceptance:** reproducible measurements + completed verdict or exact blocker/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.124.7 (P0; [ ] todo)** Re-emit and re-check the full census with peak memory per row through the strict self-containment gate. After generic fixes, re-freeze/re-emit/re-check census rows, record per-row peak memory and peak/certificate data, run strict self-containment validation, and update the memory ledger/scaling reports. Keep the pinned attempt-2 answer byte-identical; do not rewrite frozen sealed evidence; document digest/ answer changes only
+  - **Acceptance:** full census re-emission/validation report or exact authorized blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.124.8 (P0; [ ] todo)** Generalise bounded certificates across arithmetic families. Make the bounded linear certificate a shared primitive for ADD/SUB carry/borrow conservation, CMUL weighted scalar relationships, CMADD/MADD product/accumulation, MUL/SQR product-lattice identities, TOMONT conversion, DEMONT reduction/output, MONTMUL cancellation, MONTSQR symmetric products, and modular quotient/remainder relationships where linear; identify nonlinear/inequality/machine-correspondence parts requiring their own certified constructions
+  - **Acceptance:** family-stage ledger + at least one generic implementation/transfer validation or exact blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.124.9 (P0; [ ] todo)** Streaming and liveness-aware certificate replay; integrate certificates with architectural multipliers. Replay certificates with bounded live state, release dead premises at last use, and make certificate objects reusable/canonicalisable/snapshottable/incrementally extendable/ generalisable with explicit provenance and dependency invalidation. Ensure streaming/snapshot/canonicalisation do not retain unnecessary state or unbounded caches
+  - **Acceptance:** integration prototype/measurements/tests or exact blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.124.10 (P0; [ ] todo)** Verified reflective checkers (frontier). Establish a compact certificate-checker specification inside HOL once (`Check(A,b,q,c,λ) ⇒ Valid(A,b,q,c)`), run the checker on concrete certificates, and keep discovery outside the trusted kernel. Preserve executable-refinement (G3) obligations and independent adjudication; no unverified native computation replacing kernel acceptance
+  - **Acceptance:** formal soundness proof + executable checker integration + measured memory/ tests or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.124.11 (P0; [ ] todo)** Permanent memory/scaling regression gates and census metrics. Record peak memory per row, assert a regression gate for any row's peak >2× baseline, add near-linear width/instruction/relationship scaling tests, and publish memory per theorem, growth with width and certificate tightness across the census. Ensure gates cover all 246 self-contained rows and fail closed on instrumentation mismatch
+  - **Acceptance:** gates/tool/report/tests; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.124.12 (P1; [ ] todo)** Mathematical information density and predictive memory-aware discovery. Track bytes per unique node, allocated bytes per retained node, memory per established relationship, intermediate terms per final certificate, structural sharing ratio, unnecessary retained objects (target ~0), repeated normalisation work (target ~0), peak memory per completed proof and adjudicated coverage. Use memory ledger to predict likely memory of proof plans and select DSFB derivations by `J(d)=αT(d)+βM_peak(d)+γA(d)+δS(d)` subject to identical assurance; turn memory ledger into a predictive execution planner
+  - **Acceptance:** metrics/ planner prototype + matched workload/report/tests or exact blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.124.13 (P1; [ ] todo)** Integrate all multipliers and prioritise production memory reductions. Integrate snapshots, certified canonicalisation, generalisation, hash-consing, liveness analysis, incremental computation, DSFB, dependency-directed invalidation and memory-aware mathematical planning over a common representation. Prioritise verified production improvements over standalone prototypes: one completed 10× reduction beats ten prototypes. Keep the 5×/10×/25×/50×/100× ladder anchored to completed runs (private witness ~0.39 GB is the bar; target sub-gigabyte execution), require authoritative kernel verdicts, and translate memory efficiency into accelerating the non-negotiable 898/898 objective
+  - **Acceptance:** integrated implementation/measured progress + 898/898 tracking receipt; pushed/ mirrored.
+  - **Latest progress:** None recorded in the open item.
+
 ## Dependency relationships
 
 ### Cross-references from current open items
 
 | Source item | Referenced item | Referenced status in TODO |
 | --- | --- | --- |
-| `T11.120.9` | `T11.119.9` | open |
-| `T11.120.13` | `T11.119.11` | open |
-| `T11.120.14` | `T11.119.10` | open |
-| `T11.120.14` | `T11.119.13` | open |
-| `T11.120.16` | `T11.119.14` | open |
-| `T11.120.16` | `T11.119.15` | open |
 | `T11.121.6` | `T11.120.7` | open |
 | `T11.121.8` | `T11.119.9` | open |
 | `T11.121.8` | `T11.120.9` | open |

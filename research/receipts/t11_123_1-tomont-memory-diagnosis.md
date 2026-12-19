@@ -802,11 +802,10 @@ outside the tracked tree.
 
 ## 14. Post-publication ledger freshness correction
 
-The ledger's `lifecycle_perf_receipt` input hash was refreshed after the
-derived lifecycle report changed. Measurements are unchanged; the current
-`research/axis-a/mathematical-memory-ledger.json` SHA-256 is
-`fbe3d7c85675627dc122a37317d9a0a5374577100018fce9b9a6681be100e5a0`
-(7,911,294 bytes). The earlier hash
+The ledger's `lifecycle_perf_receipt` input hash is refreshed whenever the
+derived lifecycle report changes. Measurements are unchanged; the current
+ledger SHA-256 is recorded by `tools/memory_ledger.py check` and the committed
+ledger report. The earlier hash
 `1c9beeecb78ee5595d1acb95b546eb3b4c61b7dec05897567f6649ed00e42b82` in
 Section 4 and command transcripts is superseded by this correction; the
 forensic measurement evidence is unchanged.

@@ -27285,3 +27285,158 @@ independent adjudication. Capture every requirement and execute sequentially:
   preserve all previous evidence. *Acceptance:* literature note + ordered task
   ledger + progress receipts; pushed/mirrored.
 
+## T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)
+
+Stage 0 found one named cause (failed `INT_ARITH_TAC` probe over 46 assumptions)
+and T11.123.9 reduced the development `tomont_p384` peak from 24.70 GB to
+570.79 MB, but the run now stops on `FWD_REAL: cannot force residual quotient
+atoms`. Rational LP cannot prove integer-quotient branches; integer rounding
+and deciding outside the kernel are required. The reviewer's order is:
+(1) integer rounding + decide outside, closing `tomont_p384` as a development
+row with a kernel-checked verdict; (2) find the 20 GiB reference holder;
+(3) apply guard/certificate path to every bridge route; (4) re-emit the full
+census with peak memory per row through the strict gate. Capture every
+requirement:
+
+- [ ] **T11.124.1 (P0) Integer rounding and decide outside; close development
+  `tomont_p384`.** Find each residual quotient's exact integer range by exact
+  interval reasoning over decoded bounds outside HOL; decide whether the atom
+  is 0/1 outside the kernel; emit one kernel-checked certificate for the true
+  branch (never probe with a failing proof). Add integer rounding inside the
+  certificate: derive `a*x <= b` with integer coefficients and round to
+  `a*x <= floor(b)` via a Chvátal–Gomory-style kernel step (e.g. a single
+  kernel step from `x < y + 1` to `x <= y`); each rounding step must be linear
+  to check so memory stays bounded. Refuse uncertifiable atoms explicitly;
+  never fall back to an open-ended decision procedure. Add tests across
+  query/equality/inequality/quotient/rounding cases; run private p384 witness
+  and development `tomont_p384` (under decision 0028/authorized dev cap only)
+  to a kernel-checked verdict if possible, measuring peak memory/allocations
+  and ledger gate. *Acceptance:* generic rounding+decide-outside implementation,
+  tests, development run result/closed verdict or exact next blocker, receipt;
+  pushed/mirrored.
+
+- [ ] **T11.124.2 (P0) Find and fix the ~20 GiB live-heap reference holder.**
+  A failed `prove` left ~20 GiB live after returning; determine whether it is
+  the exception value, bridge memo table, `try_val` retaining its argument,
+  or probe instrumentation, and fix the root cause generically. Verify with
+  targeted OCaml lifetime/GC/Memprof probes that failed/caught certificate
+  attempts no longer retain gigabytes. *Acceptance:* reproduced mechanism,
+  fix/tests, before/after live-heap evidence; pushed/mirrored.
+
+- [ ] **T11.124.3 (P0) Fix RSS sampler conflict and make witness comparison
+  comparable.** The 23G trace's sampled group RSS (~71,360 kB) conflicted with
+  the probe's ~20.9 GiB live measurement. Diagnose and fix `rss_sampler.py`
+  sampling/cgroup path/reporting so future memory claims are trustworthy, and
+  add tests for large-RSS/long-run cases. Also run the private p384 witness
+  through the same probe/log and record, at the same marker, assumption count,
+  whether `fwd_zero` succeeded first, and memory; the missing 60× comparison
+  must exist. Fix instrumentation comparability (probe source/skip_decoded
+  metadata) so the ledger gate can fire: witness cgroup 397,303,808 B →
+  454,541,312 B was `not_comparable` despite ratio 1.1441 > 1.10; make
+  comparable or establish a valid matched baseline and honestly report any
+  real regression. *Acceptance:* sampler fix/tests, witness comparison,
+  comparable gate or corrected baseline; pushed/mirrored.
+
+- [ ] **T11.124.4 (P0) Filter relevant assumptions and decide outside the
+  kernel.** For every bridge goal, select only hypotheses sharing variables
+  with the goal (transitively through dependencies); usually a handful, not
+  46. Keep the decision outside HOL and emit one certificate for the true
+  branch; never run a general decision procedure as an oracle that must fail
+  to return a verdict. Add measurement of assumption closure size and first
+  successful branch. *Acceptance:* implementation/tests + measured closure
+  reduction; pushed/mirrored.
+
+- [ ] **T11.124.5 (P0) Make the guard permanent in every bridge, with explicit
+  resource guarantees/classified refusal.** Apply the bounded assumption
+  threshold guard and certificate path to all bridge routes, including the
+  remaining direct `INT_ARITH_TAC` sites in `tools/bridge.ml` (approx lines
+  1914, 1922, 3383, 3458, 3478, 4548, 4598, 4611, 6008), not just
+  forward-Montgomery. Refuse above threshold fail-closed; no silent fallback
+  to the expensive algorithm. Classify refusals explicitly and guarantee that
+  a bounded path cannot reintroduce the original memory explosion. Add
+  tests/static checks for every route. *Acceptance:* all routes routed/guarded,
+  refusal classes/tests, equivalence/census validation plan or exact blocker;
+  pushed/mirrored.
+
+- [ ] **T11.124.6 (P0) Verify bounded-path measurements and full run.**
+  Independently verify the 43× memory reduction (24,696,061,952 B →
+  570,793,984 B cgroup peak; live heap 21,548,603,688 B → 488,969,632 B;
+  runtime 110.928 s killed → 61.791 s) and resolve the 1200 s timeout issue so
+  the development proof can complete instead of timing out without hitting
+  the cap. Establish an authoritative kernel-checked verdict and peak memory
+  per row; target sub-gigabyte / <1 GB execution where feasible. Do not
+  compare incomplete resource-limited runs with completed runs. *Acceptance:*
+  reproducible measurements + completed verdict or exact blocker/receipt;
+  pushed/mirrored.
+
+- [ ] **T11.124.7 (P0) Re-emit and re-check the full census with peak memory
+  per row through the strict self-containment gate.** After generic fixes,
+  re-freeze/re-emit/re-check census rows, record per-row peak memory and
+  peak/certificate data, run strict self-containment validation, and update
+  the memory ledger/scaling reports. Keep the pinned attempt-2 answer
+  byte-identical; do not rewrite frozen sealed evidence; document digest/
+  answer changes only. *Acceptance:* full census re-emission/validation report
+  or exact authorized blocker; pushed/mirrored.
+
+- [ ] **T11.124.8 (P0) Generalise bounded certificates across arithmetic
+  families.** Make the bounded linear certificate a shared primitive for
+  ADD/SUB carry/borrow conservation, CMUL weighted scalar relationships,
+  CMADD/MADD product/accumulation, MUL/SQR product-lattice identities, TOMONT
+  conversion, DEMONT reduction/output, MONTMUL cancellation, MONTSQR
+  symmetric products, and modular quotient/remainder relationships where
+  linear; identify nonlinear/inequality/machine-correspondence parts requiring
+  their own certified constructions. *Acceptance:* family-stage ledger +
+  at least one generic implementation/transfer validation or exact blockers;
+  pushed/mirrored.
+
+- [ ] **T11.124.9 (P0) Streaming and liveness-aware certificate replay; integrate
+  certificates with architectural multipliers.** Replay certificates with
+  bounded live state, release dead premises at last use, and make certificate
+  objects reusable/canonicalisable/snapshottable/incrementally extendable/
+  generalisable with explicit provenance and dependency invalidation. Ensure
+  streaming/snapshot/canonicalisation do not retain unnecessary state or
+  unbounded caches. *Acceptance:* integration prototype/measurements/tests or
+  exact blockers; pushed/mirrored.
+
+- [ ] **T11.124.10 (P0) Verified reflective checkers (frontier).** Establish a
+  compact certificate-checker specification inside HOL once
+  (`Check(A,b,q,c,λ) ⇒ Valid(A,b,q,c)`), run the checker on concrete
+  certificates, and keep discovery outside the trusted kernel. Preserve
+  executable-refinement (G3) obligations and independent adjudication; no
+  unverified native computation replacing kernel acceptance. *Acceptance:*
+  formal soundness proof + executable checker integration + measured memory/
+  tests or exact blocker; pushed/mirrored.
+
+- [ ] **T11.124.11 (P0) Permanent memory/scaling regression gates and census
+  metrics.** Record peak memory per row, assert a regression gate for any
+  row's peak >2× baseline, add near-linear width/instruction/relationship
+  scaling tests, and publish memory per theorem, growth with width and
+  certificate tightness across the census. Ensure gates cover all 246
+  self-contained rows and fail closed on instrumentation mismatch. *Acceptance:*
+  gates/tool/report/tests; pushed/mirrored.
+
+- [ ] **T11.124.12 (P1) Mathematical information density and predictive
+  memory-aware discovery.** Track bytes per unique node, allocated bytes per
+  retained node, memory per established relationship, intermediate terms per
+  final certificate, structural sharing ratio, unnecessary retained objects
+  (target ~0), repeated normalisation work (target ~0), peak memory per
+  completed proof and adjudicated coverage. Use memory ledger to predict
+  likely memory of proof plans and select DSFB derivations by
+  `J(d)=αT(d)+βM_peak(d)+γA(d)+δS(d)` subject to identical assurance; turn
+  memory ledger into a predictive execution planner. *Acceptance:* metrics/
+  planner prototype + matched workload/report/tests or exact blockers;
+  pushed/mirrored.
+
+- [ ] **T11.124.13 (P1) Integrate all multipliers and prioritise production
+  memory reductions.** Integrate snapshots, certified canonicalisation,
+  generalisation, hash-consing, liveness analysis, incremental computation,
+  DSFB, dependency-directed invalidation and memory-aware mathematical
+  planning over a common representation. Prioritise verified production
+  improvements over standalone prototypes: one completed 10× reduction beats
+  ten prototypes. Keep the 5×/10×/25×/50×/100× ladder anchored to completed
+  runs (private witness ~0.39 GB is the bar; target sub-gigabyte execution),
+  require authoritative kernel verdicts, and translate memory efficiency into
+  accelerating the non-negotiable 898/898 objective. *Acceptance:* integrated
+  implementation/measured progress + 898/898 tracking receipt; pushed/
+  mirrored.
+
