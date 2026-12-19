@@ -26473,7 +26473,7 @@ without production wiring.
   *Acceptance:* implemented checked certificate extensions + tests/receipt or
   precise blockers per extension; pushed/mirrored.
 
-- [ ] **T11.119.12 (P0) Complete the permanent adversarial corpus across all
+- [x] **T11.119.12 (P0) Complete the permanent adversarial corpus across all
   reviewer-listed categories.** Ensure the permanent regression suite covers:
   modified theorem statement, substituted machine artifact, contaminated
   snapshot, missing mathematical premise, forged certificate, undeclared
@@ -26484,6 +26484,16 @@ without production wiring.
   prevented from authoritative issuance. Each must remain a permanent firing
   check. *Acceptance:* category coverage matrix, permanent tests, all refusals
   firing; pushed/mirrored.
+  **Done (XCII.769):** `tools/redteam_corpus.py` executes 30 fail-closed
+  attacks covering all 12 required categories (2–4 attacks each; 30/30 refused,
+  `categories=12/12`, deterministic `--write`/`--check`), with permanent tests
+  `tests/test_redteam_corpus.py` (10 tests, 60 subtests) and report
+  `research/axis-a/redteam-permanent-corpus.{json,md}`; resource-exhaustion cases
+  return execution failure/`exhausted` and never a proof verdict; stale checker
+  identities require revalidation; unauthorized constructor switching and
+  invalid evidence promotion are refused by policy; proof exposure 0; no
+  coverage/admission claim; receipt
+  `research/receipts/xcii769-permanent-adversarial-corpus.md`.
 
 - [ ] **T11.119.13 (P0) Run a frozen end-to-end comparison across unfamiliar
   development implementations.** Combine snapshots, certified canonicalisation,
