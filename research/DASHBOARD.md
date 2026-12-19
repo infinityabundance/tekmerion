@@ -63,7 +63,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure); T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks); T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification; T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate,. Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1969 open items in `TODO.md` (114 in review-intake sections; 27 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1968 open items in `TODO.md` (114 in review-intake sections; 27 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 

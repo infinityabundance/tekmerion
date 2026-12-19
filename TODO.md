@@ -26399,13 +26399,24 @@ without production wiring.
   35 targeted tests pass; proof exposure 0; no coverage/evidence cell edited;
   receipt `research/receipts/xcii767-self-containment-existing-row-gate.md`.
 
-- [ ] **T11.119.5 (P0) Track and repair the 33 unbound accepted rows.**
+- [x] **T11.119.5 (P0) Track and repair the 33 unbound accepted rows.**
   The 33 rows reference 12 distinct proof-local names (37 occurrences, including
   `mmlemma` 3 rows and `swlemma` 5 rows) traced to consulted-proof-derived
   templates; keep them in a pending-repair ledger/report until repaired through
   sanctioned generation/admission tooling (no raw editing of accepted answers
   or coverage ledger). *Acceptance:* pending-repair ledger + repair path/tooling
   or precise blocker with tests; pushed/mirrored.
+  **Done (XCII.768):** `tools/pending_repair_ledger.py` derives all 33 pending-
+  repair rows (12 names, 37 occurrences; `mmlemma` 3, `swlemma` 5) with answer/
+  query hashes, unbound names/lines, template origins/line provenance, strict
+  `pending_repair_unbound`/`strict_admission_eligible=false`, repair status and
+  raw-mutation refusal; writes `research/axis-a/self-containment-pending-repair.{json,md}`
+  (17 shared template groups; 16-row `byte_order_derive` group; exact blockers:
+  consulted-proof-derived templates in `src/tools/emit.rs`/`shift_ir.rs`, src
+  change requires refreeze/fresh emission, evaluator/sealed replay/admission
+  not run, historical answer/coverage bytes immutable); 7 new tests plus 23
+  related tests pass; no answer/ledger edits; proof exposure 0; receipt
+  `research/receipts/xcii768-self-containment-pending-repair-ledger.md`.
 
 - [ ] **T11.119.6 (P0) Tag every emitter template with origin commit and
   exposure class and carry it into construction level.** Build a reviewable
