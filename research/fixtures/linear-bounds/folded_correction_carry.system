@@ -1,0 +1,9 @@
+tekmerion-linear-bound-system/v1
+claim=linear-inequality-system
+vars=c cr x_c
+equalities=2
+equality=e0 c=1/1 x_c=1/1 = 7/1
+equality=e1 cr=1/1 x_c=-1/1 = 8/1
+inequalities=1
+inequality=i0 cr=-1/1 <= 0/1
+target c=1/1 <= 15/1

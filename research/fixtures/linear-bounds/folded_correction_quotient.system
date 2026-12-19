@@ -1,0 +1,9 @@
+tekmerion-linear-bound-system/v1
+claim=linear-inequality-system
+vars=q qr y_q
+equalities=2
+equality=e0 q=1/1 y_q=1/1 = 0/1
+equality=e1 qr=1/1 y_q=-1/1 = 1/1
+inequalities=1
+inequality=i0 qr=-1/1 <= 0/1
+target q=1/1 <= 1/1

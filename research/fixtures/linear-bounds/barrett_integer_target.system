@@ -1,0 +1,16 @@
+tekmerion-linear-bound-system/v1
+claim=linear-inequality-system
+vars=q q_hat r t x x0 x1
+equalities=4
+equality=e0 x=1/1 x0=-1/1 x1=-8/1 = 0/1
+equality=e1 q_hat=-512/1 t=-1/1 x1=240/1 = 0/1
+equality=e2 q=-17/1 r=-1/1 x=1/1 = 0/1
+equality=e3 x=1/1 = 2703/1
+inequalities=6
+inequality=i0 x0=1/1 <= 7/1
+inequality=i1 x0=-1/1 <= 0/1
+inequality=i2 t=1/1 <= 511/1
+inequality=i3 t=-1/1 <= 0/1
+inequality=i4 r=1/1 <= 16/1
+inequality=i5 r=-1/1 <= 0/1
+target q=1/1 q_hat=-1/1 <= 2/1

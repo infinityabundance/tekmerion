@@ -1,0 +1,430 @@
+{
+  "cases": [
+    {
+      "certificate": "tekmerion-linear-bound-cert/v1\nclaim=linear-inequality-bound\nvars=x y\nwitness x=3/1 y=3/1\nequalities=1\nequality=e0 x=1/1 y=-1/1 = 0/1\ninequalities=1\ninequality=i0 x=1/1 <= 3/1\ntarget y=1/1 <= 3/1\nlambda=e0 -1/1\nmu=i0 1/1\ndigest=sha256:e8cd16d24bbf848a8527cf13712d3d452a6c77b435e23e30137a64f8c06f8238\n",
+      "digest": "sha256:90936e8f7212db30d573e9c26ece85d0fbfbc5acc1630f7b8bdb8259458d6e52",
+      "id": "correlated_equality_transfer",
+      "ops": {
+        "dual": {
+          "cols": 4,
+          "pivots": 3,
+          "rows": 3
+        },
+        "primal": {
+          "cols": 5,
+          "pivots": 2,
+          "rows": 2
+        }
+      },
+      "source": "synthetic-correlated-v1",
+      "status": "certified",
+      "verified": {
+        "derived_bound": "3/1",
+        "digest": "e8cd16d24bbf848a8527cf13712d3d452a6c77b435e23e30137a64f8c06f8238",
+        "equalities": 1,
+        "inequalities": 1,
+        "kind": "linear-inequality-bound",
+        "lambda": [
+          "-1/1"
+        ],
+        "mu": [
+          "1/1"
+        ],
+        "payload_bytes": 221,
+        "target_bound": "3/1",
+        "vars": 2,
+        "witness": {
+          "x": "3/1",
+          "y": "3/1"
+        }
+      }
+    },
+    {
+      "certificate": "tekmerion-linear-bound-cert/v1\nclaim=linear-inequality-bound\nvars=x y\nwitness x=-2/1 y=7/1\nequalities=1\nequality=e0 x=1/1 y=1/1 = 5/1\ninequalities=2\ninequality=i0 x=1/1 <= 7/1\ninequality=i1 y=1/1 <= 7/1\ntarget x=2/1 y=2/1 <= 10/1\nlambda=e0 2/1\nmu=i0 0/1\nmu=i1 0/1\ndigest=sha256:19e2d55bf4ace967304d2b332980f7d804195650ba54963580c0615a87a3703b\n",
+      "digest": "sha256:2444416d9f790fe36e04eaaeb8aa4aa1353a6df2c80c8289db3bffddde68bba8",
+      "id": "correlated_sum_tight",
+      "ops": {
+        "dual": {
+          "cols": 5,
+          "pivots": 3,
+          "rows": 3
+        },
+        "primal": {
+          "cols": 6,
+          "pivots": 4,
+          "rows": 3
+        }
+      },
+      "source": "synthetic-correlated-v1",
+      "status": "certified",
+      "verified": {
+        "derived_bound": "10/1",
+        "digest": "19e2d55bf4ace967304d2b332980f7d804195650ba54963580c0615a87a3703b",
+        "equalities": 1,
+        "inequalities": 2,
+        "kind": "linear-inequality-bound",
+        "lambda": [
+          "2/1"
+        ],
+        "mu": [
+          "0/1",
+          "0/1"
+        ],
+        "payload_bytes": 264,
+        "target_bound": "10/1",
+        "vars": 2,
+        "witness": {
+          "x": "-2/1",
+          "y": "7/1"
+        }
+      }
+    },
+    {
+      "certificate": "tekmerion-linear-bound-cert/v1\nclaim=linear-inequality-bound\nvars=c cr x_c\nwitness c=15/1 cr=0/1 x_c=-8/1\nequalities=2\nequality=e0 c=1/1 x_c=1/1 = 7/1\nequality=e1 cr=1/1 x_c=-1/1 = 8/1\ninequalities=1\ninequality=i0 cr=-1/1 <= 0/1\ntarget c=1/1 <= 15/1\nlambda=e0 1/1\nlambda=e1 1/1\nmu=i0 1/1\ndigest=sha256:e6fc234a165f34bddafbd5ccca17f3e76dba3cfcb7e84accfdbe65c4e947f68c\n",
+      "digest": "sha256:c4072c3431b1e84119ff15e3a02f74a4680563779a12678bcc3558af58f36984",
+      "id": "folded_correction_carry",
+      "ops": {
+        "dual": {
+          "cols": 6,
+          "pivots": 4,
+          "rows": 4
+        },
+        "primal": {
+          "cols": 7,
+          "pivots": 3,
+          "rows": 3
+        }
+      },
+      "source": "committed-fixture:research/fixtures/dsfb-discovery/folded_correction.semantics(s0,s1,n0)",
+      "status": "certified",
+      "verified": {
+        "derived_bound": "15/1",
+        "digest": "e6fc234a165f34bddafbd5ccca17f3e76dba3cfcb7e84accfdbe65c4e947f68c",
+        "equalities": 2,
+        "inequalities": 1,
+        "kind": "linear-inequality-bound",
+        "lambda": [
+          "1/1",
+          "1/1"
+        ],
+        "mu": [
+          "1/1"
+        ],
+        "payload_bytes": 288,
+        "target_bound": "15/1",
+        "vars": 3,
+        "witness": {
+          "c": "15/1",
+          "cr": "0/1",
+          "x_c": "-8/1"
+        }
+      }
+    },
+    {
+      "certificate": "tekmerion-linear-bound-cert/v1\nclaim=linear-inequality-bound\nvars=q qr y_q\nwitness q=1/1 qr=0/1 y_q=-1/1\nequalities=2\nequality=e0 q=1/1 y_q=1/1 = 0/1\nequality=e1 qr=1/1 y_q=-1/1 = 1/1\ninequalities=1\ninequality=i0 qr=-1/1 <= 0/1\ntarget q=1/1 <= 1/1\nlambda=e0 1/1\nlambda=e1 1/1\nmu=i0 1/1\ndigest=sha256:c4289241620943bf59e021d0faa1ff7ccedba41c26df0a00cab67201104732b3\n",
+      "digest": "sha256:73374d58911e14348a937c59e83dbf0445da383d0dd3cfbcd157b5dbb3210651",
+      "id": "folded_correction_quotient",
+      "ops": {
+        "dual": {
+          "cols": 6,
+          "pivots": 4,
+          "rows": 4
+        },
+        "primal": {
+          "cols": 7,
+          "pivots": 3,
+          "rows": 3
+        }
+      },
+      "source": "committed-fixture:research/fixtures/dsfb-discovery/folded_correction.semantics(s6,s7,n1)",
+      "status": "certified",
+      "verified": {
+        "derived_bound": "1/1",
+        "digest": "c4289241620943bf59e021d0faa1ff7ccedba41c26df0a00cab67201104732b3",
+        "equalities": 2,
+        "inequalities": 1,
+        "kind": "linear-inequality-bound",
+        "lambda": [
+          "1/1",
+          "1/1"
+        ],
+        "mu": [
+          "1/1"
+        ],
+        "payload_bytes": 286,
+        "target_bound": "1/1",
+        "vars": 3,
+        "witness": {
+          "q": "1/1",
+          "qr": "0/1",
+          "y_q": "-1/1"
+        }
+      }
+    },
+    {
+      "certificate": "tekmerion-linear-bound-cert/v1\nclaim=linear-inequality-bound\nvars=corr d raw z z_d\nwitness corr=3/1 d=0/1 raw=3/1 z=0/1 z_d=0/1\nequalities=4\nequality=e0 d=1/1 z_d=2/1 = 0/1\nequality=e1 z_d=1/1 = 0/1\nequality=e2 raw=1/1 z=-1/1 = 3/1\nequality=e3 corr=1/1 d=11/1 z=-1/1 = 3/1\ninequalities=0\ntarget corr=-1/1 raw=1/1 <= 0/1\nlambda=e0 11/1\nlambda=e1 -22/1\nlambda=e2 1/1\nlambda=e3 -1/1\ndigest=sha256:99dcbb6bb95f026353bf990584535f61197f334e4432a7003aa8c91792ccd3be\n",
+      "digest": "sha256:e36ba2c18219ae7975ff4bfe10eb02253ead157aab9aeeaf786a4f5cedcbb717",
+      "id": "folded_correction_correction",
+      "ops": {
+        "dual": {
+          "cols": 9,
+          "pivots": 5,
+          "rows": 6
+        },
+        "primal": {
+          "cols": 10,
+          "pivots": 5,
+          "rows": 4
+        }
+      },
+      "source": "committed-fixture:research/fixtures/dsfb-discovery/folded_correction.semantics(s2,s3,s8,s9)",
+      "status": "certified",
+      "verified": {
+        "derived_bound": "0/1",
+        "digest": "99dcbb6bb95f026353bf990584535f61197f334e4432a7003aa8c91792ccd3be",
+        "equalities": 4,
+        "inequalities": 0,
+        "kind": "linear-inequality-bound",
+        "lambda": [
+          "11/1",
+          "-22/1",
+          "1/1",
+          "-1/1"
+        ],
+        "mu": [],
+        "payload_bytes": 380,
+        "target_bound": "0/1",
+        "vars": 5,
+        "witness": {
+          "corr": "3/1",
+          "d": "0/1",
+          "raw": "3/1",
+          "z": "0/1",
+          "z_d": "0/1"
+        }
+      }
+    },
+    {
+      "certificate": "tekmerion-linear-bound-cert/v1\nclaim=linear-inequality-bound\nvars=q q_hat r t x x0 x1\nwitness q=159/1 q_hat=40545/256 r=0/1 t=0/1 x=2703/1 x0=0/1 x1=2703/8\nequalities=4\nequality=e0 x=1/1 x0=-1/1 x1=-8/1 = 0/1\nequality=e1 q_hat=-512/1 t=-1/1 x1=240/1 = 0/1\nequality=e2 q=-17/1 r=-1/1 x=1/1 = 0/1\nequality=e3 x=1/1 = 2703/1\ninequalities=6\ninequality=i0 x0=1/1 <= 7/1\ninequality=i1 x0=-1/1 <= 0/1\ninequality=i2 t=1/1 <= 511/1\ninequality=i3 t=-1/1 <= 0/1\ninequality=i4 r=1/1 <= 16/1\ninequality=i5 r=-1/1 <= 0/1\ntarget q=1/1 q_hat=-1/1 <= 1039/512\nlambda=e0 15/256\nlambda=e1 1/512\nlambda=e2 -1/17\nlambda=e3 1/4352\nmu=i0 15/256\nmu=i1 0/1\nmu=i2 1/512\nmu=i3 0/1\nmu=i4 0/1\nmu=i5 1/17\ndigest=sha256:5dea29b345ae967c8253b61051eadae0e1f3c5cc2012a30234dbd15782790521\n",
+      "digest": "sha256:8b709d2797629557a479dc4a4a825e06008b776af0899dbef516d17e828447e4",
+      "id": "barrett_relaxed_bound",
+      "ops": {
+        "dual": {
+          "cols": 15,
+          "pivots": 16,
+          "rows": 8
+        },
+        "primal": {
+          "cols": 20,
+          "pivots": 11,
+          "rows": 10
+        }
+      },
+      "source": "committed-fixture:research/fixtures/modular-arithmetic/cases.json(bar17_error2_2703)",
+      "status": "certified",
+      "verified": {
+        "derived_bound": "1039/512",
+        "digest": "5dea29b345ae967c8253b61051eadae0e1f3c5cc2012a30234dbd15782790521",
+        "equalities": 4,
+        "inequalities": 6,
+        "kind": "linear-inequality-bound",
+        "lambda": [
+          "15/256",
+          "1/512",
+          "-1/17",
+          "1/4352"
+        ],
+        "mu": [
+          "15/256",
+          "0/1",
+          "1/512",
+          "0/1",
+          "0/1",
+          "1/17"
+        ],
+        "payload_bytes": 675,
+        "target_bound": "1039/512",
+        "vars": 7,
+        "witness": {
+          "q": "159/1",
+          "q_hat": "40545/256",
+          "r": "0/1",
+          "t": "0/1",
+          "x": "2703/1",
+          "x0": "0/1",
+          "x1": "2703/8"
+        }
+      }
+    },
+    {
+      "digest": "sha256:a4dadb7273c9a67dfe91a1a6bd0e512c14e93b5273c85e5e65c1e2537740d866",
+      "id": "barrett_integer_target",
+      "refusal": {
+        "code": "NotCertified",
+        "detail": {
+          "detail": "feasible system; target is not implied by this linear system at the requested bound and no unbounded direction was found",
+          "ops": {
+            "dual": {
+              "cols": 15,
+              "pivots": 16,
+              "rows": 8
+            },
+            "primal": {
+              "cols": 20,
+              "pivots": 11,
+              "rows": 10
+            },
+            "ray": {
+              "cols": 21,
+              "pivots": 24,
+              "rows": 11
+            }
+          }
+        }
+      },
+      "source": "committed-fixture:research/fixtures/modular-arithmetic/cases.json(bar17_error2_2703)",
+      "status": "refused"
+    },
+    {
+      "digest": "sha256:6252c9d7b45c454036f4b85a69e021e74589470285de63264053aa4bce83680b",
+      "id": "infeasible_equalities",
+      "refusal": {
+        "code": "Infeasible",
+        "detail": {
+          "constant": "-1/1",
+          "lambda": {
+            "e0": "1/1",
+            "e1": "-1/1"
+          },
+          "mu": {},
+          "ops": {
+            "farkas": {
+              "cols": 5,
+              "pivots": 2,
+              "rows": 2
+            },
+            "primal": {
+              "cols": 2,
+              "pivots": 1,
+              "rows": 2
+            }
+          },
+          "verified": true
+        }
+      },
+      "source": "synthetic-adversarial-v1",
+      "status": "refused"
+    },
+    {
+      "digest": "sha256:33e6aa5bf408f22a1dfc6cb993c73dd8bbe603dfd324aafe3fc4b47fce0a2273",
+      "id": "infeasible_inequalities",
+      "refusal": {
+        "code": "Infeasible",
+        "detail": {
+          "constant": "-1/1",
+          "lambda": {},
+          "mu": {
+            "i0": "1/1",
+            "i1": "1/1"
+          },
+          "ops": {
+            "farkas": {
+              "cols": 3,
+              "pivots": 2,
+              "rows": 2
+            },
+            "primal": {
+              "cols": 4,
+              "pivots": 1,
+              "rows": 2
+            }
+          },
+          "verified": true
+        }
+      },
+      "source": "synthetic-adversarial-v1",
+      "status": "refused"
+    },
+    {
+      "digest": "sha256:c2e2cf92492a92b81e632fb5cef31a33d8a366a4fd4539c5deec29a9b77652ef",
+      "id": "unbounded_target",
+      "refusal": {
+        "code": "Unbounded",
+        "detail": {
+          "gain": "1/1",
+          "ops": {
+            "dual": {
+              "cols": 2,
+              "pivots": 1,
+              "rows": 3
+            },
+            "primal": {
+              "cols": 5,
+              "pivots": 1,
+              "rows": 1
+            },
+            "ray": {
+              "cols": 6,
+              "pivots": 2,
+              "rows": 2
+            }
+          },
+          "ray": {
+            "x": "1/1",
+            "y": "0/1"
+          },
+          "verified": true
+        }
+      },
+      "source": "synthetic-adversarial-v1",
+      "status": "refused"
+    },
+    {
+      "digest": "sha256:8ae78b3b4dea96de2848861e1b5e10bc851dec9d1ba4d5d0428dcc99a82abb51",
+      "id": "not_certified_tighter_bound",
+      "refusal": {
+        "code": "NotCertified",
+        "detail": {
+          "detail": "feasible system; target is not implied by this linear system at the requested bound and no unbounded direction was found",
+          "ops": {
+            "dual": {
+              "cols": 2,
+              "pivots": 1,
+              "rows": 2
+            },
+            "primal": {
+              "cols": 3,
+              "pivots": 1,
+              "rows": 1
+            },
+            "ray": {
+              "cols": 4,
+              "pivots": 1,
+              "rows": 2
+            }
+          }
+        }
+      },
+      "source": "synthetic-adversarial-v1",
+      "status": "refused"
+    }
+  ],
+  "fixture": {
+    "description": "Synthetic, correlated, adversarial and committed-fixture-derived linear inequality bound cases for tools/linear_bound_cert.py (T11.118.14 / XCII.756).",
+    "path": "research/fixtures/linear-bounds/cases.json",
+    "sha256": "a2e5a55c057776170b886776c2a75f35737fa304c4066216c08effb950fd23ed"
+  },
+  "receipt": "XCII.756",
+  "schema": "tekmerion.linear-bound-report/v1",
+  "summary": {
+    "cases": 11,
+    "certified": 6,
+    "refusal_kinds": {
+      "Infeasible": 2,
+      "NotCertified": 2,
+      "Unbounded": 1
+    },
+    "refused": 5
+  },
+  "task": "T11.118.14"
+}

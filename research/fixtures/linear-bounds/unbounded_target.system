@@ -1,0 +1,7 @@
+tekmerion-linear-bound-system/v1
+claim=linear-inequality-system
+vars=x y
+equalities=0
+inequalities=1
+inequality=i0 x=-1/1 <= 0/1
+target x=1/1 <= 5/1
