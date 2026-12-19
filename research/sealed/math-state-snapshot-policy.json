@@ -1,0 +1,162 @@
+{
+  "protocol": "tekmerion-math-state-snapshot-policy",
+  "version": 1,
+  "schema": "tekmerion.math-state-snapshot-policy/v1",
+  "status": "enforced",
+  "description": "Fail-closed policy for layered immutable content-addressed mathematical-state snapshots with a trust fence (T11.118.10). Snapshots are created only from verified kernel replay or an approved deterministic build, bound to a semantic context and knowledge policy, and restored only after hash, image-freeze/build-input, transition-replay and kernel-state fingerprint verification. This is a standalone security/architecture prototype requested by T11.118.10; it does not marshal theorem values and makes no HOL kernel-speedup claim.",
+  "layers": [
+    "foundational",
+    "semantic",
+    "structural",
+    "relational",
+    "algebraic",
+    "dsfb",
+    "mathematical-knowledge",
+    "construction",
+    "adjudication"
+  ],
+  "layer_descriptions": {
+    "foundational": "Approved foundational kernel state: constants/axioms/definitions counts and digests, type operators and foundational definitions identity.",
+    "semantic": "Machine/instruction/DSL semantics, type/definition context digests and generic decoding rules.",
+    "structural": "Typed IR, obligation/proof-skeleton structure, dependency graph shape and construction graph structure.",
+    "relational": "Relations, substitutions, mappings, ordering/residue relations and correspondence links.",
+    "algebraic": "Normal forms, algebraic expressions, weighted sums/products, carries, bounds and reduction identities.",
+    "dsfb": "Residual-directed discovery (DSFB) obstruction spaces, residual frontiers and discovery-state summaries.",
+    "mathematical-knowledge": "Verified lemma/theorem catalogue identity, axiom policy and knowledge-policy-bound entries.",
+    "construction": "Proof-construction steps, tactic scripts/certificates and construction transition witnesses.",
+    "adjudication": "Structured verdicts, checked outcomes, tier statuses and adjudication records."
+  },
+  "creation": {
+    "permitted_sources": [
+      "kernel_replay",
+      "approved_deterministic_build"
+    ],
+    "required_witness_protocol": "tekmerion-kernel-replay-witness",
+    "required_witness_version": 1,
+    "required_hex_fields": [
+      "manifest_sha256",
+      "image_freeze_digest",
+      "build_inputs_digest",
+      "state_digest"
+    ],
+    "required_forbidden_false_flags": [
+      "development_session_deletion",
+      "target_specific_knowledge",
+      "prohibited_knowledge_included"
+    ],
+    "kernel_fingerprint_fields": [
+      "constants",
+      "axioms",
+      "definitions",
+      "constants_sha256",
+      "axioms_sha256",
+      "definitions_table_digest"
+    ],
+    "require_committed_image_pins": true,
+    "require_build_inputs_digest_recomputes": true,
+    "require_foundational_fingerprint_binding": true,
+    "require_state_digest_binding": true
+  },
+  "trust_fence": {
+    "bound_to_semantic_context": true,
+    "bound_to_knowledge_policy": true,
+    "restore_verifies": [
+      "snapshot_sha256_and_canonical_json",
+      "image_freeze_and_build_input_pins",
+      "creation_witness_digest_and_flags",
+      "semantic_context_digest",
+      "knowledge_policy_digest",
+      "layer_object_hashes",
+      "transition_chain_proof",
+      "kernel_state_fingerprint"
+    ],
+    "kernel_fingerprint_before_obligations": true,
+    "record_fingerprint_in_verdict_and_manifest": true,
+    "fail_closed": true
+  },
+  "tier_policy": {
+    "development": {
+      "persisted_snapshot": "permitted",
+      "snapshot_restore": "permitted_with_fence",
+      "cold_replay": "permitted",
+      "knowledge_policy_mode": "development",
+      "require_same_trusted_run": false
+    },
+    "production": {
+      "persisted_snapshot": "permitted",
+      "snapshot_restore": "permitted_with_fence",
+      "cold_replay": "permitted",
+      "knowledge_policy_mode": "production",
+      "require_same_trusted_run": false
+    },
+    "admitted": {
+      "persisted_snapshot": "refused",
+      "snapshot_restore": "same_trusted_run_only",
+      "cold_replay": "required_or_same_trusted_run",
+      "knowledge_policy_mode": "sealed",
+      "require_same_trusted_run": true
+    },
+    "reserve": {
+      "persisted_snapshot": "refused",
+      "snapshot_restore": "same_trusted_run_only",
+      "cold_replay": "required_or_same_trusted_run",
+      "knowledge_policy_mode": "sealed",
+      "require_same_trusted_run": true
+    },
+    "sealed": {
+      "persisted_snapshot": "refused",
+      "snapshot_restore": "same_trusted_run_only",
+      "cold_replay": "required_or_same_trusted_run",
+      "knowledge_policy_mode": "sealed",
+      "require_same_trusted_run": true
+    }
+  },
+  "firing_control": {
+    "period_restores": 3,
+    "fail_closed_on_mismatch": true,
+    "compare": [
+      "snapshot_digest",
+      "layer_digests",
+      "layer_content_digests",
+      "semantic_context",
+      "knowledge_policy",
+      "kernel_fingerprint",
+      "assumptions",
+      "dependencies"
+    ]
+  },
+  "isolation": {
+    "prohibited_env_vars": [
+      "LD_PRELOAD",
+      "LD_AUDIT",
+      "TEKMERION_PRELOADED_IMAGE",
+      "TEKMERION_PRELOADED_IMAGE_PATH",
+      "MONT_HELP_IMAGE",
+      "MONT_HELP_PATH",
+      "TEKMERION_DEV_IMAGE",
+      "TEKMERION_PRELOADED_IMAGE_MARKER"
+    ],
+    "extra_prohibited_value_tokens": [
+      "TEKMERION_PRELOADED_IMAGE_MARKER_V1",
+      "Marshal.from_string",
+      "mont_help.image",
+      "mont_help.ml",
+      "new_axiom",
+      "CHEAT_TAC"
+    ],
+    "require_clean_env": true,
+    "require_fresh_0700_temp": true,
+    "refuse_shared_temp": true,
+    "refuse_temp_inside_frozen_image": true,
+    "refuse_cross_worker": true,
+    "require_parent_state_unchanged": true
+  },
+  "prohibited_sources": {
+    "acceleration_policy": "research/sealed/acceleration-policy.json",
+    "prohibited_theorem_name_source": "research/dev-corpus/mont/mont_help_image.semantics.txt",
+    "sealed_clean_allowlist": "research/sealed/sealed-clean/allowlist.json",
+    "sealed_clean_meta": "research/sealed/sealed-clean/meta.{arch}.ml",
+    "sealed_clean_manifest": "research/sealed/sealed-clean/manifest.{arch}.json"
+  },
+  "max_evidence_blob_bytes": 8388608
+}
