@@ -26185,7 +26185,7 @@ without production wiring.
   Barrett; no `src/**` change, no coverage/reserve/HOL claim, exposure log 0;
   pushed/mirrored.
 
-- [ ] **T11.118.15 (P1) Evolve coverage frontier levels 2–4.** Add diagnostic
+- [x] **T11.118.15 (P1) Evolve coverage frontier levels 2–4.** Add diagnostic
   refinement from actual construction failures, decompose broad capabilities
   (`bound_derivation` into affine/weighted/product/carry/quotient/non-word-
   aligned/correction/inductive primitives), AND/OR hypergraph combination/portfolio
@@ -26193,6 +26193,20 @@ without production wiring.
   test (alter protected membership metadata, require development classifications/
   rankings unchanged; only protected aggregate changes).  *Acceptance:* updated
   implementation/tests/metamorphic proof; pushed/mirrored.
+  **Done (XCII.760):** `tools/coverage_frontier.py` extended deterministically
+  with level-2 generic diagnostic refinement and provenance (56 obligations,
+  3,152 refinement provenance records, 10 parent-capability additions),
+  eight-primitive `bound_derivation` decomposition (614 obligations, 3,004
+  primitive incidences, fallback 0, rollup true), level-3 AND/OR hypergraph +
+  exact budget portfolio optimiser (51 requirement groups, 619 obligations,
+  14 selectable items, 0 OR groups justified), level-4 observed-receipt cost
+  calibration (61 measured receipts SHA-verified; 3 capabilities calibrated,
+  rest and all primitives explicitly heuristic) and regenerated frontier/graph/
+  portfolio outputs; `tools/coverage_frontier_metamorphic.py` proves
+  development projection identical under protected-membership mutation while
+  only protected aggregate changes and privacy holds; 18 frontier tests pass
+  (plus 15 related); coverage unchanged 279/898; receipt
+  `research/receipts/xcii760-coverage-frontier-levels-2-4.md`, decision 0020.
 
 - [ ] **T11.118.16 (P0) Production integration and shared typed construction
   context.** Converge standalone tools (product-lattice, adaptive exact solver,

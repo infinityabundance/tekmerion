@@ -112,6 +112,80 @@ Formula: `leverage(c) = sum_{t in blocked(c)} w_t * DeltaP_t(c) / estimated_cost
 
 `transitive shared` is a declared prerequisite closure over the capability graph and overlaps; it is not a measured unlock count. The heuristic score is not a guarantee, not a probability of success, and not tuned to protected targets.
 
+## Level 2 diagnostic refinement (from committed refusal/refusal-observation evidence)
+
+- Obligations with a generic structural diagnostic signature: **56**.
+- Commitment-preserving refinement records: 3152; obligations with parent-capability additions: 10 (total additions: 10).
+- Failure kinds: `close_refusal`=4, `missing_constructor`=31, `registry_rejection`=12, `structure_rejection`=9.
+- Parsed shapes: `almost_montgomery_square`=1, `edwards_decode`=2, `edwards_encode`=1, `edwards_point`=8, `edwards_scalarmul`=4, `modular_conditional_inverse`=6, `modular_square_root`=2, `montgomery_conditional_inverse`=5, `montgomery_reduction`=1, `negated_modular_inverse`=1, `variable`=4.
+- Observation refusal files discovered and checked: 34; rows: 34; unsupported tasks affected: 0.
+- Construction records checked: 12; their provenance is in the JSON report.
+
+Every refinement record carries source path, field and line provenance in the JSON report; only generic structural signatures are retained (no raw refusal text or target-specific addresses).
+
+## Capability decomposition: bound_derivation primitives
+
+- Baseline parent obligations: **614**; refined parent obligations: **614**; obligations with at least one primitive: **614**.
+- Primitive membership incidences (not disjoint, separate from parent counts): 3004.
+- Rollup union matches refined bound_derivation obligations: True; fallback obligations: 0.
+
+| primitive | heuristic cost | obligations | arm | x86 | distinct families | description |
+|---|---:|---:|---:|---:|---:|---|
+| `affine_inequality_closure` | 1 | 86 | 35 | 51 | 30 | Close affine/linear inequalities, comparison/canonicality and conditional-select bounds. |
+| `weighted_limb_bounds` | 1 | 606 | 329 | 277 | 114 | Bound limb/digit/lane widths and positional weights under fixed or symbolic lengths. |
+| `nonlinear_product_envelopes` | 2 | 580 | 307 | 273 | 105 | Bound nonlinear product/square/accumulator envelopes before reduction or combination. |
+| `carry_chain_invariants` | 1 | 589 | 312 | 277 | 105 | Maintain limb-wise carry/borrow propagation and no-overflow invariants across chains. |
+| `quotient_error_bounds` | 2 | 527 | 274 | 253 | 101 | Bound quotient/remainder, inverse, square-root or reduction error terms. |
+| `nonword_aligned_modulus_folding` | 2 | 215 | 114 | 101 | 47 | Fold bounds for moduli whose bit width is not word-aligned (e.g. 255/521-bit public moduli). |
+| `conditional_correction_bounds` | 1 | 31 | 17 | 14 | 11 | Bound conditional add/subtract/negate correction steps and selection branches. |
+| `inductive_range_preservation` | 2 | 370 | 197 | 173 | 90 | Preserve range bounds across loop/recursive/scalar/variable-length induction. |
+
+Primitive costs are authored heuristic relative units; the parent rollup is preserved and primitive incidences are not double-counted in `capability_membership_incidences`.
+
+## Level 3 AND/OR hypergraph and portfolio optimiser
+
+- Obligation nodes: **619** in 51 requirement groups; OR-alternative groups: 0; selectable items: 14.
+- Semantics: each obligation has AND requirement routes; it unlocks only when all items of at least one route are selected. Committed evidence justifies no OR alternatives, so all real obligations are AND-only.
+
+| budget | cost | selected items | unlocked obligations | unlocked fraction | equal-share credit sum |
+|---:|---:|---|---:|---:|---:|
+| 4.0 | 3.529 | `semantic_decoding` | 3 | 0.004847 | 16.997763 |
+| 8.0 | 7.529 | `semantic_decoding`, `affine_inequality_closure`, `weighted_limb_bounds`, `carry_chain_invariants`, `conditional_correction_bounds` | 5 | 0.008078 | 177.856385 |
+| 12.0 | 11.487 | `semantic_decoding`, `relationship_discovery`, `affine_inequality_closure`, `carry_chain_invariants`, `conditional_correction_bounds` | 9 | 0.014540 | 168.225036 |
+| 16.0 | 15.958 | `arithmetic_recognition`, `relationship_discovery`, `weighted_limb_bounds`, `nonlinear_product_envelopes`, `carry_chain_invariants`, `nonword_aligned_modulus_folding` | 39 | 0.063005 | 363.952633 |
+| 20.0 | 19.958 | `relationship_discovery`, `modular_reduction`, `certificate_construction`, `affine_inequality_closure`, `weighted_limb_bounds`, `nonlinear_product_envelopes`, `carry_chain_invariants`, `quotient_error_bounds` | 45 | 0.072698 | 440.387879 |
+| 24.0 | 23.958 | `arithmetic_recognition`, `relationship_discovery`, `modular_reduction`, `certificate_construction`, `weighted_limb_bounds`, `nonlinear_product_envelopes`, `carry_chain_invariants`, `quotient_error_bounds` | 126 | 0.203554 | 489.616198 |
+
+### Illustrative single-capability leverage over-count (`illustrative_synthetic_not_measured`)
+
+- Items/costs: {'A': 1, 'B': 1, 'C': 1}; obligations: [{'id': 't1', 'requirements': ['A', 'B']}, {'id': 't2', 'requirements': ['A', 'B']}, {'id': 't3', 'requirements': ['C']}]; budget: 2.
+- Independent equal-share reach: {'A': 1.0, 'B': 1.0, 'C': 1.0}; top pair ['A', 'C'] sums to credit 2.0 but unlocks 1; optimal pair ['A', 'B'] unlocks 2.
+- Single-capability equal-share reach credits 0.5 per obligation requiring {A,B}, so A and C each have reach 1.0; the top-two independent items {A,C} sum to 2.0 credited reach but jointly unlock only t3 (1 obligation), whereas the combination {A,B} unlocks both t1 and t2 (2 obligations). Partial credit over-counts progress under AND semantics.
+
+This example is synthetic and illustrative, not a measured ledger result. Portfolio costs are heuristic or partially calibrated as labelled per item, and the optimiser is exhaustive over the small selectable item set.
+
+## Level 4 calibrated costs from committed outcome observations
+
+- Measured receipts indexed and SHA-256 verified: **61**; calibration threshold: 5 unambiguous single accepted-task receipts.
+- Calibrated capabilities: `semantic_decoding`, `relationship_discovery`, `bound_derivation`; heuristic-only capabilities: `arithmetic_recognition`, `modular_reduction`, `invariant_synthesis`, `certificate_construction`, `kernel_closure`, `evidence_admission`.
+- Declared comparability scale: 600.0 s per relative unit (`declared_comparability_scale_not_measured`).
+
+| capability | heuristic | samples | observed median elapsed_s | calibrated | effective | label |
+|---|---:|---:|---:|---:|---:|---|
+| `semantic_decoding` | 2 | 11 | 3035.037 | 3.529 | 3.529 | `blended_heuristic_and_observed_receipt_elapsed_not_capability_isolated` |
+| `arithmetic_recognition` | 5 | 1 | 11813.431 | — | 5.0 | `heuristic_not_measured` |
+| `relationship_discovery` | 4 | 12 | 3549.3105 | 4.958 | 4.958 | `blended_heuristic_and_observed_receipt_elapsed_not_capability_isolated` |
+| `bound_derivation` | 3 | 12 | 3549.3105 | 4.458 | 4.458 | `blended_heuristic_and_observed_receipt_elapsed_not_capability_isolated` |
+| `modular_reduction` | 4 | 0 | — | — | 4.0 | `heuristic_not_measured` |
+| `invariant_synthesis` | 5 | 1 | 11813.431 | — | 5.0 | `heuristic_not_measured` |
+| `certificate_construction` | 4 | 0 | — | — | 4.0 | `heuristic_not_measured` |
+| `kernel_closure` | 2 | 0 | — | — | 2.0 | `heuristic_not_measured` |
+| `evidence_admission` | 2 | 0 | — | — | 2.0 | `heuristic_not_measured` |
+
+Observed receipt elapsed time is whole-receipt harness time shared across the cited task's capabilities; it is not a capability-isolated measurement. Sparse capabilities and all primitives keep heuristic labels, and no statistical calibration is claimed. Limitations are recorded in the JSON report.
+
+The metamorphic noninterference proof for protected-population membership is generated as `research/axis-a/coverage-frontier-metamorphic.json`.
+
 ## Auxiliary public evidence blockers
 
 - Evidence refusals (all `forbidden/target-local`, accepted rows): 33 -> mapped to `evidence_admission`.
@@ -119,8 +193,8 @@ Formula: `leverage(c) = sum_{t in blocked(c)} w_t * DeltaP_t(c) / estimated_cost
 
 ## Protected population aggregate metadata
 
-- Aggregate-only: True; used for capability assignment: False; used for leverage weights/costs: False; per-target protected ids emitted in leverage: False.
-- Individual reserve/protected target identities and query-shape classes are not used to tune weights or priorities and must not be read as constructor-development hints.
+- Aggregate-only: True; used for capability assignment: False; used for leverage weights/costs: False; used for diagnostic refinement: False; used for calibrated costs: False; per-target protected ids emitted in leverage: False; in portfolio: False.
+- Individual reserve/protected target identities and query-shape classes are not used to tune weights, costs, refinements, hypergraph requirements or priorities and must not be read as constructor-development hints.
 
 ## Caveats
 
@@ -133,24 +207,140 @@ Formula: `leverage(c) = sum_{t in blocked(c)} w_t * DeltaP_t(c) / estimated_cost
 - Declared capability prerequisite edges are a reviewable hypothesis, not measured dependencies; transitive shared leverage sets overlap and do not sum to a total.
 - Reserve metadata snapshots differ by version (active reserve after spend, v4 registry snapshots and the XCII.678 pre-spend classification); each file is reported as its own snapshot and never summed.
 - Kernel closure and evidence admission have zero direct unsupported-ledger obligations in the current public metadata; their auxiliary blockers come from evidence completeness/refusal metadata and are reported separately.
+- Level 2 diagnostic refinement uses generic structural signatures derived from committed public refusal metadata (census/result files and observation refusal records) plus committed construction records; raw refusal text is not emitted, no protected membership metadata is used, and no human proof file was opened.
+- bound_derivation is decomposed into eight declared primitive sub-capabilities; the baseline parent membership and counts.by_capability are preserved, and primitive incidences roll up to bound_derivation without being added to capability_membership_incidences.
+- Level 3 AND/OR semantics are explicit: in the committed ledger every obligation has one AND route; OR alternatives are supported by the optimiser and tests but are not invented where committed evidence does not justify them. Portfolio costs are heuristic or partially calibrated as labelled per item.
+- Level 4 calibration blends authored heuristic costs with observed committed receipt elapsed time only for capabilities with at least five unambiguous single-accepted-task receipt observations, using a declared 600 s/relative-unit comparability scale; those observations share task-level harness time and are not capability-isolated measurements. All other capabilities and all primitives keep heuristic labels.
+- Protected population membership metadata is aggregate-only and excluded from diagnostic refinement, cost calibration, hypergraph requirements and rankings; the metamorphic noninterference proof is a separate generated artifact research/axis-a/coverage-frontier-metamorphic.json.
 
 ## Inputs
 
 | path | sha256 | bytes |
 |---|---|---:|
 | `research/axis-a/construction-exposure.json` | `5d26d2e006f540004b0390db682df8716f857ce5b697e3b4bdce6c98caf17221` | 62733 |
+| `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json` | `21c1055d61a6108aa602f1177349f718efcd486748c90b8ccd50b59bb4dc9fd3` | 29991 |
+| `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` | `0c09dd2a43a6b9c796e64542cfb7e729c6991633094b5bd9ae600db3d2355f58` | 17277 |
+| `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` | `d5d7067e09b875f5f6be788d6b09f9f9bd8a933b0babba9d11caaa104e9539a9` | 18976 |
+| `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` | `4161bb926f4db6e00941a8650d1c4d00f8c2877ae223001b7ae004c98e1677e0` | 19064 |
+| `research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json` | `8952793b5733751e4673a404778253a091a2204126566decfc161188c19df296` | 16131 |
+| `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` | `238667326d1fc455cd5206557c4876fe474d185aadbd8830aa138477d3108f11` | 16219 |
+| `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` | `a053d127e683d40588a02e5150176c126c9957a26579078f47872584d183af02` | 30350 |
 | `research/axis-a/coverage-summary.json` | `f09628d9894a4347da937249f6d1f572feabb48b77f12a30bf8d8accd85092c7` | 4099 |
 | `research/axis-a/coverage.csv` | `200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4` | 110228 |
 | `research/axis-a/current-emission.csv` | `531670b39522a9e84bfc328c856c08985765405eca08e8fcade69b4a38d4f4a6` | 208404 |
 | `research/axis-a/disclosed-development-allowlist.json` | `0bf9f2b91413b1c89dc93e4ce172508635ba4e9371fe7566469766406df1eefc` | 18223 |
 | `research/axis-a/evidence-record-completeness.json` | `23a96749ab8b8541c0c95e323c3a5895b1c9cd55ba2e37f10f21e10ee9bebf46` | 60135 |
 | `research/axis-a/evidence-refusals.csv` | `5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887` | 12612 |
+| `research/axis-a/kernel-attempt-budget-table.json` | `58c540ac646cc859a49e653792a3474b229e19ae281d5bc13e6d912c6310d5c0` | 17614 |
+| `research/axis-a/marginal-cost.json` | `b4dcca7751bc8ea74784906b381a07f196ebdd99448e1871413edd2bef068e89` | 492591 |
+| `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/refusal.json` | `3e147bdb79096c2ed5916f104681d8673f2131cbbbcbd73db3665216583b07e5` | 390 |
+| `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/refusal.json` | `3793196c9b2b8c35f4de385b02c6820811335a457857046a4de2c11e4e627a51` | 390 |
+| `research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/refusal.json` | `d191fbcd88292af2b0ff4eb521fb14c3f04de238deceaca841fcf93c91c8f69b` | 390 |
+| `research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT/refusal.json` | `419323f57da63fcbe3907b060c507e13a56e4ca9ed964160c7975847f9bfc849` | 390 |
+| `research/axis-a/observations/arm__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT/refusal.json` | `87f3dd1a40907f8c661a195087fd49b47c58b2ab100d431148608be1432a751c` | 396 |
+| `research/axis-a/observations/arm__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/refusal.json` | `bcb14455fc135593b7756801e3127c280e0de63e2e49cbccf6a9073c2280d03f` | 393 |
+| `research/axis-a/observations/arm__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/refusal.json` | `07a89d6001fd23bd0ea66db8a4e853a4fe0f4a4aa1c1145ac711461c50901878` | 396 |
+| `research/axis-a/observations/arm__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/refusal.json` | `f4ae85e5431102d10978d8c095f933fbda09f833746e1f2dae87f7cf5406f215` | 393 |
+| `research/axis-a/observations/arm__bignum_montmul_p384_alt__BIGNUM_AMONTMUL_P384_ALT_CORRECT/refusal.json` | `2ecb9bcb1ba57614646c23c3615a5bd27eeac346d3397a97a7f955647036ce94` | 327 |
+| `research/axis-a/observations/arm__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT/refusal.json` | `c09f2100917d7793a9459ef03457b21e648b8974fab1752e5f0e0a6f67684981` | 326 |
+| `research/axis-a/observations/arm__bignum_montmul_p521_alt__BIGNUM_MONTMUL_P521_ALT_CORRECT/refusal.json` | `727c3a2e1a4aa0f5f1e3f2bb3954dd7a74688e76c2bea51656bcbc4640e2873e` | 340 |
+| `research/axis-a/observations/arm__bignum_montsqr_p384_alt__BIGNUM_MONTSQR_P384_ALT_CORRECT/refusal.json` | `4704f9f7ce9614a10c7a5507e24699c14afa376a1d2623d89ebf7e97af66aca5` | 326 |
+| `research/axis-a/observations/arm__bignum_montsqr_p521_alt__BIGNUM_MONTSQR_P521_ALT_CORRECT/refusal.json` | `f0e566f549d733a161f872277c64e8aef6e1c8457cab2760671ef98ab7901a7c` | 340 |
+| `research/axis-a/observations/arm__bignum_mul_6_12__BIGNUM_MUL_6_12_CORRECT/refusal.json` | `1a9d86b7217aad1f54458846a60c2f13adec16a268465d895ae14327eb27e15c` | 280 |
+| `research/axis-a/observations/arm__bignum_mul_p256k1_alt__BIGNUM_MUL_P256K1_ALT_CORRECT/refusal.json` | `18755ff96b23496d8b8947f34a224b8ea147fb64958391c7f556f87ca8abb7f7` | 331 |
+| `research/axis-a/observations/arm__bignum_shl_small__BIGNUM_SHL_SMALL_CORRECT/refusal.json` | `f59be03a280ced5be80a19aa54dbb54a505beb0a77bccbf921a47e4448086eac` | 316 |
+| `research/axis-a/observations/arm__bignum_shr_small__BIGNUM_SHR_SMALL_CORRECT/refusal.json` | `0b427af1879ea17d5b4db14e53c6d87cdbb5505939b072ea1f96dd7ae70e6b4a` | 338 |
+| `research/axis-a/observations/arm__bignum_sqr_p256k1_alt__BIGNUM_SQR_P256K1_ALT_CORRECT/refusal.json` | `a933e17e247be6e04f1edefd8fd09c225b09743bcbdc199c4e162d8f6c2c341f` | 331 |
+| `research/axis-a/observations/arm__word_negmodinv__WORD_NEGMODINV_CORRECT/refusal.json` | `7670f1401149bfd964c7ee176034b269c953df72d65b13a457903192c0cfd5f9` | 323 |
+| `research/axis-a/observations/x86__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/refusal.json` | `6f3b02e67fddd15035b412eb34c5e96d6c8df34be2b8282dbcd8d177047ac0d2` | 390 |
+| `research/axis-a/observations/x86__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/refusal.json` | `b35587faf025ae75f726c6cc99fbf3e46a82627b349f391144e11f5ea74e92e9` | 390 |
+| `research/axis-a/observations/x86__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/refusal.json` | `deaabf2b729dd30c31622cb51b57bb0a523fcb4bba13edd0192cd59832f95f98` | 390 |
+| `research/axis-a/observations/x86__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT/refusal.json` | `8d8c0308b9b9efc35e31431a7ac42fb8e984771f9257ada9d7fab6cac7274e84` | 390 |
+| `research/axis-a/observations/x86__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT/refusal.json` | `e865b6a8b791bfc500720a38ecb83610f9bf062a51f914e2bb39034dfb576c19` | 396 |
+| `research/axis-a/observations/x86__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/refusal.json` | `784d70c3892743b5f4c08b167aa473a0e47cd5aac3b56d122d6f6b2dd966871d` | 393 |
+| `research/axis-a/observations/x86__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/refusal.json` | `8179a3e5c60f9adbd421e32048a125f7ce20bda60f2337511bb510cebfcef044` | 396 |
+| `research/axis-a/observations/x86__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/refusal.json` | `fe3297f939b404d3a278c7e5f3141a4bb237f496fb322e958553e28749539786` | 393 |
+| `research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/refusal.json` | `f1f883661862b99672e97b20ae0b9139f63368945ea23137c7641c6e58887063` | 136 |
+| `research/axis-a/observations/x86__bignum_montmul_p384__BIGNUM_MONTMUL_P384_CORRECT/refusal.json` | `ab26c8a8575973b49dc4825266b8e82f5c077361304a77e174deee88e505eec2` | 294 |
+| `research/axis-a/observations/x86__bignum_montmul_p384_alt__BIGNUM_AMONTMUL_P384_ALT_CORRECT/refusal.json` | `0e3b1f5406bd59adb9622da1884817c2b615979d868df4187f7b00bb59d5144b` | 303 |
+| `research/axis-a/observations/x86__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT/refusal.json` | `12f3ae90d60b98bb9e323d70655b09c38a746dbbca26dad6fa073a5c716e8a86` | 302 |
+| `research/axis-a/observations/x86__bignum_montsqr_p384__BIGNUM_MONTSQR_P384_CORRECT/refusal.json` | `0653ae3fbeb43fe33d1c83603b192903e303894ea9382a71ab9773830521e9bb` | 294 |
+| `research/axis-a/observations/x86__bignum_montsqr_p384_alt__BIGNUM_MONTSQR_P384_ALT_CORRECT/refusal.json` | `4e0b3e90ceab4e80dedf9417fb9a96f9cbcee244ece86685ad4084831137ba1a` | 302 |
+| `research/axis-a/observations/x86__word_negmodinv__WORD_NEGMODINV_CORRECT/refusal.json` | `103e032a84d4a6c72234475a7101d39c3b69138ae501a5a91ebffd14fb281106` | 323 |
 | `research/axis-a/proof-consultations.jsonl` | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` | 0 |
+| `research/axis-a/public-modulus-definitions.json` | `016388453bfac2488e399c1ec33c9e71f2469f337533e18de330ce13164c12a3` | 2253 |
 | `research/axis-a/reserve-target-contracts-v4.json` | `567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47` | 20679 |
 | `research/axis-a/sealed-refusals.json` | `cba58d2024c647b64217c48e82dd9c34a27cb8ebab37a439b1d8cc052929ac48` | 13741 |
 | `research/axis-a/sealed-reserve-spent.json` | `bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9` | 9039 |
 | `research/axis-a/sealed-reserve.json` | `8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba` | 6832 |
+| `research/dev-corpus/cmul-real/construction-records/x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT.construction.json` | `03168a782d7764fb71bae2f1b028ed3df24a6b03e8eda0709b05fda00ddc3d37` | 6395 |
+| `research/dev-corpus/cmul-real/construction-records/x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT.construction.json` | `d30ba45409a5c5ace215242f23cd01b249813338623f0d928802bdafec1aceb6` | 6403 |
+| `research/dev-corpus/tomont-real/construction-records/arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT.construction.json` | `1d2626db309229ebdfb2ac99db72349883844d99f67253db73fc069a3646eae9` | 6086 |
+| `research/dev-corpus/tomont-real/construction-records/arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT.construction.json` | `5f3e70a3e63a2f07d042c9ab0161ca9af09e708763fdb5ff37bd4e380abd83cc` | 6086 |
+| `research/dev-corpus/tomont-real/construction-records/x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT.construction.json` | `f24b6eb2faf049e3f6e7b47c4b27964ebeb00181c481668ee025ecf41cd380df` | 8117 |
 | `research/experiments/xcii678/reserve-classification.json` | `f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a` | 25665 |
+| `research/receipts/xcii655-cmadd-heldout-mutations.md` | `6cb4766fb8c2884624571d379ea90db6e9ebdedbd2daf3a553515a0015717fdf` | 35597 |
+| `research/receipts/xcii661-cmadd-register-roles.md` | `a3916a4d42e597023ce94509fb461812ac9f9a7e262532e6f489ef981f2e37bb` | 24857 |
+| `research/receipts/xcii662-cmadd-span-bound.md` | `8ef5d7cec0c7f47aaf3b00a710ec6ffe74417292dbf6f841f221fec6ab31d88b` | 25234 |
+| `research/receipts/xcii663-cmadd-order-sensitivity.md` | `0eec4cb7537a5b41995be8700bf6144fac57d2ad21440e7334d1f799289bea54` | 35509 |
+| `research/receipts/xcii664-cmadd-fresh-seed.md` | `96bbb6377dd05d37e69ea9a43a2ccbf965ad473be2dfceccf4b3bbc2c6d38e50` | 46833 |
+| `research/receipts/xcii665-cmadd-moved-load.md` | `8e2cf2a5dbde7fa91fd8b345193096f0320f8a90601afacc3b274d4d0ea87d7c` | 28630 |
+| `research/receipts/xcii666-cmadd-fresh-seed-after-fix.md` | `fb1dc1f766be6b51cb004af2334683d731a6b324b8edb4269e085b52d4e9f483` | 48699 |
+| `research/receipts/xcii667-x86-demont-p384.md` | `e5fa757d5b85b7b22baf87eec24a0f21bd72dc6cd8b738096ca2e8161843da9f` | 24142 |
+| `research/receipts/xcii668-p384-admission.md` | `9973a3396f07f6c6bdeb48efb56d7ba6910996abc546efec2265c8cb6f959fd9` | 51509 |
+| `research/receipts/xcii669-madd-schedule-verification.md` | `0084d3ce5334be2ecc95d276301237159a4f2bdbf5b9d68e8026852aa27f0640` | 33306 |
+| `research/receipts/xcii670-madd-schedule-order.md` | `70fded7d0a5316459961f7407779e8248358a6656f54f88804526a00b8169338` | 29548 |
+| `research/receipts/xcii672-madd-fresh-seed.md` | `3f0cdc35454798a4e5be0309abce44282c8246adf471b267a4f598d70dad34e5` | 35660 |
+| `research/receipts/xcii673-release-0.5.5-prep.md` | `57ffc4108cb8a6a2d4b24a2ed36a0300634a1f85d2e0d5996284f172a7e209db` | 22753 |
+| `research/receipts/xcii674-release-0.5.5.md` | `80594e03f02c4c7ea04c537b8a3013b3e33270d475f734536b701e0f4901b01d` | 5212 |
+| `research/receipts/xcii679-reserve2-run.md` | `b0b5a4d96bd1dd12fd6f9d54951b3b45d62fd73365db37aba7bafa943650a396` | 25143 |
+| `research/receipts/xcii680-reserve2-kernel-check.md` | `1aed142eb92a974fbfc6ddf9b4835c9fecf0bcf3e90b7e47e542f2a79bc50330` | 4781 |
+| `research/receipts/xcii681-x86-deamont-dis-ch-tac.md` | `ac1d9f0c213be0b03534216f5bc7a7af159da33d124b7363cc2c1430996819cf` | 18635 |
+| `research/receipts/xcii682-deamont-admission.md` | `6961009ae9df17221463f21e243e9087e48b168b29d85f399116dbe2905eab8f` | 60972 |
+| `research/receipts/xcii685-release-0.5.6-prep.md` | `f03129927a36ddc0cdd4a6e4cecf694657dcc51c9ebc251ec03ddf5a8c11b844` | 22499 |
+| `research/receipts/xcii686-release-0.5.6.md` | `dae655d2216b4d0a2d0ebd251dc3abe23f03f3476ee2ff9e3e4d40d5eb28a4f3` | 8269 |
+| `research/receipts/xcii687-obstruction-relationship-classes.md` | `1891915cd3725fcb36bfdadd91b5b350c008ce4a893f02e826e436b5bd108fe8` | 33074 |
+| `research/receipts/xcii689-typed-cmadd-operators.md` | `8463785362059c545ebdbc9691770e1ad3f5f7963cace8b7abc06f2b0d5bd3de` | 38956 |
+| `research/receipts/xcii690-shared-semantic-normaliser.md` | `8e787e6855d0ad9730e92aab643c92f772efbc73ffa171a5e4f5a4bfc7de6d4d` | 24415 |
+| `research/receipts/xcii691-cmadd-widened-operators.md` | `51ad4723a92040932562a3fba71f807fb69201732628a7b7cec2ae82127f7221` | 34013 |
+| `research/receipts/xcii692-cmadd-register-frame.md` | `6e2032b012d7c50a68876c6811f1baaaef84e3eec5151b7f945aca3bec68f75a` | 31504 |
+| `research/receipts/xcii694-montmul-production-transfer.md` | `4cf5ab796fbf3e52e81bf98d82234912795084a6836b5b53c7df28aeb3a518fa` | 20573 |
+| `research/receipts/xcii695-montmul-scaling.md` | `ac26386fb15f53938403e234f68cc3fb2093bf0de3d75bfd138ca7a396c3e8d5` | 22277 |
+| `research/receipts/xcii696-rust-refinement-progress.md` | `868722faec8b489acf11c4765adcf1dfd827f232e73ec42474f8c24fda20794a` | 17989 |
+| `research/receipts/xcii697-relational-constant-time.md` | `703aab73e78d77a26535deb1479f39013f88fa72aafd9e9945128dc36b2d2320` | 7222 |
+| `research/receipts/xcii698-oom-incident-and-guard.md` | `38c4df3c6329b33541b3a99ed5d1ee639a4c21a5d2d3cb96e58b0a442ffdda16` | 21610 |
+| `research/receipts/xcii699-proof-access-review-fixes.md` | `9d7e2f83c405d3fc2b889ecc2daa2cc28fc2a5774d1432bcb8a8d16a475e8b46` | 16665 |
+| `research/receipts/xcii700-mont-unguarded-primitives.md` | `b73539aede12624c884ab76fc2996f66b941524befb439d75e7dd6d34b166f64` | 20584 |
+| `research/receipts/xcii701-hf-direct-lfs-sync.md` | `682af615e08bb0170c72d569bea78a72c41547e673e2ebbedb435748bb42906e` | 17514 |
+| `research/receipts/xcii704-cmadd-fresh-seed-6923.md` | `9900bb84674197386f78ed0fdf06cdcd88e75490416026e30e34c9fe6d02a53e` | 37098 |
+| `research/receipts/xcii705-two-reserve-populations.md` | `c7747b735ea482a90d4b2084b0c6d53af710eff56445f30941b6d5180d03837f` | 18674 |
+| `research/receipts/xcii706-montmul-preloaded-image.md` | `aaabaaa1163b3775dfdd9f930838c471fbed55216df230a693308466bf00caf6` | 25101 |
+| `research/receipts/xcii708-rsa-compact-certificate-plan.md` | `10d1fca3cafd3d819071e727347645c3a92d5da1fde2394d730c32332d009f05` | 35723 |
+| `research/receipts/xcii709-oom-editor-scope-cargo-guard.md` | `b7806fc6eaeaa11ad06eb28c4c2be3cfadd452acfdf0570c576375ecb908ada7` | 18451 |
+| `research/receipts/xcii710-constant-time-loop-select.md` | `105fec08d1c1e4ec903c0f47098e5da73b3d78d0ea590cec4ce012569228f13b` | 32833 |
+| `research/receipts/xcii711-ai-api-capability-exposure.md` | `1fca71c06422de166dbe5411ab456bbba3e8b640f73d0176789744f38ba19178` | 40646 |
+| `research/receipts/xcii712-amontsqr-production-generalisation.md` | `f33387d138c928c148a9c9538d3617fc1a93d69dfbff1e58f849861fd0af661f` | 26860 |
+| `research/receipts/xcii713-carry-bound-canonical-relational.md` | `a7500b422f9ed5a298c25bebcc523df267295333ad8f96bdb9f1e3627b8f8048` | 25234 |
+| `research/receipts/xcii717-preloaded-image-trust-fence.md` | `45d114272cf96baa53b7b29eb7b653e7842eff7041c0106f0630bf1ccf25d08f` | 17977 |
+| `research/receipts/xcii721-sealed-check-profiling.md` | `1d0e35b110b4eff62c987ef683a0768dae040ff38930eb62d9e1f1a93064376b` | 23454 |
+| `research/receipts/xcii722-sealed-clean-image-fork-server.md` | `28a892dd5c765734f5f06e7365cf41d3b64d1b885a101810b68b6c424a196f04` | 29243 |
+| `research/receipts/xcii723-bounded-parallel-sealed-batch.md` | `6f441a39ea794d0a9b6a96f89ca05d8d53a72c21c21d04105d8653e127e3b976` | 22283 |
+| `research/receipts/xcii724-instruction-sim-cache.md` | `9e83b0addf2cd7661edcb403e83243ebe6fa3a2a30d627bd6f00063301ac08f7` | 18389 |
+| `research/receipts/xcii725-lemma-cache.md` | `69252294cc21054bac60ae3a9229fa932fd9202d530f1bd75a9d98c617ed0f14` | 20457 |
+| `research/receipts/xcii726-xcii708-report-refresh.md` | `b51b3c2719a6117c84a94e83985f9594b1928f003f7c7698e89cd205eed2edb7` | 9977 |
+| `research/receipts/xcii730-native-arith-certificate-check.md` | `47b3f0e7e060748a5dcc9df90f2ff55bb4d09812044c1f129f7d7c145784ff55` | 16394 |
+| `research/receipts/xcii731-concrete-counterexample-failure-memory.md` | `33648871ccb2772ea5c42b364971cb0ec1c6f8109ff391e7cb6c81810a94c470` | 23637 |
+| `research/receipts/xcii732-sealed-safe-acceleration-policy.md` | `c10823563a1eb284206ce783d005e45ffd0338671473b73566fc38a7859e7d71` | 17980 |
+| `research/receipts/xcii733-adaptive-sparse-linear-certificate.md` | `45b7694c462bd9f73418e8b10458fe4aaa958aaf417b8127e183360615970e81` | 18987 |
+| `research/receipts/xcii734-incremental-dsfb.md` | `a3a2605de671b9c2b39a451a7b244d07608be4d8e81d72d7d7f27c92fee35640` | 22381 |
+| `research/receipts/xcii735-sealed-performance-gate.md` | `72b6472f0ce5e182234a7d88d41f829838784cdf33b3760f124e7d25e0e666e5` | 19772 |
+| `research/receipts/xcii736-performance-ambitions.md` | `2e0f807118e1287924184671d18153830bee1dad115bd25acc97fc58d9d69631` | 16559 |
+| `research/receipts/xcii737-tiered-exact-arith.md` | `3dd78220d9c06d15f8817776cc67ac251f112d601e8e9c43d7bf3436ee62346b` | 23723 |
+| `research/receipts/xcii738-bounded-parallel.md` | `22f163a4c630e98b254397251434894f17d95c64c60318a68d3c6ad85d601d58` | 24905 |
+| `research/receipts/xcii739-lifecycle-perf.md` | `1b136d7f33a58acf4293d0d6f07ede31b7ac12e008e405ded35684907e2deb50` | 14866 |
+| `research/receipts/xcii746-amontsqr-kernel-eval-checks.md` | `edee7e69715847baa2f727d1d9859505d6b67b88ad70a324a1db60b6150098d4` | 17692 |
+| `research/receipts/xcii756-linear-bound-cert.md` | `6ae315dcbaab3fd3b2c2e4aca47a358e91c892898b6a05f7eeead5d722b931ca` | 16794 |
+| `research/receipts/xcii757-math-state-snapshots-with-trust-fence.md` | `b3839a2d56291d19bfb7331dae786ce07e0eef875ba00eb971ae54b403b93a2b` | 13978 |
 | `research/sealed/population2/sealed-refusals-jail2.json` | `e6250d0c9ef6e49a56acba010afef27102ff6b079a28f1eeb995d26e54a6f5ac` | 18002 |
 | `research/sealed/population2/sealed-refusals-sealedguard.json` | `21a98282a75f983957f8116247303b8dd72d1d19b4401452c1bf034d287482bf` | 13867 |
 | `research/sealed/population2/sealed-refusals-sealedguard2.json` | `4a58e3b70c99026215de797999ffb30a143b953fc55de46efadb76539ad1012d` | 17059 |

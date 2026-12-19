@@ -1,0 +1,2220 @@
+{
+  "definitions": {
+    "and_or_semantics": "Each obligation has a list of routes. A route is an AND set of selectable items and is complete when all its items are selected. An obligation unlocks when any route is complete (OR across routes). In the committed ledger every obligation has exactly one AND route; no OR alternatives are invented without committed evidence.",
+    "budgets": [
+      4,
+      8,
+      12,
+      16,
+      20,
+      24
+    ],
+    "cost_units": "relative effort units; heuristic or partially calibrated from observed receipt elapsed time as labelled per item",
+    "item_cost_sources": {
+      "affine_inequality_closure": {
+        "effective_cost": 1.0,
+        "label": "heuristic_not_measured_no_primitive_granularity_observations"
+      },
+      "arithmetic_recognition": {
+        "effective_cost": 5.0,
+        "label": "heuristic_not_measured"
+      },
+      "carry_chain_invariants": {
+        "effective_cost": 1.0,
+        "label": "heuristic_not_measured_no_primitive_granularity_observations"
+      },
+      "certificate_construction": {
+        "effective_cost": 4.0,
+        "label": "heuristic_not_measured"
+      },
+      "conditional_correction_bounds": {
+        "effective_cost": 1.0,
+        "label": "heuristic_not_measured_no_primitive_granularity_observations"
+      },
+      "inductive_range_preservation": {
+        "effective_cost": 2.0,
+        "label": "heuristic_not_measured_no_primitive_granularity_observations"
+      },
+      "invariant_synthesis": {
+        "effective_cost": 5.0,
+        "label": "heuristic_not_measured"
+      },
+      "modular_reduction": {
+        "effective_cost": 4.0,
+        "label": "heuristic_not_measured"
+      },
+      "nonlinear_product_envelopes": {
+        "effective_cost": 2.0,
+        "label": "heuristic_not_measured_no_primitive_granularity_observations"
+      },
+      "nonword_aligned_modulus_folding": {
+        "effective_cost": 2.0,
+        "label": "heuristic_not_measured_no_primitive_granularity_observations"
+      },
+      "quotient_error_bounds": {
+        "effective_cost": 2.0,
+        "label": "heuristic_not_measured_no_primitive_granularity_observations"
+      },
+      "relationship_discovery": {
+        "effective_cost": 4.958,
+        "label": "blended_heuristic_and_observed_receipt_elapsed_not_capability_isolated"
+      },
+      "semantic_decoding": {
+        "effective_cost": 3.529,
+        "label": "blended_heuristic_and_observed_receipt_elapsed_not_capability_isolated"
+      },
+      "weighted_limb_bounds": {
+        "effective_cost": 1.0,
+        "label": "heuristic_not_measured_no_primitive_granularity_observations"
+      }
+    },
+    "or_alternatives_justification": "none_found_in_committed_evidence_all_obligations_and_only",
+    "selectable_items": [
+      "semantic_decoding",
+      "arithmetic_recognition",
+      "relationship_discovery",
+      "modular_reduction",
+      "invariant_synthesis",
+      "certificate_construction",
+      "affine_inequality_closure",
+      "weighted_limb_bounds",
+      "nonlinear_product_envelopes",
+      "carry_chain_invariants",
+      "quotient_error_bounds",
+      "nonword_aligned_modulus_folding",
+      "conditional_correction_bounds",
+      "inductive_range_preservation"
+    ]
+  },
+  "generated_by": "tools/coverage_frontier.py",
+  "hypergraph": {
+    "counts": {
+      "and_routes": 51,
+      "obligations": 619,
+      "or_alternative_groups": 0,
+      "requirement_groups": 51,
+      "selectable_items": 14
+    },
+    "label": "declared_and_or_requirement_hypergraph_from_public_metadata",
+    "obligation_nodes": 619,
+    "or_alternative_group_count": 0,
+    "requirement_group_count": 51,
+    "requirement_groups": [
+      {
+        "by_arch": {
+          "arm": 1
+        },
+        "model": "and_only",
+        "obligation_count": 1,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "invariant_synthesis",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "invariant_synthesis",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 1,
+          "x86": 2
+        },
+        "model": "and_only",
+        "obligation_count": 3,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "modular_reduction",
+          "invariant_synthesis",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "conditional_correction_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "modular_reduction",
+            "invariant_synthesis",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "conditional_correction_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 13,
+          "x86": 11
+        },
+        "model": "and_only",
+        "obligation_count": 24,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "modular_reduction",
+          "invariant_synthesis",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "modular_reduction",
+            "invariant_synthesis",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 1
+        },
+        "model": "and_only",
+        "obligation_count": 1,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "invariant_synthesis",
+          "certificate_construction",
+          "affine_inequality_closure",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "invariant_synthesis",
+            "certificate_construction",
+            "affine_inequality_closure",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 5,
+          "x86": 3
+        },
+        "model": "and_only",
+        "obligation_count": 8,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "invariant_synthesis",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "invariant_synthesis",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 2,
+          "x86": 2
+        },
+        "model": "and_only",
+        "obligation_count": 4,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "invariant_synthesis",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "nonword_aligned_modulus_folding",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "invariant_synthesis",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "nonword_aligned_modulus_folding",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 64,
+          "x86": 35
+        },
+        "model": "and_only",
+        "obligation_count": 99,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 10,
+          "x86": 3
+        },
+        "model": "and_only",
+        "obligation_count": 13,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "nonword_aligned_modulus_folding"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "nonword_aligned_modulus_folding"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 4,
+          "x86": 4
+        },
+        "model": "and_only",
+        "obligation_count": 8,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "nonword_aligned_modulus_folding",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "nonword_aligned_modulus_folding",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 2,
+          "x86": 3
+        },
+        "model": "and_only",
+        "obligation_count": 5,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "invariant_synthesis",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "conditional_correction_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "invariant_synthesis",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "conditional_correction_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "x86": 2
+        },
+        "model": "and_only",
+        "obligation_count": 2,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "invariant_synthesis",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "invariant_synthesis",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 3,
+          "x86": 3
+        },
+        "model": "and_only",
+        "obligation_count": 6,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "invariant_synthesis",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "nonword_aligned_modulus_folding",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "invariant_synthesis",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "nonword_aligned_modulus_folding",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 11,
+          "x86": 10
+        },
+        "model": "and_only",
+        "obligation_count": 21,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "invariant_synthesis",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "invariant_synthesis",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 43,
+          "x86": 47
+        },
+        "model": "and_only",
+        "obligation_count": 90,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "invariant_synthesis",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "nonword_aligned_modulus_folding",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "invariant_synthesis",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "nonword_aligned_modulus_folding",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 31,
+          "x86": 24
+        },
+        "model": "and_only",
+        "obligation_count": 55,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 14,
+          "x86": 10
+        },
+        "model": "and_only",
+        "obligation_count": 24,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "nonword_aligned_modulus_folding",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "nonword_aligned_modulus_folding",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 13,
+          "x86": 6
+        },
+        "model": "and_only",
+        "obligation_count": 19,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 12,
+          "x86": 8
+        },
+        "model": "and_only",
+        "obligation_count": 20,
+        "requirement_signature": [
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "nonword_aligned_modulus_folding"
+        ],
+        "routes": [
+          [
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "nonword_aligned_modulus_folding"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 1,
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 2,
+        "requirement_signature": [
+          "certificate_construction",
+          "affine_inequality_closure",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "certificate_construction",
+            "affine_inequality_closure",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 2,
+          "x86": 2
+        },
+        "model": "and_only",
+        "obligation_count": 4,
+        "requirement_signature": [
+          "invariant_synthesis",
+          "certificate_construction",
+          "affine_inequality_closure",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "invariant_synthesis",
+            "certificate_construction",
+            "affine_inequality_closure",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 1,
+        "requirement_signature": [
+          "invariant_synthesis",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "invariant_synthesis",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 1,
+        "requirement_signature": [
+          "relationship_discovery",
+          "invariant_synthesis",
+          "certificate_construction",
+          "affine_inequality_closure",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "relationship_discovery",
+            "invariant_synthesis",
+            "certificate_construction",
+            "affine_inequality_closure",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 1,
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 2,
+        "requirement_signature": [
+          "relationship_discovery",
+          "modular_reduction",
+          "certificate_construction",
+          "affine_inequality_closure",
+          "quotient_error_bounds",
+          "conditional_correction_bounds"
+        ],
+        "routes": [
+          [
+            "relationship_discovery",
+            "modular_reduction",
+            "certificate_construction",
+            "affine_inequality_closure",
+            "quotient_error_bounds",
+            "conditional_correction_bounds"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 10,
+          "x86": 27
+        },
+        "model": "and_only",
+        "obligation_count": 37,
+        "requirement_signature": [
+          "relationship_discovery",
+          "modular_reduction",
+          "certificate_construction",
+          "affine_inequality_closure",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds"
+        ],
+        "routes": [
+          [
+            "relationship_discovery",
+            "modular_reduction",
+            "certificate_construction",
+            "affine_inequality_closure",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 6,
+          "x86": 7
+        },
+        "model": "and_only",
+        "obligation_count": 13,
+        "requirement_signature": [
+          "relationship_discovery",
+          "modular_reduction",
+          "certificate_construction",
+          "affine_inequality_closure",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "nonword_aligned_modulus_folding"
+        ],
+        "routes": [
+          [
+            "relationship_discovery",
+            "modular_reduction",
+            "certificate_construction",
+            "affine_inequality_closure",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "nonword_aligned_modulus_folding"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 5,
+          "x86": 3
+        },
+        "model": "and_only",
+        "obligation_count": 8,
+        "requirement_signature": [
+          "relationship_discovery",
+          "modular_reduction",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds"
+        ],
+        "routes": [
+          [
+            "relationship_discovery",
+            "modular_reduction",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 1
+        },
+        "model": "and_only",
+        "obligation_count": 1,
+        "requirement_signature": [
+          "relationship_discovery",
+          "modular_reduction",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "relationship_discovery",
+            "modular_reduction",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 3,
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 4,
+        "requirement_signature": [
+          "relationship_discovery",
+          "modular_reduction",
+          "invariant_synthesis",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "conditional_correction_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "relationship_discovery",
+            "modular_reduction",
+            "invariant_synthesis",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "conditional_correction_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 15,
+          "x86": 17
+        },
+        "model": "and_only",
+        "obligation_count": 32,
+        "requirement_signature": [
+          "relationship_discovery",
+          "modular_reduction",
+          "invariant_synthesis",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "relationship_discovery",
+            "modular_reduction",
+            "invariant_synthesis",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 1,
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 2,
+        "requirement_signature": [
+          "relationship_discovery",
+          "modular_reduction",
+          "invariant_synthesis",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "nonword_aligned_modulus_folding",
+          "conditional_correction_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "relationship_discovery",
+            "modular_reduction",
+            "invariant_synthesis",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "nonword_aligned_modulus_folding",
+            "conditional_correction_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 5,
+          "x86": 5
+        },
+        "model": "and_only",
+        "obligation_count": 10,
+        "requirement_signature": [
+          "relationship_discovery",
+          "modular_reduction",
+          "invariant_synthesis",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "nonword_aligned_modulus_folding",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "relationship_discovery",
+            "modular_reduction",
+            "invariant_synthesis",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "nonword_aligned_modulus_folding",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 1,
+          "x86": 2
+        },
+        "model": "and_only",
+        "obligation_count": 3,
+        "requirement_signature": [
+          "semantic_decoding"
+        ],
+        "routes": [
+          [
+            "semantic_decoding"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 1,
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 2,
+        "requirement_signature": [
+          "semantic_decoding",
+          "affine_inequality_closure",
+          "weighted_limb_bounds",
+          "carry_chain_invariants",
+          "conditional_correction_bounds"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "affine_inequality_closure",
+            "weighted_limb_bounds",
+            "carry_chain_invariants",
+            "conditional_correction_bounds"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 20,
+          "x86": 3
+        },
+        "model": "and_only",
+        "obligation_count": 23,
+        "requirement_signature": [
+          "semantic_decoding",
+          "arithmetic_recognition",
+          "invariant_synthesis",
+          "weighted_limb_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "arithmetic_recognition",
+            "invariant_synthesis",
+            "weighted_limb_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 4,
+          "x86": 3
+        },
+        "model": "and_only",
+        "obligation_count": 7,
+        "requirement_signature": [
+          "semantic_decoding",
+          "arithmetic_recognition",
+          "modular_reduction",
+          "invariant_synthesis",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "arithmetic_recognition",
+            "modular_reduction",
+            "invariant_synthesis",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 2,
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 3,
+        "requirement_signature": [
+          "semantic_decoding",
+          "arithmetic_recognition",
+          "modular_reduction",
+          "invariant_synthesis",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "conditional_correction_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "arithmetic_recognition",
+            "modular_reduction",
+            "invariant_synthesis",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "conditional_correction_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 1,
+          "x86": 6
+        },
+        "model": "and_only",
+        "obligation_count": 7,
+        "requirement_signature": [
+          "semantic_decoding",
+          "arithmetic_recognition",
+          "modular_reduction",
+          "invariant_synthesis",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "arithmetic_recognition",
+            "modular_reduction",
+            "invariant_synthesis",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 1,
+        "requirement_signature": [
+          "semantic_decoding",
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "invariant_synthesis",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "invariant_synthesis",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 5,
+          "x86": 6
+        },
+        "model": "and_only",
+        "obligation_count": 11,
+        "requirement_signature": [
+          "semantic_decoding",
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "affine_inequality_closure",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "nonword_aligned_modulus_folding",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "affine_inequality_closure",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "nonword_aligned_modulus_folding",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 2,
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 3,
+        "requirement_signature": [
+          "semantic_decoding",
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "certificate_construction",
+          "affine_inequality_closure",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "nonword_aligned_modulus_folding",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "certificate_construction",
+            "affine_inequality_closure",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "nonword_aligned_modulus_folding",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 1,
+        "requirement_signature": [
+          "semantic_decoding",
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 4
+        },
+        "model": "and_only",
+        "obligation_count": 4,
+        "requirement_signature": [
+          "semantic_decoding",
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "modular_reduction",
+          "invariant_synthesis",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "nonword_aligned_modulus_folding",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "modular_reduction",
+            "invariant_synthesis",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "nonword_aligned_modulus_folding",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 5,
+          "x86": 9
+        },
+        "model": "and_only",
+        "obligation_count": 14,
+        "requirement_signature": [
+          "semantic_decoding",
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 2,
+          "x86": 4
+        },
+        "model": "and_only",
+        "obligation_count": 6,
+        "requirement_signature": [
+          "semantic_decoding",
+          "arithmetic_recognition",
+          "relationship_discovery",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "nonword_aligned_modulus_folding"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "arithmetic_recognition",
+            "relationship_discovery",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "nonword_aligned_modulus_folding"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 1,
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 2,
+        "requirement_signature": [
+          "semantic_decoding",
+          "invariant_synthesis",
+          "certificate_construction"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "invariant_synthesis",
+            "certificate_construction"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 3,
+          "x86": 3
+        },
+        "model": "and_only",
+        "obligation_count": 6,
+        "requirement_signature": [
+          "semantic_decoding",
+          "relationship_discovery",
+          "affine_inequality_closure",
+          "carry_chain_invariants",
+          "conditional_correction_bounds"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "relationship_discovery",
+            "affine_inequality_closure",
+            "carry_chain_invariants",
+            "conditional_correction_bounds"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 1
+        },
+        "model": "and_only",
+        "obligation_count": 1,
+        "requirement_signature": [
+          "semantic_decoding",
+          "relationship_discovery",
+          "affine_inequality_closure",
+          "weighted_limb_bounds",
+          "carry_chain_invariants",
+          "nonword_aligned_modulus_folding",
+          "conditional_correction_bounds"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "relationship_discovery",
+            "affine_inequality_closure",
+            "weighted_limb_bounds",
+            "carry_chain_invariants",
+            "nonword_aligned_modulus_folding",
+            "conditional_correction_bounds"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 2
+        },
+        "model": "and_only",
+        "obligation_count": 2,
+        "requirement_signature": [
+          "semantic_decoding",
+          "relationship_discovery",
+          "affine_inequality_closure",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "conditional_correction_bounds"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "relationship_discovery",
+            "affine_inequality_closure",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "conditional_correction_bounds"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 1,
+        "requirement_signature": [
+          "semantic_decoding",
+          "relationship_discovery",
+          "invariant_synthesis",
+          "certificate_construction",
+          "affine_inequality_closure",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "conditional_correction_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "relationship_discovery",
+            "invariant_synthesis",
+            "certificate_construction",
+            "affine_inequality_closure",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "conditional_correction_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "arm": 1
+        },
+        "model": "and_only",
+        "obligation_count": 1,
+        "requirement_signature": [
+          "semantic_decoding",
+          "relationship_discovery",
+          "modular_reduction",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "relationship_discovery",
+            "modular_reduction",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds"
+          ]
+        ]
+      },
+      {
+        "by_arch": {
+          "x86": 1
+        },
+        "model": "and_only",
+        "obligation_count": 1,
+        "requirement_signature": [
+          "semantic_decoding",
+          "relationship_discovery",
+          "modular_reduction",
+          "invariant_synthesis",
+          "certificate_construction",
+          "weighted_limb_bounds",
+          "nonlinear_product_envelopes",
+          "carry_chain_invariants",
+          "quotient_error_bounds",
+          "inductive_range_preservation"
+        ],
+        "routes": [
+          [
+            "semantic_decoding",
+            "relationship_discovery",
+            "modular_reduction",
+            "invariant_synthesis",
+            "certificate_construction",
+            "weighted_limb_bounds",
+            "nonlinear_product_envelopes",
+            "carry_chain_invariants",
+            "quotient_error_bounds",
+            "inductive_range_preservation"
+          ]
+        ]
+      }
+    ]
+  },
+  "label": "declared_and_or_hypergraph_portfolio_with_heuristic_or_partially_calibrated_costs",
+  "limitations": [
+    "Cost units are relative effort units; calibrated entries blend declared heuristic units with observed receipt elapsed time using a declared 600 s/unit comparability scale and are not capability-isolated measurements.",
+    "The greedy single-capability leverage formula credits partial shares to capabilities even when an AND requirement is incomplete.",
+    "The optimiser is exact for the small selectable-item set; if the item set grows this exhaustive search should be replaced by a bounded method."
+  ],
+  "not_a_claim": [
+    "no coverage change or closability claim",
+    "no reserve spend or eligibility/admission claim",
+    "portfolio costs are heuristic or partially calibrated, not measured guarantees",
+    "no guarantee that selecting a capability or primitive removes a blocker"
+  ],
+  "portfolios": [
+    {
+      "budget": 4.0,
+      "budget_exact": "4",
+      "credit_label": "heuristic_equal_share_credit_not_measured",
+      "equal_share_single_item_credit_sum_if_ranked_independently": 16.997763,
+      "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
+      "selected_items": [
+        "semantic_decoding"
+      ],
+      "selection_basis": "max_unlocked_then_min_cost_then_lexicographic_item_order",
+      "total_cost": 3.529,
+      "total_cost_exact": "3529/1000",
+      "unlocked_by_arch": {
+        "arm": 1,
+        "x86": 2
+      },
+      "unlocked_by_family_top": [
+        {
+          "family": "(unassigned)",
+          "obligations": 2
+        },
+        {
+          "family": "row_from_table",
+          "obligations": 1
+        }
+      ],
+      "unlocked_fraction": 0.004847,
+      "unlocked_obligations": 3
+    },
+    {
+      "budget": 8.0,
+      "budget_exact": "8",
+      "credit_label": "heuristic_equal_share_credit_not_measured",
+      "equal_share_single_item_credit_sum_if_ranked_independently": 177.856385,
+      "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
+      "selected_items": [
+        "semantic_decoding",
+        "affine_inequality_closure",
+        "weighted_limb_bounds",
+        "carry_chain_invariants",
+        "conditional_correction_bounds"
+      ],
+      "selection_basis": "max_unlocked_then_min_cost_then_lexicographic_item_order",
+      "total_cost": 7.529,
+      "total_cost_exact": "7529/1000",
+      "unlocked_by_arch": {
+        "arm": 2,
+        "x86": 3
+      },
+      "unlocked_by_family_top": [
+        {
+          "family": "(unassigned)",
+          "obligations": 4
+        },
+        {
+          "family": "row_from_table",
+          "obligations": 1
+        }
+      ],
+      "unlocked_fraction": 0.008078,
+      "unlocked_obligations": 5
+    },
+    {
+      "budget": 12.0,
+      "budget_exact": "12",
+      "credit_label": "heuristic_equal_share_credit_not_measured",
+      "equal_share_single_item_credit_sum_if_ranked_independently": 168.225036,
+      "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
+      "selected_items": [
+        "semantic_decoding",
+        "relationship_discovery",
+        "affine_inequality_closure",
+        "carry_chain_invariants",
+        "conditional_correction_bounds"
+      ],
+      "selection_basis": "max_unlocked_then_min_cost_then_lexicographic_item_order",
+      "total_cost": 11.487,
+      "total_cost_exact": "11487/1000",
+      "unlocked_by_arch": {
+        "arm": 4,
+        "x86": 5
+      },
+      "unlocked_by_family_top": [
+        {
+          "family": "(unassigned)",
+          "obligations": 6
+        },
+        {
+          "family": "p256k1",
+          "obligations": 2
+        },
+        {
+          "family": "row_from_table",
+          "obligations": 1
+        }
+      ],
+      "unlocked_fraction": 0.01454,
+      "unlocked_obligations": 9
+    },
+    {
+      "budget": 16.0,
+      "budget_exact": "16",
+      "credit_label": "heuristic_equal_share_credit_not_measured",
+      "equal_share_single_item_credit_sum_if_ranked_independently": 363.952633,
+      "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
+      "selected_items": [
+        "arithmetic_recognition",
+        "relationship_discovery",
+        "weighted_limb_bounds",
+        "nonlinear_product_envelopes",
+        "carry_chain_invariants",
+        "nonword_aligned_modulus_folding"
+      ],
+      "selection_basis": "max_unlocked_then_min_cost_then_lexicographic_item_order",
+      "total_cost": 15.958,
+      "total_cost_exact": "7979/500",
+      "unlocked_by_arch": {
+        "arm": 25,
+        "x86": 14
+      },
+      "unlocked_by_family_top": [
+        {
+          "family": "p521",
+          "obligations": 10
+        },
+        {
+          "family": "8_16",
+          "obligations": 8
+        },
+        {
+          "family": "(unassigned)",
+          "obligations": 5
+        },
+        {
+          "family": "p25519",
+          "obligations": 4
+        },
+        {
+          "family": "p25519_alt",
+          "obligations": 4
+        },
+        {
+          "family": "p256k1",
+          "obligations": 4
+        },
+        {
+          "family": "p256k1_alt",
+          "obligations": 2
+        },
+        {
+          "family": "p521_alt",
+          "obligations": 2
+        }
+      ],
+      "unlocked_fraction": 0.063005,
+      "unlocked_obligations": 39
+    },
+    {
+      "budget": 20.0,
+      "budget_exact": "20",
+      "credit_label": "heuristic_equal_share_credit_not_measured",
+      "equal_share_single_item_credit_sum_if_ranked_independently": 440.387879,
+      "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
+      "selected_items": [
+        "relationship_discovery",
+        "modular_reduction",
+        "certificate_construction",
+        "affine_inequality_closure",
+        "weighted_limb_bounds",
+        "nonlinear_product_envelopes",
+        "carry_chain_invariants",
+        "quotient_error_bounds"
+      ],
+      "selection_basis": "max_unlocked_then_min_cost_then_lexicographic_item_order",
+      "total_cost": 19.958,
+      "total_cost_exact": "9979/500",
+      "unlocked_by_arch": {
+        "arm": 15,
+        "x86": 30
+      },
+      "unlocked_by_family_top": [
+        {
+          "family": "(unassigned)",
+          "obligations": 3
+        },
+        {
+          "family": "8n_cdiff",
+          "obligations": 3
+        },
+        {
+          "family": "n256",
+          "obligations": 3
+        },
+        {
+          "family": "n256k1",
+          "obligations": 3
+        },
+        {
+          "family": "n384",
+          "obligations": 3
+        },
+        {
+          "family": "nsm2",
+          "obligations": 3
+        },
+        {
+          "family": "p256",
+          "obligations": 3
+        },
+        {
+          "family": "p256k1",
+          "obligations": 3
+        },
+        {
+          "family": "p384",
+          "obligations": 3
+        },
+        {
+          "family": "sm2",
+          "obligations": 3
+        },
+        {
+          "family": "8n",
+          "obligations": 2
+        },
+        {
+          "family": "n256_alt",
+          "obligations": 2
+        },
+        {
+          "family": "n384_alt",
+          "obligations": 2
+        },
+        {
+          "family": "nsm2_alt",
+          "obligations": 2
+        },
+        {
+          "family": "p256_alt",
+          "obligations": 2
+        },
+        {
+          "family": "p256k1_4",
+          "obligations": 2
+        },
+        {
+          "family": "p384_alt",
+          "obligations": 2
+        },
+        {
+          "family": "sm2_4",
+          "obligations": 1
+        }
+      ],
+      "unlocked_fraction": 0.072698,
+      "unlocked_obligations": 45
+    },
+    {
+      "budget": 24.0,
+      "budget_exact": "24",
+      "credit_label": "heuristic_equal_share_credit_not_measured",
+      "equal_share_single_item_credit_sum_if_ranked_independently": 489.616198,
+      "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
+      "selected_items": [
+        "arithmetic_recognition",
+        "relationship_discovery",
+        "modular_reduction",
+        "certificate_construction",
+        "weighted_limb_bounds",
+        "nonlinear_product_envelopes",
+        "carry_chain_invariants",
+        "quotient_error_bounds"
+      ],
+      "selection_basis": "max_unlocked_then_min_cost_then_lexicographic_item_order",
+      "total_cost": 23.958,
+      "total_cost_exact": "11979/500",
+      "unlocked_by_arch": {
+        "arm": 82,
+        "x86": 44
+      },
+      "unlocked_by_family_top": [
+        {
+          "family": "(unassigned)",
+          "obligations": 23
+        },
+        {
+          "family": "p256",
+          "obligations": 22
+        },
+        {
+          "family": "p384",
+          "obligations": 22
+        },
+        {
+          "family": "p256k1",
+          "obligations": 13
+        },
+        {
+          "family": "sm2",
+          "obligations": 12
+        },
+        {
+          "family": "8_16",
+          "obligations": 8
+        },
+        {
+          "family": "sm2_alt",
+          "obligations": 8
+        },
+        {
+          "family": "p256k1_alt",
+          "obligations": 7
+        },
+        {
+          "family": "8n_cdiff",
+          "obligations": 3
+        },
+        {
+          "family": "p256_alt",
+          "obligations": 3
+        },
+        {
+          "family": "p384_alt",
+          "obligations": 3
+        },
+        {
+          "family": "8n",
+          "obligations": 2
+        }
+      ],
+      "unlocked_fraction": 0.203554,
+      "unlocked_obligations": 126
+    }
+  ],
+  "schema": "tekmerion.capability-portfolio/v1",
+  "scope": "public_committed_metadata_only",
+  "selectable_items": [
+    {
+      "cost_calibrated": true,
+      "description": "Parse the public statement / machine semantics and identify the operation, memory/ABI shape and postcondition structure.",
+      "effective_cost": 3.529,
+      "effective_cost_label": "blended_heuristic_and_observed_receipt_elapsed_not_capability_isolated",
+      "heuristic_cost": 2,
+      "id": "semantic_decoding",
+      "kind": "capability",
+      "obligations_requiring": 99,
+      "order": 1,
+      "parent": null
+    },
+    {
+      "cost_calibrated": false,
+      "description": "Recover the arithmetic structure (product lattice, Montgomery/curve/NTT recurrence, lane layout) from decoded semantics.",
+      "effective_cost": 5.0,
+      "effective_cost_label": "heuristic_not_measured",
+      "heuristic_cost": 5,
+      "id": "arithmetic_recognition",
+      "kind": "capability",
+      "obligations_requiring": 483,
+      "order": 2,
+      "parent": null
+    },
+    {
+      "cost_calibrated": true,
+      "description": "Derive missing algebraic/arithmetic relationships (carry/borrow conservation, zero-carry, cancellation, quotient/correction relations) from machine semantics.",
+      "effective_cost": 4.958,
+      "effective_cost_label": "blended_heuristic_and_observed_receipt_elapsed_not_capability_isolated",
+      "heuristic_cost": 4,
+      "id": "relationship_discovery",
+      "kind": "capability",
+      "obligations_requiring": 537,
+      "order": 3,
+      "parent": null
+    },
+    {
+      "cost_calibrated": false,
+      "description": "Derive and certify reduction modulo a fixed or variable modulus (Montgomery, pseudo-Mersenne, Smith/quotient reduction).",
+      "effective_cost": 4.0,
+      "effective_cost_label": "heuristic_not_measured",
+      "heuristic_cost": 4,
+      "id": "modular_reduction",
+      "kind": "capability",
+      "obligations_requiring": 497,
+      "order": 5,
+      "parent": null
+    },
+    {
+      "cost_calibrated": false,
+      "description": "Synthesize inductive loop/recursive/scalar-multiplication or iterative-inverse invariants and termination/ranking facts.",
+      "effective_cost": 5.0,
+      "effective_cost_label": "heuristic_not_measured",
+      "heuristic_cost": 5,
+      "id": "invariant_synthesis",
+      "kind": "capability",
+      "obligations_requiring": 268,
+      "order": 6,
+      "parent": null
+    },
+    {
+      "cost_calibrated": false,
+      "description": "Construct the kernel-checkable certificate/constructor or existential witness (quotient, inverse, square root, linear residual).",
+      "effective_cost": 4.0,
+      "effective_cost_label": "heuristic_not_measured",
+      "heuristic_cost": 4,
+      "id": "certificate_construction",
+      "kind": "capability",
+      "obligations_requiring": 268,
+      "order": 7,
+      "parent": null
+    },
+    {
+      "cost_calibrated": false,
+      "description": "Close affine/linear inequalities, comparison/canonicality and conditional-select bounds.",
+      "effective_cost": 1.0,
+      "effective_cost_label": "heuristic_not_measured_no_primitive_granularity_observations",
+      "heuristic_cost": 1,
+      "id": "affine_inequality_closure",
+      "kind": "primitive",
+      "obligations_requiring": 86,
+      "order": 1,
+      "parent": "bound_derivation"
+    },
+    {
+      "cost_calibrated": false,
+      "description": "Bound limb/digit/lane widths and positional weights under fixed or symbolic lengths.",
+      "effective_cost": 1.0,
+      "effective_cost_label": "heuristic_not_measured_no_primitive_granularity_observations",
+      "heuristic_cost": 1,
+      "id": "weighted_limb_bounds",
+      "kind": "primitive",
+      "obligations_requiring": 606,
+      "order": 2,
+      "parent": "bound_derivation"
+    },
+    {
+      "cost_calibrated": false,
+      "description": "Bound nonlinear product/square/accumulator envelopes before reduction or combination.",
+      "effective_cost": 2.0,
+      "effective_cost_label": "heuristic_not_measured_no_primitive_granularity_observations",
+      "heuristic_cost": 2,
+      "id": "nonlinear_product_envelopes",
+      "kind": "primitive",
+      "obligations_requiring": 580,
+      "order": 3,
+      "parent": "bound_derivation"
+    },
+    {
+      "cost_calibrated": false,
+      "description": "Maintain limb-wise carry/borrow propagation and no-overflow invariants across chains.",
+      "effective_cost": 1.0,
+      "effective_cost_label": "heuristic_not_measured_no_primitive_granularity_observations",
+      "heuristic_cost": 1,
+      "id": "carry_chain_invariants",
+      "kind": "primitive",
+      "obligations_requiring": 589,
+      "order": 4,
+      "parent": "bound_derivation"
+    },
+    {
+      "cost_calibrated": false,
+      "description": "Bound quotient/remainder, inverse, square-root or reduction error terms.",
+      "effective_cost": 2.0,
+      "effective_cost_label": "heuristic_not_measured_no_primitive_granularity_observations",
+      "heuristic_cost": 2,
+      "id": "quotient_error_bounds",
+      "kind": "primitive",
+      "obligations_requiring": 527,
+      "order": 5,
+      "parent": "bound_derivation"
+    },
+    {
+      "cost_calibrated": false,
+      "description": "Fold bounds for moduli whose bit width is not word-aligned (e.g. 255/521-bit public moduli).",
+      "effective_cost": 2.0,
+      "effective_cost_label": "heuristic_not_measured_no_primitive_granularity_observations",
+      "heuristic_cost": 2,
+      "id": "nonword_aligned_modulus_folding",
+      "kind": "primitive",
+      "obligations_requiring": 215,
+      "order": 6,
+      "parent": "bound_derivation"
+    },
+    {
+      "cost_calibrated": false,
+      "description": "Bound conditional add/subtract/negate correction steps and selection branches.",
+      "effective_cost": 1.0,
+      "effective_cost_label": "heuristic_not_measured_no_primitive_granularity_observations",
+      "heuristic_cost": 1,
+      "id": "conditional_correction_bounds",
+      "kind": "primitive",
+      "obligations_requiring": 31,
+      "order": 7,
+      "parent": "bound_derivation"
+    },
+    {
+      "cost_calibrated": false,
+      "description": "Preserve range bounds across loop/recursive/scalar/variable-length induction.",
+      "effective_cost": 2.0,
+      "effective_cost_label": "heuristic_not_measured_no_primitive_granularity_observations",
+      "heuristic_cost": 2,
+      "id": "inductive_range_preservation",
+      "kind": "primitive",
+      "obligations_requiring": 370,
+      "order": 8,
+      "parent": "bound_derivation"
+    }
+  ],
+  "single_capability_illustration": {
+    "budget": 2,
+    "costs": {
+      "A": 1,
+      "B": 1,
+      "C": 1
+    },
+    "explanation": "Single-capability equal-share reach credits 0.5 per obligation requiring {A,B}, so A and C each have reach 1.0; the top-two independent items {A,C} sum to 2.0 credited reach but jointly unlock only t3 (1 obligation), whereas the combination {A,B} unlocks both t1 and t2 (2 obligations). Partial credit over-counts progress under AND semantics.",
+    "items": [
+      "A",
+      "B",
+      "C"
+    ],
+    "label": "illustrative_synthetic_not_measured",
+    "obligations": [
+      {
+        "id": "t1",
+        "requirements": [
+          "A",
+          "B"
+        ]
+      },
+      {
+        "id": "t2",
+        "requirements": [
+          "A",
+          "B"
+        ]
+      },
+      {
+        "id": "t3",
+        "requirements": [
+          "C"
+        ]
+      }
+    ],
+    "optimal_pair": [
+      "A",
+      "B"
+    ],
+    "optimal_pair_unlocked": 2,
+    "single_item_equal_share_reach": {
+      "A": 1.0,
+      "B": 1.0,
+      "C": 1.0
+    },
+    "single_item_ranked_pair": [
+      "A",
+      "C"
+    ],
+    "single_item_ranked_pair_credit_sum": 2.0,
+    "single_item_ranked_pair_unlocked": 1
+  },
+  "task": "T11.118.15"
+}

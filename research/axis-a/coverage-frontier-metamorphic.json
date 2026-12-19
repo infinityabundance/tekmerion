@@ -1,0 +1,127 @@
+{
+  "allowed_changed_sections": [
+    "protected_aggregate",
+    "protected_input_digests"
+  ],
+  "baseline_section_hashes": {
+    "capability_dependency_graph": "4a026af1b0f141638692f65de2b3aa60a8427334eb4e52edf38dfcecf74a5e3d",
+    "classifications": "731ffde5cbb8798f1db18fb14fa925ecbf4b4140f5d92d48974bf04407b23864",
+    "counts": "89129865527500891b0cb4bb934fd2a52f0d0da85e4836aae50b955789f9a1ca",
+    "definitions": "7fa5e7280a47de73ea73c6a433a472eaaf01996e727b2e04c5a51bc38cbb3ecd",
+    "development_projection": "d185d93158adadbfe845533ea150b4d9f8405326b9708a13f1658441bef02f79",
+    "diagnostic_refinement": "9d0f811fba4e3eb0b44303014bc177fcd674a3a6a2c1c5d53a7286b2f2d54449",
+    "hypergraph_requirements": "0810210695f70f7ec4c8ac434cc9e037cbc49a88664c3f5c2833cca3d0cc851d",
+    "level3_hypergraph_portfolio": "341e776bc1d884234ead5d9c20b64d2f7bb36060537aa7e0c47d06761f0e5419",
+    "level4_calibrated_costs": "7d32e55d78a1aaf80094006332f89a4f71617d5ac4311d0999b1a9b4e58515f8",
+    "leverage_ranking": "03747224680296014ff30be04ebe0562d236b06c8f878060c55a0c6726018425",
+    "portfolio_selections": "2d726741262f081f0c80fac8f49579e5cbeebc9756ce496b210f806ced717cc4",
+    "primitive_decomposition": "231399e74b13f10015960085c7730272fe14fc27adbfe9c6827c6f06c2d83fd7",
+    "protected_aggregate": "7a3458c82e9ed1ecd4ff255dccac250042231c3d60d0ac9cf36896cef1da1188",
+    "selectable_items": "d3cedc420e4dfb8b8eb1c8ea70f8bc0bc14f999a5b9dcd69139acaeaf56487d4"
+  },
+  "changed_sections": [
+    "protected_aggregate"
+  ],
+  "ci_checks": {
+    "all_privacy_checks_pass": true,
+    "development_outputs_identical": true,
+    "protected_aggregate_changed": true
+  },
+  "development_classifications_identical": true,
+  "development_projection_identical": true,
+  "development_rankings_identical": true,
+  "generated_by": "tools/coverage_frontier_metamorphic.py",
+  "generated_output_sha256": {
+    "baseline": {
+      "capability-dependency-graph.json": "09fe02f38cb362c097db153da401b1c9a908bee98f48db3e56ec1ef806fc50da",
+      "capability-portfolio.json": "dffe8bc053883b8889128b17333b99b937f622386b8128b0b50feb082652527f",
+      "coverage-frontier.json": "d70674fefe60efa52ccf879f0bf1a0c4f426c754e7044a2811745f831108b954",
+      "coverage-frontier.md": "0e2c49264331a69a3a55989e4c9769aea9385fe59145ea9fca147ce094d281d8"
+    },
+    "baseline_graph_equals_mutated": true,
+    "baseline_markdown_equals_mutated": false,
+    "baseline_portfolio_equals_mutated": true,
+    "mutated": {
+      "capability-dependency-graph.json": "09fe02f38cb362c097db153da401b1c9a908bee98f48db3e56ec1ef806fc50da",
+      "capability-portfolio.json": "dffe8bc053883b8889128b17333b99b937f622386b8128b0b50feb082652527f",
+      "coverage-frontier.json": "8f161a9e18c3036c402b0effd7037c1746557d221aaf4c4681a3f80e11e84849",
+      "coverage-frontier.md": "fe9e09275a6a8081f1791577045afa4730dd33453ab41556112100e1aac338bd"
+    }
+  },
+  "hypergraph_requirements_identical": true,
+  "label": "metamorphic_protected_membership_noninterference",
+  "limitations": [
+    "The mutation adds a synthetic sentinel id/class and flips an existing assigned population; it does not test private reserve contents because protected membership is never read per target.",
+    "Only the synthetic sentinel is checked for leakage; no real protected id is embedded in this proof artifact.",
+    "Baseline/mutated fixture roots are temporary; hashes are over deterministic in-memory renderings and reports."
+  ],
+  "mutated_section_hashes": {
+    "capability_dependency_graph": "4a026af1b0f141638692f65de2b3aa60a8427334eb4e52edf38dfcecf74a5e3d",
+    "classifications": "731ffde5cbb8798f1db18fb14fa925ecbf4b4140f5d92d48974bf04407b23864",
+    "counts": "89129865527500891b0cb4bb934fd2a52f0d0da85e4836aae50b955789f9a1ca",
+    "definitions": "7fa5e7280a47de73ea73c6a433a472eaaf01996e727b2e04c5a51bc38cbb3ecd",
+    "development_projection": "d185d93158adadbfe845533ea150b4d9f8405326b9708a13f1658441bef02f79",
+    "diagnostic_refinement": "9d0f811fba4e3eb0b44303014bc177fcd674a3a6a2c1c5d53a7286b2f2d54449",
+    "hypergraph_requirements": "0810210695f70f7ec4c8ac434cc9e037cbc49a88664c3f5c2833cca3d0cc851d",
+    "level3_hypergraph_portfolio": "341e776bc1d884234ead5d9c20b64d2f7bb36060537aa7e0c47d06761f0e5419",
+    "level4_calibrated_costs": "7d32e55d78a1aaf80094006332f89a4f71617d5ac4311d0999b1a9b4e58515f8",
+    "leverage_ranking": "03747224680296014ff30be04ebe0562d236b06c8f878060c55a0c6726018425",
+    "portfolio_selections": "2d726741262f081f0c80fac8f49579e5cbeebc9756ce496b210f806ced717cc4",
+    "primitive_decomposition": "231399e74b13f10015960085c7730272fe14fc27adbfe9c6827c6f06c2d83fd7",
+    "protected_aggregate": "9de70e1968b915c4a11b6d09f4d3c3e3f45cc469cd77a273c0a6917840e72b57",
+    "selectable_items": "d3cedc420e4dfb8b8eb1c8ea70f8bc0bc14f999a5b9dcd69139acaeaf56487d4"
+  },
+  "mutation": {
+    "development_inputs_held_fixed": true,
+    "kind": "protected_population_membership_metadata",
+    "mutated_files": [
+      {
+        "field": "tasks,size",
+        "operation": "append synthetic sentinel protected id to membership list; increment declared size",
+        "path": "research/axis-a/sealed-reserve.json"
+      },
+      {
+        "field": "rows[].assigned_population,rows[].query_shape_class",
+        "operation": "flip one existing row's assigned population and add synthetic sentinel membership row with sentinel shape class",
+        "path": "research/sealed/reserve-populations-v4.json"
+      },
+      {
+        "field": "v4_eligible_ids_sorted",
+        "operation": "append synthetic sentinel protected id to eligible membership list",
+        "path": "research/sealed/reserve-populations-v4-eligibility-v2.json"
+      }
+    ],
+    "synthetic_sentinel_id": "arm.bignum_metamorphic_sentinel_0000.METAMORPHIC_SENTINEL_CORRECT",
+    "synthetic_sentinel_shape_class": "metamorphic_sentinel_shape_class_0000"
+  },
+  "portfolio_selections_identical": true,
+  "primitive_mappings_identical": true,
+  "privacy_checks": {
+    "sentinel_id_absent_from_development_outputs": true,
+    "sentinel_id_absent_from_full_report_json": true,
+    "sentinel_id_absent_from_per_target_priority_outputs": true,
+    "sentinel_shape_class_absent_from_development_outputs": true,
+    "sentinel_shape_class_absent_from_per_target_priority_outputs": true,
+    "sentinel_tokens_absent_from_markdown": true
+  },
+  "proof_checks_pass": true,
+  "protected_aggregate_changed": true,
+  "schema": "tekmerion.coverage-frontier-metamorphic/v1",
+  "scope": "temporary_fixture_public_metadata_only",
+  "task": "T11.118.15",
+  "unchanged_sections": [
+    "classifications",
+    "counts",
+    "primitive_decomposition",
+    "diagnostic_refinement",
+    "hypergraph_requirements",
+    "portfolio_selections",
+    "selectable_items",
+    "leverage_ranking",
+    "capability_dependency_graph",
+    "level3_hypergraph_portfolio",
+    "level4_calibrated_costs",
+    "definitions",
+    "development_projection"
+  ]
+}
