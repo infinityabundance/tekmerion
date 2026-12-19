@@ -745,6 +745,35 @@
       "upgrade_state": "pending_after_upgrade_attempt"
     },
     {
+      "path": "research/sealed/reserve3/attempt2/reexecution/continuation/preregistration.json.ots",
+      "sha256": "af4347cbe6681a3ae0af9b490e81c63aaadd441f4fc64c0210bf30c4c92864a8",
+      "bytes": 980,
+      "file_hash_algorithm": "sha256",
+      "anchored_file_digest": "16252b044092d905740b911d79a6bbc65d741a575fb3ab95d4494b3ca4ee6279",
+      "status": "calendar_only_pending",
+      "bitcoin_attestations": [],
+      "litecoin_attestations": [],
+      "pending_calendars": [
+        "https://alice.btc.calendar.opentimestamps.org",
+        "https://bob.btc.calendar.opentimestamps.org",
+        "https://btc.calendar.catallaxy.com",
+        "https://finney.calendar.eternitywall.com"
+      ],
+      "unknown_attestation_tags": [],
+      "other_attestation_types": [],
+      "target": {
+        "path": "research/sealed/reserve3/attempt2/reexecution/continuation/preregistration.json",
+        "exists": true,
+        "sha256": "16252b044092d905740b911d79a6bbc65d741a575fb3ab95d4494b3ca4ee6279",
+        "matches_anchored_digest": true,
+        "matching_current_targets": [
+          "research/sealed/reserve3/attempt2/reexecution/continuation/preregistration.json"
+        ]
+      },
+      "upgraded": null,
+      "upgrade_state": "pending_after_upgrade_attempt"
+    },
+    {
       "path": "research/sealed/reserve3/attempt2/reexecution/final/preregistration.json.ots",
       "sha256": "32ce867e2caeb31de979408dfe597e9034aebcae6f42abeddb909dda1b1aa7f8",
       "bytes": 945,
@@ -1079,15 +1108,16 @@
     }
   ],
   "summary": {
-    "anchor_count": 22,
+    "anchor_count": 23,
     "original_bitcoin_block_attested": 2,
     "upgraded_bitcoin_block_attested": 14,
-    "pending_after_upgrade_attempt": 6,
+    "pending_after_upgrade_attempt": 7,
     "upgraded_proofs_committed": 14,
     "pending_paths": [
       "research/axis-a/sealed-reserve-v4.json.ots",
       "research/axis-a/sealed-reserve-v5.json.ots",
       "research/sealed/reserve3/attempt2/preregistration.json.ots",
+      "research/sealed/reserve3/attempt2/reexecution/continuation/preregistration.json.ots",
       "research/sealed/reserve3/attempt2/reexecution/final/preregistration.json.ots",
       "research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots",
       "research/sealed/reserve3/void-attempt1.json.ots"

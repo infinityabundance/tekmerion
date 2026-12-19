@@ -222,11 +222,13 @@ by this repository.
   v4-ineligible** (the spent `arm.bignum_tomont_p384` is `spent_excluded`;
   XCII.751). No spend occurs without a separately preregistered run under the
   sequential-stopping and attempt-budget protocols (XCII.758/XCII.759).
-- **OTS status (XCII.753).** 22 committed anchors: 2 originally Bitcoin-block
-  attested, 14 gained upgraded Bitcoin-block attestations, and 6 remain
+- **OTS status (XCII.753).** 23 committed anchors: 2 originally Bitcoin-block
+  attested, 14 gained upgraded Bitcoin-block attestations, and 7 remain
   calendar-only pending (`sealed-reserve-v4.json.ots`,
   `sealed-reserve-v5.json.ots`,
   `research/sealed/reserve3/attempt2/preregistration.json.ots`,
+  `research/sealed/reserve3/attempt2/reexecution/continuation/preregistration.json.ots`,
+`research/sealed/reserve3/attempt2/reexecution/continuation/preregistration.json.ots`,
   `research/sealed/reserve3/attempt2/reexecution/final/preregistration.json.ots`,
   `research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots`,
   `research/sealed/reserve3/void-attempt1.json.ots`). Pending proofs are not

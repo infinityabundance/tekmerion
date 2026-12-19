@@ -1,0 +1,12 @@
+PASS: case 1: available=108G build -> allow, chosen_gb=16
+PASS: case 2: available=10G lemma (needs 18G) -> refuse, exit 3
+PASS: case 3: available=1200G --cap 64G -> chosen_gb=32 (capped)
+PASS: case 4: available=108G full avg10=42% -> allow with warning
+PASS: case 5: available=47G build (16G cap needs 48G) -> refuse, exit 3
+PASS: case 6: available=48G == 3x build cap 16G -> allow, chosen_gb=16
+PASS: case 7: available=108G test -> class_cap_gb=16
+PASS: case 8: available=108G capture -> class_cap_gb=3
+PASS: case 9: available=108G lemma -> class_cap_gb=6
+
+mem_guard tests: 9 passed, 0 failed
+ALL PASS

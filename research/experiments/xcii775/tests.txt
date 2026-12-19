@@ -1,0 +1,38 @@
+test_allocation_over_cap_is_oom_killed (tests.test_cap_rss.CapRssTests.test_allocation_over_cap_is_oom_killed) ... ok
+test_arguments_and_exit_status_passthrough (tests.test_cap_rss.CapRssTests.test_arguments_and_exit_status_passthrough) ... ok
+test_at_most_one_heavy_session (tests.test_cap_rss.CapRssTests.test_at_most_one_heavy_session) ... ok
+test_decision_0026_authorizes_200g_cgroup_only (tests.test_cap_rss.CapRssTests.test_decision_0026_authorizes_200g_cgroup_only) ... ok
+test_decision_authorizes_17g_up_to_28g (tests.test_cap_rss.CapRssTests.test_decision_authorizes_17g_up_to_28g) ... ok
+test_decision_validation_fail_closed (tests.test_cap_rss.CapRssTests.test_decision_validation_fail_closed) ... ok
+test_default_cap_is_6g (tests.test_cap_rss.CapRssTests.test_default_cap_is_6g) ... ok
+test_invalid_limit_or_missing_command_refused (tests.test_cap_rss.CapRssTests.test_invalid_limit_or_missing_command_refused) ... ok
+test_legacy_as_cap_is_not_applied_as_rlimit_as (tests.test_cap_rss.CapRssTests.test_legacy_as_cap_is_not_applied_as_rlimit_as) ... ok
+test_nested_cap_sh_under_cap_rss_has_no_rlimit_as (tests.test_cap_rss.CapRssTests.test_nested_cap_sh_under_cap_rss_has_no_rlimit_as) ... ok
+test_nested_cap_sh_under_cap_rss_still_enforces_cgroup_oom (tests.test_cap_rss.CapRssTests.test_nested_cap_sh_under_cap_rss_still_enforces_cgroup_oom) ... ok
+test_normal_cap_sh_ignores_invalid_inherited_contract (tests.test_cap_rss.CapRssTests.test_normal_cap_sh_ignores_invalid_inherited_contract) ... ok
+test_normal_cap_sh_still_applies_rlimit_as (tests.test_cap_rss.CapRssTests.test_normal_cap_sh_still_applies_rlimit_as) ... ok
+test_refuses_above_16g_without_decision_and_above_28g_always (tests.test_cap_rss.CapRssTests.test_refuses_above_16g_without_decision_and_above_28g_always) ... ok
+test_refuses_limit_above_16g (tests.test_cap_rss.CapRssTests.test_refuses_limit_above_16g) ... ok
+test_rss_log_samples_once_per_second_and_reports_peak (tests.test_cap_rss.CapRssTests.test_rss_log_samples_once_per_second_and_reports_peak) ... ok
+test_rss_log_unwritable_refuses_before_command (tests.test_cap_rss.CapRssTests.test_rss_log_unwritable_refuses_before_command) ... ok
+test_small_allocation_succeeds_under_128m (tests.test_cap_rss.CapRssTests.test_small_allocation_succeeds_under_128m) ... ok
+test_standalone_cap_rss_keeps_3x_preflight_fail_closed (tests.test_cap_rss.CapRssTests.test_standalone_cap_rss_keeps_3x_preflight_fail_closed) ... ok
+test_unavailable_enforcement_refuses_without_running (tests.test_cap_rss.CapRssTests.test_unavailable_enforcement_refuses_without_running) ... ok
+test_missing_cgroup_refused_without_output (tests.test_rss_sampler.RssSamplerTests.test_missing_cgroup_refused_without_output) ... ok
+test_samples_cgroup_and_summarizes_curve (tests.test_rss_sampler.RssSamplerTests.test_samples_cgroup_and_summarizes_curve) ... ok
+test_summarize_rejects_empty_or_malformed (tests.test_rss_sampler.RssSamplerTests.test_summarize_rejects_empty_or_malformed) ... ok
+test_decision_authorization_and_hash (tests.test_t111120_final_prereg.FinalPreregInvariantTests.test_decision_authorization_and_hash) ... ok
+test_preregistration_anchored_to_ots_and_preflight (tests.test_t111120_final_prereg.FinalPreregInvariantTests.test_preregistration_anchored_to_ots_and_preflight) ... ok
+test_preregistration_frozen_fields (tests.test_t111120_final_prereg.FinalPreregInvariantTests.test_preregistration_frozen_fields) ... ok
+test_referenced_evidence_paths_exist_and_answer_not_copied (tests.test_t111120_final_prereg.FinalPreregInvariantTests.test_referenced_evidence_paths_exist_and_answer_not_copied) ... ok
+test_run_result_honest_no_verdict_and_no_retry (tests.test_t111120_final_prereg.FinalPreregInvariantTests.test_run_result_honest_no_verdict_and_no_retry) ... ok
+test_continuation_preregistration_frozen_fields (tests.test_t111121_outcome_labels.OutcomeLabelAndContinuationTests.test_continuation_preregistration_frozen_fields) ... ok
+test_continuation_preregistration_ots_anchor (tests.test_t111121_outcome_labels.OutcomeLabelAndContinuationTests.test_continuation_preregistration_ots_anchor) ... ok
+test_decision_0026_authorization_lines_and_hash (tests.test_t111121_outcome_labels.OutcomeLabelAndContinuationTests.test_decision_0026_authorization_lines_and_hash) ... ok
+test_receipt_exists (tests.test_t111121_outcome_labels.OutcomeLabelAndContinuationTests.test_receipt_exists) ... ok
+test_resource_limited_outcome_class_is_canonical (tests.test_t111121_outcome_labels.OutcomeLabelAndContinuationTests.test_resource_limited_outcome_class_is_canonical) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 6.265s
+
+OK

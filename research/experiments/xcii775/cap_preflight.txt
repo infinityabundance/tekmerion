@@ -1,0 +1,12 @@
+PASS: case 1: available=108G cap=12G -> allow and command ran
+PASS: case 2: available=20G cap=12G -> refuse (exit 3), command not run
+PASS: case 3: available=36G == 3x cap=12G -> allow
+PASS: case 4: available=35G < 3x cap=12G -> refuse
+PASS: case 5: available=20G cap=12G CAP_GUARD_OVERRIDE=1 -> override_allow
+PASS: case 6: available=108G cap=12G CAP_GUARD_OVERRIDE=1 -> allow override=1
+PASS: case 7: available=48G == 3x cap=16G -> allow and command ran
+PASS: case 8: available=47G < 3x cap=16G -> refuse (exit 3), command not run
+PASS: case 9: missing MEM -> usage refusal (exit 2)
+
+cap_preflight tests: 9 passed, 0 failed
+ALL PASS

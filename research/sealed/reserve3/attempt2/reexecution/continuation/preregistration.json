@@ -1,0 +1,536 @@
+{
+  "anchoring_rule": {
+    "before_any_continuation_execution": true,
+    "bytes_unchanged_after_stamp": true,
+    "continuation_not_executed_when_stamped": true,
+    "existing_ots_untouched": true,
+    "method": "OpenTimestamps stamp of this preregistration.json producing preregistration.json.ots",
+    "stamp_command": ".bench/ots-venv/bin/ots stamp research/sealed/reserve3/attempt2/reexecution/continuation/preregistration.json",
+    "verify": "ots info file hash must equal this file sha256; existing *.ots untouched"
+  },
+  "artifact_dependencies_and_knowledge_restrictions": {
+    "admissible_dependencies": [
+      "sealed-clean ARM image exactly as pinned by image_manifest/image_meta/image_allowlist/image_freeze_digest",
+      "allowed extra module set: x25_bignum_defs only; Mont_help and Dev_moduli are never admitted",
+      "historical capture driver bce37433... and historical adjudicator ffe7906c... only",
+      "standard repository environment only; no extra kernel-affecting environment variables"
+    ],
+    "artifact": "the emitted answer exactly as pinned (hash/size only) applied to the sealed-clean ARM p384 image and the pinned object; no proof/constructor/assumption/knowledge change",
+    "knowledge_restrictions": {
+      "answer_text_read": false,
+      "exposure_log": "research/axis-a/proof-consultations.jsonl",
+      "exposure_log_lines_at_prereg": 0,
+      "human_proofs_locked": true,
+      "no_coverage_admission_reserve_or_new_attempt_claim": true,
+      "no_modification_of_proof_constructor_assumptions_or_knowledge": true,
+      "proof_content_read": false,
+      "proof_exposure_locked": true,
+      "sealed_manifest_jail": {
+        "bytes": 1106,
+        "path": "research/sealed/reserve3/attempt2/harness-manifest-jail.json",
+        "sha256": "16963cafe2363c5e61884b46b81474f2e931937eb599a878c1e911cc9fe0a328"
+      }
+    },
+    "protected_paths_not_modified": [
+      "research/sealed/reserve3/attempt2/preregistration.json and .ots",
+      "research/sealed/reserve3/attempt2/reexecution/preregistration.json and .ots",
+      "research/sealed/reserve3/attempt2/reexecution/final/preregistration.json and .ots",
+      "research/sealed/reserve3/attempt2/reexecution/final/preflight-verification.json",
+      "research/experiments/xcii773/* original logs/transcripts",
+      "research/receipts/xcii773-attempt2-final-memory-run.md",
+      "research/sealed/frozen.json",
+      "TODO.md",
+      "src/** and Cargo.*",
+      "coverage/evidence/reserve ledgers",
+      "human proof trees"
+    ]
+  },
+  "attempt_number": 2,
+  "base_commit": "6f7a35a8a54f04353af505764085efce02c1669d",
+  "evidence_dir": "research/experiments/xcii775",
+  "exact_command": {
+    "capture_timeout_s": 21600,
+    "command": "tools/cap_rss.sh --timeout 21900 --decision research/decisions/0026-cgroup-only-memory-enforcement-and-continuation.md --rss-log research/experiments/xcii775/continuation-rss-samples.jsonl 200G -- python3 .bench/reexec-historical-tools/sealed_clean_capture.py --mode cold --task arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT --arch arm --statement research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt --object .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o --answer .bench/t1111185/emission/answer.txt --image-dir .bench/sealed-clean/arm/image --sealed-manifest research/sealed/reserve3/attempt2/harness-manifest-jail.json --workdir .bench/t111121/reexecution/continuation/cold --mc-name bignum_tomont_p384_mc --exec-name BIGNUM_TOMONT_P384_EXEC --adjudicator .bench/t111119/reexecution/adjudicate-ffe7906c --cap 200G --timeout 21600",
+    "cwd": "/mnt/1tb_kingston/Tekmerion",
+    "environment": {
+      "OCAMLRUNPARAM": "unset (GC defaults first)",
+      "TEKMERION_CAP_LEDGER": null,
+      "note": "no extra kernel-affecting environment variables; standard repository environment only"
+    },
+    "measurement_summary": "research/experiments/xcii775/continuation-measurement.json",
+    "outer_timeout_s": 21900,
+    "phase_markers_log": "research/experiments/xcii775/continuation-phase-markers.jsonl",
+    "rc_log": "research/experiments/xcii775/continuation.rc.txt",
+    "rss_log": "research/experiments/xcii775/continuation-rss-samples.jsonl",
+    "rss_summary": "research/experiments/xcii775/continuation-rss-summary.json",
+    "sequential": "single sequential heavy run; no other proof, build or test-heavy process may run concurrently",
+    "stderr_log": "research/experiments/xcii775/continuation.stderr.txt",
+    "stdout_log": "research/experiments/xcii775/continuation.stdout.txt",
+    "timeout_reason": "capture timeout 21600s (6h) is several hours; outer cap_rss/cap.sh timeout 21900s (6h5m) is a 300s backstop so an inner deadline can be reported before the whole scope is killed",
+    "verdict_transcript": "research/experiments/xcii775/continuation.verdict.transcript"
+  },
+  "execution_status": {
+    "blocker_evidence": "research/experiments/xcii775/env-audit.txt",
+    "executed": false,
+    "no_heavy_process_started": true,
+    "pinned_kernel_run": false,
+    "reason": "hardware/credential blocker: host total 125 GiB (below 128 GiB minimum, cannot host a 200G cgroup cap) and no cloud/rental credentials, CLI tooling or purchase authorization",
+    "witness_check_run": false
+  },
+  "frozen_inputs": {
+    "answer": {
+      "answer_text_read": false,
+      "bytes": 428057,
+      "must_be_unchanged": true,
+      "path": ".bench/t1111185/emission/answer.txt",
+      "privacy": "hash/size only; answer text is never read or printed",
+      "repin_bytes": 428057,
+      "repin_path": ".bench/t111119/emission-repin/answer.txt",
+      "repin_sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901",
+      "sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901"
+    },
+    "historical_identity": {
+      "adjudicator": {
+        "bytes": 982296,
+        "historical_pin_sha256": "ffe7906cc194338caedba0d8280d4311296a374f1a8911ca8cca9236593ec77f",
+        "path": ".bench/t111119/reexecution/adjudicate-ffe7906c",
+        "sha256": "ffe7906cc194338caedba0d8280d4311296a374f1a8911ca8cca9236593ec77f"
+      },
+      "attempt2_preregistration": {
+        "bytes": 21531,
+        "ots": {
+          "bytes": 770,
+          "path": "research/sealed/reserve3/attempt2/preregistration.json.ots",
+          "sha256": "de115b0798c89725f99f99234e41fa0ee0c1731a6fa08d8c8abd69f1cf2fbfc8"
+        },
+        "path": "research/sealed/reserve3/attempt2/preregistration.json",
+        "sha256": "f9855d0b367f7f93d1178197f3e376a31961a14ad8c5d85482ddbb79ddbce42a"
+      },
+      "attempt2_reexecution_preregistration": {
+        "bytes": 14459,
+        "ots": {
+          "bytes": 980,
+          "path": "research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots",
+          "sha256": "a66085f9bbda85918b99ae4bf75d7e924e37d206040134f4b413fb7b1f1e01ee"
+        },
+        "path": "research/sealed/reserve3/attempt2/reexecution/preregistration.json",
+        "sha256": "b490354e46a01bea81e4bef678e13c8713f65925bb851e3cf1097e0709a607d4"
+      },
+      "attempt2_reexecution_run_result": {
+        "bytes": 22895,
+        "path": "research/sealed/reserve3/attempt2/reexecution/run-result.json",
+        "sha256": "7b75fd13e0a8b6883eeeecbd3e35044f99f0d7dca354e421063908aed14e3167"
+      },
+      "capture_driver": {
+        "bytes": 48362,
+        "historical_pin_sha256": "bce374334440deee50cf19a04f084079ad30e5190c9d4cc06c64a9d6f2a48daa",
+        "note": "byte-identical historical attempt-2 driver; live tools/sealed_clean_capture.py is not used",
+        "path": ".bench/reexec-historical-tools/sealed_clean_capture.py",
+        "resolved_path": ".bench/sealed_clean_capture_bce374.py",
+        "sha256": "bce374334440deee50cf19a04f084079ad30e5190c9d4cc06c64a9d6f2a48daa"
+      },
+      "engine_emit_arm": {
+        "note": "historical frozen emitter identity recorded for parity; continuation consumes the emitted answer and does not run the emitter",
+        "path": "target/release/emit",
+        "sha256": "3c644e6b5f40afc3dfd06f9e0d722de81569f5a013f32dc52a09d3088292e6d9",
+        "used_by_continuation": false
+      },
+      "engine_emit_x86": {
+        "path": "target/release/emit_x86",
+        "sha256": "ab32d706686c5b8bdc25f706f6a4deb4c53e8de71a19ada3eb8394f7d904b5c1",
+        "used_by_continuation": false
+      },
+      "expected_cold_bin_sha256": "57b5711e3e78985af8c8f1433992ef03e793ef6b55369d83bf37be394cf56bd2",
+      "expected_plugin_sha256": "19104fb9165d36a38cfd1e591ffa6dec2b477ebe360be63a4692a7e69104aec9",
+      "final_preflight_verification": {
+        "bytes": 11089,
+        "path": "research/sealed/reserve3/attempt2/reexecution/final/preflight-verification.json",
+        "sha256": "28813da316713aadfd0ea88978913f21cff9f63c80100197d41f89d8977b480d"
+      },
+      "final_preregistration": {
+        "bytes": 18331,
+        "ots": {
+          "bytes": 945,
+          "path": "research/sealed/reserve3/attempt2/reexecution/final/preregistration.json.ots",
+          "sha256": "32ce867e2caeb31de979408dfe597e9034aebcae6f42abeddb909dda1b1aa7f8"
+        },
+        "path": "research/sealed/reserve3/attempt2/reexecution/final/preregistration.json",
+        "sha256": "8fd6ef6c156088a44984fe54dc09565056048bd29033a177e67ec4645e3ad666",
+        "untouched": true
+      },
+      "final_run_result": {
+        "bytes": 22292,
+        "original_sha256_before_outcome_label_erratum": "fb04b896ce0542f95e7ad34a344a06d56e23ea2cef0a3b13f72d05697fbae173",
+        "outcome_label_erratum_note": "T11.121.2 recorded outcome_class no_verdict_resource and retained the original failed value and original hash in outcome_label_erratum; original logs/transcripts and OTS-anchored preregistration untouched",
+        "path": "research/sealed/reserve3/attempt2/reexecution/final/run-result.json",
+        "preserved_separately": true,
+        "sha256": "efa0f81f0e6c422a221e1bb17eb32777e247217b132de6a6caac961e1f113013"
+      },
+      "freeze_attestation": {
+        "bytes": 952,
+        "path": "research/sealed/reserve3/attempt2/freeze-attestation.json",
+        "sha256": "6d1ce5d5eed3a6882d0b3833c2775a5f92a61492fce0df56b379ab6a6d3ac777"
+      },
+      "frozen_json": {
+        "current_live_sha256": "cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6",
+        "historical_pin_sha256": "38d6a0087251e865fb71dedda4eba52dc6b776f82f4dbafc88d4c75b452ca4e6",
+        "note": "live frozen.json differs from the historical pin; it is not modified and is not read by the kernel re-execution",
+        "path": "research/sealed/frozen.json"
+      },
+      "guard_binary": {
+        "path": "target/release/guard",
+        "sha256": "2e92bbfcb1c15af43b8acbd1124eb98bbb3880d6936594eadebf181e81739484",
+        "used_by_continuation": false
+      },
+      "guard_manifest": {
+        "bytes": 464,
+        "path": "research/sealed/reserve3/attempt2/guard-manifest.json",
+        "sha256": "dd4ce052481dd91a68c0f46c20ff71c0a0857c6b856a30f023cc335f38175b03"
+      },
+      "harness_manifest_jail": {
+        "bytes": 1106,
+        "path": "research/sealed/reserve3/attempt2/harness-manifest-jail.json",
+        "sha256": "16963cafe2363c5e61884b46b81474f2e931937eb599a878c1e911cc9fe0a328"
+      },
+      "image_allowlist": {
+        "bytes": 3878,
+        "path": ".bench/sealed-clean/arm/image/allowlist.json",
+        "sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab"
+      },
+      "image_freeze_digest": "3dd9b87d8d715d67ea7e1386ed3a073402ef36b9521e52b0934a571dc32b4d01",
+      "image_manifest": {
+        "bytes": 51526,
+        "path": ".bench/sealed-clean/arm/image/manifest.json",
+        "sha256": "6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e"
+      },
+      "image_meta": {
+        "bytes": 2743,
+        "path": "research/sealed/sealed-clean/meta.arm.ml",
+        "sha256": "93357596d377e8bd7eadef12fe7a0135aa92b94d456a634d7f554642fc4152d7"
+      }
+    },
+    "supporting_original_evidence": {
+      "note": "historical evidence is read-only for the continuation and is never modified or overwritten",
+      "receipt_xcii773": {
+        "bytes": 27232,
+        "path": "research/receipts/xcii773-attempt2-final-memory-run.md",
+        "sha256": "9244fc9dea18872a8147a662aacb1ce4eb01e8406311d2ca52c9b0784d9d1c78"
+      },
+      "rss_samples_xcii773": {
+        "bytes": 44183,
+        "path": "research/experiments/xcii773/rss-samples.jsonl",
+        "sha256": "8a0dad94aba818347ca671de6dadf7a31e5aeddc47f33297429d28475f2921df"
+      },
+      "verdict_transcript_xcii773": {
+        "bytes": 791061,
+        "path": "research/experiments/xcii773/verdict.transcript",
+        "sha256": "8ebecefb170ad52852cc662f747e888abf65a9248c4ffbed599fb4da18747a3f"
+      }
+    },
+    "target": {
+      "arch": "arm",
+      "exec_ctor": "ARM_MK_EXEC_RULE",
+      "exec_name": "BIGNUM_TOMONT_P384_EXEC",
+      "expected_statement_sha256": "41ad628aacb572737e5c5b12503e492e024dcfe974e628f796a54dac2edd497c",
+      "family": "p384",
+      "mc_name": "bignum_tomont_p384_mc",
+      "object": ".bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+      "object_bytes": 1952,
+      "object_sha256": "ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da",
+      "one_target_only": true,
+      "op": "tomont",
+      "query": "research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+      "query_bytes": 639,
+      "query_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+      "statement_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+      "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "theorem": "BIGNUM_TOMONT_P384_CORRECT"
+    }
+  },
+  "generated_by": "T11.121.1 / XCII.775 deterministic continuation preregistration (canonical JSON, sorted keys, no timestamp)",
+  "generated_for": "T11.121.1 (P0) resource-corrected continuation for reserve3 attempt 2",
+  "hardware_environment": {
+    "audit_path": "research/experiments/xcii775/env-audit.txt",
+    "audit_utc": "2026-12-19T11:33:32Z",
+    "credentials_and_provisioning": {
+      "authorization_to_purchase": false,
+      "env_audit_note": "environment variable names matching provider/token/key/secret/auth patterns were listed without values; only ICEAUTHORITY and XAUTHORITY matched, no cloud provider credentials",
+      "exact_blocker": "host total 125 GiB (131564140 kB; free -g total 125G, available 65G) is below the 128 GiB minimum and cannot host the 200G cgroup cap; no aws/gcloud/az/hcloud/doctl/vultr/linode/oci/terraform/pulumi/flyctl/heroku CLI and no provider credential/token in env; no explicit authorization/credentials to rent a 256+ GiB or 600+ GiB host",
+      "network_probe": "curl https://example.com -> http=200",
+      "network_reachable": true,
+      "provider_cli_checked": [
+        "aws",
+        "gcloud",
+        "az",
+        "azure",
+        "hcloud",
+        "doctl",
+        "digitalocean",
+        "vultr",
+        "linode-cli",
+        "OCI",
+        "oci",
+        "terraform",
+        "pulumi",
+        "flyctl",
+        "heroku"
+      ],
+      "provider_cli_present": [],
+      "provider_credential_env_names_present": [],
+      "provisioning_result": "blocked: no >=128 GiB host available; no cloud/rental credentials or CLI tooling; no purchase authorization; nothing purchased or rented"
+    },
+    "host_gate_for_frozen_200g_cap": {
+      "dedicated_host_headroom_note": "a host with ~256+ GiB total cannot satisfy 3x for a 200G cap; it is not eligible without a new explicit owner decision and OTS re-anchor",
+      "frozen_cap_gib": 200,
+      "host_ram_minimum_gib_review_floor": 128,
+      "host_ram_preferred_gib": "256+",
+      "launch_gate_preflight_command": "tools/mem_guard.sh --cap 200G and tools/cap.sh --no-rlimit 200G -- true must report verdict=allow (available >= 600G under the unchanged 3x rule) immediately before launch",
+      "minimum_available_gib_under_3x_rule": 600,
+      "no_host_that_fails_3x_or_headroom_may_be_used": true,
+      "reason_128g_host_insufficient": "a 200G cgroup memory.max cannot exceed host RAM; a 128 GiB host cannot run the frozen 200G cap",
+      "unchanged_cap_sh_3x_preflight": "tools/cap_rss.sh standalone re-execs tools/cap.sh --no-rlimit 200G, whose 3x availability preflight requires MemAvailable >= 3 * 200G = 600G; a host that fails 3x must not be used unless a separately recorded repository-owner decision authorizes a dedicated-host headroom rule and this preregistration is re-anchored with OTS before launch"
+    },
+    "host_snapshot": {
+      "MemAvailable_kb_at_audit": 69159120,
+      "MemTotal_bytes": 134721679360,
+      "MemTotal_kb": 131564140,
+      "SwapFree_kb": 131560676,
+      "SwapTotal_kb": 131563516,
+      "cpu_model": "AMD Ryzen 7 9800X3D 8-Core Processor",
+      "disk_avail_short": "89G",
+      "free_available_bytes_at_audit": 70817120256,
+      "free_available_gb_at_audit": 65,
+      "host_total_gib": 125.47,
+      "kernel": "Linux vanir 7.3.9-2-cachyos #1 SMP PREEMPT_DYNAMIC Wed, 16 Dec 2026 12:40:33 +0000 x86_64 GNU/Linux",
+      "nproc": 16
+    },
+    "review_requirement": "host RAM >=128 GiB preferably 256+ GiB; e.g. rented 256+ GiB machine if available and authorized; otherwise record exact hardware/credential blocker honestly"
+  },
+  "measurement_protocol": {
+    "gc_and_allocation_rate": {
+      "allocation_rate": "derived from 1 s cgroup anon growth and process page-fault/RSS deltas, with GC/major-cycle markers where available",
+      "gc_settings": "defaults first: OCAMLRUNPARAM unset; no Gc.set, space_overhead or allocation-policy change in the frozen engine/answer",
+      "gc_stats": "OCaml GC statistics/rates collected by a non-invasive observer if available; anything not observable from the frozen bytes is recorded as unavailable, never estimated or fabricated; T11.121.3 diagnostic instrumentation may establish the phase/GC mapping beforehand without modifying the pinned answer",
+      "optional_lower_o_run": "only as a separately preregistered and OTS-anchored run after the default run, using a lower OCAMLRUNPARAM o setting; never mixed with the default run and never a retry under this preregistration"
+    },
+    "interval_s": 1.0,
+    "per_phase_markers": {
+      "alignment": "every 1 s memory sample is aligned to the nearest preceding phase marker window; phase peak is the max cgroup/VmHWM/PSS within the window",
+      "phases": [
+        "start",
+        "simulation",
+        "bridge_arithmetic",
+        "final_justification",
+        "end"
+      ],
+      "protocol": "a sidecar observer tails the transcript/stdout and records epoch/elapsed timestamps to continuation-phase-markers.jsonl with fields {phase, epoch_s, elapsed_s, observed, source}; the three arithmetic phase labels are simulation, bridge_arithmetic and final_justification; if a boundary cannot be observed from frozen outputs, observed=false is recorded honestly rather than guessed; markers never modify the proof, constructor, assumptions or answer"
+    },
+    "report_fields": [
+      "rc",
+      "kernel_rc",
+      "adjudicator_rc",
+      "verdict_reached",
+      "conclusion_sha256 if checked",
+      "cgroup memory.max/swap.max/peak/events",
+      "max_process_vmhwm_kb",
+      "max_pss_bytes",
+      "max_vmsize_bytes",
+      "max_vmpeak_bytes",
+      "rss/pss/virtual curve summary",
+      "overall and tail slopes",
+      "per-phase peaks and GC/allocation markers",
+      "elapsed_s",
+      "termination cause"
+    ],
+    "rss_pss_virtual_cgroup": {
+      "cgroup_files": [
+        "memory.current",
+        "memory.peak",
+        "memory.max",
+        "memory.swap.max",
+        "memory.events",
+        "memory.stat"
+      ],
+      "fail_closed": "unreadable cgroup/process files or unwritable log => refuse before the command (never fabricate a sample)",
+      "process_tree_proc_files": [
+        "/proc/<pid>/status (VmRSS, VmHWM, VmSize, VmPeak)",
+        "/proc/<pid>/smaps_rollup (Pss, Pss_Anon, Pss_File, Rss)",
+        "/proc/<pid>/statm",
+        "/proc/<pid>/stat (minflt/majflt)"
+      ],
+      "sampler": "tools/rss_sampler.py extended for PSS/VmSize/VmPeak tree sampling before launch; sampling is inside the cgroup scope and does not alter the measured command"
+    },
+    "termination_causes": [
+      "checked_verdict",
+      "cgroup_oom_kill",
+      "rlimit_absent_by_contract",
+      "wall_timeout_inner_capture",
+      "wall_timeout_outer_group_kill",
+      "process_error_non_resource",
+      "preflight_refusal"
+    ]
+  },
+  "not_a_new_attempt": true,
+  "outcome_policy": {
+    "answer_change_after_result_permitted": false,
+    "constructor_change_after_result_permitted": false,
+    "if_checked": "record the exact verdict line, conclusion_sha256 and object/hyp/frees/mask exactly as emitted, cgroup memory.peak/RSS/PSS/virtual/GC/phase measurements, and report the continuation separately from XCII.773 without retroactively changing the original result or misclassifying independence",
+    "if_failed_non_resource": "record failed honestly with exact error, stop; do not reclassify as resource limit unless the measured mechanism is resource exhaustion",
+    "if_no_verdict_resource": "record outcome_class=no_verdict_resource and status=\"no verdict: resource limit\" with the exact rc/cgroup peak/memory.events/RSS/PSS/virtual/GC/phase markers/elapsed/termination cause, stop, do not retry under this preregistration, and link to T11.121.3 remediation; resource exhaustion is never mathematical refutation",
+    "if_refused": "record the exact preflight/verification refusal and run nothing",
+    "manual_switch_permitted": false,
+    "no_coverage_or_admission_claim": true,
+    "no_new_attempt_claimed": true,
+    "no_reserve_ledger_change": true,
+    "not_failed_or_refused_when_resource_limited": true,
+    "one_primary_run_only": true,
+    "original_result_preserved_separately": true,
+    "outcome_classes": [
+      "checked",
+      "no_verdict_resource",
+      "refused",
+      "failed"
+    ],
+    "outcome_recorded_regardless": true,
+    "resource_limit_label": "no_verdict_resource",
+    "resource_limit_status": "no verdict: resource limit",
+    "retries_permitted": 0,
+    "second_cap_permitted": false,
+    "second_target_permitted": false,
+    "statement": "execute at most one primary pinned continuation run under the preregistered 200G cgroup-only stack; never retry, never run a second cap or target under this preregistration, and never change constructor, verifier or answer after the result; any checked, no_verdict_resource, refused or failed outcome is recorded honestly and the run stops",
+    "target_remains_spent": true,
+    "verifier_change_after_result_permitted": false
+  },
+  "private_p384_witness": {
+    "requirement": "run the private ARM p384 dev-corpus witness first on the same machine under the same cgroup-only stack before the pinned answer; if the witness does not pass checked with expected digests and oom_kill=0, stop and report and do not run the pinned answer",
+    "run_order": "witness first, pinned answer second, sequential, no other heavy process",
+    "witness_command": "tools/cap_rss.sh --timeout 1800 --rss-log research/experiments/xcii775/witness-rss-samples.jsonl 6G -- python3 .bench/reexec-historical-tools/sealed_clean_capture.py --mode cold --task arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT --arch arm --statement research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt --object research/dev-corpus/tomont-real/bignum_tomont_real_p384.o --answer .bench/t111172/answers/bignum_tomont_real_p384.answer --image-dir .bench/sealed-clean/arm/image --sealed-manifest research/dev-corpus/tomont-real/sealed-manifest.json --workdir .bench/t111121/continuation/witness --mc-name bignum_tomont_real_p384_mc --exec-name P_TOMONT_REAL_P384_EXEC --adjudicator .bench/t111119/reexecution/adjudicate-ffe7906c --cap 6G --timeout 1500",
+    "witness_pins": {
+      "answer": {
+        "bytes": 428113,
+        "path": ".bench/t111172/answers/bignum_tomont_real_p384.answer",
+        "sha256": "9c759dfca8826f02d94198804576dc34ff0465bfb63cf0ca9aea2dbdc1977824"
+      },
+      "exec_name": "P_TOMONT_REAL_P384_EXEC",
+      "mc_name": "bignum_tomont_real_p384_mc",
+      "object": {
+        "bytes": 1432,
+        "path": "research/dev-corpus/tomont-real/bignum_tomont_real_p384.o",
+        "sha256": "b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338"
+      },
+      "sealed_manifest": {
+        "bytes": 1563,
+        "path": "research/dev-corpus/tomont-real/sealed-manifest.json",
+        "sha256": "37fcc3e781dba81c7844f066a281ee152da8167a2e7ace64b8b68df75d907285"
+      },
+      "statement": {
+        "bytes": 727,
+        "path": "research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt",
+        "sha256": "c417de2a5c04301292e06191c281e4e3014b763555461a1f8126248827c628f0"
+      },
+      "task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT"
+    },
+    "witness_reference_result": {
+      "max_process_vmhwm_kb": 315468,
+      "memory_peak_bytes": 397033472,
+      "note": "historical reference only; the continuation must re-run the witness on the actual target machine and record its measured result before the pinned run",
+      "oom_kill": 0,
+      "rc": 0,
+      "source": "research/receipts/xcii765-attempt2-reexecution-preparation.md / XCII.765 private ARM p384 rehearsal",
+      "status": "checked"
+    },
+    "witness_run_now": false
+  },
+  "proof_exposure_precondition": {
+    "content_read": false,
+    "exposure_log": "research/axis-a/proof-consultations.jsonl",
+    "exposure_log_lines": 0,
+    "locked": true,
+    "statement": "no human proof or proof source is read, copied or hashed; proof roots remain locked; no answer text is read or printed"
+  },
+  "receipt": "research/receipts/xcii775-resource-corrected-continuation-prereg.md",
+  "remediation_if_resources_exhaust": {
+    "linked_task": "T11.121.3 (P0) Diagnose memory blow-up on spent tomont_p384; per-phase memory accounting, heap/GC stats, growing-prefix step location, term sharing/depth/retained state, allocation rates, Memprof attribution; evidence-driven remediation plan",
+    "statement": "if the resource-corrected continuation still exhausts resources, the actual mechanism is diagnosed in T11.121.3 and an evidence-driven remediation plan is recorded there; do not treat resource exhaustion as mathematical refutation and do not modify the pinned answer or use arbitrary ceilings"
+  },
+  "resource_enforcement": {
+    "authorization": {
+      "authorized_hard_max_gb": 200,
+      "authorized_max_gb": 200,
+      "cap_rss_checks": "16G normal maximum, 28G default hard ceiling raised only by authorized-hard-max-gb, fail-closed on missing/malformed decisions, invalid limits or above-hard/absolute limits",
+      "decision": {
+        "bytes": 9803,
+        "path": "research/decisions/0026-cgroup-only-memory-enforcement-and-continuation.md",
+        "sha256": "bc03ab2d1a953d8f6d101a02e43a1e272fe3c6e1c1d081e688af52ed1c2ff8df"
+      },
+      "per_run_scope": "T11.121.1 continuation only"
+    },
+    "cgroup_memory_max": {
+      "bytes": 214748364800,
+      "kb": 209715200,
+      "spec": "200G"
+    },
+    "launch_gate": {
+      "if_gate_fails": "do not run; record the exact blocker and stop (no cap change after stamping, no killing user applications)",
+      "must_reverify_immediately_before_run": [
+        "answer sha256 7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901 and size 428057 (hash/size only)",
+        "capture driver, adjudicator, attempt2/final/continuation preregistrations and OTS files, freeze attestation, manifest jail, guard manifest, image manifest/meta/allowlist, object, query and decision 0025/0026 and tool digests",
+        "proof_access status content_read=false and exposure log 0 lines",
+        "free -g, /proc/meminfo, /proc/pressure/memory and df -h .",
+        "tools/mem_guard.sh --cap 200G verdict=allow and tools/cap.sh --no-rlimit 200G -- true preflight verdict=allow (available >= 3*200G = 600G under unchanged 3x)",
+        "private p384 witness completed checked on the same machine under the same cgroup-only stack immediately before"
+      ],
+      "no_other_heavy_process": true
+    },
+    "mechanism": "cgroup v2 memory.max only (memory.swap.max=0, OOMPolicy=continue); no ulimit -v / RLIMIT_AS in outer cap.sh --no-rlimit or in nested cap.sh inside the scope",
+    "memory_swap_max": 0,
+    "nested_cap_sh": {
+      "capture_driver_cap_arg": "--cap 200G",
+      "capture_driver_cap_arg_note": "in cgroup-only mode nested cap.sh does not set RLIMIT_AS; --cap 200G is used only for the unchanged 3x availability preflight and reporting",
+      "mechanism": "standalone tools/cap_rss.sh re-execs tools/cap.sh --no-rlimit 200G and exports TEKMERION_CAP_CGROUP_ONLY=1/_REPO/_OWNER_PID inside the verified scope; nested cap.sh validates owner ancestry and reports rlimit_as=disabled",
+      "must_not_apply_rlimit_as": true,
+      "normal_cap_sh_unchanged": true
+    },
+    "oom_policy": "continue"
+  },
+  "schema": "tekmerion.reserve3-attempt2-continuation-preregistration/v1",
+  "statement": "separately preregistered resource-corrected continuation for reserve3 attempt 2 seeking an authoritative kernel verdict on the exact frozen engine, answer 7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901, theorem statement, artifact, admissible dependencies and sealed knowledge restrictions; cgroup v2 only memory enforcement (200G memory.max, memory.swap.max=0, no nested cap.sh RLIMIT_AS); the original XCII.773 result is preserved separately and not retroactively changed; no coverage, admission, reserve or new-attempt claim is made; not executed in this task because of the recorded hardware/credential blocker",
+  "target_remains_spent": true,
+  "task": "T11.121.1",
+  "termination_protocol": {
+    "inner_capture_timeout_s": 21600,
+    "no_retry_after_any_outcome": true,
+    "observe_errors": "capture exact stderr/stdout/transcript and adjudicator rc/reason; never print answer text",
+    "on_cgroup_oom": "record memory.events max/oom/oom_kill/oom_group_kill and rc; classify as no_verdict_resource (no verdict) and stop",
+    "on_checked": "record verdict line/conclusion_sha256 and stop; do not retry",
+    "on_timeout": "cap_rss.sh/cap.sh process-group TERM then KILL; record rc, timeout marker, cgroup peak/memory.events, RSS/PSS/virtual curves, phase markers and termination cause",
+    "outer_cap_timeout_s": 21900
+  },
+  "tool_pins": {
+    "research/decisions/0025-attempt2-final-memory-cap.md": {
+      "bytes": 6618,
+      "path": "research/decisions/0025-attempt2-final-memory-cap.md",
+      "sha256": "1ec6e5a69a4d13838cc363352a186ad993758c7c7915399c10ecbfbccd5b13ec"
+    },
+    "research/decisions/0026-cgroup-only-memory-enforcement-and-continuation.md": {
+      "bytes": 9803,
+      "path": "research/decisions/0026-cgroup-only-memory-enforcement-and-continuation.md",
+      "sha256": "bc03ab2d1a953d8f6d101a02e43a1e272fe3c6e1c1d081e688af52ed1c2ff8df"
+    },
+    "tools/cap.sh": {
+      "bytes": 21308,
+      "path": "tools/cap.sh",
+      "sha256": "562e6c33ffd54c496a6fc89915f670986b0b1b1ab2050c0dd5254b84a9c678a5"
+    },
+    "tools/cap_rss.sh": {
+      "bytes": 19837,
+      "path": "tools/cap_rss.sh",
+      "sha256": "73a593b5fe66adab2a1fca5f4dc7e58e3308a771e4533203cf98c264d73ba9ea"
+    },
+    "tools/rss_sampler.py": {
+      "bytes": 8772,
+      "path": "tools/rss_sampler.py",
+      "sha256": "b414ea0c37a3eaf8041eb6016827b29094fe1f218d53274ded690e82e5363cc8"
+    }
+  }
+}

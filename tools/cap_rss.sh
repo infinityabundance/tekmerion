@@ -21,14 +21,20 @@
 #               16G are allowed by default (decision 0010).  Caps above 16G and
 #               up to the hard 28G ceiling are allowed only with
 #               `--decision <path>` naming a decision record with a line
-#               `authorized-max-gb: <N>` (16 < N <= 28) that authorizes the
-#               requested cap (decision 0025, per-run attempt-2 final run).
-#               Caps above 28G, invalid limits and missing/malformed decision
-#               records are always refused (exit 2).
-#   --as-cap    RLIMIT_AS cap passed to the outer tools/cap.sh (default 16G)
-#               when this wrapper is invoked standalone.  Follows the same
-#               16G/28G authorization rule.  When invoked under an outer
-#               tools/cap.sh the outer MEM argument sets RLIMIT_AS.
+#               `authorized-max-gb: <N>` (16 < N <= hard ceiling) that
+#               authorizes the requested cap (decision 0025, per-run
+#               attempt-2 final run). The default hard ceiling is 28G. It is
+#               raised only when the decision record itself contains an
+#               explicit `authorized-hard-max-gb: <H>` line (28 < H <= 512;
+#               decision 0026 authorizes H=200 for the resource-corrected
+#               continuation). Caps above the applicable hard ceiling, invalid
+#               limits and missing/malformed decision records are always
+#               refused (exit 2).
+#   --as-cap    Legacy option accepted for backwards compatibility. It is
+#               still validated against the 16G/28G authorization rule, but it
+#               no longer applies an RLIMIT_AS limit: when cap_rss.sh is in
+#               charge, the cgroup v2 `memory.max` is the sole memory limit
+#               (T11.121.2 / decision 0026).
 #   --decision  Authorization decision record for a cap above 16G.
 #   --rss-log   If set, sample the verified scope cgroup's `memory.current`
 #               once per second via tools/rss_sampler.py to this JSONL path
@@ -42,11 +48,26 @@
 #
 # Integration with tools/cap.sh:
 #   When invoked outside an existing capped session, this script re-execs
-#   itself through tools/cap.sh, which supplies the single-heavy-session lock,
-#   the memory-availability preflight, the wall-clock timeout/group kill, and
-#   RLIMIT_AS defense in depth.  When invoked under an existing tools/cap.sh
-#   (as `tools/cap.sh --timeout ... 16G -- tools/cap_rss.sh 6G -- ...`), the
-#   outer lock/preflight/RLIMIT_AS apply and no second lock is taken.
+#   itself through `tools/cap.sh --no-rlimit <RSS_MEM> -- ...`, which supplies
+#   the single-heavy-session lock, the 3x memory-availability preflight
+#   against <RSS_MEM>, and the wall-clock timeout/group kill.  `--no-rlimit`
+#   means NO `ulimit -v` / RLIMIT_AS is applied: when cap_rss.sh is in charge
+#   the cgroup v2 `memory.max` (with `memory.swap.max=0`) is the sole memory
+#   limit.  Inside the verified scope this script exports the documented
+#   inherited contract
+#     TEKMERION_CAP_CGROUP_ONLY=1
+#     TEKMERION_CAP_CGROUP_REPO=<repo root>
+#     TEKMERION_CAP_CGROUP_OWNER_PID=<inner shell pid (an ancestor)>
+#   so nested `tools/cap.sh` calls inside the captured command (for example
+#   the sealed capture driver's build steps and cold kernel) also skip
+#   RLIMIT_AS and report `rlimit_as=disabled`.  Normal `tools/cap.sh` calls
+#   without `--no-rlimit` and without that valid inherited contract keep
+#   RLIMIT_AS exactly as before.  Prefer invoking cap_rss.sh directly
+#   (`tools/cap_rss.sh ... -- ...`).  If cap_rss.sh is nested under a normal
+#   `tools/cap.sh` that already applied RLIMIT_AS, that inherited address-space
+#   limit cannot be removed; cap_rss.sh warns and still enforces the cgroup
+#   cap, and the caller should use standalone cap_rss.sh (or cap.sh
+#   --no-rlimit) so the cgroup is the sole memory limit.
 #
 # Fail-closed guarantees:
 #   * Refuses limits above 16G without an authorization decision, above the
@@ -212,9 +233,13 @@ parse_mem() {
 
 # A cap above the normal 16G maximum (decision 0010) needs an explicit
 # authorization decision record with `authorized-max-gb: <N>` (decision 0025).
-# The hard ceiling is 28G and cannot be raised by a decision file here.
+# The default hard ceiling is 28G. A decision record may raise it only with an
+# explicit `authorized-hard-max-gb: <H>` line (28 < H <= 512), e.g. decision
+# 0026 for the resource-corrected continuation (H=200); anything malformed or
+# above the absolute ceiling is refused fail-closed.
 normal_max_gb=16
 hard_max_gb=28
+absolute_hard_max_gb=512
 decision_max_gb=0
 if [ -n "$decision_path" ]; then
   if [ ! -f "$decision_path" ] || [ ! -r "$decision_path" ]; then
@@ -228,6 +253,24 @@ if [ -n "$decision_path" ]; then
       exit 2
       ;;
   esac
+  decision_hard_gb=$(awk -F: '/^authorized-hard-max-gb:/ { gsub(/[[:space:]]/, "", $2); print $2; exit }' "$decision_path" 2>/dev/null || true)
+  if [ -n "$decision_hard_gb" ]; then
+    case "$decision_hard_gb" in
+      ''|*[!0-9]*)
+        echo "cap_rss.sh: REFUSE: decision record '$decision_path' has a malformed 'authorized-hard-max-gb' line; refusing to run" >&2
+        exit 2
+        ;;
+    esac
+    if [ "$decision_hard_gb" -le "$hard_max_gb" ]; then
+      echo "cap_rss.sh: REFUSE: decision record '$decision_path' authorized-hard-max-gb=${decision_hard_gb}G must exceed the default ${hard_max_gb}G ceiling; refusing to run" >&2
+      exit 2
+    fi
+    if [ "$decision_hard_gb" -gt "$absolute_hard_max_gb" ]; then
+      echo "cap_rss.sh: REFUSE: decision record '$decision_path' authorizes a hard maximum ${decision_hard_gb}G above the absolute ${absolute_hard_max_gb}G maximum; refusing to run" >&2
+      exit 2
+    fi
+    hard_max_gb="$decision_hard_gb"
+  fi
   if [ "$decision_max_gb" -gt "$hard_max_gb" ]; then
     echo "cap_rss.sh: REFUSE: decision record '$decision_path' authorizes ${decision_max_gb}G above the hard ${hard_max_gb}G maximum; refusing to run" >&2
     exit 2
@@ -239,12 +282,12 @@ check_limit() {
   spec="$2"
   bytes="$3"
   if [ "$bytes" -gt $((hard_max_gb * 1024 * 1024 * 1024)) ]; then
-    echo "cap_rss.sh: REFUSE: $label $spec exceeds the hard ${hard_max_gb}G maximum (decision 0025); refusing to run" >&2
+    echo "cap_rss.sh: REFUSE: $label $spec exceeds the hard ${hard_max_gb}G maximum (decision 0025; raised only by an explicit authorized-hard-max-gb line in the decision record); refusing to run" >&2
     exit 2
   fi
   if [ "$bytes" -gt $((normal_max_gb * 1024 * 1024 * 1024)) ]; then
     if [ -z "$decision_path" ]; then
-      echo "cap_rss.sh: REFUSE: $label $spec exceeds the 16G maximum without an authorization decision; pass --decision <record> (hard maximum ${hard_max_gb}G, decision 0025); refusing to run" >&2
+      echo "cap_rss.sh: REFUSE: $label $spec exceeds the 16G maximum without an authorization decision; pass --decision <record> (hard maximum ${hard_max_gb}G, decision 0025; raised only by authorized-hard-max-gb); refusing to run" >&2
       exit 2
     fi
     if [ "$bytes" -gt $((decision_max_gb * 1024 * 1024 * 1024)) ]; then
@@ -292,17 +335,21 @@ case "$owner_pid" in
     ;;
 esac
 
-# Standalone: integrate with cap.sh (heavy lock, preflight, timeout, RLIMIT_AS).
+# Standalone: integrate with cap.sh --no-rlimit (heavy lock, 3x preflight,
+# timeout/group kill; no RLIMIT_AS — the cgroup memory.max is the only limit).
 if [ "$under_cap" -eq 0 ]; then
   [ -x "$repo_root/tools/cap.sh" ] || {
-    echo "cap_rss.sh: REFUSE: tools/cap.sh not executable; cannot integrate lock/preflight/RLIMIT_AS" >&2
+    echo "cap_rss.sh: REFUSE: tools/cap.sh not executable; cannot integrate lock/preflight/timeout" >&2
     exit 3
   }
-  cap_args=("$repo_root/tools/cap.sh")
+  # Cgroup-only mode: the preflight cap is the RSS cap, and no RLIMIT_AS is
+  # applied by the outer cap.sh (--no-rlimit). The cgroup memory.max is the
+  # sole memory limit.
+  cap_args=("$repo_root/tools/cap.sh" "--no-rlimit")
   if [ -n "$timeout_secs" ]; then
     cap_args+=(--timeout "$timeout_secs")
   fi
-  cap_args+=("$as_cap" -- "$script_path")
+  cap_args+=("$cap_spec" -- "$script_path")
   if [ -n "$decision_path" ]; then
     cap_args+=(--decision "$decision_path")
   fi
@@ -339,7 +386,8 @@ cap_spec=$3
 decision_path=$4
 rss_log=$5
 sampler_py=$6
-shift 6
+repo_root=$7
+shift 7
 cg=$(awk -F: '$1 == "0" { print $3; exit }' /proc/self/cgroup 2>/dev/null)
 case "$cg" in
   /*) ;;
@@ -367,6 +415,11 @@ printf 'verified\n' > "$sentinel" || {
   echo "cap_rss.sh: REFUSE: cannot write the verification sentinel" >&2
   exit 3
 }
+
+inherited_vm_limit="$(ulimit -v 2>/dev/null || echo unknown)"
+if [ "$inherited_vm_limit" != "unlimited" ]; then
+  echo "cap_rss.sh: WARNING: inherited RLIMIT_AS=$inherited_vm_limit is active; cgroup memory.max is not the sole memory limit (invoke cap_rss.sh standalone or via tools/cap.sh --no-rlimit)" >&2
+fi
 
 sampler_pid=""
 sampler_rc="na"
@@ -418,6 +471,14 @@ if [ -n "$rss_log" ]; then
   done
 fi
 
+# Cgroup-only contract for nested tools/cap.sh calls inside the captured
+# command: no ulimit -v / RLIMIT_AS is applied; the verified cgroup memory.max
+# is the sole memory limit. The owner PID is this inner shell (an ancestor of
+# every descendant), so cap.sh accepts the contract only within this scope.
+export TEKMERION_CAP_CGROUP_ONLY=1
+export TEKMERION_CAP_CGROUP_REPO="$repo_root"
+export TEKMERION_CAP_CGROUP_OWNER_PID="$BASHPID"
+
 "$@"
 rc=$?
 
@@ -455,7 +516,7 @@ case "$peak" in
 esac
 log_field=${rss_log:-none}
 decision_field=${decision_path:-none}
-echo "cap_rss.sh: cgroup=$cg rss_cap_bytes=$cap_bytes rss_cap=$cap_spec rc=$rc memory.max=$max memory.swap.max=$swapmax memory.peak_bytes=$peak memory.peak_kb=$peak_kb memory.events.max=$ev_max memory.events.oom=$ev_oom memory.events.oom_kill=$ev_oom_kill memory.events.oom_group_kill=$ev_oom_group rss_log=$log_field rss_samples=$rss_samples rss_sampler_rc=$sampler_rc decision=$decision_field" >&2
+echo "cap_rss.sh: cgroup=$cg rss_cap_bytes=$cap_bytes rss_cap=$cap_spec rc=$rc memory.max=$max memory.swap.max=$swapmax memory.peak_bytes=$peak memory.peak_kb=$peak_kb memory.events.max=$ev_max memory.events.oom=$ev_oom memory.events.oom_kill=$ev_oom_kill memory.events.oom_group_kill=$ev_oom_group rss_log=$log_field rss_samples=$rss_samples rss_sampler_rc=$sampler_rc decision=$decision_field rlimit_as=$inherited_vm_limit" >&2
 exit "$rc"
 INNER
 
@@ -464,7 +525,7 @@ INNER
   -p "MemorySwapMax=0" \
   -p "OOMPolicy=continue" \
   -- bash -c "$inner_script" cap_rss_inner "$sentinel" "$cap_bytes" "$cap_spec" \
-       "$decision_path" "$rss_log" "$sampler_py" "$@"
+       "$decision_path" "$rss_log" "$sampler_py" "$repo_root" "$@"
 rc=$?
 if [ ! -s "$sentinel" ]; then
   echo "cap_rss.sh: REFUSE: cgroup v2 scope did not start or verify (systemd-run rc=$rc); command not run" >&2

@@ -1,0 +1,45 @@
+{
+  "content_read": false,
+  "counts": {
+    "dirs": 7,
+    "files": 1393
+  },
+  "exposure_log": "research/axis-a/proof-consultations.jsonl",
+  "locked": true,
+  "repo": "/mnt/1tb_kingston/Tekmerion",
+  "roots": [
+    {
+      "counts_source": "state-manifest-hint",
+      "dirs": 2,
+      "entries_all_locked": null,
+      "exists": true,
+      "files": 362,
+      "locked": true,
+      "mode": "0000",
+      "path": ".bench/s2n-bignum/arm/proofs"
+    },
+    {
+      "counts_source": "state-manifest-hint",
+      "dirs": 2,
+      "entries_all_locked": null,
+      "exists": true,
+      "files": 357,
+      "locked": true,
+      "mode": "0000",
+      "path": ".bench/s2n-bignum/x86/proofs"
+    },
+    {
+      "counts_source": "state-manifest-hint",
+      "dirs": 3,
+      "entries_all_locked": null,
+      "exists": true,
+      "files": 674,
+      "locked": true,
+      "mode": "0000",
+      "path": ".bench/ml_files"
+    }
+  ],
+  "schema": "tekmerion.proof-access-status/v1",
+  "state_file": ".bench/proof-access-state.json",
+  "state_manifest_used_for_locked": false
+}

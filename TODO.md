@@ -26797,8 +26797,18 @@ resource exhaustion is never treated as mathematical refutation.
   environment/credentials audit and provisioning result or exact blocker,
   witness check, preserved-proof execution, measurement/verdict or honest
   resource-limit continuation report; pushed/mirrored.
+  **Partial / blocked (XCII.775):** OTS-anchored continuation preregistration
+  created at `research/sealed/reserve3/attempt2/reexecution/continuation/`
+  (prereg `16252b04…`, `.ots` `af4347cb…`, 200G cgroup-only plan, defaults then
+  optional lower `o`, 6h timeout, 1s RSS/PSS/virtual/GC/per-phase, witness
+  first) but NOT executed: audit found host total **125.45 GiB** (available
+  ~65G), below the 128 GiB minimum and far below 200G cap/600G 3× headroom;
+  provider CLIs (`aws`, `gcloud`, `az`, `hcloud`, `doctl`, `terraform`, etc.)
+  and credentials are absent. No rental/purchase was made. **Blocker:** an
+  authorized >=128 GiB (preferably 256+ GiB with headroom) host plus
+  credentials/authorization is required before the continuation can run.
 
-- [ ] **T11.121.2 (P0) Correct resource enforcement and outcome labels.** When
+- [x] **T11.121.2 (P0) Correct resource enforcement and outcome labels.** When
   `tools/cap_rss.sh` is in charge, nested `tools/cap.sh` must not apply a
   `ulimit -v`/`RLIMIT_AS` address-space limit; make the cgroup the sole memory
   limit and keep fail-closed preflights/timeouts. Record resource-limited runs
@@ -26806,6 +26816,17 @@ resource exhaustion is never treated as mathematical refutation.
   run-result and ledgers, preserving historical XCII.773 evidence. Add tests
   for nested no-RLIMIT behavior and the canonical outcome label. *Acceptance:*
   wrapper/tool/tests + receipt; pushed/mirrored.
+  **Done (XCII.775):** `cap_rss.sh` standalone now re-execs through
+  `cap.sh --no-rlimit`; inside the verified cgroup scope it exports a
+  validated cgroup-only contract so nested `cap.sh` skips `ulimit -v`
+  (`rlimit_as=disabled`); normal `cap.sh` RLIMIT_AS unchanged. Decision 0026
+  authorizes cgroup caps up to 200G only with decision validation; 201G/above
+  refused. XCII.773 final `run-result.json` outcome class corrected to
+  `no_verdict_resource` with erratum preserving original `failed` and digest
+  (historical logs/transcripts/OTS prereg untouched). 33 focused tests pass
+  (nested no-RLIMIT, cgroup OOM, normal cap RLIMIT, 200G authorization/refusal,
+  outcome labels/continuation); receipt
+  `research/receipts/xcii775-resource-corrected-continuation-prereg.md`.
 
 - [ ] **T11.121.3 (P0) Diagnose the 22.82 GiB memory blow-up on spent
   `tomont_p384` as an open development row.** Human proofs stay locked. Re-run

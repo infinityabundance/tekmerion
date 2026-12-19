@@ -294,7 +294,7 @@
     "manifest_path": ".bench/t111120/reexecution/cold/manifest.txt",
     "manifest_written": true,
     "no_retry_statement": "exactly one final kernel re-execution was started; it produced no verdict after the kernel aborted rc=134 under the 23G RLIMIT_AS ceiling with the cgroup RSS cap not firing; no retry, no second cap, no second target, and no constructor/verifier/answer change was made",
-    "outcome_class": "failed",
+    "outcome_class": "no_verdict_resource",
     "residual_line": null,
     "resource_limit_hit": true,
     "resource_limit_mechanism": "RLIMIT_AS 23G address-space exhaustion (OCaml virtual reservation exceeded 23G while touched RSS peaked at 22.83 GiB); the cgroup v2 memory.max 23G RSS cap did not fire",
@@ -341,6 +341,19 @@
     },
     "verdict_line": null,
     "verdict_reached": false
+  },
+  "outcome_label_erratum": {
+    "applies_to": "outcome.outcome_class",
+    "canonical_value": "no_verdict_resource",
+    "date": "2026-12-19",
+    "kernel_verdict_note": "outcome.kernel_verdict remains the literal process-termination value 'failed'; the canonical outcome class for a resource-limited run without a verdict is no_verdict_resource, not failed or refused",
+    "original_outcome_class": "failed",
+    "original_run_result_sha256": "fb04b896ce0542f95e7ad34a344a06d56e23ea2cef0a3b13f72d05697fbae173",
+    "preserved": "original value retained here; original logs/transcripts and the OTS-anchored final preregistration (8fd6ef6c156088a44984fe54dc09565056048bd29033a177e67ec4645e3ad666) were not modified; historical XCII.773 receipt untouched",
+    "reason": "T11.121.2: record resource-limited runs as outcome class no_verdict_resource",
+    "receipt": "research/receipts/xcii775-resource-corrected-continuation-prereg.md",
+    "task": "T11.121.2",
+    "updated_field": "outcome.outcome_class"
   },
   "preflight_verification": {
     "all_pinned_matches": true,

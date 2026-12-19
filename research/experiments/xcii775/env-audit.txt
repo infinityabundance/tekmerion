@@ -1,0 +1,76 @@
+=== XCII.775 environment/hardware/credential audit ===
+utc=2026-12-19T11:33:32Z
+cwd=/mnt/1tb_kingston/Tekmerion
+branch_header=staging
+head=6f7a35a8a54f04353af505764085efce02c1669d
+
+$ uname -a
+Linux vanir 7.3.9-2-cachyos #1 SMP PREEMPT_DYNAMIC Wed, 16 Dec 2026 12:40:33 +0000 x86_64 GNU/Linux
+
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          59          38           1          24          65
+Swap:            125           0         125
+
+$ free -b
+               total        used        free      shared  buff/cache   available
+Mem:     134721679360 63904559104 41713983488  1137950720 26596630528 70817120256
+Swap:    134721040384     2908160 134718132224
+
+$ grep -E "MemTotal|MemAvailable|SwapTotal|SwapFree" /proc/meminfo
+MemTotal:       131564140 kB
+MemAvailable:   69159120 kB
+SwapTotal:      131563516 kB
+SwapFree:       131560676 kB
+
+$ cat /proc/pressure/memory
+some avg10=0.00 avg60=0.00 avg300=0.00 total=475047
+full avg10=0.00 avg60=0.00 avg300=0.00 total=470466
+
+$ df -h .
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  1.3T  1.2T   89G  93% /mnt/1tb_kingston
+
+$ nproc
+16
+$ lscpu (selected)
+Architecture:                            x86_64
+CPU(s):                                  16
+Model name:                              AMD Ryzen 7 9800X3D 8-Core Processor
+CPU(s) scaling MHz:                      98%
+
+$ command -v provider CLI audit
+aws: absent
+gcloud: absent
+az: absent
+azure: absent
+hcloud: absent
+doctl: absent
+digitalocean: absent
+vultr: absent
+linode-cli: absent
+OCI: absent
+oci: absent
+terraform: absent
+pulumi: absent
+flyctl: absent
+heroku: absent
+
+$ env | cut -d= -f1 | grep -iE "aws|azure|gcp|google|cloud|token|key|secret|hcloud|hetzner|digitalocean|vultr|linode|oci|oracle|api|cred|auth|hf|hugging" | sort   # names only, no values
+ICEAUTHORITY
+XAUTHORITY
+
+$ timeout 5 curl -sS -o /dev/null -w "http=%{http_code}\\n" https://example.com
+http=200
+
+$ ls -l .bench/ots-venv/bin/ots
+-rwxr-xr-x 1 one one 199 Dec  9 04:36 .bench/ots-venv/bin/ots
+
+=== conclusion ===
+host_total_gib=125 (MemTotal 131564140 kB = 134721679360 B = 125.47 GiB)
+host_available_gib_at_audit=65
+minimum_required_for_continuation_gib=128 (review floor), preferred=256+; frozen 200G cap requires host total >200G (>=256 GiB with headroom/3x rule as preregistered)
+cloud_or_rental_credentials=absent (no provider CLI, no provider token/key/secret/auth env var names)
+network_reachable=yes (http=200 to example.com) but no authorized provider credentials/tooling to provision
+authorization_to_purchase=absent: nothing purchased or rented
+continuation_executed=no (hardware/credential blocker recorded; no >=128 GiB host available)

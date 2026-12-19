@@ -1,0 +1,10 @@
+PASS: case A: concurrent cap.sh refused before launch (rc=75)
+PASS: case A: first session completed normally (rc=0)
+PASS: case B: lock released after command, next cap.sh allowed
+PASS: case C: nested cap.sh allowed under the outer active session
+PASS: case D: mkdir fallback removed stale lock (dead pid 882402) and ran
+PASS: case E: mkdir fallback refused concurrent session (rc=75)
+PASS: case E: mkdir lock released after holder completed
+
+cap_heavy_lock tests: 7 passed, 0 failed
+ALL PASS

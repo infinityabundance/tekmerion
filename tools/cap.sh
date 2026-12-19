@@ -6,17 +6,39 @@
 # this wrapper. Three OOM crashes came from running proof builds uncapped; the
 # cap makes such a failure local to the child instead of the whole machine.
 #
-# Usage: tools/cap.sh [--timeout <secs>] <MEM> -- <command> [args...]
+# Usage: tools/cap.sh [--no-rlimit] [--timeout <secs>] <MEM> -- <command> [args...]
 #   e.g. tools/cap.sh 16G -- make -j1 HOLDIR=... curve25519/bignum_add_p25519.correct
 #        tools/cap.sh --timeout 600 16G -- make -j1 HOLDIR=... <target>.correct
 #
-# MEM remains explicit and required. The standard heavy-run default is 16G
+# MEM remains explicit and required (it is the preflight cap and, in normal
+# mode, the RLIMIT_AS value). The standard heavy-run default is 16G
 # (decision 0010); callers pass it explicitly so every run records its cap.
 #
+# --no-rlimit (explicit cgroup-only mode, decision 0026):
+#   The single-heavy-session lock, the 3x availability preflight (against
+#   <MEM>), the group timeout/kill and reporting are unchanged, but no
+#   `ulimit -v` / RLIMIT_AS is applied to the child. This mode is used by
+#   `tools/cap_rss.sh`'s standalone re-exec path so that the outer cgroup v2
+#   `memory.max` is the ONLY memory limit when cap_rss.sh is in charge. It is
+#   also honoured via a documented inherited environment contract that
+#   cap_rss.sh exports inside its verified cgroup scope:
+#     TEKMERION_CAP_CGROUP_ONLY=1
+#     TEKMERION_CAP_CGROUP_REPO=<repository root>
+#     TEKMERION_CAP_CGROUP_OWNER_PID=<cap_rss inner shell pid, an ancestor>
+#   cap.sh treats the invocation as cgroup-only only when the marker is `1`,
+#   the repository matches, and the owner PID is alive and an ancestor of this
+#   cap.sh process. This makes nested `cap.sh` calls inside the captured
+#   command (for example the sealed capture driver's builds and cold kernel)
+#   honour the cgroup-only contract without silently disabling RLIMIT_AS for
+#   normal cap.sh invocations. Normal cap.sh calls (no --no-rlimit and no valid
+#   inherited contract) keep RLIMIT_AS exactly as before.
+#
 # WHAT IS GUARANTEED
-#   * Per process. Every process in the tree inherits RLIMIT_AS = <MEM> via
-#     `ulimit -v`, so no single process can exceed the limit. The mechanism was
-#     verified to bite on this host.
+#   * Per process (normal mode). Every process in the tree inherits
+#     RLIMIT_AS = <MEM> via `ulimit -v`, so no single process can exceed the
+#     limit. The mechanism was verified to bite on this host. In cgroup-only
+#     mode this guarantee is intentionally replaced by the outer cgroup v2
+#     `memory.max` enforced by tools/cap_rss.sh (no RLIMIT_AS is set).
 #   * One group, one kill. The command runs in its own session/process group
 #     (`setsid`). With --timeout the whole group receives TERM and then KILL on
 #     expiry, not just the leaf. Without --timeout the group is still isolated,
@@ -94,15 +116,21 @@ case "${start_ns:-}" in
 esac
 
 usage() {
-  echo "usage: tools/cap.sh [--timeout <secs>] <MEM> -- <command> [args...]" >&2
+  echo "usage: tools/cap.sh [--no-rlimit] [--timeout <secs>] <MEM> -- <command> [args...]" >&2
   echo "  MEM is e.g. 512M, 8G, 16G (suffix K/M/G, optional trailing B)" >&2
   echo "  --timeout <secs> kills the command's whole process group on expiry" >&2
+  echo "  --no-rlimit skips ulimit -v/RLIMIT_AS (cgroup-only mode for tools/cap_rss.sh)" >&2
   exit 2
 }
 
 timeout_secs=""
+no_rlimit_flag=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --no-rlimit)
+      no_rlimit_flag=1
+      shift
+      ;;
     --timeout)
       [ "$#" -ge 2 ] || usage
       timeout_secs="$2"
@@ -206,6 +234,29 @@ is_ancestor() {
   done
   return 1
 }
+
+# ---- cgroup-only mode (tools/cap_rss.sh in charge) -------------------------
+# Explicit --no-rlimit, or a valid inherited contract from the verified
+# cap_rss.sh cgroup scope. A normal cap.sh invocation sets neither and keeps
+# RLIMIT_AS exactly as before.
+no_rlimit=0
+if [ "$no_rlimit_flag" -eq 1 ]; then
+  no_rlimit=1
+fi
+if [ "$no_rlimit" -eq 0 ]; then
+  cg_only_owner="${TEKMERION_CAP_CGROUP_OWNER_PID:-}"
+  case "$cg_only_owner" in
+    ''|*[!0-9]*) ;;
+    *)
+      if [ "${TEKMERION_CAP_CGROUP_ONLY:-0}" = "1" ] &&
+         [ "${TEKMERION_CAP_CGROUP_REPO:-}" = "$repo_root" ] &&
+         kill -0 "$cg_only_owner" 2>/dev/null &&
+         is_ancestor "$cg_only_owner"; then
+        no_rlimit=1
+      fi
+      ;;
+  esac
+fi
 
 # ---- single heavy-session lock --------------------------------------------
 mkdir -p "$repo_root/.bench" 2>/dev/null || {
@@ -324,10 +375,16 @@ else
   echo "cap.sh: preflight memory available_gb=$available_gb requested_cap_kb=$kb required_available_kb=$guard_need_kb safety_factor=$guard_safety_factor verdict=allow override=$guard_override" >&2
 fi
 
-# Sanity: prove the mechanism works in this shell before trusting it.
-if ! ( ulimit -v "$kb" 2>/dev/null ); then
-  echo "cap.sh: cannot set RLIMIT_AS to ${kb}K; refusing to run uncapped" >&2
-  exit 3
+# Sanity: prove the mechanism works in this shell before trusting it. In
+# cgroup-only mode RLIMIT_AS is intentionally not applied (the outer cgroup v2
+# memory.max is the sole memory limit).
+if [ "$no_rlimit" -eq 1 ]; then
+  echo "cap.sh: cgroup-only mode: RLIMIT_AS is NOT applied (memory is enforced by the outer cgroup v2 memory.max)" >&2
+else
+  if ! ( ulimit -v "$kb" 2>/dev/null ); then
+    echo "cap.sh: cannot set RLIMIT_AS to ${kb}K; refusing to run uncapped" >&2
+    exit 3
+  fi
 fi
 
 command -v setsid >/dev/null 2>&1 || {
@@ -366,20 +423,28 @@ if [ "$lock_held" = "1" ]; then
 fi
 if [ -e /dev/fd/0 ]; then
   setsid -w bash -c '
-    pgfile=$1; kb=$2; shift 2
+    pgfile=$1; kb=$2; no_rlimit=$3; shift 3
     exec 9>&- || true
     echo "$BASHPID" > "$pgfile"
-    ulimit -v "$kb" || { echo "cap.sh: ulimit failed" >&2; exit 3; }
+    if [ "$no_rlimit" = "1" ]; then
+      :
+    else
+      ulimit -v "$kb" || { echo "cap.sh: ulimit failed" >&2; exit 3; }
+    fi
     exec "$@"
-  ' _ "$pgfile" "$kb" "$@" 0<&0 &
+  ' _ "$pgfile" "$kb" "$no_rlimit" "$@" 0<&0 &
 else
   setsid -w bash -c '
-    pgfile=$1; kb=$2; shift 2
+    pgfile=$1; kb=$2; no_rlimit=$3; shift 3
     exec 9>&- || true
     echo "$BASHPID" > "$pgfile"
-    ulimit -v "$kb" || { echo "cap.sh: ulimit failed" >&2; exit 3; }
+    if [ "$no_rlimit" = "1" ]; then
+      :
+    else
+      ulimit -v "$kb" || { echo "cap.sh: ulimit failed" >&2; exit 3; }
+    fi
     exec "$@"
-  ' _ "$pgfile" "$kb" "$@" </dev/null &
+  ' _ "$pgfile" "$kb" "$no_rlimit" "$@" </dev/null &
 fi
 child=$!
 
@@ -480,7 +545,11 @@ if [ -n "$start_ns" ]; then
 else
   elapsed_s="0.000"
 fi
-echo "cap.sh: group=${pgid:-none} rc=${rc} sampled_group_peak_rss_kb=${peak:-0} max_process_vmhwm_kb=${hwm:-0} elapsed_s=${elapsed_s}" >&2
+if [ "$no_rlimit" -eq 1 ]; then
+  echo "cap.sh: group=${pgid:-none} rc=${rc} sampled_group_peak_rss_kb=${peak:-0} max_process_vmhwm_kb=${hwm:-0} elapsed_s=${elapsed_s} rlimit_as=disabled" >&2
+else
+  echo "cap.sh: group=${pgid:-none} rc=${rc} sampled_group_peak_rss_kb=${peak:-0} max_process_vmhwm_kb=${hwm:-0} elapsed_s=${elapsed_s}" >&2
+fi
 
 if [ -n "${TEKMERION_CAP_LEDGER:-}" ]; then
   ledger="$TEKMERION_CAP_LEDGER"

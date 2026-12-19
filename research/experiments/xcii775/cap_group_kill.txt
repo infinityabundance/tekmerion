@@ -1,0 +1,15 @@
+cap.sh: preflight memory available_gb=65 requested_cap_kb=524288 required_available_kb=1572864 safety_factor=3 verdict=allow override=0
+Out of memory during evaluation.
+Terminated                 sleep 300
+cap.sh: TIMEOUT after 3s; process group 882986 signalled (TERM then KILL)
+cap.sh: group=882986 rc=124 sampled_group_peak_rss_kb=11004 max_process_vmhwm_kb=6520 elapsed_s=4.029
+CONTROL cap_rc=124
+CONTROL parent_pid=882986 child_pid=882988
+CONTROL recorded:
+CONTROL   CHILD_STATUS=2
+CONTROL   PARENT_SLEEPING=882986
+CONTROL   PARENT_TERM=143
+CONTROL alive_after=0
+CONTROL ps_after:
+    PID    PGID STAT COMMAND
+CONTROL PASS

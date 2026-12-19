@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import resource
 import subprocess
 import sys
 import tempfile
@@ -33,10 +34,12 @@ ROOT = Path(__file__).resolve().parent.parent
 CAP_RSS = ROOT / "tools" / "cap_rss.sh"
 CAP = ROOT / "tools" / "cap.sh"
 DECISION_0025 = ROOT / "research" / "decisions" / "0025-attempt2-final-memory-cap.md"
+DECISION_0026 = ROOT / "research" / "decisions" / "0026-cgroup-only-memory-enforcement-and-continuation.md"
 
 CAP_128M = 128 * 1024 * 1024
 CAP_6G = 6 * 1024 * 1024 * 1024
 CAP_17G = 17 * 1024 * 1024 * 1024
+CAP_200G = 200 * 1024 * 1024 * 1024
 
 
 def write_fake_free(directory: Path) -> Path:
@@ -44,7 +47,7 @@ def write_fake_free(directory: Path) -> Path:
     path.write_text(
         "#!/bin/sh\n"
         "printf '              total        used        free      shared  buff/cache   available\\n'\n"
-        "printf 'Mem:             125          17          92           0          16         108\\n'\n"
+        "printf 'Mem:             125          17          92           0          16         %s\\n' \"${CAP_FAKE_AVAIL:-108}\"\n"
         "printf 'Swap:            125          23         102\\n'\n",
         encoding="utf-8",
     )
@@ -215,6 +218,61 @@ class CapRssTests(unittest.TestCase):
         self.assertEqual(low.returncode, 2, low.stderr)
         self.assertIn("exceeds the 14G maximum authorized by decision", low.stderr)
         self.assertFalse(marker.exists())
+
+    def test_decision_0026_authorizes_200g_cgroup_only(self) -> None:
+        self.require_cgroup()
+        base = resource.getrlimit(resource.RLIMIT_AS)
+        result = self.run_rss(
+            [
+                "--decision",
+                str(DECISION_0026),
+                "200G",
+                "--",
+                sys.executable,
+                "-c",
+                "import resource; print(resource.getrlimit(resource.RLIMIT_AS))",
+            ],
+            env_extra={"CAP_FAKE_AVAIL": "700"},
+            timeout=90,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), str(base))
+        self.assertIn(f"rss_cap_bytes={CAP_200G}", result.stderr)
+        self.assertIn(f"memory.max={CAP_200G}", result.stderr)
+        self.assertIn("memory.swap.max=0", result.stderr)
+        self.assertIn("rlimit_as=", result.stderr)
+        self.assertIn("rlimit_as=disabled", result.stderr)
+
+        above = self.run_rss(
+            ["--decision", str(DECISION_0026), "201G", "--", "true"],
+            env_extra={"CAP_FAKE_AVAIL": "700"},
+        )
+        self.assertEqual(above.returncode, 2, above.stderr)
+        self.assertIn("exceeds the hard 200G maximum", above.stderr)
+
+        bad_path = self.tmpdir / "bad-hard-decision.md"
+        bad_path.write_text(
+            "authorized-max-gb: 200\nauthorized-hard-max-gb: abc\n",
+            encoding="utf-8",
+        )
+        malformed = self.run_rss(
+            ["--decision", str(bad_path), "200G", "--", "true"],
+            env_extra={"CAP_FAKE_AVAIL": "700"},
+        )
+        self.assertEqual(malformed.returncode, 2, malformed.stderr)
+        self.assertIn("malformed 'authorized-hard-max-gb' line", malformed.stderr)
+
+        too_high_path = self.tmpdir / "too-high-hard-decision.md"
+        too_high_path.write_text(
+            "authorized-max-gb: 600\nauthorized-hard-max-gb: 600\n",
+            encoding="utf-8",
+        )
+        above_absolute = self.run_rss(
+            ["--decision", str(too_high_path), "600G", "--", "true"],
+            env_extra={"CAP_FAKE_AVAIL": "2000"},
+        )
+        self.assertEqual(above_absolute.returncode, 2, above_absolute.stderr)
+        self.assertIn("above the absolute 512G maximum", above_absolute.stderr)
 
     def test_decision_authorizes_17g_up_to_28g(self) -> None:
         self.require_cgroup()
@@ -396,6 +454,139 @@ class CapRssTests(unittest.TestCase):
         self.assertEqual(result.returncode, 3, result.stderr)
         self.assertIn("REFUSE", result.stderr)
         self.assertFalse(marker.exists(), "command ran without cgroup enforcement")
+
+    def test_nested_cap_sh_under_cap_rss_has_no_rlimit_as(self) -> None:
+        self.require_cgroup()
+        base = resource.getrlimit(resource.RLIMIT_AS)
+        code = "import resource; print(resource.getrlimit(resource.RLIMIT_AS))"
+        result = self.run_rss(
+            [
+                "128M",
+                "--",
+                str(CAP),
+                "64M",
+                "--",
+                sys.executable,
+                "-c",
+                code,
+            ]
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), str(base))
+        self.assertIn("cap.sh: cgroup-only mode: RLIMIT_AS is NOT applied", result.stderr)
+        self.assertIn("rlimit_as=disabled", result.stderr)
+        self.assertIn(f"memory.max={CAP_128M}", result.stderr)
+        self.assertIn("memory.swap.max=0", result.stderr)
+
+        expected_ulimit = "unlimited" if base[0] == resource.RLIM_INFINITY else str(base[0] // 1024)
+        ulimit = self.run_rss(
+            ["128M", "--", str(CAP), "64M", "--", "bash", "-c", "ulimit -v"]
+        )
+        self.assertEqual(ulimit.returncode, 0, ulimit.stderr)
+        self.assertEqual(ulimit.stdout.strip(), expected_ulimit)
+
+    def test_legacy_as_cap_is_not_applied_as_rlimit_as(self) -> None:
+        self.require_cgroup()
+        base = resource.getrlimit(resource.RLIMIT_AS)
+        code = "import resource; print(resource.getrlimit(resource.RLIMIT_AS))"
+        result = self.run_rss(
+            ["--as-cap", "64M", "128M", "--", sys.executable, "-c", code]
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), str(base))
+        self.assertIn("rlimit_as=", result.stderr)
+        self.assertNotIn(f"({64 * 1024 * 1024},", result.stdout)
+
+    def test_nested_cap_sh_under_cap_rss_still_enforces_cgroup_oom(self) -> None:
+        self.require_cgroup()
+        code = (
+            "b = bytearray(300 * 1024 * 1024); "
+            "print('should-not-print', len(b))"
+        )
+        result = self.run_rss(
+            [
+                "--timeout",
+                "60",
+                "128M",
+                "--",
+                str(CAP),
+                "64M",
+                "--",
+                sys.executable,
+                "-c",
+                code,
+            ],
+            timeout=90,
+        )
+        # If RLIMIT_AS 64M had been applied, Python would raise MemoryError
+        # (rc=1) instead of being OOM-killed by the 128M cgroup (rc=137/-9).
+        self.assertIn(result.returncode, (137, -9), result.stderr)
+        self.assertNotIn("should-not-print", result.stdout)
+        self.assertIn("rlimit_as=disabled", result.stderr)
+        oom_kill = parse_int(result.stderr, "memory.events.oom_kill")
+        self.assertIsNotNone(oom_kill)
+        assert oom_kill is not None
+        self.assertGreaterEqual(oom_kill, 1)
+
+    def test_normal_cap_sh_still_applies_rlimit_as(self) -> None:
+        env = {
+            k: v for k, v in self.env.items() if not k.startswith("TEKMERION_CAP_CGROUP_")
+        }
+        code = "import resource; print(resource.getrlimit(resource.RLIMIT_AS))"
+        result = subprocess.run(
+            [str(CAP), "256M", "--", sys.executable, "-c", code],
+            cwd=ROOT,
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        limit = 256 * 1024 * 1024
+        self.assertEqual(result.stdout.strip(), str((limit, limit)))
+        self.assertNotIn("rlimit_as=disabled", result.stderr)
+        self.assertNotIn("cgroup-only mode", result.stderr)
+        self.assertIn("cap.sh: group=", result.stderr)
+
+    def test_normal_cap_sh_ignores_invalid_inherited_contract(self) -> None:
+        env = {
+            k: v for k, v in self.env.items() if not k.startswith("TEKMERION_CAP_CGROUP_")
+        }
+        env.update(
+            {
+                "TEKMERION_CAP_CGROUP_ONLY": "1",
+                "TEKMERION_CAP_CGROUP_REPO": "/nonexistent/repo",
+                "TEKMERION_CAP_CGROUP_OWNER_PID": str(os.getpid()),
+            }
+        )
+        code = "import resource; print(resource.getrlimit(resource.RLIMIT_AS))"
+        result = subprocess.run(
+            [str(CAP), "256M", "--", sys.executable, "-c", code],
+            cwd=ROOT,
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        limit = 256 * 1024 * 1024
+        self.assertEqual(result.stdout.strip(), str((limit, limit)))
+        self.assertNotIn("rlimit_as=disabled", result.stderr)
+
+    def test_standalone_cap_rss_keeps_3x_preflight_fail_closed(self) -> None:
+        marker = self.tmpdir / "preflight-refused-ran"
+        if marker.exists():
+            marker.unlink()
+        # 16G needs 48G available under the 3x rule; 47G must refuse before run.
+        result = self.run_rss(
+            ["16G", "--", "touch", str(marker)],
+            env_extra={"CAP_FAKE_AVAIL": "47"},
+        )
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertIn("REFUSE: available=47G", result.stderr)
+        self.assertIn("preflight memory", result.stderr)
+        self.assertIn("verdict=refuse", result.stderr)
+        self.assertFalse(marker.exists(), "command ran despite failed 3x preflight")
 
     def test_at_most_one_heavy_session(self) -> None:
         self.require_cgroup()
