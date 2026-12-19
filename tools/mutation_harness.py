@@ -367,6 +367,17 @@ def _parse_mem_operand(text: str) -> tuple[str, int] | None:
     return base, offset
 
 
+CONDITION_OPPOSITE = {
+    "eq": "ne", "ne": "eq",
+    "cs": "cc", "hs": "lo", "cc": "cs", "lo": "hs",
+    "mi": "pl", "pl": "mi",
+    "vs": "vc", "vc": "vs",
+    "hi": "ls", "ls": "hi",
+    "ge": "lt", "lt": "ge",
+    "gt": "le", "le": "gt",
+}
+
+
 def flip_instruction(inst: str, width: int) -> str | None:
     """Return one deterministic semantics-changing flip of ``inst`` or None."""
     mnemonic, operands = _split_instruction(inst)
@@ -378,14 +389,48 @@ def flip_instruction(inst: str, width: int) -> str | None:
         next_offset = ((offset // 8 + 1) % width) * 8
         mem_text = f"[{base}]" if next_offset == 0 else f"[{base}, #0x{next_offset:x}]"
         return _format_instruction(mnemonic, [operands[0], mem_text])
+    if mnemonic in ("ldp", "stp") and len(operands) == 3:
+        mem = _parse_mem_operand(operands[2])
+        if mem is None:
+            return None
+        base, offset = mem
+        next_offset = ((offset // 8 + 1) % width) * 8
+        mem_text = f"[{base}]" if next_offset == 0 else f"[{base}, #0x{next_offset:x}]"
+        return _format_instruction(
+            mnemonic, [operands[0], operands[1], mem_text]
+        )
     if mnemonic == "mul" and len(operands) == 3:
         return _format_instruction("umulh", operands)
     if mnemonic == "umulh" and len(operands) == 3:
         return _format_instruction("mul", operands)
     if mnemonic == "adds" and len(operands) == 3:
         return _format_instruction("subs", operands)
+    if mnemonic == "subs" and len(operands) == 3:
+        return _format_instruction("adds", operands)
+    if mnemonic == "add" and len(operands) == 3:
+        return _format_instruction("sub", operands)
+    if mnemonic == "sub" and len(operands) == 3:
+        return _format_instruction("add", operands)
     if mnemonic == "adc" and len(operands) == 3:
         return _format_instruction("add", operands)
+    if mnemonic == "adcs" and len(operands) == 3:
+        return _format_instruction("adds", operands)
+    if mnemonic == "sbc" and len(operands) == 3:
+        return _format_instruction("sub", operands)
+    if mnemonic == "sbcs" and len(operands) == 3:
+        return _format_instruction("subs", operands)
+    if mnemonic in ("cmp", "cmn") and len(operands) == 2:
+        return _format_instruction("cmn" if mnemonic == "cmp" else "cmp", operands)
+    if mnemonic == "csel" and len(operands) == 4:
+        opposite = CONDITION_OPPOSITE.get(operands[3].strip().lower())
+        if opposite is None:
+            return None
+        return _format_instruction(
+            "csel", [operands[0], operands[1], operands[2], opposite]
+        )
+    if mnemonic in ("and", "orr", "eor") and len(operands) == 3:
+        cycle = {"and": "orr", "orr": "eor", "eor": "and"}
+        return _format_instruction(cycle[mnemonic], operands)
     if mnemonic == "mov" and len(operands) == 2:
         dest, source = operands
         if source == "xzr":
@@ -393,6 +438,12 @@ def flip_instruction(inst: str, width: int) -> str | None:
         if REG_RE.match(source) and dest != source:
             # Deterministically choose a different register in the live set.
             return _format_instruction("mov", [dest, "x21"])
+        if source.startswith("#"):
+            try:
+                value = int(source[1:].strip(), 0)
+            except ValueError:
+                return None
+            return _format_instruction("mov", [dest, f"#{(value + 1) & MASK64}"])
     return None
 
 
@@ -432,6 +483,34 @@ def instruction_effects(inst: str) -> dict[str, Any]:
         else:
             if data_reg != "xzr":
                 reads.add(data_reg)
+            is_store = True
+        return {
+            "reads": reads,
+            "writes": writes,
+            "flag_read": False,
+            "flag_write": False,
+            "mem_base": mem_base,
+            "is_load": is_load,
+            "is_store": is_store,
+        }
+    if mnemonic in ("ldp", "stp") and len(operands) == 3:
+        reg_a = operands[0].strip()
+        reg_b = operands[1].strip()
+        mem = _parse_mem_operand(operands[2])
+        if mem:
+            base, _ = mem
+            if base != "xzr":
+                reads.add(base)
+            mem_base = base
+        if mnemonic == "ldp":
+            for data_reg in (reg_a, reg_b):
+                if data_reg != "xzr":
+                    writes.add(data_reg)
+            is_load = True
+        else:
+            for data_reg in (reg_a, reg_b):
+                if data_reg != "xzr":
+                    reads.add(data_reg)
             is_store = True
         return {
             "reads": reads,

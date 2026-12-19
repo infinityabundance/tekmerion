@@ -26472,11 +26472,24 @@ without production wiring.
   no coverage/reserve change; receipt
   `research/receipts/xcii771-mutation-survivors-kernel.md`.
 
-- [ ] **T11.119.8 (P0) Extend the mutation harness from one row to a sample of
+- [x] **T11.119.8 (P0) Extend the mutation harness from one row to a sample of
   the 246 self-contained accepted rows.** Publish a mutation score/refusal table
   over a representative sample with actual instruction/spec mutants, keeping
   survivors as defects and respecting bounded resource caps. *Acceptance:*
   sampled mutation results + tests/receipt; pushed/mirrored.
+  **Done (XCII.772):** deterministic stratified sample of **48/246**
+  self-contained accepted rows (seed `T11.119.8:xcii772:seed-v1`, 35 strata;
+  21 ARM/27 x86; 33 pending-repair rows excluded); **96/96** statement mutants
+  refused by SHA-256 binding; **6** ARM concrete-model-supported rows produced
+  **309** instruction mutants with **293 killed, 16 explicit survivors**
+  (score **293/309**, all survivors retained with equivalence/candidate-
+  equivalence reasons); **42** rows honestly blocked by exact model/ISA reasons
+  (27 x86 unsupported architecture, 15 ARM unsupported mnemonics/forms) and
+  excluded from the denominator. New `tools/sampled_mutation.py`,
+  additive `tools/mutation_harness.py` ARM operators,
+  `tests/test_sampled_mutation.py` (13 new tests; 28 focused total),
+  `research/experiments/xcii772/{sample,results,report}.json` + `report.md`,
+  and receipt `research/receipts/xcii772-sampled-mutation-harness.md`.
 
 - [ ] **T11.119.9 (P0) Formalize and implement the snapshot trust boundary.**
   Encode the invariant `Restore(s,c)=Ok(v) => Valid(v) & Applicable(v,c) &

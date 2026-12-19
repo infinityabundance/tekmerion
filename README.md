@@ -77,6 +77,19 @@ is in `research/experiments/xcii771/` and the central attempt table; the
 survivors remain defect-ledger entries, and no equivalence beyond the stated
 row/precondition is claimed.
 
+**Sampled mutation harness (T11.119.8 / XCII.772).** A deterministic stratified
+sample of **48 / 246** self-contained accepted rows (seed
+`T11.119.8:xcii772:seed-v1`, 35 strata; 33 pending-repair rows excluded) was
+mutated: **96/96** statement mutants were refused by committed SHA-256 binding;
+**6** ARM rows supported by the bounded straight-line concrete model produced
+**309** drop/flip/swap instruction mutants with **293 killed and 16 explicit
+survivors** (score **293/309**; every survivor retained with an explicit
+equivalence/candidate-equivalence defect reason); **42** rows were honestly
+blocked (27 x86 rows because the concrete model is ARM-only, 15 ARM rows for
+unsupported mnemonics/forms) and excluded from the instruction denominator.
+The bounded concrete oracle is not a proof (`proves_correct=false`); no kernel,
+emission, sealed-capture, or coverage/admission/soundness claim is made.
+
 **Coverage ledger** (`research/axis-a/coverage-summary.json`, fields `total`, `official_accepted`, `unsupported`, `by_arch`, `provenance`, `construction`; solver split counted from the per-row `solver` column of `research/axis-a/coverage.csv`): **Counter 1 — ledger accepted rows: 279/898** (`status = official_accepted` in `coverage.csv`, retrospective functional-correctness acceptance in development mode; ARM 128 / 463; x86 151 / 435), **0 failures**, **619 unsupported**; provenance **129 structural / 78 ported / 72 mixed**; construction **235 generated / 44 transplanted**; solver **210 solver-free / 69 solver-assisted**. **Counter 2 — documented official-evaluator `OK` runs: 278/279** accepted rows rest on an unmodified official-evaluator `OK` receipt (the 255 prior rows plus 23 post-256 rows admitted through official-eval `OK` + dependency-closed replay: XCII.564 2, XCII.569 1, XCII.571 1, XCII.584 1, XCII.592 4, XCII.593 1, XCII.594 6, XCII.636 1, XCII.649 1, XCII.668 2, XCII.682 3); the remaining **1/279** — the 256th row, `x86.bignum_madd` — is admitted by a sealed kernel-checked `CheckedVerdict` (XCII.403/XCII.438/XCII.440), not a new official-evaluator run. All 279 rows carry `dependency_closed=yes` and `currently_admissible=yes`; `currently_reproducible` is **233 yes / 46 no / 0 unknown**.
 
 **Incomplete accepted evidence records (separate class).** **33 of the 279 accepted rows** have incomplete historical evidence records (**246 gaps across 17 components**; `research/axis-a/evidence-record-completeness.json`): all 33 carry **permanently-unrecorded** capture gaps in seven components (kernel, engine, configuration, transcript, proof_key, construction_key, observation_key; batch 1: 15 rows, batch 2: 18 rows), **15** of those 33 also carry a **policy-superseded** certificate gap (batch 1; current emission supersedes the historical certificate), and **0** are recoverable from stored bytes (231 permanently-unrecorded + 15 policy-superseded = 246 gaps). All 33 rows remain `official_accepted` and `currently_admissible=yes`; an incomplete evidence record is a separate visible class, not a refusal, and a reader must not assume every accepted row has a complete evidence record.

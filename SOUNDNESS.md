@@ -104,7 +104,16 @@ Tekmerion proves. A defect in any of them is outside the boundary below.
    the guard requirement). The survivors remain defect-ledger entries; no
    equivalence beyond the stated row/precondition is claimed (T11.119.7 /
    XCII.771).
-9. **Answer self-containment.** The 279 accepted answers are checked by a static fail-closed
+9. **Sampled mutation harness.** A deterministic stratified sample of 48 of the
+   246 self-contained accepted rows (35 strata; 33 pending-repair rows excluded)
+   received 96/96 refused statement mutants and, on 6 ARM rows supported by the
+   bounded straight-line concrete model, 309 instruction mutants with 293 killed
+   and 16 explicit survivors (293/309); 42 rows were honestly blocked (27 x86
+   architecture-unsupported, 15 ARM mnemonic/model-unsupported) and excluded
+   from the denominator. The oracle is not a proof (`proves_correct=false`); no
+   kernel/emission/sealed/capture or coverage/admission claim is made
+   (T11.119.8 / XCII.772).
+10. **Answer self-containment.** The 279 accepted answers are checked by a static fail-closed
    scanner against the public query and committed allowlist for proof-local bindings and
    prohibited constructs, and the condition is a permanent admission gate (XCII.747/XCII.755;
    decisions `0015` and `0016`). The official ledger remains **279/898**; the strict
