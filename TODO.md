@@ -26074,7 +26074,7 @@ without production wiring.
   *Acceptance:* production wiring + kernel/row-speed demonstration or precise
   blocker, rule documented/enforced in process, tests; pushed/mirrored.
 
-- [ ] **T11.118.10 (P0) Full mathematical-state snapshots with trust fence.**
+- [x] **T11.118.10 (P0) Full mathematical-state snapshots with trust fence.**
   Extend snapshots beyond kernel init to foundational, semantic, structural,
   relational, algebraic, DSFB, mathematical-knowledge, construction and
   adjudication layers; immutable content-addressed/semantic-context-bound
@@ -26087,6 +26087,22 @@ without production wiring.
   end-to-end multiplier/restoration overhead with honest scope.  *Acceptance:*
   prototype + security/replay tests + measurements/decision/receipt;
   pushed/mirrored.
+  **Done (XCII.757):** standalone prototype `tools/math_state_snapshot.py`,
+  policy `research/sealed/math-state-snapshot-policy.json` and 29 passing
+  tests in `tests/test_math_state_snapshot.py` implement nine immutable
+  content-addressed layers (including residual-directed discovery (DSFB)),
+  witness-pinned creation from kernel replay or approved deterministic build,
+  semantic-context/knowledge-policy binding, cheap branch/fork/rollback/diff/
+  merge with assumption/dependency checks, proof-carrying transitions and
+  deterministic replay, restore verification of hashes, committed image
+  freeze/build-input pins and kernel fingerprint before obligations with the
+  fingerprint recorded in verdict/manifest, periodic cold-vs-restored
+  fail-closed firing control, and development/admitted/reserve/sealed tier
+  policy.  Measured prototype restore/startup and cold-rebuild timings recorded
+  in `research/receipts/xcii757-math-state-snapshot-results.json`; proof
+  exposure 0; no HOL speedup/coverage/reserve claim; no `src/**` change or
+  refreeze; receipt `research/receipts/xcii757-math-state-snapshots-with-trust-fence.md`,
+  decision `research/decisions/0017-full-mathematical-state-snapshots-with-trust-fence.md`.
 
 - [ ] **T11.118.11 (P0) Certified canonicalisation and proof-preserving
   equivalence recognition.** Canonicalise machine semantics/register names/
