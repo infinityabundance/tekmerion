@@ -5,6 +5,160 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
+## [0.5.7] - 2026-12-19
+
+Release preparation for the post-0.5.6 work on `staging` from `v0.5.6`
+(`39b19efd`) through prep base `814d33b8`: new constructors and private-corpus
+witnesses, sealed-evaluation infrastructure and trust fences, the
+self-containment admission gate, the reserve3 cold-spend outcome and attempt
+accounting. Coverage is **279/898 (31.07%) = 235 generated + 44 transplanted**
+(ARM 128/463, x86 151/435; provenance **129 structural / 78 ported / 72 mixed**;
+solver **210 solver-free / 69 solver-assisted**), with **619 unsupported** and **0
+failures/superseded**; the separate documented official-evaluator `OK` counter is
+**278/279** (only the sealed 256th row `x86.bignum_madd` is outside it). The
+0.5.7 cycle adds **no new coverage row, proof row or sealed independent-synthesis
+result**; the ledger is unchanged from 0.5.6. Limits are stated per section.
+Receipts `XCII.687`–`XCII.763`.
+
+### Constructors, private witnesses and arithmetic prototypes
+
+- **Typed arithmetic and constructor generalisation (XCII.687, XCII.689–XCII.692,
+  XCII.694–XCII.697, XCII.700, XCII.703–XCII.704, XCII.707, XCII.710,
+  XCII.712–XCII.713, XCII.715–XCII.716, XCII.729–XCII.731, XCII.733–XCII.734,
+  XCII.737, XCII.741–XCII.745, XCII.756).** Typed obstruction relationship
+  classes and a shared decoded semantic normaliser; `cmadd` register-role/frame
+  independence and widened fresh-seed substitution/register sweeps; width-general
+  Montgomery multiplication scaling and reusable unguarded Montgomery primitives;
+  an x86 `adx`/`lg` carry-chain dependency graph; ARM/x86 `amontsqr` production
+  generalisation; private real-arithmetic `tomont`/`cmul` corpora and sealed
+  kernel-checked witnesses; width-generic selection/correction instantiation;
+  constant-time loop selection and relational constant-time work; shared scalar
+  arithmetic calculus, product-lattice recognition and unified Montgomery
+  calculus; DSFB obstruction-directed discovery; general modular
+  reduction/inversion; tiered exact arithmetic; a certified linear-inequality
+  bound synthesis prototype with exact certificates; a native arithmetic
+  certificate check; concrete-counterexample failure memory; the adaptive sparse
+  linear certificate and incremental DSFB residual-intelligence prototype.
+  **Limit:** prototypes and private/dev-corpus results; the `amontsqr`
+  official-evaluator `OK` on four answers did not admit coverage because two
+  `_alt` rows refused at compile for unbound `mmlemma`/`swlemma` (XCII.746), so
+  coverage stayed 279/898; no synthesis or benchmark-coverage claim.
+
+### Sealed-evaluation infrastructure, acceleration and trust fences
+
+- **Protected populations, sealed-clean acceleration and trust fences
+  (XCII.702, XCII.705–XCII.706, XCII.717–XCII.718, XCII.721–XCII.725,
+  XCII.727–XCII.728, XCII.732, XCII.735–XCII.736, XCII.738–XCII.739,
+  XCII.757).** Two complementary protected populations (A supported-shape, B
+  unsupported-shape); v4 witness rule with public-query preconditions/modulus
+  class; engine refreeze at the current head; sealed-clean image and warm fork
+  server, bounded parallel batch, instruction-effect and lemma caches with
+  fail-closed trust fences; sealed-check profiling; preloaded `Mont_help` image
+  trust fence; marked acceleration policy; sealed performance-regression gate;
+  performance-ambitions report; bounded deterministic internal parallelism; full
+  lifecycle instrumentation with automatic performance receipts; and a layered
+  content-addressed mathematical-state snapshot prototype with a fail-closed
+  creation/restore trust fence and proof-carrying transitions. **Limit:** these
+  are development/prototype measurements (the snapshot fixture restore/cold ratio
+  is about 0.99 with no meaningful speedup claimed, and there is no HOL
+  kernel-state serialization or theorem-value marshaling); no HOL/kernel-speedup,
+  coverage, reserve or soundness claim.
+
+### Coverage frontier, planning and derived reports
+
+- **Frontier, planning and reporting (XCII.688, XCII.708, XCII.726, XCII.740,
+  XCII.760).** Marginal engineering cost per accepted theorem derived from
+  committed git blobs; coverage frontier, capability dependency graph and
+  heuristic leverage scheduling; an RSA compact-certificate plan and its refreshed
+  report; level-2 diagnostic refinement with provenance, `bound_derivation`
+  primitive decomposition, an explicit AND/OR hypergraph with an exact
+  small-budget portfolio optimiser, level-4 calibrated cost blending only where
+  unambiguous committed observations exist, and a generated metamorphic
+  noninterference proof for protected membership. **Limit:** planning/diagnostic
+  artefacts with heuristic weights and stated scope; protected-target isolation
+  is aggregate-only and no target hint, coverage or spend outcome is produced.
+
+### Self-containment, trust fences and red-teaming
+
+- **Self-containment, mutation and pipeline hardening (XCII.747, XCII.754,
+  XCII.755, XCII.761, XCII.762).** Static fail-closed self-containment scanner
+  over all 279 accepted answers: **246 self-contained / 33 unbound** (12 distinct
+  unbound identifiers, 37 occurrences; `mmlemma` and `swlemma` traced to
+  hand-written/ported emitter templates with harness-supplied bindings, and the
+  ARM harness line recorded as an evidence gap); the condition is a permanent
+  admission gate (decision 0016); a deterministic all-279 no-prefix replay matrix
+  verified committed evidence and re-executed a bounded 11-row subset (8 pass, 3
+  unbound; the other 268 rows are explicitly evidence-derived). A deterministic
+  theorem/specification mutation harness on the private cmul row killed
+  **91/100** instruction mutants by bounded counterexample search (9 survivors
+  recorded with equivalence reasons), refused a 5-mutant kernel/adjudicator
+  subset **5/5**, and refused weakened conclusion/loosened precondition
+  statements **2/2**. The pipeline red-team suite refuses **109/109** attacks
+  across seven categories; receipt lint checks count arithmetic and acronym
+  expansion; and an append-only hash-chained engine prediction log records
+  **2/2** prospective predictions correctly observed in the committed calibration
+  report. **Limit:** the 33 unbound rows remain in the ledger pending
+  repair/removal review with no coverage edit; the mutation and red-team results
+  are bounded tooling evidence, not kernel soundness proofs; prediction
+  calibration has only 2 scored records.
+
+### Reserve routing, attempt ledger, cold spend outcome and OTS status
+
+- **Reserve routing, attempt ledger, cold spend and OTS (XCII.748–XCII.753).**
+  Generic `tomont` routing plus `--plan-only` emitter mode and a plan-only routing
+  gate; a deterministic spend-driver rehearsal; reserve3 attempt 1 voided
+  append-only after a pre-kernel routing refusal and the target returned to the
+  active reserve; attempt 2 on `arm.bignum_tomont_p384` emitted a 428,057-byte
+  answer (`7ea3fd16…`) under the post-XCII.748 frozen engine, plan-only gate OK,
+  preflight OK, but its single permitted cold kernel replay hit the preregistered
+  2G cap (`Fatal error: allocation failure during minor GC`, kernel rc=134,
+  `kernel_verdict=capped`, `outcome_class=capped`); the target is spent (cumulative
+  **8 spent**, **32 active**), with no retry and no coverage/admission claim.
+  Spent/voided ids are excluded from live v4 eligibility and selection (**5
+  witness-eligible / 4 currently eligible / 29 ineligible**), every kernel attempt
+  and execution-constructor switch is recorded in a structured attempt ledger,
+  and OTS status is durable: **20 anchors, 2 original Bitcoin attestations, 14
+  upgraded Bitcoin attestations, 4 calendar-only pending**, originals immutable
+  (two historical target-digest mismatches reported, not edited). **Limit:** no
+  sealed independent-evaluation claim; attempt budget exhausted; pending OTS
+  proofs are not confirmed timestamps.
+
+### Confidence intervals, sequential stopping and attempt budgets
+
+- **Statistical protocols and attempt budgets (XCII.758–XCII.759).** Exact Wilson
+  score intervals and a reproducible 28-rate report with explicit not-converted
+  entries; a future-only preregistered sequential stopping rule; a future-only
+  per-target attempt-budget protocol (default 1, unlimited attempts forbidden)
+  with bounded failure-information logging, additive ledger accounting and a
+  reproducible attempt table (**11 rows, 10 recorded attempts, 5 closes, 5 refused
+  rows, 1 capped row**). **Limit:** future-only protocols; they do not
+  retroactively reinterpret reserve3 attempt 2 and make no coverage or admission
+  claim.
+
+### Other infrastructure and interfaces
+
+- **Mirrors, guards, access review and API exposure (XCII.693, XCII.698–XCII.699,
+  XCII.701, XCII.709, XCII.711, XCII.714).** Hugging Face mirror repair, direct LFS
+  sync and Xet sync; OOM incident guard, editor scope and cargo guard; proof-access
+  review fixes; and the read-only AI API capability exposure with explicit trust
+  boundary and `suggestions_are_evidence=false`. **Limit:** no live reasoning
+  service, network mutation or new proof claim.
+
+### Release preparation
+
+- **0.5.7 release preparation, refreeze and census refresh (XCII.763).**
+  `Cargo.toml`/`Cargo.lock` bumped to 0.5.7; release binaries rebuilt offline and
+  refrozen deterministically (`emit` `2f5c4465…`, `emit_x86` `ff7512ef…`, identical
+  across two freeze runs) with content-addressed `.xz` artifacts stored and
+  verified; the 279-row emission census refreshed (`matches` yes 233 / no 46,
+  unchanged; only identity columns moved); evidence dimensions unchanged (0); the
+  three stale `research/axis-a/sealed-reserve-spent.json` evidence hashes in the
+  deamont reserve2 construction records refreshed and `hand-choices.csv`
+  regenerated through the tool; README/CHANGELOG/SOUNDNESS and derived
+  dashboard/CLAIMS/frontier/lifecycle/performance/rate/coverage aggregates and
+  reserve report refreshed. **Limit:** no coverage cell moved beyond XCII.682 and
+  no commit, tag, merge or crates.io publication is claimed in this entry.
+
 ## [0.5.6] - 2026-12-16
 
 Release of the x86 `bignum_deamont` reserve2 unguarded-close fix and official admissions, the

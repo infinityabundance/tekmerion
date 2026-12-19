@@ -89,7 +89,7 @@
     {
       "kind": "other",
       "path": "research/axis-a/sealed-reserve-spent.json",
-      "sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4",
+      "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9",
       "role": "the reserve2 spent map: these targets remain spent and are not returned to the active reserve"
     },
     {

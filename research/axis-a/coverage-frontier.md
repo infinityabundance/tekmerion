@@ -219,15 +219,15 @@ The metamorphic noninterference proof for protected-population membership is gen
 |---|---|---:|
 | `research/axis-a/construction-exposure.json` | `5d26d2e006f540004b0390db682df8716f857ce5b697e3b4bdce6c98caf17221` | 62733 |
 | `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json` | `21c1055d61a6108aa602f1177349f718efcd486748c90b8ccd50b59bb4dc9fd3` | 29991 |
-| `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` | `0c09dd2a43a6b9c796e64542cfb7e729c6991633094b5bd9ae600db3d2355f58` | 17277 |
-| `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` | `d5d7067e09b875f5f6be788d6b09f9f9bd8a933b0babba9d11caaa104e9539a9` | 18976 |
-| `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` | `4161bb926f4db6e00941a8650d1c4d00f8c2877ae223001b7ae004c98e1677e0` | 19064 |
+| `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` | `82f967cd04c3554659b518e58c2d1736bd5a0d8f541cc29577859a76284c46be` | 17277 |
+| `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` | `9480d9fbb79db85fbe1527a21135145a26ebd8fc2aed99368a158a6342278b36` | 18976 |
+| `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` | `a87c45f53eb9e6e6856da9687ee399e9ea7ae9057ce8da2db456ac4906ddf091` | 19064 |
 | `research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json` | `8952793b5733751e4673a404778253a091a2204126566decfc161188c19df296` | 16131 |
 | `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` | `238667326d1fc455cd5206557c4876fe474d185aadbd8830aa138477d3108f11` | 16219 |
 | `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` | `a053d127e683d40588a02e5150176c126c9957a26579078f47872584d183af02` | 30350 |
 | `research/axis-a/coverage-summary.json` | `f09628d9894a4347da937249f6d1f572feabb48b77f12a30bf8d8accd85092c7` | 4099 |
 | `research/axis-a/coverage.csv` | `200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4` | 110228 |
-| `research/axis-a/current-emission.csv` | `531670b39522a9e84bfc328c856c08985765405eca08e8fcade69b4a38d4f4a6` | 208404 |
+| `research/axis-a/current-emission.csv` | `3c2c747ea406bb23a06511d4b0a0c04e418d950211a577162985c8d7e3ca25bb` | 208404 |
 | `research/axis-a/disclosed-development-allowlist.json` | `0bf9f2b91413b1c89dc93e4ce172508635ba4e9371fe7566469766406df1eefc` | 18223 |
 | `research/axis-a/evidence-record-completeness.json` | `23a96749ab8b8541c0c95e323c3a5895b1c9cd55ba2e37f10f21e10ee9bebf46` | 60135 |
 | `research/axis-a/evidence-refusals.csv` | `5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887` | 12612 |

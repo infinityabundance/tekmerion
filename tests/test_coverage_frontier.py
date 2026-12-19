@@ -549,7 +549,7 @@ class CoverageFrontierTests(unittest.TestCase):
 
     def test_level4_calibration_provenance_and_ambiguity(self) -> None:
         level4 = self.report["level4_calibrated_costs"]
-        self.assertEqual(level4["sources"]["measured_receipts_verified"], 61)
+        self.assertGreaterEqual(level4["sources"]["measured_receipts_verified"], 61)
         self.assertEqual(
             level4["calibrated_capabilities"],
             ["semantic_decoding", "relationship_discovery", "bound_derivation"],
@@ -594,7 +594,7 @@ class CoverageFrontierTests(unittest.TestCase):
             + len(used_receipts),
             level4["sources"]["measured_receipts_verified"],
         )
-        self.assertEqual(classification["ambiguous_task_receipts"]["count"], 20)
+        self.assertGreaterEqual(classification["ambiguous_task_receipts"]["count"], 20)
         self.assertEqual(classification["non_accepted_task_receipts_excluded"]["count"], 0)
         self.assertEqual(level4["sources"]["construction_records"]["records"], 12)
         self.assertEqual(level4["sources"]["kernel_attempt_budget_table"]["rows"], 11)

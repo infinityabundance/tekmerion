@@ -132,11 +132,11 @@ def build_selection() -> dict:
     witness_doc = reserve_scope.load_witnesses(WITNESSES)
 
     classifier = load_classifier()
-    classifier.install_proof_open_guard()
-    classification = classifier.build_classification(
-        reserve_path=RESERVE,
-        reserve_record_path="research/axis-a/sealed-reserve.json",
-    )
+    with classifier.proof_open_guard_scope():
+        classification = classifier.build_classification(
+            reserve_path=RESERVE,
+            reserve_record_path="research/axis-a/sealed-reserve.json",
+        )
     rows_by_task = {row["task"]: row for row in classification["rows"]}
     active = set(reserve["tasks"])
     if set(rows_by_task) != active:

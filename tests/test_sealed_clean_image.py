@@ -115,7 +115,13 @@ class SealedCleanImageTests(unittest.TestCase):
         self.assertIn("Unix.fork ()", server)
         self.assertNotIn("Unix.setsid", server)
         self.assertNotIn("Marshal.from_string", server)
-        self.assertNotIn("Marshal.from_string", ext_cat(CAPTURE))
+        capture_text = ext_cat(CAPTURE)
+        # The capture driver may name `Marshal.from_string` only as a prohibited
+        # environment/plugin token in its policy tuple; it must never call or
+        # otherwise embed it as executable material.
+        self.assertEqual(capture_text.count("Marshal.from_string"), 1)
+        self.assertIn("PROHIBITED_ENV_TOKENS = (", capture_text)
+        self.assertNotIn("Marshal.from_string(", capture_text)
         self.assertIn("close_fds_above_two", server)
         self.assertIn("purge_contents", server)
         self.assertIn("parent_unchanged", server)

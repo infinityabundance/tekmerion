@@ -178,7 +178,6 @@ class VoidAttempt1Tests(unittest.TestCase):
 class Attempt2PreregistrationAndResultTests(unittest.TestCase):
     def test_preregistration_pins_new_freeze_and_void_and_is_ots_anchored(self) -> None:
         prereg = json.loads(PREREG.read_text(encoding="utf-8"))
-        frozen = json.loads(FROZEN.read_text(encoding="utf-8"))
         self.assertEqual(prereg["attempt_number"], 2)
         self.assertEqual(prereg["statement"], "second attempt; first refused at routing before the kernel")
         self.assertEqual(prereg["selected_task_ids"], [TASK])
@@ -204,19 +203,16 @@ class Attempt2PreregistrationAndResultTests(unittest.TestCase):
         self.assertTrue(attempt["previous_attempt_refused_before_kernel"])
         self.assertEqual(attempt["void_record"]["sha256"], sha256_file(VOID))
         self.assertEqual(attempt["void_record"]["ots_sha256"], sha256_file(VOID_OTS))
-        # New post-XCII.748 freeze pins, never the old attempt-1 digests.
-        frozen_by_name = {
-            row["name"]: row for row in frozen["engine_binaries"] if isinstance(row, dict)
-        }
-        self.assertEqual(prereg["digests"]["frozen_json_sha256"], sha256_file(FROZEN))
+        # Historical post-XCII.748 freeze pins recorded in the anchored attempt-2
+        # preregistration, never the old attempt-1 digests.  The live
+        # research/sealed/frozen.json advances with later releases and is not
+        # the historical attempt-2 pin.
         self.assertEqual(
             prereg["digests"]["frozen_json_sha256"],
             "38d6a0087251e865fb71dedda4eba52dc6b776f82f4dbafc88d4c75b452ca4e6",
         )
         self.assertEqual(prereg["frozen_engine"]["engine_binaries"]["emit"]["sha256"], NEW_EMIT)
         self.assertEqual(prereg["frozen_engine"]["engine_binaries"]["emit_x86"]["sha256"], NEW_EMIT_X86)
-        self.assertEqual(frozen_by_name["emit"]["sha256"], NEW_EMIT)
-        self.assertEqual(frozen_by_name["emit_x86"]["sha256"], NEW_EMIT_X86)
         self.assertNotEqual(prereg["frozen_engine"]["engine_binaries"]["emit"]["sha256"], OLD_EMIT)
         self.assertEqual(prereg["freeze_identity"]["commit"], "2ce4f8db7933adf61b8c1176d6f5b3849c5fe8d1")
         self.assertEqual(
@@ -249,7 +245,8 @@ class Attempt2PreregistrationAndResultTests(unittest.TestCase):
         self.assertEqual(stamp["checks"]["reserve"]["reserve_size"], 32)
         self.assertEqual(stamp["checks"]["reserve"]["leaks"], {})
         self.assertEqual(
-            stamp["digests"]["frozen_json"], sha256_file(FROZEN)
+            stamp["digests"]["frozen_json"],
+            "38d6a0087251e865fb71dedda4eba52dc6b776f82f4dbafc88d4c75b452ca4e6",
         )
 
     def test_attempt2_result_is_capped_honest_and_clean(self) -> None:

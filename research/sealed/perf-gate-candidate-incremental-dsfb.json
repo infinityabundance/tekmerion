@@ -5,7 +5,7 @@
   "kind": "incremental_dsfb",
   "mode": "sealed",
   "task_id": "t11111616-perf-gate",
-  "base_ref": "bd6f5c4fc3bf3c69633c7dafb52f56fdb3363532",
+  "base_ref": "v0.5.7",
   "cap_gb": 16,
   "parallel_heavy_processes": false,
   "optimization": {

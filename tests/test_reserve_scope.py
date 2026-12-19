@@ -7,6 +7,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -451,17 +452,30 @@ class ReserveScopeCurrentReserveTests(unittest.TestCase):
         reserve = json.loads((ROOT / "research/axis-a/sealed-reserve.json").read_text())
         self.assertEqual(len(reserve["tasks"]), 32)
         classifier_path = ROOT / "research/experiments/xcii678/classify_reserve.py"
-        spec = importlib.util.spec_from_file_location(
-            "xcii678_classify_reserve_test", classifier_path
-        )
-        assert spec is not None and spec.loader is not None
-        classifier = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(classifier)
-        classifier.install_proof_open_guard()
-        classification = classifier.build_classification(
-            reserve_path=ROOT / "research/axis-a/sealed-reserve.json",
-            reserve_record_path="research/axis-a/sealed-reserve.json",
-        )
+        # classify_reserve installs a permanent in-process audit hook that
+        # rejects .ml opens.  Run it in a child process so the hook cannot leak
+        # into later test modules in the same discovery process.
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmpdir:
+            out_path = Path(tmpdir) / "reserve-classification.json"
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(classifier_path),
+                    "--write",
+                    "--out",
+                    str(out_path),
+                    "--reserve",
+                    str(ROOT / "research/axis-a/sealed-reserve.json"),
+                    "--record-reserve-path",
+                    "research/axis-a/sealed-reserve.json",
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            classification = json.loads(out_path.read_text(encoding="utf-8"))
         document = reserve_scope.load_witnesses()
         in_scope, evaluated = reserve_scope.filter_in_scope(classification["rows"], document)
         self.assertEqual(len(evaluated), 32)

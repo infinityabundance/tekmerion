@@ -2,7 +2,7 @@
 
 - **Repository:** `/mnt/1tb_kingston/Tekmerion`
 - **Branch:** `staging`
-- **Date:** 2026-12-15
+- **Date:** 2026-12-19
 - **Status of this document:** an internal statement of the trust base, written to the standard
   AWS sets in `s2n-bignum/SOUNDNESS.md`. It is **not** an external audit, and it does not claim
   that Tekmerion has been independently reviewed.
@@ -62,10 +62,10 @@ Tekmerion proves. A defect in any of them is outside the boundary below.
    conclusion is required. The constructor cannot mint a theorem.
 2. **Dependency closure.** The accepted artifact is replayed in the genuine pinned s2n-bignum
    session (no benchmark cheat prefix). Admission requires `PASS`, axiom mask `[1,2,3]`,
-   `nhyps = 0`, `nfrees = 0`. Current headline: **274/274** accepted rows carry
+   `nhyps = 0`, `nfrees = 0`. Current headline: **279/279** accepted rows carry
    `dependency_closed = yes` in the current evidence dimensions. The historical XCII.25
    genuine-session replay covers **255/255** of the prior accepted rows (XCII.314/321;
-   `reused 82 / re_run 173`); 18 post-256 rows were admitted through official-eval `OK` +
+   `reused 82 / re_run 173`); 23 post-256 rows were admitted through official-eval `OK` +
    dependency-closed replay and the 256th (`x86.bignum_madd`) is a sealed `CheckedVerdict`.
 3. **Artifact binding.** The object the proof is about is identified by SHA-256 in an independent
    CSV, and the replay records the artifact digest.
@@ -81,8 +81,18 @@ Tekmerion proves. A defect in any of them is outside the boundary below.
    identity-rebinding events; the historical replay rows are preserved. The evidence table is
    rebound to the accepted identities in `xcii329-evidence-rebind.md` §14; after the XCII.364
    repairs, the `currently_reproducible` split for the historical 255-row pass is **211 yes /
-   44 no / 0 unknown** (`xcii364-evidence-repairs.md` §8.3). On the current 274-row evidence
-   dimensions `currently_reproducible` is **228 yes / 46 no / 0 unknown**.
+   44 no / 0 unknown** (`xcii364-evidence-repairs.md` §8.3). On the current 279-row evidence
+   dimensions `currently_reproducible` is **233 yes / 46 no / 0 unknown**.
+7. **Answer self-containment.** The 279 accepted answers are checked by a static fail-closed
+   scanner against the public query and committed allowlist for proof-local bindings and
+   prohibited constructs, and the condition is a permanent admission gate (XCII.747/XCII.755;
+   decisions `0015` and `0016`). Current audit: **246/279 self-contained, 33 unbound**
+   (12 distinct unbound identifiers, 37 occurrences; `mmlemma`/`swlemma` traced to
+   hand-written/ported emitter templates with harness-supplied bindings, and the ARM harness
+   line recorded as an evidence gap). Those 33 rows remain in the ledger pending
+   repair/removal review with no coverage edit. A deterministic no-prefix replay matrix
+   verified committed evidence for all 279 rows and re-executed a bounded 11-row subset
+   (8 pass, 3 unbound); the other 268 rows are explicitly evidence-derived, not freshly re-run.
 
 ---
 
@@ -96,7 +106,11 @@ Tekmerion proves. A defect in any of them is outside the boundary below.
 | **Freeze egress is unverified.** | `research/sealed/frozen.json` pins bytes and says `egress: unverified`; a frozen engine is not a sandbox. |
 | **DSFB / FRF / Gemel are untrusted heuristics.** | They may propose invariants or diagnoses; they cannot change a kernel verdict. Their causal benefit is not established (XCII.289 was negative; the discovered column is 1). |
 | **The benchmark's judge and the ISA models.** | Trusted as assumptions. |
-| **The executing Rust checker vs the abstract Lean soundness.** | `verification/tnps` proves `Cert.checked_sound` and `Cert.theorem1` for the abstract TNPS logic (Lean 4 core, no mathlib). The refinement of the **executing** Rust checker is open (T11.53.4 / T11.54.7.1). |
+| **The executing Rust checker vs the abstract Lean soundness.** | `verification/tnps` proves `Cert.checked_sound` and `Cert.theorem1` for the abstract TNPS logic (Lean 4 core, no mathlib). The refinement of the **executing** Rust checker is open (T11.53.4 / T11.54.7.1), conditional on assumptions A1–A11 and G3. |
+| **A sealed independent evaluation.** | Cumulative reserve spend is **8** (reserve1 4 refused at the classifier; reserve2 3 emitted and later admitted as development-exposed rows; reserve3 attempt 1 voided append-only and attempt 2 capped at 2G before a kernel verdict), leaving **32 active** protected tasks. Under the v4 witness rule **5 are witness-eligible / 4 currently eligible / 29 v4-ineligible** in the 33-id contract universe (XCII.751); no spend occurs without a separately preregistered run under the sequential-stopping and attempt-budget protocols (XCII.758/XCII.759). No sealed independent-evaluation claim exists and the attempt budget is exhausted. |
+| **Mathematical-state snapshot prototype.** | Content-addressed layering with a fail-closed creation/restore trust fence and proof-carrying transitions (XCII.757). Prototype only: there is no HOL kernel-state serialization or theorem-value marshaling, and the synthetic fixture restore/cold ratio is about 0.99 (no meaningful speedup claimed). |
+| **Pipeline red-teaming and mutation harness.** | Bounded tooling evidence, not kernel soundness: the pipeline red-team suite refuses **109/109** attacks across seven categories (XCII.761); the cmul instruction-mutation harness kills **91/100** mutants with 9 recorded survivors, the kernel/adjudicator subset **5/5**, and statement weakening **2/2** (XCII.731/XCII.747). A survivor is not proved equivalent. |
+| **Proof-access lock.** | Owner-level filesystem permissions (mode 000) on human-proof roots with a mandatory exposure log (XCII.684; decision 0002 addendum). It is not mandatory access control; a deliberate `chmod` or copy outside the roots is an override. The real tree is locked and the committed exposure log has 0 records. |
 
 ---
 
@@ -131,9 +145,39 @@ by this repository.
   and XCII.327 (an exposed task). Therefore the sealed `arm.bignum_muladd10` result is **cross-ISA
   transfer**, not blind discovery; Pilot A is exposure-disclosed, and Pilot B must use disjoint
   ops. Recorded in §14.
-- **Construction provenance.** 44 of the 274 accepted rows are transplanted; 230 are generated.
+- **Construction provenance.** 44 of the 279 accepted rows are transplanted; 235 are generated.
   Templates and ports are labelled as such; `generated` is not "synthesised from the
   specification".
+
+### 5.3 Reserve state, OTS anchors and acceptance gates
+
+- **Reserve state (XCII.748–XCII.759).** Cumulative spend is **8** (reserve1 4
+  refused at the classifier; reserve2 3 emitted and later admitted as
+  development-exposed rows in XCII.681/XCII.682; reserve3 attempt 2 on
+  `arm.bignum_tomont_p384` emitted one answer under the post-XCII.748 frozen engine
+  but its single permitted cold kernel replay hit the preregistered 2G cap,
+  `outcome_class=capped`, after attempt 1 was voided append-only at routing),
+  leaving **32 active** protected tasks. Under the v4 witness rule the 33-id
+  contract universe reports **5 witness-eligible / 4 currently eligible / 29
+  v4-ineligible** (the spent `arm.bignum_tomont_p384` is `spent_excluded`;
+  XCII.751). No spend occurs without a separately preregistered run under the
+  sequential-stopping and attempt-budget protocols (XCII.758/XCII.759).
+- **OTS status (XCII.753).** 20 committed anchors: 2 originally Bitcoin-block
+  attested, 14 gained upgraded Bitcoin-block attestations, and 4 remain
+  calendar-only pending (`sealed-reserve-v4.json.ots`,
+  `sealed-reserve-v5.json.ots`,
+  `research/sealed/reserve3/attempt2/preregistration.json.ots`,
+  `research/sealed/reserve3/void-attempt1.json.ots`). Pending proofs are not
+  confirmed timestamps; original `.ots` files are immutable and two historical
+  target-digest mismatches are reported, not edited.
+- **Acceptance gates and tooling.** The answer self-containment gate (XCII.755),
+  default-deny proof access (XCII.684), shape-tested/witness reserve selection
+  (XCII.684/XCII.751) and the fail-closed evidence resolver (XCII.347) are
+  admission controls; the pipeline red-team suite (109/109 refused; XCII.761),
+  the append-only engine prediction log and calibration report (2/2 prospective;
+  XCII.762), the receipt quality lint (XCII.754) and the linear-bound certificate
+  prototype (XCII.756) are bounded tooling evidence, not soundness proofs. The
+  executable Rust⇒Lean refinement remains conditional on A1–A11 and G3.
 
 ---
 
@@ -159,7 +203,9 @@ this document.
 1. **Executable refinement.** Prove a concrete pure Rust checker fragment against its
    specification (T11.53.4 / T11.54.7.1). The abstract Lean theorems are not a theorem about the
    executing binary. XCII.627 states the refinement under explicit assumptions A2/A4/A6 and
-   records three concrete Rust-vs-Lean divergences (forward reference, trailing space, `d 0`).
+   records three concrete Rust-vs-Lean divergences (forward reference, trailing space, `d 0`),
+   which XCII.651 fixed and re-ran to zero; the executable refinement remains conditional on
+   assumptions A1–A11 and G3.
 2. **Obligation-local certificate adjudication.** The current ledger broadcasts one whole-answer
    observation to every record; local transcripts and local controls are required before a
    discovered-invariant count is meaningful (T11.54.2.2/.3).
@@ -194,7 +240,7 @@ listed separately because their consequences are not the same.
 | --- | --- | --- | --- | --- |
 | **Constructor** | `emit`, `emit_x86` | emits a malformed, incomplete, or wrong proof | the kernel rejects it; no false theorem is admitted | unverified by design; the kernel is the authority |
 | **Checker / adjudicator** | `capture_outcome`, `adjudicate` | classifies a failed proof as `Closed`/accepted (a false Accept) | a false theorem can be admitted | unverified; constrained by the structured verdict, the `[1,2,3]` mask, `nhyps=0` and `nfrees=0`, but not proved |
-| **Admission manager** | `current_evidence.py`, `evidence_dimensions.py`, `strict_endpoint.py`, `freeze_sealed_engine.py` | keeps/counts evidence that should be rejected (fail-open) | a false **assurance claim** can be made even with a sound kernel | being hardened: resolver fail-closed (XCII.347), endpoint requires a firing control (XCII.287/332), freeze is a byte pin with `egress: unverified`, evidence-bundle roles bound to manifest anchors (XCII.454), post-baseline commit claims audited in CI (XCII.458/459) |
+| **Admission manager** | `current_evidence.py`, `evidence_dimensions.py`, `strict_endpoint.py`, `freeze_sealed_engine.py`, `answer_self_containment.py`, `proof_access.py` | keeps/counts evidence that should be rejected (fail-open) | a false **assurance claim** can be made even with a sound kernel | being hardened: resolver fail-closed (XCII.347), endpoint requires a firing control (XCII.287/332), freeze is a byte pin with `egress: unverified`, evidence-bundle roles bound to manifest anchors (XCII.454), post-baseline commit claims audited in CI (XCII.458/459), self-containment admission gate (XCII.755), default-deny proof-access lock (XCII.684), snapshot creation/restore trust fence (XCII.757) |
 
 The soundness target therefore has two halves, not one:
 
@@ -213,4 +259,5 @@ third row, and both were corrected rather than argued away.
 The `--require-resolver` path in `evidence_dimensions.py` now refuses an audit that disagrees with
 the resolver fold, so a stale intermediate audit cannot be consumed. The remaining items are the
 executable refinement of the checker (T11.55.8.2) and a physical read barrier for the sealed run
-(T11.55.6.3); the freeze pins bytes but does not confine reads.
+(T11.55.6.3); the freeze pins bytes but does not confine reads, and the default-deny proof-access
+lock is an owner-level permission control rather than that physical barrier.

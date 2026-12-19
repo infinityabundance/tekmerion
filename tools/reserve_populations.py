@@ -205,25 +205,33 @@ def _rel_label(root: Path, path: Path) -> str:
         return str(path)
 
 
+_PROOF_GUARD_DEPTH = 0
+_PROOF_GUARD_HOOK_INSTALLED = False
+
+
+def _proof_open_hook(event: str, args: tuple) -> None:
+    if event != "open" or _PROOF_GUARD_DEPTH <= 0:
+        return
+    path = args[0]
+    if not isinstance(path, (str, bytes, Path)):
+        return
+    text = path.decode("utf-8", "replace") if isinstance(path, bytes) else str(path)
+    normalized = text.replace("\\", "/")
+    if (
+        "/proofs/" in normalized
+        or normalized.endswith(".ml")
+        or "/.bench/s2n-bignum" in normalized
+    ):
+        raise PermissionError(f"reserve_populations: forbidden path open: {text}")
+
+
 def install_proof_open_guard() -> None:
-    """Fail closed if the tool ever tries to open a proof or benchmark source."""
-
-    def hook(event: str, args: tuple) -> None:
-        if event != "open":
-            return
-        path = args[0]
-        if not isinstance(path, (str, bytes, Path)):
-            return
-        text = path.decode("utf-8", "replace") if isinstance(path, bytes) else str(path)
-        normalized = text.replace("\\", "/")
-        if (
-            "/proofs/" in normalized
-            or normalized.endswith(".ml")
-            or "/.bench/s2n-bignum" in normalized
-        ):
-            raise PermissionError(f"reserve_populations: forbidden path open: {text}")
-
-    sys.addaudithook(hook)
+    """Fail closed while the caller is active (main decrements on exit)."""
+    global _PROOF_GUARD_DEPTH, _PROOF_GUARD_HOOK_INSTALLED
+    if not _PROOF_GUARD_HOOK_INSTALLED:
+        sys.addaudithook(_proof_open_hook)
+        _PROOF_GUARD_HOOK_INSTALLED = True
+    _PROOF_GUARD_DEPTH += 1
 
 
 # ---------------------------------------------------------------------------
@@ -2343,6 +2351,10 @@ def main(argv: list[str] | None = None) -> int:
     except PopulationError as exc:
         print(f"reserve_populations: {exc}", file=sys.stderr)
         return 1
+    finally:
+        global _PROOF_GUARD_DEPTH
+        if _PROOF_GUARD_DEPTH > 0:
+            _PROOF_GUARD_DEPTH -= 1
 
 
 if __name__ == "__main__":

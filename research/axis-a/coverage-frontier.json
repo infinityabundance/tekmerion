@@ -11171,15 +11171,15 @@
       },
       "research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json": {
         "bytes": 17277,
-        "sha256": "0c09dd2a43a6b9c796e64542cfb7e729c6991633094b5bd9ae600db3d2355f58"
+        "sha256": "82f967cd04c3554659b518e58c2d1736bd5a0d8f541cc29577859a76284c46be"
       },
       "research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json": {
         "bytes": 18976,
-        "sha256": "d5d7067e09b875f5f6be788d6b09f9f9bd8a933b0babba9d11caaa104e9539a9"
+        "sha256": "9480d9fbb79db85fbe1527a21135145a26ebd8fc2aed99368a158a6342278b36"
       },
       "research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json": {
         "bytes": 19064,
-        "sha256": "4161bb926f4db6e00941a8650d1c4d00f8c2877ae223001b7ae004c98e1677e0"
+        "sha256": "a87c45f53eb9e6e6856da9687ee399e9ea7ae9057ce8da2db456ac4906ddf091"
       },
       "research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json": {
         "bytes": 16131,
@@ -11203,7 +11203,7 @@
       },
       "research/axis-a/current-emission.csv": {
         "bytes": 208404,
-        "sha256": "531670b39522a9e84bfc328c856c08985765405eca08e8fcade69b4a38d4f4a6"
+        "sha256": "3c2c747ea406bb23a06511d4b0a0c04e418d950211a577162985c8d7e3ca25bb"
       },
       "research/axis-a/disclosed-development-allowlist.json": {
         "bytes": 18223,
@@ -11803,21 +11803,21 @@
           "bytes": 17277,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json",
-          "sha256": "0c09dd2a43a6b9c796e64542cfb7e729c6991633094b5bd9ae600db3d2355f58",
+          "sha256": "82f967cd04c3554659b518e58c2d1736bd5a0d8f541cc29577859a76284c46be",
           "task_line": 3
         },
         {
           "bytes": 18976,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json",
-          "sha256": "d5d7067e09b875f5f6be788d6b09f9f9bd8a933b0babba9d11caaa104e9539a9",
+          "sha256": "9480d9fbb79db85fbe1527a21135145a26ebd8fc2aed99368a158a6342278b36",
           "task_line": 3
         },
         {
           "bytes": 19064,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json",
-          "sha256": "4161bb926f4db6e00941a8650d1c4d00f8c2877ae223001b7ae004c98e1677e0",
+          "sha256": "a87c45f53eb9e6e6856da9687ee399e9ea7ae9057ce8da2db456ac4906ddf091",
           "task_line": 3
         },
         {

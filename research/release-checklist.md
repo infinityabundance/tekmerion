@@ -48,8 +48,8 @@ actual output (stored under `research/receipts/`).
 - [ ] `emit --task arm.bignum_add.BIGNUM_ADD_CORRECT --mode answer --out <a>`
 - [ ] `emit_x86 --task x86.bignum_add.BIGNUM_ADD_CORRECT --mode answer --out <b>`
 - [ ] Emitted SHA-256 equals the committed `audit_sha256` in
-      `research/axis-a/current-emission.csv` (ARM `fec6d538…`, x86 `04a6a56e…`).
-      Record size and SHA.
+      `research/axis-a/current-emission.csv` (ARM `8daa5155…` 29473 B, x86
+      `2b098f22…` 25663 B). Record size and SHA.
 
 ## 5. Adjudicate
 
@@ -74,9 +74,9 @@ actual output (stored under `research/receipts/`).
 
 - [ ] `cargo test --offline` green; `cargo clippy --offline --all-targets -- -D warnings` clean.
 - [ ] Six anchor emissions byte-identical
-      (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319,
-      `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206).
-- [ ] `research/axis-a/coverage.csv` still `256 official_accepted` (ARM 120, x86 136), and
+      (`8daa5155…` 29473, `0d2d1251…` 29988, `2b098f22…` 25663,
+      `9233c5e3…` 29796, `ef7adfbd…` 26521, `f98efcd3…` 30550).
+- [ ] `research/axis-a/coverage.csv` still `279 official_accepted` (ARM 128, x86 151), and
       `research/axis-a/coverage-summary.json` agrees; no ledger or aggregate file touched.
 
 ## 8. Release mechanics

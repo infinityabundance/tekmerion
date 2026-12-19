@@ -199,7 +199,7 @@ Generated deterministically by `tools/rate_confidence_report.py` from committed 
 - Scope: Reserve2 protected reserve spend: 3 selected x86 de-Montgomery targets, one jailed attempt each; all 3 emitted an answer (emitted 3/3) and all 3 left a DISCH_TAC kernel residual in that run. Emitted is not kernel-checked; later repair/admission is separate history.
 - Sources:
   - `research/sealed/reserve2/sealed-results-normalized.csv`; field observed_outcome column: emitted count / 3 rows (kernel_verdict=residual for all 3); line(s) 2, 3, 4
-  - `research/axis-a/sealed-reserve.md`; line(s) 28
+  - `research/axis-a/sealed-reserve.md`; line(s) 31
 - Notes: Protected reserve2 attempt; kernel closure at the recorded run was 0/3 and is not claimed here.
 
 ### `reserve_v4_contract_supported` — Reserve targets with v4 public-query contracts

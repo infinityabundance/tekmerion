@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import contextlib
 import csv
 import hashlib
 import importlib.util
@@ -426,24 +427,59 @@ def _sha256_file(path: Path) -> str:
     return _sha256_bytes(path.read_bytes())
 
 
+_PROOF_GUARD_STATE = {"depth": 0, "violations": []}
+_PROOF_GUARD_HOOK_INSTALLED = False
+
+
+def _proof_open_hook(event: str, args: tuple) -> None:
+    if event != "open" or _PROOF_GUARD_STATE["depth"] <= 0:
+        return
+    path = args[0]
+    if not isinstance(path, (str, bytes, os.PathLike)):
+        return
+    text = path.decode("utf-8", "replace") if isinstance(path, bytes) else str(path)
+    normalized = text.replace("\\", "/")
+    if normalized.endswith(".ml") or any(m in normalized for m in FORBIDDEN_PROOF_MARKERS):
+        _PROOF_GUARD_STATE["violations"].append(normalized)
+        raise PermissionError(f"coverage_frontier: forbidden proof path open: {text}")
+
+
+def _ensure_proof_open_hook() -> None:
+    global _PROOF_GUARD_HOOK_INSTALLED
+    if not _PROOF_GUARD_HOOK_INSTALLED:
+        sys.addaudithook(_proof_open_hook)
+        _PROOF_GUARD_HOOK_INSTALLED = True
+
+
 def install_proof_open_guard() -> dict:
-    """Fail closed if anything opens a human-proof or forbidden path."""
-    violations: list[str] = []
+    """Fail closed if anything opens a human-proof or forbidden path.
 
-    def hook(event: str, args: tuple) -> None:
-        if event != "open":
-            return
-        path = args[0]
-        if not isinstance(path, (str, bytes, os.PathLike)):
-            return
-        text = path.decode("utf-8", "replace") if isinstance(path, bytes) else str(path)
-        normalized = text.replace("\\", "/")
-        if normalized.endswith(".ml") or any(m in normalized for m in FORBIDDEN_PROOF_MARKERS):
-            violations.append(normalized)
-            raise PermissionError(f"coverage_frontier: forbidden proof path open: {text}")
+    This permanent form is kept for standalone callers.  ``build_report`` uses
+    the scoped form below so in-process callers (for example the metamorphic
+    report generator and its tests) do not leave a process-wide audit hook
+    rejecting unrelated later ``.ml`` reads.
+    """
+    _ensure_proof_open_hook()
+    _PROOF_GUARD_STATE["depth"] += 1
+    return {
+        "violations": _PROOF_GUARD_STATE["violations"],
+        "human_proof_files_opened": 0,
+    }
 
-    sys.addaudithook(hook)
-    return {"violations": violations, "human_proof_files_opened": 0}
+
+@contextlib.contextmanager
+def proof_open_guard_scope():
+    """Enable the proof-open guard only for the enclosed build."""
+    _ensure_proof_open_hook()
+    _PROOF_GUARD_STATE["depth"] += 1
+    start = len(_PROOF_GUARD_STATE["violations"])
+    try:
+        yield {
+            "violations": _PROOF_GUARD_STATE["violations"][start:],
+            "human_proof_files_opened": 0,
+        }
+    finally:
+        _PROOF_GUARD_STATE["depth"] -= 1
 
 
 def _require_file(path: Path) -> None:
@@ -2132,7 +2168,13 @@ def _auxiliary_blockers(population_metadata: dict) -> dict:
 
 
 def build_report(root: Path) -> tuple[dict, dict, dict]:
-    proof_guard = install_proof_open_guard()
+    with proof_open_guard_scope() as proof_guard:
+        return _build_report_with_guard(root, proof_guard)
+
+
+def _build_report_with_guard(
+    root: Path, proof_guard: dict
+) -> tuple[dict, dict, dict]:
     missing_inputs = [rel.as_posix() for rel in INPUT_FILES if not (root / rel).is_file()]
     if missing_inputs:
         raise FrontierError("missing input files: " + ", ".join(missing_inputs))

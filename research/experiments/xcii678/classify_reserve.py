@@ -31,6 +31,7 @@ sorted rows, no timestamp).
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import hashlib
 import json
@@ -94,24 +95,46 @@ RE_CURVE = re.compile(
 )
 
 
+_PROOF_GUARD_STATE = {"depth": 0, "violations": []}
+_PROOF_GUARD_HOOK_INSTALLED = False
+
+
+def _proof_open_hook(event: str, args: tuple) -> None:
+    if event != "open" or _PROOF_GUARD_STATE["depth"] <= 0:
+        return
+    path = args[0]
+    if not isinstance(path, (str, bytes, Path)):
+        return
+    text = path.decode("utf-8", "replace") if isinstance(path, bytes) else str(path)
+    normalized = text.replace("\\", "/")
+    if "/proofs/" in normalized or normalized.endswith(".ml") or "/.bench/s2n-bignum" in normalized:
+        _PROOF_GUARD_STATE["violations"].append(normalized)
+        raise PermissionError(f"classify_reserve: forbidden path open: {text}")
+
+
+def _ensure_proof_open_hook() -> None:
+    global _PROOF_GUARD_HOOK_INSTALLED
+    if not _PROOF_GUARD_HOOK_INSTALLED:
+        sys.addaudithook(_proof_open_hook)
+        _PROOF_GUARD_HOOK_INSTALLED = True
+
+
 def install_proof_open_guard() -> list[str]:
     """Fail closed if anything opens a proof or the benchmark object tree."""
-    violations: list[str] = []
+    _ensure_proof_open_hook()
+    _PROOF_GUARD_STATE["depth"] += 1
+    return _PROOF_GUARD_STATE["violations"]
 
-    def hook(event: str, args: tuple) -> None:
-        if event != "open":
-            return
-        path = args[0]
-        if not isinstance(path, (str, bytes, Path)):
-            return
-        text = path.decode("utf-8", "replace") if isinstance(path, bytes) else str(path)
-        normalized = text.replace("\\", "/")
-        if "/proofs/" in normalized or normalized.endswith(".ml") or "/.bench/s2n-bignum" in normalized:
-            violations.append(normalized)
-            raise PermissionError(f"classify_reserve: forbidden path open: {text}")
 
-    sys.addaudithook(hook)
-    return violations
+@contextlib.contextmanager
+def proof_open_guard_scope():
+    """Enable the proof-open guard only for the enclosed classification."""
+    _ensure_proof_open_hook()
+    _PROOF_GUARD_STATE["depth"] += 1
+    try:
+        yield _PROOF_GUARD_STATE["violations"]
+    finally:
+        _PROOF_GUARD_STATE["depth"] -= 1
 
 
 def classify_query(arch: str, query: str) -> tuple[str, str]:
@@ -320,11 +343,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    install_proof_open_guard()
-    document = build_classification(
-        reserve_path=Path(args.reserve),
-        reserve_record_path=args.record_reserve_path,
-    )
+    with proof_open_guard_scope():
+        document = build_classification(
+            reserve_path=Path(args.reserve),
+            reserve_record_path=args.record_reserve_path,
+        )
     text = json.dumps(document, indent=2, sort_keys=True) + "\n"
     if args.write:
         destination = Path(args.out)
