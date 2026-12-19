@@ -62,9 +62,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification; T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate,; T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks); T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate,; T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks); T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19); T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1986 open items in `TODO.md` (136 in review-intake sections; 43 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1993 open items in `TODO.md` (143 in review-intake sections; 29 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -100,94 +100,9 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate, | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks) | 14 | 8 | 6 | 0 | 0 | 14 |
 | T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19) | 8 | 7 | 1 | 0 | 0 | 8 |
+| T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19) | 7 | 5 | 2 | 0 | 0 | 7 |
 
 ### Current P0/P1 blockers (last four review intakes)
-
-#### T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification
-
-- **T11.115.4 (P0; [ ] todo)** Re-derive Population A eligibility under v4 and only then consider a sealed spend. Run the v4 scope/population tools over the rebuilt tomont/cmul witnesses and report every eligible/ineligible id with reasons. If `arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT` (or another tomont/cmul id) qualifies with the rebuilt witness, prepare and run a preregistered, OTS-anchored, preflight-passing sealed reserve run under the existing jail/caps; otherwise record the named blocker and spend nothing
-  - **Acceptance:** v4 eligibility output, preregistration/hash/OTS if spending, actual kernel/evaluator result or honest no-spend blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.5 (P0; [ ] todo)** Housekeeping for reserve registries and construction provenance. Anchor the exact bytes of `research/sealed/reserve-populations-v2.json` and `reserve-populations-v3.json` (and any v4 registry before preflight) with OpenTimestamps, record their SHA-256 and stamp
-  - **Acceptance:** `.ots` proofs/status, hashes, construction provenance in receipts, erratum or tooling convention, tests; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.6 (P0; [ ] todo)** Exhaustive requirements traceability for the AI coprocessor specification. Maintain a machine-readable/requirement-to- evidence ledger covering every substantive ask below: original intent, source inspection
-  - **Acceptance:** ledger/audit demonstrating no lost requirement; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.7 (P0; [ ] todo)** Formal assurance first: executable Rust↔Lean refinement (G3), trusted verdict identity, and unmanufacturable verified results. Advance actual executable checker refinement (not a proxy model); bind every authoritative verdict to exact statement/artifact/semantics/dependency/checker identity and axiom policy; ensure untrusted constructors, deserialisation, caches, API adapters and external agents cannot manufacture verified theorem objects or bypass adjudication; distinguish logical validity, formalisation fidelity, executable correspondence and operational security
-  - **Acceptance:** concrete refinement obligations/discharge evidence or precise open obstruction; trust-boundary/adversarial tests; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.8 (P0; [ ] todo)** Integrated mathematical reasoning cycle and vertical end-to-end demonstration. Connect semantic elaboration/canonicalisation, structural construction, obstruction analysis, missing-relationship discovery, independent verification, certified generalisation and persistent reuse; demonstrate on an unfamiliar arithmetic obligation through decode→construct→discover→verify→generalise→retain. Every discovery must be independently checked; obstruction witness is never a refutation
-  - **Acceptance:** end-to-end checked artifact/receipt or exact named blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.9 (P0; [ ] todo)** Benchmark progression and sealed-default integrity. Continue genuine 898/898 progression with reusable family improvements and sanctioned admissions only; enforce sealed/default-deny for generalisation claims, distinguish development exposure from protected evaluation, label runs automatically when families were seen, and keep protected reserve spend behind preregistration/preflight. No gaming/target shortcuts/hidden proof consultation
-  - **Acceptance:** authoritative evaluator/admission receipts and sealed exposure accounting; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.10 (P0; [ ] todo)** AI-facing common result contract and machine-readable evidence/claims schema. Implement a stable typed envelope with statuses `PROVED`, `REFUTED`, `CONDITIONAL`, `PARTIAL`, `OBSTRUCTED`, `UNKNOWN`, `AMBIGUOUS`, `UNSUPPORTED`, `BUDGET_EXHAUSTED`, `STALE`; separate mathematical
-  - **Acceptance:** schemas, contract/ adversarial tests, docs/examples, structured files consistent with current evidence; pushed/mirrored.
-  - **Latest progress:** status from execution errors; include statement/domain/assumptions/theorem id/ assurance/evidence_ref/reusable fields; expose machine-readable claims, coverage, construction and cost files with drift checks, non-claims and scope metadata, and no prose-only authority. *Acceptance:* schemas, contract/ adversarial tests, docs/examples, structured files consistent with current evidence; pushed/mirrored.
-
-- **T11.115.11 (P0; [ ] todo)** Zero-install AI reach: MCP, lightweight PyPI package, container, discovery docs. Add a thin stdio MCP adapter over existing `tekmerion_api.py` operations with typed `outputSchema` for each tool (<=8 primary tools, concise defaults), ready-to-paste configs for Claude Code/ Desktop/Cursor, `llms.txt`, agent skill, five worked examples. Package kernel-light tools (capabilities, scope, obstruction, diagnostics, evidence
-  - **Acceptance:** working local MCP smoke test/tool list, package/container build manifests or honest blockers, docs; pushed/mirrored.
-  - **Latest progress:** status, failure memory) as `tekmerion-mcp`/`uvx`; provide a public Docker image build with HOL Light and pinned helper image preloaded; optional hosted endpoint plan without claiming it exists. *Acceptance:* working local MCP smoke test/tool list, package/container build manifests or honest blockers, docs; pushed/mirrored.
-
-- **T11.115.12 (P0; [ ] todo)** `tek_verify` one-call source/reference verification and `tek_scope` preflight. Add an API/MCP path taking assembly/object bytes, architecture and a reference implementation in C/Rust/Python where supported, generating/pinning/showing the formal statement and returning a checked verdict or typed refusal; add `tek_scope` answering supported/nearest shape and exact missing obligation before a long run. Must use the same adjudication path and never claim unsupported equivalence
-  - **Acceptance:** end-to-end fixture in a supported family + refusal/adversarial tests; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.13 (P0; [ ] todo)** Fast feedback: `tek_simulate`, `tek_counterexample`, actionable residuals and counterexample repair. Expose concrete machine- model execution on random/edge/aliasing inputs with minimised failing input and coverage statement; return instruction address, broken obligation, minimal residual diff and likely missing fact for failures; distinguish rejected/refused/exhausted/partial; add tested counterexample-to-repair route where a candidate fix is verified
-  - **Acceptance:** fast deterministic tests/fixtures with false-acceptance guard; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.14 (P0; [ ] todo)** Constant-time API (`tek_ct`) and explicit latency assumptions. Expose object + secret-input constant-time verdict/certificate or exact leak instruction/branch/address/variable-latency cause; name latency assumptions as defeaters; extend relational CT infrastructure beyond easy straight-line cases to loops/select/event traces; no hardware-silent assumptions
-  - **Acceptance:** end-to-end checked instance, refusal tests, scope/assumption output; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.15 (P0; [ ] todo)** Incremental rechecking, content-addressed cache and sound invalidation. Reuse unaffected obligations after small mutations with cache identity bound to statement/artifact/semantics/dependencies/checker/ axioms; structurally prevent reuse of invalidated evidence; expose impact set and “what changed” queries
-  - **Acceptance:** mutation demo with correct reuse/ invalidation and adversarial cache tests; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.16 (P0; [ ] todo)** Portable certificate bundles, deterministic replay and minimal trusted base. Provide one-command verification from bundle digest (statement, object, answer, verdict, axiom mask, transcript, manifest, rerun command) on a clean checkout without hidden env state; expose machine-native typed proof/certificate IR while keeping independent kernel/checker verdict authoritative
-  - **Acceptance:** bundle round-trip/replay test and docs; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.17 (P1; [ ] todo)** Persistent verified knowledge store, dependency graph, transactions, retrieval and revalidation. Content-addressed theorem store separated into verified theorems vs conjectures/observations/search history; immutable contexts, fork/merge/checkpoint/resume, mathematical transactions, dependency/assumption/axiom metadata, structural/unification/obstruction/ cost-aware retrieval, revocation and impact analysis, private-by-default publication controls
-  - **Acceptance:** concrete store/query/transaction demo with checked theorem and invalidation tests or named blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.18 (P1; [ ] todo)** Certified generalisation subsystem and discovery operations. Add anti-unification, symbolic parameter lifting, hypothesis minimisation, inductive lifting, semantic canonicalisation, proof transport, compositional lifting and specialisation; goal-directed discovery of lemmas/ invariants/bounds/preconditions/equivalences/recurrences/decompositions/ counterexamples/generalizations/rewrites with usefulness ranking; every accepted discovery independently checked and parametric generalisation producing a checked general theorem, not concrete examples
-  - **Acceptance:** concrete checked generalisation/discovery demo or exact obstruction; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.19 (P1; [ ] todo)** Cross-family shared arithmetic calculus and reduction of family-specific bridges. Express carry/limb/telescoping relationships across cmul, cmadd, madd, tomont, Montgomery multiply/square through shared typed primitives; measure whether new code reuses primitives or accumulates another family-specific bridge; keep `emit.rs`/OCaml growth under control
-  - **Acceptance:** at least one cross-family reuse test/refactor with before/after metrics and no hand-choice regression; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.20 (P1; [ ] todo)** Assumption intelligence, vacuity and scope reporting. Make assumptions first-class: consistency, dependency extraction, redundancy/ hypothesis minimisation, precondition synthesis, vacuity detection, dependency-aware revalidation, assumption satisfiability
-  - **Acceptance:** schema/tool/tests on real verdicts with adversarial vacuity examples; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.21 (P1; [ ] todo)** Software-engineering services: equivalence, compiled- binary verification, patches, performance and reports. Support old-vs-new semantic equivalence without hand-written spec; pinned compile-step source→ object verification; `verify_patch` multi-property adjudication (functional/ memory/overflow/constant-time/etc.); cycle/latency estimate next to correctness; plain-language spec readback plus disagreeing inputs; nearest accepted proof example outside sealed mode (with logged withholding inside sealed); one-page human review report with assumptions/rerun/out-of-scope; cost estimate before runs
-  - **Acceptance:** implementable subsets with checked demo/tests or explicit named blockers; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.22 (P1; [ ] todo)** Certified mathematical computation and broader structured coverage. Add checked exact rational/linear-algebra/polynomial/modular/ inequality/interval/optimisation/recurrence/numerical-enclosure services; keep exact vs approximation distinguished; add clean extension points for regular non-crypto patterns (memcpy/memset/bounds/constant-time idioms) without becoming an unstructured general-purpose verifier
-  - **Acceptance:** one substantive certified-computation or extension-point demo with tests; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.23 (P1; [ ] todo)** Reasoning economics, async jobs, budgets and interface ecosystem. Instant/interactive/research profiles with measured latency targets; strategy ordering by measured cost/success; resource controls (wall time/inferences/memory/output/cost), cancellation/
-  - **Acceptance:** budget/cancel async demo, latency/cost measurements, adapter contract tests; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.115.24 (P1; [ ] todo)** Frontier evaluation, AI utility benchmark and full cost accounting. Establish reproducible matched-budget comparisons/ablations (LLM alone, +calculator/CAS, +SMT, +Lean/HOL, +Tekmerion, without discovery/ knowledge/structural construction), hidden/false/ambiguous/adversarial tasks, metrics for checked success, false acceptance/rejection, formalisation fidelity, tokens/tool calls/time/memory/cost, obstruction resolution, generalisation transfer, reuse, human intervention, latency variability and compounding-knowledge experiment; publish task-only vs full-closure cost and proof-DAG corroboration beyond 13 tasks; no superiority claim without evidence
-  - **Acceptance:** benchmark protocol/data schema and at least one measured run or honest blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 #### T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)
 
@@ -287,6 +202,37 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** each direction has a tracked task, evidence or named blocker; get the mathematical verdict first and optimise memory afterwards; never confuse resource failure with mathematical failure.
   - **Latest progress:** None recorded in the open item.
 
+#### T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19)
+
+- **T11.122.1 (P0; [ ] todo)** Replace the arbitrary 3× guard with a justified exclusive-host safe-budget policy. Investigate whether 3× duplicates correctly enforced cgroup v2 accounting; build an evidence-based model using explicit host safety reservations, aggregate in-cgroup accounting, memory pressure and fail-closed containment; do not weaken actual host safety. Add a decision record for an exclusive-host mode that checks before launch: single heavy-session lock held, no other heavy processes, exclusive intent, swap off, host memory available >= cap + margin. Establish the maximum safe execution budget on the existing host (target up to ~100G if safely available), never requiring a 3× cap when cgroup + explicit reservation is validated. Identify and close the 55–60 GB host memory holder (e.g. prior editor incident XCII.698) or report the exact nonshareable holder; no hardware purchase as substitute
+  - **Acceptance:** policy/decision, validator/ preflight code+tests, measured max safe budget and host audit; receipt/ pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.122.2 (P0; [ ] todo)** Per-phase mathematical memory diagnosis and memory ledger on admissible development `tomont_p384` obligations. Establish the actual memory
+  - **Acceptance:** instrumented report identifying exact hotspot/
+  - **Latest progress:** mechanism or honest blocker, memory ledger/metrics tool+tests, remediation plan; pushed/mirrored.
+
+- **T11.122.3 (P0; [ ] todo)** Bounded-live-state and representation-efficiency programme with 2×/10×/50×/100× targets. Implement/demonstrate asymptotic reductions without weakening correctness/sealed integrity/adjudication: hash-consed immutable mathematical DAGs, certified canonicalisation, sparse exact arithmetic, mathematical liveness `last(v)`/peak live-state and dependency-aware reclamation, phase-scoped allocation, bounded proof-state retention, streaming certificate checking, compositional proof segmentation, compact native Rust certificates, elimination of repeated symbolic expansion and memory-aware execution scheduling; ensure improvements survive the whole Rust-to-HOL pipeline and do not merely relocate amplification. Measure 2×/10×/50×/100× peak-memory targets on matched equivalent obligations with honest negative results. Deeply research term sharing/proof compression/ certifying algorithms/graph pebbling/compiler liveness/memory-aware scheduling/OCaml runtime in local receipts and public literature with verified citations
+  - **Acceptance:** per-mechanism implementation/prototype or measured defect, matched baselines/regression gates, literature note, tests/ receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.122.4 (P0; [ ] todo)** Resource-corrected continuation within the existing-host safe budget. Replace the external-hardware prerequisite: use the justified exclusive-host safe cap (up to ~100G if validated) on the existing machine with cgroup-only enforcement, swap off, witness-first, frozen proof/engine/ knowledge unchanged, separately preregistered and OTS-anchored; preserve the original XCII.773 outcome. If diagnosis shows the pinned answer levels off below ~100G, execute the attempt-2 exclusive-host re-execution as well. If it still exhausts, record the exact
+  - **Acceptance:** revised locally feasible prereg/OTS, execution result/verdict or honest resource-limit, separate classification; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.122.5 (P1; [ ] todo)** Housekeeping: upgrade the 7 pending OTS timestamps and run the fresh full test suite before calling batches final. Run `.bench/ots-venv/bin/ots upgrade` on the 7 pending anchors (record actual outcomes; pending/non-confirmed claims remain honest), and run full Rust + Python discovery + derived checks fresh with actual outputs in the receipt
+  - **Acceptance:** OTS upgrade logs/status, fresh full test outputs; pushed/ mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.122.6 (P0; [ ] todo)** Remove hardware procurement as an execution blocker. Reopen T11.121.1 from hardware-
+  - **Acceptance:** revised decision/prereg/continuation plan tied to T11.122.1–.4; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.121.1` (open), `T11.122.1` (open)
+
+- **T11.122.7 (P1; [ ] todo)** Provenance/third-headline follow-through. Keep the third headline (1/898 post-lock clean-provenance self-contained) separate and grow it via clean constructions; no change to the 279 historical / 246 strict headline without sanctioned repair
+  - **Acceptance:** tracked in dashboard/receipts; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
 ## Dependency relationships
 
 ### Cross-references from current open items
@@ -302,6 +248,8 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | `T11.121.6` | `T11.120.7` | open |
 | `T11.121.8` | `T11.119.9` | open |
 | `T11.121.8` | `T11.120.9` | open |
+| `T11.122.6` | `T11.121.1` | open |
+| `T11.122.6` | `T11.122.1` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 

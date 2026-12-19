@@ -26907,3 +26907,99 @@ resource exhaustion is never treated as mathematical refutation.
   task, evidence or named blocker; get the mathematical verdict first and
   optimise memory afterwards; never confuse resource failure with mathematical
   failure.
+
+## T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19)
+
+External hardware provisioning is NOT a prerequisite. The existing 125.45 GiB
+machine is the engineering constraint; the 200 GiB ceiling is an unvalidated
+proposal, not an established requirement. Capture and execute every requirement.
+Order of work from the review: free/identify the host memory holder and establish
+the safe exclusive-host budget; run the per-phase `tomont_p384` diagnosis; fix
+the constructor generically (never a branch for this one target); validate on
+the private witness family; then spend one untouched `tomont` reserve id as the
+sealed test. If the diagnosis shows the pinned answer levels off below ~100G,
+also run the exclusive-host attempt-2 continuation. Getting the mathematical
+verdict remains separate from optimising memory:
+
+- [ ] **T11.122.1 (P0) Replace the arbitrary 3× guard with a justified
+  exclusive-host safe-budget policy.** Investigate whether 3× duplicates
+  correctly enforced cgroup v2 accounting; build an evidence-based model using
+  explicit host safety reservations, aggregate in-cgroup accounting, memory
+  pressure and fail-closed containment; do not weaken actual host safety.
+  Add a decision record for an exclusive-host mode that checks before launch:
+  single heavy-session lock held, no other heavy processes, exclusive intent,
+  swap off, host memory available >= cap + margin. Establish the maximum safe
+  execution budget on the existing host (target up to ~100G if safely
+  available), never requiring a 3× cap when cgroup + explicit reservation is
+  validated. Identify and close the 55–60 GB host memory holder (e.g. prior
+  editor incident XCII.698) or report the exact nonshareable holder; no
+  hardware purchase as substitute. *Acceptance:* policy/decision, validator/
+  preflight code+tests, measured max safe budget and host audit; receipt/
+  pushed/mirrored.
+
+- [ ] **T11.122.2 (P0) Per-phase mathematical memory diagnosis and memory
+  ledger on admissible development `tomont_p384` obligations.** Establish the
+  actual memory mechanism before optimising: per-phase accounting (symbolic
+  simulation vs forward-Montgomery bridge arithmetic normalisation vs final
+  justification), `Gc.quick_stat`/live heap/capacity/cumulative allocation/GC
+  time, RSS/PSS/virtual/cgroup, unique vs total expression nodes, sharing
+  ratio, max term depth, intermediate theorem counts/sizes, rewriting/
+  normalisation amplification, retained proof-state dependencies and Memprof
+  attribution if available; growing-prefix step location. Introduce the
+  mathematical memory ledger with unique/total nodes, bytes allocated/
+  retained/released, peak live state, sharing ratio, per-relationship memory,
+  matched-workload baselines, scaling curves and independently adjudicated
+  regression gates. Do not read human proofs or treat the 23G ceiling plateau
+  as levelling. *Acceptance:* instrumented report identifying exact hotspot/
+  mechanism or honest blocker, memory ledger/metrics tool+tests, remediation
+  plan; pushed/mirrored.
+
+- [ ] **T11.122.3 (P0) Bounded-live-state and representation-efficiency
+  programme with 2×/10×/50×/100× targets.** Implement/demonstrate asymptotic
+  reductions without weakening correctness/sealed integrity/adjudication:
+  hash-consed immutable mathematical DAGs, certified canonicalisation, sparse
+  exact arithmetic, mathematical liveness `last(v)`/peak live-state and
+  dependency-aware reclamation, phase-scoped allocation, bounded proof-state
+  retention, streaming certificate checking, compositional proof segmentation,
+  compact native Rust certificates, elimination of repeated symbolic expansion
+  and memory-aware execution scheduling; ensure improvements survive the whole
+  Rust-to-HOL pipeline and do not merely relocate amplification. Measure
+  2×/10×/50×/100× peak-memory targets on matched equivalent obligations with
+  honest negative results. Deeply research term sharing/proof compression/
+  certifying algorithms/graph pebbling/compiler liveness/memory-aware
+  scheduling/OCaml runtime in local receipts and public literature with
+  verified citations. *Acceptance:* per-mechanism implementation/prototype or
+  measured defect, matched baselines/regression gates, literature note, tests/
+  receipt; pushed/mirrored.
+
+- [ ] **T11.122.4 (P0) Resource-corrected continuation within the existing-host
+  safe budget.** Replace the external-hardware prerequisite: use the justified
+  exclusive-host safe cap (up to ~100G if validated) on the existing machine
+  with cgroup-only enforcement, swap off, witness-first, frozen proof/engine/
+  knowledge unchanged, separately preregistered and OTS-anchored; preserve the
+  original XCII.773 outcome. If diagnosis shows the pinned answer levels off
+  below ~100G, execute the attempt-2 exclusive-host re-execution as well. If it
+  still exhausts, record the exact mechanism and evidence-driven remediation. *Acceptance:*
+  revised locally feasible prereg/OTS, execution result/verdict or honest
+  resource-limit, separate classification; pushed/mirrored.
+
+- [ ] **T11.122.5 (P1) Housekeeping: upgrade the 7 pending OTS timestamps and
+  run the fresh full test suite before calling batches final.** Run
+  `.bench/ots-venv/bin/ots upgrade` on the 7 pending anchors (record actual
+  outcomes; pending/non-confirmed claims remain honest), and run full Rust +
+  Python discovery + derived checks fresh with actual outputs in the receipt.
+  *Acceptance:* OTS upgrade logs/status, fresh full test outputs; pushed/
+  mirrored.
+
+- [ ] **T11.122.6 (P0) Remove hardware procurement as an execution blocker.**
+  Reopen T11.121.1 from hardware-blocked to the existing-host exclusive mode
+  above; keep the OTS-anchored plan but do not let 200G/128G rental become a
+  dependency. Record explicitly that better algorithms reduce requirements for
+  all 898 obligations. *Acceptance:* revised decision/prereg/continuation plan
+  tied to T11.122.1–.4; pushed/mirrored.
+
+- [ ] **T11.122.7 (P1) Provenance/third-headline follow-through.** Keep the
+  third headline (**1/898** post-lock clean-provenance self-contained) separate
+  and grow it via clean constructions; no change to the 279 historical / 246
+  strict headline without sanctioned repair. *Acceptance:* tracked in
+  dashboard/receipts; pushed/mirrored.
