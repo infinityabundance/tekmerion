@@ -1,0 +1,91 @@
+{
+  "append_only": true,
+  "head_sha256": "09469f9ce91925521ac406f2819ce4ccfb1cab57ffde7f8ab84ca56d0c531879",
+  "record_count": 4,
+  "records": [
+    {
+      "author": "Zed coding agent (orchestrated subagent)",
+      "backfill_source": null,
+      "created_utc": "2026-12-19T03:10:50.769252Z",
+      "expected_close": true,
+      "expected_failing_step": null,
+      "expected_goal": "PLAN_GATE_ALL_OK count=1",
+      "expected_outcome": "close",
+      "identity": {
+        "commit": "9f82dfbc8702367cbd8c143c643fe30d716cb5fb",
+        "engine": {
+          "path": "target/release/emit",
+          "sha256": "3c644e6b5f40afc3dfd06f9e0d722de81569f5a013f32dc52a09d3088292e6d9"
+        },
+        "freeze": {
+          "path": "research/sealed/frozen.json",
+          "sha256": "38d6a0087251e865fb71dedda4eba52dc6b776f82f4dbafc88d4c75b452ca4e6"
+        }
+      },
+      "kind": "prediction",
+      "mode": "prospective",
+      "model": "DeepSeek V4.1 Flash",
+      "prediction_id": "xcii762-reserve3-tomont-plan-only",
+      "prev_sha256": null,
+      "probability": 0.97,
+      "rationale": "Frozen emitter target/release/emit matches research/sealed/frozen.json; the committed reserve3 attempt2 run-result records ROUTE_SELECTION basis=conclusion class=forward-mont for this public tomont target, so the plan-only gate is predicted to return rc=0 with ROUTE_SELECTION class forward-mont, write no answer, and print PLAN_GATE_ALL_OK count=1.",
+      "record_sha256": "c783bbcaf324b8c766a6b351b418e8ad069322e385443b0d1751544365d148fc",
+      "scope": "prospective plan-only routing gate check on committed public query and object; read-only, no sealed spend, no kernel capture",
+      "target": "research/sealed/reserve3/preregistration.json#arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    },
+    {
+      "author": "Zed coding agent (orchestrated subagent)",
+      "backfill_source": null,
+      "created_utc": "2026-12-19T03:10:52.341918Z",
+      "expected_close": false,
+      "expected_failing_step": "no-preregistered-route-for-op: unknown",
+      "expected_goal": null,
+      "expected_outcome": "refuse",
+      "identity": null,
+      "kind": "prediction",
+      "mode": "prospective",
+      "model": "DeepSeek V4.1 Flash",
+      "prediction_id": "xcii762-reserve3-tomont-unknown-op-refusal",
+      "prev_sha256": "c783bbcaf324b8c766a6b351b418e8ad069322e385443b0d1751544365d148fc",
+      "probability": 0.99,
+      "rationale": "sealed_spend_gate.py only preregisters routes for tomont and cmul and checks the operation route table before launching the frozen emitter; an explicit CLI target with op=unknown is predicted to be refused with reason no-preregistered-route-for-op: unknown and rc=1.",
+      "record_sha256": "cf27853fded6f4876ae6f7a984051006cb90c7b31150fbebb818f53b1c3cec72",
+      "scope": "prospective fail-closed plan-only gate negative control with unregistered op token unknown; read-only, no emitter run, no sealed spend",
+      "target": "research/sealed/reserve3/preregistration.json#arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    },
+    {
+      "actual_failing_step": null,
+      "actual_goal": "PLAN_GATE_ALL_OK count=1",
+      "actual_outcome": "close",
+      "evidence": {
+        "bytes": 665,
+        "path": "research/experiments/xcii762/plan-only-reserve3-tomont.txt",
+        "sha256": "7ff1935a60e8d711640cd69196a1059c6d4dbe2c5e9052e4804e2a0ede46d66b"
+      },
+      "kind": "outcome",
+      "notes": "plan-only gate returned rc=0, ROUTE_SELECTION basis=conclusion class=forward-mont, PLAN_ONLY out=unwritten, no answer or workdir files; run under tools/cap.sh 512M (max_process_vmhwm_kb=27096)",
+      "observed_utc": "2026-12-19T03:11:14.143719Z",
+      "prediction_id": "xcii762-reserve3-tomont-plan-only",
+      "prev_sha256": "cf27853fded6f4876ae6f7a984051006cb90c7b31150fbebb818f53b1c3cec72",
+      "record_sha256": "62305f215abfb8f6a1b4ad852875fef2384394891257791b7cf0738bcd93f2a2"
+    },
+    {
+      "actual_failing_step": "no-preregistered-route-for-op: unknown",
+      "actual_goal": null,
+      "actual_outcome": "refuse",
+      "evidence": {
+        "bytes": 461,
+        "path": "research/experiments/xcii762/unknown-op-refusal.txt",
+        "sha256": "e1e54c05f5f658ced59f42c8386cdfddc922b148f847627926cce1fb0a851839"
+      },
+      "kind": "outcome",
+      "notes": "fail-closed plan-only gate refused unregistered op before emitter launch with rc=1; run under tools/cap.sh 512M (max_process_vmhwm_kb=24848)",
+      "observed_utc": "2026-12-19T03:11:14.180885Z",
+      "prediction_id": "xcii762-reserve3-tomont-unknown-op-refusal",
+      "prev_sha256": "62305f215abfb8f6a1b4ad852875fef2384394891257791b7cf0738bcd93f2a2",
+      "record_sha256": "09469f9ce91925521ac406f2819ce4ccfb1cab57ffde7f8ab84ca56d0c531879"
+    }
+  ],
+  "schema": "tekmerion.engine-prediction-log.v1",
+  "task": "T11.117.9"
+}

@@ -1,0 +1,5 @@
+cap.sh: preflight memory available_gb=2 requested_cap_kb=524288 required_available_kb=1572864 safety_factor=3 verdict=allow override=0
+PLAN_GATE REFUSED task=arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT arch=arm op=unknown reason=no-preregistered-route-for-op: unknown
+PLAN_GATE REFUSED count=1 reason=no-preregistered-route-for-op: unknown
+cap.sh: group=3065885 rc=1 sampled_group_peak_rss_kb=24096 max_process_vmhwm_kb=24848 elapsed_s=0.041
+command_rc=1

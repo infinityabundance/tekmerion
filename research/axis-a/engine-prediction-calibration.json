@@ -1,0 +1,396 @@
+{
+  "counts": {
+    "outcomes_total": 2,
+    "predictions_total": 2,
+    "prospective_predictions": 2,
+    "prospective_with_probability": 2,
+    "records": 4,
+    "retrospective_predictions": 0,
+    "scored_prospective": 2,
+    "scored_retrospective": 0,
+    "unscored_predictions": 0
+  },
+  "deterministic": true,
+  "notes": [
+    "Official coverage/admission/reserve/soundness outcomes are not claimed or changed.",
+    "Primary calibration covers only prospective predictions scored against bound evidence.",
+    "Retrospective/backfilled predictions are labelled and excluded from primary calibration.",
+    "Wilson intervals come from tools/rate_stats.py; n=0 is undefined (no_trials).",
+    "Brier/log loss/reliability bins are computed only when scored prospective predictions carry probabilities; log loss clips to [epsilon, 1-epsilon].",
+    "Small samples are not a statistical guarantee."
+  ],
+  "predictions": [
+    {
+      "actual_class": "close",
+      "actual_failing_step": null,
+      "actual_goal": "PLAN_GATE_ALL_OK count=1",
+      "actual_outcome": "close",
+      "author": "Zed coding agent (orchestrated subagent)",
+      "created_utc": "2026-12-19T03:10:50.769252Z",
+      "evidence_path": "research/experiments/xcii762/plan-only-reserve3-tomont.txt",
+      "evidence_sha256": "7ff1935a60e8d711640cd69196a1059c6d4dbe2c5e9052e4804e2a0ede46d66b",
+      "expected_class": "close",
+      "expected_close": true,
+      "expected_failing_step": null,
+      "expected_goal": "PLAN_GATE_ALL_OK count=1",
+      "expected_outcome": "close",
+      "failing_step_match": null,
+      "goal_match": true,
+      "mode": "prospective",
+      "model": "DeepSeek V4.1 Flash",
+      "observed_utc": "2026-12-19T03:11:14.143719Z",
+      "outcome_match": true,
+      "prediction_id": "xcii762-reserve3-tomont-plan-only",
+      "probability": 0.97,
+      "rationale": "Frozen emitter target/release/emit matches research/sealed/frozen.json; the committed reserve3 attempt2 run-result records ROUTE_SELECTION basis=conclusion class=forward-mont for this public tomont target, so the plan-only gate is predicted to return rc=0 with ROUTE_SELECTION class forward-mont, write no answer, and print PLAN_GATE_ALL_OK count=1.",
+      "scope": "prospective plan-only routing gate check on committed public query and object; read-only, no sealed spend, no kernel capture",
+      "scored": true,
+      "target": "research/sealed/reserve3/preregistration.json#arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    },
+    {
+      "actual_class": "refuse",
+      "actual_failing_step": "no-preregistered-route-for-op: unknown",
+      "actual_goal": null,
+      "actual_outcome": "refuse",
+      "author": "Zed coding agent (orchestrated subagent)",
+      "created_utc": "2026-12-19T03:10:52.341918Z",
+      "evidence_path": "research/experiments/xcii762/unknown-op-refusal.txt",
+      "evidence_sha256": "e1e54c05f5f658ced59f42c8386cdfddc922b148f847627926cce1fb0a851839",
+      "expected_class": "refuse",
+      "expected_close": false,
+      "expected_failing_step": "no-preregistered-route-for-op: unknown",
+      "expected_goal": null,
+      "expected_outcome": "refuse",
+      "failing_step_match": true,
+      "goal_match": null,
+      "mode": "prospective",
+      "model": "DeepSeek V4.1 Flash",
+      "observed_utc": "2026-12-19T03:11:14.180885Z",
+      "outcome_match": true,
+      "prediction_id": "xcii762-reserve3-tomont-unknown-op-refusal",
+      "probability": 0.99,
+      "rationale": "sealed_spend_gate.py only preregisters routes for tomont and cmul and checks the operation route table before launching the frozen emitter; an explicit CLI target with op=unknown is predicted to be refused with reason no-preregistered-route-for-op: unknown and rc=1.",
+      "scope": "prospective fail-closed plan-only gate negative control with unregistered op token unknown; read-only, no emitter run, no sealed spend",
+      "scored": true,
+      "target": "research/sealed/reserve3/preregistration.json#arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    }
+  ],
+  "primary_excludes_retrospective": true,
+  "primary_prospective": {
+    "close_refusal_accuracy": {
+      "confusion": {
+        "expected_close": {
+          "actual_close": 1,
+          "actual_other": 0,
+          "actual_refuse": 0
+        },
+        "expected_refuse": {
+          "actual_close": 0,
+          "actual_other": 0,
+          "actual_refuse": 1
+        }
+      },
+      "description": "denominator is scored predictions whose expected class is close or refuse; a non-close/refuse actual outcome counts as incorrect",
+      "k": 2,
+      "n": 2,
+      "wilson": {
+        "centre": 0.671190113753,
+        "confidence": 0.95,
+        "defined": true,
+        "estimate": 1.0,
+        "half_width": 0.328809886247,
+        "high": 1.0,
+        "k": 2,
+        "low": 0.342380227507,
+        "method": "wilson-score",
+        "n": 2,
+        "reason": null,
+        "schema": "tekmerion.wilson-interval/v1",
+        "z": 1.95996398454
+      }
+    },
+    "exact_failing_step_match_rate": {
+      "description": "denominator is scored predictions with a non-null expected_failing_step; match requires exact string equality with actual_failing_step",
+      "k": 1,
+      "n": 1,
+      "wilson": {
+        "centre": 0.603274657189,
+        "confidence": 0.95,
+        "defined": true,
+        "estimate": 1.0,
+        "half_width": 0.396725342811,
+        "high": 1.0,
+        "k": 1,
+        "low": 0.206549314377,
+        "method": "wilson-score",
+        "n": 1,
+        "reason": null,
+        "schema": "tekmerion.wilson-interval/v1",
+        "z": 1.95996398454
+      }
+    },
+    "exact_goal_match_rate": {
+      "description": "denominator is scored predictions with a non-null expected_goal; match requires exact string equality with actual_goal",
+      "k": 1,
+      "n": 1,
+      "wilson": {
+        "centre": 0.603274657189,
+        "confidence": 0.95,
+        "defined": true,
+        "estimate": 1.0,
+        "half_width": 0.396725342811,
+        "high": 1.0,
+        "k": 1,
+        "low": 0.206549314377,
+        "method": "wilson-score",
+        "n": 1,
+        "reason": null,
+        "schema": "tekmerion.wilson-interval/v1",
+        "z": 1.95996398454
+      }
+    },
+    "n": 2,
+    "outcome_accuracy": {
+      "description": "normalised expected_outcome class equals actual_outcome class",
+      "k": 2,
+      "n": 2,
+      "wilson": {
+        "centre": 0.671190113753,
+        "confidence": 0.95,
+        "defined": true,
+        "estimate": 1.0,
+        "half_width": 0.328809886247,
+        "high": 1.0,
+        "k": 2,
+        "low": 0.342380227507,
+        "method": "wilson-score",
+        "n": 2,
+        "reason": null,
+        "schema": "tekmerion.wilson-interval/v1",
+        "z": 1.95996398454
+      }
+    },
+    "probability_calibration": {
+      "brier": 0.0005,
+      "count_correct": 2,
+      "defined": true,
+      "definition": "probability is the forecast probability that the actual outcome class equals the predicted expected_outcome class (aliases normalised: accepted->close, refused->refuse)",
+      "log_loss": 0.020254772,
+      "log_loss_epsilon": 1e-15,
+      "mean_probability": 0.98,
+      "n": 2,
+      "observed_frequency": 1.0,
+      "reason": null,
+      "reliability_bins": [
+        {
+          "calibration_gap": null,
+          "count": 0,
+          "empirical_accuracy": null,
+          "high": 0.2,
+          "low": 0.0,
+          "mean_probability": null,
+          "upper_inclusive": false
+        },
+        {
+          "calibration_gap": null,
+          "count": 0,
+          "empirical_accuracy": null,
+          "high": 0.4,
+          "low": 0.2,
+          "mean_probability": null,
+          "upper_inclusive": false
+        },
+        {
+          "calibration_gap": null,
+          "count": 0,
+          "empirical_accuracy": null,
+          "high": 0.6,
+          "low": 0.4,
+          "mean_probability": null,
+          "upper_inclusive": false
+        },
+        {
+          "calibration_gap": null,
+          "count": 0,
+          "empirical_accuracy": null,
+          "high": 0.8,
+          "low": 0.6,
+          "mean_probability": null,
+          "upper_inclusive": false
+        },
+        {
+          "calibration_gap": 0.02,
+          "count": 2,
+          "empirical_accuracy": 1.0,
+          "high": 1.0,
+          "low": 0.8,
+          "mean_probability": 0.98,
+          "upper_inclusive": true
+        }
+      ],
+      "reliability_bins_definition": [
+        {
+          "high": 0.2,
+          "low": 0.0,
+          "upper_inclusive": false
+        },
+        {
+          "high": 0.4,
+          "low": 0.2,
+          "upper_inclusive": false
+        },
+        {
+          "high": 0.6,
+          "low": 0.4,
+          "upper_inclusive": false
+        },
+        {
+          "high": 0.8,
+          "low": 0.6,
+          "upper_inclusive": false
+        },
+        {
+          "high": 1.0,
+          "low": 0.8,
+          "upper_inclusive": true
+        }
+      ]
+    }
+  },
+  "retrospective_excluded": {
+    "excluded_from_primary": true,
+    "reason": "retrospective/backfilled predictions are labelled and excluded from primary calibration",
+    "summary": {
+      "close_refusal_accuracy": {
+        "confusion": {
+          "expected_close": {
+            "actual_close": 0,
+            "actual_other": 0,
+            "actual_refuse": 0
+          },
+          "expected_refuse": {
+            "actual_close": 0,
+            "actual_other": 0,
+            "actual_refuse": 0
+          }
+        },
+        "description": "denominator is scored predictions whose expected class is close or refuse; a non-close/refuse actual outcome counts as incorrect",
+        "k": 0,
+        "n": 0,
+        "wilson": {
+          "confidence": 0.95,
+          "defined": false,
+          "estimate": null,
+          "high": null,
+          "k": 0,
+          "low": null,
+          "method": "wilson-score",
+          "n": 0,
+          "reason": "no_trials",
+          "schema": "tekmerion.wilson-interval/v1",
+          "z": 1.95996398454
+        }
+      },
+      "exact_failing_step_match_rate": {
+        "description": "denominator is scored predictions with a non-null expected_failing_step; match requires exact string equality with actual_failing_step",
+        "k": 0,
+        "n": 0,
+        "wilson": {
+          "confidence": 0.95,
+          "defined": false,
+          "estimate": null,
+          "high": null,
+          "k": 0,
+          "low": null,
+          "method": "wilson-score",
+          "n": 0,
+          "reason": "no_trials",
+          "schema": "tekmerion.wilson-interval/v1",
+          "z": 1.95996398454
+        }
+      },
+      "exact_goal_match_rate": {
+        "description": "denominator is scored predictions with a non-null expected_goal; match requires exact string equality with actual_goal",
+        "k": 0,
+        "n": 0,
+        "wilson": {
+          "confidence": 0.95,
+          "defined": false,
+          "estimate": null,
+          "high": null,
+          "k": 0,
+          "low": null,
+          "method": "wilson-score",
+          "n": 0,
+          "reason": "no_trials",
+          "schema": "tekmerion.wilson-interval/v1",
+          "z": 1.95996398454
+        }
+      },
+      "n": 0,
+      "outcome_accuracy": {
+        "description": "normalised expected_outcome class equals actual_outcome class",
+        "k": 0,
+        "n": 0,
+        "wilson": {
+          "confidence": 0.95,
+          "defined": false,
+          "estimate": null,
+          "high": null,
+          "k": 0,
+          "low": null,
+          "method": "wilson-score",
+          "n": 0,
+          "reason": "no_trials",
+          "schema": "tekmerion.wilson-interval/v1",
+          "z": 1.95996398454
+        }
+      },
+      "probability_calibration": {
+        "brier": null,
+        "count_correct": 0,
+        "defined": false,
+        "definition": "probability is the forecast probability that the actual outcome class equals the predicted expected_outcome class (aliases normalised: accepted->close, refused->refuse)",
+        "log_loss": null,
+        "log_loss_epsilon": 1e-15,
+        "mean_probability": null,
+        "n": 0,
+        "observed_frequency": null,
+        "reason": "no_probabilistic_predictions",
+        "reliability_bins": [],
+        "reliability_bins_definition": [
+          {
+            "high": 0.2,
+            "low": 0.0,
+            "upper_inclusive": false
+          },
+          {
+            "high": 0.4,
+            "low": 0.2,
+            "upper_inclusive": false
+          },
+          {
+            "high": 0.6,
+            "low": 0.4,
+            "upper_inclusive": false
+          },
+          {
+            "high": 0.8,
+            "low": 0.6,
+            "upper_inclusive": false
+          },
+          {
+            "high": 1.0,
+            "low": 0.8,
+            "upper_inclusive": true
+          }
+        ]
+      }
+    }
+  },
+  "schema": "tekmerion.engine-prediction-calibration.v1",
+  "source_log": "research/axis-a/engine-predictions.json",
+  "source_log_head_sha256": "09469f9ce91925521ac406f2819ce4ccfb1cab57ffde7f8ab84ca56d0c531879",
+  "source_log_sha256": "d63afe6fce2b5a4779c25d673da5ec43072f46d2617508477606f0784b61f4ae",
+  "task": "T11.117.9"
+}

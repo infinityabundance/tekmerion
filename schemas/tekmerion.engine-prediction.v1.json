@@ -1,0 +1,354 @@
+{
+  "$id": "tekmerion.engine-prediction.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Append-only, hash-chained log of ex-ante engine result predictions and outcome bindings (T11.117.9). Public-safe metadata only; no coverage, admission, reserve or soundness claim.",
+  "properties": {
+    "append_only": {
+      "const": true,
+      "type": "boolean"
+    },
+    "head_sha256": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        }
+      ]
+    },
+    "record_count": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "records": {
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/prediction"
+          },
+          {
+            "$ref": "#/$defs/outcome"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "schema": {
+      "const": "tekmerion.engine-prediction-log.v1",
+      "type": "string"
+    },
+    "task": {
+      "const": "T11.117.9",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "task",
+    "append_only",
+    "record_count",
+    "head_sha256",
+    "records"
+  ],
+  "title": "Tekmerion engine result prediction log",
+  "type": "object",
+  "$defs": {
+    "digest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "timestamp": {
+      "description": "ISO-8601 UTC timestamp with an explicit timezone (Z or +00:00). Naive timestamps are refused.",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:Z|\\+00:00)$",
+      "type": "string"
+    },
+    "outcome": {
+      "enum": [
+        "accepted",
+        "refused",
+        "exhausted",
+        "false-with-counterexample",
+        "close",
+        "refuse",
+        "capped"
+      ],
+      "type": "string"
+    },
+    "identity": {
+      "additionalProperties": false,
+      "properties": {
+        "commit": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine": {
+          "$ref": "#/$defs/artifact_pin"
+        },
+        "freeze": {
+          "$ref": "#/$defs/artifact_pin"
+        },
+        "image": {
+          "$ref": "#/$defs/artifact_pin"
+        }
+      },
+      "type": "object"
+    },
+    "artifact_pin": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "prediction": {
+      "additionalProperties": false,
+      "properties": {
+        "author": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "backfill_source": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "minLength": 1,
+              "type": "string"
+            }
+          ]
+        },
+        "created_utc": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "expected_close": {
+          "type": "boolean"
+        },
+        "expected_failing_step": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "minLength": 1,
+              "type": "string"
+            }
+          ]
+        },
+        "expected_goal": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "minLength": 1,
+              "type": "string"
+            }
+          ]
+        },
+        "expected_outcome": {
+          "$ref": "#/$defs/outcome"
+        },
+        "identity": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/identity"
+            }
+          ]
+        },
+        "kind": {
+          "const": "prediction",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "prospective",
+            "retrospective"
+          ],
+          "type": "string"
+        },
+        "model": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "prediction_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+          "type": "string"
+        },
+        "prev_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/digest"
+            }
+          ]
+        },
+        "probability": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            }
+          ]
+        },
+        "rationale": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "record_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "scope": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "target": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "prediction_id",
+        "target",
+        "scope",
+        "created_utc",
+        "mode",
+        "backfill_source",
+        "expected_outcome",
+        "expected_close",
+        "expected_failing_step",
+        "expected_goal",
+        "probability",
+        "rationale",
+        "author",
+        "model",
+        "identity",
+        "prev_sha256",
+        "record_sha256"
+      ],
+      "type": "object"
+    },
+    "outcome": {
+      "additionalProperties": false,
+      "properties": {
+        "actual_failing_step": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "minLength": 1,
+              "type": "string"
+            }
+          ]
+        },
+        "actual_goal": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "minLength": 1,
+              "type": "string"
+            }
+          ]
+        },
+        "actual_outcome": {
+          "$ref": "#/$defs/outcome"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "bytes": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "path": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "sha256": {
+              "$ref": "#/$defs/digest"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "bytes"
+          ],
+          "type": "object"
+        },
+        "kind": {
+          "const": "outcome",
+          "type": "string"
+        },
+        "notes": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "observed_utc": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "prediction_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+          "type": "string"
+        },
+        "prev_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/digest"
+            }
+          ]
+        },
+        "record_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "required": [
+        "kind",
+        "prediction_id",
+        "observed_utc",
+        "actual_outcome",
+        "actual_failing_step",
+        "actual_goal",
+        "evidence",
+        "notes",
+        "prev_sha256",
+        "record_sha256"
+      ],
+      "type": "object"
+    }
+  }
+}

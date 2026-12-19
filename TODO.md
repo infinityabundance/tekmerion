@@ -25794,11 +25794,26 @@ and refusal tests; pushed/mirrored.
   change, proof exposure log 0; no coverage/reserve/soundness claim;
   pushed/mirrored.
 
-- [ ] **T11.117.9 (P0) Engine result prediction before sealed/held-out runs.**
+- [x] **T11.117.9 (P0) Engine result prediction before sealed/held-out runs.**
 Before any sealed/held-out run, write a timestamped prediction: expected
 close or expected failing step/goal.  Score predictions over time and report
 calibration; use it as an honest measure of coverage understanding.  *Acceptance:*
 prediction schema/log + scored historical/current experiment; pushed/mirrored.
+  **Done (XCII.762):** `tools/engine_prediction.py` and schema
+  `schemas/tekmerion.engine-prediction.v1.json` implement an append-only
+  hash-chained timestamped prediction/outcome log with evidence digest binding,
+  refusal of backfill/duplicate/outcome-before-prediction/evidence tampering,
+  retrospective exclusion, deterministic `--write`/`--check` calibration
+  reports with Wilson intervals via `tools/rate_stats.py`; 14 tests (+14
+  subtests) pass. Audited committed receipts for historical ex-ante predictions
+  (sealed-pilot strata/endpoint found, not backfilled); recorded and scored
+  two real prospective read-only plan-only gate checks under `tools/cap.sh
+  512M` before running them (2/2 outcome accuracy, Wilson 95% CI
+  0.342380..1.000000; Brier 0.000500; log loss 0.020255): `research/axis-a/
+  engine-predictions.json`, `engine-prediction-calibration.{json,md}`,
+  evidence `research/experiments/xcii762/`; decision 0022; proof exposure log
+  0; no coverage/reserve/soundness claim; receipt
+  `research/receipts/xcii762-engine-result-prediction-and-calibration.md`.
 
 - [x] **T11.117.10 (P0) Kernel attempt budget and attempt logging in sealed runs.**
 Preregister a per-target attempt budget; log every kernel attempt and how much

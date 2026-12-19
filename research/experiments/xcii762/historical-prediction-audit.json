@@ -1,0 +1,96 @@
+{
+  "count_definition": "Found count is the number of distinct pre-registered ex-ante prediction bundles found for prior sealed/held-out runs. The bundle covers 12 per-target sealed-pilot expectations and one secondary endpoint (expected_proved 0 of 12). It is not a machine-logged prediction with calibrated probabilities and is not retroactively inserted into research/axis-a/engine-predictions.json.",
+  "excluded_non_ex_ante_hits": [
+    {
+      "path": "research/axis-a/sealed-results.csv",
+      "reason": "The expected_outcome=proved column is a harness status-semantic expectation generated alongside observed results, not a timestamped ex-ante prediction record."
+    },
+    {
+      "path": "research/sealed/reserve1/sealed-results.csv",
+      "reason": "Same harness expected_outcome=proved column, generated with the result rows; not an ex-ante prediction record."
+    },
+    {
+      "path": "research/sealed/reserve2/sealed-results.csv",
+      "reason": "Same harness expected_outcome=proved column, generated with the result rows; not an ex-ante prediction record."
+    },
+    {
+      "path": "research/receipts/xcii204-pointwise.md",
+      "lines": [283],
+      "reason": "Prediction for a subsequent development capture, not a sealed or held-out run."
+    },
+    {
+      "path": "research/receipts/xcii205-pointwise-run.md",
+      "lines": [277],
+      "reason": "Prediction (GOALS 5) for a subsequent development harness capture, not a sealed or held-out run."
+    },
+    {
+      "path": "research/receipts/xcii206-confirm.md",
+      "lines": [12, 13],
+      "reason": "Retrospective note that the XCII.205 development-capture prediction held, not a sealed or held-out run."
+    },
+    {
+      "path": "research/receipts/xcii141-sealed-harness.md",
+      "lines": [33, 34],
+      "reason": "Expected outcomes for synthetic harness self-tests (valid->proved, invalid->refused), not a prior real sealed or held-out run."
+    },
+    {
+      "path": "research/receipts/xcii6-heldout-alt-schoolbook.md",
+      "lines": [115, 117, 121],
+      "reason": "Binding prediction/refusal policy fixed before a held-out classification run, not a numeric outcome expectation record for a completed run."
+    }
+  ],
+  "historical_ex_ante_predictions_found": 1,
+  "observed_results": [
+    {
+      "evidence": "research/receipts/xcii481-sealed-pilot.md",
+      "lines": [91, 92, 124, 178],
+      "summary": "Sealed pilot observed 0 proved, 12 refused, 0 crashed. This matches the pre-registered 0/12 fully-proved headline; the per-target strata labels Residual/Refuse are not identical to the harness outcome class refused, and were not retroactively rescored here."
+    }
+  ],
+  "predictions": [
+    {
+      "id": "xcii227-sealed-pilot-strata",
+      "kind": "pre-registered per-target expected outcome (Close/Residual/Refuse) for the 12-target sealed pilot before the pilot ran",
+      "observed_same_target_set": true,
+      "preregistration_date": "2026-12-06",
+      "receipt_lines": [4, 5, 92],
+      "receipt_path": "research/receipts/xcii227-strata.md",
+      "scored_in_this_task": false,
+      "source_lines": [44, 45, 49, 55, 61, 67, 72, 82, 319, 405, 480, 518, 1198, 1268, 1409, 1540, 1615, 1650, 2822],
+      "source_path": "research/sealed/strata.json",
+      "target_level_expected_outcomes": {
+        "Close": 0,
+        "Refuse": 2,
+        "Residual": 10
+      },
+      "why_not_scored": "It predates this log, has no per-prediction ISO-8601 timestamped record, calibrated probability, or evidence-digest outcome binding, and inserting it now would be a backfilled entry. It is reported as an audit finding only."
+    },
+    {
+      "id": "xcii250-sealed-pilot-endpoint",
+      "kind": "pre-registered secondary endpoint expectation expected_proved 0 of 12 and per-target expected_full refused",
+      "preregistration_date": "2026-12-06",
+      "receipt_lines": [3, 4, 6, 7, 32, 33, 84, 85],
+      "receipt_path": "research/receipts/xcii250-pilot-endpoint.md",
+      "scored_in_this_task": false,
+      "source_lines": [3, 4, 20, 21, 34, 40, 46, 52, 58, 64, 70, 76, 82, 88, 94, 100],
+      "source_path": "research/sealed/endpoint.json",
+      "why_not_scored": "Same reason as xcii227-sealed-pilot-strata: pre-registration document, not a timestamped prediction log record; not backfilled into the prospective log."
+    }
+  ],
+  "schema": "tekmerion.historical-prediction-audit.v1",
+  "search_commands": [
+    "grep -rniE \"expected (outcome|result|close|fail|refus|to close|to be)|predict(ed|ion)? that|we predict|prior to (the )?run|before (the|any) (run|spend|capture)\" research/receipts/*.md",
+    "grep -rn \"expected_outcome\" research/receipts research/axis-a research/sealed --include=*.json --include=*.md --include=*.csv",
+    "grep -rniE \"prediction|predict|expected outcome|expected close|pre-registered.*(outcome|expected)|preregistered.*(outcome|expected)\" research/receipts/*.md",
+    "grep -rniE \"0/12|pilot was (not )?run|pilot run|sealed pilot\" research/receipts/*.md",
+    "grep -rn \"expected_outcome\\|predicted\" research/sealed/reserve3/preregistration.json research/sealed/reserve3/attempt2/preregistration.json"
+  ],
+  "search_scope": [
+    "research/receipts/*.md",
+    "research/sealed/*.json",
+    "research/sealed/**/*.json",
+    "research/axis-a/*.csv",
+    "research/axis-a/*.json"
+  ],
+  "task": "T11.117.9"
+}

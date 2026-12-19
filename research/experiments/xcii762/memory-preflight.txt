@@ -1,0 +1,7 @@
+$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:          128480      126000        1631          81        2141        2479
+Swap:         128479      128474           5
+$ df -h /mnt/1tb_kingston/Tekmerion
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1n1p1  1.3T  1.2T  100G  93% /mnt/1tb_kingston
