@@ -80,14 +80,22 @@ def refusal(message: str) -> int:
 
 
 def parse_verdict(text: str) -> dict | None:
-    """Parse the last ===VERDICT=== line, including its theorem/object/answer bindings."""
+    """Parse the single ===VERDICT=== line, including its theorem/object/answer bindings.
+
+    More than one verdict line, or a repeated field within one line, is refused
+    as ambiguous rather than letting the last occurrence win.
+    """
     lines = [ln.strip() for ln in text.splitlines() if VERDICT_MARK in ln]
     if not lines:
         return None
-    raw = lines[-1]
+    if len(lines) != 1:
+        return {"_error": "multiple-verdict-lines", "_count": len(lines)}
+    raw = lines[0]
     body = raw.split(VERDICT_MARK, 1)[1]
     pairs: dict[str, str] = {}
     for key, value in PAIR.findall(body):
+        if key in pairs:
+            return {"_error": "duplicate-verdict-field", "_field": key}
         pairs[key] = value
     return {
         "status": pairs.get("status"),
@@ -123,13 +131,25 @@ def _mask(value) -> str | None:
     return str(value)
 
 
+def _strict_json_loads(text: str):
+    def no_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        out: dict[str, object] = {}
+        for key, value in pairs:
+            if key in out:
+                raise ValueError(f"duplicate JSON key {key!r}")
+            out[key] = value
+        return out
+
+    return json.loads(text, object_pairs_hook=no_duplicates)
+
+
 def parse_adjudication_record(path: Path) -> dict:
     """Normalise the adjudicator's structured record into the evidence fields we bind.
 
     The record may be flat or nest the verdict under `adjudication` / `verdict` /
     `record`.  Both the nested node and the envelope are searched for each field.
     """
-    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc = _strict_json_loads(path.read_text(encoding="utf-8"))
     node = doc
     for key in ("adjudication", "verdict", "record"):
         inner = doc.get(key)
@@ -229,7 +249,12 @@ def main(argv: list[str] | None = None) -> int:
     if new_digest == args.old_digest:
         return refusal("the new answer is byte-identical to the old one; nothing to version")
 
-    manifest = json.loads(args.variants.read_text(encoding="utf-8"))
+    try:
+        manifest = _strict_json_loads(args.variants.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return refusal(f"variants manifest is unreadable or ambiguous: {exc}")
+    if not isinstance(manifest, dict):
+        return refusal("the variants manifest is not a JSON object")
     manifest_id = manifest_experiment_id(manifest)
     if manifest_id is None:
         return refusal(
@@ -242,13 +267,26 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     if args.adjudication_record is not None:
-        evidence = parse_adjudication_record(args.adjudication_record)
+        try:
+            evidence = parse_adjudication_record(args.adjudication_record)
+        except (OSError, ValueError) as exc:
+            return refusal(f"adjudication record is unreadable or ambiguous: {exc}")
         source = "adjudication-record"
     else:
         evidence = parse_verdict(args.transcript.read_text(encoding="utf-8", errors="replace"))
         source = "transcript"
         if evidence is None:
             return refusal("the transcript carries no ===VERDICT=== line")
+        if evidence.get("_error") == "multiple-verdict-lines":
+            return refusal(
+                "the transcript carries %s ===VERDICT=== lines (multiple-verdict-lines); "
+                "a single unambiguous verdict is required" % evidence.get("_count")
+            )
+        if evidence.get("_error") == "duplicate-verdict-field":
+            return refusal(
+                "the verdict line repeats field %r (duplicate-verdict-field)"
+                % evidence.get("_field")
+            )
 
     if evidence.get("answer_sha256") is None:
         if source == "transcript":

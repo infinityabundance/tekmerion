@@ -27,8 +27,10 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import time
@@ -51,6 +53,197 @@ LIBRARY_GUARD = TOOLS / "library_trust_guard.py"
 ALLOWED_EXTRA_MODULES = {"x25_bignum_defs"}
 COLD_MAIN = TOOLS / "sealed_clean_cold_main.ml"
 COMMITTED_META = ROOT / "research/sealed/sealed-clean"
+
+FORBIDDEN_PATH_FRAGMENTS = (
+    "/.bench/s2n-bignum/arm/proofs/",
+    "/.bench/s2n-bignum/x86/proofs/",
+    "/.bench/ml_files/",
+    "/.bench/toplevel-thms/",
+    "/proofs/",
+)
+PROHIBITED_ENV_NAMES = frozenset(
+    {
+        "LD_PRELOAD",
+        "LD_AUDIT",
+        "TEKMERION_PRELOADED_IMAGE",
+        "TEKMERION_PRELOADED_IMAGE_PATH",
+        "TEKMERION_PRELOADED_IMAGE_MARKER",
+        "MONT_HELP_IMAGE",
+        "MONT_HELP_PATH",
+        "TEKMERION_DEV_IMAGE",
+    }
+)
+PROHIBITED_ENV_TOKENS = (
+    "TEKMERION_PRELOADED_IMAGE_MARKER_V1",
+    "Marshal.from_string",
+    "mont_help.image",
+    "mont_help.ml",
+)
+SHADOW_TOOL_NAMES = frozenset(
+    {
+        "bash", "sh", "ocamlopt", "ocamlopt.byte", "ocamlfind", "camlp5r",
+        "setsid", "flock", "sha256sum", "realpath", "mktemp", "dirname",
+        "basename", "cp", "rm", "mkdir", "cat", "date", "ps", "tr", "sed",
+        "grep", "chmod", "mv", "env", "readlink",
+    }
+)
+TASK_RE = re.compile(r"^[A-Za-z0-9_]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+$")
+OCAML_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*$")
+ELF_MACHINE = {"arm": 183, "x86": 62}
+
+
+def forbidden_path_error(path: Path, label: str = "path") -> str | None:
+    text = "/" + str(path).replace("\\", "/").lstrip("/")
+    for fragment in FORBIDDEN_PATH_FRAGMENTS:
+        if fragment in text:
+            return f"forbidden-path:{label}:{fragment.strip('/')}"
+    return None
+
+
+def _trusted_hol_root() -> Path:
+    return Path(os.environ.get("HOL_LIGHT_DIR", str(H_DEFAULT)))
+
+
+def environment_policy_error(env: dict[str, str]) -> str | None:
+    for name in sorted(env):
+        value = env.get(name, "")
+        if not isinstance(value, str):
+            continue
+        if value != "" and (
+            name in PROHIBITED_ENV_NAMES
+            or name.startswith("TEKMERION_PRELOADED_IMAGE")
+            or name.startswith("MONT_HELP_")
+            or name.startswith("FDS_")
+        ):
+            return f"prohibited-environment:{name}"
+        for token in PROHIBITED_ENV_TOKENS:
+            if token and token in value:
+                return f"prohibited-environment-value:{token}"
+    h = _trusted_hol_root()
+    trusted_ocamlpath = str((h / "_opam/lib").resolve())
+    ocamlpath = env.get("OCAMLPATH", "")
+    if ocamlpath:
+        try:
+            resolved = str(Path(ocamlpath).resolve())
+        except OSError:
+            resolved = ocamlpath
+        if resolved != trusted_ocamlpath and ocamlpath != str(h / "_opam/lib"):
+            return f"prohibited-environment:OCAMLPATH:{ocamlpath}"
+    trusted_roots = tuple(
+        str(Path(p).resolve()) for p in ("/usr", "/bin", "/sbin", "/lib", "/lib64")
+    ) + (str(h.resolve()),)
+    for raw in env.get("PATH", "").split(":"):
+        if not raw:
+            continue
+        directory = Path(raw)
+        try:
+            if not directory.is_dir():
+                continue
+            resolved_dir = str(directory.resolve())
+        except OSError:
+            continue
+        if any(
+            resolved_dir == root or resolved_dir.startswith(root.rstrip("/") + "/")
+            for root in trusted_roots
+        ):
+            continue
+        for name in sorted(SHADOW_TOOL_NAMES):
+            candidate = directory / name
+            try:
+                if candidate.exists() and os.access(candidate, os.X_OK):
+                    return f"untrusted-path-shadow:{name}:{directory}"
+            except OSError:
+                continue
+    return None
+
+
+def identifier_policy_error(label: str, value: str) -> str | None:
+    if not value:
+        return None
+    if len(value) > 128 or not OCAML_IDENT_RE.match(value):
+        return f"invalid-{label}:{value!r}"
+    return None
+
+
+def task_policy_error(task: str) -> str | None:
+    if not isinstance(task, str) or len(task) > 256 or not TASK_RE.match(task):
+        return f"invalid-task-id:{task!r}"
+    return None
+
+
+def object_policy_check(object_path: Path, expected_object: str, arch: str) -> str | None:
+    try:
+        data = object_path.read_bytes()
+    except OSError as exc:
+        return f"object-unreadable:{exc}"
+    if not data:
+        return "object-malformed:empty"
+    if len(data) < 64:
+        return f"object-malformed:truncated:{len(data)}"
+    if data[:4] != b"\x7fELF":
+        return "object-malformed:magic"
+    if data[4] != 2:
+        return f"object-malformed:class:{data[4]}"
+    if data[5] != 1:
+        return f"object-malformed:endianness:{data[5]}"
+    if data[6] != 1:
+        return f"object-malformed:ident-version:{data[6]}"
+    (
+        e_type,
+        e_machine,
+        e_version,
+        _e_entry,
+        e_phoff,
+        e_shoff,
+        _e_flags,
+        e_ehsize,
+        e_phentsize,
+        e_phnum,
+        e_shentsize,
+        e_shnum,
+        _e_shstrndx,
+    ) = struct.unpack_from("<HHIQQQIHHHHHH", data, 16)
+    if e_type != 1:
+        return f"object-malformed:type:{e_type}"
+    if e_version != 1:
+        return f"object-malformed:version:{e_version}"
+    expected_machine = ELF_MACHINE.get(arch)
+    if expected_machine is None:
+        return f"object-malformed:arch-unsupported:{arch}"
+    if e_machine != expected_machine:
+        return f"object-malformed:arch:{arch}:machine={e_machine}"
+    if e_ehsize != 64:
+        return f"object-malformed:ehsize:{e_ehsize}"
+    if e_phnum and (
+        e_phentsize != 56 or e_phoff + e_phentsize * e_phnum > len(data)
+    ):
+        return "object-malformed:program-table-out-of-bounds"
+    if e_shnum and (
+        e_shentsize != 64 or e_shoff + e_shentsize * e_shnum > len(data)
+    ):
+        return "object-malformed:section-table-out-of-bounds"
+    actual = sha256_bytes(data)
+    if expected_object and actual != expected_object.lower():
+        return f"object-digest-mismatch:{actual}:{expected_object.lower()}"
+    return None
+
+
+def _subprocess_env(h: Path) -> dict[str, str]:
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in PROHIBITED_ENV_NAMES
+        and not key.startswith("TEKMERION_PRELOADED_IMAGE")
+        and not key.startswith("MONT_HELP_")
+        and not key.startswith("FDS_")
+    }
+    b = h / "_opam/bin"
+    env["PATH"] = f"{b}:/usr/bin:/bin"
+    env["CAML_LD_LIBRARY_PATH"] = str(h / "_opam/lib/stublibs")
+    env["LD_LIBRARY_PATH"] = f"{h / '_opam/lib/stublibs'}:/usr/lib/x86_64-linux-gnu"
+    env["OCAMLPATH"] = str(h / "_opam/lib")
+    env["HOLLIGHT_DIR"] = str(h)
+    return env
 
 
 def automatic_retry_decision(
@@ -284,16 +477,11 @@ def build_cold_leader(
     (build_dir / "sealed_clean_cold_main.ml").write_text(
         COLD_MAIN.read_text(encoding="utf-8"), encoding="utf-8"
     )
-    h = Path(os.environ.get("HOL_LIGHT_DIR", str(H_DEFAULT)))
+    h = _trusted_hol_root()
     b = h / "_opam/bin"
     lib = image_dir / "lib"
     dl = h / "_opam/lib/ocaml/dynlink/dynlink.cmxa"
-    env = os.environ.copy()
-    env["PATH"] = f"{b}:/usr/bin:/bin"
-    env["CAML_LD_LIBRARY_PATH"] = str(h / "_opam/lib/stublibs")
-    env["LD_LIBRARY_PATH"] = f"{h / '_opam/lib/stublibs'}:/usr/lib/x86_64-linux-gnu"
-    env["OCAMLPATH"] = str(h / "_opam/lib")
-    env["HOLLIGHT_DIR"] = str(h)
+    env = _subprocess_env(h)
     log_lines: list[str] = []
     steps = (
         (
@@ -375,16 +563,11 @@ def build_plugin(
     )
     plugin_ml = build_dir / "sealed_plugin.ml"
     plugin_ml.write_text(source, encoding="utf-8")
-    h = Path(os.environ.get("HOL_LIGHT_DIR", str(H_DEFAULT)))
+    h = _trusted_hol_root()
     b = h / "_opam/bin"
     lib = image_dir / "lib"
     pp = f'camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I "{h}" pa_j.cmo'
-    env = os.environ.copy()
-    env["PATH"] = f"{b}:/usr/bin:/bin"
-    env["CAML_LD_LIBRARY_PATH"] = str(h / "_opam/lib/stublibs")
-    env["LD_LIBRARY_PATH"] = f"{h / '_opam/lib/stublibs'}:/usr/lib/x86_64-linux-gnu"
-    env["OCAMLPATH"] = str(h / "_opam/lib")
-    env["HOLLIGHT_DIR"] = str(h)
+    env = _subprocess_env(h)
     log_lines: list[str] = []
     for label, argv in (
         (
@@ -759,6 +942,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--plan-out", default="")
     args = parser.parse_args(argv)
 
+    env_error = environment_policy_error(os.environ)
+    if env_error:
+        print(f"sealed_clean_capture: refused: {env_error}", file=sys.stderr)
+        return 3
+    task_error = task_policy_error(args.task)
+    if task_error:
+        print(f"sealed_clean_capture: refused: {task_error}", file=sys.stderr)
+        return 2
+    for label, value in (("mc-name", args.mc_name), ("exec-name", args.exec_name)):
+        ident_error = identifier_policy_error(label, value)
+        if ident_error:
+            print(f"sealed_clean_capture: refused: {ident_error}", file=sys.stderr)
+            return 2
+    if args.exec_ctor and (args.arch, args.exec_ctor) not in {
+        ("arm", "ARM_MK_EXEC_RULE"),
+        ("x86", "X86_MK_EXEC_RULE"),
+        ("x86", "X86_MK_CORE_EXEC_RULE"),
+    }:
+        print(f"sealed_clean_capture: refused: invalid exec ctor {args.exec_ctor}", file=sys.stderr)
+        return 2
+
     image_dir = Path(args.image_dir).resolve()
     manifest_path = image_dir / "manifest.json"
     if not manifest_path.is_file():
@@ -819,6 +1023,10 @@ def main(argv: list[str] | None = None) -> int:
         print("sealed_clean_capture: statement required", file=sys.stderr)
         return 2
     statement_abs = Path(statement_arg).resolve()
+    statement_path_error = forbidden_path_error(statement_abs, "statement")
+    if statement_path_error:
+        print(f"sealed_clean_capture: refused: {statement_path_error}", file=sys.stderr)
+        return 3
     if not statement_abs.is_file():
         print(f"sealed_clean_capture: statement not found: {statement_abs}", file=sys.stderr)
         return 2
@@ -826,6 +1034,10 @@ def main(argv: list[str] | None = None) -> int:
         print("sealed_clean_capture: --answer required", file=sys.stderr)
         return 2
     answer_path = Path(args.answer).resolve()
+    answer_path_error = forbidden_path_error(answer_path, "answer")
+    if answer_path_error:
+        print(f"sealed_clean_capture: refused: {answer_path_error}", file=sys.stderr)
+        return 3
     if not answer_path.is_file():
         print(f"sealed_clean_capture: answer not found: {answer_path}", file=sys.stderr)
         return 2
@@ -867,9 +1079,17 @@ def main(argv: list[str] | None = None) -> int:
     if not object_path.is_absolute():
         object_path = ROOT / object_path
     object_path = object_path.resolve()
+    object_path_error = forbidden_path_error(object_path, "object")
+    if object_path_error:
+        print(f"sealed_clean_capture: refused: {object_path_error}", file=sys.stderr)
+        return 3
     if not object_path.is_file():
         print(f"sealed_clean_capture: object not found: {object_path}", file=sys.stderr)
         return 2
+    object_error = object_policy_check(object_path, expected_object, args.arch)
+    if object_error:
+        print(f"sealed_clean_capture: refused: {object_error}", file=sys.stderr)
+        return 3
     object_abs = str(object_path)
 
     library_dir = Path(args.library_dir).resolve() if args.library_dir else (image_dir / "lib")

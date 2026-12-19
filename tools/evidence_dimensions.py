@@ -5707,12 +5707,16 @@ def _dependency_closure_digest(mask, nhyps, nfrees) -> str:
 
 
 def parse_verdict_line(text: str):
-    """Parse the last `===VERDICT===` line of a captured kernel transcript."""
+    """Parse the single `===VERDICT===` line of a captured kernel transcript.
+
+    Duplicate or conflicting verdict lines are ambiguous and return None so a
+    forged second line cannot override an earlier failing line.
+    """
     matches = VERDICT_LINE_RE.findall(text)
-    if not matches:
+    if len(matches) != 1:
         return None
     fields = {}
-    for part in matches[-1].split():
+    for part in matches[0].split():
         if "=" in part:
             key, value = part.split("=", 1)
             fields[key] = value
@@ -5736,12 +5740,12 @@ def parse_adjudication_event(text: str):
     `CheckedVerdict` line.  `answer_fed` is the answer copy the adjudicator was
     handed and `CheckedVerdict ... answer_sha256` is the digest the adjudicator
     consumed; both must exist and agree.  Returns a dict, or None when the log
-    has no `CheckedVerdict` line.
+    has no `CheckedVerdict` line or more than one (ambiguous/forged).
     """
     matches = CHECKED_VERDICT_RE.findall(text)
-    if not matches:
+    if len(matches) != 1:
         return None
-    line = matches[-1]
+    line = matches[0]
     parsed = {"checked_verdict": line}
     for name, pattern in CHECKED_VERDICT_FIELDS.items():
         found = pattern.search(line)
@@ -5799,6 +5803,14 @@ def adjudication_event_entry(
     the caller verifies `entry['sha256']` against the actual gzip bytes.
     """
     problems: list[str] = []
+    checked_matches = CHECKED_VERDICT_RE.findall(text)
+    if len(checked_matches) > 1:
+        return None, [
+            f"adjudication:ambiguous-checked-verdict-lines:{len(checked_matches)}"
+        ]
+    banners = SEALED_VERDICT_RE.findall(text)
+    if len(banners) > 1:
+        return None, [f"adjudication:ambiguous-sealed-banner:{len(banners)}"]
     parsed = parse_adjudication_event(text)
     if parsed is None:
         return None, ["adjudication:no-checked-verdict-line"]

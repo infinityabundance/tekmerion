@@ -89,12 +89,13 @@ def sha256_file(path: Path) -> str:
 
 
 def _safe_public_path(path: Path, repo: Path) -> Path:
-    """Resolve a target object/query path and reject proof-tree paths."""
+    """Resolve a target object/query path and reject escapes or proof-tree paths."""
     resolved = path if path.is_absolute() else (repo / path)
+    resolved = resolved.resolve()
     try:
-        rel = resolved.resolve().relative_to(repo.resolve()).as_posix()
+        rel = resolved.relative_to(repo.resolve()).as_posix()
     except ValueError:
-        rel = resolved.resolve().as_posix()
+        raise PlanGateRefused(f"path-outside-repo: {resolved}")
     for forbidden in FORBIDDEN_PATH_PARTS:
         if rel == forbidden or rel.startswith(forbidden + "/"):
             raise PlanGateRefused(f"proof-path-refused: {rel}")

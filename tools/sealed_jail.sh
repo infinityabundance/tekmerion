@@ -147,6 +147,13 @@ stage_object() {
   local oreal rel
   oreal="$(real "$1")" || die "object not found: $1"
   case "$oreal" in
+    *.ml|*.ML) die "refusing proof source as object: $1" ;;
+  esac
+  case "/$oreal" in
+    *"/proofs/"*|*"/ml_files/"*|*"/toplevel-thms/"*)
+      die "refusing forbidden proof path as object: $1" ;;
+  esac
+  case "$oreal" in
     "$s2n_host"/*) rel="${oreal#"$s2n_host"/}" ;;
     *) rel="sealed/$(basename "$oreal")" ;;
   esac
@@ -159,6 +166,13 @@ STAGED_QUERY=""
 stage_query() {
   local qreal base
   qreal="$(real "$1")" || die "query not found: $1"
+  case "$qreal" in
+    *.ml|*.ML) die "refusing proof source as query: $1" ;;
+  esac
+  case "/$qreal" in
+    *"/proofs/"*|*"/ml_files/"*|*"/toplevel-thms/"*)
+      die "refusing forbidden proof path as query: $1" ;;
+  esac
   base="$(basename "$qreal")"
   mkdir -p "$stub/.bench/sealed-query" || die "cannot stage query dir"
   cp -f "$qreal" "$stub/.bench/sealed-query/$base" || die "cannot stage query"

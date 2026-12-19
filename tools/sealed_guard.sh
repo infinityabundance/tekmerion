@@ -101,6 +101,22 @@ guard_check() {
       return 1
       ;;
   esac
+  # A symlink or path traversal must not hide a proof source or proof tree.
+  obj_abs=$(abspath "$object")
+  case "$obj_abs" in
+    *.ml|*.ML)
+      G_VERDICT=refuse
+      G_REASON="object_resolves_to_ml:$obj_abs"
+      return 1
+      ;;
+  esac
+  case "/$obj_abs" in
+    *"/proofs/"*|*"/ml_files/"*|*"/toplevel-thms/"*)
+      G_VERDICT=refuse
+      G_REASON="object_in_forbidden_tree:$obj_abs"
+      return 1
+      ;;
+  esac
 
   # Derive the routine from <arch>.<routine>.<THEOREM> when not overridden.
   if [ -z "$routine" ]; then
@@ -122,6 +138,21 @@ guard_check() {
       *.ml|*.ML)
         G_VERDICT=refuse
         G_REASON="lemmas_is_ml:$lem"
+        return 1
+        ;;
+    esac
+    lem_abs=$(abspath "$lem")
+    case "$lem_abs" in
+      *.ml|*.ML)
+        G_VERDICT=refuse
+        G_REASON="lemmas_resolves_to_ml:$lem_abs"
+        return 1
+        ;;
+    esac
+    case "/$lem_abs" in
+      *"/proofs/"*)
+        G_VERDICT=refuse
+        G_REASON="lemmas_in_proofs:$lem_abs"
         return 1
         ;;
     esac
@@ -163,6 +194,20 @@ EOF
         ;;
     esac
     qabs=$(abspath "$query")
+    case "$qabs" in
+      *.ml|*.ML)
+        G_VERDICT=refuse
+        G_REASON="query_resolves_to_ml:$qabs"
+        return 1
+        ;;
+    esac
+    case "/$qabs" in
+      *"/proofs/"*)
+        G_VERDICT=refuse
+        G_REASON="query_in_proofs:$qabs"
+        return 1
+        ;;
+    esac
     queries_dir=$(abspath "$ROOT/research/sealed/queries")
     allowed=0
     if is_under "$qabs" "$queries_dir"; then

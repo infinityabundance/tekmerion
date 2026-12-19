@@ -716,10 +716,13 @@ def check_environment(
     mapping = _parse_env(env)
     env_spec = policy["isolation"]["environment"]
     prohibited_vars = set(env_spec.get("prohibited_variables", []))
+    extra_prohibited = {"FDS", "FDS_HOME", "FDS_PATH"}
     tokens = [str(t) for t in env_spec.get("prohibited_value_tokens", [])]
     for name, value in mapping.items():
         if (name in prohibited_vars
-                or name.startswith("TEKMERION_PRELOADED_IMAGE_MARKER")) and value != "":
+                or name in extra_prohibited
+                or name.startswith("TEKMERION_PRELOADED_IMAGE_MARKER")
+                or name.startswith("FDS_")) and value != "":
             raise PolicyRefusal("prohibited-env", name)
         for token in tokens:
             if token and token in value:

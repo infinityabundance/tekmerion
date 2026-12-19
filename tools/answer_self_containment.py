@@ -177,6 +177,31 @@ FORBIDDEN_SOURCE_PARTS = (
     "/toplevel-thms/",
 )
 
+# Unsafe OCaml constructs that must never be admitted as an answer or query.
+# Checked after comments/strings/HOL quotations are stripped from answer code;
+# the public query is a HOL term and is checked verbatim for the same tokens.
+FORBIDDEN_CONSTRUCT_PATTERNS = (
+    ("Marshal", re.compile(r"\bMarshal\b")),
+    ("Obj", re.compile(r"\bObj\b")),
+    ("Dynlink", re.compile(r"\bDynlink\b")),
+    ("#use", re.compile(r"#use\b")),
+    ("#load", re.compile(r"#load\b")),
+    ("#require", re.compile(r"#require\b")),
+    ("#mod_use", re.compile(r"#mod_use\b")),
+    ("#directory", re.compile(r"#directory\b")),
+)
+
+
+def forbidden_constructs(text: str) -> list[str]:
+    """Return the names of forbidden unsafe constructs present in text."""
+    found: list[str] = []
+    for name, pattern in FORBIDDEN_CONSTRUCT_PATTERNS:
+        if pattern.search(text or ""):
+            found.append(name)
+    if "\x00" in (text or ""):
+        found.append("binary-payload")
+    return found
+
 
 class ScanError(RuntimeError):
     """Input or allowlist problem; fail closed rather than guessing."""
@@ -442,28 +467,45 @@ def check_answer_files(
     answer = Path(answer_path)
     query = Path(query_path)
     try:
-        answer_text = answer.read_text(encoding="utf-8", errors="replace")
+        answer_raw = answer.read_bytes()
     except OSError as exc:
         return [
             f"self_containment:answer-unreadable:{answer}:"
             f"{exc.strerror or type(exc).__name__}"
         ], {}
     try:
-        query_text = query.read_text(encoding="utf-8", errors="replace")
+        query_raw = query.read_bytes()
     except OSError as exc:
         return [
             f"self_containment:query-unreadable:{query}:"
             f"{exc.strerror or type(exc).__name__}"
         ], {}
+    if b"\x00" in answer_raw:
+        return ["self_containment:answer-binary-payload"], {}
+    if b"\x00" in query_raw:
+        return ["self_containment:query-binary-payload"], {}
+    try:
+        answer_text = answer_raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return ["self_containment:answer-not-utf8"], {}
+    try:
+        query_text = query_raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return ["self_containment:query-not-utf8"], {}
     try:
         scanned = scan_answer(task, answer_text, query_text, library_symbols)
     except Exception as exc:  # fail closed on any scanner defect
         return [f"self_containment:scan-failed:{type(exc).__name__}:{exc}"], {}
-    if scanned.get("status") != "self_contained":
+    prohibited = scanned.get("prohibited_constructs") or []
+    for token in prohibited:
+        problems.append(f"self_containment:prohibited-construct:{token}")
+    if scanned.get("unbound_identifiers"):
         names = ",".join(
             item.get("name", "?") for item in scanned.get("unbound_identifiers", [])
-        ) or "unknown"
+        )
         problems.append(f"self_containment:unbound:{names}")
+    if scanned.get("status") != "self_contained" and not problems:
+        problems.append("self_containment:unbound:unknown")
     return problems, scanned
 
 
@@ -495,6 +537,11 @@ def scan_answer(
     answer_defined = collect_local_bindings(code)
     query_syms = query_symbols(query_text, task)
     used = set(counts)
+    prohibited = sorted(
+        set(forbidden_constructs(code))
+        | set(forbidden_constructs(query_text))
+        | ({"binary-payload"} if "\x00" in (answer_text or "") else set())
+    )
 
     unbound: list[dict] = []
     for name in sorted(used):
@@ -510,14 +557,19 @@ def scan_answer(
                 "first_line": first_line[name],
             }
         )
-    return {
-        "status": "self_contained" if not unbound else "unbound",
+    clean = not unbound and not prohibited
+    result = {
+        "status": "self_contained" if clean else "unbound",
         "defined_in_answer_count": len(answer_defined),
         "query_symbol_count": len(query_syms),
         "used_identifier_count": len(used),
         "unbound_identifiers": unbound,
         "unbound_count": len(unbound),
     }
+    if prohibited:
+        result["prohibited_constructs"] = prohibited
+        result["prohibited_count"] = len(prohibited)
+    return result
 
 
 def scan_repository(root: Path) -> dict:

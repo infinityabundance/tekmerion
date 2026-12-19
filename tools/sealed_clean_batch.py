@@ -182,11 +182,17 @@ def validate_descriptors(descriptors: list[dict[str, str]]) -> None:
         if desc["cleanup"] not in ("0", "1"):
             raise ValueError(f"job-{idx}:bad-cleanup")
     def conflict(a: str, b: str) -> bool:
-        if a == b:
+        # Resolve symlinks so a worker path cannot alias another worker's path.
+        ra = os.path.realpath(a)
+        rb = os.path.realpath(b)
+        if a == b or ra == rb:
             return True
-        a_dir = a if a.endswith("/") else a + "/"
-        b_dir = b if b.endswith("/") else b + "/"
-        return b.startswith(a_dir) or a.startswith(b_dir)
+        for left, right in ((a, b), (ra, rb)):
+            left_dir = left if left.endswith("/") else left + "/"
+            right_dir = right if right.endswith("/") else right + "/"
+            if right.startswith(left_dir) or left.startswith(right_dir):
+                return True
+        return False
     for i in range(len(paths)):
         for j in range(i + 1, len(paths)):
             idx_a, pa = paths[i]

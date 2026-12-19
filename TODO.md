@@ -25852,12 +25852,27 @@ status and blockers honestly if the second kernel is not yet available.
 *Acceptance:* reproducible-build evidence + second-kernel agreement protocol/
 implementation or named blocker; pushed/mirrored.
 
-- [ ] **T11.117.13 (P0) Red-team the pipeline and make each refusal permanent.**
+- [x] **T11.117.13 (P0) Red-team the pipeline and make each refusal permanent.**
 Adversarially attempt false acceptance via malformed objects, spoofed specs,
 crafted helper libraries, `Marshal`, mismatched conclusions, poisoned caches/
 manifests/FDS/env, and cross-worker paths.  Every refused attack becomes a
 permanent regression check that must keep firing.  *Acceptance:* red-team
 suite/report with all refusals and permanent tests; pushed/mirrored.
+  **Done (XCII.761):** `tools/redteam_pipeline.py` runs 109 concrete
+  adversarial attacks with temporary fixtures across malformed objects (7),
+  spoofed specs/transcripts (18), crafted helper libraries/injection (23),
+  `Marshal`/unsafe payloads (13), mismatched conclusions (11), poisoned
+  caches/manifests/frozen-descriptor/env (21) and cross-worker paths (16);
+  all 109 are refused (`all_refused=true`, reproducible `--write`/`--check`),
+  permanent tests in `tests/test_redteam_pipeline.py` (6 tests, 120 subtests)
+  keep every refusal firing, and minimal fail-closed fixes were added to
+  `answer_version.py`, `answer_self_containment.py`, `evidence_dimensions.py`,
+  `acceleration_policy.py`, `sealed_clean_capture.py`, `sealed_clean_batch.py`,
+  `sealed_spend_gate.py`, `sealed_guard.sh`, `sealed_jail.sh`; report
+  `research/axis-a/redteam-pipeline.{json,md}` and decision 0021; 62 focused
+  existing tests plus 5 non-heavy tomont tests pass; proof exposure log 0; no
+  coverage/reserve/admission/soundness claim; receipt
+  `research/receipts/xcii761-redteam-pipeline-permanent-refusals.md`.
 
 - [ ] **T11.117.14 (P0) Frozen-spec verdict bundle and four distinct outcomes.**
 Freeze/hash the specification before work starts; produce a trust-without-
