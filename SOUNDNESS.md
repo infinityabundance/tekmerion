@@ -113,7 +113,14 @@ Tekmerion proves. A defect in any of them is outside the boundary below.
    from the denominator. The oracle is not a proof (`proves_correct=false`); no
    kernel/emission/sealed/capture or coverage/admission claim is made
    (T11.119.8 / XCII.772).
-10. **Answer self-containment.** The 279 accepted answers are checked by a static fail-closed
+10. **Attempt-2 final memory run.** One OTS-preregistered final re-execution at
+the host-safe 23G cap (28G blocked by the 3× rule at ~70.4 GiB available) gave
+**no verdict: resource limit**: cgroup peak 22.8246 GiB with `oom_kill=0`,
+but `RLIMIT_AS=23G` aborted the kernel rc=134 (`allocation failure during minor
+GC`), adjudicator rc=1. The 1 s RSS curve climbed to ~24.5 GB decimal by
+~101 s then plateaued; no retry and no coverage/admission/reserve change
+(T11.120.1 / XCII.773).
+11. **Answer self-containment.** The 279 accepted answers are checked by a static fail-closed
    scanner against the public query and committed allowlist for proof-local bindings and
    prohibited constructs, and the condition is a permanent admission gate (XCII.747/XCII.755;
    decisions `0015` and `0016`). The official ledger remains **279/898**; the strict

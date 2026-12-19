@@ -90,6 +90,18 @@ unsupported mnemonics/forms) and excluded from the instruction denominator.
 The bounded concrete oracle is not a proof (`proves_correct=false`); no kernel,
 emission, sealed-capture, or coverage/admission/soundness claim is made.
 
+**Attempt-2 final memory run (T11.120.1 / XCII.773).** One final OTS-preregistered
+re-execution was run at the host-safe 23G cap (28G was refused by the 3× rule:
+~70.4 GiB available, so 3×28G=84G could not be met; decision 0025 authorizes
+per-run caps up to 28G only with fail-closed checks). The cgroup cap did not
+fire (`memory.peak_bytes=24,507,756,544` = 22.8246 GiB, `oom_kill=0`); the kernel
+aborted rc=134 under `RLIMIT_AS=23G` (`Fatal error: allocation failure during
+minor GC`), adjudicator rc=1, with **no verdict: resource limit** (not refused,
+not a target failure; target remains spent; no coverage/admission/reserve
+change). The 1 s RSS curve (319 samples) climbed to ~24.5 GB decimal by ~101 s
+then plateaued (~3 KiB/s slope over 102–316 s), ~61.7× the 0.39 GB private
+witness peak. No retry was made.
+
 **Coverage ledger** (`research/axis-a/coverage-summary.json`, fields `total`, `official_accepted`, `unsupported`, `by_arch`, `provenance`, `construction`; solver split counted from the per-row `solver` column of `research/axis-a/coverage.csv`): **Counter 1 — ledger accepted rows: 279/898** (`status = official_accepted` in `coverage.csv`, retrospective functional-correctness acceptance in development mode; ARM 128 / 463; x86 151 / 435), **0 failures**, **619 unsupported**; provenance **129 structural / 78 ported / 72 mixed**; construction **235 generated / 44 transplanted**; solver **210 solver-free / 69 solver-assisted**. **Counter 2 — documented official-evaluator `OK` runs: 278/279** accepted rows rest on an unmodified official-evaluator `OK` receipt (the 255 prior rows plus 23 post-256 rows admitted through official-eval `OK` + dependency-closed replay: XCII.564 2, XCII.569 1, XCII.571 1, XCII.584 1, XCII.592 4, XCII.593 1, XCII.594 6, XCII.636 1, XCII.649 1, XCII.668 2, XCII.682 3); the remaining **1/279** — the 256th row, `x86.bignum_madd` — is admitted by a sealed kernel-checked `CheckedVerdict` (XCII.403/XCII.438/XCII.440), not a new official-evaluator run. All 279 rows carry `dependency_closed=yes` and `currently_admissible=yes`; `currently_reproducible` is **233 yes / 46 no / 0 unknown**.
 
 **Incomplete accepted evidence records (separate class).** **33 of the 279 accepted rows** have incomplete historical evidence records (**246 gaps across 17 components**; `research/axis-a/evidence-record-completeness.json`): all 33 carry **permanently-unrecorded** capture gaps in seven components (kernel, engine, configuration, transcript, proof_key, construction_key, observation_key; batch 1: 15 rows, batch 2: 18 rows), **15** of those 33 also carry a **policy-superseded** certificate gap (batch 1; current emission supersedes the historical certificate), and **0** are recoverable from stored bytes (231 permanently-unrecorded + 15 policy-superseded = 246 gaps). All 33 rows remain `official_accepted` and `currently_admissible=yes`; an incomplete evidence record is a separate visible class, not a refusal, and a reader must not assume every accepted row has a complete evidence record.

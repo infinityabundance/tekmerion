@@ -1,0 +1,65 @@
+=== XCII.773 immediate pre-run checks ===
+utc=2026-12-19T10:55:23Z
+$ git --no-optional-locks status --short --branch
+## staging...origin/staging [ahead 309]
+ M tests/test_cap_rss.py
+ M tools/cap_rss.sh
+?? research/decisions/0025-attempt2-final-memory-cap.md
+?? research/experiments/xcii773/
+?? research/sealed/reserve3/attempt2/reexecution/final/
+?? tests/test_rss_sampler.py
+?? tools/rss_sampler.py
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          55           5           1          62          70
+Swap:            125           0         125
+$ grep -E "MemTotal|MemAvailable|SwapTotal|SwapFree" /proc/meminfo
+MemTotal:       131564140 kB
+MemAvailable:   73828344 kB
+SwapTotal:      131563516 kB
+SwapFree:       131560508 kB
+$ cat /proc/pressure/memory
+some avg10=0.00 avg60=0.00 avg300=0.00 total=255492
+full avg10=0.00 avg60=0.00 avg300=0.00 total=252201
+$ df -h .
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  1.3T  1.2T   89G  93% /mnt/1tb_kingston
+$ tools/mem_guard.sh --cap 23G
+mem_guard: available_gb=70 full_avg10=0.00 class=custom class_cap_gb=23 recommended_gb=23 chosen_gb=23 verdict=allow reason=ok
+mem_guard_23G_rc=0
+$ sha256sum + size: pinned answer (hash/size only; no text read)
+7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901  .bench/t1111185/emission/answer.txt
+7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901  .bench/t111119/emission-repin/answer.txt
+428057 .bench/t1111185/emission/answer.txt
+428057 .bench/t111119/emission-repin/answer.txt
+$ sha256sum frozen driver / adjudicator / manifests / image / meta / allowlist / object / query / decision / tools / prereg / ots
+bce374334440deee50cf19a04f084079ad30e5190c9d4cc06c64a9d6f2a48daa  .bench/reexec-historical-tools/sealed_clean_capture.py
+bce374334440deee50cf19a04f084079ad30e5190c9d4cc06c64a9d6f2a48daa  .bench/reexec-historical-tools/sealed_clean_capture.py
+ffe7906cc194338caedba0d8280d4311296a374f1a8911ca8cca9236593ec77f  .bench/t111119/reexecution/adjudicate-ffe7906c
+f9855d0b367f7f93d1178197f3e376a31961a14ad8c5d85482ddbb79ddbce42a  research/sealed/reserve3/attempt2/preregistration.json
+de115b0798c89725f99f99234e41fa0ee0c1731a6fa08d8c8abd69f1cf2fbfc8  research/sealed/reserve3/attempt2/preregistration.json.ots
+16963cafe2363c5e61884b46b81474f2e931937eb599a878c1e911cc9fe0a328  research/sealed/reserve3/attempt2/harness-manifest-jail.json
+dd4ce052481dd91a68c0f46c20ff71c0a0857c6b856a30f023cc335f38175b03  research/sealed/reserve3/attempt2/guard-manifest.json
+6d1ce5d5eed3a6882d0b3833c2775a5f92a61492fce0df56b379ab6a6d3ac777  research/sealed/reserve3/attempt2/freeze-attestation.json
+6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e  .bench/sealed-clean/arm/image/manifest.json
+93357596d377e8bd7eadef12fe7a0135aa92b94d456a634d7f554642fc4152d7  research/sealed/sealed-clean/meta.arm.ml
+8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab  .bench/sealed-clean/arm/image/allowlist.json
+ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da  .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o
+d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5  research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt
+1ec6e5a69a4d13838cc363352a186ad993758c7c7915399c10ecbfbccd5b13ec  research/decisions/0025-attempt2-final-memory-cap.md
+0990e2a39f1f51c77547e429862acb83a52adfd96a03983d5ae8598bd608b98d  tools/cap.sh
+222e554b0091c7d60fa31f7dcfea4c706a8807f53dd81daceb78d95d503882b6  tools/cap_rss.sh
+b414ea0c37a3eaf8041eb6016827b29094fe1f218d53274ded690e82e5363cc8  tools/rss_sampler.py
+28813da316713aadfd0ea88978913f21cff9f63c80100197d41f89d8977b480d  research/sealed/reserve3/attempt2/reexecution/final/preflight-verification.json
+8fd6ef6c156088a44984fe54dc09565056048bd29033a177e67ec4645e3ad666  research/sealed/reserve3/attempt2/reexecution/final/preregistration.json
+32ce867e2caeb31de979408dfe597e9034aebcae6f42abeddb909dda1b1aa7f8  research/sealed/reserve3/attempt2/reexecution/final/preregistration.json.ots
+$ ots info file hash line
+File sha256 hash: 8fd6ef6c156088a44984fe54dc09565056048bd29033a177e67ec4645e3ad666
+$ python3 tools/proof_access.py status | content_read/exposure/locked summary
+{"content_read": false, "counts": {"dirs": 7, "files": 1393}, "exposure_log": "research/axis-a/proof-consultations.jsonl", "locked": true}
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ existing workdir check
+ls: cannot access '.bench/t111120/reexecution/cold': No such file or directory
+$ heavy processes check (cap.sh / sealed_clean_capture)
+739466 /bin/sh -i -c exec </dev/null { echo "=== XCII.773 immediate pre-run checks ===" date -u +"utc=%Y-%m-%dT%H:%M:%SZ" echo '$ git --no-optional-locks status --short --branch' git --no-optional-locks status --short --branch echo '$ free -g' free -g echo '$ grep -E "MemTotal|MemAvailable|SwapTotal|SwapFree" /proc/meminfo' grep -E 'MemTotal|MemAvailable|SwapTotal|SwapFree' /proc/meminfo echo '$ cat /proc/pressure/memory' cat /proc/pressure/memory echo '$ df -h .' df -h . echo '$ tools/mem_guard.sh --cap 23G' tools/mem_guard.sh --cap 23G 2>&1 echo "mem_guard_23G_rc=$?" echo '$ sha256sum + size: pinned answer (hash/size only; no text read)' sha256sum .bench/t1111185/emission/answer.txt .bench/t111119/emission-repin/answer.txt stat -c '%s %n' .bench/t1111185/emission/answer.txt .bench/t111119/emission-repin/answer.txt echo '$ sha256sum frozen driver / adjudicator / manifests / image / meta / allowlist / object / query / decision / tools / prereg / ots' sha256sum \  .bench/reexec-historical-tools/sealed_clean_capture.py \  .bench/reexecution-never-exists 2>/dev/null || true sha256sum \  .bench/reexec-historical-tools/sealed_clean_capture.py \  .bench/t111119/reexecution/adjudicate-ffe7906c \  research/sealed/reserve3/attempt2/preregistration.json \  research/sealed/reserve3/attempt2/preregistration.json.ots \  research/sealed/reserve3/attempt2/harness-manifest-jail.json \  research/sealed/reserve3/attempt2/guard-manifest.json \  research/sealed/reserve3/attempt2/freeze-attestation.json \  .bench/sealed-clean/arm/image/manifest.json \  research/sealed/sealed-clean/meta.arm.ml \  .bench/sealed-clean/arm/image/allowlist.json \  .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o \  research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt \  research/decisions/0025-attempt2-final-memory-cap.md \  tools/cap.sh tools/cap_rss.sh tools/rss_sampler.py \  research/sealed/reserve3/attempt2/reexecution/final/preflight-verification.json \  research/sealed/reserve3/attempt2/reexecution/final/preregistration.json \  research/sealed/reserve3/attempt2/reexecution/final/preregistration.json.ots echo '$ ots info file hash line' .bench/ots-venv/bin/ots info research/sealed/reserve3/attempt2/reexecution/final/preregistration.json.ots 2>&1 | head -1 echo '$ python3 tools/proof_access.py status | content_read/exposure/locked summary' python3 tools/proof_access.py status | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({"content_read":d["content_read"],"exposure_log":d["exposure_log"],"locked":d["locked"],"counts":d["counts"]},sort_keys=True))' echo '$ wc -l research/axis-a/proof-consultations.jsonl' wc -l research/axis-a/proof-consultations.jsonl echo '$ existing workdir check' ls -ld .bench/t111120/reexecution/cold 2>&1 || true echo '$ heavy processes check (cap.sh / sealed_clean_capture)' pgrep -af 'tools/cap.sh|sealed_clean_capture|sealed_clean_cold' || true } > research/experiments/xcii773/pre-run-checks.txt 2>&1 cat research/experiments/xcii773/pre-run-checks.txt

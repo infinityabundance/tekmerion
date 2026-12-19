@@ -1,0 +1,60 @@
+=== XCII.773 post-run checks ===
+utc=2026-12-19T11:01:31Z
+$ git --no-optional-locks status --short --branch
+## staging...origin/staging [ahead 309]
+ M tests/test_cap_rss.py
+ M tools/cap_rss.sh
+?? research/decisions/0025-attempt2-final-memory-cap.md
+?? research/experiments/xcii773/
+?? research/sealed/reserve3/attempt2/reexecution/final/
+?? tests/test_rss_sampler.py
+?? tools/rss_sampler.py
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          55          43           1          24          70
+Swap:            125           0         125
+$ grep -E "MemTotal|MemAvailable|SwapTotal|SwapFree" /proc/meminfo
+MemTotal:       131564140 kB
+MemAvailable:   73586672 kB
+SwapTotal:      131563516 kB
+SwapFree:       131560548 kB
+$ cat /proc/pressure/memory
+some avg10=0.00 avg60=0.01 avg300=0.00 total=474753
+full avg10=0.00 avg60=0.01 avg300=0.00 total=470187
+$ df -h .
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  1.3T  1.2T   89G  93% /mnt/1tb_kingston
+$ python3 tools/proof_access.py status | content_read/exposure/locked summary
+{"content_read": false, "counts": {"dirs": 7, "files": 1393}, "exposure_log": "research/axis-a/proof-consultations.jsonl", "locked": true}
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ heavy processes check (cap.sh / sealed_clean_capture / sealed_clean_cold)
+782094 /bin/sh -i -c exec </dev/null TMPPOST=$(mktemp) { echo "=== XCII.773 post-run checks ===" date -u +"utc=%Y-%m-%dT%H:%M:%SZ" echo '$ git --no-optional-locks status --short --branch' git --no-optional-locks status --short --branch echo '$ free -g' free -g echo '$ grep -E "MemTotal|MemAvailable|SwapTotal|SwapFree" /proc/meminfo' grep -E 'MemTotal|MemAvailable|SwapTotal|SwapFree' /proc/meminfo echo '$ cat /proc/pressure/memory' cat /proc/pressure/memory echo '$ df -h .' df -h . echo '$ python3 tools/proof_access.py status | content_read/exposure/locked summary' python3 tools/proof_access.py status | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({"content_read":d["content_read"],"exposure_log":d["exposure_log"],"locked":d["locked"],"counts":d["counts"]},sort_keys=True))' echo '$ wc -l research/axis-a/proof-consultations.jsonl' wc -l research/axis-a/proof-consultations.jsonl echo '$ heavy processes check (cap.sh / sealed_clean_capture / sealed_clean_cold)' pgrep -af '[t]ools/cap.sh|[s]ealed_clean_capture|[s]ealed_clean_cold' || true echo '$ xcii773 evidence files (size path, excluding this file)' find research/experiments/xcii773 -maxdepth 1 -type f ! -name 'post-run-checks.txt' -printf '%s %p\n' | sort -k2 echo '$ sha256sum xcii773 evidence files (excluding this file)' find research/experiments/xcii773 -maxdepth 1 -type f ! -name 'post-run-checks.txt' -print0 | sort -z | xargs -0 sha256sum } > "$TMPPOST" 2>&1 mv "$TMPPOST" research/experiments/xcii773/post-run-checks.txt tail -25 research/experiments/xcii773/post-run-checks.txt
+$ xcii773 evidence files (size path, excluding this file)
+1189 research/experiments/xcii773/cold.build.log
+884 research/experiments/xcii773/isolation.txt
+4354 research/experiments/xcii773/manifest.txt
+2160 research/experiments/xcii773/ots-info.txt
+537 research/experiments/xcii773/plugin.build.log
+1450 research/experiments/xcii773/prereg-resources.txt
+7725 research/experiments/xcii773/pre-run-checks.txt
+1047 research/experiments/xcii773/reexecution.rc.txt
+875 research/experiments/xcii773/reexecution.stderr.txt
+795855 research/experiments/xcii773/reexecution.stdout.txt
+44183 research/experiments/xcii773/rss-samples.jsonl
+667 research/experiments/xcii773/rss-summary.json
+791061 research/experiments/xcii773/verdict.transcript
+$ sha256sum xcii773 evidence files (excluding this file)
+7d9648825741eb148ba5aa95d9d479328d408dc0896a77af4a38d5f3a5dcda37  research/experiments/xcii773/cold.build.log
+d16e36ea9f6cf2154093c36e5c57557005541f3d4710de73de9fc7a015ef484e  research/experiments/xcii773/isolation.txt
+90e696a887c1d7f43fea94569c774ff83c1cba2d4348facad11e5101be248980  research/experiments/xcii773/manifest.txt
+da7107a4c84390eabc6bbdf98ca8095f1791b8b9ef5e7b635d674965bb6cb644  research/experiments/xcii773/ots-info.txt
+52b53cf8bdddb76c6c697b9ac7de6cfc94f2713a59570c930716874993000561  research/experiments/xcii773/plugin.build.log
+6ad70e258d7e1e4ef640a7f1ef7483d8fcfe564ed91f43c0b78b124bb843ff74  research/experiments/xcii773/prereg-resources.txt
+1f6a337c2fd3d03d4913a944b75fc3f965501f05dd301ec27813a3e26506e16d  research/experiments/xcii773/pre-run-checks.txt
+78c6326771410a73dc2a10f11df1eed48740a0dd1c49f132fdb99d30ec8ffe3d  research/experiments/xcii773/reexecution.rc.txt
+c653a33a9dd4380741bca640542f332158eb97b57aad221d3f129884ef08a592  research/experiments/xcii773/reexecution.stderr.txt
+b84424e57d75d723e1e8b53833035008cc368fd422231b9ff098fcd6b1cdb772  research/experiments/xcii773/reexecution.stdout.txt
+8a0dad94aba818347ca671de6dadf7a31e5aeddc47f33297429d28475f2921df  research/experiments/xcii773/rss-samples.jsonl
+bbe61f91f8e7e14877a20632c09e6ff3487a0300b95d8ebb797b8d09c6b207c9  research/experiments/xcii773/rss-summary.json
+8ebecefb170ad52852cc662f747e888abf65a9248c4ffbed599fb4da18747a3f  research/experiments/xcii773/verdict.transcript

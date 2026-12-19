@@ -1,0 +1,85 @@
+=== XCII.773 focused checks ===
+$ bash -n tools/cap_rss.sh
+ok rc=0
+$ python3 -m py_compile tools/rss_sampler.py
+ok rc=0
+$ bash tests/cap_defaults.sh
+PASS: syntax: tools/cap.sh
+PASS: syntax: tools/cap_cargo.sh
+PASS: syntax: tools/sealed_capture.sh
+PASS: syntax: tools/capture_emitted.sh
+PASS: syntax: tools/residual_capture.sh
+PASS: syntax: tools/check_kernel_library.sh
+PASS: syntax: tools/mem_guard.sh
+PASS: syntax: tools/cap_cargo_direct.sh
+PASS: syntax: tools/package_gate.sh
+PASS: syntax: tools/export_proof_dag.sh
+PASS: syntax: tools/export_proof_objects.sh
+PASS: syntax: tools/run_bigdigit_correspondence.sh
+PASS: syntax: tools/run_go_addmulvvw_concrete_gate.sh
+PASS: syntax: tools/xcii319_try_muladd.sh
+PASS: syntax: tools/xcii323_strict_dryrun.sh
+PASS: syntax: tools/mem_guard.sh (sh -n)
+PASS: syntax: tools/sealed_bench.py
+PASS: syntax: tools/re_adjudicate.py
+PASS: syntax: tools/bound_observation_from_capture.py
+PASS: syntax: tools/go_addmulvvw_freeze_gate.py
+PASS: AGENTS.md states the 16G default
+PASS: AGENTS.md example uses 16G
+PASS: tools/sealed_capture.sh capture cap default is 16G
+PASS: tools/capture_emitted.sh capture cap default is 16G
+PASS: tools/residual_capture.sh capture cap default is 16G
+PASS: tools/check_kernel_library.sh kernel cap default is 16G
+PASS: tools/check_kernel_library.sh usage shows 16G
+PASS: tools/re_adjudicate.py default cap is 16G
+PASS: tools/bound_observation_from_capture.py default cap is 16G
+PASS: tools/sealed_bench.py documents 16G
+PASS: tools/mem_guard.sh class map has 16G build/test
+PASS: tools/mem_guard.sh build/test class is 16G
+PASS: tools/cap_cargo_direct.sh default cap is 16G
+PASS: tools/package_gate.sh build cap ceiling is 16G
+PASS: tools/cap.sh example uses 16G
+PASS: tools/cap_cargo.sh example uses 16G
+PASS: tools/cap.sh still requires an explicit MEM argument (exit 2)
+PASS: tools/mem_guard.sh capture class remains 3G
+PASS: tools/mem_guard.sh lemma class remains 6G
+
+cap_defaults tests: 39 passed, 0 failed
+ALL PASS
+$ bash tests/cap_preflight.sh
+PASS: case 1: available=108G cap=12G -> allow and command ran
+PASS: case 2: available=20G cap=12G -> refuse (exit 3), command not run
+PASS: case 3: available=36G == 3x cap=12G -> allow
+PASS: case 4: available=35G < 3x cap=12G -> refuse
+PASS: case 5: available=20G cap=12G CAP_GUARD_OVERRIDE=1 -> override_allow
+PASS: case 6: available=108G cap=12G CAP_GUARD_OVERRIDE=1 -> allow override=1
+PASS: case 7: available=48G == 3x cap=16G -> allow and command ran
+PASS: case 8: available=47G < 3x cap=16G -> refuse (exit 3), command not run
+PASS: case 9: missing MEM -> usage refusal (exit 2)
+
+cap_preflight tests: 9 passed, 0 failed
+ALL PASS
+$ sh tests/mem_guard.sh
+PASS: case 1: available=108G build -> allow, chosen_gb=16
+PASS: case 2: available=10G lemma (needs 18G) -> refuse, exit 3
+PASS: case 3: available=1200G --cap 64G -> chosen_gb=32 (capped)
+PASS: case 4: available=108G full avg10=42% -> allow with warning
+PASS: case 5: available=47G build (16G cap needs 48G) -> refuse, exit 3
+PASS: case 6: available=48G == 3x build cap 16G -> allow, chosen_gb=16
+PASS: case 7: available=108G test -> class_cap_gb=16
+PASS: case 8: available=108G capture -> class_cap_gb=3
+PASS: case 9: available=108G lemma -> class_cap_gb=6
+
+mem_guard tests: 9 passed, 0 failed
+ALL PASS
+$ bash tests/cap_heavy_lock.sh
+PASS: case A: concurrent cap.sh refused before launch (rc=75)
+PASS: case A: first session completed normally (rc=0)
+PASS: case B: lock released after command, next cap.sh allowed
+PASS: case C: nested cap.sh allowed under the outer active session
+PASS: case D: mkdir fallback removed stale lock (dead pid 785105) and ran
+PASS: case E: mkdir fallback refused concurrent session (rc=75)
+PASS: case E: mkdir lock released after holder completed
+
+cap_heavy_lock tests: 7 passed, 0 failed
+ALL PASS

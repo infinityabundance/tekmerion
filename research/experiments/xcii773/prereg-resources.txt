@@ -1,0 +1,31 @@
+=== preregistration resource snapshot (xcii773) ===
+utc=2026-12-19T10:54:38Z
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          55           5           1          62          70
+Swap:            125           0         125
+$ grep -E "MemTotal|MemAvailable|SwapTotal|SwapFree" /proc/meminfo
+MemTotal:       131564140 kB
+MemAvailable:   73846900 kB
+SwapTotal:      131563516 kB
+SwapFree:       131560508 kB
+$ cat /proc/pressure/memory
+some avg10=0.00 avg60=0.00 avg300=0.00 total=255490
+full avg10=0.00 avg60=0.00 avg300=0.00 total=252199
+$ df -h .
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  1.3T  1.2T   89G  93% /mnt/1tb_kingston
+$ tools/mem_guard.sh --cap 28G
+mem_guard: REFUSE: available=70G < 3 * class_cap=84G (class=custom, cap=28G); stop and report instead of running
+mem_guard: available_gb=70 full_avg10=0.00 class=custom class_cap_gb=28 recommended_gb=23 chosen_gb=23 verdict=refuse reason=available_lt_3x_cap_stop_and_report_instead_of_running
+rc=3
+$ tools/mem_guard.sh --cap 23G
+mem_guard: available_gb=70 full_avg10=0.00 class=custom class_cap_gb=23 recommended_gb=23 chosen_gb=23 verdict=allow reason=ok
+rc=0
+$ ps -eo pid,comm,rss --sort=-rss | head -6
+    PID COMMAND           RSS
+   3741 zed-editor      30470952
+   5762 kate            3490040
+   4011 firefox         2252088
+   4358 WebExtensions   1720060
+  67486 rust-analyzer-2 1513752

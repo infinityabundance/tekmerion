@@ -1,0 +1,22 @@
+{
+  "delta_first_last_bytes": 27381760,
+  "first_bytes": 11124736,
+  "first_elapsed_s": 0.0,
+  "first_epoch_s": 1797677727.684,
+  "input": "research/experiments/xcii773/rss-samples.jsonl",
+  "last_bytes": 38506496,
+  "last_elapsed_s": 317.451,
+  "last_epoch_s": 1797678045.135,
+  "max_bytes": 24506605568,
+  "max_peak_bytes": 24507756544,
+  "min_bytes": 11124736,
+  "n_samples": 319,
+  "overall_slope_bytes_per_s": 79710585.18,
+  "overall_slope_mib_per_s": 76.017938,
+  "schema": "tekmerion.rss-sample-summary/v1",
+  "span_s": 317.451,
+  "tail_samples": 80,
+  "tail_slope_bytes_per_s": -23687645.553,
+  "tail_slope_mib_per_s": -22.590299,
+  "tail_window_s": 79.363
+}

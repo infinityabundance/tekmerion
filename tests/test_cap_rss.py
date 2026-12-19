@@ -19,6 +19,7 @@ tests are skipped with the probe output; the refusal tests still run.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -31,9 +32,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CAP_RSS = ROOT / "tools" / "cap_rss.sh"
 CAP = ROOT / "tools" / "cap.sh"
+DECISION_0025 = ROOT / "research" / "decisions" / "0025-attempt2-final-memory-cap.md"
 
 CAP_128M = 128 * 1024 * 1024
 CAP_6G = 6 * 1024 * 1024 * 1024
+CAP_17G = 17 * 1024 * 1024 * 1024
 
 
 def write_fake_free(directory: Path) -> Path:
@@ -155,6 +158,156 @@ class CapRssTests(unittest.TestCase):
         missing = self.run_rss(["128M", "--"])
         self.assertEqual(missing.returncode, 2)
         self.assertIn("usage:", missing.stderr)
+
+    def test_refuses_above_16g_without_decision_and_above_28g_always(self) -> None:
+        marker = self.tmpdir / "decision-refused-ran"
+        no_decision = self.run_rss(["17G", "--", "touch", str(marker)])
+        self.assertEqual(no_decision.returncode, 2, no_decision.stderr)
+        self.assertIn("exceeds the 16G maximum without an authorization decision", no_decision.stderr)
+        self.assertFalse(marker.exists(), "command ran without 17G authorization")
+
+        as_cap = self.run_rss(
+            ["--as-cap", "17G", "128M", "--", "touch", str(marker)]
+        )
+        self.assertEqual(as_cap.returncode, 2, as_cap.stderr)
+        self.assertIn("exceeds the 16G maximum without an authorization decision", as_cap.stderr)
+        self.assertFalse(marker.exists(), "command ran with un-authorized --as-cap")
+
+        above_hard = self.run_rss(
+            ["--decision", str(DECISION_0025), "29G", "--", "touch", str(marker)]
+        )
+        self.assertEqual(above_hard.returncode, 2, above_hard.stderr)
+        self.assertIn("exceeds the hard 28G maximum", above_hard.stderr)
+        self.assertFalse(marker.exists(), "command ran above the 28G hard maximum")
+
+    def test_decision_validation_fail_closed(self) -> None:
+        marker = self.tmpdir / "bad-decision-ran"
+        missing = self.run_rss(
+            ["--decision", str(self.tmpdir / "missing.md"), "17G", "--", "touch", str(marker)]
+        )
+        self.assertEqual(missing.returncode, 2, missing.stderr)
+        self.assertIn("missing or unreadable", missing.stderr)
+        self.assertFalse(marker.exists())
+
+        malformed_path = self.tmpdir / "malformed-decision.md"
+        malformed_path.write_text("no authorization line here\n", encoding="utf-8")
+        malformed = self.run_rss(
+            ["--decision", str(malformed_path), "17G", "--", "touch", str(marker)]
+        )
+        self.assertEqual(malformed.returncode, 2, malformed.stderr)
+        self.assertIn("has no valid 'authorized-max-gb", malformed.stderr)
+        self.assertFalse(marker.exists())
+
+        too_high_path = self.tmpdir / "too-high-decision.md"
+        too_high_path.write_text("authorized-max-gb: 29\n", encoding="utf-8")
+        too_high = self.run_rss(
+            ["--decision", str(too_high_path), "17G", "--", "touch", str(marker)]
+        )
+        self.assertEqual(too_high.returncode, 2, too_high.stderr)
+        self.assertIn("above the hard 28G maximum", too_high.stderr)
+        self.assertFalse(marker.exists())
+
+        low_path = self.tmpdir / "low-decision.md"
+        low_path.write_text("authorized-max-gb: 14\n", encoding="utf-8")
+        low = self.run_rss(
+            ["--decision", str(low_path), "17G", "--", "touch", str(marker)]
+        )
+        self.assertEqual(low.returncode, 2, low.stderr)
+        self.assertIn("exceeds the 14G maximum authorized by decision", low.stderr)
+        self.assertFalse(marker.exists())
+
+    def test_decision_authorizes_17g_up_to_28g(self) -> None:
+        self.require_cgroup()
+        result = self.run_rss(
+            [
+                "--as-cap", "17G",
+                "--decision", str(DECISION_0025),
+                "17G",
+                "--",
+                sys.executable,
+                "-c",
+                "print('authorized-ok')",
+            ]
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("authorized-ok", result.stdout)
+        self.assertIn(f"rss_cap_bytes={CAP_17G}", result.stderr)
+        self.assertIn("rss_cap=17G", result.stderr)
+        self.assertIn(f"memory.max={CAP_17G}", result.stderr)
+        self.assertIn("memory.swap.max=0", result.stderr)
+        self.assertIn(f"decision={DECISION_0025.resolve()}", result.stderr)
+
+    def test_rss_log_samples_once_per_second_and_reports_peak(self) -> None:
+        self.require_cgroup()
+        log_path = self.tmpdir / "rss-samples.jsonl"
+        if log_path.exists():
+            log_path.unlink()
+        code = (
+            "import time; time.sleep(2.35); "
+            "b = bytearray(8 * 1024 * 1024); print('sampled-ok', len(b))"
+        )
+        result = self.run_rss(
+            [
+                "--as-cap", "1G",
+                "--rss-log", str(log_path),
+                "128M",
+                "--",
+                sys.executable,
+                "-c",
+                code,
+            ],
+            timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("sampled-ok 8388608", result.stdout)
+        self.assertTrue(log_path.is_file(), "rss log was not written")
+        lines = [
+            json.loads(line)
+            for line in log_path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        self.assertGreaterEqual(len(lines), 3, lines)
+        for record in lines:
+            self.assertIn("epoch_s", record)
+            self.assertIn("elapsed_s", record)
+            self.assertIn("memory_current_bytes", record)
+            self.assertIsInstance(record["memory_current_bytes"], int)
+            self.assertGreaterEqual(record["memory_current_bytes"], 0)
+        elapsed = [float(r["elapsed_s"]) for r in lines]
+        self.assertEqual(elapsed, sorted(elapsed))
+        self.assertLessEqual(elapsed[0], 0.5)
+        self.assertGreaterEqual(elapsed[-1], 2.0)
+        gaps = [elapsed[i + 1] - elapsed[i] for i in range(len(elapsed) - 1)]
+        # The middle gaps should be about one second (final gap is short).
+        self.assertTrue(
+            any(0.7 <= gap <= 1.5 for gap in gaps),
+            f"no ~1s sampling gap in {gaps}",
+        )
+        self.assertIn("rss_samples=", result.stderr)
+        self.assertIn("rss_sampler_rc=0", result.stderr)
+        self.assertIn(f"rss_log={log_path.resolve()}", result.stderr)
+        self.assertIn("memory.events.oom_kill=0", result.stderr)
+        peak = parse_int(result.stderr, "memory.peak_bytes")
+        self.assertIsNotNone(peak)
+        assert peak is not None
+        self.assertGreaterEqual(peak, 8 * 1024 * 1024)
+
+    def test_rss_log_unwritable_refuses_before_command(self) -> None:
+        self.require_cgroup()
+        marker = self.tmpdir / "unwritable-log-ran"
+        result = self.run_rss(
+            [
+                "--as-cap", "1G",
+                "--rss-log", str(self.tmpdir / "no-such-dir" / "rss.jsonl"),
+                "128M",
+                "--",
+                "touch",
+                str(marker),
+            ]
+        )
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertIn("REFUSE: cannot open RSS log", result.stderr)
+        self.assertFalse(marker.exists(), "command ran despite unwritable rss log")
 
     def test_small_allocation_succeeds_under_128m(self) -> None:
         self.require_cgroup()

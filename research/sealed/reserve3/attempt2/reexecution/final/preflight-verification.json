@@ -1,0 +1,216 @@
+{
+  "all_pinned_matches": true,
+  "answer_text_read": false,
+  "base_commit": "d6430d59",
+  "checks": {
+    "answer": {
+      "bytes": 428057,
+      "expected_sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901",
+      "match": true,
+      "path": ".bench/t1111185/emission/answer.txt",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/.bench/t1111185/emission/answer.txt",
+      "sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901"
+    },
+    "answer_repin": {
+      "bytes": 428057,
+      "expected_sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901",
+      "match": true,
+      "path": ".bench/t111119/emission-repin/answer.txt",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/.bench/t111119/emission-repin/answer.txt",
+      "sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901"
+    },
+    "attempt2_preregistration": {
+      "bytes": 21531,
+      "expected_sha256": "f9855d0b367f7f93d1178197f3e376a31961a14ad8c5d85482ddbb79ddbce42a",
+      "match": true,
+      "path": "research/sealed/reserve3/attempt2/preregistration.json",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/preregistration.json",
+      "sha256": "f9855d0b367f7f93d1178197f3e376a31961a14ad8c5d85482ddbb79ddbce42a"
+    },
+    "attempt2_preregistration_ots": {
+      "bytes": 770,
+      "expected_sha256": "de115b0798c89725f99f99234e41fa0ee0c1731a6fa08d8c8abd69f1cf2fbfc8",
+      "match": true,
+      "path": "research/sealed/reserve3/attempt2/preregistration.json.ots",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/preregistration.json.ots",
+      "sha256": "de115b0798c89725f99f99234e41fa0ee0c1731a6fa08d8c8abd69f1cf2fbfc8"
+    },
+    "decision_0025": {
+      "bytes": 6618,
+      "path": "research/decisions/0025-attempt2-final-memory-cap.md",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/research/decisions/0025-attempt2-final-memory-cap.md",
+      "sha256": "1ec6e5a69a4d13838cc363352a186ad993758c7c7915399c10ecbfbccd5b13ec"
+    },
+    "freeze_attestation": {
+      "bytes": 952,
+      "expected_sha256": "6d1ce5d5eed3a6882d0b3833c2775a5f92a61492fce0df56b379ab6a6d3ac777",
+      "match": true,
+      "path": "research/sealed/reserve3/attempt2/freeze-attestation.json",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/freeze-attestation.json",
+      "sha256": "6d1ce5d5eed3a6882d0b3833c2775a5f92a61492fce0df56b379ab6a6d3ac777"
+    },
+    "guard_manifest": {
+      "bytes": 464,
+      "expected_sha256": "dd4ce052481dd91a68c0f46c20ff71c0a0857c6b856a30f023cc335f38175b03",
+      "match": true,
+      "path": "research/sealed/reserve3/attempt2/guard-manifest.json",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/guard-manifest.json",
+      "sha256": "dd4ce052481dd91a68c0f46c20ff71c0a0857c6b856a30f023cc335f38175b03"
+    },
+    "harness_manifest_jail": {
+      "bytes": 1106,
+      "expected_sha256": "16963cafe2363c5e61884b46b81474f2e931937eb599a878c1e911cc9fe0a328",
+      "match": true,
+      "path": "research/sealed/reserve3/attempt2/harness-manifest-jail.json",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/harness-manifest-jail.json",
+      "sha256": "16963cafe2363c5e61884b46b81474f2e931937eb599a878c1e911cc9fe0a328"
+    },
+    "historical_adjudicator": {
+      "bytes": 982296,
+      "expected_sha256": "ffe7906cc194338caedba0d8280d4311296a374f1a8911ca8cca9236593ec77f",
+      "match": true,
+      "path": ".bench/t111119/reexecution/adjudicate-ffe7906c",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/.bench/t111119/reexecution/adjudicate-ffe7906c",
+      "sha256": "ffe7906cc194338caedba0d8280d4311296a374f1a8911ca8cca9236593ec77f"
+    },
+    "historical_capture_driver": {
+      "bytes": 48362,
+      "expected_sha256": "bce374334440deee50cf19a04f084079ad30e5190c9d4cc06c64a9d6f2a48daa",
+      "match": true,
+      "path": ".bench/reexec-historical-tools/sealed_clean_capture.py",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/.bench/sealed_clean_capture_bce374.py",
+      "sha256": "bce374334440deee50cf19a04f084079ad30e5190c9d4cc06c64a9d6f2a48daa"
+    },
+    "image_allowlist": {
+      "bytes": 3878,
+      "expected_sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
+      "match": true,
+      "path": ".bench/sealed-clean/arm/image/allowlist.json",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/.bench/sealed-clean/arm/image/allowlist.json",
+      "sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab"
+    },
+    "image_manifest": {
+      "bytes": 51526,
+      "expected_sha256": "6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e",
+      "match": true,
+      "path": ".bench/sealed-clean/arm/image/manifest.json",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/.bench/sealed-clean/arm/image/manifest.json",
+      "sha256": "6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e"
+    },
+    "image_meta": {
+      "bytes": 2743,
+      "expected_sha256": "93357596d377e8bd7eadef12fe7a0135aa92b94d456a634d7f554642fc4152d7",
+      "match": true,
+      "path": "research/sealed/sealed-clean/meta.arm.ml",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/research/sealed/sealed-clean/meta.arm.ml",
+      "sha256": "93357596d377e8bd7eadef12fe7a0135aa92b94d456a634d7f554642fc4152d7"
+    },
+    "object": {
+      "bytes": 1952,
+      "expected_sha256": "ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da",
+      "match": true,
+      "path": ".bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+      "sha256": "ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da"
+    },
+    "prior_reexecution_preflight": {
+      "bytes": 20400,
+      "expected_sha256": "a13ca6e031eb137b9d5b619e3c6f5972fb4a39e7e7a9cb026669b32b94c329ae",
+      "match": true,
+      "path": "research/sealed/reserve3/attempt2/reexecution/preflight-verification.json",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/reexecution/preflight-verification.json",
+      "sha256": "a13ca6e031eb137b9d5b619e3c6f5972fb4a39e7e7a9cb026669b32b94c329ae"
+    },
+    "prior_reexecution_preregistration": {
+      "bytes": 14459,
+      "expected_sha256": "b490354e46a01bea81e4bef678e13c8713f65925bb851e3cf1097e0709a607d4",
+      "match": true,
+      "path": "research/sealed/reserve3/attempt2/reexecution/preregistration.json",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/reexecution/preregistration.json",
+      "sha256": "b490354e46a01bea81e4bef678e13c8713f65925bb851e3cf1097e0709a607d4"
+    },
+    "query_statement": {
+      "bytes": 639,
+      "expected_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+      "match": true,
+      "path": "research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+      "sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5"
+    },
+    "tool_cap_rss": {
+      "bytes": 16073,
+      "path": "tools/cap_rss.sh",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/tools/cap_rss.sh",
+      "sha256": "222e554b0091c7d60fa31f7dcfea4c706a8807f53dd81daceb78d95d503882b6"
+    },
+    "tool_cap_sh": {
+      "bytes": 18226,
+      "path": "tools/cap.sh",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh",
+      "sha256": "0990e2a39f1f51c77547e429862acb83a52adfd96a03983d5ae8598bd608b98d"
+    },
+    "tool_rss_sampler": {
+      "bytes": 8772,
+      "path": "tools/rss_sampler.py",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/tools/rss_sampler.py",
+      "sha256": "b414ea0c37a3eaf8041eb6016827b29094fe1f218d53274ded690e82e5363cc8"
+    }
+  },
+  "documented_differences": {
+    "engine_binaries": "live emit/emit_x86/guard/adjudicate differ from historical attempt-2 pins; only the historical capture driver and historical adjudicator copy are executed",
+    "frozen_json": "live research/sealed/frozen.json differs from the historical attempt-2 pin 38d6a0087251e865fb71dedda4eba52dc6b776f82f4dbafc88d4c75b452ca4e6 (and from the XCII.766 live value b95aec8da20031410105750b849ed374ef9156d75121de1f16399e0662e30f8a); it is not modified and is not read by the kernel re-execution",
+    "tools_modified_for_final_run": "tools/cap_rss.sh and new tools/rss_sampler.py were extended (decision 0025) only for memory-cap authorization (23G <= 28G) and 1s RSS sampling; tools/cap.sh bytes unchanged"
+  },
+  "generated_by": "T11.120.1 / XCII.773 final preflight (hash/size only; answer text never read)",
+  "generated_for": "T11.120.1 attempt-2 final memory-limited kernel re-execution",
+  "kernel_executed": false,
+  "live_files_documented_not_modified": {
+    "adjudicate": {
+      "bytes": 982296,
+      "path": "target/release/adjudicate",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/target/release/adjudicate",
+      "sha256": "f3d168447156248c7e9f044cf874d73ab71e1f1e97c4957b79dbbb3dd3ba3959"
+    },
+    "emit": {
+      "bytes": 6174872,
+      "path": "target/release/emit",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/target/release/emit",
+      "sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f"
+    },
+    "emit_x86": {
+      "bytes": 6321592,
+      "path": "target/release/emit_x86",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+      "sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e"
+    },
+    "frozen_json": {
+      "bytes": 5663,
+      "path": "research/sealed/frozen.json",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json",
+      "sha256": "cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6"
+    },
+    "guard": {
+      "bytes": 1397064,
+      "path": "target/release/guard",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/target/release/guard",
+      "sha256": "c7016eee78624ef423596e9811fc34d2fd8d22ef31a518d399745c23637f6214"
+    },
+    "sealed_clean_capture_live": {
+      "bytes": 64815,
+      "path": "tools/sealed_clean_capture.py",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/tools/sealed_clean_capture.py",
+      "sha256": "f93726291691021d0522f647291bf832f6d7f37c9c4241fae6575fe443939aff"
+    },
+    "sealed_jail_live": {
+      "bytes": 13902,
+      "path": "tools/sealed_jail.sh",
+      "resolved_path": "/mnt/1tb_kingston/Tekmerion/tools/sealed_jail.sh",
+      "sha256": "0aba10c58954b19b0f340245c7242ac460c9399e595c84a82f5411be73b022d5"
+    }
+  },
+  "mismatches": [],
+  "proof_content_read": false,
+  "proof_exposure_log": "research/axis-a/proof-consultations.jsonl",
+  "proof_exposure_log_lines": 0,
+  "schema": "tekmerion.reserve3-attempt2-final-preflight-verification/v1"
+}

@@ -972,18 +972,6 @@
         "title": "Frontier evaluation, AI utility benchmark and full cost accounting. Establish reproducible matched-budget comparisons/ablations (LLM alone, +calculator/CAS, +SMT, +Lean/HOL, +Tekmerion, without discovery/ knowledge/structural construction), hidden/false/ambiguous/adversarial tasks, metrics for checked success, false acceptance/rejection, formalisation fidelity, tokens/tool calls/time/memory/cost, obstruction resolution, generalisation transfer, reuse, human intervention, latency variability and compounding-knowledge experiment; publish task-only vs full-closure cost and proof-DAG corroboration beyond 13 tasks; no superiority claim without evidence"
       },
       {
-        "acceptance": "OTS-anchored final preregistration predating run, exact pinned-answer/engine/driver checks, sequential capped run(s), 1 s RSS samples, spend/attempt ledger update, verdict/memory result or honest resource-limit report; pushed/mirrored.",
-        "id": "T11.120.1",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Attempt-2 final memory-limited run (at most one more run; preregistered final). Before seeing any result, preregister the final memory ladder (28G cgroup `memory.max` with `MemorySwapMax=0` and `OOMPolicy=continue`, then at most one run at the host-safe maximum if 28G caps), a generous wall-clock limit, and OpenTimestamps-anchor it. Change only memory from the prior 6G run: re-verify the pinned answer `7ea3fd16…` SHA immediately before launch, use the same freeze digests and driver, never read the answer text, sample RSS once per second with the curve recorded. Record a capped run as `no verdict: resource limit` (not refused and not a failure of the target) in the spend ledger; if it closes report the memory needed and true peak beside the 0.39 GB private witness; treat the ~16× higher memory peak as the next performance problem, not a refutation. Stop after the preregistered final run(s)"
-      },
-      {
         "acceptance": "family variants generated/committed, all run under preregistered budgets, per- variant results and eligibility rule recorded; pushed/mirrored.",
         "id": "T11.120.2",
         "latest_progress": null,
@@ -1524,13 +1512,13 @@
         "blocked": 0,
         "heading": "T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)",
         "in_progress": 0,
-        "open": 17,
-        "p0": 11,
+        "open": 16,
+        "p0": 10,
         "p1": 6,
-        "todo": 17
+        "todo": 16
       }
     ],
-    "open_items_in_review_intakes": 131,
+    "open_items_in_review_intakes": 130,
     "priority_ordering": {
       "items": [
         {
@@ -1635,6 +1623,6 @@
     },
     "source": "TODO.md",
     "total_items": 3449,
-    "total_open_items": 1981
+    "total_open_items": 1980
   }
 }

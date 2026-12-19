@@ -1,0 +1,5 @@
+cap.sh: preflight memory available_gb=70 requested_cap_kb=24117248 required_available_kb=72351744 safety_factor=3 verdict=allow override=0
+Rejection: ProcessFailed { code: Some(134) }
+sealed_clean_capture: REFUSED: adjudicator rejected (rc=1, kernel rc=134)
+cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p739678-i739399.scope rss_cap_bytes=24696061952 rss_cap=23G rc=5 memory.max=24696061952 memory.swap.max=0 memory.peak_bytes=24507756544 memory.peak_kb=23933356 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/research/experiments/xcii773/rss-samples.jsonl rss_samples=319 rss_sampler_rc=0 decision=research/decisions/0025-attempt2-final-memory-cap.md
+cap.sh: group=739651 rc=5 sampled_group_peak_rss_kb=117488 max_process_vmhwm_kb=30848 elapsed_s=317.514

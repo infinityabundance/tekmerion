@@ -1,23 +1,41 @@
 #!/usr/bin/env bash
 # cap_rss.sh -- run a command under a cgroup v2 memory.max (RSS) cap.
 #
-# Tekmerion rule (AGENTS.md §7a, decision 0010, decision 0024): a heavy run
-# must not take down the host.  tools/cap.sh caps each process's virtual
-# address space (RLIMIT_AS); the OCaml runtime reserves more virtual address
-# space than the RSS it touches, so a 2G RLIMIT_AS killed the attempt-2 kernel
-# while its peak RSS was 1,831,916 kB (< 2,097,152 kB).  This wrapper adds the
-# aggregate RSS cap with cgroup v2 `memory.max` in a transient user scope:
+# Tekmerion rule (AGENTS.md §7a, decision 0010, decision 0024, decision 0025):
+# a heavy run must not take down the host.  tools/cap.sh caps each process's
+# virtual address space (RLIMIT_AS); the OCaml runtime reserves more virtual
+# address space than the RSS it touches, so a 2G RLIMIT_AS killed the attempt-2
+# kernel while its peak RSS was 1,831,916 kB (< 2,097,152 kB).  This wrapper
+# adds the aggregate RSS cap with cgroup v2 `memory.max` in a transient user
+# scope:
 #
 #   systemd-run --user --scope -p MemoryMax=<bytes> -p MemorySwapMax=0 -- ...
 #
 # Usage:
-#   tools/cap_rss.sh [--timeout <secs>] [--as-cap <MEM>] [--cap <MEM>] [<RSS_MEM>] -- <command> [args...]
+#   tools/cap_rss.sh [--timeout <secs>] [--as-cap <MEM>] [--cap <MEM>]
+#                    [--decision <path>] [--rss-log <path>]
+#                    [<RSS_MEM>] -- <command> [args...]
 #
-#   RSS_MEM     cgroup memory.max limit, e.g. 6G, 128M.  Default 6G when omitted.
-#               `--cap <MEM>` is an equivalent spelling.  Caps above 16G are
-#               refused (decision 0010 maximum).
-#   --as-cap    RLIMIT_AS cap passed to the outer tools/cap.sh (default 16G) when
-#               this wrapper is invoked standalone.  Never above 16G.
+#   RSS_MEM     cgroup memory.max limit, e.g. 6G, 128M.  Default 6G when
+#               omitted.  `--cap <MEM>` is an equivalent spelling.  Caps up to
+#               16G are allowed by default (decision 0010).  Caps above 16G and
+#               up to the hard 28G ceiling are allowed only with
+#               `--decision <path>` naming a decision record with a line
+#               `authorized-max-gb: <N>` (16 < N <= 28) that authorizes the
+#               requested cap (decision 0025, per-run attempt-2 final run).
+#               Caps above 28G, invalid limits and missing/malformed decision
+#               records are always refused (exit 2).
+#   --as-cap    RLIMIT_AS cap passed to the outer tools/cap.sh (default 16G)
+#               when this wrapper is invoked standalone.  Follows the same
+#               16G/28G authorization rule.  When invoked under an outer
+#               tools/cap.sh the outer MEM argument sets RLIMIT_AS.
+#   --decision  Authorization decision record for a cap above 16G.
+#   --rss-log   If set, sample the verified scope cgroup's `memory.current`
+#               once per second via tools/rss_sampler.py to this JSONL path
+#               while the command runs.  Sampling is inside the scope and does
+#               not alter the measured command; the sampler is stopped before
+#               `memory.peak`/`memory.events` are read.  Fail-closed if the
+#               cgroup or log path is unavailable.
 #   --timeout   forwarded to the outer tools/cap.sh when invoked standalone.
 #               When already inside a capped session, the outer cap.sh timeout
 #               governs the whole tree.
@@ -31,10 +49,14 @@
 #   outer lock/preflight/RLIMIT_AS apply and no second lock is taken.
 #
 # Fail-closed guarantees:
-#   * Refuses limits above 16G or invalid limits (exit 2) and runs nothing.
+#   * Refuses limits above 16G without an authorization decision, above the
+#     28G hard maximum, invalid limits, or a missing/malformed decision record
+#     (exit 2) and runs nothing.
 #   * Refuses when systemd-run/cgroup v2 is unavailable (exit 3) or when the
 #     scope's memory.max / memory.swap.max are not the requested values; it
 #     never silently falls back to RLIMIT_AS alone.
+#   * Refuses before the command if an RSS log was requested but cgroup
+#     memory.current is unreadable or the sampler cannot start/verify.
 #   * Passes the command's arguments and exit status through unchanged.
 #
 # Reporting:
@@ -43,6 +65,8 @@
 #       memory.max=<v> memory.swap.max=<v> memory.peak_bytes=<n>
 #       memory.peak_kb=<n> memory.events.max=<n> memory.events.oom=<n>
 #       memory.events.oom_kill=<n> memory.events.oom_group_kill=<n>
+#       rss_log=<path|none> rss_samples=<n> rss_sampler_rc=<n|na>
+#       decision=<path|none>
 #   `memory.peak` is the cgroup's high-water mark (exact for the whole tree
 #   while the scope is alive); `memory.events.oom_kill` counts OOM kills.
 #
@@ -54,14 +78,16 @@
 set -u
 
 usage() {
-  echo "usage: tools/cap_rss.sh [--timeout <secs>] [--as-cap <MEM>] [--cap <MEM>] [<RSS_MEM>] -- <command> [args...]" >&2
-  echo "  RSS_MEM is e.g. 6G, 128M (K/M/G suffix; default 6G; maximum 16G)" >&2
+  echo "usage: tools/cap_rss.sh [--timeout <secs>] [--as-cap <MEM>] [--cap <MEM>] [--decision <path>] [--rss-log <path>] [<RSS_MEM>] -- <command> [args...]" >&2
+  echo "  RSS_MEM is e.g. 6G, 128M (K/M/G suffix; default 6G; maximum 16G normally, up to 28G only with --decision)" >&2
   exit 2
 }
 
 timeout_secs=""
 as_cap="16G"
 cap_spec=""
+decision_path=""
+rss_log=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -90,6 +116,24 @@ while [ "$#" -gt 0 ]; do
       ;;
     --cap=*)
       cap_spec="${1#--cap=}"
+      shift
+      ;;
+    --decision)
+      [ "$#" -ge 2 ] || usage
+      decision_path="$2"
+      shift 2
+      ;;
+    --decision=*)
+      decision_path="${1#--decision=}"
+      shift
+      ;;
+    --rss-log)
+      [ "$#" -ge 2 ] || usage
+      rss_log="$2"
+      shift 2
+      ;;
+    --rss-log=*)
+      rss_log="${1#--rss-log=}"
       shift
       ;;
     -h|--help)
@@ -132,6 +176,13 @@ case "$timeout_secs" in
     ;;
 esac
 
+if [ -n "$rss_log" ]; then
+  case "$rss_log" in
+    /*) ;;
+    *) rss_log="$PWD/$rss_log" ;;
+  esac
+fi
+
 # parse_mem <spec> <label> -> sets parsed_kb and parsed_bytes
 parse_mem() {
   spec="$1"
@@ -157,20 +208,63 @@ parse_mem() {
     exit 2
   }
   parsed_bytes=$((parsed_kb * 1024))
-  max_bytes=$((16 * 1024 * 1024 * 1024))
-  if [ "$parsed_bytes" -gt "$max_bytes" ]; then
-    echo "cap_rss.sh: REFUSE: $label $spec exceeds the 16G maximum; refusing to run" >&2
+}
+
+# A cap above the normal 16G maximum (decision 0010) needs an explicit
+# authorization decision record with `authorized-max-gb: <N>` (decision 0025).
+# The hard ceiling is 28G and cannot be raised by a decision file here.
+normal_max_gb=16
+hard_max_gb=28
+decision_max_gb=0
+if [ -n "$decision_path" ]; then
+  if [ ! -f "$decision_path" ] || [ ! -r "$decision_path" ]; then
+    echo "cap_rss.sh: REFUSE: decision record '$decision_path' is missing or unreadable; refusing to run" >&2
     exit 2
+  fi
+  decision_max_gb=$(awk -F: '/^authorized-max-gb:/ { gsub(/[[:space:]]/, "", $2); print $2; exit }' "$decision_path" 2>/dev/null || true)
+  case "$decision_max_gb" in
+    ''|*[!0-9]*)
+      echo "cap_rss.sh: REFUSE: decision record '$decision_path' has no valid 'authorized-max-gb: <N>' line; refusing to run" >&2
+      exit 2
+      ;;
+  esac
+  if [ "$decision_max_gb" -gt "$hard_max_gb" ]; then
+    echo "cap_rss.sh: REFUSE: decision record '$decision_path' authorizes ${decision_max_gb}G above the hard ${hard_max_gb}G maximum; refusing to run" >&2
+    exit 2
+  fi
+fi
+
+check_limit() {
+  label="$1"
+  spec="$2"
+  bytes="$3"
+  if [ "$bytes" -gt $((hard_max_gb * 1024 * 1024 * 1024)) ]; then
+    echo "cap_rss.sh: REFUSE: $label $spec exceeds the hard ${hard_max_gb}G maximum (decision 0025); refusing to run" >&2
+    exit 2
+  fi
+  if [ "$bytes" -gt $((normal_max_gb * 1024 * 1024 * 1024)) ]; then
+    if [ -z "$decision_path" ]; then
+      echo "cap_rss.sh: REFUSE: $label $spec exceeds the 16G maximum without an authorization decision; pass --decision <record> (hard maximum ${hard_max_gb}G, decision 0025); refusing to run" >&2
+      exit 2
+    fi
+    if [ "$bytes" -gt $((decision_max_gb * 1024 * 1024 * 1024)) ]; then
+      echo "cap_rss.sh: REFUSE: $label $spec exceeds the ${decision_max_gb}G maximum authorized by decision '$decision_path'; refusing to run" >&2
+      exit 2
+    fi
   fi
 }
 
 parse_mem "$as_cap" "--as-cap"
 as_cap_kb="$parsed_kb"
+as_cap_bytes="$parsed_bytes"
 parse_mem "$cap_spec" "RSS cap"
 cap_bytes="$parsed_bytes"
+check_limit "--as-cap" "$as_cap" "$as_cap_bytes"
+check_limit "RSS cap" "$cap_spec" "$cap_bytes"
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 script_path="$repo_root/tools/$(basename "${BASH_SOURCE[0]}")"
+sampler_py="$repo_root/tools/rss_sampler.py"
 
 is_ancestor() {
   local target="$1" cur="$$" i=0 parent=""
@@ -208,7 +302,14 @@ if [ "$under_cap" -eq 0 ]; then
   if [ -n "$timeout_secs" ]; then
     cap_args+=(--timeout "$timeout_secs")
   fi
-  cap_args+=("$as_cap" -- "$script_path" "$cap_spec" -- "$@")
+  cap_args+=("$as_cap" -- "$script_path")
+  if [ -n "$decision_path" ]; then
+    cap_args+=(--decision "$decision_path")
+  fi
+  if [ -n "$rss_log" ]; then
+    cap_args+=(--rss-log "$rss_log")
+  fi
+  cap_args+=("$cap_spec" -- "$@")
   exec "${cap_args[@]}"
 fi
 
@@ -227,7 +328,7 @@ sentinel="$(mktemp "${TMPDIR:-/tmp}/cap_rss.XXXXXX")" || {
   echo "cap_rss.sh: REFUSE: cannot create a verification sentinel" >&2
   exit 3
 }
-cleanup_sentinel() { rm -f "$sentinel" 2>/dev/null || true; }
+cleanup_sentinel() { rm -f "$sentinel" "$sentinel.rss-ready" "$sentinel.rss-stop" 2>/dev/null || true; }
 trap cleanup_sentinel EXIT
 
 IFS= read -r -d '' inner_script <<'INNER' || true
@@ -235,7 +336,10 @@ set -u
 sentinel=$1
 cap_bytes=$2
 cap_spec=$3
-shift 3
+decision_path=$4
+rss_log=$5
+sampler_py=$6
+shift 6
 cg=$(awk -F: '$1 == "0" { print $3; exit }' /proc/self/cgroup 2>/dev/null)
 case "$cg" in
   /*) ;;
@@ -264,8 +368,71 @@ printf 'verified\n' > "$sentinel" || {
   exit 3
 }
 
+sampler_pid=""
+sampler_rc="na"
+ready_file="$sentinel.rss-ready"
+stop_file="$sentinel.rss-stop"
+if [ -n "$rss_log" ]; then
+  current_probe=$(cat "$cgdir/memory.current" 2>/dev/null || true)
+  case "$current_probe" in
+    ''|*[!0-9]*)
+      echo "cap_rss.sh: REFUSE: cgroup memory.current is unreadable at $cgdir; cannot sample RSS" >&2
+      exit 3
+      ;;
+  esac
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "cap_rss.sh: REFUSE: python3 not found; cannot start RSS sampler" >&2
+    exit 3
+  fi
+  if [ ! -f "$sampler_py" ]; then
+    echo "cap_rss.sh: REFUSE: RSS sampler not found: $sampler_py" >&2
+    exit 3
+  fi
+  rm -f "$ready_file" "$stop_file"
+  if ! : > "$rss_log" 2>/dev/null; then
+    echo "cap_rss.sh: REFUSE: cannot open RSS log '$rss_log' for writing" >&2
+    exit 3
+  fi
+  python3 "$sampler_py" sample --cgroup-dir "$cgdir" --output "$rss_log" \
+    --interval 1.0 --ready-file "$ready_file" --stop-file "$stop_file" \
+    </dev/null >/dev/null 2>&1 &
+  sampler_pid=$!
+  tries=0
+  while [ ! -e "$ready_file" ]; do
+    if ! kill -0 "$sampler_pid" 2>/dev/null; then
+      wait "$sampler_pid"
+      sampler_rc=$?
+      echo "cap_rss.sh: REFUSE: RSS sampler failed to start (rc=$sampler_rc); command not run" >&2
+      rm -f "$rss_log" "$ready_file" "$stop_file" 2>/dev/null || true
+      exit 3
+    fi
+    sleep 0.05
+    tries=$((tries + 1))
+    if [ "$tries" -ge 100 ]; then
+      kill "$sampler_pid" 2>/dev/null || true
+      wait "$sampler_pid" 2>/dev/null || true
+      echo "cap_rss.sh: REFUSE: RSS sampler did not become ready; command not run" >&2
+      rm -f "$rss_log" "$ready_file" "$stop_file" 2>/dev/null || true
+      exit 3
+    fi
+  done
+fi
+
 "$@"
 rc=$?
+
+rss_samples=0
+if [ -n "$sampler_pid" ]; then
+  : > "$stop_file" 2>/dev/null || true
+  wait "$sampler_pid"
+  sampler_rc=$?
+  if [ -f "$rss_log" ]; then
+    rss_samples=$(wc -l < "$rss_log" 2>/dev/null || echo 0)
+    rss_samples=$(printf '%s' "$rss_samples" | tr -d '[:space:]')
+    [ -n "$rss_samples" ] || rss_samples=0
+  fi
+  rm -f "$ready_file" "$stop_file" 2>/dev/null || true
+fi
 
 peak=$(cat "$cgdir/memory.peak" 2>/dev/null || true)
 events=$(cat "$cgdir/memory.events" 2>/dev/null || true)
@@ -286,7 +453,9 @@ case "$peak" in
   ''|*[!0-9]*) ;;
   *) peak_kb=$((peak / 1024)) ;;
 esac
-echo "cap_rss.sh: cgroup=$cg rss_cap_bytes=$cap_bytes rss_cap=$cap_spec rc=$rc memory.max=$max memory.swap.max=$swapmax memory.peak_bytes=$peak memory.peak_kb=$peak_kb memory.events.max=$ev_max memory.events.oom=$ev_oom memory.events.oom_kill=$ev_oom_kill memory.events.oom_group_kill=$ev_oom_group" >&2
+log_field=${rss_log:-none}
+decision_field=${decision_path:-none}
+echo "cap_rss.sh: cgroup=$cg rss_cap_bytes=$cap_bytes rss_cap=$cap_spec rc=$rc memory.max=$max memory.swap.max=$swapmax memory.peak_bytes=$peak memory.peak_kb=$peak_kb memory.events.max=$ev_max memory.events.oom=$ev_oom memory.events.oom_kill=$ev_oom_kill memory.events.oom_group_kill=$ev_oom_group rss_log=$log_field rss_samples=$rss_samples rss_sampler_rc=$sampler_rc decision=$decision_field" >&2
 exit "$rc"
 INNER
 
@@ -294,7 +463,8 @@ INNER
   -p "MemoryMax=$cap_bytes" \
   -p "MemorySwapMax=0" \
   -p "OOMPolicy=continue" \
-  -- bash -c "$inner_script" cap_rss_inner "$sentinel" "$cap_bytes" "$cap_spec" "$@"
+  -- bash -c "$inner_script" cap_rss_inner "$sentinel" "$cap_bytes" "$cap_spec" \
+       "$decision_path" "$rss_log" "$sampler_py" "$@"
 rc=$?
 if [ ! -s "$sentinel" ]; then
   echo "cap_rss.sh: REFUSE: cgroup v2 scope did not start or verify (systemd-run rc=$rc); command not run" >&2

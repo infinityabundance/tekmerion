@@ -272,6 +272,7 @@ class BoundedParallelTests(unittest.TestCase):
         write_system(path, 4)
         digests = set()
         for workers in (1, 2, 4):
+            extra = ["--stagger-test", "2000"] if workers >= 2 else []
             data = self.run_json(
                 "solve",
                 str(path),
@@ -279,6 +280,7 @@ class BoundedParallelTests(unittest.TestCase):
                 "blocks-parallel",
                 "--workers",
                 str(workers),
+                *extra,
                 "--json",
             )
             self.assertTrue(data["digests_equal_auto"])

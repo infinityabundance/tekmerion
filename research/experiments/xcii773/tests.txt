@@ -1,0 +1,26 @@
+test_allocation_over_cap_is_oom_killed (tests.test_cap_rss.CapRssTests.test_allocation_over_cap_is_oom_killed) ... ok
+test_arguments_and_exit_status_passthrough (tests.test_cap_rss.CapRssTests.test_arguments_and_exit_status_passthrough) ... ok
+test_at_most_one_heavy_session (tests.test_cap_rss.CapRssTests.test_at_most_one_heavy_session) ... ok
+test_decision_authorizes_17g_up_to_28g (tests.test_cap_rss.CapRssTests.test_decision_authorizes_17g_up_to_28g) ... ok
+test_decision_validation_fail_closed (tests.test_cap_rss.CapRssTests.test_decision_validation_fail_closed) ... ok
+test_default_cap_is_6g (tests.test_cap_rss.CapRssTests.test_default_cap_is_6g) ... ok
+test_invalid_limit_or_missing_command_refused (tests.test_cap_rss.CapRssTests.test_invalid_limit_or_missing_command_refused) ... ok
+test_refuses_above_16g_without_decision_and_above_28g_always (tests.test_cap_rss.CapRssTests.test_refuses_above_16g_without_decision_and_above_28g_always) ... ok
+test_refuses_limit_above_16g (tests.test_cap_rss.CapRssTests.test_refuses_limit_above_16g) ... ok
+test_rss_log_samples_once_per_second_and_reports_peak (tests.test_cap_rss.CapRssTests.test_rss_log_samples_once_per_second_and_reports_peak) ... ok
+test_rss_log_unwritable_refuses_before_command (tests.test_cap_rss.CapRssTests.test_rss_log_unwritable_refuses_before_command) ... ok
+test_small_allocation_succeeds_under_128m (tests.test_cap_rss.CapRssTests.test_small_allocation_succeeds_under_128m) ... ok
+test_unavailable_enforcement_refuses_without_running (tests.test_cap_rss.CapRssTests.test_unavailable_enforcement_refuses_without_running) ... ok
+test_missing_cgroup_refused_without_output (tests.test_rss_sampler.RssSamplerTests.test_missing_cgroup_refused_without_output) ... ok
+test_samples_cgroup_and_summarizes_curve (tests.test_rss_sampler.RssSamplerTests.test_samples_cgroup_and_summarizes_curve) ... ok
+test_summarize_rejects_empty_or_malformed (tests.test_rss_sampler.RssSamplerTests.test_summarize_rejects_empty_or_malformed) ... ok
+test_decision_authorization_and_hash (tests.test_t111120_final_prereg.FinalPreregInvariantTests.test_decision_authorization_and_hash) ... ok
+test_preregistration_anchored_to_ots_and_preflight (tests.test_t111120_final_prereg.FinalPreregInvariantTests.test_preregistration_anchored_to_ots_and_preflight) ... ok
+test_preregistration_frozen_fields (tests.test_t111120_final_prereg.FinalPreregInvariantTests.test_preregistration_frozen_fields) ... ok
+test_referenced_evidence_paths_exist_and_answer_not_copied (tests.test_t111120_final_prereg.FinalPreregInvariantTests.test_referenced_evidence_paths_exist_and_answer_not_copied) ... ok
+test_run_result_honest_no_verdict_and_no_retry (tests.test_t111120_final_prereg.FinalPreregInvariantTests.test_run_result_honest_no_verdict_and_no_retry) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 5.758s
+
+OK

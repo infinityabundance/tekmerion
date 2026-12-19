@@ -26573,7 +26573,7 @@ Every explicit ask from the two 2026-12-19 review messages is captured here and
 must be closed with evidence, pushed and mirrored. Overlapping items cross-ref
 the existing T11.119 entries rather than dropping either statement.
 
-- [ ] **T11.120.1 (P0) Attempt-2 final memory-limited run (at most one more
+- [x] **T11.120.1 (P0) Attempt-2 final memory-limited run (at most one more
   run; preregistered final).** Before seeing any result, preregister the final
   memory ladder (28G cgroup `memory.max` with `MemorySwapMax=0` and
   `OOMPolicy=continue`, then at most one run at the host-safe maximum if 28G
@@ -26589,6 +26589,24 @@ the existing T11.119 entries rather than dropping either statement.
   preregistration predating run, exact pinned-answer/engine/driver checks,
   sequential capped run(s), 1 s RSS samples, spend/attempt ledger update,
   verdict/memory result or honest resource-limit report; pushed/mirrored.
+  **Done (XCII.773):** At prereg time MemAvailable was 73,846,900 kB
+  (~70.4 GiB), so `mem_guard --cap 28G` refused (70G < 3×28G = 84G) and 28G was
+  **not** run; the preregistered host-safe cap was **23G** (`floor(available/3)`,
+  `mem_guard` allow). Decision 0025 authorized per-run cgroup caps up to 28G
+  with fail-closed validation; final OTS-anchored preregistration SHA-256
+  `8fd6ef6c…` (`ots` `32ce867e…`); pinned answer/engine/driver/adjudicator
+  digests verified immediately before launch without reading answer text. One
+  final run only (no retry): rc=5, wall 317.5 s, cgroup `memory.max=23G` did
+  **not** fire (`memory.peak_bytes=24,507,756,544` = 22.8246 GiB,
+  `oom_kill=0`, `events.max=0`); the binding limit was `RLIMIT_AS=23G`, kernel
+  rc=134 `Fatal error: allocation failure during minor GC`, adjudicator rc=1,
+  **no verdict: resource limit** (not refused, not a target failure; target
+  remains spent; no coverage/admission/reserve change). 1 s RSS sampling (319
+  samples) climbed to ~24.5 GB decimal by ~101 s then plateaued (102–316 s
+  slope ~3 KiB/s); peak vs 0.39 GB private witness ~61.7×. `tools/cap_rss.sh`
+  gained `--decision` (16G→28G per-run authorization) and `--rss-log`;
+  `tools/rss_sampler.py` + 21 focused tests; receipt
+  `research/receipts/xcii773-attempt2-final-memory-run.md`.
 
 - [ ] **T11.120.2 (P0) Witness families rather than single witnesses.** For
   each eligible family, write several private implementations using different
