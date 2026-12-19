@@ -922,10 +922,10 @@
       }
     ],
     "current_window": [
-      "T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)",
       "T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)",
       "T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)",
-      "T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification"
+      "T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification",
+      "T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate,"
     ],
     "dependency_edges": [
       {
@@ -1202,6 +1202,15 @@
         "p0": 13,
         "p1": 8,
         "todo": 22
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate,",
+        "in_progress": 0,
+        "open": 0,
+        "p0": 0,
+        "p1": 0,
+        "todo": 0
       }
     ],
     "open_items_in_review_intakes": 114,
@@ -1308,7 +1317,7 @@
       "source_item": "T11.105.8"
     },
     "source": "TODO.md",
-    "total_items": 3417,
-    "total_open_items": 1958
+    "total_items": 3432,
+    "total_open_items": 1973
   }
 }

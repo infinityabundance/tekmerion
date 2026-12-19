@@ -26305,3 +26305,145 @@ without production wiring.
   prediction, attempt budget, Wilson intervals, double kernel, red-team,
   frozen-spec verdict bundle, cache transparency).  *Acceptance:* work continues
   sequentially with evidence; no fake completion.
+
+## T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate,
+## template provenance, mutation closure, and architectural follow-ups)
+
+- [ ] **T11.119.1 (P0) Diagnose the 2G attempt-2 cap fault, fix memory pressure,
+  and provide an RSS-based cap plus exact-cap rehearsal.** Inspect
+  `tools/cap.sh`/`cap_cargo.sh` and confirm how the cap is enforced (`RLIMIT_AS`
+  address-space, not RSS; the recorded peak 1,831,916 kB was below the 2G cap).
+  Record the diagnosis and the attempt-2 allocation-failure mechanism. Free
+  host memory / identify what caused the 27 memory-preflight test failures and
+  record the condition. Implement a cgroup v2 `memory.max` (or exact host
+  blocker if delegation/systemd is ineffective on this host) for an RSS cap of
+  about 6G, keeping RLIMIT_AS as defence in depth and never exceeding the
+  allowed cap. Rehearse the private arm p384 witness under that exact cap and
+  record its true peak RSS/address space. *Acceptance:* diagnosis, cap
+  implementation or named blocker, tests, exact-cap rehearsal evidence;
+  pushed/mirrored.
+
+- [ ] **T11.119.2 (P0) Pin the attempt-2 answer by deterministic re-emission.**
+  Re-run the frozen emitter on the same target without reading the answer text
+  (hash-only); it must reproduce the recorded answer SHA-256 `7ea3fd16…` byte
+  for byte, proving nothing changed. Record only digests/metadata in evidence.
+  *Acceptance:* pinned re-emission command output/digest evidence; pushed/mirrored.
+
+- [ ] **T11.119.3 (P0) Preregister and execute attempt-2 kernel re-execution
+  after resource fault.** Name it a kernel re-execution after resource fault for
+  attempt 2 (not a new attempt): same engine digests, same answer hash
+  `7ea3fd16…`, only the resource limit changed (RSS-based cap from T11.119.1).
+  OTS-anchor the preregistration before running, execute exactly one kernel
+  re-execution under the rehearsed cap, record the verdict/outcome honestly
+  (including `capped`/failure if it occurs), and do not retry. *Acceptance:*
+  anchored preregistration, single-run result/verdict evidence, updated reserve
+  ledger/receipt; pushed/mirrored.
+
+- [ ] **T11.119.4 (P0) Apply the self-containment admission gate to existing
+  admitted rows.** The fail-closed condition must apply to all 279 existing
+  accepted rows, not just future rows; report the headline as 246 self-contained
+  accepted plus 33 pending repair until fixed (do not hand-edit coverage;
+  implement sanctioned reporting/gate tooling and update derived dashboard/
+  claims consistently). Keep unbound rows clearly marked pending repair and
+  unable to pass strict admission. *Acceptance:* gate/report implementation,
+  tests, updated derived outputs; pushed/mirrored.
+
+- [ ] **T11.119.5 (P0) Track and repair the 33 unbound accepted rows.**
+  The 33 rows reference 12 distinct proof-local names (37 occurrences, including
+  `mmlemma` 3 rows and `swlemma` 5 rows) traced to consulted-proof-derived
+  templates; keep them in a pending-repair ledger/report until repaired through
+  sanctioned generation/admission tooling (no raw editing of accepted answers
+  or coverage ledger). *Acceptance:* pending-repair ledger + repair path/tooling
+  or precise blocker with tests; pushed/mirrored.
+
+- [ ] **T11.119.6 (P0) Tag every emitter template with origin commit and
+  exposure class and carry it into construction level.** Build a reviewable
+  template provenance map for `src/tools/emit.rs` (and related template/lemma
+  sources) naming each template's introducing commit and exposure class
+  (e.g. consulted-proof-derived vs independent); propagate the tag into each
+  row's construction level/evidence so self-contained and independently built
+  are separate questions. Include schema/tooling/tests and derived report;
+  if `src/**` tagging requires refreeze, follow the identity/refreeze protocol
+  when memory permits or record the exact blocker without faking. *Acceptance:*
+  provenance map/report/tests + propagated construction-level tag;
+  pushed/mirrored.
+
+- [ ] **T11.119.7 (P0) Settle the 9 equivalent mutation survivors through emission
+  and kernel.** Run the 9 surviving private `cmul` dev-row mutants (currently
+  classified equivalent under the precondition) through emission and the
+  kernel: if they close, confirm equivalence; if they do not, identify fragile
+  constructor/spec weakness and update the defect ledger. Record every attempt
+  with the attempt budget/ledger protocol. *Acceptance:* kernel/emission table
+  for all 9 survivors and updated defect ledger/receipt; pushed/mirrored.
+
+- [ ] **T11.119.8 (P0) Extend the mutation harness from one row to a sample of
+  the 246 self-contained accepted rows.** Publish a mutation score/refusal table
+  over a representative sample with actual instruction/spec mutants, keeping
+  survivors as defects and respecting bounded resource caps. *Acceptance:*
+  sampled mutation results + tests/receipt; pushed/mirrored.
+
+- [ ] **T11.119.9 (P0) Formalize and implement the snapshot trust boundary.**
+  Encode the invariant `Restore(s,c)=Ok(v) => Valid(v) & Applicable(v,c) &
+  Admissible(v,c)` including logical, semantic and epistemic integrity;
+  private-constructor validated snapshot types with no unchecked
+  deserialization path, provenance/context/knowledge-policy checks, and tests
+  covering contamination/prohibited knowledge/mismatched context. Move beyond
+  prototype toward production/Rust boundary where feasible and record blocker
+  otherwise. *Acceptance:* spec/invariant, implementation/tests, measured
+  checks; pushed/mirrored.
+
+- [ ] **T11.119.10 (P0) Prospectively validate a frozen coverage-frontier
+  portfolio prediction.** Freeze a specific predicted capability portfolio
+  (including the budget-24 modelled unlock target) before implementation,
+  implement its constituent capabilities on admissible development populations,
+  and measure how many predicted obligations actually become constructible;
+  compare predicted vs observed unlocks and report calibration honestly.
+  *Acceptance:* preregistered portfolio prediction + implementation + measured
+  results or precise blocker; pushed/mirrored.
+
+- [ ] **T11.119.11 (P0) Extend certified bound synthesis toward integer,
+  congruence, nonlinear and inductive reasoning integrated with DSFB.** Extend
+  the exact linear inequality certificate work to integer-specific reasoning,
+  congruences, nonlinear product envelopes and inductive range preservation;
+  integrate with DSFB inequality-obstruction discovery, incremental relational
+  constraint systems, constraint canonicalisation and persistent constraint/
+  certificate snapshots. Keep checking exact and separately certified.
+  *Acceptance:* implemented checked certificate extensions + tests/receipt or
+  precise blockers per extension; pushed/mirrored.
+
+- [ ] **T11.119.12 (P0) Complete the permanent adversarial corpus across all
+  reviewer-listed categories.** Ensure the permanent regression suite covers:
+  modified theorem statement, substituted machine artifact, contaminated
+  snapshot, missing mathematical premise, forged certificate, undeclared
+  dependency, prohibited knowledge, inconsistent assumptions, resource
+  exhaustion returning an execution failure (never a proof verdict), stale
+  checker identity requiring revalidation, unauthorised constructor switching
+  rejected/classified according to policy, and invalid evidence promotion
+  prevented from authoritative issuance. Each must remain a permanent firing
+  check. *Acceptance:* category coverage matrix, permanent tests, all refusals
+  firing; pushed/mirrored.
+
+- [ ] **T11.119.13 (P0) Run a frozen end-to-end comparison across unfamiliar
+  development implementations.** Combine snapshots, certified canonicalisation,
+  bound synthesis and DSFB on unfamiliar development implementations through
+  the production entry point; measure successful construction, marginal
+  mathematical work per successive theorem, snapshot restoration overhead,
+  reused primitives and ablations A–E; report honest negative results too.
+  *Acceptance:* preregistered experiment protocol + measured comparison or
+  precise blocker; pushed/mirrored.
+
+- [ ] **T11.119.14 (P0) Keep G3 executable refinement and the integrated
+  mathematical reasoning cycle continuously advanced.** Connect compiled
+  checker/constructor acceptance paths (including new arithmetic and acceptance
+  paths) to executable refinement obligations and the integrated reasoning
+  cycle rather than leaving them secondary; record concrete refinement
+  coverage and blockers. *Acceptance:* concrete refinement progress/obligations
+  with evidence or named blocker; pushed/mirrored.
+
+- [ ] **T11.119.15 (P0) Independent sealed validation after private
+  production-path validation.** Only after private same-shape witness
+  reachability through the exact frozen production path and exact-cap rehearsal,
+  conduct further protected evaluation with preregistration, attempt budgets
+  and honest outcome reporting; continue sustained progress toward 898/898.
+  *Acceptance:* eligibility/rehearsal evidence and preregistered protected
+  evaluation or honest blocker; pushed/mirrored.
