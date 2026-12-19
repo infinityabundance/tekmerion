@@ -8016,7 +8016,7 @@
       "roles": [
         "measured-receipt-footer"
       ],
-      "sha256": "9956fdace8e2d78044ead91058e290c1e737cbbce709475cc533f45e005b12e8"
+      "sha256": "b3839a2d56291d19bfb7331dae786ce07e0eef875ba00eb971ae54b403b93a2b"
     },
     {
       "commit": null,
@@ -10078,13 +10078,13 @@
         ],
         "correction_receipt": null,
         "elapsed_s": "1.690",
-        "introduced_commit": "4dfcc08d1672c0e447cef2ab9cb9b87d3f12ba2d",
+        "introduced_commit": "5763ac3043702b9060e73f1b795d4c3b87323a17",
         "kernel_sessions": 4,
         "max_session_s": "1.174",
         "nonzero_rc": 0,
         "path": "research/receipts/xcii757-math-state-snapshots-with-trust-fence.md",
         "recorded_footer": null,
-        "sha256": "9956fdace8e2d78044ead91058e290c1e737cbbce709475cc533f45e005b12e8",
+        "sha256": "b3839a2d56291d19bfb7331dae786ce07e0eef875ba00eb971ae54b403b93a2b",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       }

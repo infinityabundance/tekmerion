@@ -96,7 +96,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/receipts/xcii739-lifecycle-perf.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `1b136d7f33a58acf4293d0d6f07ede31b7ac12e008e405ded35684907e2deb50` |
 | `research/receipts/xcii746-amontsqr-kernel-eval-checks.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `edee7e69715847baa2f727d1d9859505d6b67b88ad70a324a1db60b6150098d4` |
 | `research/receipts/xcii756-linear-bound-cert.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `6ae315dcbaab3fd3b2c2e4aca47a358e91c892898b6a05f7eeead5d722b931ca` |
-| `research/receipts/xcii757-math-state-snapshots-with-trust-fence.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `9956fdace8e2d78044ead91058e290c1e737cbbce709475cc533f45e005b12e8` |
+| `research/receipts/xcii757-math-state-snapshots-with-trust-fence.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `b3839a2d56291d19bfb7331dae786ce07e0eef875ba00eb971ae54b403b93a2b` |
 | `src/tools/arith_derive/pass_close_primitives.rs` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `753bd7ec21252e74fdc25771f59131759288041c99746c2cbd86ae3cb58d4c1c` |
 | `research/axis-a/coverage.csv` | v0.4.0 | fe74eabaab08bde749ae7d8da4c19edf51f025f7 | release-coverage-snapshot | `7baae2c9879a834a111a2489d56830943f6dea9ca5e1213d78cad49f4bb480b2` |
 | `research/axis-a/coverage.csv` | v0.4.1 | d9f3fc8d237031ba485e69fe5e6d5c6af4b1a191 | release-coverage-snapshot | `8f0bcfd738564149c635e8a942921e5e3d2cb84f73ed63a660d53e094177cba6` |
