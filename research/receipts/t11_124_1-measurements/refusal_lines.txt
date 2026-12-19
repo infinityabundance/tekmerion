@@ -1,0 +1,2 @@
+ANSWER_EXCEPTION: Failure("FWD_UNCERTIFIABLE_ATOM: 75 of 75 residual quotient atoms not decidable to 0/1; first: FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1")
+Failure("FWD_UNCERTIFIABLE_ATOM: 75 of 75 residual quotient atoms not decidable to 0/1; first: FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1")

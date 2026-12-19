@@ -95,6 +95,16 @@ let rec bridge_lf_of_term tm =
   | Comb(Const("int_of_num",_),n) when is_numeral n -> Some([], dest_numeral n)
   | _ -> Some(([(tm, num_1)], num_0));;
 
+(* tools/bridge.ml, 6c.1: build `sum k_i * x_i + c' as one int term *)
+let bridge_lf_term (xs,c) =
+  let prods = List.map (fun (t,k) ->
+      if Num.eq_num k num_1 then t
+      else mk_binop bridge_int_mul_tm (bridge_int_lit k) t) xs in
+  let all = if Num.eq_num c num_0 then prods else prods @ [bridge_int_lit c] in
+  match all with
+  | [] -> bridge_int_lit num_0
+  | t::ts -> List.fold_left (fun a b -> mk_binop bridge_int_add_tm a b) t ts;;
+
 (* tools/bridge.ml *)
 let bridge_mk_imps sups goal =
   itlist (fun a b -> mk_imp(a,b)) (List.map concl sups) goal;;

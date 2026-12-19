@@ -650,6 +650,18 @@ requirement:
   and ledger gate. *Acceptance:* generic rounding+decide-outside implementation,
   tests, development run result/closed verdict or exact next blocker, receipt;
   pushed/mirrored.
+  **Progress (XCII.780):** added derived `FWD_INT_LT_SUC_LE`, bounded
+  Chvátal–Gomory rounding replay, exact integer interval propagation and
+  decide-outside in `tools/bridge_fwd_mont.ml`; `fwd_try_force_atom` now emits
+  at most one certificate and refuses uncertifiable atoms explicitly with
+  `FWD_UNCERTIFIABLE_ATOM`. 69-check OCaml selftest + 9 Python tests pass;
+  private p384 witness still checked (cgroup peak 466,337,792 B); development
+  `tomont_p384` markers 532→382, cgroup peak 556,765,184 B, max live 443,809,128 B,
+  failing-proof probes 150→0, ledger gate pass. Next blocker: 75/75 residual
+  quotient atoms are not singleton 0/1 (32 free binary carry atoms 0..1 and 43
+  non-binary word/input atoms); need branch/case handling of free binary atoms
+  and/or generic decoded normalisation before a verdict. Receipt
+  `t11_124_1-fwd-rounding-decide.md`; keep open.
 
 - [ ] **T11.124.2 (P0) Find and fix the ~20 GiB live-heap reference holder.**
   A failed `prove` left ~20 GiB live after returning; determine whether it is

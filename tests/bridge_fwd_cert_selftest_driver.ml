@@ -52,6 +52,8 @@ let contains sub s =
     else go (j + 1) in
   n = 0 || go 0;;
 
+
+
 let expect_failure name pred f =
   let matched = ref false and msg = ref "" in
   (try ignore (f ())
@@ -197,6 +199,81 @@ let () =
   ignore (expect_failure "cert: non-linear goal wrapped as GUARD"
     (fun s -> starts_with "FWD_ARITH_GUARD" s)
     (fun () -> fwd_prove_imps "shape" badths ngoal));
+
+  (* --- 4. Integer rounding inside the bounded certificate ----------- *)
+
+  (* 2*x <= 1 over integers forces x <= 0 (rational LP allows 1/2). *)
+  let two_a = mk_binop bridge_int_mul_tm (lit (i 2)) a in
+  let h_round = ASSUME (le two_a (lit (i 1))) in
+  let h_nonneg = ASSUME (le (lit (i 0)) a) in
+  let ths_round = h_round :: h_nonneg :: junk 7 "r" in
+  check_cert "round: 2*x<=1 & 0<=x gives x=0 (9 hyps)"
+    ths_round (eq a (lit (i 0)))
+    (fwd_prove_imps "round_eq" ths_round (eq a (lit (i 0))));
+
+  (* 2*x <= 3 rounds to x <= 1. *)
+  let h_round3 = ASSUME (le two_a (lit (i 3))) in
+  let ths_round3 = h_round3 :: junk 8 "s" in
+  check_cert "round: 2*x<=3 gives x<=1 (9 hyps)"
+    ths_round3 (le a (lit (i 1)))
+    (fwd_prove_imps "round_le" ths_round3 (le a (lit (i 1))));
+
+  (* Negative floor: 2*x <= -1 rounds to x <= -1. *)
+  let h_roundneg = ASSUME (le two_a (lit (i (-1)))) in
+  let ths_roundneg = h_roundneg :: junk 8 "n" in
+  check_cert "round: 2*x<=-1 gives x<=-1 (9 hyps)"
+    ths_roundneg (le a (lit (i (-1))))
+    (fwd_prove_imps "round_neg" ths_roundneg (le a (lit (i (-1)))));
+
+  (* Equality integrality: 2*x = 1 is inconsistent over integers. *)
+  let h_eq2 = ASSUME (eq two_a (lit (i 1))) in
+  let ths_eq2 = h_eq2 :: junk 8 "e" in
+  check_cert "round: 2*x=1 equality contradiction (9 hyps)"
+    ths_eq2 (le a (lit (i 0)))
+    (fwd_prove_imps "round_eq_contra" ths_eq2 (le a (lit (i 0))));
+
+  (* Integrality-forced quotient atom: 3*x = y, 0<=y<=1, 0<=x -> x=0. *)
+  let three_a = mk_binop bridge_int_mul_tm (lit (i 3)) a in
+  let h_q1 = ASSUME (eq three_a b) in
+  let h_q2 = ASSUME (le (lit (i 0)) b) in
+  let h_q3 = ASSUME (le b (lit (i 1))) in
+  let h_q4 = ASSUME (le (lit (i 0)) a) in
+  let ths_q = h_q1 :: h_q2 :: h_q3 :: h_q4 :: junk 5 "q" in
+  check_cert "round: 3*x=y & 0<=y<=1 gives x=0 (9 hyps)"
+    ths_q (eq a (lit (i 0)))
+    (fwd_prove_imps "quotient_atom" ths_q (eq a (lit (i 0))));
+
+  (* --- 5. Exact integer interval decision outside the kernel -------- *)
+
+  let x = var "ix" and y = var "iy" in
+  let b0 = i 0 and b1 = i 1 and b10 = i 10 in
+  let d_bin, lo_b, hi_b =
+    fwd_cert_decide_atom [] [(x,(Some b0, Some b1))] x in
+  check "decide: binary range is classified undecided"
+    (d_bin = "binary" &&
+     (match lo_b with Some u -> Num.eq_num u b0 | None -> false) &&
+     (match hi_b with Some u -> Num.eq_num u b1 | None -> false));
+
+  let row3 = [([(x, i 3); (y, i (-1))], i 0)] in
+  let bnd = [(x,(Some b0, Some b10)); (y,(Some b0, Some b1))] in
+  let d_dec, lo_d, _ =
+    fwd_cert_decide_atom row3 bnd x in
+  check "decide: 3*x=y & 0<=y<=1 forces x=0 exactly"
+    (d_dec = "decided" &&
+     (match lo_d with Some u -> Num.eq_num u b0 | None -> false));
+
+  let d_unc, lo_u, hi_u =
+    fwd_cert_decide_atom [] [(x,(Some b0, Some b10))] x in
+  check "decide: non-binary range is explicitly uncertifiable"
+    (d_unc = "uncertifiable" &&
+     (match lo_u with Some u -> Num.eq_num u b0 | None -> false) &&
+     (match hi_u with Some u -> Num.eq_num u b10 | None -> false));
+
+  let row_inf = [([(x, i 2)], i (-1))] in
+  let bnd_inf = [(x,(Some b0, Some b10))] in
+  let d_inf, _, _ = fwd_cert_decide_atom row_inf bnd_inf x in
+  check "decide: 2*x=1 is infeasible over integers"
+    (d_inf = "infeasible");
 ;;
 
 Printf.printf "BRIDGE_FWD_CERT_OK checks=%d failures=%d\n%!" !checks !failures;;

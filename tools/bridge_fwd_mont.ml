@@ -371,6 +371,14 @@ let FWD_NOT_NEG_GE = prove
  (`!G:int. ~(&0 <= --G - &1) <=> (&0 <= G)`,
   GEN_TAC THEN INT_ARITH_TAC);;
 
+(* The single discrete integer step used by Chvatal-Gomory rounding:
+   for integer `x` and `y`, `x < y + 1` already gives `x <= y`.  Derived
+   from `INT_LT_DISCRETE` and addition cancellation; no new axiom. *)
+let FWD_INT_LT_SUC_LE = prove
+ (`!x y:int. x < y + &1 ==> x <= y`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[INT_LT_DISCRETE; INT_LE_RADD]);;
+
 (* BEGIN FWD_LP_STANDALONE *)
 let fwd_cert_lcm a b =
   if Num.eq_num a fwd_zero || Num.eq_num b fwd_zero then fwd_zero
@@ -505,12 +513,153 @@ let fwd_cert_lf_eq tm =
     | _ -> None
   else None;;
 
+(* ------------------------------------------------------------------------- *)
+(* 6a.1 Exact integer interval reasoning outside the kernel.                 *)
+(*                                                                           *)
+(* Residual quotient atoms are decided from decoded box bounds and linear   *)
+(* equality rows using exact Num arithmetic with integer ceil/floor at each  *)
+(* division (a bounded interval propagation).  The result is classified so   *)
+(* the caller can emit one certificate for a decided 0/1 value or refuse an  *)
+(* uncertifiable atom explicitly; it never probes both branches with a       *)
+(* failing kernel proof.                                                     *)
+(* ------------------------------------------------------------------------- *)
+
+(* Decision outcome is a tagged tuple:
+   ("infeasible", None, None)
+   | ("decided", Some v, Some v)
+   | ("binary", Some lo, Some hi)
+   | ("uncertifiable", lo, hi). *)
+let fwd_cert_bound_find bounds a =
+  try snd (List.find (fun (b,_) -> aconv a b) bounds)
+  with Not_found -> (None, None);;
+
+let fwd_cert_bound_has bounds a =
+  List.exists (fun (b,_) -> aconv a b) bounds;;
+
+let fwd_cert_bound_set bounds a lo hi =
+  (a, (lo, hi)) :: List.filter (fun (b,_) -> not (aconv a b)) bounds;;
+
+(* rows are linear equations `sum k_i x_i + c = 0'; bounds are exact integer
+   intervals.  Propagate each row by exact ceil/floor division of the known
+   interval of the remaining terms.  At most eight rounds, no open-ended
+   loop. *)
+let fwd_cert_interval_narrow rows bounds target =
+  let bounds = ref bounds in
+  let infeasible = ref false in
+  let get a = fwd_cert_bound_find !bounds a in
+  let put a lo hi =
+    bounds := fwd_cert_bound_set !bounds a lo hi;
+    match lo, hi with
+    | Some l, Some h when Num.lt_num h l -> infeasible := true
+    | _ -> () in
+  List.iter (fun (xs,_) ->
+      List.iter (fun (a,_) ->
+          if not (fwd_cert_bound_has !bounds a) then put a None None) xs) rows;
+  if not (fwd_cert_bound_has !bounds target) then put target None None;
+  let round = ref 0 in
+  let changed = ref true in
+  while !changed && !round < 8 && not !infeasible do
+    incr round;
+    changed := false;
+    List.iter (fun (xs,c) ->
+        if not !infeasible then
+        List.iter (fun (x,kx) ->
+            if not !infeasible && not (Num.eq_num kx fwd_zero) then begin
+              let lsum = ref c and usum = ref c in
+              let okl = ref true and oku = ref true in
+              List.iter (fun (a,ka) ->
+                  if not (aconv a x) && not (Num.eq_num ka fwd_zero) then begin
+                    let (la,ha) = get a in
+                    if Num.lt_num fwd_zero ka then begin
+                      (match la with
+                       | Some v -> lsum := Num.add_num !lsum (Num.mult_num ka v)
+                       | None -> okl := false);
+                      (match ha with
+                       | Some v -> usum := Num.add_num !usum (Num.mult_num ka v)
+                       | None -> oku := false)
+                    end else begin
+                      (match ha with
+                       | Some v -> lsum := Num.add_num !lsum (Num.mult_num ka v)
+                       | None -> okl := false);
+                      (match la with
+                       | Some v -> usum := Num.add_num !usum (Num.mult_num ka v)
+                       | None -> oku := false)
+                    end
+                  end) xs;
+              let (lo0,hi0) = get x in
+              let lo = ref lo0 and hi = ref hi0 in
+              let local_changed = ref false in
+              let update_lo v =
+                match !lo with
+                | Some u when Num.le_num v u -> ()
+                | _ -> lo := Some v; local_changed := true; changed := true in
+              let update_hi v =
+                match !hi with
+                | Some u when Num.le_num u v -> ()
+                | _ -> hi := Some v; local_changed := true; changed := true in
+              if !oku then begin
+                let bound = Num.minus_num !usum in
+                if Num.lt_num fwd_zero kx then
+                  update_lo (Num.ceiling_num (Num.div_num bound kx))
+                else
+                  update_hi (Num.floor_num (Num.div_num bound kx))
+              end;
+              if !okl then begin
+                let bound = Num.minus_num !lsum in
+                if Num.lt_num fwd_zero kx then
+                  update_hi (Num.floor_num (Num.div_num bound kx))
+                else
+                  update_lo (Num.ceiling_num (Num.div_num bound kx))
+              end;
+              match !lo, !hi with
+              | Some l, Some h when Num.lt_num h l -> infeasible := true
+              | _ -> if !local_changed then put x !lo !hi
+            end) xs) rows
+  done;
+  (!bounds, !infeasible);;
+
+let fwd_cert_decide_atom rows bounds target =
+  let (bounds', infeasible) = fwd_cert_interval_narrow rows bounds target in
+  if infeasible then ("infeasible", None, None) else
+  let (lo,hi) = fwd_cert_bound_find bounds' target in
+  match lo, hi with
+  | Some l, Some h when Num.eq_num l h -> ("decided", Some l, Some h)
+  | Some l, Some h when Num.le_num fwd_zero l && Num.le_num h fwd_one ->
+      ("binary", Some l, Some h)
+  | _ -> ("uncertifiable", lo, hi);;
+
+(* ------------------------------------------------------------------------- *)
+(* 6a.2 Chvatal-Gomory rounding cuts for large closures.                     *)
+(*                                                                           *)
+(* A source inequality is a nonnegative linear form `0 <= sum k_i x_i + c'  *)
+(* with integer coefficients and constant.  A nonnegative integer-weighted   *)
+(* combination with coefficient gcd `g > 1' whose constant is not divisible  *)
+(* by `g' is rounded to `0 <= sum (k_i/g) x_i + floor(c/g)' by the kernel    *)
+(* step `x < y + 1 ==> x <= y'.  The numeric closure is bounded and runs     *)
+(* outside the kernel; only used cuts are replayed, each with a linear-size  *)
+(* derived-rule proof.  No new axiom or oracle is introduced.                *)
+(* ------------------------------------------------------------------------- *)
+
+(* CG closure node: (form, source_thunk option, parents, divisor). *)
+let fwd_cg_node_form (f,_,_,_) = f;;
+let fwd_cg_node_thunk (_,t,_,_) = t;;
+let fwd_cg_node_parents (_,_,p,_) = p;;
+let fwd_cg_node_div (_,_,_,d) = d;;
+
+let fwd_cert_form_eq (xs,c) (ys,d) =
+  Num.eq_num c d &&
+  List.for_all (fun (t,k) ->
+      Num.eq_num k (bridge_lf_coeff t ys)) xs &&
+  List.for_all (fun (t,k) ->
+      Num.eq_num k (bridge_lf_coeff t xs)) ys;;
+
 (* Build a kernel-checked proof of `0 <= g_tm' from the antecedent terms,    *)
 (* returning a theorem whose hypotheses are a subset of `hyps_terms'.        *)
 let fwd_cert_nonneg hyps_terms g_tm =
   let zero_tm = bridge_int_lit fwd_zero in
   let one_tm = bridge_int_lit fwd_one in
   let sub_tm = `(-):int->int->int` in
+  let le_zero_tm = mk_comb(`(<=):int->int->bool`, zero_tm) in
   let eqs = ref [] and ineqs = ref [] in
   List.iteri (fun idx tm ->
       match tm with
@@ -544,35 +693,253 @@ let fwd_cert_nonneg hyps_terms g_tm =
   let eq_arr = Array.of_list eqs and ineq_arr = Array.of_list ineqs in
   let atoms_arr = Array.of_list atoms in
   let m_atoms = Array.length atoms_arr in
-  let total_col = 2 * n_eq + n_ineq in
-  let ncols = total_col + 1 in
-  let m = m_atoms + 1 in
-  let matrix = Array.init m (fun _ -> Array.make ncols fwd_zero) in
+  let base_forms = Array.map (fun (_,_,_,_,_,f) -> f) ineq_arr in
+  let nonneg_ineq_th kind tm a b =
+    if kind = 0 then
+      EQ_MP (SYM (ISPECL [b; a] INT_SUB_LE)) (ASSUME tm)
+    else
+      let a1 = mk_binop bridge_int_add_tm a one_tm in
+      let th1 = EQ_MP (ISPECL [a; b] INT_LT_DISCRETE) (ASSUME tm) in
+      EQ_MP (SYM (ISPECL [b; a1] INT_SUB_LE)) th1 in
+  let solve_lp ineq_forms_arr =
+    let n_all_ineq = Array.length ineq_forms_arr in
+    let total_col = 2 * n_eq + n_all_ineq in
+    let ncols = total_col + 1 in
+    let m = m_atoms + 1 in
+    let matrix = Array.init m (fun _ -> Array.make ncols fwd_zero) in
+    for r = 0 to m - 1 do
+      let row = matrix.(r) in
+      let coeff f =
+        if r < m_atoms then bridge_lf_coeff atoms_arr.(r) (fst f)
+        else snd f in
+      for i = 0 to n_eq - 1 do
+        let (_,_,f) = eq_arr.(i) in
+        let c = coeff f in
+        row.(i) <- c;
+        row.(n_eq + i) <- Num.minus_num c
+      done;
+      for j = 0 to n_all_ineq - 1 do
+        row.(2 * n_eq + j) <- coeff ineq_forms_arr.(j)
+      done;
+      row.(total_col) <- coeff n_form
+    done;
+    let rhs = Array.init m (fun r ->
+      if r < m_atoms then fwd_zero else Num.minus_num fwd_one) in
+    let z = match fwd_cert_lp_feasible matrix rhs ncols with
+      | Some z -> z
+      | None -> failwith "FWD_CERT_NOMATCH" in
+    (z, total_col) in
+  let cut_forms = ref [] in
+  let proof_of_node_opt = ref (None : (int -> thm) option) in
+  let base_count_ref = ref 0 in
+  let z_and_col =
+    try Some (solve_lp base_forms)
+    with Failure s when s = "FWD_CERT_NOMATCH" -> None in
+  let (z, total_col) =
+    match z_and_col with
+    | Some res -> res
+    | None ->
+        let dummy_node = (([], fwd_zero), None, [], fwd_one) in
+        let sources = ref [] in
+        let add_source form thunk =
+          sources := (form, thunk) :: !sources in
+        Array.iteri (fun _ (_,tm,kind,a,b,f) ->
+            add_source f (fun () -> nonneg_ineq_th kind tm a b)) ineq_arr;
+        Array.iteri (fun _ (_,tm,f) ->
+            let l = lhand tm and r = rand tm in
+            add_source f (fun () ->
+                let hle = MP (ISPECL [r; l] INT_EQ_IMP_LE)
+                             (SYM (ASSUME tm)) in
+                EQ_MP (SYM (ISPECL [l; r] INT_SUB_LE)) hle);
+            add_source (bridge_lf_neg f) (fun () ->
+                let hle = MP (ISPECL [l; r] INT_EQ_IMP_LE)
+                             (ASSUME tm) in
+                EQ_MP (SYM (ISPECL [r; l] INT_SUB_LE)) hle)) eq_arr;
+        add_source n_form (fun () -> ASSUME (BRIDGE_INT_LE zero_tm n_tm));
+        let source_list = List.rev !sources in
+        let base_count = List.length source_list in
+        base_count_ref := base_count;
+        let max_cuts = 64 and max_pairs = 512 and max_rounds = 3 in
+        let cap = base_count + max_cuts + 1 in
+        let nodes = Array.make cap dummy_node in
+        List.iteri (fun i (form, thunk) ->
+            nodes.(i) <- (form, Some thunk, [], fwd_one)) source_list;
+        let node_count = ref base_count in
+        let form_exists f =
+          let found = ref false in
+          let i = ref 0 in
+          while !i < !node_count && not !found do
+            if fwd_cert_form_eq (fwd_cg_node_form nodes.(!i)) f then found := true;
+            incr i
+          done;
+          !found in
+        let add_cut_node f parents g =
+          if !node_count >= base_count + max_cuts then false
+          else if form_exists f then false
+          else begin
+            nodes.(!node_count) <- (f, None, parents, g);
+            incr node_count;
+            true
+          end in
+        let try_add_cut ids weights =
+          if !node_count >= base_count + max_cuts then ()
+          else begin
+            let forms = List.map (fun i -> fwd_cg_node_form nodes.(i)) ids in
+            let comb = ref ([], fwd_zero) in
+            List.iter2 (fun form w ->
+                comb := bridge_lf_add !comb (bridge_lf_scale w form))
+              forms weights;
+            let (xs,c) = !comb in
+            if List.for_all (fun (_,k) -> Num.is_integer_num k) xs &&
+               Num.is_integer_num c then begin
+              let g = List.fold_left (fun acc (_,k) ->
+                  let ak = Num.abs_num k in
+                  if Num.eq_num ak fwd_zero then acc
+                  else if Num.eq_num acc fwd_zero then ak
+                  else gcd_num acc ak) fwd_zero xs in
+              if Num.gt_num g fwd_one then begin
+                let q = Num.floor_num (Num.div_num c g) in
+                let rem = Num.sub_num c (Num.mult_num g q) in
+                if not (Num.eq_num rem fwd_zero) &&
+                   Num.le_num fwd_zero rem && Num.lt_num rem g then begin
+                  let xs' = List.map (fun (a,k) ->
+                      let kq = Num.div_num k g in
+                      if not (Num.is_integer_num kq) then
+                        failwith "FWD_CERT: non-integral CG coefficient";
+                      (a, kq)) xs in
+                  let parents = List.filter (fun (_,w) ->
+                      not (Num.eq_num w fwd_zero))
+                      (List.combine ids weights) in
+                  ignore (add_cut_node (xs', q) parents g)
+                end
+              end
+            end
+          end in
+        for i = 0 to base_count - 1 do
+          try_add_cut [i] [fwd_one]
+        done;
+        let pairs_checked = ref 0 in
+        for _ = 1 to max_rounds do
+          let before = !node_count in
+          let i = ref 0 in
+          while !i < before && !node_count < base_count + max_cuts &&
+                !pairs_checked < max_pairs do
+            let j = ref (!i + 1) in
+            while !j < before && !node_count < base_count + max_cuts &&
+                  !pairs_checked < max_pairs do
+              let fi = fwd_cg_node_form nodes.(!i)
+              and fj = fwd_cg_node_form nodes.(!j) in
+              let share = List.exists (fun (a,_) ->
+                  List.exists (fun (b,_) -> aconv a b) (fst fj)) (fst fi) in
+              if share then begin
+                incr pairs_checked;
+                try_add_cut [!i; !j] [fwd_one; fwd_one]
+              end;
+              incr j
+            done;
+            incr i
+          done
+        done;
+        let cuts_rev = ref [] in
+        for i = base_count to !node_count - 1 do
+          cuts_rev := fwd_cg_node_form nodes.(i) :: !cuts_rev
+        done;
+        let cuts = List.rev !cuts_rev in
+        cut_forms := cuts;
+        let cut_arr = Array.of_list cuts in
+        let all_forms = Array.append base_forms cut_arr in
+        let res = solve_lp all_forms in
+        let proof_cache = ref [] in
+        let rec proof_of_node idx =
+          try List.assoc idx !proof_cache with Not_found ->
+            let node = nodes.(idx) in
+            let th =
+              match fwd_cg_node_thunk node with
+              | Some f -> f ()
+              | None ->
+                  let parents = fwd_cg_node_parents node in
+                  let pieces = List.map (fun (pi,w) ->
+                      let hp = proof_of_node pi in
+                      let p = rand (concl hp) in
+                      if Num.eq_num w fwd_one then (hp, p)
+                      else
+                        let hs = MP (ISPECL [bridge_int_lit w; p] INT_LE_MUL)
+                                   (CONJ (fwd_pos_le w) hp) in
+                        (hs, rand (concl hs))) parents in
+                  let (h_sum,s_tm) = match pieces with
+                    | [] -> failwith "FWD_CERT: empty CG proof step"
+                    | (h0,p0)::rest ->
+                        List.fold_left (fun (h,p) (h2,p2) ->
+                            let h' = MP (ISPECL [p; p2] INT_LE_ADD)
+                                       (CONJ h h2) in
+                            (h', rand (concl h'))) (h0,p0) rest in
+                  let f_raw = List.fold_left (fun acc (pi,w) ->
+                      bridge_lf_add acc
+                        (bridge_lf_scale w (fwd_cg_node_form nodes.(pi))))
+                      ([], fwd_zero) parents in
+                  let f_raw_tm = bridge_lf_term f_raw in
+                  let h_norm =
+                    if aconv s_tm f_raw_tm then h_sum
+                    else
+                      let heq = prove(mk_eq(s_tm, f_raw_tm),
+                                      CONV_TAC INT_RING) in
+                      EQ_MP (AP_TERM le_zero_tm heq) h_sum in
+                  let g = fwd_cg_node_div node in
+                  if Num.eq_num g fwd_one then h_norm
+                  else begin
+                    let q_cut = snd (fwd_cg_node_form node) in
+                    let r = Num.sub_num (snd f_raw)
+                        (Num.mult_num g q_cut) in
+                    let target_tm = bridge_lf_term (fwd_cg_node_form node) in
+                    let gtm = bridge_int_lit g in
+                    let prod_tm = mk_binop bridge_int_mul_tm gtm target_tm in
+                    let rhs_term = mk_binop bridge_int_add_tm prod_tm
+                        (bridge_int_lit r) in
+                    let heq2 = prove(mk_eq(f_raw_tm, rhs_term),
+                                     CONV_TAC INT_RING) in
+                    let h_rw = EQ_MP (AP_TERM le_zero_tm heq2) h_norm in
+                    let h_rpos = prove
+                        (mk_binop `(<):int->int->bool` zero_tm gtm,
+                         CONV_TAC INT_REDUCE_CONV) in
 
-  for r = 0 to m - 1 do
-    let row = matrix.(r) in
-    let coeff f =
-      if r < m_atoms then bridge_lf_coeff atoms_arr.(r) (fst f)
-      else snd f in
-    for i = 0 to n_eq - 1 do
-      let (_,_,f) = eq_arr.(i) in
-      let c = coeff f in
-      row.(i) <- c;
-      row.(n_eq + i) <- Num.minus_num c
-    done;
-    for j = 0 to n_ineq - 1 do
-      let (_,_,_,_,_,f) = ineq_arr.(j) in
-      row.(2 * n_eq + j) <- coeff f
-    done;
-    row.(total_col) <- coeff n_form
-  done;
-  let rhs = Array.init m (fun r ->
-    if r < m_atoms then fwd_zero else Num.minus_num fwd_one) in
-  let z = match fwd_cert_lp_feasible matrix rhs ncols with
-    | Some z -> z
-    | None -> failwith "FWD_CERT_NOMATCH" in
+                    let h_rlt = prove
+                        (mk_binop `(<):int->int->bool`
+                           (bridge_int_lit r) gtm,
+                         CONV_TAC INT_REDUCE_CONV) in
+                    let h_lt0 = EQ_MP
+                        (SYM (ISPECL [bridge_int_lit r; gtm; prod_tm]
+                               INT_LT_RADD))
+                        h_rlt in
+                    let h_lt1 = CONV_RULE
+                        (LAND_CONV (REWR_CONV INT_ADD_SYM)) h_lt0 in
+                    let h_lt2 = CONV_RULE
+                        (RAND_CONV (REWR_CONV INT_ADD_SYM)) h_lt1 in
+                    let tp1 = mk_binop bridge_int_add_tm target_tm one_tm in
+                    let b_tm = mk_binop bridge_int_mul_tm gtm tp1 in
+                    let rhs_eq = prove
+                        (mk_eq(mk_binop bridge_int_add_tm prod_tm gtm, b_tm),
+                         CONV_TAC INT_RING) in
+                    let h_lt_step = CONV_RULE
+                        (RAND_CONV (REWR_CONV rhs_eq)) h_lt2 in
+                    let h_posprod = MP
+                        (ISPECL [zero_tm; rhs_term; b_tm] INT_LET_TRANS)
+                        (CONJ h_rw h_lt_step) in
+                    let iff = MP
+                        (ISPECL [zero_tm; tp1; gtm] INT_LT_LMUL_EQ)
+                        h_rpos in
+                    let iff' = REWRITE_RULE[INT_MUL_RZERO] iff in
+                    let h_lt_mul = EQ_MP iff' h_posprod in
+                    MP (ISPECL [zero_tm; target_tm] FWD_INT_LT_SUC_LE)
+                       h_lt_mul
+                  end in
+            proof_cache := (idx, th) :: !proof_cache;
+            th in
+        proof_of_node_opt := Some proof_of_node;
+        res in
+  let n_cut = List.length !cut_forms in
   let lam i = Num.sub_num z.(i) z.(n_eq + i) in
   let mu j = z.(2 * n_eq + j) in
+  let mu_cut k = z.(2 * n_eq + n_ineq + k) in
   let nu = z.(total_col) in
   (* Exact rational replay of the certificate before any proof is built. *)
   let comb = ref ([], fwd_zero) in
@@ -584,6 +951,9 @@ let fwd_cert_nonneg hyps_terms g_tm =
     let (_,_,_,_,_,f) = ineq_arr.(j) in
     comb := bridge_lf_add !comb (bridge_lf_scale (mu j) f)
   done;
+  List.iteri (fun k f ->
+      comb := bridge_lf_add !comb (bridge_lf_scale (mu_cut k) f))
+    !cut_forms;
   comb := bridge_lf_add !comb (bridge_lf_scale nu n_form);
   if fst !comb <> [] ||
      not (Num.eq_num (snd !comb) (Num.minus_num fwd_one)) then
@@ -594,6 +964,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
       (Num.abs_num (snd (numdom q))) in
   for i = 0 to n_eq - 1 do add_den (lam i) done;
   for j = 0 to n_ineq - 1 do add_den (mu j) done;
+  for k = 0 to n_cut - 1 do add_den (mu_cut k) done;
   add_den nu;
   let D = !den_acc in
   if not (Num.is_integer_num D) || Num.le_num D fwd_zero then
@@ -621,13 +992,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
     if Num.lt_num m fwd_zero then
       failwith "FWD_CERT: negative inequality multiplier";
     if not (Num.eq_num m fwd_zero) then begin
-      let h0 =
-        if kind = 0 then
-          EQ_MP (SYM (ISPECL [b; a] INT_SUB_LE)) (ASSUME tm)
-        else
-          let a1 = mk_binop bridge_int_add_tm a one_tm in
-          let th1 = EQ_MP (ISPECL [a; b] INT_LT_DISCRETE) (ASSUME tm) in
-          EQ_MP (SYM (ISPECL [b; a1] INT_SUB_LE)) th1 in
+      let h0 = nonneg_ineq_th kind tm a b in
       let p = rand (concl h0) in
       if Num.eq_num m fwd_one then le_pieces := (h0, p) :: !le_pieces
       else begin
@@ -637,6 +1002,25 @@ let fwd_cert_nonneg hyps_terms g_tm =
       end
     end
   done;
+  (match !proof_of_node_opt with
+   | None -> ()
+   | Some proof_of_node ->
+       for k = 0 to n_cut - 1 do
+         let m = int_w (mu_cut k) in
+         if Num.lt_num m fwd_zero then
+           failwith "FWD_CERT: negative cut multiplier";
+         if not (Num.eq_num m fwd_zero) then begin
+           let th_cut = proof_of_node (!base_count_ref + k) in
+           let p = rand (concl th_cut) in
+           if Num.eq_num m fwd_one then
+             le_pieces := (th_cut, p) :: !le_pieces
+           else begin
+             let hs = MP (ISPECL [bridge_int_lit m; p] INT_LE_MUL)
+                        (CONJ (fwd_pos_le m) th_cut) in
+             le_pieces := (hs, rand (concl hs)) :: !le_pieces
+           end
+         end
+       done);
   let nu_w = int_w nu in
   if Num.lt_num nu_w fwd_zero then
     failwith "FWD_CERT: negative goal-negation multiplier";
@@ -675,8 +1059,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
           prove(mk_eq(mk_binop bridge_int_add_tm eq_delta i_sum_tm,
                       minus_D_tm), CONV_TAC INT_RING) in
         TRANS (SYM h_add_zero) h_id in
-  let le_zero_fn = mk_comb(`(<=):int->int->bool`, zero_tm) in
-  let h_le_false = EQ_MP (AP_TERM le_zero_fn h_isum_eq) h_le_sum in
+  let h_le_false = EQ_MP (AP_TERM le_zero_tm h_isum_eq) h_le_sum in
   let p_ground = BRIDGE_INT_LE zero_tm minus_D_tm in
   let h_not_ground =
     let hP = ASSUME p_ground in
@@ -686,7 +1069,6 @@ let fwd_cert_nonneg hyps_terms g_tm =
   let h_not_neg = NOT_INTRO (DISCH p_neg fth) in
   let h_goal = EQ_MP (SPEC g_tm FWD_NOT_NEG_GE) h_not_neg in
   h_goal;;
-
 let fwd_linear_cert_prove ths goal =
   let hyps_terms = List.map concl ths in
   let goff = `(-):int->int->int` in
@@ -1124,12 +1506,34 @@ let fwd_try_force_atom rows tbl target max_rows =
       Some (List.fold_left (fun acc h -> MP acc h) th ths)
     with Failure s ->
       if fwd_has_prefix "FWD_ARITH_GUARD" s then raise (Failure s) else None in
-  match try_val fwd_zero with
-  | Some th -> Some(fwd_zero, th)
-  | None ->
-      (match try_val fwd_one with
-       | Some th -> Some(fwd_one, th)
-       | None -> None);;
+  let rows_forms = List.map snd selected in
+  let bounds_list = List.map (fun a ->
+      let (lo,hi) = fwd_tbl_find tbl a in
+      (a, ((match lo with Some(v,_) -> Some v | None -> None),
+           (match hi with Some(v,_) -> Some v | None -> None)))) atoms in
+  match fwd_cert_decide_atom rows_forms bounds_list target with
+  | ("decided", Some v, _) when Num.eq_num v fwd_zero || Num.eq_num v fwd_one ->
+      (match try_val v with
+       | Some th -> ("forced", Some v, Some th, "")
+       | None -> ("refused", None, None, Printf.sprintf
+           "FWD_UNCERTIFIABLE_ATOM: decided target %s but kernel certificate failed"
+           (Num.string_of_num v)))
+  | ("decided", Some v, _) ->
+      ("refused", None, None, Printf.sprintf
+        "FWD_UNCERTIFIABLE_ATOM: target decided to non-binary value %s"
+        (Num.string_of_num v))
+  | ("binary", Some lo, Some hi) ->
+      ("refused", None, None, Printf.sprintf
+        "FWD_UNCERTIFIABLE_ATOM: target range %s..%s is binary but not a singleton 0/1"
+        (Num.string_of_num lo) (Num.string_of_num hi))
+  | ("uncertifiable", lo, hi) ->
+      ("refused", None, None, Printf.sprintf
+        "FWD_UNCERTIFIABLE_ATOM: target is not certified binary (range %s..%s)"
+        (match lo with None -> "?" | Some v -> Num.string_of_num v)
+        (match hi with None -> "?" | Some v -> Num.string_of_num v))
+  | _ ->
+      ("refused", None, None,
+       "FWD_UNCERTIFIABLE_ATOM: integer interval closure is infeasible");;
 
 let fwd_try_force_bound rows tbl target side v max_rows =
   let rec grow frontier selected fuel =
@@ -1395,13 +1799,14 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
         if bad = [] then (rows_acc, residual, forced_acc, tbl_acc)
         else begin
           let progressed = ref false in
+          let refused = ref [] in
           let rows_acc = ref rows_acc in
           let forced_acc = ref forced_acc in
           let tbl_ref = ref tbl_acc in
           List.iter (fun (a,_) ->
             if not (List.exists (fun (a',_,_) -> aconv a a') !forced_acc) then begin
               match fwd_try_force_atom !rows_acc !tbl_ref a 6 with
-              | Some(v,eqth) ->
+              | ("forced", Some v, Some eqth, _) ->
                   let form = match bridge_lf_row_of_thm eqth with
                     | Some f -> f
                     | None -> failwith "FWD_REAL: cannot linearise extra forced equality" in
@@ -1409,7 +1814,7 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
                   forced_acc := !forced_acc @ [(a,v,eqth)];
                   tbl_ref := update_tbl_eq !tbl_ref a v eqth;
                   progressed := true
-              | None -> ()
+              | (_, _, _, msg) -> refused := msg :: !refused
             end) bad;
           if !progressed then begin
             let tb' = try_tight_bounds !rows_acc !tbl_ref in
@@ -1418,7 +1823,13 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
             let tb' = try_tight_bounds !rows_acc !tbl_ref in
             if tb' != !tbl_ref then solve_residual !rows_acc !forced_acc tb'
             else begin
-            failwith "FWD_REAL: cannot force residual quotient atoms"
+            if !refused <> [] then
+              failwith (Printf.sprintf
+                "FWD_UNCERTIFIABLE_ATOM: %d of %d residual quotient atoms not decidable to 0/1; first: %s"
+                (List.length !refused) (List.length bad)
+                (List.hd (List.rev !refused)))
+            else
+              failwith "FWD_REAL: cannot force residual quotient atoms"
           end
         end
         end in

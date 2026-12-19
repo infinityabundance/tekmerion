@@ -130,7 +130,7 @@ class BridgeFwdCertStructural(unittest.TestCase):
         self.assertIn("fwd_linear_cert_prove", self.code)
         self.assertIn("fwd_prove_imps", self.code)
         self.assertIn("max_iterations = 20000", self.code)
-        # Kernel-derived rules named in the certificate replay.
+        # Kernel-derived rules named in the certificate replay and rounding.
         for rule in (
             "INT_SUB_LE",
             "INT_LT_DISCRETE",
@@ -139,8 +139,40 @@ class BridgeFwdCertStructural(unittest.TestCase):
             "INT_LE_ANTISYM",
             "INT_RING",
             "INT_LE_CONV",
+            "INT_LT_RADD",
+            "INT_LT_LMUL_EQ",
+            "INT_LET_TRANS",
+            "INT_REDUCE_CONV",
+            "FWD_INT_LT_SUC_LE",
         ):
             self.assertIn(rule, self.code, rule)
+
+    def test_integer_rounding_and_decide_are_generic(self):
+        self.assertIn("FWD_INT_LT_SUC_LE", self.code)
+        self.assertIn("floor_num", self.code)
+        self.assertIn("ceiling_num", self.code)
+        self.assertIn("fwd_cert_interval_narrow", self.code)
+        self.assertIn("fwd_cert_decide_atom", self.code)
+        self.assertIn("fwd_cg_node", self.code)
+        # Bounded CG closure: explicit cut/round budgets, no unbounded loop.
+        self.assertIn("max_cuts = 64", self.code)
+        self.assertIn("max_pairs = 512", self.code)
+        self.assertIn("max_rounds = 3", self.code)
+        # Decision outcomes are classified (decided/binary/uncertifiable/
+        # infeasible), so the caller can refuse explicitly.
+        for tag in ("decided", "binary", "uncertifiable", "infeasible"):
+            self.assertIn(tag, self.block, tag)
+
+    def test_force_atom_decides_outside_and_never_probes(self):
+        fn = self.text[self.text.index("let fwd_try_force_atom "):]
+        fn = fn[: fn.index("let fwd_try_force_bound ")]
+        self.assertIn("fwd_cert_decide_atom", fn)
+        self.assertIn("try_val v", fn)
+        self.assertNotIn("try_val fwd_zero", fn)
+        self.assertNotIn("try_val fwd_one", fn)
+        self.assertIn("FWD_UNCERTIFIABLE_ATOM", fn)
+        self.assertIn("FWD_UNCERTIFIABLE_ATOM", self.text)
+        self.assertIn("not decidable to 0/1", self.text)
 
     def test_bridge_call_sites_route_through_dispatcher(self):
         after = self.text[self.text.index("(* END FWD_CERT_STANDALONE *)") :]
@@ -189,6 +221,16 @@ class BridgeFwdCertStructural(unittest.TestCase):
             "FWD_ARITH_GUARD",
             "FWD_CERT_NOMATCH",
             "BRIDGE_FWD_CERT_OK",
+            "fwd_cert_decide_atom",
+            "round: 2*x<=1",
+            "round: 2*x<=3",
+            "round: 2*x<=-1",
+            "round: 2*x=1 equality contradiction",
+            "round: 3*x=y",
+            "decide: binary range",
+            "decide: 3*x=y",
+            "decide: non-binary range",
+            "decide: 2*x=1 is infeasible",
         ):
             self.assertIn(token, driver, token)
         shim = SHIM.read_text(encoding="utf-8")
@@ -197,6 +239,7 @@ class BridgeFwdCertStructural(unittest.TestCase):
             "fwd_one",
             "bridge_int_lit",
             "bridge_lf_of_term",
+            "bridge_lf_term",
             "bridge_mk_imps",
             "BRIDGE_INT_LE",
         ):
