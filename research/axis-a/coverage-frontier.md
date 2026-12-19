@@ -166,7 +166,7 @@ This example is synthetic and illustrative, not a measured ledger result. Portfo
 
 ## Level 4 calibrated costs from committed outcome observations
 
-- Measured receipts indexed and SHA-256 verified: **61**; calibration threshold: 5 unambiguous single accepted-task receipts.
+- Measured receipts indexed and SHA-256 verified: **62**; calibration threshold: 5 unambiguous single accepted-task receipts.
 - Calibrated capabilities: `semantic_decoding`, `relationship_discovery`, `bound_derivation`; heuristic-only capabilities: `arithmetic_recognition`, `modular_reduction`, `invariant_synthesis`, `certificate_construction`, `kernel_closure`, `evidence_admission`.
 - Declared comparability scale: 600.0 s per relative unit (`declared_comparability_scale_not_measured`).
 
@@ -232,7 +232,7 @@ The metamorphic noninterference proof for protected-population membership is gen
 | `research/axis-a/evidence-record-completeness.json` | `23a96749ab8b8541c0c95e323c3a5895b1c9cd55ba2e37f10f21e10ee9bebf46` | 60135 |
 | `research/axis-a/evidence-refusals.csv` | `5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887` | 12612 |
 | `research/axis-a/kernel-attempt-budget-table.json` | `58c540ac646cc859a49e653792a3474b229e19ae281d5bc13e6d912c6310d5c0` | 17614 |
-| `research/axis-a/marginal-cost.json` | `b4dcca7751bc8ea74784906b381a07f196ebdd99448e1871413edd2bef068e89` | 492591 |
+| `research/axis-a/marginal-cost.json` | `d533ca81aa4a221eca9d0353b0081018efc39651589507b9cb6051f1ed0d06dd` | 510802 |
 | `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/refusal.json` | `3e147bdb79096c2ed5916f104681d8673f2131cbbbcbd73db3665216583b07e5` | 390 |
 | `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/refusal.json` | `3793196c9b2b8c35f4de385b02c6820811335a457857046a4de2c11e4e627a51` | 390 |
 | `research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/refusal.json` | `d191fbcd88292af2b0ff4eb521fb14c3f04de238deceaca841fcf93c91c8f69b` | 390 |
@@ -341,6 +341,7 @@ The metamorphic noninterference proof for protected-population membership is gen
 | `research/receipts/xcii746-amontsqr-kernel-eval-checks.md` | `edee7e69715847baa2f727d1d9859505d6b67b88ad70a324a1db60b6150098d4` | 17692 |
 | `research/receipts/xcii756-linear-bound-cert.md` | `6ae315dcbaab3fd3b2c2e4aca47a358e91c892898b6a05f7eeead5d722b931ca` | 16794 |
 | `research/receipts/xcii757-math-state-snapshots-with-trust-fence.md` | `b3839a2d56291d19bfb7331dae786ce07e0eef875ba00eb971ae54b403b93a2b` | 13978 |
+| `research/receipts/xcii763-release-0.5.7-prep.md` | `9629263f2ed663be56dd0bdd93ac9f2a4009a2daa95de6f3a76be4c10610ed00` | 26579 |
 | `research/sealed/population2/sealed-refusals-jail2.json` | `e6250d0c9ef6e49a56acba010afef27102ff6b079a28f1eeb995d26e54a6f5ac` | 18002 |
 | `research/sealed/population2/sealed-refusals-sealedguard.json` | `21a98282a75f983957f8116247303b8dd72d1d19b4401452c1bf034d287482bf` | 13867 |
 | `research/sealed/population2/sealed-refusals-sealedguard2.json` | `4a58e3b70c99026215de797999ffb30a143b953fc55de46efadb76539ad1012d` | 17059 |

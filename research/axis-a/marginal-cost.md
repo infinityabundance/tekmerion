@@ -19,16 +19,16 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | path | ref | commit | role | sha256 |
 |---|---|---|---|---|
 | `research/axis-a/conservation-lemmas.json` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `da409901ba5b0c119247790874ff9d26394128dfed08cb124744727cc440d42b` |
-| `research/axis-a/construction-records/hand-choices.csv` | HEAD | HEAD (unpinned commit) | hand-choices-ledger,hand-choices-ledger-snapshot | `b1c8165bc78f2e00ead116862856e9f114c857e4c3d0f5ac1c02de654ecdfa09` |
+| `research/axis-a/construction-records/hand-choices.csv` | HEAD | HEAD (unpinned commit) | hand-choices-ledger,hand-choices-ledger-snapshot | `d12e97b881492cc7f0fc1cda1722ea606ffdf7fb25383d2bae6ee40c6c2f9dea` |
 | `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `21c1055d61a6108aa602f1177349f718efcd486748c90b8ccd50b59bb4dc9fd3` |
-| `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `0c09dd2a43a6b9c796e64542cfb7e729c6991633094b5bd9ae600db3d2355f58` |
-| `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `d5d7067e09b875f5f6be788d6b09f9f9bd8a933b0babba9d11caaa104e9539a9` |
-| `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `4161bb926f4db6e00941a8650d1c4d00f8c2877ae223001b7ae004c98e1677e0` |
+| `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `82f967cd04c3554659b518e58c2d1736bd5a0d8f541cc29577859a76284c46be` |
+| `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `9480d9fbb79db85fbe1527a21135145a26ebd8fc2aed99368a158a6342278b36` |
+| `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `a87c45f53eb9e6e6856da9687ee399e9ea7ae9057ce8da2db456ac4906ddf091` |
 | `research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `8952793b5733751e4673a404778253a091a2204126566decfc161188c19df296` |
 | `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `238667326d1fc455cd5206557c4876fe474d185aadbd8830aa138477d3108f11` |
 | `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `a053d127e683d40588a02e5150176c126c9957a26579078f47872584d183af02` |
 | `research/axis-a/coverage.csv` | HEAD | HEAD (unpinned commit) | current-coverage | `200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4` |
-| `research/axis-a/current-emission.csv` | HEAD | HEAD (unpinned commit) | current-emission-census | `531670b39522a9e84bfc328c856c08985765405eca08e8fcade69b4a38d4f4a6` |
+| `research/axis-a/current-emission.csv` | HEAD | HEAD (unpinned commit) | current-emission-census | `3c2c747ea406bb23a06511d4b0a0c04e418d950211a577162985c8d7e3ca25bb` |
 | `research/axis-a/kernel-lemmas.json` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `656f14e7e8427d88263be109a876084111d0da81dac8464836c2d409b74ce510` |
 | `research/dev-corpus/shared/mont_telescopes.ml` | HEAD | HEAD (unpinned commit) | shared-library-file | `bd4dc20186602c88f2494a91d74c015c771ef6f1938416c2df1c5aaf24242e54` |
 | `research/dev-corpus/shared/x25_bridge.ml` | HEAD | HEAD (unpinned commit) | shared-library-file | `b1189d97d1033b0bf0dfaa2eaefedda40f5cfe39c0b5743dbea80ebed8c249b4` |
@@ -97,6 +97,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/receipts/xcii746-amontsqr-kernel-eval-checks.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `edee7e69715847baa2f727d1d9859505d6b67b88ad70a324a1db60b6150098d4` |
 | `research/receipts/xcii756-linear-bound-cert.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `6ae315dcbaab3fd3b2c2e4aca47a358e91c892898b6a05f7eeead5d722b931ca` |
 | `research/receipts/xcii757-math-state-snapshots-with-trust-fence.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `b3839a2d56291d19bfb7331dae786ce07e0eef875ba00eb971ae54b403b93a2b` |
+| `research/receipts/xcii763-release-0.5.7-prep.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `9629263f2ed663be56dd0bdd93ac9f2a4009a2daa95de6f3a76be4c10610ed00` |
 | `src/tools/arith_derive/pass_close_primitives.rs` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `753bd7ec21252e74fdc25771f59131759288041c99746c2cbd86ae3cb58d4c1c` |
 | `research/axis-a/coverage.csv` | v0.4.0 | fe74eabaab08bde749ae7d8da4c19edf51f025f7 | release-coverage-snapshot | `7baae2c9879a834a111a2489d56830943f6dea9ca5e1213d78cad49f4bb480b2` |
 | `research/axis-a/coverage.csv` | v0.4.1 | d9f3fc8d237031ba485e69fe5e6d5c6af4b1a191 | release-coverage-snapshot | `8f0bcfd738564149c635e8a942921e5e3d2cb84f73ed63a660d53e094177cba6` |
@@ -157,6 +158,20 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/dev-corpus/shared/mont_telescopes.ml` | v0.5.6 | 39b19efd575d3767826b97c580d1e91e6c87b813 | shared-library-file | `bd4dc20186602c88f2494a91d74c015c771ef6f1938416c2df1c5aaf24242e54` |
 | `research/dev-corpus/shared/x25_bridge.ml` | v0.5.6 | 39b19efd575d3767826b97c580d1e91e6c87b813 | shared-library-file | `b1189d97d1033b0bf0dfaa2eaefedda40f5cfe39c0b5743dbea80ebed8c249b4` |
 | `src/tools/arith_derive/pass_close_primitives.rs` | v0.5.6 | 39b19efd575d3767826b97c580d1e91e6c87b813 | mathematical-primitive-inventory | `753bd7ec21252e74fdc25771f59131759288041c99746c2cbd86ae3cb58d4c1c` |
+| `research/axis-a/conservation-lemmas.json` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | mathematical-primitive-inventory | `da409901ba5b0c119247790874ff9d26394128dfed08cb124744727cc440d42b` |
+| `research/axis-a/construction-records/hand-choices.csv` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | hand-choices-ledger-snapshot | `d12e97b881492cc7f0fc1cda1722ea606ffdf7fb25383d2bae6ee40c6c2f9dea` |
+| `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | construction-record-snapshot | `21c1055d61a6108aa602f1177349f718efcd486748c90b8ccd50b59bb4dc9fd3` |
+| `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | construction-record-snapshot | `82f967cd04c3554659b518e58c2d1736bd5a0d8f541cc29577859a76284c46be` |
+| `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | construction-record-snapshot | `9480d9fbb79db85fbe1527a21135145a26ebd8fc2aed99368a158a6342278b36` |
+| `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | construction-record-snapshot | `a87c45f53eb9e6e6856da9687ee399e9ea7ae9057ce8da2db456ac4906ddf091` |
+| `research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | construction-record-snapshot | `8952793b5733751e4673a404778253a091a2204126566decfc161188c19df296` |
+| `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | construction-record-snapshot | `238667326d1fc455cd5206557c4876fe474d185aadbd8830aa138477d3108f11` |
+| `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | construction-record-snapshot | `a053d127e683d40588a02e5150176c126c9957a26579078f47872584d183af02` |
+| `research/axis-a/coverage.csv` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | release-coverage-snapshot | `200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4` |
+| `research/axis-a/kernel-lemmas.json` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | mathematical-primitive-inventory | `656f14e7e8427d88263be109a876084111d0da81dac8464836c2d409b74ce510` |
+| `research/dev-corpus/shared/mont_telescopes.ml` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | shared-library-file | `bd4dc20186602c88f2494a91d74c015c771ef6f1938416c2df1c5aaf24242e54` |
+| `research/dev-corpus/shared/x25_bridge.ml` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | shared-library-file | `b1189d97d1033b0bf0dfaa2eaefedda40f5cfe39c0b5743dbea80ebed8c249b4` |
+| `src/tools/arith_derive/pass_close_primitives.rs` | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | mathematical-primitive-inventory | `753bd7ec21252e74fdc25771f59131759288041c99746c2cbd86ae3cb58d4c1c` |
 
 ## Current snapshot
 
@@ -168,7 +183,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 - Construction receipts referenced: **50** (measured footer: **2**, without: **48**)
 - Accepted rows with measured construction receipt: **5**; without: **274**
 - Accepted rows with construction record: **7**; without: **272**
-- Measured receipt footers: **62**; skipped marker blocks: **2**; kernel sessions: **2748**; elapsed_s: **105504.033**; max_session_s: **901.026**; nonzero_rc: **512**
+- Measured receipt footers: **63**; skipped marker blocks: **2**; kernel sessions: **2795**; elapsed_s: **106201.075**; max_session_s: **901.026**; nonzero_rc: **513**
 - Current emission rows: **279**; matches: {"no": 46, "yes": 233}; tasks equal accepted set: **true**
 
 ## Release snapshots
@@ -184,6 +199,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | v0.5.4 | e8e44892f3f81e9c74feaa95d5186d4d91e743db | 274 | 0 | {'arm': 128, 'x86': 146} | 26 | 2 | 2 | 5 | 9 |
 | v0.5.5 | a7088dd3ac05bae40f6b8e06f364211a722dab45 | 276 | 2 | {'arm': 128, 'x86': 148} | 26 | 2 | 4 | 5 | 9 |
 | v0.5.6 | 39b19efd575d3767826b97c580d1e91e6c87b813 | 279 | 3 | {'arm': 128, 'x86': 151} | 26 | 2 | 7 | 5 | 9 |
+| v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | 279 | 0 | {'arm': 128, 'x86': 151} | 26 | 2 | 7 | 3 | 9 |
 | HEAD | HEAD | 279 | 0 | {'arm': 128, 'x86': 151} | 26 | 2 | 7 | 3 | 9 |
 
 ## Per-window deltas and marginal cost
@@ -198,7 +214,8 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | v0.5.3..v0.5.4 | 0 | 0 | 0 | {} | {} | 0 | 4 | 4 | 1 | 73 | 4063.584 | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
 | v0.5.4..v0.5.5 | 2 | 2 | 0 | {'x86': 2} | {'demont': 2} | 0 | 0 | 0 | 12 | 1177 | 61837.547 | 588.500000 | 2 | 26 | 424.961 | 13.000000 |
 | v0.5.5..v0.5.6 | 3 | 3 | 0 | {'x86': 3} | {'deamont': 3} | 0 | 0 | 0 | 6 | 394 | 10140.236 | 131.333333 | 3 | 32 | 572.434 | 10.666667 |
-| v0.5.6..HEAD | 0 | 0 | 0 | {} | {} | 0 | -2 | 0 | 43 | 1104 | 29462.666 | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
+| v0.5.6..v0.5.7 | 0 | 0 | 0 | {} | {} | 0 | -2 | 0 | 44 | 1151 | 30159.708 | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
+| v0.5.7..HEAD | 0 | 0 | 0 | {} | {} | 0 | 0 | 0 | 0 | not-recorded | not-recorded | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
 
 `not-recorded` means the window has no measured data; `null` in JSON carries the same meaning with a reason. Zero-session windows with no receipts are not recorded, not zero. Ratios divide by the window `accepted_delta` and are omitted when it is not positive.
 
@@ -212,7 +229,8 @@ Derived metric over committed repository files only. It makes no coverage, synth
 - `v0.5.3..v0.5.4`: added none; removed none
 - `v0.5.4..v0.5.5`: added `x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT`, `x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT`; removed none
 - `v0.5.5..v0.5.6`: added `x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT`, `x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT`, `x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT`; removed none
-- `v0.5.6..HEAD`: added none; removed none
+- `v0.5.6..v0.5.7`: added none; removed none
+- `v0.5.7..HEAD`: added none; removed none
 
 ## Construction records (current)
 
@@ -252,49 +270,50 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/receipts/xcii681-x86-deamont-dis-ch-tac.md` | v0.5.5..v0.5.6 | 289 | 8314.879 | 184.161 | 96 | measured | 0 |
 | `research/receipts/xcii682-deamont-admission.md` | v0.5.5..v0.5.6 | 32 | 572.434 | 88.163 | 0 | measured | 3 |
 | `research/receipts/xcii685-release-0.5.6-prep.md` | v0.5.5..v0.5.6 | 37 | 596.262 | 241.202 | 2 | measured | 0 |
-| `research/receipts/xcii686-release-0.5.6.md` | v0.5.6..HEAD | 2 | 32.389 | 30.365 | 1 | measured | 0 |
-| `research/receipts/xcii687-obstruction-relationship-classes.md` | v0.5.6..HEAD | 58 | 740.696 | 239.088 | 7 | measured | 0 |
-| `research/receipts/xcii689-typed-cmadd-operators.md` | v0.5.6..HEAD | 41 | 921.676 | 239.600 | 3 | measured | 0 |
-| `research/receipts/xcii690-shared-semantic-normaliser.md` | v0.5.6..HEAD | 43 | 675.414 | 244.255 | 7 | measured | 0 |
-| `research/receipts/xcii691-cmadd-widened-operators.md` | v0.5.6..HEAD | 67 | 2173.489 | 243.985 | 13 | measured | 0 |
-| `research/receipts/xcii692-cmadd-register-frame.md` | v0.5.6..HEAD | 133 | 5019.297 | 244.570 | 20 | measured | 0 |
-| `research/receipts/xcii694-montmul-production-transfer.md` | v0.5.6..HEAD | 8 | 111.903 | 19.788 | 1 | measured | 0 |
-| `research/receipts/xcii695-montmul-scaling.md` | v0.5.6..HEAD | 68 | 5277.497 | 694.705 | 7 | measured | 0 |
-| `research/receipts/xcii696-rust-refinement-progress.md` | v0.5.6..HEAD | 3 | 3.804 | 1.997 | 0 | measured | 0 |
-| `research/receipts/xcii697-relational-constant-time.md` | v0.5.6..HEAD | 78 | 1902.768 | 901.026 | 14 | measured | 0 |
-| `research/receipts/xcii698-oom-incident-and-guard.md` | v0.5.6..HEAD | 12 | 7.303 | 4.030 | 1 | measured | 0 |
-| `research/receipts/xcii699-proof-access-review-fixes.md` | v0.5.6..HEAD | 16 | 175.450 | 55.032 | 0 | measured | 0 |
-| `research/receipts/xcii700-mont-unguarded-primitives.md` | v0.5.6..HEAD | 18 | 589.199 | 245.935 | 1 | measured | 0 |
-| `research/receipts/xcii701-hf-direct-lfs-sync.md` | v0.5.6..HEAD | 4 | 17.759 | 16.221 | 0 | measured | 0 |
-| `research/receipts/xcii704-cmadd-fresh-seed-6923.md` | v0.5.6..HEAD | 34 | 1996.388 | 133.166 | 8 | measured | 0 |
-| `research/receipts/xcii705-two-reserve-populations.md` | v0.5.6..HEAD | 1 | 16.501 | 16.501 | 0 | measured | 0 |
-| `research/receipts/xcii706-montmul-preloaded-image.md` | v0.5.6..HEAD | 53 | 2934.498 | 643.404 | 1 | measured | 0 |
-| `research/receipts/xcii708-rsa-compact-certificate-plan.md` | v0.5.6..HEAD | 34 | 765.162 | 240.020 | 3 | measured | 0 |
-| `research/receipts/xcii709-oom-editor-scope-cargo-guard.md` | v0.5.6..HEAD | 2 | 18.544 | 18.417 | 0 | measured | 0 |
-| `research/receipts/xcii710-constant-time-loop-select.md` | v0.5.6..HEAD | 36 | 674.116 | 100.081 | 4 | measured | 0 |
-| `research/receipts/xcii711-ai-api-capability-exposure.md` | v0.5.6..HEAD | 1 | 21.657 | 21.657 | 0 | measured | 0 |
-| `research/receipts/xcii712-amontsqr-production-generalisation.md` | v0.5.6..HEAD | 51 | 784.292 | 241.073 | 12 | measured | 0 |
-| `research/receipts/xcii713-carry-bound-canonical-relational.md` | v0.5.6..HEAD | 46 | 808.605 | 244.181 | 9 | measured | 0 |
-| `research/receipts/xcii717-preloaded-image-trust-fence.md` | v0.5.6..HEAD | 15 | 711.311 | 622.771 | 0 | measured | 0 |
-| `research/receipts/xcii721-sealed-check-profiling.md` | v0.5.6..HEAD | 5 | 1312.524 | 656.391 | 0 | measured | 0 |
-| `research/receipts/xcii722-sealed-clean-image-fork-server.md` | v0.5.6..HEAD | 45 | 422.705 | 97.416 | 4 | measured | 0 |
-| `research/receipts/xcii723-bounded-parallel-sealed-batch.md` | v0.5.6..HEAD | 119 | 303.969 | 94.023 | 1 | measured | 0 |
-| `research/receipts/xcii724-instruction-sim-cache.md` | v0.5.6..HEAD | 3 | 24.678 | 24.403 | 1 | measured | 0 |
-| `research/receipts/xcii725-lemma-cache.md` | v0.5.6..HEAD | 5 | 27.491 | 25.587 | 1 | measured | 0 |
-| `research/receipts/xcii726-xcii708-report-refresh.md` | v0.5.6..HEAD | 1 | 26.386 | 26.386 | 0 | measured | 0 |
-| `research/receipts/xcii730-native-arith-certificate-check.md` | v0.5.6..HEAD | 3 | 29.420 | 27.505 | 0 | measured | 0 |
-| `research/receipts/xcii731-concrete-counterexample-failure-memory.md` | v0.5.6..HEAD | 9 | 30.104 | 27.608 | 0 | measured | 0 |
-| `research/receipts/xcii732-sealed-safe-acceleration-policy.md` | v0.5.6..HEAD | 10 | 31.264 | 27.917 | 2 | measured | 0 |
-| `research/receipts/xcii733-adaptive-sparse-linear-certificate.md` | v0.5.6..HEAD | 3 | 33.769 | 15.483 | 0 | measured | 0 |
-| `research/receipts/xcii734-incremental-dsfb.md` | v0.5.6..HEAD | 2 | 5.654 | 3.076 | 0 | measured | 0 |
-| `research/receipts/xcii735-sealed-performance-gate.md` | v0.5.6..HEAD | 7 | 55.757 | 42.747 | 0 | measured | 0 |
-| `research/receipts/xcii736-performance-ambitions.md` | v0.5.6..HEAD | 12 | 88.600 | 44.037 | 2 | measured | 0 |
-| `research/receipts/xcii737-tiered-exact-arith.md` | v0.5.6..HEAD | 2 | 5.549 | 3.108 | 0 | measured | 0 |
-| `research/receipts/xcii738-bounded-parallel.md` | v0.5.6..HEAD | 2 | 16.653 | 11.737 | 0 | measured | 0 |
-| `research/receipts/xcii739-lifecycle-perf.md` | v0.5.6..HEAD | 4 | 2.102 | 1.994 | 1 | measured | 0 |
-| `research/receipts/xcii746-amontsqr-kernel-eval-checks.md` | v0.5.6..HEAD | 37 | 586.629 | 80.545 | 5 | measured | 0 |
-| `research/receipts/xcii756-linear-bound-cert.md` | v0.5.6..HEAD | 7 | 78.004 | 74.968 | 1 | measured | 0 |
-| `research/receipts/xcii757-math-state-snapshots-with-trust-fence.md` | v0.5.6..HEAD | 4 | 1.690 | 1.174 | 0 | measured | 0 |
+| `research/receipts/xcii686-release-0.5.6.md` | v0.5.6..v0.5.7 | 2 | 32.389 | 30.365 | 1 | measured | 0 |
+| `research/receipts/xcii687-obstruction-relationship-classes.md` | v0.5.6..v0.5.7 | 58 | 740.696 | 239.088 | 7 | measured | 0 |
+| `research/receipts/xcii689-typed-cmadd-operators.md` | v0.5.6..v0.5.7 | 41 | 921.676 | 239.600 | 3 | measured | 0 |
+| `research/receipts/xcii690-shared-semantic-normaliser.md` | v0.5.6..v0.5.7 | 43 | 675.414 | 244.255 | 7 | measured | 0 |
+| `research/receipts/xcii691-cmadd-widened-operators.md` | v0.5.6..v0.5.7 | 67 | 2173.489 | 243.985 | 13 | measured | 0 |
+| `research/receipts/xcii692-cmadd-register-frame.md` | v0.5.6..v0.5.7 | 133 | 5019.297 | 244.570 | 20 | measured | 0 |
+| `research/receipts/xcii694-montmul-production-transfer.md` | v0.5.6..v0.5.7 | 8 | 111.903 | 19.788 | 1 | measured | 0 |
+| `research/receipts/xcii695-montmul-scaling.md` | v0.5.6..v0.5.7 | 68 | 5277.497 | 694.705 | 7 | measured | 0 |
+| `research/receipts/xcii696-rust-refinement-progress.md` | v0.5.6..v0.5.7 | 3 | 3.804 | 1.997 | 0 | measured | 0 |
+| `research/receipts/xcii697-relational-constant-time.md` | v0.5.6..v0.5.7 | 78 | 1902.768 | 901.026 | 14 | measured | 0 |
+| `research/receipts/xcii698-oom-incident-and-guard.md` | v0.5.6..v0.5.7 | 12 | 7.303 | 4.030 | 1 | measured | 0 |
+| `research/receipts/xcii699-proof-access-review-fixes.md` | v0.5.6..v0.5.7 | 16 | 175.450 | 55.032 | 0 | measured | 0 |
+| `research/receipts/xcii700-mont-unguarded-primitives.md` | v0.5.6..v0.5.7 | 18 | 589.199 | 245.935 | 1 | measured | 0 |
+| `research/receipts/xcii701-hf-direct-lfs-sync.md` | v0.5.6..v0.5.7 | 4 | 17.759 | 16.221 | 0 | measured | 0 |
+| `research/receipts/xcii704-cmadd-fresh-seed-6923.md` | v0.5.6..v0.5.7 | 34 | 1996.388 | 133.166 | 8 | measured | 0 |
+| `research/receipts/xcii705-two-reserve-populations.md` | v0.5.6..v0.5.7 | 1 | 16.501 | 16.501 | 0 | measured | 0 |
+| `research/receipts/xcii706-montmul-preloaded-image.md` | v0.5.6..v0.5.7 | 53 | 2934.498 | 643.404 | 1 | measured | 0 |
+| `research/receipts/xcii708-rsa-compact-certificate-plan.md` | v0.5.6..v0.5.7 | 34 | 765.162 | 240.020 | 3 | measured | 0 |
+| `research/receipts/xcii709-oom-editor-scope-cargo-guard.md` | v0.5.6..v0.5.7 | 2 | 18.544 | 18.417 | 0 | measured | 0 |
+| `research/receipts/xcii710-constant-time-loop-select.md` | v0.5.6..v0.5.7 | 36 | 674.116 | 100.081 | 4 | measured | 0 |
+| `research/receipts/xcii711-ai-api-capability-exposure.md` | v0.5.6..v0.5.7 | 1 | 21.657 | 21.657 | 0 | measured | 0 |
+| `research/receipts/xcii712-amontsqr-production-generalisation.md` | v0.5.6..v0.5.7 | 51 | 784.292 | 241.073 | 12 | measured | 0 |
+| `research/receipts/xcii713-carry-bound-canonical-relational.md` | v0.5.6..v0.5.7 | 46 | 808.605 | 244.181 | 9 | measured | 0 |
+| `research/receipts/xcii717-preloaded-image-trust-fence.md` | v0.5.6..v0.5.7 | 15 | 711.311 | 622.771 | 0 | measured | 0 |
+| `research/receipts/xcii721-sealed-check-profiling.md` | v0.5.6..v0.5.7 | 5 | 1312.524 | 656.391 | 0 | measured | 0 |
+| `research/receipts/xcii722-sealed-clean-image-fork-server.md` | v0.5.6..v0.5.7 | 45 | 422.705 | 97.416 | 4 | measured | 0 |
+| `research/receipts/xcii723-bounded-parallel-sealed-batch.md` | v0.5.6..v0.5.7 | 119 | 303.969 | 94.023 | 1 | measured | 0 |
+| `research/receipts/xcii724-instruction-sim-cache.md` | v0.5.6..v0.5.7 | 3 | 24.678 | 24.403 | 1 | measured | 0 |
+| `research/receipts/xcii725-lemma-cache.md` | v0.5.6..v0.5.7 | 5 | 27.491 | 25.587 | 1 | measured | 0 |
+| `research/receipts/xcii726-xcii708-report-refresh.md` | v0.5.6..v0.5.7 | 1 | 26.386 | 26.386 | 0 | measured | 0 |
+| `research/receipts/xcii730-native-arith-certificate-check.md` | v0.5.6..v0.5.7 | 3 | 29.420 | 27.505 | 0 | measured | 0 |
+| `research/receipts/xcii731-concrete-counterexample-failure-memory.md` | v0.5.6..v0.5.7 | 9 | 30.104 | 27.608 | 0 | measured | 0 |
+| `research/receipts/xcii732-sealed-safe-acceleration-policy.md` | v0.5.6..v0.5.7 | 10 | 31.264 | 27.917 | 2 | measured | 0 |
+| `research/receipts/xcii733-adaptive-sparse-linear-certificate.md` | v0.5.6..v0.5.7 | 3 | 33.769 | 15.483 | 0 | measured | 0 |
+| `research/receipts/xcii734-incremental-dsfb.md` | v0.5.6..v0.5.7 | 2 | 5.654 | 3.076 | 0 | measured | 0 |
+| `research/receipts/xcii735-sealed-performance-gate.md` | v0.5.6..v0.5.7 | 7 | 55.757 | 42.747 | 0 | measured | 0 |
+| `research/receipts/xcii736-performance-ambitions.md` | v0.5.6..v0.5.7 | 12 | 88.600 | 44.037 | 2 | measured | 0 |
+| `research/receipts/xcii737-tiered-exact-arith.md` | v0.5.6..v0.5.7 | 2 | 5.549 | 3.108 | 0 | measured | 0 |
+| `research/receipts/xcii738-bounded-parallel.md` | v0.5.6..v0.5.7 | 2 | 16.653 | 11.737 | 0 | measured | 0 |
+| `research/receipts/xcii739-lifecycle-perf.md` | v0.5.6..v0.5.7 | 4 | 2.102 | 1.994 | 1 | measured | 0 |
+| `research/receipts/xcii746-amontsqr-kernel-eval-checks.md` | v0.5.6..v0.5.7 | 37 | 586.629 | 80.545 | 5 | measured | 0 |
+| `research/receipts/xcii756-linear-bound-cert.md` | v0.5.6..v0.5.7 | 7 | 78.004 | 74.968 | 1 | measured | 0 |
+| `research/receipts/xcii757-math-state-snapshots-with-trust-fence.md` | v0.5.6..v0.5.7 | 4 | 1.690 | 1.174 | 0 | measured | 0 |
+| `research/receipts/xcii763-release-0.5.7-prep.md` | v0.5.6..v0.5.7 | 47 | 697.042 | 241.793 | 1 | measured | 0 |
 
 Skipped marker blocks (never treated as measurements):
 
@@ -320,13 +339,13 @@ Applied footer corrections:
 | `construction_records_missing_exposure_class` | 1 |
 | `historical_session_time_note` | tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b). |
 | `new_mathematical_primitives_note` | Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists. |
-| `receipts_with_measured_footer` | 62 |
+| `receipts_with_measured_footer` | 63 |
 | `skipped_marker_blocks` | 2 |
-| `windows_total` | 9 |
+| `windows_total` | 10 |
 | `windows_with_construction_linked_measured_receipt` | ["v0.5.4..v0.5.5", "v0.5.5..v0.5.6"] |
-| `windows_with_measured_receipts` | ["v0.5.3..v0.5.4", "v0.5.4..v0.5.5", "v0.5.5..v0.5.6", "v0.5.6..HEAD"] |
-| `windows_without_construction_linked_measured_receipt` | ["v0.4.0..v0.4.1", "v0.4.1..v0.5.0", "v0.5.0..v0.5.1", "v0.5.1..v0.5.2", "v0.5.2..v0.5.3", "v0.5.3..v0.5.4", "v0.5.6..HEAD"] |
-| `windows_without_measured_receipts` | ["v0.4.0..v0.4.1", "v0.4.1..v0.5.0", "v0.5.0..v0.5.1", "v0.5.1..v0.5.2", "v0.5.2..v0.5.3"] |
+| `windows_with_measured_receipts` | ["v0.5.3..v0.5.4", "v0.5.4..v0.5.5", "v0.5.5..v0.5.6", "v0.5.6..v0.5.7"] |
+| `windows_without_construction_linked_measured_receipt` | ["v0.4.0..v0.4.1", "v0.4.1..v0.5.0", "v0.5.0..v0.5.1", "v0.5.1..v0.5.2", "v0.5.2..v0.5.3", "v0.5.3..v0.5.4", "v0.5.6..v0.5.7", "v0.5.7..HEAD"] |
+| `windows_without_measured_receipts` | ["v0.4.0..v0.4.1", "v0.4.1..v0.5.0", "v0.5.0..v0.5.1", "v0.5.1..v0.5.2", "v0.5.2..v0.5.3", "v0.5.7..HEAD"] |
 
 ## Limitations
 

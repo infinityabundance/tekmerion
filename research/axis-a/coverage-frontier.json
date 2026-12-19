@@ -11222,8 +11222,8 @@
         "sha256": "58c540ac646cc859a49e653792a3474b229e19ae281d5bc13e6d912c6310d5c0"
       },
       "research/axis-a/marginal-cost.json": {
-        "bytes": 492591,
-        "sha256": "b4dcca7751bc8ea74784906b381a07f196ebdd99448e1871413edd2bef068e89"
+        "bytes": 510802,
+        "sha256": "d533ca81aa4a221eca9d0353b0081018efc39651589507b9cb6051f1ed0d06dd"
       },
       "research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/refusal.json": {
         "bytes": 390,
@@ -11656,6 +11656,10 @@
       "research/receipts/xcii757-math-state-snapshots-with-trust-fence.md": {
         "bytes": 13978,
         "sha256": "b3839a2d56291d19bfb7331dae786ce07e0eef875ba00eb971ae54b403b93a2b"
+      },
+      "research/receipts/xcii763-release-0.5.7-prep.md": {
+        "bytes": 26579,
+        "sha256": "9629263f2ed663be56dd0bdd93ac9f2a4009a2daa95de6f3a76be4c10610ed00"
       },
       "research/sealed/population2/sealed-refusals-jail2.json": {
         "bytes": 18002,
@@ -13002,7 +13006,7 @@
     },
     "receipt_signature_classification": {
       "ambiguous_task_receipts": {
-        "count": 20,
+        "count": 21,
         "paths": [
           "research/receipts/xcii667-x86-demont-p384.md",
           "research/receipts/xcii668-p384-admission.md",
@@ -13023,7 +13027,8 @@
           "research/receipts/xcii711-ai-api-capability-exposure.md",
           "research/receipts/xcii712-amontsqr-production-generalisation.md",
           "research/receipts/xcii722-sealed-clean-image-fork-server.md",
-          "research/receipts/xcii746-amontsqr-kernel-eval-checks.md"
+          "research/receipts/xcii746-amontsqr-kernel-eval-checks.md",
+          "research/receipts/xcii763-release-0.5.7-prep.md"
         ]
       },
       "non_accepted_task_receipts_excluded": {
@@ -13088,7 +13093,7 @@
         }
       },
       "excluded_non_measured_status_entries": 1,
-      "indexed_receipt_entries_total": 62,
+      "indexed_receipt_entries_total": 63,
       "kernel_attempt_budget_table": {
         "attempts_recorded_false": 2,
         "attempts_recorded_true": 9,
@@ -13110,10 +13115,10 @@
       },
       "marginal_cost_index": {
         "path": "research/axis-a/marginal-cost.json",
-        "sha256": "b4dcca7751bc8ea74784906b381a07f196ebdd99448e1871413edd2bef068e89"
+        "sha256": "d533ca81aa4a221eca9d0353b0081018efc39651589507b9cb6051f1ed0d06dd"
       },
       "measured_receipt_paths_sha256_verified": true,
-      "measured_receipts_verified": 61,
+      "measured_receipts_verified": 62,
       "observed_receipt_issuance_note": "Only receipts already indexed as measured in committed marginal-cost.json are read; their SHA-256 is verified against the committed index.",
       "sealed_results_csv": [
         {
