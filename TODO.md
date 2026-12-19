@@ -26114,7 +26114,7 @@ without production wiring.
   width-parametric lemma/constructor conversion with measured scaling;
   pushed/mirrored.
 
-- [ ] **T11.118.14 (P0) Certified general bound synthesis with exact inequality
+- [x] **T11.118.14 (P0) Certified general bound synthesis with exact inequality
   certificates.** For `Ax=b, Cx<=d`, construct exact multipliers `lambda, mu`
   with `A^T lambda + C^T mu = q`, `mu >= 0`, `b^T lambda + d^T mu <= u`, and an
   independent exact checker; extend DSFB from equalities to inequalities and
@@ -26123,6 +26123,20 @@ without production wiring.
   where linear certificates are incomplete (nonlinear/modular/integer).
   *Acceptance:* prototype + exact positive/negative/adversarial tests + real
   arithmetic/DSFB fixture; pushed/mirrored.
+  Done XCII.756 (`research/receipts/xcii756-linear-bound-cert.md`,
+  `tools/linear_bound_cert.py`, `tests/test_linear_bound_cert.py`): standalone
+  exact rational Phase-I simplex bound engine constructs `lambda, mu` and a
+  feasible witness with canonical SHA-256 bound certificates plus independent
+  exact replay, correlated `x`/`y` transfer, typed `Infeasible`/`Unbounded`/
+  `NotCertified` Farkas/ray refusals, and native equality-certificate interop;
+  real committed-fixture bounds are carry `c <= 15`, quotient `q <= 1` and
+  correction `raw - corr <= 0` from residual-directed discovery (DSFB)
+  semantics plus linear-relaxation Barrett `q - q_hat <= 1039/512` (integer
+  error `2` honestly refused as outside the linear rational fragment); 14
+  tests pass, fixture report 11 cases (6 certified, 5 refused), bench measured
+  0.322 ms solve / 0.054 ms verify for carry and 2.648 ms / 0.170 ms for
+  Barrett; no `src/**` change, no coverage/reserve/HOL claim, exposure log 0;
+  pushed/mirrored.
 
 - [ ] **T11.118.15 (P1) Evolve coverage frontier levels 2–4.** Add diagnostic
   refinement from actual construction failures, decompose broad capabilities
