@@ -37,7 +37,7 @@
 #       [--adjudicator <path>] [--extra-load-path <dir>]... [--extra-module <name>]
 #       [--derive-expected] [--sealed-manifest <json>] [--plan-only] \
 #       [--cap <mem>] [--timeout <secs>] [--workdir <dir>] \
-#       [--allow-preloaded-image-dev-corpus]
+#       [--attempt-budget <n>] [--allow-preloaded-image-dev-corpus]
 #
 #   --adjudicator       path to the independent verdict adjudicator
 #                       (default: target/debug/adjudicate, or $TEKMERION_ADJUDICATOR).
@@ -62,6 +62,12 @@
 #   --plan-only         resolve the binding and print it, then stop before any
 #                       compile or kernel run.  Diagnostic; used by the binding
 #                       test.
+#
+#   --attempt-budget    preregistered per-target kernel attempt budget written
+#                       to attempt-ledger.json before the kernel run.  When
+#                       absent the historical behaviour is unchanged (no
+#                       attempt_budget field is recorded).  A budget is a
+#                       positive integer; a retry beyond it is refused.
 #
 #   --allow-preloaded-image-dev-corpus
 #                       narrow development-corpus opt-in for a helper library
@@ -109,7 +115,7 @@ exec_ctor_explicit=""
 problems_json=""
 extra_modules=()
 derive=0 plan_only=0 workdir="" extra_load=()
-allow_preloaded_dev=0
+allow_preloaded_dev=0 attempt_budget=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --task) task="$2"; shift 2;;
@@ -127,6 +133,7 @@ while [ "$#" -gt 0 ]; do
     --extra-load-path) extra_load+=("$2"); shift 2;;
     --adjudicator) ADJUDICATOR="$2"; shift 2;;
     --sealed-manifest) SEALED_MANIFEST="$2"; shift 2;;
+    --attempt-budget) attempt_budget="$2"; shift 2;;
     --derive-expected) derive=1; shift;;
     --plan-only) plan_only=1; shift;;
     --allow-preloaded-image-dev-corpus) allow_preloaded_dev=1; shift;;
@@ -142,6 +149,17 @@ for required in task arch library_dir; do
   eval "value=\${$required}"
   [ -n "$value" ] || { echo "sealed: --$required is required" >&2; exit 2; }
 done
+if [ -n "$attempt_budget" ]; then
+  case "$attempt_budget" in
+    ''|*[!0-9]*)
+      echo "sealed: --attempt-budget must be a positive integer" >&2
+      exit 2;;
+  esac
+  [ "$attempt_budget" -ge 1 ] || {
+    echo "sealed: --attempt-budget must be a positive integer" >&2
+    exit 2
+  }
+fi
 # The specification statement can be named directly or extracted from the
 # benchmark problem set (`.bench/problems.json`, field `query`).  Extraction is
 # deferred until `--task` is known.
@@ -636,6 +654,17 @@ run_kernel() {
 }
 
 ATTEMPT_LEDGER="$workdir/attempt-ledger.json"
+if [ -n "$attempt_budget" ]; then
+  python3 "$ROOT/tools/attempt_ledger.py" init \
+    --ledger "$ATTEMPT_LEDGER" \
+    --task "$task" \
+    --arch "$arch" \
+    --default-constructor "$default_exec_ctor" \
+    --attempt-budget "$attempt_budget" || {
+    echo "sealed: REFUSED: cannot preregister the kernel attempt budget" >&2
+    exit 7
+  }
+fi
 record_attempt() {
   local transcript="$1" ctor="$2" rc="$3" switch_kind="$4" explicit_flag="$5"
   local -a record_args=(
@@ -651,6 +680,9 @@ record_attempt() {
   )
   if [ "$explicit_flag" = "1" ]; then
     record_args+=(--explicit-constructor)
+  fi
+  if [ -n "$attempt_budget" ]; then
+    record_args+=(--attempt-budget "$attempt_budget")
   fi
   "${record_args[@]}"
 }

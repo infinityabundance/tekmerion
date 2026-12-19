@@ -1,0 +1,51 @@
+{
+  "initial_invocation": {
+    "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 900 8G -- /mnt/1tb_kingston/Tekmerion/tools/sealed_capture.sh --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --arch arm --statement /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --library-dir .bench/t111142/lib --extra-module dev_moduli_cmul --answer .bench/xcii771/M011/emit_hist.answer --object .bench/xcii771/M011/kernel/M011.o --mc-name bignum_cmul_dev_n6_mc --exec-name P_CMUL_DEV_N6_EXEC --sealed-manifest .bench/xcii771/M011/kernel/sealed-manifest.mutant.json --cap 8G --timeout 600 --workdir .bench/xcii771/M011/kernel/capture --attempt-budget 1",
+    "harness_rc": 1,
+    "sealed_capture_rc": 7,
+    "status": "blocked_ambiguous",
+    "stderr_tail": "cap.sh: preflight memory available_gb=67 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0\nattempt_ledger: problem: attempt[1]:transcript-missing:.bench/xcii771/M011/kernel/capture/verdict.attempt1.transcript\nsealed: REFUSED: kernel attempt ledger invalid or a transcript is missing\ncap.sh: group=612541 rc=7 sampled_group_peak_rss_kb=30236 max_process_vmhwm_kb=6256 elapsed_s=9.646\n"
+  },
+  "note": "Initial M011 kernel invocation from the repository root used a relative --workdir; sealed_capture.sh changed directory into workdir and then invoked a doubled relative sealed.exe path (rc=127) before any kernel execution. The failed-invocation ledger is preserved at .bench/xcii771/M011/kernel-invocation-error. mutation_harness.py now resolves workdir paths to absolute; the recorded per-mutant M011 outcome is the fresh preregistered budget-1 run in .bench/xcii771/M011/kernel.",
+  "preserved_ledger": {
+    "arch": "arm",
+    "attempt_budget": 1,
+    "attempts": [
+      {
+        "adjudicator_rc": null,
+        "attempt_index": 1,
+        "automatic_retry": false,
+        "constructor": "ARM_MK_EXEC_RULE",
+        "default_constructor": "ARM_MK_EXEC_RULE",
+        "explicit_constructor": false,
+        "failure_information": {
+          "failure_class": "process_failure",
+          "message_bytes": 233,
+          "message_lines": 2,
+          "message_sha256": "e8901b55fc322217a13c60e3d5e5268489db030666f5fe3f2cfa6e5fdcf7355d",
+          "message_truncated": false
+        },
+        "hand_choice": false,
+        "hand_choice_kind": "",
+        "kernel_rc": 127,
+        "manual_switch": false,
+        "reason": "kernel-exit-127",
+        "status": "failed",
+        "switch_kind": "default",
+        "switch_reason": "default",
+        "transcript": ".bench/xcii771/M011/kernel/capture/verdict.attempt1.transcript",
+        "transcript_bytes": 380,
+        "transcript_retained": true,
+        "transcript_sha256": "c039e846006c3f1801bf4157cc82ad29330741931720ec10273d35f451a22776"
+      }
+    ],
+    "default_constructor": "ARM_MK_EXEC_RULE",
+    "final_attempt_index": 1,
+    "hand_choice_count": 0,
+    "hand_choices": [],
+    "outcome": "incomplete",
+    "schema": "tekmerion.kernel-attempt-ledger/v1",
+    "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+  },
+  "schema": "tekmerion.xcii771-tooling-incident/v1"
+}

@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import copy
 import json
+import os
+import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -406,6 +409,226 @@ class MutationHarnessTest(unittest.TestCase):
                 mh.DEFAULT_TASK,
                 REPO_ROOT / ".bench/ml_files/x.S",
             )
+
+    def test_emission_capture_one_records_success_and_refusal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            mutant = next(m for m in self.mutants if m.id == "M011")
+            ok_emitter = tmp_path / "fake_emit_ok.sh"
+            ok_emitter.write_text(
+                "#!/bin/sh\n"
+                "while [ \"$#\" -gt 0 ]; do\n"
+                "  if [ \"$1\" = \"--out\" ]; then out=\"$2\"; fi\n"
+                "  shift\n"
+                "done\n"
+                "printf '(TAC)\\n' > \"$out\"\n",
+                encoding="utf-8",
+            )
+            ok_emitter.chmod(ok_emitter.stat().st_mode | stat.S_IXUSR)
+            rec = mh.emission_capture_one(
+                self.row,
+                mutant,
+                emitter=ok_emitter,
+                answer_out=tmp_path / "answer.txt",
+                workdir=tmp_path / "work_ok",
+                dev_object_root=tmp_path,
+                cap="128M",
+                timeout_s=30,
+                expected_answer_sha256="00" * 32,
+            )
+            self.assertEqual(rec["rc"], 0)
+            self.assertTrue(rec["answer_written"])
+            self.assertEqual(rec["answer_bytes"], 6)
+            self.assertEqual(
+                rec["answer_sha256"],
+                mh.sha256_file(tmp_path / "answer.txt"),
+            )
+            self.assertFalse(rec["matches_expected_answer"])
+            self.assertIn("--dev-object-root", rec["command"])
+            self.assertTrue((tmp_path / "work_ok" / "emission-result.json").is_file())
+
+            bad_emitter = tmp_path / "fake_emit_bad.sh"
+            bad_emitter.write_text("#!/bin/sh\necho refused >&2\nexit 7\n", encoding="utf-8")
+            bad_emitter.chmod(bad_emitter.stat().st_mode | stat.S_IXUSR)
+            refused = mh.emission_capture_one(
+                self.row,
+                mutant,
+                emitter=bad_emitter,
+                answer_out=tmp_path / "missing_answer.txt",
+                workdir=tmp_path / "work_bad",
+                dev_object_root=tmp_path,
+                cap="128M",
+                timeout_s=30,
+            )
+            self.assertEqual(refused["rc"], 7)
+            self.assertFalse(refused["answer_written"])
+            self.assertIsNone(refused["answer_sha256"])
+            self.assertIn("refused", refused["stderr"])
+
+    def test_kernel_parser_accepts_attempt_budget_and_sealed_capture_rejects_bad(self) -> None:
+        args = mh.build_parser().parse_args(
+            [
+                "kernel",
+                "--mutant-id",
+                "M011",
+                "--answer",
+                "a.answer",
+                "--library-dir",
+                "lib",
+                "--workdir",
+                "wd",
+                "--attempt-budget",
+                "1",
+            ]
+        )
+        self.assertEqual(args.attempt_budget, 1)
+        default_args = mh.build_parser().parse_args(
+            [
+                "kernel",
+                "--mutant-id",
+                "M011",
+                "--answer",
+                "a.answer",
+                "--library-dir",
+                "lib",
+                "--workdir",
+                "wd",
+            ]
+        )
+        self.assertIsNone(default_args.attempt_budget)
+        for bad in ("0", "-1", "abc"):
+            with self.subTest(bad=bad):
+                proc = subprocess.run(
+                    [
+                        str(REPO_ROOT / "tools/sealed_capture.sh"),
+                        "--attempt-budget",
+                        bad,
+                        "--task",
+                        "arm.fixture.FIXTURE_CORRECT",
+                        "--arch",
+                        "arm",
+                        "--library-dir",
+                        str(REPO_ROOT),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                self.assertIn("--attempt-budget must be a positive integer", proc.stderr)
+
+    def test_attempt_ledger_init_preregisters_budget_and_refuses_change(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ledger = root / "attempt-ledger.json"
+            transcript = root / "verdict.transcript"
+            transcript.write_text(
+                "===VERDICT=== status=checked theorem=FIXTURE_CORRECT "
+                "conclusion_sha256=" + "a" * 64 + " hyp=0 frees=0 axiom_mask=1,2,3 "
+                "object_sha256=" + "b" * 64 + "\n===END===\n",
+                encoding="utf-8",
+            )
+            ledger_tool = str(REPO_ROOT / "tools/attempt_ledger.py")
+            budget_tool = str(REPO_ROOT / "tools/attempt_budget.py")
+            init_cmd = [
+                sys.executable,
+                ledger_tool,
+                "init",
+                "--ledger",
+                str(ledger),
+                "--task",
+                "arm.fixture.FIXTURE_CORRECT",
+                "--arch",
+                "arm",
+                "--default-constructor",
+                "ARM_MK_EXEC_RULE",
+                "--attempt-budget",
+                "1",
+            ]
+            first = subprocess.run(init_cmd, capture_output=True, text=True, check=False)
+            self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+            self.assertIn("attempt_budget=1", first.stdout)
+            data = json.loads(ledger.read_text(encoding="utf-8"))
+            self.assertEqual(data["attempt_budget"], 1)
+            self.assertEqual(data["attempts"], [])
+            second = subprocess.run(init_cmd, capture_output=True, text=True, check=False)
+            self.assertEqual(second.returncode, 1)
+            self.assertIn("ledger-exists", second.stderr)
+            record_cmd = [
+                sys.executable,
+                ledger_tool,
+                "record",
+                "--ledger",
+                str(ledger),
+                "--task",
+                "arm.fixture.FIXTURE_CORRECT",
+                "--arch",
+                "arm",
+                "--default-constructor",
+                "ARM_MK_EXEC_RULE",
+                "--constructor",
+                "ARM_MK_EXEC_RULE",
+                "--switch-kind",
+                "default",
+                "--kernel-rc",
+                "0",
+                "--transcript",
+                str(transcript),
+                "--attempt-budget",
+                "1",
+            ]
+            rec = subprocess.run(record_cmd, capture_output=True, text=True, check=False)
+            self.assertEqual(rec.returncode, 0, rec.stdout + rec.stderr)
+            over = subprocess.run(record_cmd, capture_output=True, text=True, check=False)
+            self.assertEqual(over.returncode, 1)
+            self.assertIn("attempt-budget-exhausted", over.stderr)
+            fin = subprocess.run(
+                [
+                    sys.executable,
+                    ledger_tool,
+                    "finalize",
+                    "--ledger",
+                    str(ledger),
+                    "--outcome",
+                    "checked",
+                    "--status",
+                    "passing",
+                    "--reason",
+                    "adjudicated-checked",
+                    "--adjudicator-rc",
+                    "0",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(fin.returncode, 0, fin.stdout + fin.stderr)
+            val = subprocess.run(
+                [sys.executable, ledger_tool, "validate", "--ledger", str(ledger)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(val.returncode, 0, val.stdout + val.stderr)
+            self.assertIn("attempt_ledger: OK", val.stdout)
+            chk = subprocess.run(
+                [
+                    sys.executable,
+                    budget_tool,
+                    "check-ledger",
+                    "--ledger",
+                    str(ledger),
+                    "--budget",
+                    "1",
+                    "--target",
+                    "arm.fixture.FIXTURE_CORRECT",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(chk.returncode, 0, chk.stdout + chk.stderr)
+            self.assertIn('"ok":true', chk.stdout)
 
     def test_concrete_initial_flags_are_observable(self) -> None:
         routine = cc.compile_routine(

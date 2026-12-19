@@ -246,7 +246,7 @@
       "failure_information_present": false,
       "id": "xcii747:kernel/M013",
       "kind": "mutation-kernel-result",
-      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason.",
       "outcome": "refused",
       "refused": true,
       "sources": [
@@ -293,7 +293,7 @@
       "failure_information_present": false,
       "id": "xcii747:kernel/M043",
       "kind": "mutation-kernel-result",
-      "notes": "Attempts derived from kernel.stdout_tail:===EXEC CTOR=== retried=R -> attempts=1+R; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).",
+      "notes": "Attempts derived from kernel.stdout_tail:===EXEC CTOR=== retried=R -> attempts=1+R; historical budget not recorded. failure_class derived from committed kernel flags/reason.",
       "outcome": "refused",
       "refused": true,
       "sources": [
@@ -340,7 +340,7 @@
       "failure_information_present": false,
       "id": "xcii747:kernel/M050",
       "kind": "mutation-kernel-result",
-      "notes": "Attempts derived from kernel.stdout_tail:===EXEC CTOR=== retried=R -> attempts=1+R; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).",
+      "notes": "Attempts derived from kernel.stdout_tail:===EXEC CTOR=== retried=R -> attempts=1+R; historical budget not recorded. failure_class derived from committed kernel flags/reason.",
       "outcome": "refused",
       "refused": true,
       "sources": [
@@ -387,7 +387,7 @@
       "failure_information_present": false,
       "id": "xcii747:kernel/M052",
       "kind": "mutation-kernel-result",
-      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason.",
       "outcome": "refused",
       "refused": true,
       "sources": [
@@ -434,7 +434,7 @@
       "failure_information_present": false,
       "id": "xcii747:kernel/M059",
       "kind": "mutation-kernel-result",
-      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason.",
       "outcome": "refused",
       "refused": true,
       "sources": [
@@ -465,17 +465,530 @@
         }
       ],
       "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "attempt_budget": 1,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": true,
+      "id": "xcii771:kernel/M011",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M011.json. failure_class derived from committed kernel flags/reason.",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 55,
+          "path": "research/experiments/xcii771/kernel/M011.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 26,
+          "path": "research/experiments/xcii771/kernel/M011.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 15,
+          "path": "research/experiments/xcii771/kernel/M011.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 29,
+          "path": "research/experiments/xcii771/kernel/M011.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 28,
+          "path": "research/experiments/xcii771/kernel/M011.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 11,
+          "path": "research/experiments/xcii771/kernel/M011.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 3,
+          "path": "research/experiments/xcii771/attempt-ledgers/M011.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "attempt_budget": 1,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": true,
+      "id": "xcii771:kernel/M039",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M039.json. failure_class derived from committed kernel flags/reason.",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 55,
+          "path": "research/experiments/xcii771/kernel/M039.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 26,
+          "path": "research/experiments/xcii771/kernel/M039.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 15,
+          "path": "research/experiments/xcii771/kernel/M039.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 29,
+          "path": "research/experiments/xcii771/kernel/M039.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 28,
+          "path": "research/experiments/xcii771/kernel/M039.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 11,
+          "path": "research/experiments/xcii771/kernel/M039.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 3,
+          "path": "research/experiments/xcii771/attempt-ledgers/M039.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "attempt_budget": 1,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": true,
+      "id": "xcii771:kernel/M041",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M041.json. failure_class derived from committed kernel flags/reason.",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 55,
+          "path": "research/experiments/xcii771/kernel/M041.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 26,
+          "path": "research/experiments/xcii771/kernel/M041.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 15,
+          "path": "research/experiments/xcii771/kernel/M041.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 29,
+          "path": "research/experiments/xcii771/kernel/M041.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 28,
+          "path": "research/experiments/xcii771/kernel/M041.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 11,
+          "path": "research/experiments/xcii771/kernel/M041.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 3,
+          "path": "research/experiments/xcii771/attempt-ledgers/M041.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "attempt_budget": 1,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": true,
+      "id": "xcii771:kernel/M053",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M053.json. failure_class derived from committed kernel flags/reason.",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 55,
+          "path": "research/experiments/xcii771/kernel/M053.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 26,
+          "path": "research/experiments/xcii771/kernel/M053.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 15,
+          "path": "research/experiments/xcii771/kernel/M053.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 29,
+          "path": "research/experiments/xcii771/kernel/M053.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 28,
+          "path": "research/experiments/xcii771/kernel/M053.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 11,
+          "path": "research/experiments/xcii771/kernel/M053.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 3,
+          "path": "research/experiments/xcii771/attempt-ledgers/M053.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "attempt_budget": 1,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": true,
+      "id": "xcii771:kernel/M080",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M080.json. failure_class derived from committed kernel flags/reason.",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 55,
+          "path": "research/experiments/xcii771/kernel/M080.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 26,
+          "path": "research/experiments/xcii771/kernel/M080.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 15,
+          "path": "research/experiments/xcii771/kernel/M080.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 29,
+          "path": "research/experiments/xcii771/kernel/M080.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 28,
+          "path": "research/experiments/xcii771/kernel/M080.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 11,
+          "path": "research/experiments/xcii771/kernel/M080.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 3,
+          "path": "research/experiments/xcii771/attempt-ledgers/M080.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "attempt_budget": 1,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": true,
+      "id": "xcii771:kernel/M081",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M081.json. failure_class derived from committed kernel flags/reason.",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 55,
+          "path": "research/experiments/xcii771/kernel/M081.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 26,
+          "path": "research/experiments/xcii771/kernel/M081.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 15,
+          "path": "research/experiments/xcii771/kernel/M081.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 29,
+          "path": "research/experiments/xcii771/kernel/M081.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 28,
+          "path": "research/experiments/xcii771/kernel/M081.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 11,
+          "path": "research/experiments/xcii771/kernel/M081.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 3,
+          "path": "research/experiments/xcii771/attempt-ledgers/M081.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "attempt_budget": 1,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": true,
+      "id": "xcii771:kernel/M083",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M083.json. failure_class derived from committed kernel flags/reason.",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 55,
+          "path": "research/experiments/xcii771/kernel/M083.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 26,
+          "path": "research/experiments/xcii771/kernel/M083.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 15,
+          "path": "research/experiments/xcii771/kernel/M083.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 29,
+          "path": "research/experiments/xcii771/kernel/M083.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 28,
+          "path": "research/experiments/xcii771/kernel/M083.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 11,
+          "path": "research/experiments/xcii771/kernel/M083.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 3,
+          "path": "research/experiments/xcii771/attempt-ledgers/M083.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "attempt_budget": 1,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": true,
+      "id": "xcii771:kernel/M086",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M086.json. failure_class derived from committed kernel flags/reason.",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 57,
+          "path": "research/experiments/xcii771/kernel/M086.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 26,
+          "path": "research/experiments/xcii771/kernel/M086.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 15,
+          "path": "research/experiments/xcii771/kernel/M086.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 29,
+          "path": "research/experiments/xcii771/kernel/M086.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 28,
+          "path": "research/experiments/xcii771/kernel/M086.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 11,
+          "path": "research/experiments/xcii771/kernel/M086.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 3,
+          "path": "research/experiments/xcii771/attempt-ledgers/M086.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "attempt_budget": 1,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": true,
+      "id": "xcii771:kernel/M100",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M100.json. failure_class derived from committed kernel flags/reason.",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 57,
+          "path": "research/experiments/xcii771/kernel/M100.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 26,
+          "path": "research/experiments/xcii771/kernel/M100.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 15,
+          "path": "research/experiments/xcii771/kernel/M100.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 29,
+          "path": "research/experiments/xcii771/kernel/M100.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 28,
+          "path": "research/experiments/xcii771/kernel/M100.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 11,
+          "path": "research/experiments/xcii771/kernel/M100.json"
+        },
+        {
+          "field": "attempt_budget",
+          "line": 3,
+          "path": "research/experiments/xcii771/attempt-ledgers/M100.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
     }
   ],
   "schema": "tekmerion.kernel-attempt-budget-table/v1",
   "totals": {
-    "attempts_total": 10,
+    "attempts_total": 19,
     "capped_total": 1,
     "closes_total": 5,
-    "closes_vs_attempts": "5 closes / 10 attempts",
-    "refusals_total": 5,
-    "refusals_vs_attempts": "5 refused / 10 attempts",
-    "rows_attempts_gt_closes": 7,
+    "closes_vs_attempts": "5 closes / 19 attempts",
+    "refusals_total": 14,
+    "refusals_vs_attempts": "14 refused / 19 attempts",
+    "rows_attempts_gt_closes": 16,
     "rows_attempts_gt_closes_ids": [
       "construction:x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT",
       "reserve3:attempt2",
@@ -483,10 +996,19 @@
       "xcii747:kernel/M043",
       "xcii747:kernel/M050",
       "xcii747:kernel/M052",
-      "xcii747:kernel/M059"
+      "xcii747:kernel/M059",
+      "xcii771:kernel/M011",
+      "xcii771:kernel/M039",
+      "xcii771:kernel/M041",
+      "xcii771:kernel/M053",
+      "xcii771:kernel/M080",
+      "xcii771:kernel/M081",
+      "xcii771:kernel/M083",
+      "xcii771:kernel/M086",
+      "xcii771:kernel/M100"
     ],
-    "rows_total": 11,
-    "rows_with_recorded_attempts": 9,
+    "rows_total": 20,
+    "rows_with_recorded_attempts": 18,
     "rows_without_recorded_attempts": 2
   }
 }

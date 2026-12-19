@@ -8,11 +8,11 @@ Generated deterministically by `tools/attempt_budget.py table` from committed ev
 
 ## Totals
 
-- Rows: 11 (9 with recorded attempts, 2 without recorded attempts).
-- Attempts taken: 10; closes: 5; refused rows: 5; capped rows: 1.
-- Closes vs attempts: 5 closes / 10 attempts.
-- Refusal vs attempt: 5 refused / 10 attempts.
-- Rows where attempts exceed closes: 7 (`construction:x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT`, `reserve3:attempt2`, `xcii747:kernel/M013`, `xcii747:kernel/M043`, `xcii747:kernel/M050`, `xcii747:kernel/M052`, `xcii747:kernel/M059`).
+- Rows: 20 (18 with recorded attempts, 2 without recorded attempts).
+- Attempts taken: 19; closes: 5; refused rows: 14; capped rows: 1.
+- Closes vs attempts: 5 closes / 19 attempts.
+- Refusal vs attempt: 14 refused / 19 attempts.
+- Rows where attempts exceed closes: 16 (`construction:x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT`, `reserve3:attempt2`, `xcii747:kernel/M013`, `xcii747:kernel/M043`, `xcii747:kernel/M050`, `xcii747:kernel/M052`, `xcii747:kernel/M059`, `xcii771:kernel/M011`, `xcii771:kernel/M039`, `xcii771:kernel/M041`, `xcii771:kernel/M053`, `xcii771:kernel/M080`, `xcii771:kernel/M081`, `xcii771:kernel/M083`, `xcii771:kernel/M086`, `xcii771:kernel/M100`).
 
 ## Recorded rows
 
@@ -29,6 +29,15 @@ Generated deterministically by `tools/attempt_budget.py table` from committed ev
 | `xcii747:kernel/M050` | `mutation-kernel-result` | `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` | `refused` | 0 | 1 | — | `budget_not_recorded` | tactic_exception | true |
 | `xcii747:kernel/M052` | `mutation-kernel-result` | `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` | `refused` | 0 | 1 | — | `budget_not_recorded` | tactic_exception | true |
 | `xcii747:kernel/M059` | `mutation-kernel-result` | `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` | `refused` | 0 | 1 | — | `budget_not_recorded` | tactic_exception | true |
+| `xcii771:kernel/M011` | `mutation-kernel-result` | `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` | `refused` | 0 | 1 | 1 | `recorded` | tactic_exception | true |
+| `xcii771:kernel/M039` | `mutation-kernel-result` | `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` | `refused` | 0 | 1 | 1 | `recorded` | tactic_exception | true |
+| `xcii771:kernel/M041` | `mutation-kernel-result` | `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` | `refused` | 0 | 1 | 1 | `recorded` | tactic_exception | true |
+| `xcii771:kernel/M053` | `mutation-kernel-result` | `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` | `refused` | 0 | 1 | 1 | `recorded` | tactic_exception | true |
+| `xcii771:kernel/M080` | `mutation-kernel-result` | `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` | `refused` | 0 | 1 | 1 | `recorded` | tactic_exception | true |
+| `xcii771:kernel/M081` | `mutation-kernel-result` | `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` | `refused` | 0 | 1 | 1 | `recorded` | tactic_exception | true |
+| `xcii771:kernel/M083` | `mutation-kernel-result` | `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` | `refused` | 0 | 1 | 1 | `recorded` | tactic_exception | true |
+| `xcii771:kernel/M086` | `mutation-kernel-result` | `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` | `refused` | 0 | 1 | 1 | `recorded` | tactic_exception | true |
+| `xcii771:kernel/M100` | `mutation-kernel-result` | `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` | `refused` | 0 | 1 | 1 | `recorded` | tactic_exception | true |
 
 ## Row details and sources
 
@@ -91,7 +100,7 @@ Generated deterministically by `tools/attempt_budget.py table` from committed ev
 ### `xcii747:kernel/M013`
 
 - Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: — (`budget_not_recorded`); failure classes: tactic_exception; attempts>closes: true.
-- Notes: Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).
+- Notes: Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason.
 - Sources:
   - `research/experiments/xcii747/kernel/M013.json` field `task` line 53
   - `research/experiments/xcii747/kernel/M013.json` field `kernel.status` line 24
@@ -102,7 +111,7 @@ Generated deterministically by `tools/attempt_budget.py table` from committed ev
 ### `xcii747:kernel/M043`
 
 - Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: — (`budget_not_recorded`); failure classes: tactic_exception; attempts>closes: true.
-- Notes: Attempts derived from kernel.stdout_tail:===EXEC CTOR=== retried=R -> attempts=1+R; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).
+- Notes: Attempts derived from kernel.stdout_tail:===EXEC CTOR=== retried=R -> attempts=1+R; historical budget not recorded. failure_class derived from committed kernel flags/reason.
 - Sources:
   - `research/experiments/xcii747/kernel/M043.json` field `task` line 53
   - `research/experiments/xcii747/kernel/M043.json` field `kernel.status` line 24
@@ -113,7 +122,7 @@ Generated deterministically by `tools/attempt_budget.py table` from committed ev
 ### `xcii747:kernel/M050`
 
 - Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: — (`budget_not_recorded`); failure classes: tactic_exception; attempts>closes: true.
-- Notes: Attempts derived from kernel.stdout_tail:===EXEC CTOR=== retried=R -> attempts=1+R; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).
+- Notes: Attempts derived from kernel.stdout_tail:===EXEC CTOR=== retried=R -> attempts=1+R; historical budget not recorded. failure_class derived from committed kernel flags/reason.
 - Sources:
   - `research/experiments/xcii747/kernel/M050.json` field `task` line 53
   - `research/experiments/xcii747/kernel/M050.json` field `kernel.status` line 24
@@ -124,7 +133,7 @@ Generated deterministically by `tools/attempt_budget.py table` from committed ev
 ### `xcii747:kernel/M052`
 
 - Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: — (`budget_not_recorded`); failure classes: tactic_exception; attempts>closes: true.
-- Notes: Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).
+- Notes: Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason.
 - Sources:
   - `research/experiments/xcii747/kernel/M052.json` field `task` line 53
   - `research/experiments/xcii747/kernel/M052.json` field `kernel.status` line 24
@@ -135,10 +144,127 @@ Generated deterministically by `tools/attempt_budget.py table` from committed ev
 ### `xcii747:kernel/M059`
 
 - Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: — (`budget_not_recorded`); failure classes: tactic_exception; attempts>closes: true.
-- Notes: Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).
+- Notes: Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason.
 - Sources:
   - `research/experiments/xcii747/kernel/M059.json` field `task` line 53
   - `research/experiments/xcii747/kernel/M059.json` field `kernel.status` line 24
   - `research/experiments/xcii747/kernel/M059.json` field `kernel.adjudicator_rejected` line 13
   - `research/experiments/xcii747/kernel/M059.json` field `kernel.tactic_exception` line 27
   - `research/experiments/xcii747/kernel/M059.json` field `kernel.stdout_tail` line 26
+
+### `xcii771:kernel/M011`
+
+- Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: 1 (`recorded`); failure classes: tactic_exception; attempts>closes: true.
+- Notes: Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M011.json. failure_class derived from committed kernel flags/reason.
+- Sources:
+  - `research/experiments/xcii771/kernel/M011.json` field `task` line 55
+  - `research/experiments/xcii771/kernel/M011.json` field `kernel.status` line 26
+  - `research/experiments/xcii771/kernel/M011.json` field `kernel.adjudicator_rejected` line 15
+  - `research/experiments/xcii771/kernel/M011.json` field `kernel.tactic_exception` line 29
+  - `research/experiments/xcii771/kernel/M011.json` field `kernel.stdout_tail` line 28
+  - `research/experiments/xcii771/kernel/M011.json` field `attempt_budget` line 11
+  - `research/experiments/xcii771/attempt-ledgers/M011.json` field `attempt_budget` line 3
+
+### `xcii771:kernel/M039`
+
+- Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: 1 (`recorded`); failure classes: tactic_exception; attempts>closes: true.
+- Notes: Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M039.json. failure_class derived from committed kernel flags/reason.
+- Sources:
+  - `research/experiments/xcii771/kernel/M039.json` field `task` line 55
+  - `research/experiments/xcii771/kernel/M039.json` field `kernel.status` line 26
+  - `research/experiments/xcii771/kernel/M039.json` field `kernel.adjudicator_rejected` line 15
+  - `research/experiments/xcii771/kernel/M039.json` field `kernel.tactic_exception` line 29
+  - `research/experiments/xcii771/kernel/M039.json` field `kernel.stdout_tail` line 28
+  - `research/experiments/xcii771/kernel/M039.json` field `attempt_budget` line 11
+  - `research/experiments/xcii771/attempt-ledgers/M039.json` field `attempt_budget` line 3
+
+### `xcii771:kernel/M041`
+
+- Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: 1 (`recorded`); failure classes: tactic_exception; attempts>closes: true.
+- Notes: Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M041.json. failure_class derived from committed kernel flags/reason.
+- Sources:
+  - `research/experiments/xcii771/kernel/M041.json` field `task` line 55
+  - `research/experiments/xcii771/kernel/M041.json` field `kernel.status` line 26
+  - `research/experiments/xcii771/kernel/M041.json` field `kernel.adjudicator_rejected` line 15
+  - `research/experiments/xcii771/kernel/M041.json` field `kernel.tactic_exception` line 29
+  - `research/experiments/xcii771/kernel/M041.json` field `kernel.stdout_tail` line 28
+  - `research/experiments/xcii771/kernel/M041.json` field `attempt_budget` line 11
+  - `research/experiments/xcii771/attempt-ledgers/M041.json` field `attempt_budget` line 3
+
+### `xcii771:kernel/M053`
+
+- Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: 1 (`recorded`); failure classes: tactic_exception; attempts>closes: true.
+- Notes: Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M053.json. failure_class derived from committed kernel flags/reason.
+- Sources:
+  - `research/experiments/xcii771/kernel/M053.json` field `task` line 55
+  - `research/experiments/xcii771/kernel/M053.json` field `kernel.status` line 26
+  - `research/experiments/xcii771/kernel/M053.json` field `kernel.adjudicator_rejected` line 15
+  - `research/experiments/xcii771/kernel/M053.json` field `kernel.tactic_exception` line 29
+  - `research/experiments/xcii771/kernel/M053.json` field `kernel.stdout_tail` line 28
+  - `research/experiments/xcii771/kernel/M053.json` field `attempt_budget` line 11
+  - `research/experiments/xcii771/attempt-ledgers/M053.json` field `attempt_budget` line 3
+
+### `xcii771:kernel/M080`
+
+- Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: 1 (`recorded`); failure classes: tactic_exception; attempts>closes: true.
+- Notes: Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M080.json. failure_class derived from committed kernel flags/reason.
+- Sources:
+  - `research/experiments/xcii771/kernel/M080.json` field `task` line 55
+  - `research/experiments/xcii771/kernel/M080.json` field `kernel.status` line 26
+  - `research/experiments/xcii771/kernel/M080.json` field `kernel.adjudicator_rejected` line 15
+  - `research/experiments/xcii771/kernel/M080.json` field `kernel.tactic_exception` line 29
+  - `research/experiments/xcii771/kernel/M080.json` field `kernel.stdout_tail` line 28
+  - `research/experiments/xcii771/kernel/M080.json` field `attempt_budget` line 11
+  - `research/experiments/xcii771/attempt-ledgers/M080.json` field `attempt_budget` line 3
+
+### `xcii771:kernel/M081`
+
+- Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: 1 (`recorded`); failure classes: tactic_exception; attempts>closes: true.
+- Notes: Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M081.json. failure_class derived from committed kernel flags/reason.
+- Sources:
+  - `research/experiments/xcii771/kernel/M081.json` field `task` line 55
+  - `research/experiments/xcii771/kernel/M081.json` field `kernel.status` line 26
+  - `research/experiments/xcii771/kernel/M081.json` field `kernel.adjudicator_rejected` line 15
+  - `research/experiments/xcii771/kernel/M081.json` field `kernel.tactic_exception` line 29
+  - `research/experiments/xcii771/kernel/M081.json` field `kernel.stdout_tail` line 28
+  - `research/experiments/xcii771/kernel/M081.json` field `attempt_budget` line 11
+  - `research/experiments/xcii771/attempt-ledgers/M081.json` field `attempt_budget` line 3
+
+### `xcii771:kernel/M083`
+
+- Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: 1 (`recorded`); failure classes: tactic_exception; attempts>closes: true.
+- Notes: Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M083.json. failure_class derived from committed kernel flags/reason.
+- Sources:
+  - `research/experiments/xcii771/kernel/M083.json` field `task` line 55
+  - `research/experiments/xcii771/kernel/M083.json` field `kernel.status` line 26
+  - `research/experiments/xcii771/kernel/M083.json` field `kernel.adjudicator_rejected` line 15
+  - `research/experiments/xcii771/kernel/M083.json` field `kernel.tactic_exception` line 29
+  - `research/experiments/xcii771/kernel/M083.json` field `kernel.stdout_tail` line 28
+  - `research/experiments/xcii771/kernel/M083.json` field `attempt_budget` line 11
+  - `research/experiments/xcii771/attempt-ledgers/M083.json` field `attempt_budget` line 3
+
+### `xcii771:kernel/M086`
+
+- Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: 1 (`recorded`); failure classes: tactic_exception; attempts>closes: true.
+- Notes: Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M086.json. failure_class derived from committed kernel flags/reason.
+- Sources:
+  - `research/experiments/xcii771/kernel/M086.json` field `task` line 57
+  - `research/experiments/xcii771/kernel/M086.json` field `kernel.status` line 26
+  - `research/experiments/xcii771/kernel/M086.json` field `kernel.adjudicator_rejected` line 15
+  - `research/experiments/xcii771/kernel/M086.json` field `kernel.tactic_exception` line 29
+  - `research/experiments/xcii771/kernel/M086.json` field `kernel.stdout_tail` line 28
+  - `research/experiments/xcii771/kernel/M086.json` field `attempt_budget` line 11
+  - `research/experiments/xcii771/attempt-ledgers/M086.json` field `attempt_budget` line 3
+
+### `xcii771:kernel/M100`
+
+- Task: `arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT`; kind: `mutation-kernel-result`; outcome: `refused`; closes: 0; attempts taken: 1; attempt budget: 1 (`recorded`); failure classes: tactic_exception; attempts>closes: true.
+- Notes: Attempts derived from kernel.stdout_tail:attempts=N; preregistered attempt_budget=1 recorded; attempt ledger copy research/experiments/xcii771/attempt-ledgers/M100.json. failure_class derived from committed kernel flags/reason.
+- Sources:
+  - `research/experiments/xcii771/kernel/M100.json` field `task` line 57
+  - `research/experiments/xcii771/kernel/M100.json` field `kernel.status` line 26
+  - `research/experiments/xcii771/kernel/M100.json` field `kernel.adjudicator_rejected` line 15
+  - `research/experiments/xcii771/kernel/M100.json` field `kernel.tactic_exception` line 29
+  - `research/experiments/xcii771/kernel/M100.json` field `kernel.stdout_tail` line 28
+  - `research/experiments/xcii771/kernel/M100.json` field `attempt_budget` line 11
+  - `research/experiments/xcii771/attempt-ledgers/M100.json` field `attempt_budget` line 3

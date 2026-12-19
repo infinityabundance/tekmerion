@@ -1,0 +1,40 @@
+{
+  "arch": "arm",
+  "attempt_budget": 1,
+  "attempts": [
+    {
+      "adjudicator_rc": 1,
+      "attempt_index": 1,
+      "automatic_retry": false,
+      "constructor": "ARM_MK_EXEC_RULE",
+      "default_constructor": "ARM_MK_EXEC_RULE",
+      "explicit_constructor": false,
+      "failure_information": {
+        "failure_class": "tactic_exception",
+        "message_bytes": 435,
+        "message_lines": 6,
+        "message_sha256": "92918137b0769e4d2c044a4a2925db2e1e4222b78035088e36776b477231b9cf",
+        "message_truncated": false
+      },
+      "hand_choice": false,
+      "hand_choice_kind": "",
+      "kernel_rc": 0,
+      "manual_switch": false,
+      "reason": "adjudicator-rejected-rc-1",
+      "status": "failed",
+      "switch_kind": "default",
+      "switch_reason": "default",
+      "transcript": "/mnt/1tb_kingston/Tekmerion/.bench/xcii771/M011/kernel/capture/verdict.attempt1.transcript",
+      "transcript_bytes": 786880,
+      "transcript_retained": true,
+      "transcript_sha256": "b8d9ab2886ed97d7b404f7f825d1d7b94581614f955a5913cbb09c2e3f783720"
+    }
+  ],
+  "default_constructor": "ARM_MK_EXEC_RULE",
+  "final_attempt_index": 1,
+  "hand_choice_count": 0,
+  "hand_choices": [],
+  "outcome": "refused",
+  "schema": "tekmerion.kernel-attempt-ledger/v1",
+  "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+}

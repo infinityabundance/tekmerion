@@ -1,0 +1,246 @@
+{
+  "entries": [
+    {
+      "archived_emission": {
+        "answer_bytes": 447958,
+        "answer_sha256": "f6bd0a8ca54fe1b49a3aa3ac4dbd2d19e24b0dd92c5b2501ec4ebb134bdebf4f",
+        "matches_original_answer": false,
+        "rc": 0
+      },
+      "current_frozen_emission": {
+        "rc": 1,
+        "refusal_line": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []"
+      },
+      "description": "drop instruction 10: adc\tx22, x22, xzr",
+      "equivalence_confirmed_by_emission_and_kernel": false,
+      "id": "M011",
+      "kernel_outcome": {
+        "closed": false,
+        "exception_line": "ANSWER_EXCEPTION: Failure(\"RAND_CONV: Not a combination\")",
+        "sealed_capture_rc": 5,
+        "status": "killed_kernel_or_adjudicator"
+      },
+      "observed_defect": "Fast-model equivalent survivor was not confirmed through emission+kernel: current frozen release emitter refuses the legacy guarded query (rc=1); archived XCII.716 emitter emits a different answer (sha f6bd0a8ca54fe1b49a3aa3ac4dbd2d19e24b0dd92c5b2501ec4ebb134bdebf4f, 447958 B) than the original ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009 (409816 B); sealed capture with the newly emitted answer returns rc=5 and tactic exception 'ANSWER_EXCEPTION: Failure(\"RAND_CONV: Not a combination\")'. Fragile constructor/specification weakness: legacy guard `a < 2 EXP 320` is incompatible with the T11.115.3 full-reduction `a < p` emitter/bridge, and the archived answer drifts because it inlines current tools/bridge_cmul.ml.",
+      "operator": "drop",
+      "prior_equivalence_claim": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "prior_fast_status": "no_counterexample_found",
+      "status": "not_closed_emission_kernel_weakness"
+    },
+    {
+      "archived_emission": {
+        "answer_bytes": 447958,
+        "answer_sha256": "78520fd13b3b853aea1f4443dd18dbc0c4b98f650d66ce3317e7d0ee9bbb2d8d",
+        "matches_original_answer": false,
+        "rc": 0
+      },
+      "current_frozen_emission": {
+        "rc": 1,
+        "refusal_line": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []"
+      },
+      "description": "drop instruction 38: umulh\tx22, x8, x1",
+      "equivalence_confirmed_by_emission_and_kernel": false,
+      "id": "M039",
+      "kernel_outcome": {
+        "closed": false,
+        "exception_line": "ANSWER_EXCEPTION: Failure(\"RAND_CONV: Not a combination\")",
+        "sealed_capture_rc": 5,
+        "status": "killed_kernel_or_adjudicator"
+      },
+      "observed_defect": "Fast-model equivalent survivor was not confirmed through emission+kernel: current frozen release emitter refuses the legacy guarded query (rc=1); archived XCII.716 emitter emits a different answer (sha 78520fd13b3b853aea1f4443dd18dbc0c4b98f650d66ce3317e7d0ee9bbb2d8d, 447958 B) than the original ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009 (409816 B); sealed capture with the newly emitted answer returns rc=5 and tactic exception 'ANSWER_EXCEPTION: Failure(\"RAND_CONV: Not a combination\")'. Fragile constructor/specification weakness: legacy guard `a < 2 EXP 320` is incompatible with the T11.115.3 full-reduction `a < p` emitter/bridge, and the archived answer drifts because it inlines current tools/bridge_cmul.ml.",
+      "operator": "drop",
+      "prior_equivalence_claim": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "prior_fast_status": "no_counterexample_found",
+      "status": "not_closed_emission_kernel_weakness"
+    },
+    {
+      "archived_emission": {
+        "answer_bytes": 447958,
+        "answer_sha256": "78520fd13b3b853aea1f4443dd18dbc0c4b98f650d66ce3317e7d0ee9bbb2d8d",
+        "matches_original_answer": false,
+        "rc": 0
+      },
+      "current_frozen_emission": {
+        "rc": 1,
+        "refusal_line": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []"
+      },
+      "description": "drop instruction 40: adc\tx22, x22, xzr",
+      "equivalence_confirmed_by_emission_and_kernel": false,
+      "id": "M041",
+      "kernel_outcome": {
+        "closed": false,
+        "exception_line": "ANSWER_EXCEPTION: Failure(\"RAND_CONV: Not a combination\")",
+        "sealed_capture_rc": 5,
+        "status": "killed_kernel_or_adjudicator"
+      },
+      "observed_defect": "Fast-model equivalent survivor was not confirmed through emission+kernel: current frozen release emitter refuses the legacy guarded query (rc=1); archived XCII.716 emitter emits a different answer (sha 78520fd13b3b853aea1f4443dd18dbc0c4b98f650d66ce3317e7d0ee9bbb2d8d, 447958 B) than the original ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009 (409816 B); sealed capture with the newly emitted answer returns rc=5 and tactic exception 'ANSWER_EXCEPTION: Failure(\"RAND_CONV: Not a combination\")'. Fragile constructor/specification weakness: legacy guard `a < 2 EXP 320` is incompatible with the T11.115.3 full-reduction `a < p` emitter/bridge, and the archived answer drifts because it inlines current tools/bridge_cmul.ml.",
+      "operator": "drop",
+      "prior_equivalence_claim": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "prior_fast_status": "no_counterexample_found",
+      "status": "not_closed_emission_kernel_weakness"
+    },
+    {
+      "archived_emission": {
+        "answer_bytes": 447958,
+        "answer_sha256": "0192a91366002abceba16ed14593b73f68797d68e25a26f87f5c73ded1c129cd",
+        "matches_original_answer": false,
+        "rc": 0
+      },
+      "current_frozen_emission": {
+        "rc": 1,
+        "refusal_line": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []"
+      },
+      "description": "flip instruction 10: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "equivalence_confirmed_by_emission_and_kernel": false,
+      "id": "M053",
+      "kernel_outcome": {
+        "closed": false,
+        "exception_line": "ANSWER_EXCEPTION: Failure(\"BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p'\")",
+        "sealed_capture_rc": 5,
+        "status": "killed_kernel_or_adjudicator"
+      },
+      "observed_defect": "Fast-model equivalent survivor was not confirmed through emission+kernel: current frozen release emitter refuses the legacy guarded query (rc=1); archived XCII.716 emitter emits a different answer (sha 0192a91366002abceba16ed14593b73f68797d68e25a26f87f5c73ded1c129cd, 447958 B) than the original ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009 (409816 B); sealed capture with the newly emitted answer returns rc=5 and tactic exception 'ANSWER_EXCEPTION: Failure(\"BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p\\'\")'. Fragile constructor/specification weakness: legacy guard `a < 2 EXP 320` is incompatible with the T11.115.3 full-reduction `a < p` emitter/bridge, and the archived answer drifts because it inlines current tools/bridge_cmul.ml.",
+      "operator": "flip",
+      "prior_equivalence_claim": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "prior_fast_status": "no_counterexample_found",
+      "status": "not_closed_emission_kernel_weakness"
+    },
+    {
+      "archived_emission": {
+        "answer_bytes": 447961,
+        "answer_sha256": "b7474e4217837e06c63bdc2bd2acd98348b03beccbb8880253874d46275b83d4",
+        "matches_original_answer": false,
+        "rc": 0
+      },
+      "current_frozen_emission": {
+        "rc": 1,
+        "refusal_line": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []"
+      },
+      "description": "flip instruction 37: mul\tx21, x8, x1 -> umulh x21, x8, x1",
+      "equivalence_confirmed_by_emission_and_kernel": false,
+      "id": "M080",
+      "kernel_outcome": {
+        "closed": false,
+        "exception_line": "ANSWER_EXCEPTION: Failure(\"BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p'\")",
+        "sealed_capture_rc": 5,
+        "status": "killed_kernel_or_adjudicator"
+      },
+      "observed_defect": "Fast-model equivalent survivor was not confirmed through emission+kernel: current frozen release emitter refuses the legacy guarded query (rc=1); archived XCII.716 emitter emits a different answer (sha b7474e4217837e06c63bdc2bd2acd98348b03beccbb8880253874d46275b83d4, 447961 B) than the original ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009 (409816 B); sealed capture with the newly emitted answer returns rc=5 and tactic exception 'ANSWER_EXCEPTION: Failure(\"BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p\\'\")'. Fragile constructor/specification weakness: legacy guard `a < 2 EXP 320` is incompatible with the T11.115.3 full-reduction `a < p` emitter/bridge, and the archived answer drifts because it inlines current tools/bridge_cmul.ml.",
+      "operator": "flip",
+      "prior_equivalence_claim": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "prior_fast_status": "no_counterexample_found",
+      "status": "not_closed_emission_kernel_weakness"
+    },
+    {
+      "archived_emission": {
+        "answer_bytes": 447961,
+        "answer_sha256": "b7474e4217837e06c63bdc2bd2acd98348b03beccbb8880253874d46275b83d4",
+        "matches_original_answer": false,
+        "rc": 0
+      },
+      "current_frozen_emission": {
+        "rc": 1,
+        "refusal_line": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []"
+      },
+      "description": "flip instruction 38: umulh\tx22, x8, x1 -> mul x22, x8, x1",
+      "equivalence_confirmed_by_emission_and_kernel": false,
+      "id": "M081",
+      "kernel_outcome": {
+        "closed": false,
+        "exception_line": "ANSWER_EXCEPTION: Failure(\"BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p'\")",
+        "sealed_capture_rc": 5,
+        "status": "killed_kernel_or_adjudicator"
+      },
+      "observed_defect": "Fast-model equivalent survivor was not confirmed through emission+kernel: current frozen release emitter refuses the legacy guarded query (rc=1); archived XCII.716 emitter emits a different answer (sha b7474e4217837e06c63bdc2bd2acd98348b03beccbb8880253874d46275b83d4, 447961 B) than the original ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009 (409816 B); sealed capture with the newly emitted answer returns rc=5 and tactic exception 'ANSWER_EXCEPTION: Failure(\"BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p\\'\")'. Fragile constructor/specification weakness: legacy guard `a < 2 EXP 320` is incompatible with the T11.115.3 full-reduction `a < p` emitter/bridge, and the archived answer drifts because it inlines current tools/bridge_cmul.ml.",
+      "operator": "flip",
+      "prior_equivalence_claim": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "prior_fast_status": "no_counterexample_found",
+      "status": "not_closed_emission_kernel_weakness"
+    },
+    {
+      "archived_emission": {
+        "answer_bytes": 447958,
+        "answer_sha256": "ca1739eef7dc83f1ff52b2489dd3129ae631786273fbdd97c54c5a38846a454f",
+        "matches_original_answer": false,
+        "rc": 0
+      },
+      "current_frozen_emission": {
+        "rc": 1,
+        "refusal_line": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []"
+      },
+      "description": "flip instruction 40: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "equivalence_confirmed_by_emission_and_kernel": false,
+      "id": "M083",
+      "kernel_outcome": {
+        "closed": false,
+        "exception_line": "ANSWER_EXCEPTION: Failure(\"BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p'\")",
+        "sealed_capture_rc": 5,
+        "status": "killed_kernel_or_adjudicator"
+      },
+      "observed_defect": "Fast-model equivalent survivor was not confirmed through emission+kernel: current frozen release emitter refuses the legacy guarded query (rc=1); archived XCII.716 emitter emits a different answer (sha ca1739eef7dc83f1ff52b2489dd3129ae631786273fbdd97c54c5a38846a454f, 447958 B) than the original ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009 (409816 B); sealed capture with the newly emitted answer returns rc=5 and tactic exception 'ANSWER_EXCEPTION: Failure(\"BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p\\'\")'. Fragile constructor/specification weakness: legacy guard `a < 2 EXP 320` is incompatible with the T11.115.3 full-reduction `a < p` emitter/bridge, and the archived answer drifts because it inlines current tools/bridge_cmul.ml.",
+      "operator": "flip",
+      "prior_equivalence_claim": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "prior_fast_status": "no_counterexample_found",
+      "status": "not_closed_emission_kernel_weakness"
+    },
+    {
+      "archived_emission": {
+        "answer_bytes": 447961,
+        "answer_sha256": "a09dcc9165e7e90b8ad979fa429e381d3eb75d99da0c7e670197b65bd6a5e773",
+        "matches_original_answer": false,
+        "rc": 0
+      },
+      "current_frozen_emission": {
+        "rc": 1,
+        "refusal_line": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []"
+      },
+      "description": "swap dependent instructions 10,11: adc\tx22, x22, xzr ; mov\tx20, x22",
+      "equivalence_confirmed_by_emission_and_kernel": false,
+      "id": "M086",
+      "kernel_outcome": {
+        "closed": false,
+        "exception_line": "ANSWER_EXCEPTION: Failure(\"BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p'\")",
+        "sealed_capture_rc": 5,
+        "status": "killed_kernel_or_adjudicator"
+      },
+      "observed_defect": "Fast-model equivalent survivor was not confirmed through emission+kernel: current frozen release emitter refuses the legacy guarded query (rc=1); archived XCII.716 emitter emits a different answer (sha a09dcc9165e7e90b8ad979fa429e381d3eb75d99da0c7e670197b65bd6a5e773, 447961 B) than the original ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009 (409816 B); sealed capture with the newly emitted answer returns rc=5 and tactic exception 'ANSWER_EXCEPTION: Failure(\"BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p\\'\")'. Fragile constructor/specification weakness: legacy guard `a < 2 EXP 320` is incompatible with the T11.115.3 full-reduction `a < p` emitter/bridge, and the archived answer drifts because it inlines current tools/bridge_cmul.ml.",
+      "operator": "swap",
+      "prior_equivalence_claim": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "prior_fast_status": "no_counterexample_found",
+      "status": "not_closed_emission_kernel_weakness"
+    },
+    {
+      "archived_emission": {
+        "answer_bytes": 447961,
+        "answer_sha256": "b7474e4217837e06c63bdc2bd2acd98348b03beccbb8880253874d46275b83d4",
+        "matches_original_answer": false,
+        "rc": 0
+      },
+      "current_frozen_emission": {
+        "rc": 1,
+        "refusal_line": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []"
+      },
+      "description": "swap dependent instructions 39,40: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "equivalence_confirmed_by_emission_and_kernel": false,
+      "id": "M100",
+      "kernel_outcome": {
+        "closed": false,
+        "exception_line": "ANSWER_EXCEPTION: Failure(\"BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p'\")",
+        "sealed_capture_rc": 5,
+        "status": "killed_kernel_or_adjudicator"
+      },
+      "observed_defect": "Fast-model equivalent survivor was not confirmed through emission+kernel: current frozen release emitter refuses the legacy guarded query (rc=1); archived XCII.716 emitter emits a different answer (sha b7474e4217837e06c63bdc2bd2acd98348b03beccbb8880253874d46275b83d4, 447961 B) than the original ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009 (409816 B); sealed capture with the newly emitted answer returns rc=5 and tactic exception 'ANSWER_EXCEPTION: Failure(\"BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p\\'\")'. Fragile constructor/specification weakness: legacy guard `a < 2 EXP 320` is incompatible with the T11.115.3 full-reduction `a < p` emitter/bridge, and the archived answer drifts because it inlines current tools/bridge_cmul.ml.",
+      "operator": "swap",
+      "prior_equivalence_claim": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "prior_fast_status": "no_counterexample_found",
+      "status": "not_closed_emission_kernel_weakness"
+    }
+  ],
+  "schema": "tekmerion.xcii771-defect-ledger/v1",
+  "summary": {
+    "confirmed_equivalent_under_emission_and_kernel": 0,
+    "not_closed_emission_kernel_weakness": 9,
+    "primary_weakness": "legacy product-below-modulus dev-corpus query guard `a < 2 EXP 320` vs current T11.115.3 full-reduction emitter/bridge guard `a < p_cmul_dev_n6`; archived XCII.716 emitter answer also drifts because emitted answers inline current tools/bridge_cmul.ml",
+    "survivors_total": 9
+  },
+  "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+}

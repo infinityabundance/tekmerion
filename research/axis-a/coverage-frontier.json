@@ -11218,8 +11218,8 @@
         "sha256": "5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887"
       },
       "research/axis-a/kernel-attempt-budget-table.json": {
-        "bytes": 17614,
-        "sha256": "58c540ac646cc859a49e653792a3474b229e19ae281d5bc13e6d912c6310d5c0"
+        "bytes": 34330,
+        "sha256": "273fccf1df5983c47ae509064c9af845c9cbea3c8d5af0ed3d610921744125cb"
       },
       "research/axis-a/marginal-cost.json": {
         "bytes": 510802,
@@ -13096,22 +13096,22 @@
       "indexed_receipt_entries_total": 63,
       "kernel_attempt_budget_table": {
         "attempts_recorded_false": 2,
-        "attempts_recorded_true": 9,
+        "attempts_recorded_true": 18,
         "excluded_protected_outcome_rows_aggregate_only": 1,
         "kind_counts": {
           "construction-record": 5,
-          "mutation-kernel-result": 5,
+          "mutation-kernel-result": 14,
           "protected-reserve-attempt": 1
         },
         "label": "committed_kernel_attempt_table_aggregate_only",
         "outcome_counts": {
           "capped": 1,
           "checked": 5,
-          "refused": 5
+          "refused": 14
         },
         "path": "research/axis-a/kernel-attempt-budget-table.json",
-        "rows": 11,
-        "sha256": "58c540ac646cc859a49e653792a3474b229e19ae281d5bc13e6d912c6310d5c0"
+        "rows": 20,
+        "sha256": "273fccf1df5983c47ae509064c9af845c9cbea3c8d5af0ed3d610921744125cb"
       },
       "marginal_cost_index": {
         "path": "research/axis-a/marginal-cost.json",

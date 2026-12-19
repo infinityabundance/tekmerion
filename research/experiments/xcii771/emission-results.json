@@ -1,0 +1,319 @@
+{
+  "archived_original_answer_bytes": 447961,
+  "archived_original_answer_sha256": "b7474e4217837e06c63bdc2bd2acd98348b03beccbb8880253874d46275b83d4",
+  "emitters": {
+    "archived_xcii716_frozen_release": {
+      "documented_in": "research/receipts/xcii716-cmul-private-witness.md",
+      "path": ".bench/xcii771/hist/emit_c4de",
+      "sha256": "c4dee837b1164968441e13f8c0ab5a63cc4a2bd68a5e72b444563845932e0f9f",
+      "source_artifact": "research/sealed/artifacts/sha256/c4dee837b1164968441e13f8c0ab5a63cc4a2bd68a5e72b444563845932e0f9f.xz",
+      "source_artifact_sha256": "063ca0fb24f544d1925488ae6dc15f6640643bef0fa4b38c18a8da16dcd3852c"
+    },
+    "current_debug": {
+      "note": "not the XCII.716 debug digest; same source currently refuses same guard",
+      "path": "target/debug/emit",
+      "sha256": "979de1dce73cf557e78921a3ad6dc123347786865018dcde9d0331fd9bc891f0"
+    },
+    "current_frozen_release": {
+      "matches_frozen_json": true,
+      "path": "target/release/emit",
+      "sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f"
+    }
+  },
+  "mutants": {
+    "M011": {
+      "archived_xcii716_frozen_release": {
+        "answer_bytes": 447958,
+        "answer_sha256": "f6bd0a8ca54fe1b49a3aa3ac4dbd2d19e24b0dd92c5b2501ec4ebb134bdebf4f",
+        "answer_written": true,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- .bench/xcii771/hist/emit_c4de --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M011/emit_hist_work/M011.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M011/emit_hist.answer",
+        "emitter": ".bench/xcii771/hist/emit_c4de",
+        "emitter_sha256": "c4dee837b1164968441e13f8c0ab5a63cc4a2bd68a5e72b444563845932e0f9f",
+        "matches_archived_original_answer": false,
+        "matches_original_answer": false,
+        "rc": 0,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\ncap.sh: group=611821 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=6 last=42\nROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=44 total=346\nwrote .bench/xcii771/M011/emit_hist.answer mode=answer task=arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT accumulate=[8, 9, 10, 13, 14, 15, 16, 19, 20, 21, 22, 25, 26, 27, 28, 31, 32, 33, 34, 37, 38, 39, 40] bytes=447958\n"
+      },
+      "current_frozen_release": {
+        "answer_bytes": null,
+        "answer_sha256": null,
+        "answer_written": false,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- target/release/emit --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M011/emit_current_work/M011.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M011/emit_current.answer",
+        "emitter": "target/release/emit",
+        "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+        "matches_original_answer": null,
+        "rc": 1,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\nconstant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\ncap.sh: group=611776 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": ""
+      },
+      "mutant_id": "M011"
+    },
+    "M039": {
+      "archived_xcii716_frozen_release": {
+        "answer_bytes": 447958,
+        "answer_sha256": "78520fd13b3b853aea1f4443dd18dbc0c4b98f650d66ce3317e7d0ee9bbb2d8d",
+        "answer_written": true,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- .bench/xcii771/hist/emit_c4de --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M039/emit_hist_work/M039.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M039/emit_hist.answer",
+        "emitter": ".bench/xcii771/hist/emit_c4de",
+        "emitter_sha256": "c4dee837b1164968441e13f8c0ab5a63cc4a2bd68a5e72b444563845932e0f9f",
+        "matches_archived_original_answer": false,
+        "matches_original_answer": false,
+        "rc": 0,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\ncap.sh: group=611904 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=6 last=42\nROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=44 total=346\nwrote .bench/xcii771/M039/emit_hist.answer mode=answer task=arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT accumulate=[8, 9, 10, 11, 14, 15, 16, 17, 20, 21, 22, 23, 26, 27, 28, 29, 32, 33, 34, 35, 38, 39, 40] bytes=447958\n"
+      },
+      "current_frozen_release": {
+        "answer_bytes": null,
+        "answer_sha256": null,
+        "answer_written": false,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- target/release/emit --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M039/emit_current_work/M039.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M039/emit_current.answer",
+        "emitter": "target/release/emit",
+        "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+        "matches_original_answer": null,
+        "rc": 1,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\nconstant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\ncap.sh: group=611863 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.028\n",
+        "stdout": ""
+      },
+      "mutant_id": "M039"
+    },
+    "M041": {
+      "archived_xcii716_frozen_release": {
+        "answer_bytes": 447958,
+        "answer_sha256": "78520fd13b3b853aea1f4443dd18dbc0c4b98f650d66ce3317e7d0ee9bbb2d8d",
+        "answer_written": true,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- .bench/xcii771/hist/emit_c4de --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M041/emit_hist_work/M041.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M041/emit_hist.answer",
+        "emitter": ".bench/xcii771/hist/emit_c4de",
+        "emitter_sha256": "c4dee837b1164968441e13f8c0ab5a63cc4a2bd68a5e72b444563845932e0f9f",
+        "matches_archived_original_answer": false,
+        "matches_original_answer": false,
+        "rc": 0,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\ncap.sh: group=611986 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=6 last=42\nROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=44 total=346\nwrote .bench/xcii771/M041/emit_hist.answer mode=answer task=arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT accumulate=[8, 9, 10, 11, 14, 15, 16, 17, 20, 21, 22, 23, 26, 27, 28, 29, 32, 33, 34, 35, 38, 39, 40] bytes=447958\n"
+      },
+      "current_frozen_release": {
+        "answer_bytes": null,
+        "answer_sha256": null,
+        "answer_written": false,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- target/release/emit --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M041/emit_current_work/M041.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M041/emit_current.answer",
+        "emitter": "target/release/emit",
+        "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+        "matches_original_answer": null,
+        "rc": 1,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\nconstant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\ncap.sh: group=611946 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": ""
+      },
+      "mutant_id": "M041"
+    },
+    "M053": {
+      "archived_xcii716_frozen_release": {
+        "answer_bytes": 447958,
+        "answer_sha256": "0192a91366002abceba16ed14593b73f68797d68e25a26f87f5c73ded1c129cd",
+        "answer_written": true,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- .bench/xcii771/hist/emit_c4de --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M053/emit_hist_work/M053.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M053/emit_hist.answer",
+        "emitter": ".bench/xcii771/hist/emit_c4de",
+        "emitter_sha256": "c4dee837b1164968441e13f8c0ab5a63cc4a2bd68a5e72b444563845932e0f9f",
+        "matches_archived_original_answer": false,
+        "matches_original_answer": false,
+        "rc": 0,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\ncap.sh: group=612076 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=6 last=43\nROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=44 total=346\nwrote .bench/xcii771/M053/emit_hist.answer mode=answer task=arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT accumulate=[8, 9, 10, 14, 15, 16, 17, 20, 21, 22, 23, 26, 27, 28, 29, 32, 33, 34, 35, 38, 39, 40, 41] bytes=447958\n"
+      },
+      "current_frozen_release": {
+        "answer_bytes": null,
+        "answer_sha256": null,
+        "answer_written": false,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- target/release/emit --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M053/emit_current_work/M053.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M053/emit_current.answer",
+        "emitter": "target/release/emit",
+        "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+        "matches_original_answer": null,
+        "rc": 1,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\nconstant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\ncap.sh: group=612028 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": ""
+      },
+      "mutant_id": "M053"
+    },
+    "M080": {
+      "archived_xcii716_frozen_release": {
+        "answer_bytes": 447961,
+        "answer_sha256": "b7474e4217837e06c63bdc2bd2acd98348b03beccbb8880253874d46275b83d4",
+        "answer_written": true,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- .bench/xcii771/hist/emit_c4de --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M080/emit_hist_work/M080.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M080/emit_hist.answer",
+        "emitter": ".bench/xcii771/hist/emit_c4de",
+        "emitter_sha256": "c4dee837b1164968441e13f8c0ab5a63cc4a2bd68a5e72b444563845932e0f9f",
+        "matches_archived_original_answer": true,
+        "matches_original_answer": false,
+        "rc": 0,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\ncap.sh: group=612159 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=6 last=43\nROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=44 total=346\nwrote .bench/xcii771/M080/emit_hist.answer mode=answer task=arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT accumulate=[8, 9, 10, 11, 14, 15, 16, 17, 20, 21, 22, 23, 26, 27, 28, 29, 32, 33, 34, 35, 38, 39, 40, 41] bytes=447961\n"
+      },
+      "current_frozen_release": {
+        "answer_bytes": null,
+        "answer_sha256": null,
+        "answer_written": false,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- target/release/emit --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M080/emit_current_work/M080.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M080/emit_current.answer",
+        "emitter": "target/release/emit",
+        "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+        "matches_original_answer": null,
+        "rc": 1,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\nconstant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\ncap.sh: group=612119 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": ""
+      },
+      "mutant_id": "M080"
+    },
+    "M081": {
+      "archived_xcii716_frozen_release": {
+        "answer_bytes": 447961,
+        "answer_sha256": "b7474e4217837e06c63bdc2bd2acd98348b03beccbb8880253874d46275b83d4",
+        "answer_written": true,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- .bench/xcii771/hist/emit_c4de --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M081/emit_hist_work/M081.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M081/emit_hist.answer",
+        "emitter": ".bench/xcii771/hist/emit_c4de",
+        "emitter_sha256": "c4dee837b1164968441e13f8c0ab5a63cc4a2bd68a5e72b444563845932e0f9f",
+        "matches_archived_original_answer": true,
+        "matches_original_answer": false,
+        "rc": 0,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\ncap.sh: group=612241 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=6 last=43\nROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=44 total=346\nwrote .bench/xcii771/M081/emit_hist.answer mode=answer task=arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT accumulate=[8, 9, 10, 11, 14, 15, 16, 17, 20, 21, 22, 23, 26, 27, 28, 29, 32, 33, 34, 35, 38, 39, 40, 41] bytes=447961\n"
+      },
+      "current_frozen_release": {
+        "answer_bytes": null,
+        "answer_sha256": null,
+        "answer_written": false,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- target/release/emit --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M081/emit_current_work/M081.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M081/emit_current.answer",
+        "emitter": "target/release/emit",
+        "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+        "matches_original_answer": null,
+        "rc": 1,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\nconstant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\ncap.sh: group=612201 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": ""
+      },
+      "mutant_id": "M081"
+    },
+    "M083": {
+      "archived_xcii716_frozen_release": {
+        "answer_bytes": 447958,
+        "answer_sha256": "ca1739eef7dc83f1ff52b2489dd3129ae631786273fbdd97c54c5a38846a454f",
+        "answer_written": true,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- .bench/xcii771/hist/emit_c4de --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M083/emit_hist_work/M083.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M083/emit_hist.answer",
+        "emitter": ".bench/xcii771/hist/emit_c4de",
+        "emitter_sha256": "c4dee837b1164968441e13f8c0ab5a63cc4a2bd68a5e72b444563845932e0f9f",
+        "matches_archived_original_answer": false,
+        "matches_original_answer": false,
+        "rc": 0,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\ncap.sh: group=612326 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=6 last=43\nROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=44 total=346\nwrote .bench/xcii771/M083/emit_hist.answer mode=answer task=arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT accumulate=[8, 9, 10, 11, 14, 15, 16, 17, 20, 21, 22, 23, 26, 27, 28, 29, 32, 33, 34, 35, 38, 39, 40] bytes=447958\n"
+      },
+      "current_frozen_release": {
+        "answer_bytes": null,
+        "answer_sha256": null,
+        "answer_written": false,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- target/release/emit --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M083/emit_current_work/M083.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M083/emit_current.answer",
+        "emitter": "target/release/emit",
+        "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+        "matches_original_answer": null,
+        "rc": 1,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\nconstant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\ncap.sh: group=612283 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": ""
+      },
+      "mutant_id": "M083"
+    },
+    "M086": {
+      "archived_xcii716_frozen_release": {
+        "answer_bytes": 447961,
+        "answer_sha256": "a09dcc9165e7e90b8ad979fa429e381d3eb75d99da0c7e670197b65bd6a5e773",
+        "answer_written": true,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- .bench/xcii771/hist/emit_c4de --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M086/emit_hist_work/M086.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M086/emit_hist.answer",
+        "emitter": ".bench/xcii771/hist/emit_c4de",
+        "emitter_sha256": "c4dee837b1164968441e13f8c0ab5a63cc4a2bd68a5e72b444563845932e0f9f",
+        "matches_archived_original_answer": false,
+        "matches_original_answer": false,
+        "rc": 0,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\ncap.sh: group=612409 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.028\n",
+        "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=6 last=43\nROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=44 total=346\nwrote .bench/xcii771/M086/emit_hist.answer mode=answer task=arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT accumulate=[8, 9, 10, 12, 14, 15, 16, 17, 20, 21, 22, 23, 26, 27, 28, 29, 32, 33, 34, 35, 38, 39, 40, 41] bytes=447961\n"
+      },
+      "current_frozen_release": {
+        "answer_bytes": null,
+        "answer_sha256": null,
+        "answer_written": false,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- target/release/emit --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M086/emit_current_work/M086.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M086/emit_current.answer",
+        "emitter": "target/release/emit",
+        "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+        "matches_original_answer": null,
+        "rc": 1,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\nconstant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\ncap.sh: group=612368 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": ""
+      },
+      "mutant_id": "M086"
+    },
+    "M100": {
+      "archived_xcii716_frozen_release": {
+        "answer_bytes": 447961,
+        "answer_sha256": "b7474e4217837e06c63bdc2bd2acd98348b03beccbb8880253874d46275b83d4",
+        "answer_written": true,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- .bench/xcii771/hist/emit_c4de --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M100/emit_hist_work/M100.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M100/emit_hist.answer",
+        "emitter": ".bench/xcii771/hist/emit_c4de",
+        "emitter_sha256": "c4dee837b1164968441e13f8c0ab5a63cc4a2bd68a5e72b444563845932e0f9f",
+        "matches_archived_original_answer": true,
+        "matches_original_answer": false,
+        "rc": 0,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\ncap.sh: group=612492 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=6 last=43\nROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=44 total=346\nwrote .bench/xcii771/M100/emit_hist.answer mode=answer task=arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT accumulate=[8, 9, 10, 11, 14, 15, 16, 17, 20, 21, 22, 23, 26, 27, 28, 29, 32, 33, 34, 35, 38, 39, 40, 41] bytes=447961\n"
+      },
+      "current_frozen_release": {
+        "answer_bytes": null,
+        "answer_sha256": null,
+        "answer_written": false,
+        "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 120 4G -- target/release/emit --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object .bench/xcii771/M100/emit_current_work/M100.o --dev-object-root .bench/xcii771 --out .bench/xcii771/M100/emit_current.answer",
+        "emitter": "target/release/emit",
+        "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+        "matches_original_answer": null,
+        "rc": 1,
+        "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\nconstant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\ncap.sh: group=612452 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+        "stdout": ""
+      },
+      "mutant_id": "M100"
+    }
+  },
+  "original_answer_bytes": 409816,
+  "original_answer_sha256": "ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009",
+  "original_row_emission": {
+    "archived_xcii716_frozen_release": {
+      "answer_bytes": 447961,
+      "answer_sha256": "b7474e4217837e06c63bdc2bd2acd98348b03beccbb8880253874d46275b83d4",
+      "answer_written": true,
+      "command": "tools/cap.sh --timeout 120 4G -- .bench/xcii771/hist/emit_c4de --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object research/dev-corpus/cmul/bignum_cmul_dev_n6.o --dev-object-root research/dev-corpus/cmul --out .bench/xcii771/orig/answer_c4de.txt",
+      "emitter": ".bench/xcii771/hist/emit_c4de",
+      "emitter_sha256": "c4dee837b1164968441e13f8c0ab5a63cc4a2bd68a5e72b444563845932e0f9f",
+      "matches_original_answer": false,
+      "rc": 0,
+      "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\ncap.sh: group=643219 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=6 last=43\nROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=44 total=346\nwrote .bench/xcii771/orig/answer_c4de.txt mode=answer task=arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT accumulate=[8, 9, 10, 11, 14, 15, 16, 17, 20, 21, 22, 23, 26, 27, 28, 29, 32, 33, 34, 35, 38, 39, 40, 41] bytes=447961\n"
+    },
+    "current_debug": {
+      "answer_bytes": null,
+      "answer_sha256": null,
+      "answer_written": false,
+      "command": "tools/cap.sh --timeout 120 4G -- target/debug/emit --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object research/dev-corpus/cmul/bignum_cmul_dev_n6.o --dev-object-root research/dev-corpus/cmul --out .bench/xcii771/orig/probe_debug.answer",
+      "emitter": "target/debug/emit",
+      "emitter_sha256": "979de1dce73cf557e78921a3ad6dc123347786865018dcde9d0331fd9bc891f0",
+      "matches_original_answer": false,
+      "rc": 1,
+      "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\nconstant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\ncap.sh: group=643182 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+      "stdout": ""
+    },
+    "current_frozen_release": {
+      "answer_bytes": null,
+      "answer_sha256": null,
+      "answer_written": false,
+      "command": "tools/cap.sh --timeout 120 4G -- target/release/emit --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --op cmul --mode answer --query research/dev-corpus/cmul/query_cmul_dev_n6.txt --theorem P_CMUL_DEV_N6_CORRECT --object research/dev-corpus/cmul/bignum_cmul_dev_n6.o --dev-object-root research/dev-corpus/cmul --out .bench/xcii771/orig/probe_current.answer",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "matches_original_answer": false,
+      "rc": 1,
+      "stderr": "cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\nconstant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\ncap.sh: group=643146 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
+      "stdout": ""
+    }
+  },
+  "schema": "tekmerion.xcii771-emission/v1",
+  "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+}

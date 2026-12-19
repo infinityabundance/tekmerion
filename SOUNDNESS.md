@@ -93,7 +93,18 @@ Tekmerion proves. A defect in any of them is outside the boundary below.
    `template_provenance` tag; the row view matches 108 of 279 accepted rows and leaves
    171 explicitly `unknown-needs-review`. This is an origin classification, not an
    independence or self-containment claim (T11.119.6 / XCII.770).
-8. **Answer self-containment.** The 279 accepted answers are checked by a static fail-closed
+8. **Mutation-survivor kernel check.** All nine XCII.747 `cmul` dev-row
+   fast-search survivors were re-emitted and run through the sealed
+   kernel/adjudicator with per-mutant `attempt_budget=1`: **0/9 closed**
+   (kernel rc=5 `TacticException`, adjudicator rc=1). The committed row query
+   uses the legacy guard `a < 2 EXP 320`, while the current frozen emitter and
+   `tools/bridge_cmul.ml` require `a < p_cmul_dev_n6`; the archived XCII.716
+   emitter emits different answers (447,958–447,961 B vs the historical
+   409,816 B) and the kernel rejects them (`RAND_CONV: Not a combination` or
+   the guard requirement). The survivors remain defect-ledger entries; no
+   equivalence beyond the stated row/precondition is claimed (T11.119.7 /
+   XCII.771).
+9. **Answer self-containment.** The 279 accepted answers are checked by a static fail-closed
    scanner against the public query and committed allowlist for proof-local bindings and
    prohibited constructs, and the condition is a permanent admission gate (XCII.747/XCII.755;
    decisions `0015` and `0016`). The official ledger remains **279/898**; the strict

@@ -33,6 +33,8 @@ validating.
 
 Usage:
 
+    python3 tools/attempt_ledger.py init --ledger FILE --task T --arch A \
+        --default-constructor C [--attempt-budget N]
     python3 tools/attempt_ledger.py record --ledger FILE ... --transcript FILE
     python3 tools/attempt_ledger.py finalize --ledger FILE --outcome checked ...
     python3 tools/attempt_ledger.py validate --ledger FILE [--expect-outcome checked]
@@ -434,6 +436,29 @@ def _new_ledger(
     }
     if attempt_budget is not None:
         ledger["attempt_budget"] = _validate_budget_value(attempt_budget)
+    return ledger
+
+
+def init_ledger(
+    ledger_path: str,
+    *,
+    task: str,
+    arch: str,
+    default_constructor: str,
+    attempt_budget: int | None = None,
+) -> dict:
+    """Create an empty ledger, optionally preregistering its attempt budget.
+
+    Refuses to overwrite an existing ledger so a budget can never be changed
+    after results exist.  A bounded kernel run may call this before launching
+    the kernel; the first recorded attempt then validates against it.
+    """
+    if not task:
+        raise ValueError("task-missing")
+    if os.path.isfile(ledger_path):
+        raise ValueError(f"ledger-exists:{ledger_path}")
+    ledger = _new_ledger(task, arch, default_constructor, attempt_budget)
+    _write_ledger(ledger_path, ledger)
     return ledger
 
 
@@ -1012,6 +1037,31 @@ def summary_lines(ledger: dict) -> list[str]:
     return lines
 
 
+def _cmd_init(args: argparse.Namespace) -> int:
+    try:
+        ledger = init_ledger(
+            args.ledger,
+            task=args.task,
+            arch=args.arch,
+            default_constructor=args.default_constructor,
+            attempt_budget=args.attempt_budget,
+        )
+    except (OSError, ValueError) as exc:
+        print(f"attempt_ledger: REFUSED: {exc}", file=sys.stderr)
+        return 1
+    print(
+        "attempts={n} final={final} outcome={outcome} hand_choice_count={hand} "
+        "attempt_budget={budget}".format(
+            n=0,
+            final=ledger.get("final_attempt_index"),
+            outcome=ledger.get("outcome"),
+            hand=ledger.get("hand_choice_count"),
+            budget=ledger.get("attempt_budget", "-"),
+        )
+    )
+    return 0
+
+
 def _cmd_record(args: argparse.Namespace) -> int:
     try:
         ledger = record_attempt(
@@ -1098,6 +1148,14 @@ def _cmd_summary(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
+
+    init = sub.add_parser("init", help="create an empty ledger with an optional attempt budget")
+    init.add_argument("--ledger", required=True)
+    init.add_argument("--task", required=True)
+    init.add_argument("--arch", required=True, choices=sorted(DEFAULT_CONSTRUCTORS))
+    init.add_argument("--default-constructor", required=True)
+    init.add_argument("--attempt-budget", type=int, default=None)
+    init.set_defaults(func=_cmd_init)
 
     record = sub.add_parser("record", help="append one kernel attempt")
     record.add_argument("--ledger", required=True)

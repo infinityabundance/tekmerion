@@ -597,7 +597,7 @@ class CoverageFrontierTests(unittest.TestCase):
         self.assertGreaterEqual(classification["ambiguous_task_receipts"]["count"], 20)
         self.assertEqual(classification["non_accepted_task_receipts_excluded"]["count"], 0)
         self.assertEqual(level4["sources"]["construction_records"]["records"], 12)
-        self.assertEqual(level4["sources"]["kernel_attempt_budget_table"]["rows"], 11)
+        self.assertEqual(level4["sources"]["kernel_attempt_budget_table"]["rows"], 20)
         self.assertEqual(
             level4["sources"]["kernel_attempt_budget_table"]["excluded_protected_outcome_rows_aggregate_only"],
             1,

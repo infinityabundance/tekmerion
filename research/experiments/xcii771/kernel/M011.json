@@ -1,0 +1,56 @@
+{
+  "answer": ".bench/xcii771/M011/emit_hist.answer",
+  "answer_sha256": "f6bd0a8ca54fe1b49a3aa3ac4dbd2d19e24b0dd92c5b2501ec4ebb134bdebf4f",
+  "assemble": {
+    "command": "clang --target=aarch64-linux-gnu -c /mnt/1tb_kingston/Tekmerion/.bench/xcii771/M011/kernel/M011.S -o /mnt/1tb_kingston/Tekmerion/.bench/xcii771/M011/kernel/M011.o",
+    "object": ".bench/xcii771/M011/kernel/M011.o",
+    "object_bytes": 696,
+    "object_sha256": "6d5d05b41c7ad2a4e79ce5deec01e9fd2780cfddfb5d64cce9f5f80ae0e3e0f0",
+    "rc": 0
+  },
+  "attempt_budget": 1,
+  "attempt_ledger": ".bench/xcii771/M011/kernel/capture/attempt-ledger.json",
+  "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 900 8G -- /mnt/1tb_kingston/Tekmerion/tools/sealed_capture.sh --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --arch arm --statement /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --library-dir /mnt/1tb_kingston/Tekmerion/.bench/t111142/lib --extra-module dev_moduli_cmul --answer /mnt/1tb_kingston/Tekmerion/.bench/xcii771/M011/emit_hist.answer --object /mnt/1tb_kingston/Tekmerion/.bench/xcii771/M011/kernel/M011.o --mc-name bignum_cmul_dev_n6_mc --exec-name P_CMUL_DEV_N6_EXEC --sealed-manifest /mnt/1tb_kingston/Tekmerion/.bench/xcii771/M011/kernel/sealed-manifest.mutant.json --cap 8G --timeout 600 --workdir /mnt/1tb_kingston/Tekmerion/.bench/xcii771/M011/kernel/capture --attempt-budget 1",
+  "kernel": {
+    "adjudicator_rejected": true,
+    "cap_fired": false,
+    "cap_refusal": false,
+    "checked_line": false,
+    "compile_failed": false,
+    "has_verdict_checked": false,
+    "killed": true,
+    "link_failed": false,
+    "pre_kernel_refusal": false,
+    "refused_line": true,
+    "sealed_capture_rc": 5,
+    "status": "killed_kernel_or_adjudicator",
+    "stderr_tail": "cap.sh: preflight memory available_gb=67 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0\nRejection: TacticException { detail: Diagnostic { text: \"the capture recorded a tactic exception\" } }\nsealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)\ncap.sh: group=613439 rc=5 sampled_group_peak_rss_kb=40200 max_process_vmhwm_kb=6356 elapsed_s=41.769\n",
+    "stdout_tail": "ev-corpus/cmul/query_cmul_dev_n6.txt sha256=d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11\nexpected_statement_source=sealed-manifest (conclusion derived in capture)\nexpected_object_sha256=6d5d05b41c7ad2a4e79ce5deec01e9fd2780cfddfb5d64cce9f5f80ae0e3e0f0\nadjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=d2530d9fee849bbcc6c859b524c356df9bdc7b342a53a6ddc30eaaeca918dc28\nupstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_cmul_dev_n6.ml reachable=no read=no\nanswer=/mnt/1tb_kingston/Tekmerion/.bench/xcii771/M011/emit_hist.answer sha256=f6bd0a8ca54fe1b49a3aa3ac4dbd2d19e24b0dd92c5b2501ec4ebb134bdebf4f\nanswer_fed=/mnt/1tb_kingston/Tekmerion/.bench/xcii771/M011/kernel/capture/answer.fed sha256=f6bd0a8ca54fe1b49a3aa3ac4dbd2d19e24b0dd92c5b2501ec4ebb134bdebf4f\n===END MANIFEST===\nattempt_ledger=/mnt/1tb_kingston/Tekmerion/.bench/xcii771/M011/kernel/capture/attempt-ledger.json\nexec_ctor_default=ARM_MK_EXEC_RULE\nexec_ctor_explicit=0\nexec_ctor_attempts=1\nexec_ctor_manual_switch=0\nhand_choice_count=0\nsealed_manifest=/mnt/1tb_kingston/Tekmerion/.bench/xcii771/M011/kernel/sealed-manifest.mutant.json sha256=699aa979a76e6a0eec80f9273aacfa547aa4657026bc2cb247a3100cc485644c\nsealed_manifest_statement_sha256=d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11\nexpected_statement_sha256=373134efc8dd56db9df57838ab6995c696ab62301ae0192394c128a75320ed48\n===EXEC CTOR=== ctor=ARM_MK_EXEC_RULE retried=0 attempts=1 manual_switch=0 hand_choice_count=0\nattempts=1 final=1 outcome=refused hand_choice_count=0\nattempt 1 constructor=ARM_MK_EXEC_RULE rc=0 adjudicator_rc=1 status=failed reason=adjudicator-rejected-rc-1 switch_kind=default automatic_retry=False manual_switch=False hand_choice=False transcript=/mnt/1tb_kingston/Tekmerion/.bench/xcii771/M011/kernel/capture/verdict.attempt1.transcript sha256=b8d9ab2886ed97d7b404f7f825d1d7b94581614f955a5913cbb09c2e3f783720 failure_class=tactic_exception message_bytes=435 message_lines=6\n",
+    "tactic_exception": true
+  },
+  "killed": true,
+  "mutant": {
+    "category": "adc",
+    "description": "drop instruction 10: adc\tx22, x22, xzr",
+    "id": "M011",
+    "index": 10,
+    "instruction_count": 43,
+    "instructions_sha256": "0700f6a056c344b10850c612317490e4ebbd8c6cdfd4c358d2a63f8cd92e3aa4",
+    "mutated": [
+      "<dropped>"
+    ],
+    "operator": "drop",
+    "original": [
+      "adc\tx22, x22, xzr"
+    ]
+  },
+  "mutant_manifest": ".bench/xcii771/M011/kernel/sealed-manifest.mutant.json",
+  "mutant_manifest_sha256": "699aa979a76e6a0eec80f9273aacfa547aa4657026bc2cb247a3100cc485644c",
+  "original_object_sha256": "0cfb7f91a2bda3da5e1a59d1a4a956104ca2c4ad01e3e166d0773fe7151f98bc",
+  "original_statement_sha256": "d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11",
+  "schema": "tekmerion.mutation-harness/v1",
+  "source_path": ".bench/xcii771/M011/kernel/M011.S",
+  "source_sha256": "60d73fa7075d4d4064cab3acd9464bdbc0f7e4ac1e5a950add6498c74e53754f",
+  "status": "killed_kernel_or_adjudicator",
+  "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+}

@@ -655,7 +655,9 @@ def _extract_recorded_budget(doc: dict[str, Any], accounting: Any) -> int | None
     return None
 
 
-def _xcii747_row(repo: Path, path: Path) -> dict[str, Any]:
+def _mutation_kernel_row(
+    repo: Path, path: Path, *, experiment: str, ledger_dir: Path | None = None
+) -> dict[str, Any]:
     rel = path.relative_to(repo).as_posix()
     doc = json.loads(_read_text(path))
     task = str(doc.get("task") or "")
@@ -713,9 +715,45 @@ def _xcii747_row(repo: Path, path: Path) -> dict[str, Any]:
         _source(rel, "kernel.stdout_tail", _line_of(path, '"stdout_tail":')),
     ]
     budget = _extract_recorded_budget(doc, kernel)
+    if budget is not None:
+        sources.append(_source(rel, "attempt_budget", _line_of(path, '"attempt_budget":')))
+    ledger_rel = None
+    ledger_failure_information = False
+    if ledger_dir is not None:
+        ledger_path = ledger_dir / f"{path.stem}.json"
+        if ledger_path.is_file():
+            ledger_rel = ledger_path.relative_to(repo).as_posix()
+            ledger_doc = json.loads(ledger_path.read_text(encoding="utf-8"))
+            ledger_failure_information = all(
+                isinstance(attempt.get("failure_information"), dict)
+                for attempt in ledger_doc.get("attempts", [])
+                if isinstance(attempt, dict)
+                and attempt.get("status") == "failed"
+            ) and any(
+                isinstance(attempt, dict) and attempt.get("status") == "failed"
+                for attempt in ledger_doc.get("attempts", [])
+            )
+            if ledger_doc.get("attempt_budget") is not None:
+                sources.append(
+                    _source(
+                        ledger_rel,
+                        "attempt_budget",
+                        _line_of(ledger_path, '"attempt_budget":'),
+                    )
+                )
     budget_status = "recorded" if budget is not None else "budget_not_recorded"
+    budget_note = (
+        f"preregistered attempt_budget={budget} recorded"
+        if budget is not None
+        else "historical budget not recorded"
+    )
+    ledger_note = (
+        f"; attempt ledger copy {ledger_rel}"
+        if ledger_rel is not None
+        else ""
+    )
     return _make_row(
-        row_id=f"xcii747:kernel/{path.stem}",
+        row_id=f"{experiment}:kernel/{path.stem}",
         kind="mutation-kernel-result",
         task=task,
         outcome=outcome,
@@ -727,11 +765,11 @@ def _xcii747_row(repo: Path, path: Path) -> dict[str, Any]:
         budget_status=budget_status,
         budget_exhausted=None,
         failure_classes=failure_classes,
-        failure_information_present=False,
+        failure_information_present=ledger_failure_information if ledger_rel else False,
         sources=sources,
         notes=(
-            f"Attempts derived from {attempts_source}; historical budget not recorded. "
-            "failure_class derived from committed kernel flags/reason (no failure_information object in this record)."
+            f"Attempts derived from {attempts_source}; {budget_note}{ledger_note}. "
+            "failure_class derived from committed kernel flags/reason."
         ),
     )
 
@@ -889,9 +927,17 @@ def build_table(repo: Path = REPO) -> dict[str, Any]:
     construction_dir = repo / "research" / "dev-corpus"
     for path in sorted(construction_dir.glob("*/construction-records/*.construction.json")):
         rows.append(_construction_row(repo, path))
-    kernel_dir = repo / "research" / "experiments" / "xcii747" / "kernel"
-    for path in sorted(kernel_dir.glob("*.json")):
-        rows.append(_xcii747_row(repo, path))
+    for experiment in ("xcii747", "xcii771"):
+        kernel_dir = repo / "research" / "experiments" / experiment / "kernel"
+        ledger_dir = repo / "research" / "experiments" / experiment / "attempt-ledgers"
+        if not ledger_dir.is_dir():
+            ledger_dir = None
+        for path in sorted(kernel_dir.glob("*.json")):
+            rows.append(
+                _mutation_kernel_row(
+                    repo, path, experiment=experiment, ledger_dir=ledger_dir
+                )
+            )
     rows.append(_reserve3_attempt2_row(repo))
     rows.sort(key=lambda row: row["id"])
     recorded_rows = [row for row in rows if row["attempts_recorded"]]

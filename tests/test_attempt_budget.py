@@ -789,6 +789,14 @@ class AttemptBudgetTests(unittest.TestCase):
         self.assertIn("reserve3:attempt2", ids)
         for mutant in ("M013", "M043", "M050", "M052", "M059"):
             self.assertIn(f"xcii747:kernel/{mutant}", ids)
+        for mutant in ("M011", "M039", "M041", "M053", "M080", "M081", "M083", "M086", "M100"):
+            row = next(r for r in rows if r["id"] == f"xcii771:kernel/{mutant}")
+            self.assertEqual(row["outcome"], "refused")
+            self.assertEqual(row["attempts_taken"], 1)
+            self.assertEqual(row["attempt_budget"], 1)
+            self.assertEqual(row["budget_status"], "recorded")
+            self.assertTrue(row["failure_information_present"])
+            self.assertEqual(row["failure_classes"], ["tactic_exception"])
         # CLI --check passes, and a tampered copy fails.
         cli = subprocess.run(
             [sys.executable, str(BUDGET_TOOL), "table", "--check"],

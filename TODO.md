@@ -26449,13 +26449,28 @@ without production wiring.
   the T11.119.3 reexecution anchor (21 anchors / 5 pending), XCII.708 report;
   receipt `research/receipts/xcii770-template-provenance-tags.md`.
 
-- [ ] **T11.119.7 (P0) Settle the 9 equivalent mutation survivors through emission
+- [x] **T11.119.7 (P0) Settle the 9 equivalent mutation survivors through emission
   and kernel.** Run the 9 surviving private `cmul` dev-row mutants (currently
   classified equivalent under the precondition) through emission and the
   kernel: if they close, confirm equivalence; if they do not, identify fragile
   constructor/spec weakness and update the defect ledger. Record every attempt
   with the attempt budget/ledger protocol. *Acceptance:* kernel/emission table
   for all 9 survivors and updated defect ledger/receipt; pushed/mirrored.
+  **Done (XCII.771):** all 9 XCII.747 survivors (`M011`, `M039`, `M041`,
+  `M053`, `M080`, `M081`, `M083`, `M086`, `M100`) were assembled, emitted and
+  run sequentially through the real sealed capture/adjudicator path with newly
+  emitted answers under an 8G cap and preregistered per-mutant
+  `attempt_budget=1`; **0/9 closed** (all kernel rc=5 `TacticException`,
+  adjudicator rc=1; ledgers validate and `attempt_budget.py check-ledger
+  --budget 1` ok). Concrete weakness: the row query uses legacy guard
+  `a < 2 EXP 320`, while the current frozen emitter/`bridge_cmul.ml` require
+  `a < p_cmul_dev_n6`; the archived XCII.716 emitter emits 447,958–447,961-byte
+  answers (not the 409,816-byte original) because it inlines current
+  `bridge_cmul.ml`, and the kernel rejects those with `RAND_CONV: Not a
+  combination` or the guard requirement. Defect ledger, all nine attempt
+  ledgers/transcripts, and central attempt-table rows committed; no proof read,
+  no coverage/reserve change; receipt
+  `research/receipts/xcii771-mutation-survivors-kernel.md`.
 
 - [ ] **T11.119.8 (P0) Extend the mutation harness from one row to a sample of
   the 246 self-contained accepted rows.** Publish a mutation score/refusal table

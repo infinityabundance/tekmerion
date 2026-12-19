@@ -34,10 +34,14 @@ Evidence modes
     Bounded concrete counterexample search in the straight-line ARM64 model of
     ``tools/concrete_counterexample.py``.  This is a development oracle, never
     a correctness proof (``proves_correct`` is always false).
+``emission``
+    Assemble one mutant and run a named frozen emitter on the mutated object,
+    recording the exact command, exit code and emitted answer digest.  A
+    refusal or a byte-different answer is recorded honestly.
 ``kernel``
     Run one bounded mutant through the same real sealed capture/kernel and
-    adjudicator path used for the row (caller supplies the existing generated
-    answer; run one mutant per invocation, sequential, under ``tools/cap.sh``).
+    adjudicator path used for the row (caller supplies the generated answer;
+    run one mutant per invocation, sequential, under ``tools/cap.sh``).
 ``statements``
     Generate statement mutants (weakened conclusion, loosened precondition) and
     verify the binding checker refuses them; optionally run the adjudicator
@@ -1546,6 +1550,103 @@ def parse_capture_evidence(
     }
 
 
+def emission_capture_one(
+    row: Row,
+    mutant: Mutant,
+    *,
+    emitter: Path,
+    answer_out: Path,
+    workdir: Path,
+    dev_object_root: Path | None = None,
+    op: str = "cmul",
+    theorem: str | None = None,
+    mode: str = "answer",
+    query: Path | None = None,
+    cap: str = "4G",
+    timeout_s: int = 120,
+    clang: str = "clang",
+    cap_script: Path = ROOT / "tools/cap.sh",
+    expected_answer_sha256: str | None = None,
+) -> dict[str, Any]:
+    """Assemble one mutant and emit its answer with the named frozen emitter.
+
+    No proof path is read.  The emitter is run under ``tools/cap.sh``; a
+    refusal (nonzero rc) or a byte-different answer is recorded as such rather
+    than substituted.  The mutant source and object stay in ``workdir``.
+    """
+    emitter = check_path_allowed(emitter)
+    answer_out = check_path_allowed(answer_out)
+    cap_script = check_path_allowed(cap_script)
+    if query is not None:
+        query = check_path_allowed(query)
+    if dev_object_root is not None:
+        dev_object_root = check_path_allowed(dev_object_root)
+    workdir = check_path_allowed(workdir)
+    workdir.mkdir(parents=True, exist_ok=True)
+    source_path = workdir / f"{mutant.id}.S"
+    object_path = workdir / f"{mutant.id}.o"
+    source_path.write_text(
+        render_mutant_source(row.source_text, row, mutant.instructions), encoding="utf-8"
+    )
+    assemble = assemble_mutant(source_path, object_path, arch=row.arch, clang=clang)
+    query_path = query if query is not None else row.statement_path
+    theorem_name = theorem or row.task.rsplit(".", 1)[-1]
+    cmd = [
+        str(cap_script),
+        "--timeout",
+        str(timeout_s),
+        cap,
+        "--",
+        str(emitter),
+        "--task",
+        row.task,
+        "--op",
+        op,
+        "--mode",
+        mode,
+        "--query",
+        str(query_path),
+        "--theorem",
+        theorem_name,
+        "--object",
+        str(object_path),
+    ]
+    if dev_object_root is not None:
+        cmd.extend(["--dev-object-root", str(dev_object_root)])
+    cmd.extend(["--out", str(answer_out)])
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    written = answer_out.is_file()
+    answer_sha = sha256_file(answer_out) if written else None
+    record = {
+        "schema": SCHEMA,
+        "task": row.task,
+        "mutant": mutant.to_json(),
+        "source_path": _display(source_path),
+        "source_sha256": sha256_file(source_path),
+        "assemble": assemble,
+        "emitter": _display(emitter),
+        "emitter_sha256": sha256_file(emitter),
+        "command": " ".join(cmd),
+        "rc": proc.returncode,
+        "stdout": proc.stdout,
+        "stderr": proc.stderr,
+        "answer": _display(answer_out),
+        "answer_written": written,
+        "answer_sha256": answer_sha,
+        "answer_bytes": answer_out.stat().st_size if written else None,
+        "expected_answer_sha256": expected_answer_sha256,
+        "matches_expected_answer": (
+            answer_sha == expected_answer_sha256
+            if written and expected_answer_sha256 is not None
+            else None
+        ),
+    }
+    (workdir / "emission-result.json").write_text(
+        json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return record
+
+
 def kernel_capture_one(
     row: Row,
     mutant: Mutant,
@@ -1557,6 +1658,7 @@ def kernel_capture_one(
     cap: str = "16G",
     timeout_s: int = 900,
     sealed_timeout_s: int = 600,
+    attempt_budget: int | None = None,
     mc_name: str = DEFAULT_MC_NAME,
     exec_name: str = DEFAULT_EXEC_NAME,
     extra_module: str = "dev_moduli_cmul",
@@ -1564,11 +1666,12 @@ def kernel_capture_one(
     sealed_capture: Path = ROOT / "tools/sealed_capture.sh",
     cap_script: Path = ROOT / "tools/cap.sh",
 ) -> dict[str, Any]:
-    check_path_allowed(answer)
-    check_path_allowed(library_dir)
-    check_path_allowed(manifest_path)
-    check_path_allowed(sealed_capture)
-    check_path_allowed(cap_script)
+    answer = check_path_allowed(answer)
+    library_dir = check_path_allowed(library_dir)
+    manifest_path = check_path_allowed(manifest_path)
+    sealed_capture = check_path_allowed(sealed_capture)
+    cap_script = check_path_allowed(cap_script)
+    workdir = check_path_allowed(workdir)
     workdir.mkdir(parents=True, exist_ok=True)
     mutant_source_text = render_mutant_source(row.source_text, row, mutant.instructions)
     mutant_source_path = workdir / f"{mutant.id}.S"
@@ -1620,6 +1723,8 @@ def kernel_capture_one(
         "--workdir",
         str(capture_workdir),
     ]
+    if attempt_budget is not None:
+        cmd.extend(["--attempt-budget", str(attempt_budget)])
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     cap_fired = proc.returncode == 124 or "timeout" in proc.stderr.lower() or "KILL" in proc.stderr
     evidence = parse_capture_evidence(proc.returncode, proc.stdout, proc.stderr, cap_fired)
@@ -1634,6 +1739,8 @@ def kernel_capture_one(
         "mutant_manifest_sha256": sha256_file(mutant_manifest),
         "answer": _display(answer),
         "answer_sha256": sha256_file(answer),
+        "attempt_budget": attempt_budget,
+        "attempt_ledger": _display(capture_workdir / "attempt-ledger.json"),
         "original_object_sha256": row.object_sha256,
         "original_statement_sha256": row.statement_sha256,
         "kernel": evidence,
@@ -1688,6 +1795,23 @@ def build_parser() -> argparse.ArgumentParser:
     fast.add_argument("--random-cases", type=int, default=32)
     fast.add_argument("--out", default="")
 
+    emission = sub.add_parser("emission", help="emit one mutant answer with a named frozen emitter")
+    _common_parser(emission)
+    emission.add_argument("--mutant-id", required=True)
+    emission.add_argument("--emitter", required=True)
+    emission.add_argument("--answer-out", required=True)
+    emission.add_argument("--workdir", required=True)
+    emission.add_argument("--dev-object-root", default="")
+    emission.add_argument("--op", default="cmul")
+    emission.add_argument("--theorem", default="")
+    emission.add_argument("--mode", default="answer")
+    emission.add_argument("--query", default="")
+    emission.add_argument("--width", type=int, default=DEFAULT_WIDTH)
+    emission.add_argument("--cap", default="4G")
+    emission.add_argument("--timeout", type=int, default=120)
+    emission.add_argument("--clang", default="clang")
+    emission.add_argument("--expected-answer-sha256", default="")
+
     kernel = sub.add_parser("kernel", help="run one mutant through real kernel/adjudicator capture")
     _common_parser(kernel)
     kernel.add_argument("--mutant-id", required=True)
@@ -1698,6 +1822,7 @@ def build_parser() -> argparse.ArgumentParser:
     kernel.add_argument("--cap", default="16G")
     kernel.add_argument("--timeout", type=int, default=900)
     kernel.add_argument("--sealed-timeout", type=int, default=600)
+    kernel.add_argument("--attempt-budget", type=int, default=None)
     kernel.add_argument("--clang", default="clang")
 
     statements = sub.add_parser("statements", help="generate/refuse specification statement mutants")
@@ -1766,6 +1891,34 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 0 if result["survived_fast"] == 0 else 1
+        if args.command == "emission":
+            row = _row_from_args(args)
+            mutants, _excluded = generate_mutants(row.instructions, args.width)
+            match = [m for m in mutants if m.id == args.mutant_id]
+            if not match:
+                raise MalformedInput("unknown-mutant", args.mutant_id)
+            record = emission_capture_one(
+                row,
+                match[0],
+                emitter=Path(args.emitter),
+                answer_out=Path(args.answer_out),
+                workdir=Path(args.workdir),
+                dev_object_root=Path(args.dev_object_root) if args.dev_object_root else None,
+                op=args.op,
+                theorem=args.theorem or None,
+                mode=args.mode,
+                query=Path(args.query) if args.query else None,
+                cap=args.cap,
+                timeout_s=args.timeout,
+                clang=args.clang,
+                expected_answer_sha256=args.expected_answer_sha256 or None,
+            )
+            print(
+                f"mutation_harness: mutant={args.mutant_id} emission_rc={record['rc']} "
+                f"answer_sha256={record['answer_sha256']} bytes={record['answer_bytes']}",
+                file=sys.stderr,
+            )
+            return 0 if record["rc"] == 0 and record["answer_written"] else 1
         if args.command == "kernel":
             row = _row_from_args(args)
             mutants, _excluded = generate_mutants(row.instructions, args.width)
@@ -1782,6 +1935,7 @@ def main(argv: list[str] | None = None) -> int:
                 cap=args.cap,
                 timeout_s=args.timeout,
                 sealed_timeout_s=args.sealed_timeout,
+                attempt_budget=args.attempt_budget,
                 clang=args.clang,
             )
             print(

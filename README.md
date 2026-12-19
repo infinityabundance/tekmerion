@@ -63,6 +63,20 @@ independence or self-containment claim: self-containment remains **246
 self-contained accepted + 33 pending repair**, and no row is claimed
 independently constructed (`independently_built_claim=false` everywhere).
 
+**Mutation-survivor kernel check (T11.119.7 / XCII.771).** All nine XCII.747
+`cmul` dev-row fast-search survivors (`M011`, `M039`, `M041`, `M053`, `M080`,
+`M081`, `M083`, `M086`, `M100`) were re-emitted and run through the sealed
+kernel/adjudicator with a preregistered per-mutant `attempt_budget=1`; **0/9
+closed**. The failure is recorded, not hidden: the committed row query uses the
+legacy guard `a < 2 EXP 320`, while the current frozen emitter and
+`tools/bridge_cmul.ml` require `a < p_cmul_dev_n6`, and the archived XCII.716
+emitter now emits different answers (447,958–447,961 B vs the historical
+409,816 B) because it inlines the current bridge; the kernel rejects them with
+`RAND_CONV: Not a combination` or the guard requirement. Every attempt/ledger
+is in `research/experiments/xcii771/` and the central attempt table; the
+survivors remain defect-ledger entries, and no equivalence beyond the stated
+row/precondition is claimed.
+
 **Coverage ledger** (`research/axis-a/coverage-summary.json`, fields `total`, `official_accepted`, `unsupported`, `by_arch`, `provenance`, `construction`; solver split counted from the per-row `solver` column of `research/axis-a/coverage.csv`): **Counter 1 — ledger accepted rows: 279/898** (`status = official_accepted` in `coverage.csv`, retrospective functional-correctness acceptance in development mode; ARM 128 / 463; x86 151 / 435), **0 failures**, **619 unsupported**; provenance **129 structural / 78 ported / 72 mixed**; construction **235 generated / 44 transplanted**; solver **210 solver-free / 69 solver-assisted**. **Counter 2 — documented official-evaluator `OK` runs: 278/279** accepted rows rest on an unmodified official-evaluator `OK` receipt (the 255 prior rows plus 23 post-256 rows admitted through official-eval `OK` + dependency-closed replay: XCII.564 2, XCII.569 1, XCII.571 1, XCII.584 1, XCII.592 4, XCII.593 1, XCII.594 6, XCII.636 1, XCII.649 1, XCII.668 2, XCII.682 3); the remaining **1/279** — the 256th row, `x86.bignum_madd` — is admitted by a sealed kernel-checked `CheckedVerdict` (XCII.403/XCII.438/XCII.440), not a new official-evaluator run. All 279 rows carry `dependency_closed=yes` and `currently_admissible=yes`; `currently_reproducible` is **233 yes / 46 no / 0 unknown**.
 
 **Incomplete accepted evidence records (separate class).** **33 of the 279 accepted rows** have incomplete historical evidence records (**246 gaps across 17 components**; `research/axis-a/evidence-record-completeness.json`): all 33 carry **permanently-unrecorded** capture gaps in seven components (kernel, engine, configuration, transcript, proof_key, construction_key, observation_key; batch 1: 15 rows, batch 2: 18 rows), **15** of those 33 also carry a **policy-superseded** certificate gap (batch 1; current emission supersedes the historical certificate), and **0** are recoverable from stored bytes (231 permanently-unrecorded + 15 policy-superseded = 246 gaps). All 33 rows remain `official_accepted` and `currently_admissible=yes`; an incomplete evidence record is a separate visible class, not a refusal, and a reader must not assume every accepted row has a complete evidence record.
