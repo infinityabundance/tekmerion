@@ -134,8 +134,26 @@ def extract_refs(text: str) -> list[str]:
 
 
 def parse_todo_items(root: Path):
-    """Parse TODO.md items by section, preserving open/blocked states."""
-    text = (root / "TODO.md").read_text(encoding="utf-8")
+    """Parse active TODO.md items by section, preserving open/blocked states."""
+    return parse_todo_text((root / "TODO.md").read_text(encoding="utf-8"))
+
+
+def parse_todo_sources(root: Path):
+    """Parse active TODO plus open-backlog and finished-archive markdown."""
+    sections = []
+    paths = [root / "TODO.md"]
+    for rel in ("research/todo-open", "research/todo-archive"):
+        directory = root / rel
+        if directory.is_dir():
+            paths.extend(sorted(directory.glob("*.md")))
+    for path in paths:
+        if not path.is_file() or path.name == "00-original-preamble.md":
+            continue
+        sections.extend(parse_todo_text(path.read_text(encoding="utf-8")))
+    return sections
+
+
+def parse_todo_text(text: str):
     lines = text.splitlines()
     headings = [
         (i + 1, line[3:].strip())
@@ -253,7 +271,7 @@ def _parse_item(raw_lines: list[str], section_title: str, section_start: int):
 
 def derive_todo(root: Path) -> dict:
     sections = parse_todo_items(root)
-    all_items = [it for sec in sections for it in sec["items"]]
+    all_items = [it for sec in parse_todo_sources(root) for it in sec["items"]]
     open_statuses = {"todo", "in-progress", "blocked"}
 
     open_ids = {it["id"] for it in all_items if it["status"] in open_statuses}
@@ -358,7 +376,7 @@ def derive_todo(root: Path) -> dict:
     rule_sentence = re.sub(r"\s*\*Acceptance:.*$", "", rule_sentence).strip()
 
     return {
-        "source": "TODO.md",
+        "source": "TODO.md + research/todo-open + research/todo-archive",
         "total_items": len(all_items),
         "total_open_items": sum(1 for it in all_items if it["status"] in open_statuses),
         "open_items_in_review_intakes": sum(

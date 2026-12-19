@@ -44,6 +44,7 @@ SCHEMA = "tekmerion.performance-ambitions/1"
 
 INPUT_PATHS = [
     ("TODO.md", "targets-and-task-definition"),
+    ("research/todo-archive/T11.116.md", "targets-and-task-definition-archive"),
     ("research/receipts/xcii721-sealed-check-profile.json", "profile-json"),
     ("research/receipts/xcii721-sealed-check-profiling.md", "profile-receipt"),
     ("research/receipts/xcii722-sealed-clean-image-fork-server.md", "sealed-clean-fork-receipt"),
@@ -277,9 +278,11 @@ def build_document(root: Path) -> tuple[dict, str]:
             }
         )
 
-    todo_text = texts["TODO.md"]
+    todo_text = (
+        texts["TODO.md"] + "\n" + texts["research/todo-archive/T11.116.md"]
+    )
     if "T11.116.17" not in todo_text:
-        raise ReportError("T11.116.17 not found in TODO.md")
+        raise ReportError("T11.116.17 not found in TODO.md or archive")
     targets = parse_targets(todo_text)
 
     # --- XCII.721 profiling (structured JSON + outer wrapper from receipt) ---

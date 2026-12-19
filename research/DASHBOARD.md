@@ -62,81 +62,22 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19); T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19); T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19); T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19); T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19); T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19); T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2018 open items in `TODO.md` (168 in review-intake sections; 40 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2024 open items in `TODO.md` (174 in review-intake sections; 39 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
 | Intake | Open | P0 | P1 | In progress | Blocked | Todo |
 | --- | --- | --- | --- | --- | --- | --- |
-| T11.87 — Review intake, 2026-12-10 (post-`5698b62`) | 2 | 1 | 1 | 1 | 0 | 1 |
-| T11.88 — Review intake, 2026-12-10 (post-`5698b62` “productive evening”) | 3 | 1 | 2 | 0 | 0 | 3 |
-| T11.89 — Review intake, 2026-12-11 (post-`a4650a5` and post-`1f2f9ef`) | 1 | 0 | 1 | 1 | 0 | 0 |
-| T11.90 — Review intake, 2026-12-11 (post-`76bdf1f`) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.91 — Review intake, 2026-12-12 (post-`a4be32c`) | 7 | 4 | 2 | 1 | 0 | 6 |
-| T11.92 — Review intake, 2026-12-12 (post-`88f4d74`, held-out seed) | 4 | 1 | 3 | 1 | 0 | 3 |
-| T11.93 — Review intake, 2026-12-12 (post-`5a996c7`, held-out and sealed architecture) | 16 | 9 | 6 | 0 | 0 | 16 |
-| T11.94 — Review intake, 2026-12-12 (post-`1ce08bc`, constructor census and answer versioning) | 10 | 6 | 3 | 0 | 0 | 10 |
-| T11.95 — Review intake, 2026-12-12 (post-`4af2e68`, Montgomery exposure and evidence binding) | 7 | 3 | 4 | 0 | 0 | 7 |
-| T11.96 — Review intake, 2026-12-12 (post-`1608c89`, observation hygiene and coverage gate) | 7 | 3 | 3 | 0 | 0 | 7 |
-| T11.97 — Review intake, 2026-12-12/13 (post-`4af2e68` and post-`1608c89`, mathematical transfer and exposure) | 7 | 5 | 2 | 0 | 0 | 7 |
-| T11.98 — Review intake, 2026-12-13 (post-`01d182a`, relational arithmetic and the sealed-zero) | 7 | 6 | 1 | 0 | 0 | 7 |
-| T11.99 — Review intake, 2026-12-13 (post-`eea8052`, blocking gates and the private corpus) | 1 | 0 | 1 | 0 | 0 | 1 |
-| T11.100 — Review intake, 2026-12-13 (post-`255e264`, the certificate finder) | 10 | 4 | 5 | 0 | 0 | 10 |
-| T11.101 — Review intake, 2026-12-13/14 (post-`e5b26f4`, disclosure, reserve, parameterisation) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 1 | 0 | 1 | 0 | 0 | 1 |
-| T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 1 | 0 | 1 | 0 | 0 | 1 |
-| T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
-| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 1 | 1 | 0 | 0 | 0 | 1 |
-| T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks) | 5 | 0 | 5 | 0 | 0 | 5 |
-| T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification | 22 | 13 | 8 | 0 | 0 | 22 |
-| T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate, | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks) | 14 | 8 | 6 | 0 | 0 | 14 |
 | T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19) | 7 | 6 | 1 | 0 | 0 | 7 |
 | T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19) | 5 | 3 | 2 | 0 | 0 | 5 |
 | T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19) | 15 | 15 | 0 | 0 | 0 | 15 |
 | T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19) | 13 | 11 | 2 | 0 | 0 | 13 |
+| T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19) | 6 | 6 | 0 | 0 | 0 | 6 |
 
 ### Current P0/P1 blockers (last four review intakes)
-
-#### T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19)
-
-- **T11.121.1 (P0; [ ] todo)** Resource-corrected continuation for attempt-2 pinned proof (separate preregistered investigation). Preserve the original XCII.773 experiment and evidence untouched; reopen as a separately preregistered resource-corrected continuation seeking an authoritative kernel verdict on the exact frozen engine, answer `7ea3fd16…`, theorem statement, artifact, admissible dependencies and sealed knowledge restrictions. Include all ten review requirements: preserve every frozen input byte-for-byte; investigate `RLIMIT_AS` vs OCaml heap/virtual address-space vs physical RSS/cgroup enforcement; remove unnecessary virtual-address restrictions and use cgroup v2 physical-memory enforcement with sufficient host headroom; provision a sufficiently large execution environment (preferably 128 GiB RAM or more, e.g. a rented 256+ GiB machine if available and authorized — otherwise record the exact hardware/credential blocker honestly); record RSS, PSS, virtual memory, cgroup memory, allocation rates, GC statistics, elapsed time and termination causes; avoid arbitrary ceilings that prevent adjudication; do not modify proof/constructor/assumptions/knowledge to obtain success; execute the preserved proof for a verdict; preserve all original and continuation evidence and report the continuation separately without retroactively changing the original result or misclassifying independence; if resources still exhaust, identify the actual
-  - **Acceptance:** stamped continuation preregistration, environment/credentials audit and provisioning result or exact blocker, witness check, preserved-proof execution, measurement/verdict or honest resource-limit continuation report; pushed/mirrored. **Partial / blocked (XCII.775):** OTS-anchored continuation preregistration created at `research/sealed/reserve3/attempt2/reexecution/continuation/` (prereg `16252b04…`, `.ots` `af4347cb…`, 200G cgroup-only plan, defaults then optional lower `o`, 6h timeout, 1s RSS/PSS/virtual/GC/per-phase, witness first) but NOT executed: audit found host total **125.45 GiB** (available ~65G), below the 128 GiB minimum and far below 200G cap/600G 3× headroom; provider CLIs (`aws`, `gcloud`, `az`, `hcloud`, `doctl`, `terraform`, etc.) and credentials are absent. No rental/purchase was made. **Blocker:** an authorized >=128 GiB (preferably 256+ GiB with headroom) host plus credentials/authorization is required before the continuation can run.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.121.4 (P0; [ ] todo)** Bounded-live-state proof construction programme. Investigate and implement the leading memory-efficiency mechanisms with evidence: hash-consed immutable mathematical DAGs (with certified correspondence), representation-amplification measurement `A_i = memory_after/memory_before` at boundaries, proof liveness `last(v)` and peak live state `M_peak = max_t sum_{v in L(t)} size(v)`, memory-aware topological scheduling, discarding dead assumptions/intermediate state, named large numerals, linear-combination certificates instead of general arithmetic decision procedures, reference-counted/arena lifetimes, bounded proof-state retention, streaming certificate checking, compositional proof segmentation and native exact certificates. Establish the 2×/10×/50×/100× peak-memory targets with honest measured
-  - **Acceptance:** measured mechanism analysis, prototype/implementation/tests/report and remediation plan or precise blockers; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.121.5 (P0; [ ] todo)** Admissible memory-scaling development population and witness families. Do not use the spent protected target for iterative optimisation; build an admissible development population of increasingly difficult arithmetic implementations and measure peak-memory scaling versus instruction count, limb width, expression expansion, relationship count and dependencies. Implement witness families with several algorithms (Montgomery multiplication by R², shift-and-fold over the special form, interleaved reduction); require closing every variant within a preregistered resource budget, use the family to validate generic constructor fixes, then test untouched reserve ids `arm.bignum_tomont_p521` and `x86.bignum_tomont_p384` with a preregistered memory budget
-  - **Acceptance:** population/variants + measured scaling + generic fix validation + reserve prereg/result or exact blockers; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.121.6 (P0; [ ] todo)** Permanent semantic compatibility census for every committed development row (extends T11.120.7). For every engine revision and committed dev row establish: constructible under its original specification, reproducible under its original engine, compatible with the current engine, independently checkable, and eligible for evidence reuse, with automatic drift detection and exact per-row reasons
-  - **Acceptance:** deterministic tool/check/tests/report/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.120.7` (open)
-
-- **T11.121.7 (P1; [ ] todo)** Expand the concrete semantic model beyond 6/48 sampled rows. Extend the instruction/concrete model to support more ARM/x86 mnemonics and memory forms so mutation testing and DSFB candidate falsification gain leverage; keep unsupported rows explicit and honest
-  - **Acceptance:** supported-set expansion, score table/tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.121.8 (P0; [ ] todo)** Production snapshot integration as a research objective. The prototype restore/cold ratio (~0.99) demonstrates no speedup yet and no HOL kernel-state serialization; integrate production snapshots with real mathematical-state reuse and measure honestly (cross-ref T11.119.9 / T11.120.9)
-  - **Acceptance:** production integration/prototype with measured restore/cold and HOL serialization blocker/result or exact blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.119.9` (open), `T11.120.9` (open)
-
-- **T11.121.9 (P0; [ ] todo)** Updated priority order and continuous foundations. Track the revised order explicitly: 1 production snapshots, 2 certified canonicalisation, 3 bounded-live-state construction, 4 repair 33 pending rows, 5 certified generalisation, 6 integrated bound synthesis, 7 dependency-directed invalidation, 8 DSFB production integration, 9 capability-portfolio execution; G3 executable refinement and independent adjudication remain continuous
-  - **Acceptance:** each direction has a tracked task, evidence or named blocker; get the mathematical verdict first and optimise memory afterwards; never confuse resource failure with mathematical failure.
-  - **Latest progress:** None recorded in the open item.
 
 #### T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19)
 
@@ -277,15 +218,38 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** integrated implementation/measured progress + 898/898 tracking receipt; pushed/ mirrored.
   - **Latest progress:** None recorded in the open item.
 
+#### T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19)
+
+- **T11.125.1 (P0; [ ] todo)** Shared certified quotient calculus. Establish once and reuse across arithmetic families: floor and ceiling identities, truncation error, reciprocal approximation (e.g. Barrett), high-word multiplication, quotient-error bounds, correction-count derivation (`q-k <= qhat <= q => 0 <= x-qhat*p < (k+1)*p`, at most k conditional subtractions), conditional correction, radix decomposition and congruence preservation. Compact mathematical constructions, not enormous symbolic expansions; exact certificates and independent checking
+  - **Acceptance:** generic calculus + proofs/checker + tests and transfer to at least one arithmetic family; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.125.2 (P0; [ ] todo)** Certificate generalisation across four reuse levels. Instance -> structural (register/schedule transfer) -> parametric (limb widths/constants/admissible moduli) -> compositional (combine independently established constructions). Establish the general weighted-carry telescoping identity once (`ca_i+b_i+k_i=r_i+B*k_{i+1} => cA+D+k0=R+B^n*kn`), instantiate per machine-specific limb width and independently verify each instantiation; reduce discovery cost, certificate size, intermediate theorems, symbolic expansion, kernel allocation and routine-specific machinery
+  - **Acceptance:** level-stage ledger + parametric/compositional implementation/transfer tests or exact blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.125.3 (P0; [ ] todo)** Shared certificate intermediate representation and DAG. Define a compact certificate IR with node variants at least `LinearCombination`, `Inequality`, `QuotientBound`, `Congruence`, `ProductIdentity`, `RangePreservation`, `Instantiation`, `Composition`; nodes reference existing mathematical objects by compact identifiers rather than recursively duplicating contents; the authoritative checker validates each node's mathematical consequence, applicability and dependency closure. Use it as the common foundation for snapshots, canonicalisation, generalisation, DSFB and memory-aware execution; measure structural sharing
+  - **Acceptance:** schema/checker/compact-dag implementation + tests and measured sharing/size; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.125.4 (P0; [ ] todo)** Completed bounded-certificate execution verdict and measured memory. Close the remaining quotient-integer-rounding/decide- outside gap and obtain a completed authoritative kernel verdict with measured peak memory, not a prototype; verify quotient-atom range computation and Chvatal-Gomory-style rounding, no failing-proof oracle, filtered relevant assumptions, permanent guard in every bridge, and classified refusal with no silent fallback
+  - **Acceptance:** completed verdict + measured memory + tests/ receipt or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.125.5 (P0; [ ] todo)** Compact certificate DAG, streaming replay and reflective checking. Measure compact certificate structural sharing; replay streaming with bounded live state; investigate/prove a compact checker specification inside HOL so discovery stays outside the kernel and authoritative checking consumes compact certificates without weakening executable refinement or independent adjudication
+  - **Acceptance:** prototype/formal soundness proof + measurements/tests or exact blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.125.6 (P0; [ ] todo)** Production integration and coverage acceleration. Integrate bounded certificates with snapshots, canonicalisation, generalisation, liveness, DSFB, dependency invalidation and memory-aware planning; avoid standalone prototypes; translate memory efficiency into new strict admissions toward 898/898; prioritise production measurements over roadmap expansion. Focus on asymptotic memory efficiency (a 10× constant win that retains exponential growth eventually fails)
+  - **Acceptance:** end-to-end production improvement + coverage tracking receipt or exact blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
 ## Dependency relationships
 
 ### Cross-references from current open items
 
 | Source item | Referenced item | Referenced status in TODO |
 | --- | --- | --- |
-| `T11.121.6` | `T11.120.7` | open |
-| `T11.121.8` | `T11.119.9` | open |
-| `T11.121.8` | `T11.120.9` | open |
 | `T11.122.6` | `T11.121.1` | open |
 | `T11.122.6` | `T11.122.1` | done |
 | `T11.122.6` | `T11.122.4` | open |

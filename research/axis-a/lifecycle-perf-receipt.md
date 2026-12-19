@@ -35,7 +35,7 @@ Combines the reusable XCII.721 sealed-check profile with two measured standalone
 
 | path | role | bytes | sha256 |
 |---|---|---:|---|
-| `TODO.md` | task-queue | 2092910 | `eeb0bdf35523343b93440198ffff62fcb34e3b156fd15be3daefd98e850376c2` |
+| `TODO.md` | task-queue | 54214 | `3ee1856dcfdc20057b07d7fff47c05c2d21feee8c920d98cfe59aed8dabeaf92` |
 | `research/axis-a/lifecycle-perf-receipt.schema.json` | receipt-schema | 10018 | `000eeb1eb6985d12c0fb6583c1c776c0c8599aa5d4b28d08b9810a53509c4716` |
 | `research/axis-a/marginal-cost.json` | marginal-cost-report | 510802 | `2afc133529269b5e9745ab3fc778606c82079c7a82c7648b20530a2993aec2f2` |
 | `research/axis-a/proof-consultations.jsonl` | proof-exposure-log | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
@@ -45,6 +45,7 @@ Combines the reusable XCII.721 sealed-check profile with two measured standalone
 | `research/receipts/xcii721-sealed-check-profile.json` | reused-profile-json | 64380 | `b6e47abe4a6e5ef15eaf0a83e199ad254ad476ca5b0df640c8679bd4c3637070` |
 | `research/receipts/xcii721-sealed-check-profiling.md` | reused-profile-receipt | 23454 | `1d0e35b110b4eff62c987ef683a0768dae040ff38930eb62d9e1f1a93064376b` |
 | `research/receipts/xcii739-lifecycle-perf-capture.json` | probe-capture | 45765 | `0280270fba5fe918667004a37963d8d7fa4ff1888be192772a47575d8a98341e` |
+| `research/todo-archive/T11.116.md` | task-queue-archive | 47675 | `505a65c67c8776e6c0eccb5636d78dea104f2c427f2557b008db79dea31d37d9` |
 | `src/tools/arith_derive/exact_int.rs` | instrumentation-source | 9995 | `2f28da17d4d21756b79b346a5a4577b09f0de3965364b1811cd1d8bd8ccce761` |
 | `src/tools/arith_derive/linear_certificate.rs` | instrumentation-source | 111619 | `f52c40a8f434c95c6dbc0cb4edd78129197d6718b78cf8c8f57866d31cfa6e0f` |
 | `tools/incremental_dsfb.rs` | instrumentation-source | 188978 | `1d5e2c53be9cf56d4257a3295b7e87baf69560bbb2c0e9edf6eadfd77f8dca31` |

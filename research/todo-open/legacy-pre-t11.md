@@ -1,0 +1,6713 @@
+# TODO open backlog — legacy-pre-t11
+
+Open work deferred from the active `TODO.md` queue; kept here so nothing is lost. Items remain open and are indexed in `research/todo-index.md`.
+
+## C. Instrument — lossless trajectories (C1)
+
+
+- [~] **C1. Persist successes and failures together, unsampled.** Write-through works: a terminal failure persisted 30 journals and a recovered failure persisted 1 line before any dump. Successes are still sampled by `TacticTrace`, and no runner exists that executes proof binaries. **Progress (2026-11-30):** the attempt stream now reports `stream_complete` truthfully — `true` exactly when no event was dropped or suppressed, `false` otherwise (it was hardcoded `false` even for a lossless run). `tests/write_through.rs::attempt_stream_is_complete_when_nothing_dropped` asserts the lossless case; the production default stays bounded for the C9 byte budget. **P1 finding (2026-11-30):** on `word_clz`, `word_max` and `bignum_add_p25519` (≈4.2M events each) raising `TEKMERION_SUCCESS_CAP` to 100,000,000 did *not* make any stream lossless, because the first/last window and channel byte cap also drop; a lossless stream is estimated at 2–3 GB per routine, incompatible with the 128 MiB budget. Closing C1 needs a recorded decision: raise the budget for a lossless pilot, or re-scope the clause to "no sampling of failures, successes retained with exact accounting" (the C9 resolution). `research/receipts/p1-attempt-streams.md`.
+  Failure records are write-through, but surrounding successful transitions are still subject to
+  `TacticTrace`'s sampling and end-of-proof dump. An aborted proof can leave failures without the
+  transitions needed to reconstruct the trajectory.
+  *Acceptance:* one stream per attempt containing ordered success and failure events, attempt identity,
+  and a terminal outcome; no sampling on this stream.
+
+## D. The functional-correctness pivot (C2)
+
+
+- [~] **D1. Step-level harness on HOL Light's goalstack.**
+  Built on the benchmark's checkpoint workflow. The model fills creative parts (invariants, bound lemmas,
+  case splits); a fixed skeleton drives symbolic simulation.
+  *Acceptance:* a separate arm with its own budget, reported as step-level (not Pass@1) and never merged
+  with the one-shot numbers. The abstract says "future step-level proof construction workflows"; nobody
+  has submitted one. **Status: BLOCKED on F4 (no model credentials).** Arm A4, its separate budget,
+  the step-level reporting unit and the never-merge rule are preregistered in
+  `research/protocols/fc-pivot-preregistration.md` §2; no run exists.
+
+- [!] **D2. ARM↔x86 sibling transfer.**
+  Prove a routine on one architecture, then adapt the kernel-accepted proof to the other. The arithmetic
+  closing is often nearly identical.
+  *Acceptance:* measured transfer rate; every transferred proof re-checked by HOL Light on the target
+  architecture. **BLOCKED:** no proof-term transport mechanism exists and no model is available to drive
+  the adaptation. The endpoint and the rejection rule (a transfer that needs the target human proof text
+  is a rejection) are registered in `research/protocols/fc-pivot-preregistration.md` §3.
+
+- [~] **D3. Smallest-first, one architecture before the other.**
+  *Acceptance:* preregister the architecture order and the size ordering; report both. **REGISTERED:**
+  ARM first then x86; within an architecture smallest-first by machine-instruction count (ties by task
+  id). `research/protocols/fc-pivot-preregistration.md` §4. Per-arm results remain PENDING with the arms.
+
+- [!] **D4. Put DSFB on the per-step simulation channel.**
+  Per step: term size, carry-chain depth, open side conditions, subgoal count. This is a real time series,
+  unlike motif labels, and matches drift/slew.
+  *Acceptance:* an early-cutoff policy evaluated on saved compute at fixed kernel-accepted output.
+  **BLOCKED:** the channel and the typed-cutoff policy are registered
+  (`research/protocols/fc-pivot-preregistration.md` §5), but saved compute cannot be evaluated without a
+  proof run that can be cut off.
+
+## E. Contamination and evaluation discipline
+
+
+- [!] **E3. Ablation over which architecture is solved first.** **BLOCKED on F4:** ARM-first and x86-first
+  at equal budget is registered (`research/protocols/fc-pivot-preregistration.md` §9) but no arm can run
+  without a model.
+
+- [!] **E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.**
+  **BLOCKED on F4 (no model credentials).** The probe and the verbatim/obfuscated reporting rule are
+  registered in `research/protocols/fc-pivot-preregistration.md` §11.
+
+---
+
+## F. Benchmark environment gate
+
+
+- [!] **F4. Reproducing 6.35% and 10.26% is blocked.** A recorded blocker is not a cleared one. No model credentials exist, so no frontier arm has run. This stays `[!]` until an arm actually executes.
+  **REVALIDATED 2026-11-30 (Aporia A.1):** the blocker is narrower than "no network". The host
+  has working network (cargo publish of 0.3.3 succeeded, commit `e629b64`). The exact missing
+  artefact is an authorised model endpoint: an HTTPS base URL plus a key supplied by the owner, or
+  a local model with its weights and licence. `tools/lab_doctor.sh` records no model provider.
+  Continuation command is prepared once a provider is supplied; nothing else blocks the arm.
+
+---
+
+## M. v2 mechanisms
+
+
+- [!] **M-A.** De-optimisation as a proof strategy: agent writes a simple twin; prove twin;
+  discharge twin ≡ shipped with `ensures2`; compose. Metric: FC solve with vs without twin.
+  **BLOCKED (F4).** Mechanism is EXISTING (s2n-bignum prescribes it); re-scoped to an agent-policy
+  A/B only. `research/receipts/m-n-c-r-triage.md`.
+
+- [!] **M-B.** External certified algebra into HOL Light object-code proofs: Gröbner /
+  ideal-membership cofactors, in-kernel ring check, LRAT for bit-width side conditions.
+  **BLOCKED:** no certificate emitter, and LRAT cannot run without `cadical`.
+
+- [!] **M-C.** Executable ISA model as a cheap falsifier: run every proposed invariant on the
+  machine model before the kernel. Metric: kernel calls per accepted proof, false invariants
+  reaching the kernel. **BLOCKED:** no executable model wired before the kernel.
+
+- [!] **M-D.** Cross-ISA proof transport from the system's own proved lemmas; cache holds no
+  human proof text. Metric: conditional x86 solve rate vs unconditional, order ablated.
+  **BLOCKED:** no proof-term transport mechanism (same blocker as D2).
+
+- [!] **M-E.** DSFB on symbolic-simulation traces: per-step term size, abbreviation count,
+  open side conditions; typed early-cutoff reason instead of timeout. **BLOCKED:** needs rollout
+  traces and a cut-off run (same blocker as D4).
+
+- [!] **M-F.** rustc-generated P-256 objects against s2n-bignum's own specification; no new
+  ISA model; contamination-free held-out set by construction. **BLOCKED:** the rustc→object→proof
+  pipeline does not exist.
+
+## N. N1–N12
+
+
+- [~] **N1.** Proof-term residuals: partial proof term with typed holes is the state; residual
+  is hole count, hole type complexity, unification failure pair. Compare against goal-size
+  pruning at equal budget. **BLOCKED:** HOL Light has no typed holes; needs an elaborator
+  (Lean/Coq/Agda). Register feasibility warning 1.
+  **REVALIDATED 2026-11-30:** Lean 4.29.1 and 4.36.0 and Rocq (`coqc`) are installed and
+  probed by `tools/lab_doctor.sh`. The elaborator prerequisite is met; the remaining work is to
+  implement the typed-hole encoding and the matched-budget comparison. Reclassified from
+  `[!]` to `[ ]`.
+  **Pilot instrument 2026-11-30.** `src/tools/holes.rs` + `src/bin/holes.rs` implement partial
+  derivations with `hole(goal, sort)` over **Tekmerion's own five-rule native calculus**,
+  deterministic budgeted search with two policies (`GoalSize`, `Residual = (holes,
+  hole_type_complexity)`), and verification of any complete derivation through the real
+  `native::check`. 84 measured rows over six goals, 13 tests. Findings, stated plainly: both
+  policies coincide on every reachable goal (the fixture identities close in 1 expansion, the
+  congruence/symmetry goals in 2, all accepted by the checker); they diverge only on the two
+  deliberately unprovable probes (`probe_frontier_8` at budget 16: `(7,35)` vs `(5,25)`); `holes`
+  is **not** monotone in budget (`trans` splits one hole into two) while completeness is; and a
+  complete derivation with a substituted premise is refused (`CnfMismatch`), so "complete" is not
+  "proved". Receipt `n1-residual-pilot.md`. **Remaining:** the model-driven matched-budget
+  experiment (Campaign B) — this pilot uses hand-written policies, not a learned residual.
+
+- [!] **N3.** Conformal abstention for doomed branches: preregistered coverage; fail closed if
+  calibration degrades. **BLOCKED (F4):** needs calibration and temporal-holdout rollouts. Only
+  `PLAUSIBLY_NOVEL` row; its exchangeability caveat is registered.
+
+- [!] **N4.** Dense residual reward `r_t = -ΔGoalComplexity - λ·KernelCalls +
+  μ·CertificateProgress`; sparse vs dense at equal budget. **BLOCKED (F4):** mechanism EXISTING,
+  so not a novelty claim; evaluation needs training rollouts.
+
+- [!] **N5.** Proof repair as semantic transport along a SemantEq-admissible diff; zero-search
+  transport rate, with the theorem statement guarded. **BLOCKED:** needs proof-term transport
+  (with D2/M-D).
+
+- [!] **N6.** Dual-logic acceptance with a translation certificate; planted translation bugs
+  (binder capture, definition shadowing, implicit-argument mismatch) must be caught. **BLOCKED:**
+  no HOL→Lean translation.
+
+- [!] **N7.** Slice ISA equivalence over the instructions the shipped kernel actually executes;
+  bind to the slice digest; mutation controls must fire. **BLOCKED:** no executed-instruction
+  slice digest and no semantic mutation control (the IX.69 slice is a hypothesis cone).
+
+- [!] **N8.** Relational leakage by transformation: prove the transformer once; leaky control
+  variant must be distinguished or the build fails. **BLOCKED:** no proved constant-time
+  transformer.
+
+- [!] **N9.** Cross-logic failure intersection (HOL Light vs Lean) as a diagnosis channel that
+  feeds N2; precision = intersected subgoals that unblock the original proof. **BLOCKED:** no Lean
+  backend.
+
+- [!] **N10.** Proof difficulty as a specification-health metric; detect weakened postconditions
+  (e.g. Montgomery `out < m` dropped) by proof-difficulty collapse plus mutation sensitivity.
+  **BLOCKED:** needs a difficulty metric invariant to irrelevant edits and proof re-runs for the
+  mutation leg.
+
+- [!] **N11.** GPU-parallel certificate checking with CPU aggregation and recheck; target 2×
+  replay at identical accepted theorems. **BLOCKED:** no GPU; and parallelism helps across
+  independent obligations, not within one derivation.
+
+- [!] **N12.** SemantEq-preserving transforms as a contamination probe; original-minus-transform
+  gap is the memorisation score. **BLOCKED (F4):** mechanism EXISTING; needs model solve rates.
+
+## C. CERTCUT (RFC execution)
+
+
+- [~] **C.1.** Adopt CERTCUT as the primary research bet: automatic cutpoints and arithmetic
+  bridge lemmas, every one kernel-checked, original theorem unchanged. **Adopted:** smallest
+  kernel-checked instance is P3; machine-code instance is the residue-certificate programme.
+  `research/protocols/certcut-rfc.md`.
+
+- [~] **C.2.** Gates G0 (frozen comparator) → G1 (real end-to-end tracing) → G2 (first certified
+  cutpoint) → G3 (generalised lemma reused on a held-out family) → G4 (benchmark
+  confrontation) → G5 (production-relevant theorem). **G0 met** (freeze manifests), **G1 met**
+  (C3/P1), **G2 demonstrated on `num`** (P3), **G3 partial** (seeded reuse on P-521), **G4/G5
+  pending**. Gate table in `research/protocols/certcut-rfc.md`.
+
+- [!] **C.3.** Arms A0–A6 plus leave-one-out L-x, same per-task budget in tokens, wall clock,
+  kernel calls, hardware. **BLOCKED (F4):** arms defined in `02-EXPERIMENTS.md`; no model.
+
+- [!] **C.4.** Splits S1 (public FC, obfuscated variant), S2 (temporal hold-out by file-add
+  date), S3 (openssl-rs objects). **BLOCKED (F4):** defined; no arm evaluated on them.
+
+- [~] **C.5.** Types: `AttemptOutcome`, `Intervention`; `KernelAccepted` constructible only
+  from a verified response of the pinned HOL Light process. **Partial:** `Intervention` is
+  implemented (`src/episteme/intervention.rs`); `AttemptOutcome` is recorded as the attempt
+  stream's `outcome` string (proved/failed/timeout/unknown); `KernelAccepted` is a recorded
+  contract, deliberately not implemented until a consumer exists. `certcut-rfc.md` §C.5.
+
+## R. Residual channels and the DSFB split
+
+
+- [!] **R8.** Specification channel: SemantEq distance between candidate specs, proof-difficulty
+  delta. **BLOCKED:** no candidate-spec generator or SemantEq distance implementation.
+
+- [!] **R9.** Cross-logic channel: failure intersection, translation diff, kernel disagreement.
+  **BLOCKED:** no Lean backend (same blocker as N6/N9).
+
+## P. From observing proofs to constructing them
+
+
+- [!] **P4. Close an original functional-correctness theorem without its reference proof.**
+  **BLOCKED:** requires a proof generator that emits a kernel-accepted FC proof from the machine
+  code and specification alone. The Arithmetic Structure Compiler closes arithmetic subgoals
+  (`LXXII`), but the simulation/prefix construction for an unseen FC task is not implemented, and
+  the model-driven part is blocked on F4. P3 is the smallest honest instance of the required
+  mechanism.
+
+- [!] **P5. Matched-budget baseline comparisons.** **BLOCKED on F4:** comparison arms A0/A1/A4
+  require a model rollout; the budget, ordering and endpoint are preregistered in
+  `research/protocols/fc-pivot-preregistration.md`.
+
+Order: I1–I5 → I6 + P1 → P2 → P3 → P4 → P5.
+
+---
+
+# PART V — Programme v3: witness compilation (added 2026-11-22)
+
+Supersedes the ordering in PART II/IV. Keeps their corrections. The unit of search changes from
+a tactic script to a small typed **witness**; a deterministic compiler emits the script.
+
+## Ledger corrections from external review
+
+
+- [~] **I7. Re-run G1 with the committed module.** The G1 receipt was produced with a modified
+  copy; `trace/exptrace_failure.ml` has since been made standalone (C6). Re-run and re-issue the
+  receipt so the evidence matches the code in Git. **Progress:** P1 ran three proofs through
+  `tools/run_traces.sh`, which loads the committed `trace/exptrace_failure.ml`, and the failure
+  channel fired (e.g. `word_clz` recorded 48,201 `tactic_raised` and 3,663,557 `conv_raised`
+  events). A *terminal-failure* G1 re-run with the committed module has not been done, so the G1
+  receipt itself is not yet re-issued.
+
+- [~] **I8. Package C3 so it is rerunnable.** Full sha256 (not `e5a9f4ce…`), exact commands,
+  inputs, raw output and assertions, small enough to commit; the large corpus stays out.
+  **Progress:** `research/fixtures/c3/manifest.json` carries the full sha256 of all 30 journals
+  and of the `FAIL_TAC` event, the normalisation command, and `tests/c3_failure_fixture.rs`
+  recomputes every digest. Missing: the exact runner command and the raw replay output. The
+  fixture records `.bench/G1` as the source run but not the command line, so it is not yet
+  rerunnable from the repository alone.
+
+- [~] **I9. Move C9 onto the critical path.** For conversions, record per-step numeric counters
+  (term size, elapsed time, abbreviation count) and keep full goal journals only on failure or at
+  sampled steps. The M-E channel lives exactly where the journal currently explodes.
+  **Progress:** counts, per-name digests and written/suppressed totals exist for every event
+  (C9). Missing: per-event numeric counters for suppressed events (term nodes, elapsed) are not
+  recorded, and "abbreviation count" is not derivable from TacticTrace at all — it is a
+  State-Structure-Compiler quantity. This is a real instrument change, not a documentation gap.
+
+## W — mechanisms
+
+
+- [~] **W2. Witness enumerator** per operation family, **no model**. Implemented for `add`, `sub`,
+  `neg`; the congruence term and flag meaning are derived from the postcondition and derived steps.
+  The tactic *skeleton* of the close is transcribed from the human proofs and labelled
+  `DEVELOPMENT_ONLY` in code, witness and receipt.
+
+- [!] **W3. Executable-model falsifier** gates every witness and invariant before the kernel.
+  **BLOCKED:** no executable model wired into the witness loop (same blocker as M-C).
+
+- [~] **W4. Certified arithmetic closer.** Deterministic closer emits a script the official judge
+  accepts for `add`/`sub`/`neg` on P-256 ARM. No external solver was needed in this version; the
+  Gröbner/cofactor path remains unexercised.
+
+- [!] **W5. LLM witness proposer** for what W2 misses and for loop invariants (needs credentials).
+  **BLOCKED (F4):** no model credentials.
+
+- [!] **W6. DSFB as the L1 scheduler**: per-step term-size series; a slew triggers abbreviation or
+  digitization. This is control, not early abort. **BLOCKED:** the scheduler does not exist; the
+  per-step series is also not recorded for suppressed events (I9).
+
+- [!] **W7. Cross-ISA transport of witnesses**, not scripts. **BLOCKED:** no x86 witness route
+  (same blocker as D2/M-D).
+
+- [!] **W8. Twin / de-optimisation** as an A/B agent policy only (already re-scoped). **BLOCKED
+  (F4):** needs agent rollouts.
+
+- [!] **W9. rustc P-256 object against s2n-bignum's spec** (S3 held-out). **BLOCKED:** no
+  rustc→object→proof pipeline.
+
+## Arms
+
+
+- [~] **Z** = W1+W2+W3+W4, **zero model calls** (this is K1′). **Partial:** W1, W2 and W4 are
+  implemented; W3 (executable-model falsifier) is not, so Z cannot run as defined.
+
+- [!] **Z+6** = Z + W6 scheduler. **BLOCKED:** needs W3 and W6.
+
+- [!] **M** = Z + W5. **BLOCKED (F4).**
+
+- [!] **A1** = code agent writing full scripts (v2 floor). **BLOCKED (F4).**
+
+- [!] **M vs A1** at equal budget: do witnesses beat scripts? **BLOCKED (F4).**
+
+- [!] **L-x** leave-one-out over W1/W3/W4/W6. **BLOCKED:** W3 and W6 are missing.
+
+- [!] **B0–B6** from the second review: B0 one-shot, B1 five-attempt, B2 no-model tactic portfolio,
+  B3 stateful agent, B4 +invariant generator, B5 +certificates, B6 +residual scheduling.
+  **BLOCKED (F4):** every stated arm that is not B2 needs a model; B2 alone is not the comparison
+  the item describes.
+
+## Splits and contamination
+
+
+- [~] **LOCO** leave-one-curve-out (develop P-256/384/521; evaluate 25519/secp256k1/SM2).
+  **Partial:** the structural route is demonstrated on Curve25519 (`lxxii`) and P-521
+  (`lxxii-p521`); P-384/P-256/secp256k1/SM2 remain (the FB.05 backlog).
+
+- [~] **LOIO** leave-one-ISA-out (develop ARM; evaluate x86; report the reverse too under an equal
+  compute overlap). **Partial:** ARM is the developed side; no x86 structural route exists yet.
+
+- [!] **S2** temporal: files added after the compiler is frozen. **BLOCKED (F4):** no arm to
+  evaluate.
+
+- [!] **S3** openssl-rs rustc objects. **BLOCKED:** no rustc→object→proof pipeline.
+
+- [~] Freeze the witness grammar and compiler by digest before evaluation; freeze the self-produced
+  lemma bank; no retrieval of human proof text; development examples (`word_max`, `word_clz`,
+  `bignum_add`, `bignum_sub`, `bignum_copy`, `montmul_p256`) are **not** blind held-out.
+  **Partial:** freeze manifests exist (`r2/r3/r5/r6`, `ix53/ix54`) and human-proof retrieval is
+  refused by `guard::check_proof` (E1); the witness grammar has no separate digest yet.
+
+## R1 · first generated benchmark `OK` (2026-11-23)
+
+
+Zero model calls. Pipeline: derive steps → witness → closer → emit → official judge.
+
+| task | verdict |
+|---|---|
+| `arm.bignum_add_p256.BIGNUM_ADD_P256_CORRECT` | **OK** |
+| `arm.bignum_sub_p256.BIGNUM_SUB_P256_CORRECT` | **OK** |
+| `arm.bignum_neg_p256.BIGNUM_NEG_P256_CORRECT` | **OK** |
+
+`collect-verdicts.py` → `OK,3`; `CHEATING` = 0. Fresh-process replay: 0 hypotheses, axiom count
+unchanged in all three (`REPLAY_AXIOMS_UNCHANGED`). Evidence: `research/receipts/w2-verdicts.csv`,
+`w2-witnesses.{md,json}`; judge files under `.bench/eval-20261123_010304/`.
+
+**Scope:** P-256 ARM only, training curve; the close skeleton is `DEVELOPMENT_ONLY`; not held-out;
+not a frontier claim. The absolute axiom counts are high because the benchmark inlines preceding
+theorems as `CHEAT_TAC`; the invariant that matters is that the proof adds none.
+
+- [~] **R2. Freeze and evaluate LOCO — dry run only.** Frozen `2026-11-23T01:28:28Z` (hashes in
+  `research/receipts/r2-freeze-manifest.md`); held-out ARM result **4 accepted / 9**, `CHEATING` 0,
+  0 hypotheses, no axiom growth on each accepted proof. Accepted: `add_sm2`, `sub_sm2`, `neg_sm2`,
+  `neg_p256k1`. Failed: `add_p25519`, `add_p256k1`, `neg_p25519`, `sub_p25519`, `sub_p256k1`.
+  **Not a clean claim, for three reasons:** (1) a pre-guard repository grep exposed digitize lines
+  from seven held-out proof files, so the run is not fully blind (disclosed in
+  `r2-heldout-eval.md` §8); (2) the denominator is 9, not the published 898, so 4/9 is not
+  comparable to 5/898; (3) training generalisation is incomplete — P-384 `add` and the whole P-521
+  family fail or emit nothing. Training: P-256 3/3, P-384 `sub`/`neg` OK, P-384 `add` FAIL,
+  P-521 FAIL/FAIL/none.
+
+- [~] **R4. Closer coverage for the non-P-256 shapes.** P-384 `add` (wrong flag comparison), P-521
+  `add` (adds 1 then conditionally subtracts 2^521 or 1), P-521 `sub` (521-bit mask-aware), and the
+  special-prime folds in `p25519` (`+19`) and `p256k1` (`+4294968273`). Develop only on training
+  curves. **Partial:** P-521 `add` now ships under the seeded structural route (`lxxii-p521`);
+  P-384 `add`, P-521 `sub` and the two special-prime folds remain.
+
+- [~] **R5. Clean re-run with a new freeze.** After R3 and R4: freeze again, then evaluate once in the
+  isolated checkout. This, not R2, is the number that may be called K1′.
+  **2026-11-23 result:** frozen at `8dc7a22` + working tree; training `OK,5 / FAIL,3`
+  (P-521 neg not emitted); held-out ARM **4/9 accepted** (`add_sm2`, `sub_sm2`,
+  `neg_sm2`, `neg_p256k1`), 0 CHEATING; x86 held-out (9 tasks) not evaluated
+  (ARM-only pipeline). The 4/9 is **not** comparable to the published 5/898 and
+  **not a clean K1′**: a pre-evaluation grep exposed held-out digitize-tactic
+  lines. Receipts: `research/receipts/r2-freeze-manifest.md`,
+  `r2-heldout-eval.md`, `r2-heldout-verdicts.csv`, `r2-heldout-failures.md`,
+  `r2-training-verdicts.csv`. A clean claim needs a re-run by a process that has
+  not seen held-out proof text. **Progress:** the structural isolation R5 requires is now built
+  (R3); R4 coverage is partial, and the clean run itself is still pending.
+
+## Method — the R2 split is spent
+
+
+- [~] **V4.2.** Fresh splits only: the nine **x86 counterparts** (never evaluated), operation
+  families on untouched curves, and the openssl-rs objects. **Defined;** `openssl-rs` is blocked
+  (no rustc→object→proof pipeline).
+
+- [~] **V4.3. Freeze hygiene.** Push and **tag** the freeze commit before each held-out run. Run
+  each split **once**, in an isolated filesystem containing only ELF objects and
+  `problems.json`. Hashes recorded after the fact are not a freeze. **Partial:** freeze tags exist
+  (`freeze-rust-closure-v5/v6`, `freeze-x86-sealed-v1…v4`) and isolation is now built (R3); a
+  tagged single run in an objects-only filesystem is still pending.
+
+## Wall 1 — C-SAT: close the arithmetic with certified SAT, not templates
+
+
+- [~] **C1. Generic bridge lemma — now the measured blocker.** The residual post-simulation goal is
+  stated in `num`/`real` with `MOD`, `rem`, `bignum_of_wordlist` and `&` equations; pure SAT cannot
+  expand those atoms, so CaDiCaL returns SAT in 3–38 ms at every stage. C-SAT closes word-level
+  tautologies only. Implement one generic, modulus-agnostic lemma per linear operation shape that
+  relates the `num`/`MOD` specification to the word-level circuit statement, then let C-SAT close
+  the remainder. This is the next task, not a re-tuning of the template. **Partial/superseded:**
+  the structural residue routes (borrow, folded, seeded) now close linear operations without
+  C-SAT; the generic C-SAT bridge lemma is not the production path, and the C-SAT route cannot be
+  measured here (`cadical` absent).
+
+## Wall 2 — L-FIT: loop invariants from the postcondition
+
+
+- [!] **L1.** Arithmetic core by prefixing the postcondition (`lowdigits`/`highdigits`).
+  **BLOCKED:** L-FIT is not implemented.
+
+- [!] **L2.** Fit live registers to affine forms in {i, n, m, pointers} on the **executable
+  model**, not on hardware. **BLOCKED:** no executable-model fitter.
+
+- [!] **L3.** Frame each input's unread suffix by pointer advance. **BLOCKED:** depends on L2.
+
+- [!] **L4.** Filter every candidate on the model, then check initiation, preservation and exit
+  with `ENSURES_WHILE_UP_TAC`; loop body compiled by W1. **BLOCKED:** depends on L2/L3.
+
+- [~] **L5.** Recount the "282 of 548 invariants use `lowdigits`/`highdigits`" figure **on the FC
+  set at the pin** before citing it (the current figure is whole-tree, HEAD, regex-based).
+  **Not done:** the current figure remains whole-tree/HEAD and must not be cited as FC-at-pin.
+
+## Wall 3 — x86
+
+
+- [ ] **X1.** Re-run W1 on the x86 object; map flags through a small ISA-semantics table
+  (x86 `sbb` carry vs ARM's inverted no-borrow). Witnesses are value statements, so they
+  should transport; everything else is re-derived. **BLOCKED:** no x86 route.
+  **REVALIDATED 2026-11-30:** an x86 route exists in the tree — 18/435 x86 answers accepted by
+  the official evaluator (`research/receipts/xliii-axis-a.md`) and x86 answer fixtures under
+  `tests/fixtures/answers/x86/`. The obsolete diagnosis is removed; reclosure needs the original
+  W1 re-run, not new infrastructure.
+
+- [ ] **X2.** Evaluate the nine x86 counterparts **once**, after a tagged freeze. Report x86
+  conditional on ARM, with order ablated. **BLOCKED:** no x86 route.
+  **REVALIDATED 2026-11-30:** x86 emission and evaluation are recorded
+  (`xliii-axis-a.md`, `xlv-axis-a-families.md`, `qemu-aarch64` present); what remains is a frozen
+  evaluation run.
+
+## Defects and protocol from review
+
+
+- [!] **D3. Modulus class as a typed witness field** (NIST/Solinas, pseudo-Mersenne,
+  Montgomery-friendly), with one close path per class. **BLOCKED:** the shipped certificates
+  distinguish shapes operationally, but there is no typed witness field.
+
+- [~] **D5. Residue/quotient certificate (RQ) alternative.** For non-linear families, or where
+  bit-blasting is too slow: derive `input = output + p*q` from machine equations and prove
+  `0 <= output < p` separately. Untrusted algebra proposes; the kernel checks. **Partial:** the
+  shipped seeded route is structurally this shape, but the shared quotient-remainder interface
+  (FB.02) is not implemented.
+
+- [~] **D7. Independent proof reconstruction.** Remove the `DEVELOPMENT_ONLY` skeleton
+  incrementally; measure which fragments can be selected mechanically from the witness and
+  residual goal rather than copied from example proofs. **Partial:** the P-521 shipped route is
+  structural; the P-256 close skeleton remains `DEVELOPMENT_ONLY`.
+
+## The claim v4 is built to win
+
+
+- [!] **K1″.** Frozen arm Z (W1 + W2/C-SAT + W4 + L-FIT + W3), **zero model calls**, run once on
+  all **898 FC tasks** at pin `5e0fc782`, isolated, after a tagged freeze. Report OK/898,
+  `CHEATING` = 0, replay results, per-task close times, and results split between
+  development curves/classes and fresh held-out ones. Comparator: 5/898 (poster abstract).
+  **BLOCKED:** arm Z needs W3 and L-FIT, neither of which exists.
+
+- [!] **Secondary (cheap, same run).** Generated-vs-human check time on matched theorems;
+  draft `bstep` engine (PR #505) as comparator. **BLOCKED:** part of the K1″ run, which needs W3/L-FIT.
+
+- [!] **Arms:** B0 frozen 0996c32 compiler; B1 + carry-liveness fix; B2 + machine-derived
+  quotient; B3 + independent range proof; B4 + counterexample branch refinement; A1 full
+  tactic-script agent at equal total budget. **BLOCKED (F4):** every arm needs a model or the K1″ run.
+
+## The bridge design that keeps the modulus out of the lemmas
+
+
+- [~] **V7.5. De-hardcode `csat_bridge.ml`.** It still contains P-256 machine-code definitions and
+  a hand-written simulation prefix. Acceptable to validate the bridge; the production path must be
+  driven by the witness and the machine-code analysis. **Partial:** the production path is now
+  `tools/bridge.ml` / `tools/bridge_seeded.ml` (curve-constant check: 0 hits); `csat_bridge.ml`
+  remains the reference route and cannot be de-hardcoded/measured here because `cadical` is absent.
+  `research/receipts/v7-v8-measurement-honesty.md` §V7.5.
+
+## Order
+
+
+- [ ] **V7.12. Then the nine x86 counterparts**, which are the first clean held-out number.
+  **BLOCKED:** no x86 route (X1/V8.20).
+  **REVALIDATED 2026-11-30:** x86 routes exist (X1); the remaining requirement is the frozen
+  held-out evaluation, not an absent route.
+
+- [!] **V7.13. Freeze and compare** on fresh tasks with a matched baseline and full dependency
+  replay. **BLOCKED:** depends on V7.12.
+
+## Scope
+
+
+- [~] **V8.11. Keep CI green before calling anything releasable.** **Local:** `cargo test
+  --offline` 318 passed / 0 failed and `cargo clippy --all-targets -- -D warnings` clean for the
+  2026-11-30 commits. **Remote CI for those commits not yet inspected.**
+
+---
+
+## R3 · first coverage increase (2026-11-23)
+
+
+All four judge verdicts printed by `collect-verdicts.py`, all with the final `tools/bridge.ml`
+(sha256 `3a32e6b0…15d52f`), all 0 hypotheses, axioms 3→3:
+
+| task | route | end-to-end | verdict |
+|---|---|---|---|
+| `arm.bignum_add_p256` | `BRIDGE_ADD_REF_TAC` | 22.835 s | **OK** |
+| `arm.bignum_sub_p256` | `BRIDGE_SUB_TAC` | 18.544 s | **OK** |
+| `arm.bignum_neg_p256` | `BRIDGE_NEG_TAC` | 9.204 s | **OK** |
+| `arm.bignum_add_p384` | `BRIDGE_ADD_REF_TAC` | 25.980 s | **OK** |
+
+`bridge.ml` fresh load: 60/60 bindings, axioms 3→3, 2.464 s. Curve-constant check: 32 statements,
+0 hits. Regression `bridge_flag_wordify.ml`: 3/3.
+
+**Why P-384 matters:** the old template generator failed P-384 addition. It now closes through the
+same curve-generic reference tactic, with no P-384 constant in any bridge lemma. That is the first
+theorem the previous generator could not produce.
+
+**Scope:** training curves only; the simulation glue and the P-384 carry subgoal are
+`DEVELOPMENT_ONLY`; benchmark `OK` is under `CHEAT_TAC` context, not an axiom-free development; not
+yet a held-out result.
+
+- [ ] **V8.20. x86 W1 + the nine x86 counterparts** — the first genuinely fresh held-out number.
+  **BLOCKED:** no x86 route.
+  **REVALIDATED 2026-11-30:** x86 route present (18/435 accepted, `xliii-axis-a.md`); the item is
+  an evaluation run, not missing capability.
+
+- [~] **V8.21. `cadical` on `PATH` is an environment dependency.** `CSAT_REFUTE_GEN` fails with exit
+  127, not a proof failure, when the binary is absent. Pin or document it, and make the failure
+  message say so. **Partial:** the dependency is documented
+  (`v7-v8-measurement-honesty.md`). A message improvement in `tools/csat_lib.ml` was written and
+  then **reverted** because that file is inlined into every answer and the change moved all 30
+  fixtures; it awaits a change that is already re-recording the answers. The binary is still absent,
+  so nothing is exercised by a run.
+
+## A. Non-negotiable trust boundary
+
+
+- [~] **IX.3.** Exactly one public top grade, **Tekmerion Sealed**, requiring: native check + complete
+  approved dependency closure + independent recheck + provenance + applicable policy. Lower internal
+  states (`Candidate`, `Native checked`, `Rejected/unresolved`) never carry the same label.
+  **Partial:** sealed manifests and `sealed_court` exist; a single enforced label policy is not in
+  code.
+
+## C. TNPS contracts (four separately versioned documents)
+
+
+- [!] **IX.7. Execution semantics**: instructions, memory, control flow, concurrency, arithmetic,
+  faults — exactly which program behaviour a proof establishes. **GAP:** not written; the native
+  core checks bit-blasted word propositions, not an instruction semantics.
+
+- [~] **IX.8. Proof certificates**: inference DAGs, local witnesses, premise references, exports.
+  Canonical encoding, hash domains, no duplicate-field ambiguity, no implicit coercion, no
+  executable payload, no hidden ambient state. **Partial:** `src/native/cert.rs` implements the
+  canonical certificate with digests and refuses malformed fields; not a separate contract yet.
+
+- [~] **IX.9. Assurance manifests**: artifact/semantics/checker digests, dependencies, provenance,
+  independent results, policy version, complete assumption list. **Partial:** `ix53`/`ix54` sealed
+  manifests exist; the field contract is not yet normative.
+
+- [!] **IX.10.** Formal soundness target: `Check_TNPS(E, C, P) = Accept ==> E |= P`. Implementing the
+  checker and proving that implication are separate tasks. **GAP:** the checker exists; the
+  implication is not proved.
+
+## D. The thirteen acceptance laws (normative MUST)
+
+
+- [~] **IX.15.** Verified semantic transformations (lowering, bit-blasting, rewrites, abstraction).
+  **Partial:** bit-blasting is closed by checked LRAT, but the transformation is not proved.
+
+- [~] **IX.16.** Formally established checker soundness; long-term target includes parser and
+  executable-level refinement. **GAP:** 1/4 gaps discharged (G4 in Lean); G1-G3 open.
+  **REVALIDATED 2026-11-30:** **2/4** discharged for the model — G4 and G1 (`G1.lean`,
+  `xi-g2-blast-fragment.md`), G2 partial (`G2.lean`, LRAT grammar, `xi-g3-parser-lemmas.md`),
+  G3 open. The executable is still not verified; this is a status correction, not a completion.
+
+- [~] **IX.17.** Independent acceptance: a substantively independent implementation, not two runs of
+  the same library. **Partial:** `src/native/reference.rs` is a test oracle, explicitly not a
+  second product.
+
+- [~] **IX.18.** Deterministic verdicts across scalar/SIMD/AVX2/AVX-512/multicore/CUDA.
+  **Partial:** scalar only.
+
+- [~] **IX.19.** Fail closed on malformed input, missing dependencies, unsupported semantics,
+  overflow, resource exhaustion, device error, checker disagreement. **Partial:** the native error
+  enum and negative tests refuse malformed input; other channels are not implemented.
+
+- [~] **IX.20.** Adversarial resistance: differential, property-based, malformed-input fuzzing,
+  mutation testing, negative-proof suites. **Partial:** `tests/native_semantics.rs` differential
+  tests and the Rust mutation harnesses exist; certificate-block/message faults are unexercised.
+
+- [~] **IX.21.** Reproducible evidence: checker binary, build provenance, policy, tool versions,
+  dependency identities, offline reproduction. **Partial:** receipts and digests exist; the
+  binary-level provenance chain is not complete.
+
+- [~] **IX.22.** Explicit residual assumptions: hardware, faults, OS, privilege, environment,
+  foundations. **IX.23.** Independent assurance governance for trusted-rule changes. **GAP:** no
+  single published assumption list; no governance process.
+  **REVALIDATED 2026-11-30:** the assumption list exists and is tested —
+  `research/assumptions.json` (classes, provenance, scope, invalidation) with
+  `tests/assumption_observatory.rs`; the defeater ledger exists (`research/defeater-ledger.json`,
+  `tests/defeater_ledger.rs`). IX.23 governance (independent reviewers) remains external.
+
+## E. Acceleration (evidence, never authority)
+
+
+- [~] **IX.24.** Mandatory portable scalar reference checker; every accelerated path must agree
+  with it (equivalence tests, not assertions). **Partial:** `src/native/reference.rs` is a naive
+  differential oracle used by tests, not a mandatory reference path.
+
+- [!] **IX.25.** Portable SIMD, then AVX2, then AVX-512, with runtime feature detection **including
+  OS-enabled register state**, and scalar-agreement tests. **GAP:** absent.
+
+- [!] **IX.26.** Blocked multicore replay over the certificate DAG: work-stealing on independent
+  nodes, deterministic canonical IDs, immutable checked-theorem handles, checked joins; a worker
+  failure or disagreement leaves the proof unaccepted. **GAP:** absent.
+
+- [!] **IX.27.** CUDA in two modes: (a) GPU computes/elaborates, CPU independently confirms every
+  inference; (b) verified accelerated checking only after implementation and translation evidence.
+  GPU results are untrusted inputs. Report end-to-end accepted-proof throughput, never kernel-only
+  timings. **GAP:** absent.
+
+- [~] **IX.28.** Fault-injection campaign: corrupt certificate blocks, dependencies, cache entries,
+  checker memory, execution results, distributed messages. Measure refuse/recover/improper-accept.
+  **Partial:** mutation harnesses cover Rust guards; certificate/message faults are unexercised.
+
+## F. Adapters are observations, not truth
+
+
+- [!] **IX.29.** OpenTheory article and HOL Light proof are **export targets**; a foreign acceptance
+  is an immutable observation record, never a native theorem. **GAP:** no translator; importers
+  exist (`holtrace_import`), not exporters.
+
+- [!] **IX.30.** Translation must preserve meaning: explicit mappings for types, constants,
+  definitions, assumptions, rules; verified translator or target-side reconstruction. **GAP:** no
+  translator.
+
+## G. Adversarial matrix and assurance case
+
+
+- [~] **IX.33.** Implement the attack matrix as conformance tests: hidden invalid inference,
+  undeclared assumption, weakened spec, mutated bytes, wrong signedness/width, malformed certificate,
+  checker integer/memory error, scheduler inconsistency, GPU fault, tampered binary, compromised
+  build, valid proof of the wrong specification. **Partial:** malformed-certificate and 19 tamper
+  cases are tested (`ix42`); the full matrix is not a conformance suite.
+
+- [~] **IX.34.** Machine-readable assurance cases linked to certificates, hazards and source
+  artifacts; dependency change triggers impact analysis and revocation of affected claims.
+  **Partial:** `09-TQL1-OBJECTIVES.md` is a prose objective map; not machine-readable.
+
+## H. Supply chain and preservation
+
+
+- [!] **IX.36.** SLSA-style provenance + in-toto-style signed steps + Sigstore identities; bind the
+  **exact checking program**, not a self-reported version. **GAP:** not implemented.
+
+- [~] **IX.37.** Reproducible builds with independent rebuild comparison before critical releases.
+  **Partial:** offline `cargo test`/clippy; no independent rebuild comparison.
+
+- [~] **IX.38.** Offline verification with no server or vendor dependency. **Partial:** the crate
+  builds and tests offline; verification of a *shipped* artifact offline is not demonstrated.
+
+- [!] **IX.39.** Stable public grammar, canonical serialization, versioned rules, reference test
+  vectors, migration requirements. Test: can an independent institution reconstruct the theorem,
+  dependencies, semantics and verdict decades later without the original implementation?
+  **GAP:** the grammar exists (`08-TNPS-SEMANTICS.md`); versioning, vectors and migration do not.
+
+## J. Milestones (in order)
+
+
+- [~] **IX.43. Milestone B — specification, oracle, and the measured gap.** Delivered:
+  `research/08-TNPS-SEMANTICS.md` (EBNF for terms/CNF/LRAT/certificates, typing, `eval`, CNF and
+  RUP/LRAT relations, DAG well-formedness, acceptance relation, soundness theorem with a per-rule
+  argument, assumptions A1–A7, gaps G1–G4); an independent test-only oracle (`src/native/reference.rs`,
+  no hints, own parsers, 20-bit search budget); and `research/receipts/ix43-tcb.md`.
+  **Differential:** 10 generated certificates agreed; 19 mutations, 18 rejected by both and 1 benign
+  reordering accepted by both; 500 term round-trips; 2,000 fuzz inputs and 1,000 bit-flip mutations,
+  no panic. `cargo test --offline`: **79 passed**. Trusted base **2,681 lines** across six native
+  modules plus the `Digest`/`Canon` core; only dependency `sha2 0.10.9`; no call path from `check` to
+  the oracle.
+  **Still unproved, and stated as such: G1** bit-blaster equivalence to term semantics, **G2** parser
+  refinement, **G3** executable-level refinement, **G4** machine-checked RUP/LRAT lemmas.
+  **Metric: 0/4 gaps discharged.** Milestone B is explicitly incomplete; do not describe the checker
+  as verified.
+  **Progress (2026-11-23, staging, uncommitted):** spec `research/08-TNPS-SEMANTICS.md`,
+  test-only oracle `src/native/reference.rs`, differential/conformance suite `tests/native_semantics.rs`,
+  and TCB `research/receipts/ix43-tcb.md`. Still open: **0/4 gaps discharged** (bit-blast, parser
+  refinement, executable refinement, paper-only lemmas) and independent agreement at **3/64** widths.
+  Do not mark done; the metric is in the TCB.
+  **2026-11-24:** G4 discharged for the abstract logic (Lean 4, `verification/tnps/Tnps.lean`);
+  metric now **1/4 gaps, 3/64 widths**. G1–G3 remain open; the Rust checker is still not
+  verified. Parser spec added as §1.7; quantified gap table added as `ix43-tcb.md` §9.
+
+- [!] **IX.44. Milestone C — accelerated fabric.** Blocked multicore first if it pays, then SIMD,
+  AVX2, AVX-512, CUDA; equivalence, fault injection, deterministic verdicts at every step; no relaxed
+  rule and no new unverified dependency. **GAP:** not started.
+
+- [!] **IX.45. Milestone D — evaluated standard.** Native binary-level verification on ARM and x86;
+  checked HOL Light/OpenTheory export; adversarial suites; assurance manifests; independently
+  replayable public benchmarks; external implementations able to verify TNPS artifacts.
+  **GAP:** not reached.
+
+- [!] **IX.46. Decisive independence test.** A P-384 theorem checked natively on a machine with no
+  HOL Light, the same artifact then independently accepted by HOL Light, neither route using
+  transcribed intermediate steps, and a mutation rejected by the appropriate checker. **GAP:** no
+  native P-384 artifact exists (the native core is word-formula level).
+
+## K. Current gaps this charter exposes
+
+
+- [!] **IX.47.** Existing benchmark `OK`s use inherited `CHEAT_TAC` context; they are benchmark
+  acceptances, not dependency-closed results. TNPS's top grade must not inherit that ambiguity.
+  **Recorded as a gap:** benchmark `OK` and full-dependency replay are separate results (D8/IX.12).
+
+- [~] **IX.48.** The P-384 answer still contains transcribed simulation glue, a carry equation, a
+  comparison lemma and a mask rewrite (`DEVELOPMENT_ONLY`). Automating those is a prerequisite for a
+  native, non-transcribed result. *Partially addressed in D9/V8.19: the carry telescope, the
+  comparison flag and the mask are now derived by `BRIDGE_CARRY_CONSERVE_TAC` /
+  `BRIDGE_CMP_FLAG_TAC` / `BRIDGE_MASK_SELECT_TAC`; what remains transcribed is the simulation
+  grouping and the expansion/bitval idiom (`research/receipts/d9-derived-flags.md` §6).*
+
+## X.A · Native independence architecture
+
+
+- [!] **X.1. [NEW] Typed, architecture-independent verification IR.** A machine-state / control-flow /
+  carry / memory IR that lowers ARM, x86-64, RISC-V and (later) LLVM ops into a common semantic form
+  only where the behaviours are genuinely equivalent. Bit-exact; no unjustified mathematical
+  abstraction. Reads the same object bytes the bench reads.
+  *Acceptance:* one IR program lowers to byte-identical machine semantics for a routine already
+  proved on two ISAs (start with `bignum_neg_p384`, the cheapest), and the lowering is checked, not
+  asserted. **BLOCKED:** no IR exists.
+
+- [!] **X.2. [NEW] Extract the HOL pipeline's decisions into explicit typed data** so HOL Light becomes
+  one backend: machine-state equations, intermediate arithmetic facts, step sets, flag meanings and
+  close choices leave OCaml tactic fragments and enter the IR.
+  *Acceptance:* a P-384 add proof is generated from the typed record with no tactic string produced
+  outside the backend. **BLOCKED:** depends on X.1.
+
+- [!] **X.3. [NEW] Portfolio proof engine + planner.** Independently engineered mechanisms over the IR
+  — symbolic execution, equality saturation, SAT-backed refinement, quotient-witness synthesis,
+  inductive-invariant synthesis, algebraic decomposition — with a planner that chooses by obligation
+  shape, not by routine name.
+  *Acceptance:* at least two mechanisms compose on one obligation with the planner's choice logged,
+  and removing either mechanism loses the proof. **BLOCKED:** depends on X.1.
+
+- [!] **X.4. [NEW] The trusted checker validates semantics-to-formula, not only arithmetic.** A perfect
+  arithmetic certificate must not certify a mistranslated instruction.
+  *Acceptance:* a mutated decoder/encoder is rejected by the checker at the semantics boundary.
+  **BLOCKED:** the native checker is word-formula level (IX.7/IX.14).
+
+- [~] **X.6. [NEW] Study Aeneas (Rust→prover separation) and Alive2 (semantic comparison) as
+  precedents; record what is borrowed and what is not.** No claim of novelty where they already do it.
+  **Partial:** they are named in `01-PRIOR-ART.md` as precedents; a borrow/not-borrow record is not
+  written.
+
+## X.B · TNPS rigor, standards and the “no stronger standard” requirement
+
+
+- [~] **X.9. [NEW] The thirteen laws (IX.11–IX.23) become executable conformance tests,** not prose.
+  Each law gets at least one negative test that fails closed. **Partial:** malformed-certificate and
+  tamper tests exist (`ix42`, `tests/native.rs`); most laws are prose in the charter.
+
+- [!] **X.10. [NEW] Machine-readable assurance case (IX.34), linked to certificates, hazards and
+  sources; a dependency change revokes affected claims. State plainly (IX.35) that a proof cannot
+  establish that the specification reflects mission requirements. **BLOCKED:** prose objective map
+  only; not machine-readable.
+
+- [!] **X.11. [NEW] Supply chain binds the exact checking program** (source rev, compiler/linker,
+  binary digest, feature set, policy, semantics, cert root, independent results); reproducible
+  rebuild comparison before critical releases; offline verification; decade-scale preservability
+  (IX.36–IX.39). **GAP:** digests/receipts only; no signed binary provenance.
+
+- [~] **X.12. [NEW] Fault model published, never "immune".** Logical soundness and execution
+  integrity are separate claims; the fault-injection campaign (IX.28) measures refuse/recover/
+  improper-accept and publishes residual risk. **GAP:** no published fault model.
+  **REVALIDATED 2026-11-30:** the fault model is published — `research/14-fault-model.md` and
+  `research/fault-model.json` (11 entries, seven classes, residual risk stated), validated by
+  `tests/fault_model.rs`. The remaining gap is that fault-relative soundness is a design
+  argument, not a theorem (XI.F.2 `[~]`).
+
+## X.C · Acceleration (evidence, never authority)
+
+
+- [!] **X.13.** Portable scalar reference checker (IX.24) — mandatory; every other path agrees with it.
+  **GAP:** `reference.rs` is a test oracle, not a mandatory path.
+
+- [!] **X.14.** Portable SIMD → AVX2 → AVX-512 with OS-enabled register-state detection (IX.25).
+  **GAP:** absent.
+
+- [!] **X.15.** Blocked multicore DAG replay, deterministic IDs, checked joins, fail-closed on
+  disagreement (IX.26). **GAP:** absent.
+
+- [!] **X.16.** CUDA two-mode: GPU elaborates, CPU confirms every inference; verified GPU checking only
+  after implementation + translation evidence; report end-to-end accepted-proof throughput, never
+  kernel-only timings (IX.27). **GAP:** absent.
+
+- [~] **X.17.** Deterministic verdicts across every backend (IX.18); a scheduler, thread count or
+  device must never change theorem truth. **Partial:** one scalar backend; determinism is not tested
+  across backends because there is only one.
+
+## X.D · Interoperability is observation, not truth
+
+
+- [!] **X.18. [NEW] The three-level HOL compatibility contract, made explicit:** (i) specification
+  compatibility, (ii) proof compatibility — HOL Light *reconstructs and checks* the proof, (iii)
+  theory interoperability via OpenTheory where practical. Each level has its own conformance test.
+  **GAP:** not written.
+
+- [~] **X.19.** OpenTheory articles and HOL Light proofs are export targets; a foreign acceptance is
+  an immutable observation record, never a native theorem (IX.29–IX.32). Unsupported semantics means
+  refusal, never silent weakening. **Partial:** importers exist; no exporter.
+
+## X.F · Deep research — un-combined and inverted-combined mechanisms [NEW]
+
+
+Deliverable `research/09-NOVEL-COMBINATIONS.md`: for each candidate, state the components, the
+combination (or inversion), the closest published work with a citation, why the combination is not
+already done, the falsifiable experiment, and the cost. Only after that may it be called a candidate.
+
+- [!] **X.23. Candidate space to investigate (minimum):**
+  - **Carry-conservation as a first-class SAT certificate** rather than a tactic fold, so the
+    arithmetic close is one checked object across ISAs and limb counts.
+  - **Inverted reference route:** instead of proving `machine = ref`, synthesise the *weakest*
+    reference function that the machine state implies, then prove `ref = spec` in a small prover —
+    inverting which side owns the hard arithmetic.
+  - **Equality-saturation over the carry chain** with SAT closing only the residual disequalities
+    (e-graph rewrites are untrusted; the SAT refutation is checked).
+  - **Portfolio with a cost model learned from measured judge times**, used only to order attempts
+    (never to accept).
+  - **Specification-relative mutation testing**: mutate the *specification* and require the checker
+    to reject the old proof, closing the "valid proof of the wrong spec" gap (IX.33).
+  - **Certificate compression with checked replay** (content-addressed dedup of identical inference
+    subgraphs) with determinism and equivalence tests.
+  - **Invariant synthesis from the postcondition + live machine state** for loops (Wall 2 / L-FIT),
+    with the synthesised invariant kernel-checked. **GAP:** `research/09-NOVEL-COMBINATIONS.md` not written.
+
+- [~] **X.24. [NEW] Literature sweep with receipts.** Primary sources only; every "nobody has
+  combined X and Y" claim must name the search terms used and the closest hit. Negative novelty
+  claims are the easiest to get wrong. **Partial:** `g2-prior-art-search.md`,
+  `n-mechanism-search-log.md`, `xxv-search-log.md` record queries and limits; arXiv-only.
+
+## X.G · Milestone B — logical core and critical parser, gaps stated precisely
+
+
+- [!] **X.29.** Independent acceptance (IX.17): a substantively independent implementation, not two
+  runs of the same library. The differential oracle is a start; it is not independent acceptance for
+  sealed results until it is used on the sealed artifact. **GAP:** the oracle has not been used on
+  the nine sealed x86 tasks.
+
+## X.H · P-384 glue — finish deriving it
+
+
+- [~] **X.30.** Remaining `DEVELOPMENT_ONLY` in the P-384 answer (IX.48): the simulation grouping
+  (`1--13 / 14--22 / [23;24] / 25--38`), the bignum expansion pass, the post-`REAL_BITVAL_NOT`
+  rewrites, and the mask tactic's recognition of the CSETM two-bit shape without decoding the
+  instruction. Derive each from the state equations, or record precisely why it cannot be derived yet.
+  *Acceptance:* the judged P-384 answer contains none of these as hand-written input; judge still
+  `OK`; replay `hyps=0`, axioms unchanged; the removed lines are a receipt. **Partial:** the carry
+  telescope, comparison flag and mask are now derived (D9/V8.19); what remains is the simulation
+  grouping and the expansion/bitval idiom.
+
+## XI.A — The Ordeal, O1–O14 (fourteen trials; one public label)
+
+
+Rule: only a theorem passing **every** trial may be called `TEKMERION-CERTIFIED`. Anything
+else is `SCOPED_ACCEPTED [failed: …]`. No partial credit, no rounding up.
+
+- [~] **XI.A.0. Superset map + firing controls.** Every requirement of every mapped regime
+  appears in Annex A with an Ordeal clause at least as strong; every clause has a planted defect
+  its check must catch, run on every build. A control that stops firing fails the build.
+  **Partial:** `research/annex-a-ordeal-map.md` maps every named authority to O1–O14 and records,
+  per row, whether a firing control exists. Several rows have no control; the superset-plus-control
+  requirement is not met.
+
+**O1 — statement fidelity.** [~] O1.1 challenge file written before search, frozen by digest
+  (**post-hoc for the nine, `ix-o1-challenges.md`**); [~] O1.2 independent comparator:
+  term-identical statement + axiom subset (**statement/object/judge-program binding done; kernel
+  terms + axiom whitelist open**); [ ] O1.3 Pollack
+consistency/faithfulness with an adversarial corpus (Unicode lookalikes, shadowed constants,
+printer that swaps `T`/`F`); [ ] O1.4 two independent formalisations proved equivalent;
+[ ] O1.5 non-vacuity: kernel-checked satisfying witness for preconditions, kernel-refuted
+violation of each postcondition; [ ] O1.6 spec-mutation sensitivity (dropped bound, `<`→`≤`,
+dropped conjunct such as `out < m`).
+
+**O2 — derivation (de Bruijn).** [ ] O2.1 complete proof object exported, no trusted tactics;
+[ ] O2.2 ≥2 independent checkers, disjoint implementation and authorship; [ ] O2.3 at least one
+verified to machine code for the fragment — **for LRAT this is available now: run `cake_lpr` on
+every LRAT certificate**; [ ] O2.4 acceptance originates only from a kernel theorem value, every
+acceptance path mutation-controlled (the `BRIDGE_CSAT_TAC` false-success bug is the founding
+counterexample).
+
+**O3 — logical diversity.** [ ] O3.1 the full derivation accepted by two *different logics*
+(e.g. HOL and a first-order/Metamath-Zero-style checker). Re-implementing one rule set twice does
+not count. Control: planted unsound rules and the CVE-2026-72844 definitional class.
+
+**O4 — context closure.** [ ] O4.1 re-check from an empty kernel (base axioms only, every
+definition replayed); [~] O4.2 print the axiom set and require equality with the declared
+whitelist — **upstream `check_axioms()` passes for all nine sealed x86 tasks** (IX.54
+drop-in: only `INFINITY_AX`, `SELECT_AX`, `ETA_AX`); [~] O4.3 upstream drop-in: **nine of
+nine built** (`ix54-upstream-dropin.md`, 50–71 s each, mutation control fires). Remaining:
+the whole-tree upstream build and a downstream consumer. *Original:* Today's sealed `OK` is under 2,462 inherited axioms, so O4 is **not met**.
+
+**O5 — artifact binding.** [ ] O5.1 digests of object bytes, loader view, ISA model, spec, kernel
+binary, checker binaries, certificate engines; [ ] O5.2 theorem is about the *shipped* bytes;
+[ ] O5.3 property preservation where a claim moves source→object (by construction here — record
+it). Control: flip one byte; binding fails and typed revocation revokes exactly the dependents.
+
+**O6 — machine-model validity.** [ ] O6.1 per instruction used: proof model vs mechanically
+derived vendor model (Sail/ASL) vs two-microarchitecture silicon co-simulation, digest-bound.
+Any unexplained disagreement blocks every theorem using that instruction.
+
+**O7 — toolchain integrity.** [ ] O7.1 reproducible checker builds on two machines; [ ] O7.2
+diverse double-compiling (DDC) for each checker binary not already verified to machine code;
+[ ] O7.3 signed tagged releases with recorded binary provenance.
+
+**O8 — execution integrity.** [ ] O8.1 every certified check on two dissimilar platforms
+(different ISA *and* vendor), ECC where available; transcript digests must agree. Control: one
+bit flip in one transcript must be caught.
+
+**O9 — adversarial robustness.** [~] O9.1 standing hostile corpus (malformed, truncated,
+transplanted, ill-typed, definitional exploits, hash-collision padding); [~] O9.2 differential
+fuzzing of kernels against each other; [x] O9.3 refusal-site mutation score = 1.0 across the whole
+TCB — **Rust 16/16; lifecycle 5/5 + parser 16/16; Python guard 66/71 with the 5 survivors
+proved equivalent (`ix-o9-guard-mutation.md`), so 66/66 non-equivalent sites.** Native checker,
+measured 2026-11-30: `mutate_native` kills **80/90** (check 5/5, lrat 30/32, cert 30/32, bitblast
+15/21); the **10 survivors are recorded equivalent mutants** with structural reasons (2 lrat,
+2 cert, 6 bitblast), so the non-equivalent score is **80/80 = 1.0** under the same accounting used
+for the Python guard. Equivalence is argued from constructors, private fields and `Term::validate`,
+not machine-proved. `research/receipts/o9.3-native-mutation.md`.
+
+**O10 — evaluation integrity.** [~] O10.1 freeze tagged and pushed *before* the run; manifest is
+the only authority. **Strengthened 2026-11-24:** `verify_freeze` now also refuses unless
+`git diff <freeze_commit> -- tools` is empty, so the code must *be* the frozen code, not merely
+clean (`ix-o9-guard-mutation.md` §4a). Consequence: `v3` no longer verifies against the moved
+tree; re-verify by checking out `2705f5b`. [~] O10.2 sealed runs in structural
+isolation — **benchmark proofs are now unreachable inside the container** (IX.54:
+`ix54-sealed-container.md`; O10.2 control shows `No such file or directory` and zero `s2n-bignum`
+`.ml` under the container view). Residual limits, stated: the container borrows host userland
+(read-only, glibc), and the judge dir was tmpfs so judge files were not preserved; next run must
+bind-mount it. [x] O10.3 a held-out split is evaluated once (IX.53/IX.54 use the same nine; IX.54
+is a re-run under stronger isolation, so the *number* is the same and the isolation is the new
+fact — the split is not being mined for tuning). *Original text:* [ ] O10.2 sealed runs in structural
+isolation (container/VM, read-only, no network); [ ] O10.3 a held-out split is evaluated once.
+
+**O11 — independence and review.** [ ] O11.1 every certified statement reviewed by someone who
+wrote neither statement nor proof, against a published checklist; [ ] O11.2 external
+reproduction by an outsider from the frozen package (`EXTERNAL_REVIEW_PENDING` until then);
+[ ] O11.3 every human override of an automated verdict logged and the rate published. This trial
+needs **people**, not code; for a solo programme it is budgeted and cannot be waived.
+
+**O12 — honesty of claims.** [x] O12.1 numbers generated from receipts; [x] O12.2 losses beside
+
+## XI.B — Millennium Layer, O15–O22 (1000-year reconstructibility)
+
+
+Honest frame: nobody can prove a 1000-year property. What can be done is (1) name every
+dependency that decays, (2) remove or make it renewable, (3) drill the cold start.
+
+- [!] **O16.** Closed-world statements: every symbol resolved inside the archive; a closure
+  checker walks symbols to a definition or axiom and blocks on a dangling reference. **GAP:** no
+  closure checker; the native logic has no named symbols to close over.
+
+- [!] **O17.** Foundation stamp (reverse-mathematics): every theorem carries the weakest base
+  system that proves its eternal part, with a checked proof in that system. Target: the
+  certified-SAT closes stamped **propositional resolution**; the arithmetic bridge in a weak
+  arithmetic (PRA or QF arithmetic with induction); anything stronger reported explicitly.
+  Control: a lemma silently using choice must be caught. **GAP:** no stamp exists.
+
+- [~] **O18.** The Stele: the root checker is a **one-page specification**, fully specified,
+  with ~50 hand-checkable Rosetta vectors plus invalid vectors with reasons. Translators into
+  Stele format are untrusted because the Stele checks their output. **Partial:** the one-page
+  specification is the five-rule core in `research/08-TNPS-SEMANTICS.md` §1–§6; the ~50 Rosetta
+  vectors and the invalid-vector set are not written.
+
+- [!] **O19.** Cold-start drill: strangers given only the archive implement a checker from
+  scratch; every ambiguity is a defect that blocks the next release; record time-to-first-verdict
+  and every question asked. **BLOCKED:** needs people.
+
+- [!] **O20.** Lineage ritual: decennial re-check by a freshly implemented Stele checker;
+  each re-check appends an archived lineage entry. **BLOCKED:** decennial, needs people and time.
+
+- [!] **O21.** Cryptographic expiry and renewal: ≥3 digests from unrelated families, renewal
+  before weakness (RFC 4998 ERS model); succinct arguments are convenience, never the root.
+  **GAP:** identity uses SHA-256 only; no multi-family renewal.
+
+- [!] **O22.** Custody: plain text; many copies with independent custodians (LOCKSS); durable
+  media for the core; a primer teaching the notation from counting upward, in several languages.
+  **BLOCKED:** needs external custodians; no primer.
+
+## XI.C — Areopagus (the court that administers the Ordeal)
+
+
+- [!] **XI.C.1. Certification Theorem.** For every certified `T`, check a second theorem
+  `Cert(T)` whose hypotheses are exactly the residual trust assumptions: judges sound (H1),
+  translations meaning-preserving (H2), hardware faithful (H3), statement transcribed correctly
+  (H4), stored certificate is the checked one (H5). Nothing trusted that is not a named
+  hypothesis. Precedent: Milawa; gap: per-result, whole-pipeline. **GAP:** no certified `T` and no
+  `Cert(T)`; `research/11-areopagus.md`.
+
+- [!] **XI.C.2. Quantified residual risk.** One judge (the Stele) is built to claim *perfection*,
+  enabling the Littlewood–Rushby bound for a possibly-perfect channel: `P(false accepted) ≤
+  P(rich judge false-accepts) × P(Stele imperfect)`, without assuming independence. Publish the
+  evidence for each factor and the epistemic uncertainty; never a bare number. **GAP:** factors
+  unmeasured; `11-areopagus.md`.
+
+- [~] **XI.C.3. Measured diversity.** Run a coincident-failure programme (mutate each judge; record
+  which others still catch it) and publish a pairwise diversity matrix. Judges whose failures
+  correlate are merged in the risk calculation, not counted twice. Record strategy classes:
+  different logics (strongest), different execution technologies, different architectures.
+  **Partial:** native checker vs `reference` oracle agree on 10 certificates and reject the same 18
+  of 19 mutations (one benign reordering accepted by both), `ix43-tcb.md`; no full pairwise matrix.
+
+- [!] **XI.C.4. Checker appliance.** Verified processor (Silver line) + verified compiler, open
+  PDK, fabricated at two foundries, imaged against the netlist, air-gapped, one-way media,
+  signed verdicts; plus dissimilar commodity execution with bit-identical transcripts; TMR for
+  radiation environments. **GAP:** hardware fabrication; `11-areopagus.md`.
+
+- [!] **XI.C.5. Statement tribunal.** Dual formalisation, signed plain-language intent records
+  with worked examples, and a paid red cell (technically, managerially, financially independent)
+  that hunts for a program satisfying the statement but violating the intent. **BLOCKED:** needs
+  people; `11-areopagus.md`.
+
+- [!] **XI.C.7. Proof Safety Board.** Global registry of soundness incidents across all proof
+  systems (root cause, versions, defeating input, regression vectors); confidential near-miss
+  reporting (the `BRIDGE_CSAT_TAC` bug is founding entry); standing bounties sized to make
+  breaking the court worth more than silence. **GAP:** an institution, not a repository.
+
+- [~] **XI.C.8. False-theorem heartbeat.** A continuous stream of known-false theorems that every
+  judge must reject; one miss halts all certification. Plus a flight recorder: every verdict
+  deterministic and replayable forever. **Partial:** the native 19-case tamper suite is a standing
+  known-bad set; there is no continuous stream and no halt-all-certification policy.
+
+- [!] **XI.C.9. Two-person integrity for the trusted base.** Quorum of independent custodians
+  with independently held keys, plus a mutation control proving the suite would notice removal.
+  **BLOCKED:** needs people and key custody.
+
+- [!] **XI.C.10.** Recompute the §XI.C.2 risk bound at every lineage re-check; archive its
+  history so confidence changes only by evidence. **GAP:** depends on C.2 and O20.
+
+## XI.D — Eight-layer architecture, TNPS-0, proof-carrying checkers
+
+
+Complexity increases outward; trust decreases outward. The smallest component has the most
+carefully justified authority.
+
+- [~] **XI.D.1.** Specify all eight layers with a formal contract, explicit trust boundary and
+  conformance standard: (01) Eternal nucleus, (02) Proof calculus, (03) Semantic verification,
+  (04) Accelerated computation, (05) Verified execution, (06) Adversarial verification,
+  (07) Assurance authority, (08) Continuity. **Partial:** `research/12-eight-layers.md` states each
+  layer's purpose, trust boundary, existing artefact and conformance standard, and names which
+  standards are met (none fully) and which are gaps.
+
+- [~] **XI.D.2. TNPS-0.** A finite mathematical language with a precisely specified derivability
+  relation — not a Rust/HOL/VM implementation. Investigate LF/Dedukti-style frameworks vs the
+  Metamath-style single-rule approach before freezing. Constraints: unambiguous syntax, explicit
+  capture-avoiding binding, exact arithmetic (no implicit overflow), precise equality and checked
+  conversion, conservative definitions or declared axioms, machine-checked soundness per rule,
+  decidable checking for the supported language, complete dependencies, extensions cannot add
+  trusted inference silently, interpretation independent of language/hardware/runtime.
+  **Partial:** `08-TNPS-SEMANTICS.md` v0.1 is the candidate language (fixed-width words, no
+  implicit overflow, five rules, decidable acceptance); the framework choice is not frozen and the
+  metatheory is unproved.
+
+- [~] **XI.D.4.** `check(foundation, judgment, certificate, budget) → Result` specified as
+  executable mathematics; `Check(F,J,C,R)=Accepted ⇒ F ⊢ J`; separate metatheorem from
+  derivability to validity. **Partial:** `native::check(cert) -> Result<Theorem, Error>` is the
+  executable core; it has no explicit `foundation` or `budget` parameters and the implication is
+  unproved (G1–G3).
+
+- [!] **XI.D.5. Proof-carrying checker modules.** Every optimised module (SAT, modular arithmetic,
+  polynomial identity, GPU) carries its spec, implementation, correctness certificate, resource
+  contract, permitted capabilities and dependencies; `Run_M(x,c)=Accept ⇒ Valid_M(x)`, plus a
+  proof of how the module's judgment is interpreted by TNPS-0. **The justification must not be
+  circular.** **GAP:** no proof-carrying modules.
+
+## XI.E — Semantic Constitution, assumptions, anti-vacuity, applicability
+
+
+- [~] **XI.E.1. Semantic Constitution** per verification subject: decoding, memory, exceptions,
+  alignment, translation, concurrency, interference, initialisation, termination, timing,
+  observation model; for physical systems add numerics, units, tolerances, uncertainty, validity
+  domain. **Partial:** `research/13-semantic-constitution.md` covers the native word logic and the
+  s2n-bignum ARM subject row by row; x86 and physical subjects are gaps.
+
+- [!] **XI.E.2. Semantic sensitivity certificates:** which model changes preserve the guarantee
+  (proved), which break it (checked counterexample), which are unresolved. Report applicability
+  rather than a broad "correct". **GAP:** no sensitivity certificates.
+
+- [!] **XI.E.4. Assumption counterfactuals:** classify each assumption dispensable / necessary
+  (with checked countermodel) / unresolved; search for smaller sufficient sets; preserve
+  unresolved outcomes. Never claim full minimisation. **GAP:** no counterfactual classification.
+
+- [!] **XI.E.5. Anti-vacuity engine:** satisfiability of preconditions, reachability, spec
+  implementability, over-unconstrained outputs, termination, hazard coverage. A valid vacuous
+  theorem is still a valid theorem; a *safety claim* built on it is refused. **GAP:** no
+  anti-vacuity engine.
+
+## XI.F — Verification fabric, trust cut-sets, hardware, execution
+
+
+- [!] **XI.F.1.** ≥3 substantially different checkers (minimal reference, formally verified,
+  high-performance Rust, independent research checkers). Acceptance requires **all** mandatory
+  checkers to accept the same judgment; any refusal/crash/budget-exhaustion/different semantics
+  stops issuance. Majority voting is rejected as the authority. **BLOCKED (2 of 3):** the tree has
+  `native/reference.rs` (minimal oracle) and `native/check.rs` (performance), but they share the
+  same canonical bit-blaster, so they are not independent; `verification/tnps/Tnps.lean` is an
+  abstract model, not a third executable checker, and G1–G3 are open. A third, independent
+  executable checker cannot be produced in this environment.
+
+- [~] **XI.F.2. Fault-relative soundness:** under the declared bounded fault model, checking
+  either yields a correct judgment or refuses issuance. Publish the fault model and residual risk;
+  never claim immunity. **Partial:** `research/fault-model.json` (11 entries across seven classes)
+  and `research/14-fault-model.md` publish the model, detection, containment and residual risk for
+  allocation failure, panics, malformed input, SHA-256 identity, compiler/runtime, and the
+  unmodelled transient/permanent hardware, I/O and concurrency faults. `tests/fault_model.rs`
+  validates the registry and requires an unmodelled transient entry. The property itself remains a
+  design argument, not a proved theorem.
+
+- [~] **XI.F.3. Trust Cut-Set Analyzer:** model the whole infrastructure as a failure-propagation
+  graph; publish identified failure paths and minimal cut sets (shared parser, shared bit-blaster,
+  same compiler, same machine model, wrong theorem, issuance ignoring failure). Make assurance
+  independence machine-analysable and partially formally verifiable. **Partial:**
+  `research/trust-graph.json` (15 nodes, 31 edges) and `trust_cutset` (deterministic minimal-vertex-
+  cut analyser, fail-closed above the candidate cap) publish the model and cuts; the checker is
+  machine-analysable. The graph is a **model**, not measured independence; `reference.rs` shares the
+  signed bit-blast function, which the graph's notes record. Formally verifying the model is not
+  done. `tests/trust_cutset.rs` (9 tests).
+
+- [!] **XI.F.4. Dedicated appliance** per XI.C.4; keep commodity CPU/GPU for throughput.
+  **BLOCKED:** requires fabricated hardware and an open PDK; not available.
+
+- [!] **XI.F.5. Proof-carrying parallel scheduling:** demonstrate every required block was checked
+  with its exact dependencies and no unverified block entered the final derivation; optimality is
+  not required. **BLOCKED:** there is no parallel checking path (the checker is scalar).
+
+- [ ] **XI.F.7.** Scalar → SIMD → AVX2 → AVX-512 → CUDA → verified hardware, each equivalence-tested
+  and fault-injected (IX.24–IX.28, X.13–X.17 remain the operative items).
+  **BLOCKED:** no accelerated backends exist; the scalar path is the only one.
+
+## XI.G — Formal gaps of the native checker (the current science)
+
+
+- [~] **XI.G.3. G2 (parser refinement).** Progress 2026-11-24: **P1 holds by construction** for
+  `Term`, `Certificate` and `Cnf::parse_dimacs` (each re-renders and compares; new test
+  `dimacs_acceptance_is_exactly_the_canonical_rendering`). Remaining: (P1) for the LRAT reader,
+  (P2)/(P3) grammar lemmas, and (P4) totality. Discharge (P1)–(P4) of `research/08-TNPS-SEMANTICS.md`
+  §1.7, ideally by construction (typed parse target) plus a grammar/injectivity proof.
+  **Partial 2026-11-30** (`verification/tnps/G2.lean`, 2,462 lines, 177 theorems, Lean core,
+  exit 0 on the pinned 4.29.1 toolchain, no `sorry`): the **whole grammatical/canonical LRAT
+  reader** is now proved sound/complete/injective/total — `parseDec`/`parseHex`/`Pos`/`Lit`,
+  the field layer (`fieldsOn`), records (`id lits 0 hints 0`, `d ids 0`) and the `record+` + final
+  `NL` file rule: `parseFile_sound` (P1), `parseFile_renderFile` (P2), `renderFile_inj` (P3),
+  `parseFile_total` (P4, derived from P1+P2+determinism), plus determinism and grammatical
+  rejection lemmas (leading/trailing/double `SP`, empty line, missing final `NL`, uppercase/odd
+  hex, leading-zero integers, tokens after a terminator). Receipt
+  `research/receipts/xi-g3-parser-lemmas.md`. **Remaining:** the same P1–P4 theorems for the
+  `Term`, `Certificate` and DIMACS grammars (Rust P1 is tested, not proved), the semantic checks
+  of §1.4 (id freshness/order, hint validity, literal ranges, no-records-after-empty-clause),
+  numeric upper bounds, and the refinement to `src/native/lrat.rs` (that is G3).
+
+- [ ] **XI.G.4. G3 (executable refinement).** Connect the compiled checker to the abstract
+  acceptance relation; include the parser and every trusted optimisation.
+
+- [~] **XI.G.5. Dual acceptance on a real obligation.** The native checker must re-derive its CNF
+  **from the HOL statement itself**, not read the file CaDiCaL was given; then check a sealed
+  task's certificate natively and in HOL Light. State plainly that the bit-blaster is trusted
+  code until XI.G.2 lands.
+  **Partial 2026-11-30, unblocked by the real laboratory.** `tests/native_crosscheck.sh` extracts
+  the CNF and LRAT blobs from the committed certificates `add_comm_8` and `sub_add_64` and
+  verifies the *same bytes* with three routes: the Tekmerion native checker, `cadical -q`
+  (rc 20), and `lrat-trim` (`s VERIFIED`). All agree; the negative control (one antecedent
+  changed to a syntactically valid wrong clause id) is refused by **both** `lrat-trim` and the
+  native checker (`Lrat(BadHint { detail: "is not unit" })`). Receipt
+  `research/receipts/xi-g5-independent-crosscheck.md`. **Remaining:** the CNF is still the
+  certificate's own claim — re-deriving it from the HOL statement, and a sealed s2n-bignum task
+  checked natively and in HOL Light, are not done. `lrat-trim` is independent but unverified.
+
+## XI.H — Capsule, adapters, gates, issuance
+
+
+- [ ] **XI.H.1. Thousand-Year Proof Capsule**, six layers: (0) reconstruction key, (1) permanent
+  foundation, (2) exact judgment, (3) complete derivation, (4) verification evidence,
+  (5) assurance history. Bootstrap ladder from physical explanation to full replay. Preserve an
+  *interpretation* (compressed derivations + exact decompression rules + checked interpreters +
+  their correctness proofs), not a prohibitive full expansion. Alignment with ISO 14721:2025,
+  ISO 16363:2025, ISO 16919:2025.
+
+- [ ] **XI.H.2. Adapters are observations.** HOL Light, OpenTheory, Lean, Rocq, Isabelle,
+  Metamath, Alethe, LFSC, Dedukti via checked translations; each returns faithful export /
+  characterised restricted export / refusal. No external format defines TNPS authority.
+
+- [ ] **XI.H.4.** `Issue(C,P) ⇔ ∀g∈G, Satisfied(g,C,P)`; the issuance implementation itself is
+  verified against that policy; no score compensates for a failed gate; no one may waive a gate
+  and keep the label.
+
+## XI.J — Benchmark laboratory and Project Millennium
+
+
+- [ ] **XI.J.1.** Public tracks: logical rigor, implementation rigor, hostile-proof resistance,
+  semantic rigor, specification adequacy, hardware resilience, parallel performance, native
+  automation, interoperability, preservation. Measure the cost of a *justified* result, not the
+  speed of "success".
+
+- [ ] **XI.J.2. Project Millennium:** freeze requirements/theorem/models/artifact → native proof →
+  independent verified checkers → semantic correspondence → replay on scalar/blocked/SIMD/AVX2/
+  AVX-512/CUDA → verified hardware path → adversarial campaign → HOL/OpenTheory observations →
+  assurance case + capsule → **independent clean-room reconstruction**.
+
+- [ ] **XI.J.3.** Effort allocation is a *research* decision, not a forecast: foundations and
+  checker metatheory, machine semantics and refinement, independent assurance and adversarial
+  research, verified hardware, performance, preservation. Rebalance as bottlenecks move.
+
+## XI.K — Engineering prohibitions and the Constitution
+
+
+- [ ] **XI.K.1.** Prohibit: trusted inference plugins without formal justification; validity by
+  vote among unverified solvers; hidden assumptions or implicit weakening; acceleration that
+  changes acceptance semantics; undocumented certificate encodings; history rewritten by upgrade;
+  security claims resting on fuzzing alone; assurance scores concealing mandatory failures;
+  self-referential certification; indispensable proprietary dependencies; absolute-reliability
+  claims; undeclared regulatory certification.
+
+- [ ] **XI.K.2. Constitution, ten articles** as normative text in `research/`: (I) mathematical
+  sovereignty, (II) complete justification, (III) verification of verification, (IV) exact
+  meaning, (V) adversarial independence, (VI) computational excellence, (VII) intellectual
+  integrity, (VIII) permanent reconstructibility, (IX) continuing applicability,
+  (X) frontier responsibility.
+
+- [ ] **XI.K.3.** Standards to study at source and add to Annex A before any public "no standard
+  goes further" claim: **IEC 61508 SIL 4**, **ISO 26262 ASIL D tool confidence**, **NASA
+  software-assurance standards**, **seL4's proof-maintenance practice**, **IEC/IEEE 60880:2026**,
+  **IEC 62443**, **NIST SP 800-160**, **ISO/IEC 15408-1:2026**, **ISO 14721:2025**,
+  **ISO 16363:2025**, **ISO 16919:2025**, **NASA-STD-7009B**. Distinguish adopted standards from
+  drafts (NASA-STD-8739.8C is a 2026-11-05 draft).
+
+## XI.L — Concrete frontier moves from the reviews
+
+
+- [ ] **XI.L.1. Label the sealed result correctly.** 9/9 is **leave-one-ISA-out**: the ARM
+  versions of these curves/operations were development data. It is not leave-one-curve-out. State
+  this in the receipt and in every downstream claim.
+
+- [ ] **XI.L.12. [NEW] Corpus-wide statement audit.** The `--upstream` extractor handles the
+  `let <NAME> = …` shape (the 27 arithmetic proofs). Other entries use `= prove`,
+  `= prove_by_refinement`, etc. Extend per shape and audit the full 2,622-task corpus; report
+  the shapes that cannot be extracted rather than skipping them silently.
+
+- [ ] **XI.L.5. Full-898 sealed pass.** Freeze arm Z, one pass over all 898 FC tasks at the pin;
+  unsupported shapes refused fast and counted as FAIL; report `OK/898`, zero `CHEATING`, split
+  development-seen vs sealed. Then **submit the CSV to the leaderboard** so adjudication moves
+  outside the programme.
+
+- [ ] **XI.L.7. `cake_lpr` on every LRAT certificate**, and on the sealed set. This is O2.3 and
+  the cheapest large trust upgrade.
+
+- [ ] **XI.L.8. Divergent hardware.** Re-run the nine on AArch64 and compare transcripts (O8).
+
+- [ ] **XI.L.9. Signed tags.** Sign `freeze-*` tags; record the public key and verification
+  command in the receipt.
+
+## XI.M — Deep research queue (novel / inverted combinations)
+
+
+Deliverable `research/09-NOVEL-COMBINATIONS.md`: components, combination or inversion, closest
+published work with citation, why not already done, falsifiable experiment, cost. Primary sources
+only; every "nobody has combined X and Y" names the search terms and the closest hit.
+
+- [ ] **XI.M.1.** Carry-conservation as a **first-class SAT certificate** (one checked object
+  across ISAs and limb counts), not a tactic fold.
+
+- [ ] **XI.M.2.** **Inverted reference route:** synthesise the weakest reference function the
+  machine state implies, then prove `ref = spec` in a small prover — inverting which side owns the
+  hard arithmetic.
+
+- [ ] **XI.M.3.** **Equality saturation over the carry chain** with SAT closing only residual
+  disequalities; e-graph rewrites untrusted, the refutation checked.
+
+- [ ] **XI.M.4.** **Portfolio planner with a cost model learned from measured judge times**, used
+  only to order attempts, never to accept.
+
+- [ ] **XI.M.5.** **Specification-relative mutation testing:** mutate the spec and require the
+  checker to reject the old proof (closes "valid proof of the wrong spec").
+
+- [ ] **XI.M.6.** **Certificate compression with checked replay** (content-addressed dedup of
+  identical inference subgraphs), determinism and equivalence tested.
+
+- [ ] **XI.M.7.** **Invariant synthesis from postcondition + live machine state** for loops, the
+  synthesised invariant kernel-checked (Wall 2 / L-FIT).
+
+- [ ] **XI.M.8.** Evaluate **foundational proof certificates** and **small-witness** checking for
+  the expansion problem in XI.H.1.
+
+- [ ] **XI.M.9.** Update `research/04-NOVELTY-REGISTER.md`: only N3 is `PLAUSIBLY_NOVEL`; nothing
+  is `DEMONSTRATED_ADVANCE`. A claim rises only with an experiment.
+
+## XII.0 — Architectural frame (must shape every item below)
+
+
+- [ ] **XII.0.1. Semantic compiler pipeline, not tactic search.** Executable artifact →
+  verified decoding / symbolic execution / memory & flag semantics → mathematical-structure
+  discovery (carry chains, polynomial relations, bounds, invariants, equivalences) → certificate
+  synthesis (planning, algebra, SAT/SMT, rewriting, composition) → native checker → verified
+  theorem. Unfamiliar routines must be proved from their semantics, not from name resemblance.
+
+- [ ] **XII.0.2. Do not let SAT become the ceiling of the math.** Choose the representation that
+  makes the obligation easiest: carry → integer conservation; reduction → quotient/residue
+  certificates; multiplication → polynomial identities/limb decomposition; Montgomery →
+  algebraic cancellation/divisibility; ranges → interval analysis; bitwise → certified SAT;
+  nonlinear → polynomial normalisation; loops → inductive invariants + termination; schedules →
+  relational equivalence; constant-time → relational trace reasoning.
+
+- [ ] **XII.0.3. Stop measuring progress by code volume.** Track: previously unsolved theorems;
+  new families; reusable certified algorithms; unverified trusted assumptions (down);
+  task-specific branches (down); human-authored intermediate facts (down); proof-generation cost
+  per theorem (down); native replay time (down); declared-semantics coverage (up); surviving
+  soundness mutations (down); cross-version proof migration (up). Watch the ratio of new engine
+  complexity to newly enabled *capability*.
+
+- [ ] **XII.0.4. Keep architecture docs from outrunning the math.** Every proposed subsystem
+  must eventually produce an executable artifact, a checked theorem, or a measured capability
+  increase.
+
+## XII.F1 — The proof script is the attack surface (HIGHEST VALUE) [P0/P1]
+
+
+HOL Light's guarantee is enforced by OCaml's type system; a generated script is arbitrary
+OCaml. The bench's `axioms()` comparison catches none of the following. Long-recognised LCF
+risks: `Obj.magic`, `Marshal`, mutable strings/state.
+
+- [ ] **XII.F1.1b. Closed proof-term artifact (the actual fix).** Emit only a closed tactic
+  term; take the LRAT as a **certificate input**; load the support library from the judge; no
+  subprocess and no file I/O at check time. Then require the strict gate to accept all 27.
+
+- [ ] **XII.F1.3. Milestone: one sealed s2n-bignum theorem accepted by Candle.** Candle is a
+  fully verified HOL Light clone (every exported fact valid in HOL) parsing the same OCaml
+  variant. First obstacle: loading the s2n-bignum libraries. Taking OCaml out of the trust base
+  for that result is the highest-value single outcome in the programme.
+
+- [~] **XII.F1.4.** Gate is implemented and tested; it is **not yet wired into the emitter**
+  (that would refuse every current answer). Wire it after XII.F1.1b, then require it.
+
+## XII.F2 — Export the derivation, not just the verdict
+
+
+- [ ] **XII.F2.1. Proof recording on for every accepted theorem.** Export the trace.
+  Not started. `ProofTrace/`/`Proofrecording/` are rejected for this purpose (see
+  F2.2, which measures the axiom footprint without them): the
+  ProofTrace README records 41 GB of theorems / 8 GB of proofs for a fresh
+  `hol.ml` context, which does not fit this volume.
+
+- [ ] **XII.F2.6. Definitional / choice-essentiality footprint.** New, from IX.57 §10.
+  Decide *whether* a theorem needs `SELECT_AX` (not merely whether it inherits it) by
+  re-deriving the statement in a context where choice-bearing lemmas are unavailable,
+  and by tracking definitional dependencies (`new_definition` /
+  `new_basic_type_definition` contribute mask `0` today). This is the analysis that
+  turns the stamp from a dependency record into a foundation claim.
+
+- [ ] **XII.F2.3. Re-check outside the OCaml process** (HOLTrace-style replay).
+  Open. The IX.57 stamp cannot be replayed by a third party; it is measured by the
+  same kernel that produced the theorem.
+
+- [ ] **XII.F2.4. Export to a second logic** (Dedukti via hol2dk) on the small fragment needed.
+  Open.
+
+- [ ] **XII.F2.5. Inference-level size/shape baseline** generated vs human proofs.
+  Generated side measured: 18,230,539–681,707,202 primitive-rule invocations per
+  theorem (`inference_delta` in `ix57-axiom-stamp.json`). Caveat: this counts all
+  primitive-rule invocations made during `prove`, including failed tactic search,
+  so it is work, not proof-tree size. Human side not measured.
+
+## XII.F3 — Check time is a first-class metric
+
+
+- [ ] **XII.F3.1. Report check time next to every `OK`**; set the target of parity with the
+  human proof on matched theorems. Baseline: P-256 add human 1.555 s vs ~24 s judged; suite
+  ~2×10⁵ CPU-s/arch; `bstep` ARM 241,319 → 190,772 s; `add_p521` 96.9/120 s.
+  **CORRECTION (XIV.0.1):** "P-256 add human 1.555 s" is withdrawn — it compared a single
+  `prove` call against a judge run of a different scope. Use the matched whole-file numbers
+  instead (human 24–26 s ARM / 50–53 s x86; generated 30–122 s), and prefer the deterministic
+  primitive-inference ratio (`XIV.B2`) over wall clock as the F3 metric.
+
+- [ ] **XII.F3.2. SAT for discovery, induction for reuse.** Use certified SAT to find and
+  validate carry/selection facts, then generalise into **width- and modulus-parametric lemmas**
+  proved once by induction over limbs and instantiated cheaply. This also lowers the foundation
+  needed (arithmetic induction, not a 256-bit circuit) — helps O17.
+
+- [ ] **XII.F3.3. Share the word-level `ref` lemmas across ARM and x86.** The identity
+  "outputs equal ref(x,y)" for an (operation, curve) is ISA-independent.
+
+- [ ] **XII.F3.4.** Re-measure the 18 ARM + 9 x86 tasks under the parametric-lemma route.
+
+## XII.F4 — Regeneration is the property nobody else has
+
+
+- [ ] **XII.F4.1.** Nightly: run the **frozen** compiler against upstream s2n-bignum HEAD and
+  publish the survival curve (X% regenerated unchanged and green, no human edits).
+
+- [ ] **XII.F4.2.** Attribute each break: upstream proof-infrastructure change, object-code
+  change, ISA-model change.
+
+- [ ] **XII.F4.3.** This is the "proof repair after change" measurement on industrial machine
+  code; it is also the strongest argument for AI-driven verification.
+
+## XII.F5 — Let the AI extend the compiler, under sealed evaluation
+
+
+- [ ] **XII.F5.1.** Give an agent an unseen family (double, half, optneg, triple, then
+  `montmul`/`montsqr`) with only object code, spec and compiler interfaces; it extends the
+  witness generators and close strategies; freeze; evaluate sealed on unseen curves/ISAs.
+
+- [ ] **XII.F5.2.** Metric: **time-to-coverage for an unseen family**, kernel as sole judge.
+
+## XII.F6 — Statement fidelity, done by machines
+
+
+- [ ] **XII.F6.1.** Adversarial statement agents (different model families) generate weakened
+  mutants, vacuity probes, and intent-violating implementations that satisfy a weakened
+  statement; the kernel arbitrates each.
+
+- [ ] **XII.F6.2.** Seed statement defects the agents do not know about; report recall.
+
+- [ ] **XII.F6.4.** Non-vacuity by construction: for every precondition emit a concrete
+  satisfying state and run it through the machine model; for every postcondition a concrete
+  wrong output it rejects.
+
+## XII.F7 — The upstream tree is the scoreboard
+
+
+- [ ] **XII.F7.1. Upstream coverage**: the fraction of s2n-bignum's **675 straight-line FC
+  theorems** (at the pin) that Tekmerion regenerates green **in s2n-bignum's own build**, by
+  family and ISA, with check time. Rerunnable mechanically; needs no benchmark context.
+
+## XII.F8 — Next coverage blocks, in order of yield
+
+
+- [ ] **XII.F8.1. Linear families** (double, half, optneg, triple, cmul by small constants):
+  same reference-route machinery plus F3 parametric lemmas.
+
+- [ ] **XII.F8.2. Montgomery families** (`montmul`, `montsqr`): use upstream's own `ensures2`
+  equivalence route with an agent-synthesised scalar reference program (the de-optimisation
+  twin); compose with the reference's correctness as upstream does by hand.
+
+- [ ] **XII.F8.3. Loops** (~25% of FC): postcondition-prefix invariants fitted on the
+  executable model (v4 L-FIT), closed per iteration with F3 lemmas.
+
+- [ ] **XII.F8.4. Montgomery reduction as the next research target:** discover `q` with
+  `T + q·p ≡ 0 (mod R)`, `u = (T+q·p)/R`, prove `u ≡ T·R⁻¹ (mod p)`, plus a range proof for the
+  final correction. The producer finds the witness; the checker validates algebra, divisibility,
+  instruction correspondence and ranges. Do not ask SAT to rediscover number theory.
+
+## XII.F9 — Determinism and timing hygiene
+
+
+- [ ] **XII.F9.1.** Fix core count, memory and HOL Light build for every judged run; record
+  them.
+
+- [ ] **XII.F9.2.** Any task above **70% of its timeout is a defect to fix before a sealed
+  run**, not a pass (`add_p521` at 96.9/120 s = 0.81 already fails this).
+  — **Updated (IX.63):** `add_p521` is now 104/120 s = **0.867**, still above the
+  0.70 threshold, so this stays open even though `XIII.E2` (under budget) is met.
+  Against the 900 s sweep timeout it is 104/900 = 0.116. Do not conflate the two.
+
+- [ ] **XII.F9.3.** Persist every judge output; no tmpfs-only verdicts. (IX.55 does this for
+  the nine; make it the default.)
+
+## XII.P — Immediate engineering mandate (P0–P7)
+
+
+- [ ] **P1. Close G1** — machine-checked bit-blaster soundness, no opaque hypothesis.
+
+- [ ] **P2. Native multi-limb arithmetic** — checked identities beyond the 64-bit term
+  fragment (the 256/384-bit obligations are currently outside the native logic).
+
+- [ ] **P3. Multiplication proof generation** — one generic mechanism across unfamiliar
+  multiplication routines.
+
+- [ ] **P4. Native machine-code theorem** — complete native verification of the Curve25519
+  addition theorem (the two halves united).
+
+- [ ] **P5. Montgomery reduction** — generic proof construction from executable semantics.
+
+- [ ] **P6. Autonomous lemma discovery** — demonstrated improvement on reserved obligations.
+
+- [ ] **P7. Verified optimized checking** — measured acceleration with justified acceptance
+  semantics.
+
+## XII.R — Research inventions to pursue (from §13)
+
+
+- [ ] XII.R.1 Arithmetic Structure Compiler (recover identities from arbitrary supported
+  instruction sequences).
+
+- [ ] XII.R.2 Proof Failure Intelligence (distinguish mathematical / semantic / abstraction /
+  resource failures; CEGAR-style repair loop; genuine counterexample vs spurious; missing
+  carry/range/lemma; unsupported instruction; SAT too expensive; bad induction invariant).
+
+- [ ] XII.R.3 Autonomous Theory Exploration (Hipster/QuickSpec-style; generalise across
+  families, measure new capability per discovered theorem).
+
+- [ ] XII.R.4 Semantic Proof Fingerprints (recognise shared behaviour across implementations).
+
+- [ ] XII.R.5 Proof-Cost Optimizer (choose representations/decompositions minimising
+  verification cost).
+
+- [ ] XII.R.6 Proof-Preserving Superoptimizer (optimise code and its evidence together; SLOTHY
+  interface).
+
+- [ ] XII.R.7 Verified Certificate Module System (modules with checked correctness contracts).
+
+- [ ] XII.R.8 Self-Improving Proof Compiler (convert discoveries into reusable verified
+  algorithms; improvement must not depend on the model).
+
+- [ ] XII.R.9 Native Semantic Migration.
+
+- [ ] XII.R.10 Millennial Proof Representation.
+
+## XII.S — Additional technical mandates from the findings
+
+
+- [ ] **XII.S.1. Proof-planning architecture.** Typed graph of obligations, not an agent
+  transcript. Roles: semantic analyst, proof architect, algebraist, invariant synthesiser,
+  countermodel analyst, metatheory agent, performance engineer, adversarial agent. None may
+  construct an accepted theorem. AI strategy is disposable; evidence is permanent.
+
+- [ ] **XII.S.2. Capability-based Rust kernel API** (`CandidateCertificate` vs private
+  `CheckedJudgment` vs `VerifiedArtifact`; `check(expected, candidate, budget)`). Invalid
+  states unrepresentable; refinement still required.
+
+- [ ] **XII.S.3. Relational verification early** (constant-time, implementation equivalence;
+  transfer a reference theorem to an optimised twin via a proved equivalence; discover
+  register/state/memory maps, reorderings, synchronisation cut points). Study the 2025
+  relational Hoare logic for realistic machine code.
+
+- [ ] **XII.S.4. Verification-aware optimisation** (optimise executable and proof together;
+  proof complexity as part of the objective).
+
+- [ ] **XII.S.5. Profile before accelerating.** Dense clause storage, SIMD bitsets, multicore/CUDA
+  batches only where measured; hash-consing; streaming bounded-memory checking; blocked DAG
+  execution; content-bound theorem reuse. Targets: wall time, peak memory, certificate size,
+  generation cost, replay cost, energy, scaling.
+
+- [ ] **XII.S.6. Benchmark revision discipline.** State the exact dataset revision and
+  denominator: the published dataset lists **2,301 tasks / 862 FC**, the pinned corpus here is
+  **2,622 / 898 FC**. Never mix them.
+
+- [ ] **XII.S.7. Full-corpus attempt as research data.** Failed and unsupported tasks are
+  findings, not noise; each gets a failure class from XII.R.2.
+
+## XII.T — Frontier claims these findings set up (adjudicator in brackets)
+
+
+- [ ] Generated proofs that cannot forge through the script language (kernel; Candle).
+
+- [ ] A measured foundation per theorem (exported proof object).
+
+- [ ] Check-time parity with human proofs (the clock).
+
+- [ ] Self-maintaining machine-code proofs (upstream HEAD nightly).
+
+- [ ] AI-extended coverage on unseen families (kernel; sealed manifests).
+
+- [ ] Upstream coverage of s2n-bignum FC (s2n-bignum's own build).
+
+## XIII.B — The axiom instrument is not yet correct (do first: trust-critical, cheap)
+
+
+A reviewer read `axiom-stamp.diff` and found a real defect. Fix it before the stamp is
+cited again.
+
+- [ ] **XIII.B2.** Half done, half explicitly open. The **statement-level**
+  symbol footprint is implemented (`footprint_of`): constants and type
+  constructors in the conclusion, each mapped to the definition or type
+  definition that introduced it when the kernel registry knows it. The
+  **transitive definitional closure** over the semantic environment is **still
+  open**: it needs a recorded proof/derivation DAG, which this patch does not
+  produce. Do not describe the footprint as derivation closure.
+
+## XIII.C — The freeze boundary must follow the code into Rust (Critical)
+
+
+`verify_freeze()` still runs `git diff --name-only <freeze_commit> -- tools`. Since the
+migration the producer lives in `src/tools/` and `src/bin/`, so the freeze does not bind
+the emitter at all.
+
+- [ ] **XIII.C5. Verify the sealed state, not the working directory.** `freeze verify`
+  hashes the mutable working tree. Observed once by the orchestrator: a verify run on
+  the tagged tree refused with `actual 4c409ad6…` for `src/tools/guard.rs`, a digest
+  matching no committed file; a rerun passed and `check-tag` and a fresh clone both
+  pass. Best explanation is a race with a concurrent writer (the compile emitted an
+  `unreachable_code` note that the committed tree does not produce). Not reproduced.
+  Fix: hash the closure from the **git object store at `repo_commit`** (and compare the
+  working tree against it as a separate, clearly-labelled check), so verification is a
+  statement about the sealed commit and cannot be perturbed by concurrent edits. Test:
+  dirty the tree and show the committed-state check still passes while the
+  working-tree check refuses, naming the path. — annotated unsigned tag `freeze-rust-closure-v5`;
+  IX.53–IX.57 manifests still verify under the legacy scope.
+
+## XIII.D — Small honesty defects
+
+
+- [ ] **XIII.D1.** `dropin` dry-run prints the *planned* count as assembled and exits 0
+  even when assembly failed (`src/tools/dropin.rs`, dry-run branch). Report actual
+  successes; exit non-zero if a required assembly failed.
+
+- [ ] **XIII.D2.** `src/tools/json.rs` parses numbers through `f64`. Use exact integers
+  where integers are expected (ids, counts, seconds), validate the JSON number grammar
+  (reject leading zeros), bound recursion depth, add negative tests.
+
+- [ ] **XIII.D3.** Emitter parity tests return early when `.bench` is absent, so green CI
+  is not full regression coverage. Add synthetic fixtures so parity runs offline, and
+  state the limitation wherever it remains.
+
+## XIII.A — Certificates as data (the architectural step; unlocks three things)
+
+
+The F1 gate measures **0/26**: every emitted answer spawns `cadical` and does file I/O
+while being checked. The kernel still replays the LRAT, so this is not a soundness hole —
+it is a trust-surface and reproducibility hole, and it blocks Candle.
+
+> **Measured 2026-11-24 for `arm/curve25519/add_p25519`
+> (`research/receipts/ix61-certificates-as-data.md`).** The proof performs **4** SAT
+> closes (inside the 8-close budget) but their LRAT texts total **65,657,625 bytes**
+> (14.5 MB, 10.0 MB, 26.5 MB, 14.7 MB), an answer of ~66 MB where the current answer is
+> 104 KB. Binary caDiCaL LRAT is 29,057,164 bytes; a backward-closure trim that keeps
+> only the lemmas the empty clause uses is 22,765,098 bytes. All are ≥2.8× the declared
+> 8 MB in-answer budget, so the in-memory `CSAT_REFUTE_CERT` design for `A1–A3` was
+> **stopped after the measurement**. No certified answer exists; no control was run; no
+> box below is ticked. `A7` is now the selected route (`A8`).
+
+- [ ] **XIII.A1.** Emit a **closed tactic term**: allow-listed combinators, term
+  literals, named lemmas. No `Unix`, `Sys`, process spawn, file I/O, references,
+  `external`.
+
+- [ ] **XIII.A2.** The SAT run becomes **proof construction**, not checking: the LRAT is
+  produced at emission and shipped as a data certificate; the judge loads and replays
+  it.
+
+- [ ] **XIII.A3.** The judge supplies the support library (Cadical reader / `csat_lib` /
+  `bridge`), so the answer neither inlines nor fetches it.
+
+- [ ] **XIII.A4.** The strict gate must then accept **27/27**, and the gate becomes
+  required in the emitter.
+
+- [ ] **XIII.A5.** Deterministic, solver-free re-check: a second machine with no
+  `cadical` and no network replays every accepted answer.
+
+- [ ] **XIII.A6.** First **Candle** attempt: one sealed proof re-checked in the verified
+  clone. That is the named milestone that takes OCaml out of the trust base.
+
+- [ ] **XIII.A7.** Certificates become content-addressed stored artefacts (needed by
+  XIII.F and the Millennium layer).
+
+- [ ] **XIII.A8.** Certificate transport selected by IX.61: the answer carries the
+  **digest** and the judge reads one content-addressed certificate file (read-only,
+  no writes, no solver), rather than the 65.7 MB LRAT in the answer. Before building
+  it, measure a real `lrat-trim` pass at emission; if a trimmed certificate lands
+  under ~1–2 MB the in-answer no-I/O design becomes viable again and should win.
+  Declare the K2 change explicitly. Blocked on a decision record, not on code.
+
+- [ ] **XIII.A9.** The judge cannot supply a support library to a *compiled* script
+  (a runtime `loadt` gives the type-checker no names). Any no-inline route needs the
+  sealed-court builder to inject the library text into the template prefix and raise
+  `inlined_locations[0][1]` by its line count. Mechanism only; not implemented.
+
+## XIII.E — Proof work reduction (F3: optimisation has become a blocker)
+
+
+- [ ] **XIII.E1.** **Metric change:** primitive-inference count is the F3 metric
+  (deterministic, machine-independent). Baseline 3,697,462,655 across the 27
+  (`ix57-axiom-stamp.json`); 18.2M–681.7M per theorem.
+
+- [~] **XIII.E3.** Matched human baseline, but **compare the goals first**: upstream's
+  human files prove `BIGNUM_*_SUBROUTINE_CORRECT`, our drop-in files prove
+  `BIGNUM_*_CORRECT`. Partial data in `research/receipts/wip/ix58-checktime.partial.json`
+  — **25** tasks, not 26 (18 ARM + 7 x86; missing x86 `secp256k1/neg` and `sm2/neg`;
+  verified with `grep -c '"dir"'` = 25). It is **not a receipt**; no ratio may be
+  published until the statements are compared. See `XIV.B` for the deterministic
+  replacement metric. — **Decided 2026-11-24 (IX.60):** all 27 conclusions differ and
+  are incomparable (extra return-address pre/postconditions and a broader ABI frame on
+  the human side). There is no matched baseline and no ratio; the pair of inference
+  counts is published side by side in `research/receipts/ix60-matched-inference.md`.
+
+- [ ] **XIII.E4.** Parametric carry lemmas: proved once over width and modulus by
+  induction over limbs, instantiated per theorem; replaces per-theorem SAT replay.
+  — **Verdict from data (IX.65):** aimed at the right block, not proved removable.
+  On the six mandatory theorems, **98.2%** of primitive inferences are inside
+  `BRIDGE_*_REF_TAC` (67.85% bridge-minus-replay, 30.35% certified replay) and
+  simulation is **0.77%**, so the warning "the cost is in simulation, which
+  parametric lemmas do not touch" does **not** apply. The targeted block is the
+  per-theorem proof of `val (ref_add (word p) x y) = val w`, already built on the
+  width-parametric `ADD_REF_VAL_WORD`. What IX.65 does **not** show is that a
+  parametric lemma removes it: the block also contains `CSAT_PROVE` encoding and
+  `BRIDGE_TO_WORD_CONV`, which are not separated here. Next measurement: split the
+  bridge into prepare / encoding / replay before building the lemma.
+  `research/receipts/ix65-same-obligation-and-phases.md`.
+  — **Verdict from data (IX.66):** the block is now split, and the lever is named.
+  Across the six mandatory proofs (**993,573,633** primitive inferences): **bitblast
+  (`BITBLAST_THEN`) 487,167,871 = 49.03%**, **definitionalise+clausify (`CSAT_PROVE`)
+  178,375,918 = 17.95%**, **certified LRAT replay 301,587,637 = 30.35%**, **bridge
+  rewrite (`BRIDGE_TO_WORD_CONV` / `ELIM_DIGIT_EQS_TAC` / expand / condition splits)
+  412,923 = 0.04%**, **residual 8,155,718 = 0.82%** (the DIMACS write, CaDiCaL and
+  the LRAT trim are **0** primitive inferences on all 30 closes; the rest is
+  `PROVE_HYP`/`main_rule`/`ACCEPT_TAC`). `add_p521` (470,294,392): bitblast
+  228,940,358 (48.68%), defn+clausify 79,017,426 (16.80%), replay 154,535,460
+  (32.86%), normalisation 162,873 (0.035%), residual 3,553,893 (0.76%). So the
+  target is **not** wordification (0.04% — that hypothesis is dead) and **not** the
+  replay alone (30.35%): it is the **bit-blasting of the goal and of the simulator's
+  accumulator hypotheses**, a stable 28.2 inferences per bit-blasted subterm
+  (26.8–29.8 on every task), with four ~2.0M-subterm instances per `add_p521`.
+  **Upper bounds, not predictions:** deleting bitblast would take `add_p521` to
+  241,354,034 and the total to 506,405,762; deleting the whole SAT close (a
+  parametric rewrite that never builds a CNF) caps at 4,084,382 and 17,873,566.
+  Still **not proved** that a width/modulus lemma reaches that cap, and the cost is
+  charged to the *hypothesis* set, so a lemma must remove the hypotheses from the
+  instance, not only the conclusion. Open.
+  `research/receipts/ix66-bridge-split.md`.
+
+- [~] **XIII.E5.** Emit proofs that do not search: separate successful derivations from
+  discarded search in the inference count, and drive the discarded part down.
+  — **Partial (IX.65):** a phase switch now separates certified replay from the
+  bridge's own work, and the certified replay from solver search (cadical's search
+  is outside the kernel and produces no primitive inferences). Discarded search
+  *inside* a successful HOL block is still mixed into that block; not separated and
+  not driven down. `research/receipts/ix65-same-obligation-and-phases.md` §3.
+
+- [ ] **XIII.E6.** Cost observatory: definition dependencies, lemma dependencies,
+  successful vs discarded inference nodes, repeated subderivations (sharing),
+  inference cost per tactic, certificate size, cost per theory.
+
+## XIII.F — Foundational minimization (new research objective)
+
+
+- [ ] **XIII.F1.** Separate four objects currently conflated: direct derivational
+  dependencies; transitive definition/type dependencies; semantic model assumptions;
+  the checker's own foundations. Each gets its own evidence.
+
+- [ ] **XIII.F2.** Do **not** attempt a choice-free context inside HOL Light: `?` is
+  defined through `@`, so nothing survives. The honest HOL-level stamp is "HOL, all
+  three axioms, inherited from the substrate".
+
+- [ ] **XIII.F3.** Answer sufficiency elsewhere: re-check the certified-SAT core
+  (propositional) and the bridge lemmas (arithmetic) in a separate weak-arithmetic
+  checker, fed by XIII.A certificates.
+
+- [ ] **XIII.F4.** State the triad at the right strength: dependency (measured),
+  sufficiency (constructive — exhibit a weaker derivation), necessity (usually
+  undecidable; only ever specific independence results).
+
+- [ ] **XIII.F5.** The decisive experiment: two proofs of one property — the HOL route
+  and a native weak-foundation route — compared on foundations, primitive inference
+  work, certificate size, check time and generality, with **identical conclusions**.
+
+## XIII.G — Coverage (the frontier claim still rests here)
+
+
+- [ ] **XIII.G1.** First **new family** (`double` or `half`) under a pre-search freeze,
+  landing in the upstream tree with gate + provenance + check time. Every later theorem
+  then arrives already gated, provenance-checked and upstream-built.
+
+- [ ] **XIII.G2.** Then `triple`, `optneg`, `cmul` by small constants.
+
+- [ ] **XIII.G3.** Whole-family drop-in name mismatch: **repaired for the correctness
+  obligation** (IX.64). Our built `_CORRECT` was shown to be the same statement as upstream's
+  `_CORRECT` for 27/27, and assembly now appends upstream's own `_SUBROUTINE_CORRECT`
+  statement and derivation verbatim from the pinned `.ml`. All 27 files now prove
+  `BIGNUM_<OP>_<FAM>_SUBROUTINE_CORRECT`; `collect-specs.sh` finds 18 ARM + 9 x86 names and
+  whole-tree `make -j1` (default target) is green in both arch directories. Still open:
+  `_SUBROUTINE_SAFE` and x86 `_WINDOWS` variants are not emitted, and a full `make proofs`
+  over the tree (452 ARM + 1758 x86 obligations) has not been run.
+
+## XIII.H — Native checker (unchanged gaps; coverage must not hide them)
+
+
+- [ ] **XIII.H1.** G1 bit-blaster soundness — the central hypothesis of the abstract
+  soundness theorem.
+
+- [ ] **XIII.H2.** G2 parser refinement (canonical rendering is checked; refinement is
+  not proved).
+
+- [ ] **XIII.H3.** G3 executable refinement (deployed Rust vs the justified relation).
+
+- [ ] **XIII.H4.** P4: one complete native machine-code theorem — solver-free replay,
+  faithful HOL representation. The union of both halves.
+
+- [ ] **XIII.H5.** P2: native multi-limb arithmetic beyond the 64-bit fragment.
+
+## XIV.0 — Corrections owed
+
+
+- [ ] **XIV.0.1. Retract the "10–20×" check-time framing.** `TODO.md` line ~709
+  ("Drop 'generated proofs check faster' for linear families. Human: 1.555 s add")
+  and line ~2010 ("P-256 add human 1.555 s vs ~24 s judged") compare a single human
+  `prove` against a judge run that includes far more. Append a correction at both
+  places: the figure is withdrawn; a matched whole-file comparison suggests **1.2–5×**
+  on the partial data, pending the goal comparison in `XIII.E3`. Do not delete the
+  original lines — they are history.
+
+- [ ] **XIV.0.2. Count correction.** `research/receipts/wip/ix58-checktime.partial.json`
+  contains **25** task rows (18 ARM + 7 x86; `x86 secp256k1/neg` and `x86 sm2/neg`
+  missing), not the 26 claimed in commit `f98dd9d` and in the earlier `XIII.E3` text.
+  Verified with `grep -c '"dir"'` = 25. The commit message cannot be rewritten; this
+  entry is the correction of record, and `XIII.E3` now says 25.
+
+## XIV.B — Matched inference counts (the deterministic F3 number)
+
+
+The reviewer's point, and it is right: wall-clock is the wrong metric and the comparison
+already exists in deterministic form.
+
+- [~] **XIV.B2.** Publish per-task human vs generated primitive-inference counts and the
+  total ratio. **Counts published, ratio refused** — `ix60-matched-inference.md` reports
+  `n = 0 matched pairs` because the 27 obligations differ (`XIV.G1`). Human bodies total
+  176,369,762; generated 3,697,462,655. Deterministic, machine-independent, and it needs no
+  wall-clock comparison to be publishable. It still requires `XIII.E3`'s goal comparison
+  before it is called a comparison of *the same obligation*. — **Done (IX.60):** per-task
+  counts and side totals are published. **No ratio is published**: `XIII.E3` decided the
+  obligations differ (incomparable), so a quotient would not be a proof-cost ratio.
+
+- [~] **XIV.B3.** Separate **successful derivation** inferences from **discarded search**
+  inferences (two counters, or a phase switch), so "derivation size" and "search cost"
+  are distinct numbers. Today one counter mixes them (`XIII.E5`). — **Partial (IX.65):**
+  a phase switch exists (`csat_mark`, `--mode phase`) and separates certified replay
+  (30.35% of the six mandatory proofs) from the bridge's own work (67.85%) and from
+  simulation (0.77%); it also confirms cadical's search contributes zero primitive
+  inferences. It does **not** separate discarded search inside a successful HOL
+  block, so "search cost" is still not a number. `arm/neg_p25519` now reads
+  31,832,876 bridge/SAT of 33,981,360 with 2,510,071 replay:
+  `research/receipts/ix65-same-obligation-and-phases.md`.
+
+## XIV.D — Certificate form is an upstream-acceptability question
+
+
+- [ ] **XIV.D1.** A proof that needs an external SAT binary at check time is awkward to
+  carry inside upstream s2n-bignum. Certificates-as-data (`XIII.A`) is therefore a
+  precondition for upstream acceptability, not only a trust-surface improvement.
+
+- [ ] **XIV.D2.** Emitted proofs must replay **without searching**: measure the search
+  share of the inference count (`XIV.B3`) and drive it to zero in the emitted path.
+
+## XIV.E — Coverage pressure
+
+
+- [ ] **XIV.E1.** "Show me `montmul` or a loop." After the first linear family, prefer
+  upstream's `ensures2` equivalence route with an agent-written scalar twin
+  (`XIII.F8.2`), or a loop family with postcondition-prefix invariants (`XIII.F8.3`).
+  Add/sub/neg are the shortest and easiest FC proofs in the library; 4% of the
+  straight-line set does not move the frontier claim.
+
+- [ ] **XIV.E2.** `XII.F5` made concrete: an agent extends the compiler to a family it
+  has never seen, under a sealed freeze; metric is **time-to-coverage**, kernel sole judge.
+
+- [ ] **XIV.E3.** Never conflate "replaced a core correctness proof" with "full upstream
+  subroutine compatibility": `_SUBROUTINE_CORRECT` adds calling convention, return
+  behaviour, stack handling and permitted register modifications. Preserve exact theorem
+  semantics in every comparison (`XIII.G3`).
+
+## XIV.F — The AI part must become measurable
+
+
+- [ ] **XIV.F1.** Record plainly that the current 27 wins are compiler-driven with zero
+  model calls. That is a differentiator only if the AI contribution is then measured:
+  `XIV.E2`/`XII.F5` is that measurement.
+
+- [ ] **XIV.F2.** State the honest comparison point: AlphaProof Code operates at
+  libsignal scale; 27 theorems is small. The differentiators to defend are functional
+  correctness of *optimised* crypto bignum code, drop-in acceptance by upstream, and the
+  measurement discipline — not scale.
+
+## XIV.I — Freeze consequence of XIV.A/B (immediate)
+
+
+`freeze verify` now **REFUSES** on `src/tools/dropin.rs` because IX.60 changed the producer
+after `freeze-rust-closure-v5` was sealed. That is the closure working as designed.
+
+- [ ] **XIV.I1.** Re-seal (`freeze-rust-closure-v6`) before the next sealed run, and state in
+  the run record that v5 covers only its own commit.
+
+- [ ] **XIV.I2.** A sealed run must refuse to start when the closure does not verify — check
+  that this is enforced in the sealed path, not just available.
+
+## XIV.J — IX.61: certificates-as-data measured, and the in-answer design is infeasible
+
+
+Measured on `arm/curve25519/add_p25519` with a counting hook on a generated copy of
+`csat_lib.ml` (tracked library untouched), reproduced twice:
+
+```
+CERTCLOSE n=1 key=4fe73a19… cnf_bytes=1022278 lrat_bytes=14453899 nvars=22018 nclauses=60831
+CERTCLOSE n=2 key=6353242d… cnf_bytes=979842  lrat_bytes=9985779  nvars=21249 nclauses=58529
+CERTCLOSE n=3 key=251e2a94… cnf_bytes=1022631 lrat_bytes=26518204 nvars=22023 nclauses=60845
+CERTCLOSE n=4 key=bb8ee8c8… cnf_bytes=980384  lrat_bytes=14699743 nvars=21254 nclauses=58543
+PRODUCER ok=true hyps=0 closes=4 seconds=24.058
+lrat_total=65657625 cnf_total=4005135
+```
+
+- **4 SAT closes** per proof (within the budget), but **65,657,625 bytes** of LRAT —
+  8.2× the 8 MB ceiling. The answer would grow from 103,709 B to ~66.4 MB.
+- `clauses_of_term` reproduces `read_dimacs` exactly on all four instances
+  (`clauses_equal=true`), so the in-memory CNF is provably the problem the solver saw.
+- Encoding probes: binary caDiCaL LRAT 29,057,164 B (3.6×); deletion lines only ~8%
+  (163,294 of 729,373); **backward-closure trim 22,765,098 B (2.8×)**. No encoding
+  reaches the ceiling.
+
+- [ ] **XIII.A8. Redesigned:** certificates as **content-addressed side artefacts** — the
+  answer carries the digest, the judge performs exactly one digest-verified read-only
+  read, the kernel still replays every step. This changes K2 from "no file I/O" to
+  "no writes, no solver, one verified read", and must be declared as such. Do not
+  quietly claim an inert answer under this design. — **Measured (IX.62 §3/§5):** the Rust
+  backward-closure trimmer (`src/tools/lrat_trim.rs`) was replayed through the unmodified
+  `LRAT_REFUTE_GEN` on 25 closes across 8 tasks: **574,132,604 → 194,382,037 bytes
+  (2.95×)**, replay **731,380,713 → 301,972,701 inferences (2.42×)**, replay **68.378 s →
+  29.312 s (2.33×)**; every trimmed replay reproduces the same theorem. Per-task trimmed
+  floors on the `add` rows: `x86/add_p25519` 23,026,296 B, `arm/add_p256` 27,453,030 B,
+  `arm/add_p384` 50,839,817 B, `arm/add_p521` 87,794,247 B — all above 8 MB. Trimming is a
+  cheap partial win for a side-artefact; it does **not** make the in-answer design viable.
+
+- [ ] **XIII.A9. Constraint found:** a *compiled* script cannot load a library at run
+  time (`loadt` gives the type-checker no names), so any no-inline route requires the
+  court to inject the support-library text into the template prefix and raise
+  `inlined_locations`. Record that in the sealed-court protocol notes.
+
+- [ ] **XIV.J1.** The 65.6 MB figure is the SAT ceiling in bytes as well as in inferences:
+  it is direct evidence for `XIII.E4` (parametric lemmas) and `XIV.H1`, not only for
+  packaging work. A 256-bit adder should not need 65 MB of resolution. — **Supported
+  (IX.62):** the measured trimmed floor for `arm/add_p521` is 87,794,247 B (11.0× the 8 MB
+  gate) and replay is 53.68% of its inferences; eliminating replay would leave
+  315,758,932 (−54%), while trimming alone reaches 470,294,392 (−31%). The figure is
+  evidence for `XIII.E4`, not for an encoding.
+
+---
+
+# XV — Intake 2026-11-25 (after `e5a8187`): two reviews
+
+Nothing omitted. `XV.H` supersedes `XIV.C` as the order of execution.
+
+## XV.0 — Corrections of record
+
+
+- [ ] **XV.0.1. The check-time gap was under-stated, twice.** The same-obligation measurement
+  (`ix65`) gives an inference ratio with **median 60.20×** (12.93×–109.07×) and a wall-clock
+  median of 106.97×. The original "10–20×" was too low; the retraction to "1.2–5×" went the
+  wrong way. Both earlier statements are recorded as superseded, not deleted.
+
+- [ ] **XV.0.2. The upstream claim was overstated before IX.64.** "27/27 upstream acceptance"
+  meant per-file builds of a *different contract*; upstream coverage in upstream's sense was
+  **0/27** until `_SUBROUTINE_CORRECT` was derived (IX.64). That correction is now in
+  `ix54-upstream-dropin.md`; keep it there.
+
+## XV.B — Cone-of-influence slicing (the measured lever)
+
+
+The decisive figure from `ix66`/`ix65`: removing the SAT close entirely caps the six-task total
+at **17,873,566** inferences against **14,019,340** for the human proofs. Without the SAT close,
+the generated proofs are already within **~1.3×** of hand-written ones. **The entire 60× gap is
+the SAT close**, and the close scales with the hypothesis set (~28 inferences per bit-blasted
+subterm) rather than with the goal (51 subterms at bridge entry).
+
+- [ ] **XV.B4. Target.** At least 30% off the six-task total (993,573,633) with all six still
+  accepted; or a precise blocker with the numbers.
+  — **Blocker (IX.69):** six-task total **993,573,633 → 944,555,577 (−4.93%)**, all six accepted
+  and all 27 tasks accepted with 0 fallbacks, but far short of 695M. The entire saving is replay
+  (301,587,637 → 253,762,924); bitblast moves by −0.19% and clausify by −0.14%, because the kept
+  hypotheses are the obligation (two digit equations, the range condition, the 19 accumulator
+  equations) and S3 shows dropping them fails the close. Replay is also non-monotone: the same
+  `nonoverlapping_modulo` drop saves 32.9M on `add_p521` and costs 7.4M on `x86_add_p25519`.
+  Reaching 695M needs the architectural route (XV.D / IX.67), not slicing.
+
+> **Freeze note (do not create here):** `tools/bridge.ml` is inside the frozen runtime, so any
+> sealed run after IX.69 requires a **`v6` freeze** — create and verify it first. IX.69 creates
+> no tag and no freeze; see `research/receipts/ix69-slicing.md` §10.
+
+## XV.C — Re-measure the certificate after slicing
+
+
+- [ ] **XV.C1.** Re-measure LRAT bytes for `arm/add_p25519` and `add_p521` on the sliced instance.
+  Current: 65,657,625 B and 8.2× the 8 MB budget; trimmed 2.95×.
+
+- [ ] **XV.C2.** Decide the certificate design **from the measurement**, in this order:
+  if a proper trim plus slicing gets certificates under ~1–2 MB, prefer the **in-answer,
+  no-I/O** design; otherwise use the **content-addressed side artefact** (one digest-verified
+  read) and say plainly that the guarantee is weaker.
+
+- [ ] **XV.C3.** Record the decision with its numbers; do not re-open it without new data.
+
+## XV.D — Hybrid closer (fallback if slicing is not enough)
+
+
+- [ ] **XV.D1.** Where a modulus class has a cheap human-style arithmetic close (the `IX.67`
+  route already attempted for `add_p25519`), use it; keep the certified SAT close as the
+  fallback for classes the templates have not seen. The class-agnostic guarantee survives; the
+  SAT cost is paid only where it buys generality.
+  — **IX.70:** the `IX.67` route was recovered from `0336cb2`, repaired, and measured. It is
+  sound and reaches a purely linear integer residue with **0** SAT closes, but it **does not
+  prove**: `ASM_INT_ARITH_TAC` overflows on the first residual (verbatim goal in
+  `ix70-algebraic-close.md`). The same system closes in isolation once the top carry's
+  integrality is given (0.48 s), so the route is incomplete at the arithmetic engine, not wrong.
+  It is shipped **opt-in only** (`TEKMERION_ALG_CLOSE=<task id>`); the default is the SAT path.
+  A viable closer needs `XV.E1`, not a bigger `INT_ARITH` call. No inference total exists.
+
+## XV.E — Generic carry-conservation certificate (the deeper target)
+
+
+- [ ] **XV.E1.** Establish the local radix identity `a_i + b_i + c_i = s_i + B·c_{i+1}` at
+  `B = 2^64`, compose it over `n` limbs into
+  `Σ B^i(a_i+b_i) = Σ B^i s_i + B^n c_n − c_0`, and prove the composition **once**, parametric
+  in width, limb count and modulus.
+  — **IX.70 diagnosis (this is the load-bearing step).** The composed identity is already valid
+  over the reals (intermediate carries cancel symbolically), but HOL Light's `INT_ARITH` is a
+  real-linear procedure: the *only* integrality-dependent atom is the top carry of each chain,
+  and supplying it by case split is exponential in the number of carries (all seven: memory
+  exhaustion). A parametric composition lemma would make each chain one rewrite, remove the
+  per-limb system from the decision procedure, and let `IX.70`'s route close; this is the
+  intended replacement for `XV.D1`'s case split.
+
+- [ ] **XV.E2.** Instantiate it cheaply per theorem and show it removes the corresponding
+  hypotheses from the blast instance (the `XV.B` slicer and this lemma are complementary).
+
+- [ ] **XV.E3.** Combine with range and modular-correction certificates. This is the route to
+  the Arithmetic Structure Compiler, and the first place where Tekmerion would be *inventing*
+  reusable mathematics rather than replaying it.
+
+## XV.F — Upstream compatibility: what is and is not established
+
+
+- [ ] **XV.F1.** Established: same contract, same theorem names, whole-tree default `make` green
+  in both arches, one `ALL_TAC` control failing.
+
+- [ ] **XV.F2.** Not established, and must be said wherever the result is cited: the statement
+  comparison is **text-based after notation normalisation** (not a kernel-level identity check);
+  the assembler **copies upstream's derivation blocks** rather than inventing them; `_SAFE`,
+  `_NOIBT_WINDOWS_*` and `_WINDOWS_*` obligations are out of scope; a full `make proofs`
+  (452 ARM + 1758 x86 obligations) has never been run.
+
+- [ ] **XV.F3.** Where the comparison can be made kernel-level (both theorems in one session,
+  `equals_thm`), do that instead of text comparison — at least for a sample.
+
+## XV.G — Standing open items that must not be lost
+
+
+- [ ] **XV.G1.** Solver-free replay of a real machine-code proof (still open; `XV.C2` decides
+  the design).
+
+- [ ] **XV.G2.** `XIII.H1` G1 bit-blaster soundness (the central hypothesis of the native
+  soundness theorem).
+
+- [ ] **XV.G3.** Multiplication / Montgomery coverage (`XIV.E1`), and `XII.F5`'s agent-extends-the-
+  compiler experiment.
+
+- [ ] **XV.G4.** Freeze **v6** before any sealed run (`XIV.I1`); the seal is stale because
+  `src/tools` and `tools/` moved.
+
+- [ ] **XV.G5.** `XIII.B3` (type-definition negative control) and `XIII.B7` (receipt wording) —
+  small, still open from the earlier intake.
+
+## XVI.F — The carry-conservation certificate compiler (the real target)
+
+
+The reviewers converge: stop optimising SAT preprocessing; eliminate intermediate variables
+**before** the solver, with three certificate types.
+
+- [~] **XVI.F1. Conservation certificate.** Local step `a_i + b_i + c_i = s_i + B·c_{i+1}` at
+  radix `B = 2^k`; composed by induction over the limb list to
+  `Σ_{i<n} B^i(a_i+b_i) = Σ_{i<n} B^i s_i + B^n c_n − c_0`. Proved **once**, parametric in radix
+  and limb count. Intermediate carries cancel exactly; that cancellation is the point.
+  *IX.78: the elimination is implemented and per-theorem (`bridge_gauss_jordan`); it produces the
+  corrected chain's aggregate but destroys the raw one when a `2^256`-coefficient carry is a
+  pivot. Composing the raw aggregate as a projection is the remaining step.*
+
+- [~] **XVI.F2. Range certificate.** Bounds on inputs, outputs and carries — including the
+  integrality `c_i ∈ {0,1}` that `INT_ARITH` cannot infer, which is exactly what made IX.70
+  overflow.
+  *IX.78: the exact rational interval relaxation (`bridge_carry_value`) decides the top carry's
+  integrality per theorem and the fact is emitted and proved (`&(bitval carry_s8) = &0`); the
+  other six carries are correctly reported undetermined. A `BOUNDER`-style engine that emits the
+  bounds rather than re-deriving each by `INT_ARITH` is still missing.*
+
+- [ ] **XVI.F3. Selection certificate.** That the conditional correction yields the canonical
+  residue (the `word_ult`/mask/csel step), as its own certificate rather than a blast.
+
+- [~] **XVI.F4. Reconstruction.** Recover the premises of (F1)–(F3) automatically from the
+  simulator's accumulator relationships, for ARM and x86, without per-curve or per-width lemmas.
+  *IX.78: the linearisation, elimination target and interval facts are read from each theorem's
+  own terms; no curve, width or limb count is named. Not yet run on x86 or on sub/neg.*
+
+- [ ] **XVI.F5. First complete solver-free proof.** `arm.bignum_add_p25519`, same theorem,
+  **0 SAT closes**, `check_axioms` passing, with the inference number reported against
+  111,501,987 (sliced SAT) and 1,848,494 (human `_CORRECT`).
+  *IX.78 attempted it: 0 SAT closes, 0 solver invocations, the statement unchanged, and the
+  oracle emits the correct fact — but the close still fails (`linear_ineqs: no contradiction`)
+  because the raw chain aggregate is absent. No inference total. See
+  `research/receipts/ix78-oracle-arithmetic-close.md` §6 for the exact missing mechanism.*
+
+- [ ] **XVI.F6. Generalise to the nine additions**, then the same representation for
+  multiplication, squaring and Montgomery reduction.
+
+- [ ] **XVI.F7. One representation, two checkers.** The same certificate objects must be
+  consumable by the native TNPS checker, so the HOL producer and the native kernel converge
+  (`XV.G2`, `XIII.H`).
+
+- [ ] **XVI.F8.** A lemma whose omission does not break the proof is not being used: every
+  certificate type needs its own firing control.
+
+## XVII.0 — Corrections and standing negatives
+
+
+- [ ] **XVII.0.4.** The reviewer's allocation is noted as guidance, not measurement: 40% arithmetic
+  structure compiler, 30% native foundations, 20% new-family coverage, 10% infrastructure.
+
+## XVII.A — Integrity defects that block any claim (do first)
+
+
+- [ ] **XVII.A6. Statement identity from typed terms, not printed text.** Introduce a canonical
+  serialization of the actual kernel term (structure, types, sharing-independent) and use it for
+  `statement_digest`; keep the printed form only for display.
+
+- [ ] **XVII.A7.** Regenerate `freeze-closure-v6.json` after A3–A6, then seal `freeze-rust-
+  closure-v6` as a recorded decision.
+
+## XVII.B — The Tekmerion kernel charter (TNK)
+
+
+The design: framework core + guest theories + verified computation primitives + content-addressed
+proof objects + a kernel that certifies its own binary.
+
+- [ ] **XVII.B1. Proof-object import from HOL Light** — the 27 generated and the matching human
+  proofs. This is the differential corpus; nothing downstream means anything without it.
+
+- [ ] **XVII.B2. Framework core + HOL guest in Rust.** Replay every imported object; agree on every
+  conclusion with HOL Light.
+
+- [ ] **XVII.B3. `CIRCUIT` (promote the existing native LRAT checker) + `LIA`** (Farkas + cuts).
+  Re-check the six tasks and measure against the **14,019,340** human-step figure.
+
+- [ ] **XVII.B4. `EVAL` + `STEP` on AArch64.** One routine proved end to end by evaluation, not
+  rewriting.
+
+- [ ] **XVII.B5. Lean soundness per rule**, bit-blaster first (this is `G1`).
+
+- [ ] **XVII.B6. Finitary arithmetic guest + checked translation**; the first foundation stamp that
+  discriminates (in HOL Light everything carries all three axioms — measured).
+
+- [ ] **XVII.B7. `IDEAL`** (ideal-membership certificates) and the first Montgomery-family theorem.
+
+- [ ] **XVII.B8. Aeneas refinement of the rules**, then self-certification of the kernel binary by
+  Tekmerion's own machine-code method — the first kernel whose shipped bytes are proved directly,
+  with no compiler in the trust base.
+
+- [ ] **XVII.B9. Kernel targets, all measured on statements HOL Light also accepts**: six-task
+  steps **< 14.0M**; all 27 accepted by both from the same statement bytes; corpus re-check faster
+  than HOL Light's rebuild, DAG-parallel and deterministic; checks/second for agents published;
+  discriminating stamps; unproved trusted-base lines fewer than HOL Light + OCaml.
+
+- [ ] **XVII.B10. Agent-native API**: structured rejection data (failing rule, failing subterm) as
+  a first-class channel, millions of checks per second.
+
+- [ ] **XVII.B11.** DAG-parallel, deterministic checking.
+
+- [ ] **XVII.B12. Certificates carry five identities**: judgment, derivation, theory, subject,
+  attestation. A changed checker executable renews the attestation; it does not make a theorem
+  false.
+
+## XVII.C — Inversion programme (13 items; ★ = chase first)
+
+
+- [ ] **XVII.C1 ★ Assembly as hardware.** Extract the straight-line routine's dataflow graph as a
+  circuit and verify it algebraically against the spec polynomial (Gröbner / polynomial-calculus
+  certificates, the Biere–Kauers–Kaufmann line, verified far beyond 256 bits), checked by `IDEAL`.
+  Symbolic simulation drops out and Montgomery multiplication becomes a circuit problem. **Prior-art
+  sweep first** — this has neighbours in the literature.
+
+- [ ] **XVII.C2. Infer the spec from the binary, then diff it against the stated spec.** Every
+  disagreement is a spec bug, a hidden precondition or a documented quirk. Verification normally
+  runs spec → code; this audits the spec.
+
+- [ ] **XVII.C3. Prove the mutants wrong.** Generate one-edit mutants per routine (flipped carry,
+  wrong limb, off-by-one shift) and require a concrete counterexample theorem for each. Publish a
+  **proof mutation score** per routine. Prior-art sweep first.
+
+- [ ] **XVII.C4. Prove ARM ≡ x86** by normalising both dataflow graphs; one spec proof then covers
+  both ISAs and divergence is caught directly.
+
+- [ ] **XVII.C5 ★ Prover as optimiser.** Combine SLOTHY/CryptOpt-style search with proofs to emit
+  *faster* assembly than s2n-bignum's hand-tuned routines, proved. The claim is measured in cycles
+  against AWS's own code. Verify the optimiser's move set, not each output.
+
+- [ ] **XVII.C6 ★ Universal second judge.** Import Lean proof objects and re-check other people's
+  proofs, starting with AlphaProof Code's libsignal work. An independent kernel re-checking
+  DeepMind's Signal proofs is a frontier event and makes dual acceptance a public utility.
+
+- [ ] **XVII.C7. ZK-wrapped verdicts.** STARK of the kernel's execution so a vendor can prove a
+  closed-source binary meets a public spec without revealing it. The proof object stays the
+  authority; the ZK layer only lets a verdict travel.
+
+- [ ] **XVII.C8. Proof cost as a change detector.** Nightly regeneration with per-theorem
+  inference-count time series: a jump on a new binary version means its semantics or structure
+  changed even when the proof still passes.
+
+- [ ] **XVII.C9. Mine lemmas from kernel traces, not tactics.** 3.7 billion inferences on record;
+  find repeated sub-derivations and promote them to lemmas. Prior-art sweep first.
+
+- [ ] **XVII.C10. Failed LLM proofs as a fuzz corpus.** Realistic malformed inputs, unlike random
+  fuzzing.
+
+- [ ] **XVII.C11. Depend on instruction *properties*, not the whole ISA model.** Record which
+  properties each proof used, so a model revision revokes only the proofs whose properties changed.
+
+- [ ] **XVII.C12. Publish each proof's shadow.** Generate what the theorem does *not* guarantee
+  (unconstrained registers, frame gaps, timing) mechanically.
+
+- [ ] **XVII.C13. Proof shape as a constant-time screen.** Shape invariance is not a proof, but it
+  is a cheap filter for which routines deserve a relational proof.
+
+## XVII.E — Follow-ups from IX.78 (2026-11-25)
+
+
+The oracle-guided close was built and is sound; it fails at one precisely identified step. Two
+items come out of it, one of them a process defect that matters more than the mathematics.
+
+- [ ] **XVII.E1. Gate that an emitted answer parses.** XVI.D's classifier returned polymorphic
+  variants, which `camlp5r` cannot parse, so **no emitted answer built at all** — and every test
+  passed, because no test elaborates a real answer with the real toolchain. Add a cheap gate: for
+  one representative answer, run the bench's own syntax/type check (`ocamlc -i` on the inlined
+  answer, as `combine-answer-and-setup.py` does) in CI. It needs OCaml, not HOL Light, so it can be
+  offline. This class of regression must be caught by the suite, not by a 49-second proof.
+
+- [ ] **XVII.E2. The missing step is the second aggregate.** The residual carries the corrected
+  chain and `c8 = 0`, but not the raw chain aggregate `M + N = W_raw + 2^256·c8`; `c8`'s definition
+  encodes it with accumulated `2^256` coefficients, and handing those to `INT_ARITH` fired the 12 GB
+  cap (recorded, not retried). The next attempt is the `GEN_DECARRY_RULE`-style projection: project
+  `carry_s8`'s definition onto the goal's atoms and emit **both** aggregates, so the residual is
+  linear without the coefficients. Then re-measure against 111,501,987 and 1,848,494.
+
+- [ ] **XVII.E3. A certificate-producing bounder.** The oracle currently *proposes* facts proved by
+  `INT_ARITH` from the definition's cone; for the generic mechanism the bound must come with a
+  checkable certificate (the `XVI.F2` range certificate), not from a decision procedure's success.
+
+---
+
+# XVIII — Intake 2026-11-25 (after `5c24303`/`843060b`): seal, export, close
+
+Nothing omitted. `XVIII.E` supersedes `XVII.D`. The lead's instruction is explicit and is adopted:
+**seal the freeze now, as-is; log later integrity work as `v7` deltas.** Every integrity pass
+changes the producer and therefore re-opens the freeze it is meant to protect; that loop can run
+forever.
+
+## XVIII.A — Integrity deltas for `v7` (do NOT block the seal)
+
+
+- [ ] **XVIII.A1. CI shim defect (blocking CI, not the seal).** `select_disassembler()` iterates
+  *names* but takes only the first `PATH` match per name, so a defective shim shadows a valid
+  binary later on `PATH`; `an_unusable_shim_earlier_on_path_is_skipped` fails. Enumerate **all**
+  matching executable paths (split `PATH`, test each candidate for executability), probe each, and
+  select the first that satisfies the capability test. Make the test independent of a second
+  disassembler being installed (use a shim plus the real tool, both synthesised if needed).
+
+- [ ] **XVIII.A2. Semantic identity must be the dependency closure.** Replace
+  `semantics_sha256 = sha256(base.ml)` with the digest of the transitive `needs`/`loads` closure
+  (a canonical sorted `path\0sha256` list), so a changed instruction definition changes the
+  identity. Report the closure size per architecture.
+
+- [ ] **XVIII.A3. Compute executable identity BEFORE the build, and re-verify after.** Today it is
+  calculated after the proof build, so an object replaced mid-run is recorded under the new bytes
+  while the proof was made against the old ones. Snapshot digests first, build, then re-check that
+  the artefacts are unchanged; refuse if they moved.
+
+- [ ] **XVIII.A4. The sealed task manifest must itself be bound to the freeze.** `sealed_ids` can
+  be replaced without touching the closure. Distinguish explicitly **freezing the producer** from
+  **freezing the experiment**: the sealed manifest (task ids, manifests, inputs) is part of the
+  experiment and must be closure-bound.
+
+- [ ] **XVIII.A5. Enforce execution flags, not just record them.** `mode`/`stamp`/`force` are
+  recorded and never compared with the live invocation. Bind and verify.
+
+- [ ] **XVIII.A6. Probe the complete decoded instruction, not a mnemonic.** The capability test
+  accepts any line containing `add`; require the exact expected decode (operands included).
+
+- [ ] **XVIII.A7. A validated `Digest` type.** Digest fields are `String` throughout; introduce
+  `Digest` (fixed length, hex, lowercase) with `FromStr`, so a malformed digest cannot enter a
+  comparison or a manifest.
+
+- [ ] **XVIII.A8.** After A1–A7, cut `v7` as a delta against `v6` — not as a precondition for any
+  claim made under `v6`.
+
+## XVIII.B — Kernel step 1: export the proof objects
+
+
+The differential corpus every later kernel step is judged against, and the outstanding `XII.F2`
+deliverable.
+
+- [ ] **XVIII.B1.** Export proof objects for the **27 generated** proofs and the **27 matching
+  human** proofs from HOL Light, per theorem, with: statement, derivation object, the guest theory
+  and rule set used, and the axiom set. `ProofTrace/` and `Proofrecording/` were both rejected
+  earlier for full-context dumps (41 GB / 8 GB). The export must be **per theorem**, streamed, and
+  it must state its byte cost per theorem before running.
+
+- [ ] **XVIII.B2.** State what the representation is (HOL Light's kernel-level steps; the same
+  scheme HOLTrace uses), why it is checkable outside the OCaml process, and what it cannot capture.
+
+- [ ] **XVIII.B3.** Publish a manifest: `theorem → (statement digest, derivation digest, size,
+  export time)` for both sides. This is the corpus.
+
+- [ ] **XVIII.B4.** Firing controls: a truncated object refuses; a spliced object (steps from
+  another theorem) refuses; an object whose conclusion differs from the recorded statement refuses.
+
+- [ ] **XVIII.B5.** This is the `F2.1/F2.3` deliverable: the derivation is exported, not just the
+  verdict.
+
+## XVIII.C — The arithmetic close, finished
+
+
+`IX.78` built the oracle; it is sound, per-theorem, emits the right fact and performs **0 SAT
+closes**. It fails at one identified step.
+
+- [ ] **XVIII.C1.** Emit **both** aggregates: the raw chain `M + N = W_raw + 2^256·c8` projected
+  onto the goal's atoms, in the `GEN_DECARRY_RULE` style, so the residual is linear without the
+  `2^256` coefficients that fired the 12 GB cap. Then close `arm.bignum_add_p25519` with 0 SAT
+  closes.
+
+- [ ] **XVIII.C2.** Measure against all three baselines: 111,501,987 (sliced SAT),
+  119,194,788 (full), 1,848,494 (human body). Report the number even if it disappoints.
+
+- [ ] **XVIII.C3.** If it closes: the same representation must then be consumable by the native
+  checker (`XVII.B3`), so the HOL route and the native route agree on one object.
+
+- [ ] **XVIII.C4.** If it does not close: the residual verbatim plus a diagnosis naming the missing
+  mechanism. No number may be cited from a failed route (IX.70's 2.62M remains a non-cost).
+
+- [ ] **XVIII.C5. Representation discipline** (from IX.78's own data): the same 59-hypothesis
+  system closes in **0.205 s flat** and exhausted 12 GB nested. Any future attempt must normalise
+  flat before calling `INT_ARITH`, and say so.
+
+## XIX.C — P1: the missing aggregate, constructed not recovered
+
+
+The diagnosis from IX.78: Gauss–Jordan destroys `M + N = W_raw + 2^256·c8` because `carry_s8`
+becomes a pivot with a `2^256` coefficient.
+
+- [~] **XIX.C4.** Extend to `sub`, `neg`, the x86 add and two wider curves (IX.83).
+  **Closed (opt-in, `TEKMERION_ALG_CLOSE=<task id>`).**
+  `arm.bignum_sub_p25519` **9,029,510** primitive inferences, 34 s, 24 oracle branches, 0 SAT
+  closes (111,501,987 sliced for the family; human `_CORRECT` not obtainable by the typed
+  machinery). `arm.bignum_neg_p25519` **5,683,733**, 27 s, 10 branches, 0 SAT closes (default
+  33,888,658). `arm.bignum_add_p25519` re-measured at **5,745,767** (IX.82: 5,233,638; the
+  difference is the shared close-set and fact-premise changes, not a different aggregate).
+  **Not closed:** `x86.bignum_add_p25519` — the aggregate builder finds the x86 chains and the
+  first branches close, but the correction-plus-`bit 63` branch drives `INT_ARITH` past the 12 GB
+  cap (recorded as `capped`, not retried); its entry point exists but it is not in the closing
+  list. `arm.bignum_add_p256` — **no aggregate is emitted** (`aggregates=0`): its accumulator
+  equations do not present the disjoint `(outgoing B, incoming 1)` carry paths the detector
+  requires, so the residual is unchanged and the close fails. `arm.bignum_add_p384` not attempted
+  (budget). Controls C1 (weaker: answers differ only in the entry-point line), C2
+  `{ETA_AX, SELECT_AX, INFINITY_AX}`, C3 (aggregate removed: `sub` fails), C4 (`cadical` shim:
+  zero invocations, marker absent), C5 (no cheating), C6 (default tactic byte-identical; the
+  counts move by a constant **+21,789** because the new shared definitions are inlined into every
+  answer). Receipt: `ix83-generality.md`.
+
+## XIX.D — P1: the elimination engine must produce certificates, not traces
+
+
+- [ ] **Generality verdict (IX.83).** The *mechanism* is shared and closes for three instruction
+  shapes on one architecture (add, subtract, negate) at one width. It is **not yet**
+  add-family-general across architectures or curves: the x86 add needs a per-model correction it
+  does not yet close within the cap, and p256's accumulator presentation yields no aggregate at
+  all. So the next investment on this axis is still `XIX.D` (a certificate representation the
+  chain reader can be extended against), not a new per-curve template. The instruction-specific
+  parts are named in `ix83-generality.md` §5; nothing names a curve, a width or a limb count.
+
+- [ ] **XIX.D2.** Extend to inequality certificates with nonnegative multipliers, then justified
+  integer cuts and carry integrality — the direct bridge to the native `LIA` module.
+
+- [ ] **XIX.D3.** Make **canonical sparse arithmetic forms** a first-class representation (the
+  measured 0.205 s flat vs 12 GB nested is the argument; a representation choice, not a speed-up).
+
+## XIX.E — P2: proof objects, native consumption, coverage
+
+
+- [ ] **XIX.E2.** Consume the arithmetic certificates in the native kernel, so one representation
+  serves both routes.
+
+- [ ] **XIX.E3.** Multiplication and Montgomery reduction (`XVII.C1`, assembly-as-hardware).
+
+## XIX.G — Intake 2026-11-25 (after `424478b`): proof-object checker mentorship
+
+
+From review of the WIP branch `wip/xxiii-b-proof-objects` (`800316a`, ~2,900 lines) and the
+`424478b` revision. Recorded before any of it acquires authority: the branch is **unverified** —
+no export run, no tests.
+
+### XIX.G.1 — The checker must not define its own standard of validity
+
+- [ ] **G2.1.** Export one small real derivation end to end; replay it; reconstruct the exact
+  judgment in Rust; publish bytes, peak RSS, node count, wall time.
+
+- [ ] **G2.2.** Controls: truncated object refused; spliced object refused; wrong conclusion
+  refused; an object importing an unjustified theorem refused (this is the `G1.1` defect as a test).
+
+- [ ] **G2.3.** Only then the remaining 53.
+
+### XIX.G.3 — Metrics the recorder now makes possible
+
+- [ ] **G3.1.** Per theorem: attempted inferences (search) vs reachable derivation nodes (evidence);
+  unique terms; repeated derivation patterns (lemma-discovery candidates); imported dependencies;
+  certificate bytes; native replay cost. This is the measurement base for Proof Archaeology and for
+  actually separating search from derivation (`XIV.B3`, still open).
+
+- [ ] **G3.2.** State the difference from today's counter: it counts invocations, including
+  discarded search; the DAG counts what the theorem needs. Report both.
+
+### XIX.G.4 — Gate and manifest repairs
+
+- [ ] **G4.1.** The elaboration gate's optional full path currently selects an existing combined
+  file and checks for `BRIDGE_ADD_REF_TAC`, which does not establish that the file contains the
+  current answer. Generate a fresh combined file from current source, bind its digest, then
+  elaborate.
+
+- [ ] **G4.2.** `freeze-closure-v7.json` has no runtime digests and names the *parent* of the
+  implementation commit. Regenerate with `--runtime` at the commit that contains the code, and do
+  not tag until the aggregate lands.
+
+### XIX.G.5 — Still the two that matter most
+
+- [ ] **G5.1.** Weighted-sum aggregate on `arm/add_p25519`, measured against 1,848,494 (`XIX.C`).
+
+- [ ] **G5.2.** Proof-object export started in parallel, not after (`XIX.E1`).
+
+## XIX.H — Orchestrator verification and the cap decision (2026-11-25)
+
+
+Independently re-ran the newest closing task rather than accepting the transcript:
+
+```
+$ TEKMERION_ALG_CLOSE=arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT \
+    tools/cap.sh 12G -- bash .bench/ix69/run_task.sh arm curve25519 sub p25519 .bench/ix83/verify-orch
+STAMP_INF_BEFORE 67670291
+STAMP_INFERENCES 9029510
+cap.sh: group=375677 rc=0 sampled_group_peak_rss_kb=63244
+
+$ grep -c "ORACLE close ok"  -> 24
+$ grep -c "bridge:sat-done"  -> 0
+```
+
+So `sub` reproduces at **9,029,510** inferences, solver-free. Three ARM linear tasks (add, sub, neg)
+now close without a solver.
+
+**Cap decision (recorded, `XIX.C4`).** `x86.bignum_add_p25519` fired the 12 G cap at **12.31 GB**
+after one branch closed. Per `AGENTS.md` §7a a fired cap is a result, not a retry. Raising it is a
+decision, and it is made here once, explicitly:
+
+- [ ] **XIX.H2.** `arm/add_p256` finds **0 aggregates**: its accumulator presentation lacks disjoint
+  `(outgoing B, incoming 1)` carry paths, so the detector does not fire. That is a detector
+  limitation, not a mathematics limitation — record it against `XIX.D` (a certificate
+  representation the detector can be extended against).
+
+**Honest accounting note.** `ix83` reports the default-path totals moving by a constant `+21,789`
+across all tasks. That is the shared library text (bigger after the new entry points) inlined into
+every answer, not a changed proof: the tactic line is byte-identical. Totals from different commits
+are therefore **not** comparable at the last digit — always quote the commit.
+
+---
+
+# XX — Intake 2026-11-26: release, ASC compiler design, proof engineering
+
+Nothing omitted. `XX.F` supersedes `XIX.F` as the order of execution.
+
+## XX.0 — The release decision (this turn's priority)
+
+
+**Merge `staging` to `main` and publish to crates.io.** `main` has been at the 22 November
+`0.1.0` state while everything that matters — the aggregate close, the proof-object replay, the
+kernel charter — lives only on `staging`. An outside reviewer reading the default branch sees the
+old state; that is a publishing defect, not a documentation one.
+
+- [ ] **XX.0.1.** Verify the tree, then `git checkout main && git merge --ff-only staging`, bump the
+  version, update the changelog, tag, `cargo publish`, push `main` and the tag (AGENTS.md §5).
+
+- [ ] **XX.0.2.** If `cargo publish` cannot proceed (credentials, network), report exactly what is
+  missing and leave the repo in a state where one command finishes it. Do not fake a publish.
+
+## XX.C — x86 is a term-blowup, not a budget problem
+
+
+Doubling the cap doubled the peak (12.31 → 24.90 GB) and did not close. Something grows without
+bound.
+
+- [ ] **XX.C1.** Log term size (DAG nodes vs tree nodes) per phase in the correction-plus-bit-63
+  branch. Lost sharing or re-expansion is the hypothesis; test it.
+
+- [ ] **XX.C2.** Selector folding (`XX.B1`) may remove the branch entirely — retry x86 **after**
+  that, not before.
+
+- [ ] **XX.C3.** Do not raise the cap again without a recorded decision.
+
+## XX.D — The Arithmetic Structure Compiler (ASC-1 → ASC-2)
+
+
+Name adopted. It is not a detector; it is a compiler that decompiles machine code into arithmetic
+and emits the arithmetic as the proof. Passes, in order:
+
+- [ ] **XX.D1. Pass 1, lift.** Every word operation becomes an exact integer equation:
+  add/adc `s + 2⁶⁴c = a + b + c_in`; sub/sbc `s − 2⁶⁴b_out = a − b − b_in`;
+  mul/umulh `lo + 2⁶⁴hi = a·b`; shifts/masks as division with a named remainder;
+  csel/cmov `p·x + (1−p)·y` with `p ∈ {0,1}`.
+
+- [ ] **XX.D2. Pass 2, chain discovery by flag dataflow.** Chains come from following carry/borrow
+  **edges**, not instruction adjacency; limb weights `2^(64i)` come from load/store offsets, not a
+  pattern. This is what p256 fails on, and what ADX needs (`adcx`/`adox` run two interleaved chains
+  on CF and OF, so any pattern detector breaks).
+
+- [ ] **XX.D3. Pass 3, collapse.** Each chain becomes one weighted sum. Multiplication is the same
+  with column weights `Σ 2^(64(i+j))·aᵢbⱼ`. Montgomery reduction is `A + m·N = 2⁶⁴·A′` — one more
+  weighted equation plus a multiple of the modulus, so Montgomery and `IDEAL` fall out of the same
+  compiler rather than needing a separate route.
+
+- [ ] **XX.D4. Pass 4, selector folding** (this is `XX.B`), removing the oracle branches.
+
+- [ ] **XX.D5. Pass 5, ranges.** Carries in `[0,1]`, limbs in `[0,2⁶⁴)` by construction; composed
+  bounds from interval arithmetic over the weights; exactness from one lemma — congruent mod `2ⁿ`
+  and both in `[0,2ⁿ)` implies equal. This replaces the integrality `INT_ARITH` cannot do.
+
+- [ ] **XX.D6. Pass 6, close.** For a mod-`p` spec the certificate is an integer multiplier `k` with
+  `out − spec = k·p`, plus `out < p`.
+
+- [ ] **XX.D7. Output: one certificate format, plain data** — equations, weights, selectors, ranges,
+  multipliers — with **two backends**: the HOL Light tactic emitter (keeps statement identity and
+  the comparison against human proofs) and the Tekmerion kernel `LIA`/`IDEAL` check (polynomial
+  identity plus range checks, ~O(limbs²), not millions of inferences). The same certificate checked
+  both ways is the kernel's differential test at no extra cost.
+
+## XX.E — Rules that keep it honest
+
+
+- [ ] **XX.E1. Never fail silently.** `aggregates=0` is today a silent failure. When the compiler
+  cannot lift something it must name the node and the operation. That gives a coverage map, and the
+  misses say what to build next.
+
+- [ ] **XX.E2. Compiler is the default, SAT is the counted fallback.** Every SAT fallback is
+  counted, so "solver-free" becomes a measured percentage across the 27 tasks rather than a claim
+  about three named ones.
+
+- [ ] **XX.E3. Emit a readable algorithm** — "4-limb add, then conditional subtract of 2²⁵⁵−19,
+  selector = final borrow" — so a reviewer has something to read besides the assembly.
+
+- [ ] **XX.E4. Kernel rule discipline** (proof engineering): each rule gets a Lean soundness proof
+  **before** any headline number relies on it. Order: HOL route proves the result → the kernel rule
+  matches it on the same statement → only then is its cost a claim. Nobody may say the checker got
+  cheaper by getting weaker.
+
+- [ ] **XX.E5. Multi-backend correctness by oracle**, not `N` hard proofs: prove the scalar oracle
+  against the spec once, then each backend proves equivalence to the oracle (the `_CORRECT` +
+  `ensures2` pattern). For compiled outputs prefer **translation validation** per compile over a
+  verified compiler — it covers whatever produced the binary, including vendor toolchains.
+
+- [ ] **XX.E6. Integer-only normative universe, permanently.** Floats may exist as a declared,
+  non-normative universe with an explicit error contract. Once floats enter the normative
+  semantics, byte-exactness across substrates ends.
+
+- [ ] **XX.E7. "Better than aerospace", made specific.** A verification tool whose failure can only
+  miss an error is TQL-5 by DO-330. Claim the concrete target: **Tekmerion meets the TQL-1
+  objectives, the level written for code generators, although the standard would only require
+  TQL-5.** State the objectives it must meet; do not use the phrase without them.
+
+## XXI.A — Front page (done this turn)
+
+
+- [ ] **XXI.A3.** A docs-only `0.2.1` when the next substantive change lands: the *published* 0.2.0
+  artefact carries the superseded 5,233,638 / 2.83× figures in its packaged CHANGELOG.
+
+## XXI.B — The WIP checker's remaining defects (`wip/xix-i-frontier-bounded`, `9beb6ee`)
+
+
+The reviewer's source inspection, plus the distinction that matters most. `B1`, `B4` and the
+newly found `B7` are fixed in `ix87`.
+
+- [ ] **XXI.B2. All term and type tables remain resident.** Frontier-bounded *theorem* retention is
+  not frontier-bounded *total memory*. `ix87` publishes `peak_live_nodes` (theorem retention) and
+  `peak_rss_kb` (whole process, including the object bytes and tables) as separate numbers and
+  says which is which. Term-level liveness or bounded storage is still open.
+
+- [ ] **XXI.B3.** The consumer-count array (one `u32` per node) is still retained. It is metadata,
+  not theorems; reducing or externalising it is still open.
+
+- [ ] **XXI.B5.** `ValidatedTheory` fields are publicly mutable while the digest is cached: make
+  authority-bearing fields private; every extension yields a new validated value with a new
+  identity. **Still open.**
+
+- [ ] **XXI.B6.** Type-definition halves still conflict on freshness — make theory extension one
+  atomic justified operation producing both theorems. **Still open.**
+
+## XXI.C — The measurement that would let the checker claim something new
+
+
+Export the three solver-free proof objects (add/sub/neg) in the format the Rust checker already
+consumes, then time anybody's checker on the same objects on the same machine. `ix87` did the
+export and the timing; the independent side is blocked.
+
+- [ ] **XXI.C3. BLOCKED in `ix87`.** No HOLTrace or Candle binary/source is present offline; the
+  correct host `holtrace.cr.yp.to` is reachable but HOLTrace verifies its own `.50` trace format
+  inside HOL Light (`holtrace_restore`), not our `.hlpo`, so a converter or a re-recording is
+  required. No independent number was invented. The ready-to-run harness is
+  `tools/compare_checkers.sh <objects> [budget]`; it emits the blocked column unless
+  `INDEP_RUNNER`/`TRACE_DIR` are supplied. `holtrace.cr.cyp.to` (brief spelling) does not resolve.
+
+- [ ] **XXI.C4. Not claimable yet.** With `C3` blocked there is no checker-versus-checker result;
+  `ix87` publishes a baseline only and does not dress it up as a win. `C4` waits on `C3`.
+
+## XXI.D — Charter refinements (make the claims no stronger than the mathematics)
+
+
+- [ ] **XXI.D1.** Modular certificate: prove **`0 ≤ out < p`**, not merely `out < p`.
+
+- [ ] **XXI.D2.** Weighted multiplication columns: include the **carry, truncation and range**
+  obligations that column sums do not by themselves discharge.
+
+- [ ] **XXI.D3.** Montgomery identity: establish **divisibility, coprimality and the final residue
+  bounds**; `gcd(R,p)=1` is a premise that must be proved, not assumed.
+
+- [ ] **XXI.D4.** Backend equivalence must quantify over **memory, termination, exceptions and
+  observable behaviour**, not only the functional result.
+
+- [ ] **XXI.D5.** Integer-only normative universe: define **rounding, scaling, overflow and
+  conversion** precisely at every boundary, or the byte-exactness claim has holes.
+
+- [ ] **XXI.D6.** Do **not** assert `O(limbs²)` checking. Exact integer arithmetic has its own cost,
+  and the obligations exceed the multiplication identities. Complexity must come from a **theorem or
+  a measurement**, never an architectural assumption.
+
+- [ ] **XXI.D7.** The selector (`XX.B1`) is a **first-class object in ASC-IR**, not a tactic
+  optimisation: `s ∈ {0,1}`, `z = x − s·p`, and `s = [x ≥ p]` must be **proved** from the machine's
+  comparison flags. Expect some case distinctions to remain.
+
+## XXI.E — Assurance case
+
+
+- [ ] **XXI.E2. Structural coverage of Tekmerion's own code** (objective #5, the large one).
+  Nothing exists today. Measure MC/DC-like coverage over the qualification-relevant modules (guard,
+  freeze, emit, proof_object) and publish the uncovered branches as the gap it is.
+
+- [ ] **XXI.E3. Executable-object verification** (objective #9): the charter's self-certification.
+  Prerequisites: Lean rules (`XVII.B5`), Aeneas refinement, then the machine-code pipeline.
+
+- [ ] **XXI.E4.** CI: two freeze-parser mutants survive (`freeze.rs:885` invalid environment-value
+  type, `freeze.rs:917` invalid slice configuration). Kill them or record them as equivalent with
+  evidence; the harness is right to refuse a pass.
+
+## XXI.F — Release engineering, honestly stated
+
+
+- [ ] **XXI.F2.** No GitHub Release object exists for `v0.2.0`; the tag does. Create a release with
+  the CHANGELOG section, or state that tags are the release mechanism.
+
+- [ ] **XXI.F3.** Keep "27/27 per-file upstream build + whole-tree default `make` green" clearly
+  distinct from "the complete upstream proof suite was rebuilt" — it was not (452 ARM + 1758 x86
+  obligations).
+
+- [ ] **XXI.F4.** Proof-object checker remains **provisional** in every citation until `XXI.B` and
+  the soundness obligations are discharged.
+
+## XXII.A — CI is the release gate (P0)
+
+
+- [ ] **XXII.A1.** Two freeze-parser mutants survive (`src/tools/freeze.rs:885` environment
+  value-type validation; `:917` slice-flag validation). Kill them with tests, or record them as
+  equivalent **with evidence**. The harness is right to refuse a pass.
+
+- [ ] **XXII.A2.** Make a green assurance pipeline a **release precondition**: no version bump, tag
+  or publish while any mutation gate has survivors. `CHANGELOG` and the release procedure say so.
+
+- [ ] **XXII.A3.** `freeze-closure-v7.json` still pins `81f84db` and does not cover the IX.87
+  checker changes. Regenerate; do not tag until `XXII.A1` is green.
+
+## XXII.B — The reference checker that needs no download
+
+
+Reviewer's correction to the blocked baseline, and it is right:
+
+- [ ] **XXII.B1.** Write a replay that rebuilds each object **node by node in a fresh HOL Light
+  session using only the primitive rules of `fusion.ml`**, then check (a) `equals_thm` against the
+  original theorem and (b) `axioms()` unchanged. Run it on all three objects.
+
+- [ ] **XXII.B2.** Compare against the Rust checker on the same objects: does the Rust checker
+  accept **exactly** what HOL Light's kernel accepts? A disagreement in either direction is a
+  checker bug the corpus has caught. Publish the three-way table: HOL kernel time/memory, Rust
+  time/memory, verdict.
+
+- [ ] **XXII.B3.** This is checker-versus-checker against the kernel the statements are *about*, so
+  it needs no external tool and no network. It replaces the blocked column.
+
+## XXII.C — `alpha_eq` deserves an adversarial harness
+
+
+- [ ] **XXII.C1.** A differential fuzzer: generate random terms with heavy binder shadowing, and
+  compare `alpha_eq` against HOL Light's `aconv` on every pair. The bug found in IX.87 failed
+  **safe** (it refused a valid object); an alpha-equivalence bug can equally accept something it
+  should not, and that direction is silent.
+
+- [ ] **XXII.C2.** Also fuzz the substitution-pair ordering fixed earlier (`rev_assocd`), which the
+  same corpus caught.
+
+## XXII.D — The cost is INT_ARITH, not the branches
+
+
+- [ ] **XXII.D1. Premise minimisation fast path.** Prove each fact from only the aggregates that
+  mention its carrier; fall back to all of them when that fails. Cheap, and returns `add` to
+  ≈5.27M. This is a generic ASC pass, not an operation-specific special case.
+
+- [ ] **XXII.D2. Coefficient certificates instead of `INT_ARITH` search.** The compiler already
+  knows the weights; emit the linear combination as **fixed multipliers × premises** plus one
+  normalisation, instead of making `INT_ARITH` rediscover it per branch. This is `XIX.D1`, and it
+  now has the strongest evidence of anything on the list — and the same artefact the kernel's `LIA`
+  rule will check, so the HOL route and the kernel route share one format.
+
+- [ ] **XXII.D3.** Selector folding remains worth doing (`XX.B`), but it is **not** where the
+  measured regression is. Do not let it displace `D1`/`D2`.
+
+## XXII.E — Checker authority: three types, and the exporter must not supply the standard
+
+
+The finalizer currently builds the permitted theory from the recording's own collected
+dependencies when none is supplied, and derives the expected statement identity from the recording's
+footer. So the experiment shows consistency with a recorded derivation and its supplied environment;
+it does not show the environment or the specification was **independently authorised**.
+
+- [ ] **XXII.E1.** Three types, constructed only by kernel admission:
+  `UntrustedTheoryPackage` (from the exporter) → `ValidatedTheory` (private fields, immutable,
+  digest-bound, extension yields a new value) → `CheckedJudgment` (no public constructor).
+
+- [ ] **XXII.E2.** Refuse a certificate whose theory package was not validated by an external
+  authority; the exporter may not certify its own environment, just as it may not certify its own
+  imports (`XIX.G.1`).
+
+- [ ] **XXII.E3.** Type-definition freshness conflict stays open until extension is **one atomic
+  justified operation** producing both halves.
+
+## XXII.F — Resource limits are not one number
+
+
+The node budget now precedes the consumer array, but the whole file is still read and types/terms
+materialised first, and nested types are recursively **cloned** on table reconstruction — a possible
+resource amplification.
+
+- [ ] **XXII.F1.** Interned type identifiers; no recursive cloning on reconstruction.
+
+- [ ] **XXII.F2.** Independent limits, each enforced: total certificate bytes; node count **and
+      structural depth**; maximum coefficient size; rule applications; allocation budget; live
+      frontier. State which limit each refusal comes from.
+
+- [ ] **XXII.F3.** Target: authenticated immutable proof **blocks** so replay can be bounded-memory
+  without reintroducing the file-integrity race.
+
+## XXII.G — The comparator must be identity-bound, like everything else
+
+
+`tools/compare_checkers.sh` currently takes a trace by filename, returns status/time/memory, and
+does not establish that the two checkers checked the same judgment, theory or evidence; it also
+hard-codes a development path and does not cap the independent runner.
+
+- [ ] **XXII.G1.** Reuse the identity-bound comparison machinery (`XVII.A2`): matching statement
+  digests, authorised foundations, import scope, executable identities, and explicit timing
+  boundaries. Refuse a row whose identities do not match.
+
+- [ ] **XXII.G2.** No hard-coded paths; the independent runner goes through `tools/cap.sh`.
+
+- [ ] **XXII.G3.** An apparent speed advantage must not be explainable by one checker accepting more
+  assumptions or processing less evidence — that is exactly what the identity binding is for.
+
+## XXIII.B — L3: pay only for the premises used (cheap, do first)
+
+
+- [ ] **XXIII.B2.** Normalise each aggregate **once** into canonical linear form and reuse that
+      theorem in every case.
+
+- [ ] **XXIII.B3.** Close each identity with a single normalisation of
+      `lhs − rhs − Σ kᵢ·premiseᵢ`, with fixed `kᵢ` from the ASC certificate — no search.
+
+- [ ] **XXIII.B4.** Correction of record: in HOL Light the coefficient search inside
+      `REAL_ARITH`/`INT_ARITH` is OCaml computation and costs **no** primitive inferences. The cost
+      is normalising every atom and premise handed to the procedure, plus replaying the
+      combination. "Skip the search" is not the lever; "hand over less" is.
+
+## XXIII.C — L2: the human skeleton, with decision procedures replaced by certificates
+
+
+The human proofs are **not clever arithmetic**; they are one simple skeleton plus general decision
+procedures.
+
+- [ ] **XXIII.C1.** add: one simulation over 19 instructions → characterise the top carry once
+  (`carry_s13 <=> p_25519 <= m + n` via `FLAG_FROM_CARRY_LE` + `BOUNDER_TAC`) → `MOD_ADD_CASES` →
+  **one** `COND_CASES_TAC` → `REAL_ARITH_TAC`. **Two cases, not twelve.**
+
+- [ ] **XXIII.C2.** sub and neg: the congruence-plus-range lemmas
+  (`EQUAL_FROM_CONGRUENT_REAL`, `EQUAL_FROM_CONGRUENT_MOD_MOD`) — the same structure as ASC pass 5 —
+  finished by `REAL_INTEGER_TAC`/`INT_ARITH_TAC`/`BOUNDER_TAC`.
+
+- [ ] **XXIII.C3.** Replace each decision-procedure **side goal** with a replay of a certificate the
+  compiler already holds. Keep the human skeleton; do not out-rewrite Harrison.
+
+- [ ] **XXIII.C4.** Selector as a first-class ASC-IR object: `s ∈ {0,1}`, `z = x − s·p`,
+  `s = [x ≥ p]` **proved** from the comparison flags. Sufficient linear encoding:
+  `p·s ≤ x` and `x ≤ p − 1 + p·s` ⟹ `0 ≤ x − p·s ≤ p − 1`. Do not split the whole proof.
+
+## XXIII.D — L1: simulation, the lever that reaches every task
+
+
+`ARM_CONV` re-expands the instruction semantics at every occurrence (through `ARM_EXEC_CONV` and
+~15 rewrite/conversion passes) and computes **every** component the instruction writes, including
+flags nothing reads. ARM `ADCS` writes N/Z/C/V; x86 `ADC` writes Z/S/P/C/O/A. **In a carry chain
+only C is ever read.**
+
+- [ ] **XXIII.D1. Step-theorem cache.** One parametric theorem per opcode schema (decode →
+  transition, result in canonical update form); each step becomes INST + MP + read-over-write on
+  the operands only. Prior art: Fox (ITP 2015) precomputed ~318 per-schema step theorems and
+  memoised specialisations; 1024-bit addition 20.3 s → 0.03 s **wall time in HOL4** — that locates
+  the waste, it does not measure our win. We must measure **inference counts**.
+
+- [ ] **XXIII.D2. Demand-driven components.** Keep each state as an unevaluated update term; resolve
+  `read c s'` only when a later instruction or the postcondition reads `c`. Dead flags are never
+  normalised. `MAYCHANGE SOME_FLAGS` already permits them to change, so nothing need be proved.
+
+- [ ] **XXIII.D3. x86 hypothesis.** Dead P/A/O/S/Z terms duplicated across contextual case splits
+  are the likely cause of the memory blow-up (Lean's symbolic-simulation framework documents the
+  same O(2ⁿ) failure mode from contextual if-then-else). **Test**: count DAG nodes owned by
+  dead-flag terms in the correction-plus-bit-63 branch that fired the cap.
+
+- [ ] **XXIII.D4.** L1 is routine-independent, so it carries to multiplication and Montgomery, where
+  human proofs are dominated by simulation.
+
+## XXIII.F — ASC generality: from detected chains to a solved linear system
+
+
+- [ ] **XXIII.F1.** Replace shape detection with **sparse elimination on the lifted system**:
+  `Aₑxₑ + Aᵢxᵢ = b`; find sparse integer `λ` with `λᵀAᵢ = 0`; then `λᵀAₑxₑ = λᵀb`. The weighted
+  carry-chain aggregation is the special case. The **multipliers are the certificate**; the checker
+  never trusts the elimination algorithm.
+
+- [ ] **XXIII.F2.** Cost-aware, not dense: objective includes **sparsity, coefficient bit length and
+  reconstruction cost**. Fraction-free arithmetic where appropriate; a coefficient blow-up can make
+  the certificate more expensive than the original proof.
+
+- [ ] **XXIII.F3.** Targets: `arm/add_p256` (currently `aggregates=0`), `arm/add_p384`, interleaved
+  x86 `ADCX`/`ADOX` (two chains on CF and OF — any pattern detector breaks there).
+
+- [ ] **XXIII.F4.** Then the families: multiplication (column sums
+  `c_k + Σ_{i+j=k} aᵢbⱼ = r_k + B·c_{k+1}`), squaring (exploit symmetry `a² = Σ aᵢ²B^{2i} + 2Σ_{i<j} aᵢaⱼB^{i+j}`),
+  modular reduction (congruence), Montgomery (`T + m·p = R·u`, `gcd(R,p)=1` **proved**), pseudo-Mersenne
+  (`2^k ≡ c`).
+
+## XXIII.G — A certificate language, and a deliberately simple checker
+
+
+- [ ] **XXIII.G1.** Typed steps: `LinearCombination { terms: [(FactId, BigInt)], expected }`,
+  `Range { lower, upper }`, `IntegerCut { premise, divisor, expected }`,
+  `Congruence { identity, modulus }`, `CanonicalResidue { congruence, range, modulus }`,
+  `PolynomialIdentity { certificate }`, `Conditional { selector, when_true, when_false }`.
+
+- [ ] **XXIII.G2.** Reconstruct these through derived HOL Light rules first; later the native
+  backend checks the **same** normative certificate. **Never add a trusted native arithmetic oracle
+  to obtain attractive inference counts.**
+
+- [ ] **XXIII.G3.** Coefficient search may stay in the producer; the checker only verifies. Report
+  same-kernel expanded costs separately from native certificate costs.
+
+## XXIII.H — ASC-IR
+
+
+- [ ] **XXIII.H1.** Architecture-independent typed IR, SSA, with: exact-width words and their
+  integer interpretations; carry/borrow polarity; ranges with their supporting proofs; sparse
+  linear and polynomial equations; modular equivalence; boolean selectors; instruction and theorem
+  provenance; memory footprints and aliasing. Frontend proves the lift; optimiser transforms;
+  backend proves the certificate. That is what lets ARM and x86 share the optimiser.
+
+## XXIII.I — Optimise proofs the way LLVM optimises programs
+
+
+- [ ] **XXIII.I1.** Catalogue with proof equivalents: dead-derivation elimination, CSE of proved
+  facts, constant folding of modulus/width, sparse conditional constant propagation (selectors and
+  carries early), specialisation of generic theorems, loop-invariant (inductive arithmetic summary),
+  register-allocation analogue (minimise live proof dependencies), rule selection by cost,
+  translation validation per transformation, profile-guided optimisation from measured
+  reconstruction costs.
+
+- [ ] **XXIII.I2.** Cost model `J(D) = αI + βT + γM + δS`, used **internally** to choose; publish
+  the individual metrics; keep a **Pareto frontier** rather than one scalar.
+
+- [ ] **XXIII.I3.** Move optimisation **upstream into construction**, so unnecessary inferences are
+  never generated. Prior art: *Small Proofs from Congruence Closure* (FMCAD 2022); OpenTheory's
+  sharing, dead-inference elimination and purging (`SYM(REFL)=REFL`, `TRANS(REFL,p)=p`,
+  `MKCOMB(REFL,REFL)=REFL`, `EQMP(REFL,p)=p`).
+
+## XXIII.J — Relational transfer, when it is cheaper
+
+
+- [ ] **XXIII.J1.** Prove a clean version once, prove equivalence once, transfer (CryptOpt / SLOTHY /
+  *Relational Hoare Logic for realistically modelled machine code*). Use only when
+  `C_equivalence + C_simple < C_direct`; the compiler must predict or measure which route is
+  cheaper, and **report the equivalence proof's cost**.
+
+- [ ] **XXIII.J2.** Scope warning: SLOTHY-optimised code invalidates the human proof, so "beat the
+  human on this routine" ≠ "beat any human on any optimised routine". Do not conflate.
+
+## XXIII.K — Compression levers with their own accounting
+
+
+- [ ] **XXIII.K1. Abbreviation discipline.** s2n-bignum's `SIMD_SIMPLIFY_ABBREV_TAC` reports
+  1.6×–4.3× in adjacent NTT proofs by avoiding re-traversal of large terms. Try it on add/sub/neg.
+
+- [ ] **XXIII.K2. Dead-inference pruning.** Feasible, but the metric must be **pre-registered**:
+  "replay-checked, pruned kernel steps" is a different number from "inferences generated during
+  search". Define it before measuring, or the win is an accounting change.
+
+- [ ] **XXIII.K3. Parametric library** (Fiat's lesson, inverted): prove add/sub/neg once,
+  parametric in width, modulus and offset `C` with `0 < C < 2^32` (Jolt's `Fp128` pattern), then
+  each concrete routine is an instantiation plus a bounds check. **Pre-register the library
+  boundary**: if it is in the frozen shared library before evaluation, count it once; if
+  regenerated per problem, count it per problem.
+
+## XXIII.L — The Metamath Zero arena (define the metric before competing)
+
+
+MM0 verifies `set.mm` in ~195 ms single-threaded (2019, i7 3.9 GHz) with a `.mmb` format designed so
+checking costs about what reading costs, and an `mm0-c` verifier under ~3,000 lines of C.
+
+- [ ] **XXIII.L1. Do not claim orders of magnitude on `set.mm`.** 200 ms → 2 ms needs ~14.6 GB/s
+      just to read a 28.5 MB proof; 1000× needs ~146 GB/s. The winnable claim is **parity
+      single-threaded, then a multicore speedup from independent theorem sections** — after
+      verifying whether `mm0-c` is single-threaded.
+
+- [ ] **XXIII.L2. Head-to-head A**: import MM0's own `.mmb` (`set.mm`, `peano`) and check them; time
+      `mm0-c` against the Tekmerion kernel, single- and multi-threaded, same host, same files. Their
+      corpus, their format, no translation. Also benchmark `metamath-knife`.
+
+- [ ] **XXIII.L3. Head-to-head B (the real differentiator)**: export the *same* theorem
+      (`arm/add_p25519`) twice — fully expanded, and certificate-using — and measure checking work
+      and wall time for the same statement.
+
+- [ ] **XXIII.L4. Incremental re-verification axis**: content-addressed DAGs plus typed revocation;
+      `T_incremental = T_change + T_revocation + T_affected`. State that reuse ≠ verification from
+      scratch, and give it its **own** leaderboard where competitors may reuse equally.
+
+- [ ] **XXIII.L5. Self-certification axis**: a machine-code correctness theorem for the Tekmerion
+      checker binary on AArch64 and x86. If MM0's remains open, **that is a categorical lead, not a
+      factor** — but check MM0's current status before claiming anything.
+
+- [ ] **XXIII.L6. TCB comparison, item by item**: logic, verifier, ISA spec, hardware assumptions,
+      and any computation rule. A speedup that comes from trusting more is not a speedup.
+
+## XXIII.N — The reporting artefact
+
+
+- [ ] **XXIII.N1.** One table per commit: `task | human | generated (strict) | generated (amortised)
+  | ratio | wall human | wall generated | SAT closes | equals_thm`. **Losses stay in the table.**
+
+- [ ] **XXIII.N2.** Extend to all 27 once add/sub/neg win, then p256/p384/p521, then multiplication
+  and Montgomery. Do not scale before the pilot wins.
+
+- [ ] **XXIII.N3.** Statistics that mean something: medians and quartiles, Vargha–Delaney A12,
+  Mann–Whitney U, bootstrap intervals, Holm–Bonferroni across the family. Timing on bare metal with
+  counters; anything else is a scoped observation.
+
+- [ ] **XXIII.N4.** Contamination control: held-out split from obligations no model can have seen;
+  a memorisation probe per model; a contaminated arm is **withdrawn, not adjusted**.
+
+## XXIII.P — What IX.89 changes (recorded 2026-11-27)
+
+
+Measured, with the ablation check at `diff 0` on all six totals:
+
+| side | task | simulation | named arithmetic | support library | total |
+|---|---|---:|---:|---:|---:|
+| human | add | 42.5% | 6.9% | 0.3% | 1,848,494 |
+| human | sub | 58.0% | 11.1% | 0.3% | **1,283,174** (new) |
+| human | neg | 73.2% | 6.2% | 0.3% | 721,473 |
+| ours | add | 13.7% | 49.3% | 26.1% | 5,745,767 |
+| ours | sub | 7.5% | 66.4% | 16.6% | 9,029,510 |
+| ours | neg | 9.3% | 58.1% | 26.3% | 5,683,733 |
+
+- [ ] **XXIII.P3. Accounting, before anyone quotes a ratio.** Our answer is **self-contained** (the
+  benchmark's syntax gate requires it), so we pay 1.5M per task for library construction; the human
+  proof runs in a session where `base.ml` is already loaded. That is not a like-for-like session.
+  Report **three** numbers per task and never conflate them:
+  1. **strict self-contained** (what we have today; rule 3, the default claim);
+  2. **matched session** (our library preloaded and kernel-checked before the counter starts, as
+     the human's is) with the library's own cost in **ledger L7**, counted once and published
+     separately;
+  3. **amortised** over N tasks, shown beside (1), never instead of it.
+  Under (2) the current numbers would be ≈4.25M / 7.53M / 4.19M — i.e. ≈2.3× / 5.9× / 5.8× — so
+  the size of the claim depends entirely on which accounting is used, and that must be stated in the
+  same sentence as any ratio.
+
+- [ ] **XXIII.P4. Where the remaining human-scale work is, in order**: (i) the support library's
+  1.5M (make it reusable and counted once, not eliminated from the ledger); (ii) our aggregate fact
+  proof (1.18M add / 2.16M sub / 1.51M neg) — the `XXIII.B` premise fast path targets exactly this,
+  and IX.86 measured 477,376 inferences for one inert premise; (iii) our linear close (1.13M / 2.79M
+  / 1.56M) — the `XXIII.C` certificate replay targets this. Those three sum to 3.8M of our 5.75M on
+  `add`.
+
+- [ ] **XXIII.P5. Human decomposition is the target map**: add is 42.5% simulation + 29.2%
+  carry/arithmetic; sub 58.0% + 29.9%; neg 73.2% + 6.2%. Our equivalent phases must eventually
+  match those *shares*, not merely the total — matching a total by over-spending elsewhere is not
+  the result we want.
+
+---
+
+# XXIV — Intake 2026-11-27 (second): the phase table governs, witness compilation, and the strict-win threshold
+
+Nothing omitted. This section records the second external review (three briefs plus a correction),
+the derived figures that follow from IX.89, and the execution order that supersedes `XXIII.O` where
+they differ. `XXIII` text is kept unchanged; corrections are appended here. Items already carried in
+`XXIII` are named, not duplicated.
+
+Provenance tags: **[measured]** = a committed receipt; **[derived]** = arithmetic over a measured
+receipt (the derivation is shown); **[reviewer]** = supplied by the external review and not yet
+independently reproduced here; **[plan]** = a proposal with no measurement yet.
+
+## XXIV.0 — Corrections of record (append-only)
+
+
+- [ ] **XXIV.0.1. Supersede `XXIII.P5` (match the human *shares*).** Matching a cost distribution is
+  the wrong constraint: a proof that is cheaper on arithmetic and equal on simulation *must* have a
+  different distribution, and that is the wanted result. Replace with **per-phase absolute dominance**
+  (`XXIV.A1`): report every phase in absolute inferences beside the human's and claim a phase win only
+  where ours is lower. A total win obtained by overspending another phase is not a win, but neither is
+  a proof that wins on total and loses on a share.
+
+- [ ] **XXIV.0.2. Record that the human phase decomposition is a diagnostic reference, not a spec.**
+  The human proof is the competitor, not the architecture. Prefer Pareto improvements; do not require
+  the generated derivation to resemble the human one.
+
+- [ ] **XXIV.0.3. `neg` is the hardest race, not `add`.** Human `neg` spends only **193,307 [derived]**
+  outside simulation (721,473 − 528,166), against ours 3,657,519 (5,683,733 − 528,862 − 1,497,352).
+  That is the tightest budget on all three tasks. `add` is the quickest candidate for a first win; `neg`
+  is the architectural stress test. Use `neg` as the primary gate for `XXIII.B`/`XXIII.C`.
+
+- [ ] **XXIV.0.4. Step-theorem caching is part of winning add/sub/neg, not only a generality play.**
+  `XXIII.P1` measured that removing *all* our simulation still leaves 2.68×/6.51×/7.15× human, so the
+  cache alone cannot win. But the cache raises the *arithmetic* allowance: cutting `neg` simulation
+  ≈529K→≈100K raises the closing budget from ≈190K to ≈620K under the human target. Order stays
+  certificates-first; the cache is then required to close `neg`, and it is the lever that reaches
+  multiplication/Montgomery (`XXIII.D`).
+
+- [ ] **XXIV.0.5. Instrumentation reconciles; attribution is separate.** Identical instrumented and
+  uninstrumented totals prove the *instrument preserved* the count; a phase table summing to `diff 0`
+  proves *partition completeness*, not *correct attribution*. The harness must additionally validate
+  marker order and pairing (`XXIV.D`).
+
+## XXIV.A — Accounting: absolute-phase dominance, and the strict-win threshold
+
+
+### XXIV.A1. Per-phase absolute dominance (replaces `XXIII.P5`)
+
+- [ ] **XXIV.A1.** Report, for each task and each phase (a) init+digitise, (b) simulation,
+  (c) carry/aggregate facts, (d) final arithmetic, (e) other, the absolute inference count on **both**
+  sides. Claim a phase win only where ours < human's. **Acceptance:** the published table has both
+  absolute columns and a per-phase win/loss cell; no ratio is quoted without the accounting label
+  (`XXIII.P3`).
+
+### XXIV.A2. The three-number rule, enforced by tooling
+
+- [ ] **XXIV.A2.** `XXIII.P3` names three accountings. Enforce them mechanically: every emitted
+  report prints **strict self-contained**, **matched session**, **amortised over N** in that order,
+  and a report that omits any of the three fails `cargo test`. **Acceptance:** a test that feeds a
+  synthetic report missing a column and asserts rejection.
+
+- [ ] **XXIV.A3. Matched-session numbers are measured, not estimated.** Today they are the `XXIII.P3`
+  estimate ≈4,247,706 / 7,531,531 / 4,186,381 **[derived]**. Run the session where the support library
+  is built and kernel-checked *before* the counter starts, with the library cost captured once in
+  ledger **L7**. **Acceptance:** a receipt with the three measured matched-session totals and the L7
+  library construction cost, per task.
+
+### XXIV.A4. The strict-win library threshold `X` (the user's requested line)
+
+Strict total = library `L` + task-specific `T`. A strict win at the human total `H` requires
+`L ≤ H − T`; a 20 % win requires `L ≤ 0.8·H − T`. With IX.89 measured values **[derived]**:
+
+| task | `T` (total − library) | `X` = `H − T` | `X₈₀` = `0.8H − T` |
+|---|---:|---:|---:|
+| add | 4,247,706 | **−2,399,212** | −2,768,911 |
+| sub | 7,531,531 | **−6,248,357** | −6,504,992 |
+| neg | 4,186,381 | **−3,464,908** | −3,609,203 |
+
+Every `X` is **negative today**: *no* library size produces a strict win until `T` itself drops below
+`H`. This is the sharp form of the `XXIII.P3` point and it is the reason `XXIII.B`/`C` come before
+library linking in the race. After a pass reduces `T` to `T'`, the budget becomes `X' = H − T'` and
+the support library must be linked down to that. **Acceptance:** the reporting tool computes `X` and
+`X₈₀` per task from measured inputs, and `XXIV.A2`'s report prints them.
+
+- [ ] **XXIV.A5. State the precondition explicitly, every time:** "a strict win requires task-specific
+  cost below the human total, then the support library below `H − T`; neither holds yet". The
+  matched-session number is the honest first competitive claim.
+
+## XXIV.B — Witness compilation: the human skeleton with ASC-computed witnesses
+
+
+The human proofs are cheap because the witnesses are hand-typed (`XXIII.C2`). Compile them.
+
+- [ ] **XXIV.B1. `neg` first (least room).** Mirror the upstream skeleton exactly:
+  `EQUAL_FROM_CONGRUENT_MOD_MOD` with witness `if n = 0 then &0 else &p_25519 − &n`. The ASC computes
+  the witness, the theorem's congruence side goal, and the canonical-range side goal. Close each side
+  goal by **replay of a constructed certificate**, not by `REAL_INTEGER_TAC`/`INT_ARITH_TAC` over the
+  whole premise set. **Acceptance:** same `equals_thm` theorem; `equals_thm` check recorded; per-phase
+  table shows `neg` closing phase strictly below the human closing phase.
+
+- [ ] **XXIV.B2. `sub` next.** Witness `if m < n then --(&1) else &0` to `INT_REM_UNIQ`; same
+  construction. **Acceptance:** as `B1`, for `sub`.
+
+- [ ] **XXIV.B3. `add`.** One simulation, characterise the top carry once
+  (`FLAG_FROM_CARRY_LE` + `BOUNDER_TAC`→certificate), `MOD_ADD_CASES`, **one** `COND_CASES_TAC`
+  (two cases, not twelve), close by certificate replay. `XXIII.C1`. **Acceptance:** two-case proof,
+  `equals_thm`, closing phase below human's 49,680.
+
+- [ ] **XXIV.B4. Selector as a first-class object.** `s ∈ {0,1}`, `z = x − s·p`, `s = [x ≥ p]`
+  **proved** from comparison flags; encode with `p·s ≤ x` and `x ≤ p − 1 + p·s` ⟹
+  `0 ≤ x − p·s ≤ p − 1`; no global split. `XXIII.C4`. **Acceptance:** selector facts proved from
+  flags, not assumed; the aggregate close needs no oracle branch on that selector.
+
+- [ ] **XXIV.B5. Do not out-rewrite Harrison.** Keep the upstream lemma skeleton; replace only the
+  decision-procedure *calls* with certificate replay. `XXIII.C3`.
+
+## XXIV.D — Instrumentation hardening (the review's §8)
+
+
+None of these invalidate IX.89; they make the instrument hard to fool and externally reproducible.
+
+- [ ] **XXIV.D1. Marker order and pairing.** Reject missing markers, out-of-order markers, and
+  non-monotonic counters; require explicit start/end pairing for every instrumented arithmetic op.
+
+- [ ] **XXIV.D2. Hard failure on any reconciliation or ablation `diff ≠ 0`.** The receipt generator
+  must assert zero *before* publishing JSON, not merely print the difference.
+
+- [ ] **XXIV.D3. Mutation tests for the analyser itself.** Remove a marker, misplace one, duplicate
+  one; each must be rejected with a non-zero exit. (The "who watches the watchmen" control.)
+
+- [ ] **XXIV.D4. Portable paths.** Replace hard-coded local filesystem paths in `tests/ix89/*` with
+  repository-relative paths. **Acceptance:** the IX.89 harness runs from a clean checkout under
+  `cargo test` with no absolute path.
+
+## XXIV.E — Phase budget controller
+
+
+- [ ] **XXIV.E1.** A tool that, for a given target `τ` (default `0.8·H`) and accounting mode, prints
+  for each phase the **remaining allowance** `τ − Σ_{q≠p} current(q)`. This answers "can the remaining
+  architecture still hit the target?" The key number for `neg`: with simulation at 528,862 and
+  `τ = 577,178`, **everything else must fit in 48,316**; hence `XXIV.B` (replace the closing
+  `INT_ARITH_TAC` calls) and `XXIII.D` (cut simulation) are both load-bearing.
+
+- [ ] **XXIV.E2.** The controller refuses to propose a target that is not `0.8·H` or better without
+  an explicit recorded decision.
+
+- [ ] **XXIV.E3.** The effort-allocation percentages in the review (preamble/library 25 %, direct
+  certificates 25 %, selectors/shared reasoning 20 %, IR/lifting 15 %, checker assurance 10 %, DAG
+  optimisation 5 %) are **[reviewer] priorities, not measured returns**; record them as such, and let
+  the controller's outputs reorder them.
+
+## XXIV.F — The ASC experiment series (with an ablation each)
+
+
+Every experiment carries an ablation; simultaneous multi-mechanism changes are not a result.
+
+| id | intervention | primary endpoint | ablation |
+|---|---|---|---|
+| **ASC-00** | separate library cost from task cost (A: self-contained, B: preloaded kernel-checked library, C: minimal dependency-selected library) | complete phase accounting, `L` vs `T`, `X` | A vs B vs C on the same task |
+| **ASC-01** | select only necessary arithmetic premises | aggregate-fact + close inferences | gate on/off, per-task |
+| **ASC-02** | reuse normalised expressions/derived facts | repeated-derivation count | single-use vs shared |
+| **ASC-03** | fold selectors before global case splitting | branch count, close inferences | fold vs no-fold |
+| **ASC-04** | sparse dataflow aggregation (`XXIII.F1`) | `add_p256` aggregates ≠ 0, x86 generality | chain-detect vs sparse-eliminate |
+| **ASC-05** | direct linear certificates (Farkas-style, `XXIII.G`) | `INT_ARITH`-replacement cost | certificate vs tactic |
+| **ASC-06** | verified instruction summaries (`XXIII.D1`) | per-step inference count | cache on/off |
+| **ASC-07** | cost-aware proof extraction (`XXIII.I2`) | reachable DAG size | objective weights |
+| **ASC-08** | column-wise polynomial compiler (`XXIII.F4`) | multiplication correctness, cost | general vs column-wise |
+| **ASC-09** | native certified arithmetic backend (`XXIII.G2`) | soundness + checking cost | derived-rule vs native, same certificate |
+| **ASC-10** | frozen held-out evaluation | V1–V4 on unseen implementations | none (the gate) |
+
+- [ ] **XXIV.F1.** Pre-register each experiment's inputs and endpoint **before** running; report the
+  cost ledger too (L1 includes failed attempts).
+
+- [ ] **XXIV.F2.** ASC-00 first: it decides whether the gap is algorithmic or packaging.
+
+- [ ] **XXIV.F3.** Dependency-directed linking (P2) is a distinct mechanism with its own ablation:
+  *all lemmas linked* vs *needed closure linked*, both strict-accounted.
+
+## XXIV.H — Cost model, competition levels, financial accounting
+
+
+- [ ] **XXIV.H1.** `J(D) = αI + βT + γM + δS` (`XXIII.I2`) used **internally**; publish `I,T,M,S`
+  separately; keep a **Pareto frontier** of certificates, not one scalar score. A slightly larger but
+  much faster-to-check proof may win for some workload; another may win for archival audit.
+
+- [ ] **XXIV.H2. Four evaluation levels:** I = Curve25519 ARM add/sub/neg vs each human proof;
+  II = all 27 verified routines vs their baselines; III = additional families with general passes;
+  IV = frozen unseen implementations. `XXIII.N2`/`N4` carry the held-out rules.
+
+- [ ] **XXIV.H3. Held-out integrity:** freeze compiler, lemma bank, cost model, search budget and
+  corpus before the IV run; the human evaluator may inspect the human proofs; a contaminated arm is
+  **withdrawn, not adjusted**.
+
+- [ ] **XXIV.H4. Financial model** `C_total = C_setup + C_generation + N·C_verification + C_storage`,
+  with infrastructure prices stated and replaced by measured values; engineering effort reported
+  separately and never substituted for a computational victory. **[plan]** — the review's 100k-run
+  simulator is illustrative, not a result.
+
+- [ ] **XXIV.H5. Target thresholds (proposed, historical-human based, not forecasts):** beat each
+  human proof by 20 %. `add` ≤ 1,478,795; `sub` ≤ 1,026,539 **[derived; the human baseline now
+  exists]**; `neg` ≤ 577,178. Wall-time targets ≈0.399 s (`add`) and ≈0.142 s (`neg`), subject to
+  remeasurement on the same host.
+
+## XXIV.I — Literature and the novelty register
+
+
+- [ ] **XXIV.I1.** Read, in order: Fiat Cryptography (2019); CoqCryptoLine (2023); Myreen
+  *Decompilation into Logic*; *Proof Synthesis and Reflection for Linear Arithmetic*; *Checking LIA
+  Proofs in Lambdapi* (2024); VeriPB/CakePB (2025); CryptOpt (2023); AMulet2 (2022); *Small Proofs
+  from Congruence Closure* (2022); Carcara (2023); Candle extended (2025); *Fast, Verified Computation
+  for Candle* (2023).
+
+- [ ] **XXIV.I2. Add every claimed mechanism to `research/04-NOVELTY-REGISTER.md` with a class and the
+  single experiment that would settle it.** The classification discipline stands: a known
+  constituent caps a row at `UNVERIFIED_COMBINATION`; `PLAUSIBLY_NOVEL` requires a logged search.
+  Do **not** claim sparse elimination, proof reflection, carry telescoping or proof compression as
+  individually novel. The contribution to defend is their **integration into a machine-code arithmetic
+  proof compiler** and the measured capabilities of that compiler.
+
+- [ ] **XXIV.I3. Research combinations that have not been combined or inverted before** (deep-search
+  brief, recorded with receipts and search logs): see `research/receipts/xxiv-literature.md` and
+  `research/receipts/xxiv-search-log.md`. Candidate inversions to test, each requiring a logged
+  search before any novelty wording: (i) Fiat's specialisation **inverted** — recover the mathematical
+  structure from the implementation and specialise generic proofs to it; (ii) CryptoLine's
+  algebra/range split applied to **carry chains** with quotient/witness certificates rather than
+  bit-blasting; (iii) Myreen's decompilation **composed with** a linear-dataflow certificate so the
+  lifted functional model is the *proof input*, not a re-simulation; (iv) AMulet's column-wise
+  polynomial reduction driven by **machine-instruction-derived** partial products; (v) VeriPB
+  cutting-planes used for **selector/flag** constraints inside a HOL Light kernel proof; (vi) Carcara-style
+  elaboration in Rust feeding a **verified native checker** that validates the *same* certificate the
+  HOL Light derived rules replay (`XXIII.G3`); (vii) congruence-closure proof minimisation applied to
+  the **reachable DAG** of an exported object proof (`XXIII.I3`); (viii) LLVM-style **translation
+  validation** of each proof transformation. For each: nearest neighbour named, search logged, class
+  assigned before any claim.
+
+## XXIV.J — What is explicitly rejected
+
+
+- [ ] **XXIV.J1. No trusted native arithmetic oracle** to obtain attractive inference counts
+  (`XXIII.G2`). Same-kernel expanded cost and native-certificate cost are reported separately.
+
+- [ ] **XXIV.J2. No "victory by moving cost outside the counter."** Strict accounting is the default
+  claim; amortised sits beside it.
+
+- [ ] **XXIV.J3. No reframed null.** If no arm clears the published bar, record "stop" and why; do not
+  redefine the bar after seeing numbers (`XXIII.0` rule 5).
+
+- [ ] **XXIV.J4. No neural proof search / SAT tuning / generic tactic prediction as the immediate
+  lever.** The mathematical structure is sufficient for deterministic certifying compilation; those
+  techniques may return later on their own merits.
+
+- [ ] **XXIV.J5. No claim that Tekmerion beats every human proof.** An expert could invoke an optimal
+  certifying algorithm. Define a rigorous competition against **actual published expert proofs** and
+  refuse a misleading victory.
+
+## XXIV.K — State at intake (verified here, not assumed)
+
+
+- [ ] **XXIV.K1.** `staging` = `458ab05`, tree clean at intake. 45 local suites green is *reported*;
+  green CI is **not yet** established (P0).
+
+- [ ] **XXIV.K2.** The three human baselines are measured (IX.89): 1,848,494 / 1,283,174 / 721,473.
+
+- [ ] **XXIV.K3.** The counterfactual "all named arithmetic free" leaves 1,416,195 / 1,535,777 /
+  882,943 **[derived]**: `add` would beat human (0.766×), `sub` still loses (1.197×), `neg` still
+  loses (1.224×). This is not a lower bound, only a statement about the current architecture.
+
+- [ ] **XXIV.K4.** The review's subjective score table (vision 9.5, methodology 9.5, …) is **[reviewer]**
+  and is not a measurement; do not cite it as evidence.
+
+---
+
+# XXV — Intake 2026-11-27 (third): witness compilation is the mechanism; stop expanding the backlog
+
+Nothing omitted. This section records the third external review of `0b3a2a3` and the two follow-up
+corrections. It **supersedes** `XXIV.C` (execution order) and **amends** `XXIV.A1`, `XXIV.A4` and
+`XXIV.E`. `XXIV` text is kept; the corrections are appended here. Tags as in `XXIV.0`:
+**[measured]**, **[derived]**, **[reviewer]**, **[plan]**.
+
+## XXV.0 — Corrections of record (append-only)
+
+
+- [ ] **XXV.0.1. The mutation score is reachability-strength, not assertion-strength.** Each mutant
+  replaces `Err(Refused::new(..))` with `Ok(todo!())`; `todo!()` panics, so **any test that reaches
+  the site kills the mutant**, even one that never checks that the refusal happened. `101/101` at this
+  strength measures coverage of the site, not that every refusal is asserted. Until the second
+  operator in `XXV.E` runs, every published figure says **"reachability-strength"** and nothing more.
+  (The two survivors closed in IX.90 were genuine: those sites had no test at all.)
+
+- [ ] **XXV.0.2. Absolute phase dominance is diagnostic, not compulsory.** Amend `XXIV.A1`. A cheaper
+  **total** proof remains a valid total-cost victory even if one phase becomes more expensive. Report
+  every phase absolutely and name any regression, but do **not** make per-phase non-regression a
+  constraint on the optimiser. The objective is the total under the stated accounting; the phase table
+  is the diagnostic that stops a coincidence from being sold as a win.
+
+- [ ] **XXV.0.3. "Strict" means strict.** Amend `XXIV.A4`. Matching is not winning: a strict
+  inference-count victory requires `L + T < H`, i.e. for integer counts `L ≤ H − T − 1`. The earlier
+  `L ≤ H − T` permits a tie. `X = H − T − 1` per task; every `X` is still negative today, so the
+  precondition `T < H` is unchanged.
+
+- [ ] **XXV.0.4. Resolve the execution-order contradiction.** `XXIV.A4` says task-specific cost must
+  fall before library linking can deliver a strict win, but `XXIV.C` scheduled full
+  dependency-minimal linking (P2) before certificate replay (P5). **Measure the library first, then
+  pursue whichever mechanism offers the greatest experimentally supported reduction.** The order in
+  `XXV.C` replaces `XXIV.C`.
+
+- [ ] **XXV.0.5. CI is not yet fully green.** The latest workflow passed cargo tests, clippy, the
+  OCaml elaboration gate and all three mutation stages, then was **cancelled during the scaffold
+  self-test**; the previous completed run failed at the guard mutation stage. A complete green run of
+  `.github/workflows/ci.yml` is still outstanding (`XXV.F`).
+
+- [ ] **XXV.0.6. No arithmetic compiler or checker implementation changed between `458ab05` and
+  `0b3a2a3`.** All inference baselines are unchanged. Do not quote a new performance number that is
+  not backed by a new run on the tree that contains the change.
+
+## XXV.A — Proof amplification: a new reported metric (ledger L9)
+
+
+Define, for one theorem:
+
+`A = I_expanded / N_certificate_operations`
+
+where `I_expanded` is the primitive inferences the same-kernel expansion costs and
+`N_certificate_operations` is the number of certificate steps (e.g. `LinearCombination`,
+`CanonicalResidue`). It measures how compactly the certificate **represents** the derivation.
+
+- [ ] **XXV.A1.** Add **L9 = proof amplification** to the ledger list of `XXIII.0`, never merged with
+  L1–L8. It is **not** a speedup: different operations cost different amounts. Report separately:
+  checking wall time, CPU cycles, certificate bytes, and the cost of establishing the reusable rules.
+
+- [ ] **XXV.A2.** The review's illustrative `3,000,000 / 1,000 = 3,000×` is **[reviewer]**, a model,
+  not a Tekmerion result. Do not publish it as a measurement.
+
+- [ ] **XXV.A3.** Report L9 only once a certificate backend exists (`XXV.C` step 4); until then mark it
+  **not measurable** rather than inventing a denominator.
+
+## XXV.B — Witness compilation becomes ASC's defining mechanism
+
+
+The review's strongest recommendation: the compiler must **recover the mathematical witnesses from the
+instruction-derived structure**, not from the human proof scripts. For a modular result the decisive
+witness is a quotient, selector or correction coefficient: recover `x − r = q·p` and certify
+`0 ≤ r < p`; that establishes the canonical residue.
+
+- [ ] **XXV.B1.** Human proofs are the **competitive baseline, not a hidden input**. The witness must
+  be derivable from the lifted per-limb equations and the goal alone. Acceptance: the same witness is
+  produced when the human proof text is unavailable to the producer (record that the producer never
+  read it).
+
+- [ ] **XXV.B2. Negation witness compiler prototype first** (`XXV.C` step 3). The witness is
+  `q = [a > 0]`, `r = q·p − a` for `0 ≤ a ≤ p`, including `a = 0` and `a = p`. Derive `q` from the
+  borrow/zero-test flags in the instruction equations, prove `0 ≤ r < p` by certificate replay, and
+  close with the upstream congruence lemma. Acceptance: `equals_thm` against the upstream `_CORRECT`;
+  the witness printed with its derivation; human proof text not consulted.
+
+- [ ] **XXV.B3.** Then the same mechanism for `sub` (`q = if m < n then −1 else 0`) and `add`
+  (`q = [s ≥ p]`, selector constraints `p·s ≤ s'`, `s' ≤ p − 1 + p·s`).
+
+- [ ] **XXV.B4.** Do **not** wait for ASC-IR, a proof VM, or the native kernel. A small, sound,
+  end-to-end witness experiment outranks a hundred architectural requirements.
+
+## XXV.C — Execution order (supersedes `XXIV.C`)
+
+
+| priority | deliverable | done criterion (pre-registered here) |
+|---|---|---|
+| 1 | Fully green CI | One complete green run of `.github/workflows/ci.yml`; receipt with the run id. |
+| 2 | Measured matched-session baselines | L7 library cost measured once; three totals per task (strict / matched / amortised) under `XXIII.P3`; `X = H − T − 1` computed per task. |
+| 3 | Negation witness compiler prototype | `equals_thm` on neg; witness derived from instruction equations; closing phase recorded absolutely; human proof text not read. |
+| 4 | Sparse certificate replay replacing `INT_ARITH_TAC` | Same theorem; close phase strictly below the human close (neg 44,425 · add 49,680 · sub 90,227) or a recorded reason it cannot be. |
+| 5 | New inference counts, exact theorem equality and timing | A receipt table: task · human · strict · matched · L9 · wall median-of-5 · `equals_thm`. Losses stay in. |
+| 6 | Dependency-minimal support library | The indirect closure needed per theorem is computed and constructed; the library cost drops from 1.5M, with the amount pre-registered before the run. |
+| 7 | First strict-accounting victory | `L + T < H` on at least one task, with `equals_thm`, zero hypotheses, `axioms()` unchanged. |
+| 8 | Generalisation to subtraction and addition | The same frozen compiler wins on `sub` and `add` with no per-task patch (V4). |
+
+- [ ] **XXV.C1.** Note that `XXV.C` steps 3 and 4 ("neg witness", "certificate replay") run at the
+  **same stage**; AGENTS §2 still requires one subagent at a time, so "parallel" means planned together,
+  executed sequentially.
+
+- [ ] **XXV.C2.** Measure the library (step 6) **before** committing to a large linking effort, then
+  let the measured reduction choose between library work and certificate work. Do not let the schedule
+  become an assumption that survives contrary evidence.
+
+## XXV.D — Pre-registered numbers for P4, P6, P7, P8 (no post-hoc "done")
+
+
+The general acceptance rule ("a receipt, not a look") is not enough for these; the number is fixed
+**before** the run and reported whether or not it is met.
+
+- [ ] **XXV.D2. P6 — congruence-plus-range negation route.** `neg` **non-simulation** task cost
+  `< 192,611` (so that with a simulation cache at the human level the total can beat 721,473), and the
+  closing phase `< 44,425` (the human neg close). Report both absolutely.
+
+- [ ] **XXV.D3. P7 — step-theorem cache, moved next to P5.** Done criterion: `neg` **simulation**
+  measured in absolute inferences against the human's **528,166**. Pre-register two thresholds:
+  (i) at most 528,166 (match); (ii) at most **100,000** (the 5.3× cut that raises the arithmetic
+  allowance from ≈192K to ≈620K). It changes how hard the negation target is, so it runs **with**
+  step 3–4, not after step 8. Prior art anchor: Fox measured inference counts too (see `XXV.H3`).
+
+- [ ] **XXV.D4. P8 — sparse arithmetic IR.** `arm/add_p256` emits at least one aggregate (today
+  `aggregates=0`); `x86/add` closes without exhausting the 12 G cap; an interleaved `ADCX`/`ADOX`
+  routine is handled. Report the cap peak for each.
+
+## XXV.E — Mutation operator 2: silent acceptance
+
+
+The `Ok(todo!())` operator proves a test **reaches** the site. The failure a checker must not have is
+**accepting what it should refuse**, which `todo!()` cannot model because it panics.
+
+- [ ] **XXV.E3.** Classify and document any surviving assertion-strength mutant as either a missing
+  assertion (fix the test) or an equivalent mutant (record why, with evidence), as `EQUIVALENT` does.
+  — **Zero survivors**, so nothing to triage today. Still open: the **40 invalid** sites need a
+  variant-specific “plausible value” operator (e.g. a hand-written `impl Default`-free construction or
+  a per-site replacement table) before the accept score can cover all 101.
+
+- [ ] **XXV.E4.** The harness must fail the build when any valid assertion-strength mutant survives.
+  — **Implemented** (non-zero on any valid accept survivor) but **not wired into CI**; the CI step
+  still runs the reachability operator only. Deliberate, until `XXV.E3` raises the valid count.
+
+## XXV.F — CI green (priority 1)
+
+
+- [ ] **XXV.F2.** Green CI is a release precondition; `main` is not moved while any stage is red or
+  cancelled.
+
+## XXV.G — Freeze the research backlog
+
+
+- [ ] **XXV.G1.** No new research programme, architecture document or objective list until either
+  (a) the first strict-accounting victory (`XXV.C` step 7), or (b) a recorded stop. The existing
+  agenda (structure recovery, sparse elimination, certificate compilation, proof optimisation, native
+  checking, formal soundness, executable refinement, incremental evidence, MM0) is sufficient.
+
+- [ ] **XXV.G2.** A literature sweep is permitted only when it feeds an experiment already scheduled
+  in `XXV.C`; its output is an extraction, not a new backlog (`XXV.H`).
+
+## XXV.H — Targeted literature requirements (not a new backlog)
+
+
+The review asks for novel/inverted combinations; the rule is that each search must be tied to a
+scheduled experiment and logged before any novelty wording (`XXIV.I2`, `XXIV.I3`).
+
+- [ ] **XXV.H1. Witness compilation / canonical residues.** Search for prior art that **derives**
+  quotient/selector witnesses from machine-code arithmetic for modular correctness (as opposed to
+  supplying them by hand, as CoqCryptoLine's assembly models do). Log queries and hits.
+
+- [ ] **XXV.H2. Proof amplification.** Search for "proof amplification", "certificate operations vs
+  primitive inferences", "proof compression ratio" with an explicit denominator. Record whether any
+  work reports a certificate-operations count alongside an expanded-inference count.
+
+- [ ] **XXV.H3. Fox's inference counts (correction to `XXIII.D1`).** Fox ITP 2015 Tables 2–3 are headed
+  **"decompilation time (and inferences)"**; they give counts such as `142.5 s (73,039 i)`,
+  `20.3 s (3.3 Mi)` → `0.03 s (8,435 i)` for the 1024-bit addition warm state, i.e. a **≈391×
+  inference reduction** from the step-theorem cache, not a wall-time-only result. Verified against the
+  author PDF (`https://r.jina.ai/https://acjf3.github.io/papers/itp15.pdf`) on 2026-11-27. This
+  corrects the `XXIII.D1` sentence "that measured wall time in HOL4, not an inference count".
+  Caveats: HOL4, model-evaluation only, warm state, table columns misaligned in the extraction — do
+  not attribute a per-row figure beyond the arithmetic above.
+
+- [ ] **XXV.H4. Mutation operators.** Record the standard operator taxonomy (value replacement,
+  condition-negation, guard-deletion, silent-acceptance) and cite the mutation-testing source used;
+  the point is that `todo!()` substitution is a reachability operator, not an assertion operator.
+
+- [ ] **XXV.H5. Silent-acceptance precedent in verified checkers.** Search whether verified checkers
+  (CakeML/Candle, Carcara, cake_lpr, MM0) have adversarial "should reject" test suites, and record the
+  pattern. Do not claim novelty for adversarial negative testing.
+
+## XXV.I — What the review confirms and what it does not change
+
+
+- [ ] **XXV.I1.** The strict-win table (`XXIV.A4`) is correct in form; only the inequality tightens
+  (`XXV.0.3`). Every `X` is negative today.
+
+- [ ] **XXV.I2.** Dropping share-matching for absolute per-phase reporting is confirmed; only its
+  compulsory status changes (`XXV.0.2`).
+
+- [ ] **XXV.I3.** The review's subjective scores (vision 9.5, methodology 9.6, engineering 8.8, …) are
+  **[reviewer]** and are not measurements; do not cite them as evidence.
+
+- [ ] **XXV.I4.** Native checker soundness, independent checker comparison, and human-proof
+  outperformance remain **unestablished**. No document may imply otherwise.
+
+---
+
+# XXVI — Intake 2026-11-27 (fourth): regenerated thresholds, neg witness first, CI duplication
+
+Nothing omitted. Records the fourth review of `189eaed` and the follow-up corrections. `XXVI.0`
+supersedes the **numbers** in `XXIV.A4` (the rule stands; the figures are stale); `XXV.C` step 3 gains
+a pre-registered target; `XXV.E` gains coverage accounting and two operators.
+
+## XXVI.0 — Corrections of record (append-only)
+
+
+- [ ] **XXVI.0.1. The strict-win thresholds in `XXIV.A4` are stale.** IX.91 changed `T` for `add` and
+  `sub`, so `X = H − T − 1` must be regenerated from the same commit as the totals or the table
+  contradicts itself. Measured at `cdd673f` / `189eaed` **[derived]**:
+
+  | task | `T` (total − library) | `X = H − T − 1` | `X₈₀ = 0.8H − T` |
+  |---|---:|---:|---:|
+  | add | 3,770,330 | **−1,921,837** | −2,291,535 |
+  | sub | 6,719,615 | **−5,436,442** | −5,693,076 |
+  | neg | 4,186,381 | **−3,464,909** | −3,609,203 |
+
+  All still negative, so the conclusion is unchanged; `add` is substantially closer. Supersedes the
+  `XXIV.A4` figures (add −2,399,212 · sub −6,248,357 · neg −3,464,908; the last differs by the `−1`).
+
+- [ ] **XXVI.0.2. Derived matched-session ratios at this commit** **[derived]**: subtract the
+  per-task library cost (1,498,061 / 1,497,979 / 1,497,352): **add 3,770,330 = 2.04×**, **sub
+  6,719,615 = 5.24×**, **neg 4,186,381 = 5.80×** human. Further task-specific reduction required to
+  match: **51.0 % / 80.9 % / 82.8 %**. These are derived, not measured; `XXV.C` step 2 measures them.
+
+- [ ] **XXVI.0.3. "Accept 61/61" is 61/101 sites covered**, not full coverage. 40 sites have an `Ok`
+  payload with no `Default`, so they have no valid accept mutant. Every published mention says
+  **"61/101 sites covered at accept strength"** until `XXVI.E2` closes the gap.
+
+- [ ] **XXVI.0.4. CI cancellation is the 30-minute workflow timeout.** The reviewer's logs show four
+  consecutive runs cancelled at 30:18–30:20 (initial steps green) and `selftest.sh` repeating the
+  cargo test and mutation harnesses already run earlier in the job. Treat timeout exhaustion as the
+  working cause (the log does not state it); fix by restructuring (`XXVI.F`), not by raising the
+  timeout alone.
+
+- [ ] **XXVI.0.5. The Fox correction is accepted.** Fox ITP 2015 reports inference counts in its
+  "decompilation time (and inferences)" tables (`XXV.H3`). This is prior-art evidence for the
+  mechanism, **not** a transferable performance forecast for Tekmerion.
+
+## XXVI.A — New engineering objectives with their own criteria
+
+
+- [ ] **XXVI.A1. Budget controller reads the latest receipt.** Replace hand-maintained `X`/matched
+  figures in prose with a tool that computes `T`, `X`, `X₈₀` and the matched-session ratio from the
+  committed JSON/receipt for a named commit, and prints the commit it used. Acceptance: a test feeds
+  a synthetic receipt and asserts the four derived values.
+
+- [ ] **XXVI.A2. Failed fast-path attempts are counted in cost, not just inferences.** Record the
+  number and wall/CPU cost of failed slim/fast attempts (a failed search can be expensive without
+  producing inferences). Report it next to the phase table.
+
+- [ ] **XXVI.A3. Distinguish expected proof failure from unexpected implementation error.** Replace
+  the blanket `try ... with _ ->` in the fast paths with a classifier so a genuine bug is not
+  silently treated as "fast path inapplicable". Acceptance: an injected non-proof exception is
+  re-raised, not swallowed.
+
+## XXVI.B — Certificate-directed dependency selection (the general form of the fast path)
+
+
+The current fast path selects the aggregate that *mentions* the carrier. The reviewer's correction:
+a mentioning equation need not be needed, and a non-mentioning one may establish a required bound.
+
+- [ ] **XXVI.B1.** Select premises from the **certificate's own coefficient support**: for
+  `g = Σ λᵢ·eᵢ` keep premise `eᵢ` iff `λᵢ ≠ 0`; for inequalities keep those used by the certified
+  non-negative combination, its rounding steps and supporting bounds. `XXIV.I3`/`XXIII.B3`.
+
+- [ ] **XXVI.B2. Cache normalised rows** — extract each premise's linear form once per branch and
+  reuse it, instead of re-extracting per attempt (`XXVI.A2` measures the attempts).
+
+- [ ] **XXVI.B3.** Acceptance: the fact phase drops further on `sub`/`neg` with `equals_thm`
+  unchanged; a failed attempt count is published.
+
+## XXVI.C — Negation witness compiler (pre-registered, the next decisive experiment)
+
+
+**Order:** neg witness first. The matched-session baseline (`XXV.C` step 2) runs afterwards, because
+AGENTS §2 and §7a forbid two proof builds at once; the battery is sequential even when the tasks look
+independent.
+
+- [ ] **XXVI.C1. Pre-registered target (write before the first run).** From IX.89 the human neg
+  **closing phase (d) is 44,425** and the human total is 721,473. Pre-register:
+  (i) **generated neg closing phase < 44,425**;
+  (ii) aggregate-fact + linear close together **(currently 1,511,696 + 1,563,214 = 3,074,910)**
+  strictly lower, with the amount recorded;
+  (iii) **matched-session total < 721,473**, stretch **≤ 577,178**;
+  (iv) **`equals_thm` mandatory** (IX.91 did not rerun it);
+  (v) **SAT closes = 0**.
+  The phase-level result is published even if the full proof still loses.
+
+- [ ] **XXVI.C2. The mathematics.** For `0 ≤ a ≤ p`, `p > 0`: `q = [a > 0]`, `r = q·p − a`. Prove
+  `a + r = q·p`, `0 ≤ r`, `r < p`; that is `r` is the canonical residue of `−a mod p`. Sufficient
+  linear encoding: `q ∈ {0,1}` and `q ≤ a ≤ p·q`; with `r = p·q − a` these give `0 ≤ r < p`.
+  Prove the generic selector lemma **once**, then instantiate it.
+
+- [ ] **XXVI.C3. The selector comes from an OR-reduction zero test, not a carry.** In `add`/`sub` the
+  selector is a carry/borrow; in `neg` the code ORs the limbs and tests the result. `q = [a > 0]`
+  needs the bridge from the OR-reduction result to `q`. **Add "selector from OR-reduction zero test"
+  as a selector kind in ASC pass 4, alongside carry and borrow**, proved via
+  `BIGNUM_OF_WORDLIST_EQ_0`, `VAL_EQ_0`, `WORD_SUB_EQ_0`, `WORD_OR_EQ_0`. Build it generally: every
+  negation and conditional-zero routine among the 27 needs it.
+
+- [ ] **XXVI.C4. The machine connection must be proved, not assumed.** ASC must recover and prove the
+  link between the actual machine output, the input and the selector. Constructing the mathematically
+  correct expected result does not verify that the machine computes it. Acceptance: the witness and
+  the output word are related by a checked theorem from the instruction equations.
+
+## XXVI.D — Simulation floor (second, not first)
+
+
+The current neg simulation is 528,862 — 73.3 % of the **human's entire budget**. Remaining budget to
+beat human: **192,610**; for a 20 % win: **48,316** (includes every other phase and any chargeable
+library cost).
+
+- [ ] **XXVI.D1.** Sequence stays **witness first, simulation compression second** (`XXIII.D`/`XXV.D3`).
+  Fox's HOL4 inference counts are prior-art evidence for the mechanism, not a forecast for Tekmerion.
+
+## XXVI.E — Mutation testing: close the 40-site gap and add operator 3
+
+
+- [ ] **XXVI.E1.** Report **reachability** and **accept** separately and, for accept, always the
+  **coverage** (`61/101`) next to the score.
+
+- [ ] **XXVI.E2. Cover the 40 `Default`-less sites.** Provide a test-only plausible constructor for
+  each `Ok` payload type (`Json`, `SealedManifest`, `GuardPolicy`, `Closure`, `&BTreeMap<..>`,
+  `&Json`, `std::process::Output`, `EffectiveConfig`) behind `#[cfg(test)]` or the mutation feature,
+  so every one of the 101 sites gets a valid accept mutant. Acceptance: `accept 101/101` (or a
+  recorded equivalent for any site that genuinely cannot be modelled).
+
+- [ ] **XXVI.E3. Operator 3: plausible, structurally valid, semantically unauthorised.** E.g. a
+  malformed manifest mutated into a well-formed one that silently ignores the malformed field. Tests
+  whether invalid evidence propagates through the whole acceptance pipeline. Acceptance: at least one
+  such mutant per pipeline stage, with the outcome classified.
+
+- [ ] **XXVI.E4. Classify outcomes, not just killed/survived**: `correct refusal` ·
+  `incorrect acceptance` · `downstream panic` · `timeout` · `infrastructure failure`. These are not
+  equal evidence; report counts per class.
+
+## XXVI.F — CI: restructure, do not just raise the timeout
+
+
+- [ ] **XXVI.F1.** Split into independent jobs: ordinary tests + clippy; mutation (reachability and
+  accept) with its own timeout and recorded cost; scaffold integration. Remove the duplicate heavy
+  work (`selftest.sh` re-runs `cargo test` and both mutation harnesses already run as separate steps).
+
+- [ ] **XXVI.F2.** Add a `SELFTEST_SKIP_HEAVY=1` mode to `tools/selftest.sh` so CI can run its distinct
+  checks without repeating the full suite and mutation stages, while retaining every distinct
+  validation.
+
+- [ ] **XXVI.F3.** Require every job green before release; record the run id. A cancellation is still
+  not a pass.
+
+## XXVI.G — No further backlog expansion
+
+
+- [ ] **XXVI.G1.** No new programme documents until the neg witness result (or a recorded stop).
+  `XXV.G` stands. The next artefact is a measurement, not a plan.
+
+---
+
+# XXVII — Intake 2026-11-27 (fifth): the close is refuting branches that should not exist
+
+Nothing omitted. Records the fifth review of `ed55b94` and the follow-up note. `XXVII.0` corrects
+`XXVI`/IX.92 statements; `XXVII.A` is the next milestone; the research backlog stays frozen
+(`XXV.G`).
+
+## XXVII.0 — Corrections of record (append-only)
+
+
+- [ ] **XXVII.0.1. IX.93 is the important result, not mainly for the 500×.** Two of the ten neg
+  branches are **propositionally inconsistent**; the 108-inference kernel refutation is a safety
+  net. The real finding is that neg's 1.36M closing phase is largely the cost of **case-splitting
+  too finely and then refuting branches that could not have happened**. The fix is to make two
+  branches, not to refute ten (`XXVII.A`).
+
+- [ ] **XXVII.0.2. Fix the phase instrumentation before any further phase claim.** `XXVI.C7`: the
+  `bridge:pre-close` / `bridge:post-close` anchors sit inside the `| None ->` fallback, so phase D
+  bills only fallbacks. Move them to bracket the whole close. IX.92 §3 already states this; no new
+  phase-level number is published until it is fixed.
+
+- [ ] **XXVII.0.3. Correct the IX.92 magnitude.** IX.92 §4 says the neg close is "three orders of
+  magnitude above the human closing phase". The ratio is **1,364,282 / 44,425 ≈ 30.7×**, i.e. ≈1.5
+  orders, and the two numbers must be compared at **equivalent phase boundaries**. Append the
+  correction to `research/receipts/ix92-slim-close.md` (do not rewrite).
+
+- [ ] **XXVII.0.4. Keep IX.92 and IX.93 separate.** IX.93's probe ran against the **full-close**
+  baseline; subtracting its 107,691 from IX.92's 5,469,909 is not a valid cumulative figure. Only a
+  combined experiment may add them.
+
+- [ ] **XXVII.0.5. Preserve the IX.93 harness.** The executable probe is in git-ignored `.bench/`.
+  Commit a reproducible harness and the inputs needed to regenerate it (`XXVII.F`), or the most
+  interesting result of the round is not externally reproducible.
+
+- [ ] **XXVII.0.6. CI P0 is a missing dependency, not a code failure.** The isolated mutation job
+  fails `the_committed_answer_parses_with_the_real_ocaml_front_end` with "ocamlc is required"; the
+  lifecycle harness runs the full suite and needs OCaml. Add `ocaml-nox` and
+  `binutils-aarch64-linux-gnu` to the mutation job. **Do not weaken the elaboration gate.**
+
+- [ ] **XXVII.0.7. Derived matched-session ratios at IX.92** **[derived]**: add 3,641,239 = **1.97×**
+  (further task-specific reduction 49.2 %), sub 6,487,297 = **5.06×** (80.2 %), neg 3,972,557 =
+  **5.51×** (81.8 %). Derived, not measured.
+
+- [ ] **XXVII.0.8. Neg counterfactual:** if aggregate-fact construction and the entire close region
+  were free and library construction excluded, neg would still cost ≈**1,096,579** against the human
+  721,473. Pruning must remove **upstream** work, not just the last tactic.
+
+## XXVII.A — Two branches, not ten (the next milestone)
+
+
+The human proof has **one case per witness shape** (two total). The generated proof has ten. Split
+**once** on the witness selector `q = [n ≠ 0]`, giving one branch per shape, each closed by its
+witness and a certificate.
+
+- [ ] **XXVII.A1. Pre-register the target before the first run.** For `arm/neg_p25519`:
+  (i) **branches = 2** (down from 10); (ii) **closing phase < 44,425** (the human neg close);
+  (iii) `equals_thm` and `axioms()` checked in the same run; (iv) SAT closes = 0.
+
+- [ ] **XXVII.A2. Check consistency before creating a branch.** An OCaml-side check of the candidate
+  condition set costs **no** kernel inferences; an inconsistent branch is never created. Record
+  branches avoided.
+
+- [ ] **XXVII.A3. Record, per branch-pruning experiment:** branches avoided · primitive inferences
+  generated · failed refutation attempts · aggregate constructions avoided · CPU time · wall time ·
+  peak RSS. A saving that is real must show up as **upstream work not generated**, not only as a
+  cheaper final tactic.
+
+- [ ] **XXVII.A4. The milestone is an entire proof**, not a local obligation: a complete `neg` proof
+  that benefits from the two-branch structure, measured end to end.
+
+## XXVII.B — A proof-producing feasibility pass (levels 0–5)
+
+
+Introduce a lightweight pass that prunes branches **with evidence**, cheapest level first. Every
+level produces a kernel proof; a level that cannot prove inconsistency falls through to the next.
+
+| level | mechanism | example |
+|---|---|---|
+| 0 | direct contradiction | `P ∧ ¬P` |
+| 1 | canonical propositional contradiction | IX.93's differently-associated conjunctions |
+| 2 | constant contradiction | `0 = 2^64` |
+| 3 | range contradiction | `x ≥ 0`, `x + 2^64 = 0` |
+| 4 | sparse linear certificate | contradictory arithmetic constraints |
+| 5 | witness compilation | the substantive remaining obligations |
+
+- [ ] **XXVII.B8. Reorder range after literal.** B8/B10 still take the range path (170); literal would
+  close each at 15. ≈310 inferences available. Cheap; do with the next close change.
+
+- [ ] **XXVII.B13. Aggregate-row Farkas, cheaply.** The 4 remaining slim branches (`sub` #15/#16/#22,
+  `add` #11) and the 3 `sub` full branches need the chain-aggregate **equation** in the certificate.
+  Exposing it as two inequalities and `INT_RING`-ing over it regressed (≈100K), so it was reverted
+  (IX.97 §3). Try instead: normalise the aggregate once and **eliminate one atom in the `Num` layer**
+  before the Farkas search, so the proof never `INT_RING`s the aggregate. Remaining close: sub
+  831,616, add 259,274.
+
+- [ ] **XXVII.B12. Reorder range after literal** (`XXVII.B8`): B8/B10 take range (170) where literal
+  would close at 15. ≈310 inferences; fold into the next close change.
+
+- [ ] **XXVII.B10. `equals_thm` and `axioms()` inside the harness** (`XXVII.D`). Still outstanding and
+  mandatory before any victory claim; IX.95 says so explicitly.
+
+- [ ] **XXVII.B3.** Move the check **as early as mathematically justified** (`XXVII.A2`), so the
+  normalisation, split, bounds and mask work is never spent on a dead branch.
+
+- [ ] **XXVII.B4.** Do not pay for arithmetic reasoning until the compiler has established that
+  arithmetic reasoning is necessary.
+
+## XXVII.C — The OR-fold bug hypothesis (investigate before building the selector)
+
+
+Branches 8 and 10 carry the folded OR test `val(word_or …) + 2^64 = 0` **twice**. That is
+unsatisfiable: `val` is non-negative, so `val(x) + 2^64 ≠ 0`.
+
+- [ ] **XXVII.C1.** Determine the root cause: either a case split assigned a carry of 1 to an
+  equation whose result is zero, or the OR-test folding mis-folds a `bitval` term. Acceptance: a
+  recorded root cause naming the exact step/rewrite, or a proof that the two extra equations cannot
+  both hold **and** a statement of how they arise.
+
+- [ ] **XXVII.C2.** Do not build the OR-reduction selector (`XXVI.C3`) on top of the folding until
+  `C1` is resolved; if it is a folding bug it may be the source of the vacuous branches, and the
+  selector bridge would inherit it.
+
+- [ ] **XXVII.C3. Classify all ten neg branches**: propositional contradiction (measured: 1, 7) ·
+  range contradiction (candidate: 8, 10) · requires arithmetic · witness branch. Report per branch.
+
+## XXVII.D — `equals_thm` and `axioms()` in every run
+
+
+- [ ] **XXVII.D1.** Move the statement check and the axiom check **into the measurement harness**, so
+  every receipt carries them automatically (`equals_thm` against the upstream `_CORRECT`, zero
+  hypotheses, `axioms()` unchanged). No receipt may say "inherited".
+
+- [ ] **XXVII.D2.** A run that cannot perform the check says so and is not a victory claim.
+
+- [ ] **XXVII.D3.** A regression that changes the statement cannot pass between rounds.
+
+## XXVII.E — CI green (P0)
+
+
+- [ ] **XXVII.E1.** Add to the mutation job:
+  `sudo apt-get install -y --no-install-recommends ocaml-nox binutils-aarch64-linux-gnu`.
+
+- [ ] **XXVII.E2.** Do not weaken the OCaml elaboration gate; it is correctly refusing an
+  under-provisioned environment.
+
+- [ ] **XXVII.E3.** Obtain a complete green workflow and record the run id (`XXV.F1`).
+
+## XXVII.F — A reproducible experiment harness
+
+
+- [ ] **XXVII.F1.** Commit a tracked harness for the branch probe (OCaml or Rust — Tekmerion-owned
+  tooling is not Python; `.bench/` scratch may remain as it is) with the exact inputs and the
+  regeneration commands.
+
+- [ ] **XXVII.F2.** The harness must record the per-branch full/slim/min/cert inference deltas, the
+  route taken, and the attempt costs separately from the proof cost.
+
+## XXVII.G — Next branch-pruning experiment report format
+
+
+- [ ] **XXVII.G1.** For the two-branch split, publish: branches avoided · inferences generated ·
+  failed refutations · aggregates avoided · CPU · wall · peak RSS · `equals_thm` · `axioms()`.
+
+- [ ] **XXVII.G2.** Keep the IX.92 and IX.93 figures in separate columns; no cross-experiment
+  subtraction.
+
+## XXVII.H — Targeted literature (backlog frozen)
+
+
+- [ ] **XXVII.H1.** Search only for mechanisms tied to `XXVII.A`/`XXVII.B`: proof-producing
+  feasibility/unreachability elimination, certified dead-branch pruning in verified compilers,
+  range-contradiction certificates, and selector-driven case splitting. Log queries and hits in
+  `research/receipts/xxvii-search-log.md`; add rows to the novelty register only with a class.
+
+- [ ] **XXVII.H2.** No new programme documents. The next artefact is a measurement.
+
+---
+
+# XXVIII — Intake 2026-11-27 (sixth): statement integrity, the facts phase, and normalise-once
+
+Nothing omitted. Records the reviews of `d3c7184`, `c760f1a` and `77f1fa8` plus the follow-up note.
+The backlog stays frozen (`XXV.G`); this intake reorders work, it does not add a programme.
+
+## XXVIII.0 — Corrections and blocks (append-only)
+
+
+- [ ] **XXVIII.0.1. Statement and axiom checks now block publication.** IX.94, IX.95 and IX.96 all
+  say `equals_thm`/`axioms()` were not re-run; IX.97 inherits the gap. No new ratio goes into README,
+  CHANGELOG or a receipt until the check is in the run (`XXVIII.A`). The proofs pass through new
+  derived-rule routes on every branch and the totals have fallen 25–35 %; the ratios rest on a
+  statement nobody has re-checked since IX.89.
+
+- [ ] **XXVIII.0.2. Zero primitive inferences ≠ zero cost.** The matching paths add no inferences on
+  a no-match, but scanning/comparing terms costs CPU and time, growing with the corpus. Measure
+  unsuccessful-matching wall/CPU cost (`XXVIII.F3`).
+
+- [ ] **XXVIII.0.3. An OCaml-side consistency test cannot justify dropping a branch.** A structural
+  matcher may **nominate** a branch, but elimination must be justified by a **kernel-checked**
+  contradiction or a verified simplification (`XXVII.A2`, `XXVIII.D3`). Discovering is not
+  establishing.
+
+- [ ] **XXVIII.0.4. `parse_gen.awk` still attributes phase D to the old fallback.** The
+  `close-enter`/`close-exit` region is valid as a separately measured interval, but the parser's D
+  bucket is stale (`XXVIII.H`).
+
+- [ ] **XXVIII.0.5. The Farkas search budget has a real defect.** `all_subsets` materialises all
+  subsets of size 1–3; at n = 54 eligible rows that is **26,289** subsets, and the 300-trial cap
+  applies only to Pass B. Replace with a **lazy, terminating enumeration and one explicit work
+  budget** covering both passes; never iterate a pre-materialised list after the budget is spent.
+
+- [ ] **XXVIII.0.6. The failed aggregate-row experiment is about replay efficiency.** Exposing an
+  equation as two inequalities and `INT_RING`-ing over it cost ≈100K because the aggregate is
+  renormalised inside every branch. The lesson is not "certificates do not scale", it is "replay the
+  canonical row; do not renormalise it" (`XXVIII.B`).
+
+- [ ] **XXVIII.0.7. The mask-identity search may be paying the kernel for its search.** A candidate is
+  accepted only after `INT_POLY_CONV`; if that runs per candidate, failed candidates' inferences are
+  in the total. Count the `INT_POLY_CONV` calls on the two branches that cost 3,322 and 2,177
+  (`XXVIII.F2`). Search in `Num`; replay only the winner.
+
+- [ ] **XXVIII.0.8. Status at intake** **[derived]**: strict totals add 4,396,406 · sub 6,259,618 ·
+  neg 4,121,086; matched-session estimates **1.57× / 3.71× / 3.64×**; strict thresholds
+  `X = H − T − 1` = **−1,049,852 / −3,478,466 / −1,902,262** (all negative). Neg's aggregate-fact
+  phase is **1,511,696** (unchanged since IX.89) and is now its largest identifiable lever.
+
+## XXVIII.B — P1: normalise once, replay canonical rows (P4, never run)
+
+
+- [ ] **XXVIII.B1.** Normalise the **aggregate row once, before branching**, and keep it as a
+  canonical-form theorem shared by every branch.
+
+- [ ] **XXVIII.B2.** Inside a branch, build the certificate as `k·(aggregate) + small rows`
+  **by merging canonical forms** (the normaliser's add and constant-multiply conversions), not by a
+  full `INT_RING` over the whole expression. Check which semiring components HOL Light exports
+  (`REAL_POLY_ADD_CONV`-style); if the integer ones are not exported, use the real-valued route the
+  human proofs take.
+
+- [ ] **XXVIII.B3.** Precompute the large-coefficient products (`2^64`, `2^128`, `2^192`, `2^256`) as
+  numeral facts once per task and rewrite with them; multiplying by a 256-bit binary numeral costs
+  inferences proportional to bit length every time.
+
+- [ ] **XXVIII.B4.** Target: the four remaining slim branches (`sub` #15/#16/#22, `add` #11) and the
+  three `sub` full branches close by a canonical-row certificate, with the aggregate normalised
+  **once**. Measure the replay cost (this is the experiment that decides the native certificate
+  format).
+
+## XXVIII.C — P2: certificate-based carry/borrow facts (the new dominant cost)
+
+
+Neg's aggregate-fact phase is **1,511,696**, the largest identifiable item after the library.
+
+- [ ] **XXVIII.C1.** Apply the certificate methodology to `bridge_aggregate_facts` itself: derive the
+  final carry/borrow fact from the aggregate identity and the input range, not by a general
+  arithmetic proof.
+
+- [ ] **XXVIII.C5. Hoist above the entry split.** The hoist currently fires once per **pre-split
+  goal** (neg 4, add 2, sub 2) because `BRIDGE_FINISH_KEEP_ALG_TAC` splits on the written-value
+  conditions before `expand`. `add` still proves facts 6× (12 branches) and `sub` 12× (24). Hoist
+  above that route for the remaining repeated work. **Do not regress**: the single-carrier gate and
+  `band_only` controls are load-bearing (without them add +488,528, sub +214,336).
+
+## XXVIII.D — P3: canonicalise selectors before the first split
+
+
+The OR-fold trace is right: no bit was mis-folded. The cause is a missing `WORD_SUB_EQ_0` step that
+turns an impossible wrap case into a hypothesis.
+
+- [ ] **XXVIII.D1.** Add `VAL_EQ_0; WORD_SUB_EQ_0` (the human rewrite chain) so
+  `val(word_sub V 0) = 0` becomes `val V = 0`, and `val V = 0 ⇔ ∧ᵢ nᵢ = 0` via
+  `BIGNUM_OF_WORDLIST_EQ_0`/`WORD_OR_EQ_0`.
+
+- [ ] **XXVIII.D2. Ordering matters.** `BRIDGE_FINISH_KEEP_ALG_TAC` runs
+  `BRIDGE_SPLIT_CONDITIONS_KEEP_TAC` **before** `BRIDGE_ZERO_TEST_TAC`, so adding lemmas to the latter
+  may not prevent the initial splits. Canonicalise selectors **before the first conditional splitter**
+  and before arithmetic normalisation. This is the general rule: **simplify before expanding.**
+
+- [ ] **XXVIII.D3.** Any branch elimination must carry a **kernel-checked** contradiction or verified
+  simplification; an OCaml structural check may only nominate (`XXVIII.0.3`).
+
+- [ ] **XXVIII.D4.** Acceptance: neg's branch count falls (target 2, the human structure); record
+  branches avoided, pre-close work avoided, and that `equals_thm`/`axioms` still pass.
+
+## XXVIII.E — P4: certificate engine extensions
+
+
+- [ ] **XXVIII.E1.** Equality premises may take **signed** multipliers; inequality premises require
+  **non-negative** multipliers; strict integer inequalities convert exactly (`x<y ⇔ x ≤ y−1`).
+
+- [ ] **XXVIII.E2.** Replace the Farkas replay's ground `INT_ARITH` with a **targeted numeral
+  reduction**; it is a much narrower obligation than general linear arithmetic.
+
+- [ ] **XXVIII.E3.** Do **not** extend to integer cuts/divisibility/congruence until a real obligation
+  demonstrates the need (ordinary Farkas does not cover every integer-infeasible system).
+
+- [ ] **XXVIII.E4.** Aggregate-row certificates without `INT_RING` (`XXVIII.B`); the remaining 8
+  general arithmetic closures (add 1 slim + 1 full, sub 3 slim + 3 full) are the targets.
+
+## XXVIII.F — P5: engine scalability (CPU, not just inferences)
+
+
+- [ ] **XXVIII.F1.** Interned, typed structural **atom IDs** instead of printed term strings as keys;
+  a shared sparse constraint representation instead of several sequential searches.
+
+- [ ] **XXVIII.F2.** Mask-identity search: run on polynomials in OCaml, replay only the winning
+  candidate; count `INT_POLY_CONV` calls on the 3,322 and 2,177 branches.
+
+- [ ] **XXVIII.F3.** Lazy subset enumeration with one explicit work budget (`XXVIII.0.5`); measure
+  unsuccessful-matching CPU/wall/time, not only inferences.
+
+- [ ] **XXVIII.F4.** Deterministic elimination and explicit work budgets; do not let certificate
+  discovery become another expensive theorem search. Where possible, recover the certificate
+  **directly from the instruction dataflow**.
+
+## XXVIII.G — P6/P7: library, step cache, matched session
+
+
+- [ ] **XXVIII.G1.** Dependency-minimal library linking (`XXIII.K3`/`XXV.C` step 6): the indirect
+  closure per theorem, strict-accounted; the route to a strict win once `T < H`.
+
+- [ ] **XXX.G2.** Step-theorem caching (`XXIII.D`/`XXV.D3`): the simulation floor (add 787,891 ·
+  sub 674,249 · neg 528,862). — **Feasibility measured, `e41df24`.** Receipt
+  `research/receipts/xxx-step-cache-feasibility.md`. A generic per-opcode step theorem works
+  (`SBCS` expansion **7,392 → 1,280** per occurrence; derive once 20,502, or 6,715/opcode after a
+  shared 13,214). But the instruction-expansion bucket is only **101,460 of 528,083**; the rest is
+  `ASSUMPTION_STATE_UPDATE_TAC` **159,456** + `MAYCHANGE_STATE_UPDATE_TAC` **193,789** (80.8 %). So
+  the simulation ceiling is **428,029**, and the review's ~100K target is unreachable by a step
+  cache; the cache is ~break-even on `neg` alone and pays only when shared across tasks.
+
+- [ ] **XXX.G5. Step cache as an L7 preloaded library.** Now decisive: neg matched-session is 779,424
+  vs human 721,473 (−58K needed); the `ARM_CONV` bucket is ≈101K and the cache saves ≈77K on neg,
+  so a preloaded cache (L7) would put neg's matched-session **below** the human (~702K). Implement the
+  per-opcode step theorems as a Tekmerion-owned preloaded module; strict derivation cost counted
+  per task, matched-session L7 counted once.
+
+- [ ] **XXX.G7. Liveness / last-use analysis.** The prototype's `deadmem` was program-specific; a
+  general read-set/last-use pass over the decoded sequence would let the liveness stand-in ship
+  (~30K on neg). Do after `XXX.G6`.
+
+- [ ] **XXX.G8. `TEKMERION_ARM_STEPS_TAC`.** `arm/neg_p521` has an empty accumulate set and still
+  calls `ARM_STEPS_TAC`; add the supersede counterpart so every ARM task benefits.
+
+- [ ] **XXVIII.G3.** Measured matched-session baselines (`XXV.C` step 2): library built and
+  kernel-checked before the counter, cost in L7.
+
+## XXVIII.H — Parser and reporting hygiene
+
+
+- [ ] **XXVIII.H1.** Update `tests/ix89/parse_gen.awk` so the close bucket is the
+  `close-enter`→`close-exit` interval, not the stale fallback D (`XXVIII.0.4`).
+
+- [ ] **XXVIII.H2.** Every competitive receipt binds: statement check, assumptions, axioms,
+  implementation revision, and measured costs (`XXVIII.A`).
+
+- [ ] **XXVIII.H3.** Keep per-branch close costs and per-branch pre-close costs in separate columns;
+  no cross-experiment subtraction.
+
+## XXVIII.I — One certificate engine, not four
+
+
+- [ ] **XXVIII.I1.** The long-term design is **one reusable arithmetic certificate engine** serving
+  aggregate construction, carry/borrow decisions, branch feasibility and final witnesses — not
+  independent reasoning engines (`XXVIII.C`, `XXVIII.D`, `XXVIII.E`).
+
+## XXVIII.J — Targeted literature (backlog frozen)
+
+
+- [ ] **XXVIII.J1.** Search only for what `XXVIII.B`/`XXVIII.D`/`XXVIII.E` need: canonical-row /
+  semiring-normaliser replay in LCF kernels (e.g. `REAL_POLY_*_CONV`-style components), proof-producing
+  branch-feasibility pruning, OR-reduction/zero-test canonicalisation, and numeral-product caching.
+  Log queries in `research/receipts/xxviii-search-log.md`; add novelty rows only with a class.
+
+- [ ] **XXVIII.J2.** No new programme documents; the next artefact is a measurement.
+
+---
+
+# XXIX — Intake 2026-11-27 (seventh): harness provenance, the carry-bound certificate, then pruning
+
+Nothing omitted. Records the review of `4ae3506` and the follow-up note. **The review is two commits
+behind:** IX.98 (`cee7d57`) already hoists the aggregate fact once per pre-split goal, so the fact
+phase is no longer 100 % per branch. The backlog stays frozen (`XXV.G`).
+
+## XXIX.0 — Status and corrections (append-only)
+
+
+- [ ] **XXIX.0.1. The review's totals are IX.97; the tree is IX.98.** At `cee7d57`/`c98eafe`: **add
+  4,310,114 · sub 5,795,082 · neg 2,941,309** (2.33× / 4.52× / **4.08×** human), every run
+  `STATEMENT_OK`. The fact phase is **add 613,764 · sub 1,252,636 · neg 336,655** (was 701,306 /
+  1,343,866 / 1,511,696). Neg proves the final-carry fact **0 times per branch** (10/10 reuse).
+
+- [ ] **XXIX.0.2. The review's counterfactual table predates IX.98.** Derived at `c98eafe`
+  **[derived]**: task-specific `T` = total − library = add 2,812,053 · sub 4,297,103 · neg
+  **1,443,957**; matched-session ratio **1.52× / 3.35× / 2.00×**; strict `X = H − T − 1` =
+  **−963,560 / −3,013,930 / −722,485**. Recompute any scenario from these, not from 4,121,086.
+
+- [ ] **XXIX.0.3. The pruning-vs-facts question is settled.** Pruning the nine vacuous branches saves
+  1,089,215; a perfect fact certificate saves 1,511,696; they are **complementary**, not substitutes
+  (`xxviii-neg-per-branch-cost.md`). The reviewer's earlier premise is withdrawn; keep both.
+
+- [ ] **XXIX.0.4. The hoist is per pre-split goal, not per theorem.** `BRIDGE_FINISH_KEEP_ALG_TAC`
+  splits on written-value conditions before `expand`; the fact is proved once per pre-split goal
+  (neg 4, add 2, sub 2). Remaining repeated work: add 6 per-branch proofs, sub 12 (`XXIX.C`).
+
+- [ ] **XXIX.0.5. The remaining fact cost is the derivation itself, not repetition.** On neg,
+  336,655 is now 4 pre-split proofs; B3/B5-scale proofs (~629K each before the hoist) were the
+  `INT_ARITH`/`INT_RING`-over-the-aggregate cost. Replace the derivation with a generic, width-
+  independent carry-bound certificate (`XXIX.B`).
+
+## XXIX.A — P0: statement-harness hardening (evidence integrity)
+
+
+The check is correct; the harness that carries it can be fooled. Fix all four.
+
+- [ ] **XXIX.A1.** `ensure` must require **exactly one valid `REPARSE 1`** and validate every
+  mandatory field; a nonempty cache with `REPARSE 0` or missing fields is rejected, not accepted.
+
+- [ ] **XXIX.A2.** Bind the cache to **provenance**: upstream commit, the theory definitions used to
+  parse, and the machine-code bytes' digest. Store and verify them; a cache from a different upstream
+  or a different object is invalid.
+
+- [ ] **XXIX.A3.** `verdict` must require the **expected task**, **exactly one** `STATEMENT_OK`, a
+  completion marker, and **no** failure markers. Any `STATEMENT_OK` substring is not enough.
+
+- [ ] **XXIX.A4.** Remove hard-coded filesystem paths; resolve everything from the repository root.
+
+- [ ] **XXIX.A5. Mutation controls for the harness itself**: missing marker, wrong task, `REPARSE 0`,
+  two `STATEMENT_OK` lines, and a stray `STATEMENT_FAIL` must each make the run fail. Acceptance: a
+  script that runs all five and records the rejections.
+
+## XXIX.B — P1: the generic carry-bound certificate
+
+
+For width `W` (here `B = 2^64`, `B^4 = 2^256`), from the aggregate
+`S + N − B^4·c = p` and the bounds `0 ≤ S ≤ B^4 − 1`, `0 ≤ N ≤ p`, `c ∈ {0,1}`:
+
+`B^4·c = S + N − p ≤ B^4 − 1`, hence `c < 1`, hence **`c = 0`**.
+
+- [ ] **XXIX.B5. Canonical-row replay for the carry certificate.** The remaining fact cost is mostly
+  **one `INT_ARITH` normalisation of the aggregate per fire** (~30K). Normalise the aggregate **once**
+  and combine by merging canonical forms (`XXVIII.B`), so the per-fire cost is no longer ~30K. This is
+  the user's “normalise once” lever, now with a measured target: facts add 392,024 · sub 427,110 · neg
+  243,366.
+
+## XXIX.C — P2: hoist above the entry split
+
+
+- [ ] **XXIX.C1.** Move the aggregate/fact hoist above `BRIDGE_FINISH_KEEP_ALG_TAC`'s written-value
+  split so the fact is proved **once per theorem**, not once per pre-split goal. **Do not regress**:
+  the single-carrier gate and `band_only` are load-bearing (without them add +488,528, sub +214,336).
+
+- [ ] **XXIX.C2.** Acceptance: add's 6 and sub's 12 per-branch fact proofs fall, with `STATEMENT_OK`
+  and `plain == phase`; report the derivation count (once vs per goal).
+
+## XXIX.D — P3: prune what is left (non-fact work on impossible branches)
+
+
+- [ ] **XXIX.D1.** After `XXIX.B`/`XXIX.C`, the remaining avoidable neg work is ≈206,692 of non-fact
+  work on the nine impossible branches. Prune at creation by canonicalising the zero selector
+  (`VAL_EQ_0`, `WORD_SUB_EQ_0`, `BIGNUM_OF_WORDLIST_EQ_0`, `WORD_OR_EQ_0`) **before the first
+  conditional splitter** and before arithmetic normalisation (`XXVIII.D`).
+
+- [ ] **XXIX.D2.** Elimination must be justified by a **kernel-checked** contradiction or verified
+  simplification; an OCaml structural check may only nominate (`XXVIII.0.3`).
+
+- [ ] **XXIX.D3.** Target: neg branches 10 → 2 (the human structure). Report branches avoided,
+  pre-close work avoided, and `STATEMENT_OK`.
+
+## XXIX.E — P4: the order to a matched-session win
+
+
+- [ ] **XXIX.E1.** Order: **shared facts once → certificate for the derivation → pruning → step-theorem
+  cache → library diet.** The step cache decides a matched-session win for neg: simulation is 528,862;
+  at ~100K it would put matched-session neg near 0.48M against the human 721,473 (a **projection**,
+  not a result).
+
+- [ ] **XXIX.E2.** Measure the matched-session baseline (`XXV.C` step 2) after `XXIX.B`/`C`, with the
+  statement check in the same run.
+
+- [ ] **XXIX.E3. Strict win still needs the library diet** (`XXVIII.G1`): the 1.5M support library is
+  larger than the human total for every task.
+
+- [ ] **XXIX.E4.** Do **not** spend more effort on neg's final close: 2,057 is 0.05 % and is done.
+
+## XXIX.F — P5: targeted literature (backlog frozen)
+
+
+- [ ] **XXIX.F1.** Search only for what `XXIX.B`/`XXIX.C`/`XXIX.D` need: width-generic carry/bound
+  certificates, canonical-row / semiring-normaliser replay in LCF kernels, proof-producing shared-fact
+  hoisting, and zero-selector canonicalisation. Log queries in `research/receipts/xxix-search-log.md`;
+  add novelty rows only with a class.
+
+- [ ] **XXIX.F2.** No new programme documents; the next artefact is a measurement.
+
+---
+
+# XXX — Intake 2026-11-27 (eighth): fix the bound arithmetic, fold the selectors, measure matched session
+
+Nothing omitted. Records the review of `28c21d9` and the follow-up note. The backlog stays frozen
+(`XXV.G`). The canonical-row WIP is preserved at `wip/xxix-b5-canonrow` (unverified, do not cite).
+
+## XXX.0 — Status and corrections (append-only)
+
+
+- [ ] **XXX.0.1. Status at `28c21d9` [measured].** add **4,088,374** (2.21× human) · sub **4,969,556**
+  (3.87×) · neg **2,848,020** (3.95×); every run `STATEMENT_OK`. Cumulative since IX.89: add −28.8 %,
+  sub −44.9 %, neg −49.9 %; combined −41.8 % (8,553,060 inferences). Derived matched-session **1.40×
+  / 2.71× / 1.87×** (not measured).
+
+- [ ] **XXX.0.2. The carry certificate is a premise selector, not a direct replay.** IX.99 discovers
+  sufficient premises numerically and then calls `INT_ARITH_TAC`. The next step is a direct,
+  canonical-row replay (`XXX.D`), but only **after** the entry split is folded (`XXX.B`), so it
+  optimises one call per theorem, not eight.
+
+- [ ] **XXX.0.3. Three bound-arithmetic defects (P0, blocking any native use).** They do **not**
+  make a generated theorem unsound (the HOL step re-checks the conclusion), but they can produce
+  wrong numerical candidates and must be fixed before the numerical layer is a foundation:
+  - `bridge_cert_join_lo` selects the **smaller** lower bound; it must select the **tighter, larger**
+    one;
+  - `bridge_cert_bound`'s exact-division check does not establish integrality when `Num.div_num`
+    returns a rational;
+  - `bridge_cert_hi` tightens a strict bound by subtracting one **without** accounting for the
+    magnitude of a rational multiplier. For integer `x`, `x < 1/2` gives `x ≤ 0`, not `x ≤ −1/2`.
+  Correct integer endpoint rules: `x<q ⟹ x ≤ ceil(q)−1`; `x≤q ⟹ x ≤ floor(q)`; `x>q ⟹ x ≥
+  floor(q)+1`; `x≥q ⟹ x ≥ ceil(q)`.
+
+- [ ] **XXX.0.4. The entry split is the root cause of branch multiplication.**
+  `BRIDGE_FINISH_KEEP_ALG_TAC` splits on the written-value conditions **before** expansion, so the
+  hoist fires 4× on neg and per-branch work is multiplied. The human proof keeps the selected value
+  as one term and splits **once** at the end. Selector folding is the elimination lever (`XXX.B`).
+
+- [ ] **XXX.0.5. Neg has ~0.58M unaccounted** after simulation, library, facts and close: preamble,
+  inter-split gaps and tail. Instrument those next (`XXX.F`).
+
+- [ ] **XXX.0.6. Order matters:** fold the entry split (or hoist above it) **first**, then
+  canonical-row replay. Shrinking a cost that is about to disappear is waste.
+
+## XXX.A — P0: fix the bound arithmetic and test it exhaustively
+
+
+- [ ] **XXX.A6. The interval joiners are inverted too.** `bridge_bound_join_lo`/`hi` (≈ lines
+  1708–1722) appear inverted against their comments, and
+  `tests/interval_engine_selftest_driver.ml`'s `sem_max_lo`/`sem_min_hi` clone the same code, so the
+  check cannot catch it. Both variants are sound but looser. Fix with the same max/min rule and an
+  independent semantic oracle; verify the interval phase costs do not regress.
+
+## XXX.B — P1: fold the conditional select at the entry split (the elimination lever)
+
+
+- [ ] **XXX.B1.** Write each conditional-select result as `p·x + (1−p)·y` with `p ∈ {0,1}` and do
+  **not** split on it at entry; carry the selector symbolically.
+
+- [ ] **XXX.B2.** Split **once**, at the end, on the selector — the human structure (two branches).
+
+- [ ] **XXX.B3.** Every fact and certificate then runs **once per theorem**; the hoist fires once.
+  Acceptance: neg branches 10 → 2; add 12 → 2; sub 24 → 2; facts/certificates once; `STATEMENT_OK`;
+  report branches avoided and pre-close work avoided.
+
+- [ ] **XXX.B4.** Any elimination must be justified by a kernel-checked theorem (`XXVIII.0.3`); the
+  selector encoding `p·x+(1−p)·y` is itself proved from the machine select semantics, not assumed.
+
+- [ ] **XXX.B5. If folding is too large a first step, do `XXX.C` first** (hoist above the entry
+  split); it gets most of the fact-sharing benefit and multiplies the later levers similarly.
+
+## XXX.C — P2: hoist above the entry split
+
+
+- [ ] **XXX.C3. The gate still blocks `add`/`sub`.** A second structural carrier makes the
+  single-carrier gate skip the entry hoist, so `add` proves 6 per-branch carry certificates. The
+  selector fold (`XXX.B`) is the lever that makes it once per theorem for every task; do that before
+  canonical-row replay (`XXX.D`).
+
+## XXX.D — P3: direct canonical-row certificate replay (after B/C)
+
+
+- [ ] **XXX.B6. `add`/`sub` branch counts come from arithmetic disjunctions**, not the zero selector
+  (12 and 24). The next elimination work for them is the disjunction/guard canonicalisation, not the
+  zero test.
+
+- [ ] **XXX.B7. Neg's remaining guard.** The non-zero case still splits the 256-bit
+  `VAL_WORD_SUB_CASES` guard into two closes; reaching the human's flat two leaves is that guard, not
+  the selector.
+
+## XXX.F — P5: instrument the unaccounted neg cost
+
+
+- [ ] **XXX.F2. Share the aggregate construction once** (memoise by the equation set): ceiling ≈46,977
+  on neg. Cheap; do with the next bridge change.
+
+- [ ] **XXX.F3. `ENSURES_FINAL_STATE_TAC` (142,511)** is the largest unaccounted bucket and is upstream
+  of the bridge; investigate only after the step cache, and only if it can be proved shared.
+
+## XXX.G — P6: one typed certificate representation
+
+
+- [ ] **XXX.G1.** Consolidate the mechanisms (prop/literal/AC/range/order/linear/Farkas/carry) into a
+  **unified typed certificate** carrying coefficients, premise references and the arithmetic
+  transformations, so the producer does not discard evidence and the checker replays it directly.
+
+- [ ] **XXX.G2.** This is the precondition for extending to multiplication and Montgomery.
+
+## XXX.H — Targeted literature (backlog frozen)
+
+
+- [ ] **XXX.H1.** Search only for what `XXX.B`/`XXX.D`/`XXX.A` need: **if-conversion / select
+  folding** in verified compilers (e.g. `p·x+(1−p)·y` encodings in verification conditions),
+  canonical-row / semiring-normaliser replay in LCF kernels, and exact **rational endpoint/rounding
+  rules** for integer bound propagation. Log in `research/receipts/xxx-search-log.md`.
+
+- [ ] **XXX.H2.** No new programme documents; the next artefact is a measurement.
+
+## XXXI.0 — Status and the accounting decision (append-only)
+
+
+- [ ] **XXXI.0.1. Status at `183a674` [measured].** strict **add 3,749,057 · sub 4,712,887 · neg
+  2,276,021** (2.03× / 3.67× / 3.15× human); matched-session derived **2,252,460 / 3,216,290 /
+  779,424** (1.219× / 2.507× / **1.080×**). Cumulative since IX.89: −34.8 % / −47.8 % / −59.9 %.
+  Every run `STATEMENT_OK`; the measured matched run (`7acf887`) agrees with the derived figures to
+  within **1,464 / 1,382 / 755**, so subtraction-derived matched figures are trustworthy.
+
+- [ ] **XXXI.0.2. The step cache is not the honest first-win lever.** Its saving depends on charging
+  the per-opcode derivations to L7; on `neg` alone the receipt says it is ~break-even. A first win
+  that depends on an accounting choice must be stated in the same sentence and is weaker.
+  **Liveness is charged to the task under every accounting** and saves ~2× the 58 K gap.
+
+- [ ] **XXXI.0.3. Pre-register the first-win target (before the run).** **matched-session `neg` below
+  721,473**, with the saving charged to the task, every phase in absolute counts, `STATEMENT_OK`,
+  and the upstream framework hashes printed next to the verdict. Step cache is published **second**,
+  with both charging variants side by side.
+
+- [ ] **XXXI.0.4. The user's read on the frame experiment is right**: deferring the merge moved cost
+  to finalisation (+267,044); only the one-shot per-instruction proof was a win. Record it as a
+  warning: measure the whole pipeline, never a single tactic.
+
+- [ ] **XXXI.0.5. The supersede rule is a conservative heuristic, not an equivalence theorem.** A
+  relational hypothesis about an overwritten component could still be useful; the identical
+  hypothesis sets on three routines are empirical, not universal. Add a read-set guard
+  (`XXXI.C2`) and a validation mode (`XXXI.B2`).
+
+## XXXI.A — One analysis, three uses (build this first)
+
+
+- [ ] **XXXI.A2.** Use it for: (a) the out-of-band write set feeding the static frame (`XXXI.D`);
+  (b) general liveness, dropping an assumption after its last use (`XXXI.E`); (c) the relaxed discard
+  of old-state facts. Order: analysis, frame, liveness (frame is the bigger bucket).
+
+- [ ] **XXXI.A3.** Acceptance: the analysis is computed once per proof, is checked against the
+  decoded instruction stream, and is exposed to the Tekmerion-owned tactics; no per-step recomputation.
+
+## XXXI.B — Assurance that must be automatic before the win
+
+
+- [ ] **XXXI.B5. Freeze schema note.** `TEKMERION_SIM_BACKEND` is now a declared `TEKMERION_*`
+  variable (the `declared_binary_vars_match_the_source` contract requires it), so the freeze-bound
+  configuration set is **7 vars**, not 6. The sealed v6 tag is unmoved; regenerate the v7 manifest
+  (`freeze-closure-v7`) and record the boundary before any release.
+
+## XXXI.C — Engineering hardening of the state engine
+
+
+- [ ] **XXXI.C1.** Compute the written-component set **once per instruction**, not per candidate
+  hypothesis.
+
+- [ ] **XXXI.C2.** Add the **read-set guard** to the supersede rule: skip a fact only when the step
+  does not read the component the fact depends on.
+
+- [ ] **XXXI.C3.** Interned component identifiers; an efficient sequence for the frame; indexed swap
+  cache with explicit scope; validate singleton `MAYCHANGE` lists (or support arbitrary lists).
+
+- [ ] **XXXI.C4.** Qualify the "linear complexity" claim: the current implementation removes repeated
+  canonicalisation and wasted commutations but still uses linear membership, move-back and list
+  concatenation. State a measured bound, not a complexity theorem.
+
+## XXXI.D — P: static frame certificate (the bigger bucket)
+
+
+- [ ] **XXXI.D1.** Compute the program's **full write set before simulation** from the decoded
+  instructions; start the simulation with that final frame `F`.
+
+- [ ] **XXXI.D2.** At each step, prove only that the step's writes are **inside** `F`, using a cached
+  per-opcode-and-register fact, and rely on `F ∘ F = F`. This replaces the incremental merge
+  (193,789, ≈10.2 K/step) with a lookup, and avoids the quadratic final merge that sank the deferred
+  version.
+
+- [ ] **XXXI.D3.** The same frame certificate should cut `ENSURES_FINAL_STATE_TAC` (142,511), which is
+  also a frame merge. Measure both in absolute inferences.
+
+- [ ] **XXXI.D4.** Caveat: arbitrary `MAYCHANGE` compositions are not unordered sets; component
+  overlap, memory aliasing, event semantics and relational composition need checked closure and
+  containment lemmas. Prove `F ∘ F = F` for the frame types used, or restrict to the types where it
+  holds.
+
+## XXXI.E — P: general liveness (the honest first-win lever)
+
+
+- [ ] **XXXI.E1.** From `XXXI.A`, drop each assumption after its **last use**. The hand-applied
+  prototype (drop memory assumptions after the last load) brought the residual `assume` cost to
+  ≈607/step; the general version projects 122 K → ≈11.5 K.
+
+- [ ] **XXXI.E2.** Charge the saving to the task (no L7), and pre-register the target
+  (`XXXI.0.3`). Publish every phase absolutely.
+
+## XXXI.F — Comparison discipline for a win
+
+
+- [ ] **XXXI.F1.** Three baselines: (1) generated vs the original human proof (system superiority);
+  (2) generated vs the human proof run on the **same optimised backend** (arithmetic-compiler
+  superiority); (3) Tekmerion backend vs original backend (state-engine superiority). Do not let a
+  simulator gain be presented as an arithmetic gain.
+
+- [ ] **XXXI.F2.** Re-measure the matched-session baseline after `XXXI.D`/`E`; keep the cold-session
+  strict total, timing, and resource accounting.
+
+- [ ] **XXXI.F3.** Publish the step cache **second**, with both charging variants (per-task and L7)
+  side by side, and its derivation cost visible in strict/amortised accounting.
+
+## XXXI.G — add/sub: selector fold and the guard
+
+
+- [ ] **XXXI.G1. Pre-register the selector-fold target:** one certificate fire per theorem on all
+  three tasks, and a branch count of **2** (the human structure). Current: add 8 fires/12 branches,
+  sub 4/24, neg 1/2.
+
+- [ ] **XXXI.G2.** The fold must keep the selector a **typed piecewise-affine operation**
+  (`r = q·x + (1−q)·y`, `q = bitval b`), not expand it into nonlinear polynomial arithmetic, or it
+  leaves the linear certificate engine.
+
+- [ ] **XXXI.G3.** For add/sub, the branch counts come from **arithmetic disjunctions**, not the zero
+  selector (`XXX.B6`); canonicalise those guards with kernel-checked rewrites before splitting.
+
+## XXXI.H — P: the library diet (the only strict-win route)
+
+
+- [ ] **XXXI.H1.** Split the 327 inlined phrases into **OCaml code** (free; keep all) and **proved
+  theorems** (costly). DIMACS/CNF/LDRUP/CSAT machinery is the SAT route's and is not used by the
+  three solver-free proofs.
+
+- [ ] **XXXI.H2.** Take the import list from the **proof-object exporter** (the `add` object lists
+  612 imports), close it under dependencies, and include only that theorem set. Count the saved
+  construction and prove the answer still closes.
+
+- [ ] **XXXI.H3.** Acceptance: strict totals fall toward the matched ones without `STATEMENT_OK`
+  changing; the minimal theorem set is computed, not guessed.
+
+## XXXI.I — Share the aggregate theorem (cheap)
+
+
+- [ ] **XXXI.I1.** The aggregate is rebuilt 5× on neg (identical term; ceiling 46,977). Share it with
+  a checked dependency scope (`XXXI.C3`), not a branch-dependent conclusion.
+
+## XXXI.J — Targeted literature (backlog frozen)
+
+
+- [ ] **XXXI.J1.** Search only for what `XXXI.D`/`XXXI.E`/`XXXI.H` need: **frame invariants /
+  separation-logic frame rules** for verified machine code, **liveness-based state pruning** in
+  verified decompilers, and **proof-library minimisation by dependency closure** (e.g. OpenTheory
+  article import closure). Log in `research/receipts/xxxi-search-log.md`.
+
+- [ ] **XXXI.J2.** No new programme documents; the next artefact is a measured first win.
+
+## XXXII.1 — The IX.104 review, item by item (nothing omitted)
+
+
+- [ ] **XXXII.1.4. Engineering hardening of the state engine** (the review's five observations) —
+  carried as `XXXI.C1`–`C4`: write set once per instruction; read-set guard; interned component ids /
+  sequence frame / indexed swap cache / singleton `MAYCHANGE` validation; and withdraw the unqualified
+  “linear complexity” claim (the implementation still has linear `exists`, `MOVE_BACK` traversal and
+  list concatenation).
+
+- [ ] **XXXII.1.5. The frame is one-shot per instruction, not a whole-routine fixed frame.** That is
+  `XXXI.D`; it is the remaining architectural lever and it is the only route to the 142,511
+  `ENSURES_FINAL_STATE_TAC` bucket.
+
+- [ ] **XXXII.1.6. Opcode theorem library: measure all nine opcode shapes neg uses**, not the SBCS
+  extrapolation. Charge the derivation to both ledgers; an opcode summary is an L7 object only if it
+  is genuinely reusable across tasks.
+
+- [ ] **XXXII.1.7. Re-run the matched-session benchmark** after `XXXII.3` with theorem checks, cold
+  totals, timing and resource accounting. One canonical `.correct` per task (the stale-file pitfall).
+
+- [ ] **XXXII.1.8. Give the human proof the same optimised backend** (`TEKMERION_SIM_BACKEND`), so
+  state-engine superiority and arithmetic-compiler superiority are separate claims (`XXXI.F1`).
+
+- [ ] **XXXII.1.9. Generalise on a held-out corpus** (other Curve25519 routines and one non-Curve25519
+  family) before any claim of generality.
+
+- [ ] **XXXII.1.10. The step cache is published second**, with both charging variants side by side
+  (per-task and L7). The projected 77,140 → 702,284 (0.9734×) is a projection, and the receipt itself
+  says it is ~break-even on neg alone. A win that depends on a charging choice is stated in the same
+  sentence (`XXXI.0.2`, `XXXI.F3`).
+
+## XXXII.2 — The next lever, pre-registered: share the aggregate theorem (task-charged)
+
+
+- [ ] **XXXII.2.1. The measured waste.** `XXX.F` §5.3: the chain aggregate is constructed **five
+  times** on neg with an identical printed term — pre-split hoist 12,213, zero-case leaf 10,338,
+  non-zero group 12,213, oracle leaf 1 12,213, oracle leaf 2 12,213 = **59,190**, design ceiling
+  **46,977** (5 × 12,213 − 12,213). It is a *theorem* about the limb equations, so it is shareable by
+  the same argument that shares the carry fact: the branch only *adds* assumptions.
+
+- [ ] **XXXII.2.2. Pre-registered target (before the run).** **matched-session `neg` below 721,473**,
+  with the aggregate-construction bucket reported in absolute inferences, `STATEMENT_OK`, upstream
+  hashes printed, saving charged to the task (no L7). If the cache does not fire, the receipt records
+  a miss and the reason; a no-op cache is not a win.
+
+- [ ] **XXXII.2.3. Reuse rule (sound, conservative).** Cache keyed on the limb-equation set; reuse only
+  when **every hypothesis of the cached theorem is `aconv` an assumption of the current goal**. A
+  cached theorem is an ordinary kernel theorem; the kernel re-checks every use. Failure to match →
+  rebuild (old behaviour, no regression). No cross-task accounting: the first construction is always
+  paid and is charged where it is built.
+
+- [ ] **XXXII.2.4. Why before the static frame.** The cache is ~20 lines and its ceiling (46,977) is
+  14.6× the miss; the static frame is a larger change whose risk is that it *moves* cost into the final
+  subsumption (the +76,687 lesson). Land the cheap win, measure it, then take the frame.
+
+## XXXII.3 — The state compiler: static frame certificate (`XXXI.D`, restated)
+
+
+- [ ] **XXXII.3.1.** Compute the program's **full write set F** from the decoded instructions before
+  simulation; start the frame at F; each step proves its writes are **inside** F (cached per-opcode
+  fact) and the frame is invariant; rely on a checked `F ∘ F = F` for the frame type.
+
+- [ ] **XXXII.3.2.** Targets, absolute: the per-step frame merge that remains, and
+  `ENSURES_FINAL_STATE_TAC` = **142,511** (which is also paid by the human proof, so cutting it is a
+  legitimate system win).
+
+- [ ] **XXXII.3.3.** Caveat to prove, not assume: `MAYCHANGE` composition is not an unordered set;
+  aliasing, events and relational composition need checked closure/containment. Restrict to the frame
+  types where idempotence is proved.
+
+## XXXII.4 — Novel mechanisms to evaluate (literature-grounded, ranked by expected value)
+
+
+Grounding and links are logged in `research/receipts/xxxii-literature.md`. The point of each is the
+*inversion*: reuse a checked object instead of re-deriving it, and prove a property of the *program*
+(a static set) instead of a property of every *step*.
+
+- [ ] **XXXII.4.1. Proof-DAG sharing by theorem identity (this round).** Proof terms are DAGs, not
+  trees; the counter charges a reused theorem once. This is CSE applied to derivations. The aggregate
+  cache is the first instance; generalise to `(statement, hypothesis-set)` keys for every constructed
+  aggregate/fact (bounded, explicitly scoped cache).
+
+- [ ] **XXXII.4.2. Static frame invariant (local reasoning / frame rule).** Separation-logic-style
+  local reasoning for machine code: prove the frame once from the static write set, then each
+  instruction only needs a containment fact. Inverts the current “merge then canonicalise” direction.
+
+- [ ] **XXXII.4.3. Interned component identity.** Hash-cons the component keys (Lean-4-style `Expr`
+  interning; HOL Light terms are already hash-consed, the *keys* are not). Replaces linear `exists`
+  and `aconv` scans in the frame and swap caches; makes cache scope explicit.
+
+- [ ] **XXXII.4.4. Library diet by import closure, inverted against the spent manifest.** — **Probed,
+  negative (`xxxii-library-diet-probe.md`).** L7 = 1,496,597 lives in **64 theorem phrases** (61
+  `prove` + 3 `new_definition`); the whole SAT route (41 phrases, 37 pure OCaml) contributes ~12
+  `TAUT` + 1 `REFL`, i.e. **~0**. The proof objects give counts only (612/587/545) from the ix83
+  route, with no names. Static closure reaches at most 17/19/12 theorem phrases. A strict win would
+  need retained library < 3,911 (add) and < 33,415 (neg), and is impossible for sub (>100 %).
+  **Do next:** the per-phrase ledger (`PHRASE_INF i` after each `;;`, one capped build) and a re-export
+  of the ix89 strict objects for import names. Until then, `matched-session` is the fair accounting.
+
+- [ ] **XXXII.4.5. Selector as a typed piecewise-affine op (if-conversion).** `r = q·x + (1−q)·y`,
+  `q = bitval b`, kept as an IR node; never expanded to nonlinear polynomials. Target: one certificate
+  fire per theorem, branch count 2 (`XXXI.G`).
+
+- [ ] **XXXII.4.6. Parametric facts (proof-level let-generalisation).** Prove the carry-bound fact for
+  a *symbol* bounded by the aggregate once and instantiate it at each carrier, instead of one proof
+  per concrete carrier. This is the arithmetic analogue of let-polymorphism; it subsumes part of the
+  step cache's benefit without its charging ambiguity.
+
+- [ ] **XXXII.4.7. Proof slicing.** Keep only the antecedents in the chosen certificate's support
+  (already done for Farkas ≤3); extend to the final `INT_ARITH` antecedent list and to the branch
+  splitter, so unused branch facts never reach a prover call.
+
+- [ ] **XXXII.4.8. Opcode effect summaries (step cache).** Cache `(decoded instruction, pre-frame)` →
+  (post-state delta theorem); publish with both charging variants, second (`XXXII.1.10`).
+
+## XXXIII.1 — Generalisation issues in the liveness analysis (P0 before any win claim)
+
+
+- [ ] **XXXIII.1.1. Typed memory identities.** Keys are immediate byte offsets (`mem:<off>`), not
+  base-address + byte-range identities. Two accesses through different bases at the same offset are
+  conflated. **Conservative today** (over-approximates reads, keeps facts longer) but it is not the
+  right identity. TODO: derive `(base, offset, width)` from the decoded address, with a typed range.
+
+- [ ] **XXXIII.1.2. ISA-derived effects.** Load sizes and flag writes come from mnemonic lists
+  (`TEKMERION_LOAD_OFFSETS`, `TEKMERION_INSTRUCTION_FLAG_WRITES`). Replace with conservative effects
+  read from the decoded instruction semantics; a mnemonic table is a maintenance liability.
+
+- [ ] **XXXIII.1.6. Withdraw the over-strong claim.** “The analysis always over-approximates true
+  reads” is **not established**: the flag-read table is heuristic and memory keys are offsets. State
+  the conservative *rule* (every recorded key is a superset on the instructions the tables cover)
+  and the failure direction (a missed read keeps a fact longer; a missed *write* is the only way a
+  live fact could be dropped, and the write table is deliberately an under-approximation, so the
+  drop condition can only become more conservative). Prove or test that direction; do not assert it.
+
+## XXXIII.2 — Aggregate-cache validation (P0)
+
+
+- [ ] **XXXIII.2.2. Structural key eventually.** The key is a printed string of `(weight, limb
+  conclusion)` pairs. Replace with structural/typed identity (interned ids, `XXXII.4.3`); the string
+  key is exact but it is not evidence of structural equality.
+
+- [ ] **XXXIII.2.3. Measure the reuse, do not model it.** Report the exact `cache-hit` count, the
+  `cache-stale` count and the real-build count, and the per-task delta. The design ceiling is
+  46,977; the win threshold is only **3,224**, but the receipt reports the measured number.
+
+## XXXIII.5 — Priorities (the review's table, made executable)
+
+
+- [ ] **P3** Human proof on the same state backend (`TEKMERION_SIM_BACKEND`, `XXXI.F1` baseline 2):
+  the A/B harness runs the *generated* proof on the upstream backend (740,458), not the human proof.
+
+- [ ] **P4** Static frame certificate (`XXXII.3`).
+
+- [ ] **P5** Library diet for a strict victory (`XXXII.4.4`) — **probed, negative**: the SAT route is
+  ~0 of L7; see `xxxii-library-diet-probe.md`. Next measurement is the per-phrase ledger.
+
+- [ ] **P6** Held-out generalisation (`XXXII.1.9`).
+
+### Result appended 2026-11-28 (`a833e2f`, receipt `xxxiii-win`)
+
+**WIN, measured, matched-session:** neg **688,058** vs 721,473 (**0.95369×**, −33,415); add
+**1,844,583** vs 1,848,494 (**0.99788×**, −3,911); sub 2,641,937 (**2.05891×**, loss). Strict:
+3,341,180 / 4,138,534 / 2,184,655 (cumulative −52.76 % since IX.89). Decomposition: aggregate cache
+−272,869 / −453,912 / −36,639; liveness restored −135,008 / −120,441 / −54,727. The earlier
+2,239,382 neg reading was the cache **without** liveness because the straight-line guard rejected the
+trailing `ret`; that is recorded as a diagnosed experiment, not a regression in the published line.
+
+## XXXIV.1 — Corrections and assurance asks (do before any new performance claim)
+
+
+- [ ] **XXXIV.1.2. State-engine attribution in the claim.** **Done** in README + receipt (`XXXIV.0.3`).
+
+- [ ] **XXXIV.1.4. Authorship wording.** **Done** in README + receipt: “derives from John
+  Harrison's original work … added as ‘Add curve25519 field negation’ on 2022-03-08 and maintained
+  upstream since”.
+
+## XXXIV.2 — Priorities (merged, executable)
+
+
+- [ ] **P0. Preserve and independently reproduce the 0.3.0 benchmark.** Re-run the full protocol from
+  a clean checkout at `v0.3.0`: five plain runs per task, matched for all three, statement checks,
+  hashes, A/B, freeze verify. Publish **raw** evidence and a machine-readable receipt (JSON) — see
+  `XXXIV.4`.
+
+- [ ] **P1a. Arithmetic superiority on a matched engine.** **Sub met:** 683,597 vs 991,532
+  (0.6894×). Add/neg pending (`XXXV.4.4`, `XXXV.4.5`). The 2×2 gaps are 267,663 (add) and 126,005
+  (neg) on the current routes.
+
+- [ ] **P2. Static frame certificate** (`XXXII.3`): targets `ENSURES_FINAL_STATE_TAC` 142,511 and the
+  per-step merge; do it for `neg` first, then all three.
+
+- [ ] **P3. Held-out generalisation**: the rest of the 27 tasks, then families not tuned on, under a
+  freeze sealed **before** any search.
+
+- [ ] **P4. Persistent multi-theorem session benchmark** (amortisation, `XXXIV.5`).
+
+- [ ] **P5. Typed arithmetic certificate consolidation** (`XXX.G1`): coefficients, premise
+  references and transformations preserved, then multiplication/Montgomery.
+
+- [ ] **P6. Multiplication and Montgomery arithmetic.**
+
+- [ ] **P7. Native checker soundness** (the independent Rust checker; the open assurance item).
+
+- [ ] **P8. Per-phrase library ledger** (`XXXIV.6`): the decisive strict-accounting measurement; one
+  capped build, not a redesign.
+
+## XXXIV.4 — Preserve the evidence (P0, P2)
+
+
+- [ ] **XXXIV.4.1.** Publish the raw `.correct` files, phase logs, matched transcripts and cap lines
+  as a machine-readable bundle (JSON manifest with sha256, commit, task, counter, verdict, hashes).
+  Keep the binaries out of git; publish a manifest that lets anyone re-derive the numbers.
+
+- [ ] **XXXIV.4.2.** `tests/ix89/build_receipt_json.sh` already exists; extend it to include the
+  lever report (`XXXIV.1.3`), the human re-measurement (`XXXIV.1.1`), and the four-cell table.
+
+## XXXIV.5 — Amortisation benchmark (P4)
+
+
+- [ ] **XXXIV.5.1.** The library is built once per session. Measure a **persistent multi-theorem
+  session**: build L7 once, then prove N comparable tasks in the same session, and report cost per
+  task. The model says the library pays for itself after ≈45 neg-sized tasks (50 tasks → 717,990 per
+  task, 0.99517× human); this is a **model**, not a measurement. State that in the receipt.
+
+- [ ] **XXXIV.5.2.** Do not double-count: one library construction, no cache interactions assumed to
+  be free.
+
+## XXXIV.6 — Per-phrase library ledger (P8)
+
+
+- [ ] **XXXIV.6.1.** Wrap the measured `library.ml` with `PHRASE_INF i (inference_count())` after each
+  `;;`, one capped build, and diff cumulative counts. Report the cost of each of the 64 theorem
+  phrases and the exact closure cost. This settles the strict question without a redesign; schedule
+  it after the subtraction work, not before.
+
+## XXXIV.7 — Operation Subtraction (P-SUB; the 0.3.1 release gate)
+
+
+Target: **matched-session sub < 1,283,174** (Harrison), ideally **< 1,000,000**. Current 2,641,937;
+gap 1,358,763 (51.43 %). Do **not** accelerate all 24 branches; prevent most from being constructed.
+
+### The mathematical route (to implement generically, not by transcription)
+
+For `p = H − 19`, `H = 2^255`, `R = 2^256`, `d = m − n`, borrow `b ∈ {0,1}`:
+
+1. first chain gives `A = d + R·b`, `0 ≤ A < R`;
+2. the bounds characterise `b = [m < n]`;
+3. the select is `19b`; the second chain gives `C = A − 19b + R·c`;
+4. substitute: `C = d + (R − 19)b + R·c = d + p·b + H·b + R·c`;
+5. `r = d + p·b` satisfies `0 ≤ r < p < H`;
+6. the final `z = C mod H`, and both `H·b` and `R·c` are multiples of `H`, so `z = r`;
+7. hence `z = (m − n) mod p`. The second carry disappears through congruence; the mask is a modular
+   projection, not a two-way case split.
+
+### Typed IR operations
+
+`SubtractionChain`, `BorrowCharacterisation`, `ConditionalConstant`, `LinearCombination`,
+`ModularProjection`, `CanonicalResidue`. Discover the base, width, correction constant, aggregate
+coefficients and modulus relation from the machine semantics; every emitted certificate is
+kernel-checked. Applies to any pseudo-Mersenne `p = 2^k − δ`.
+
+### Stages and acceptance
+
+- [ ] **SUB.1d. Generalise the residue shape.** `p256`, `p256k1`, `p384`, `p521`, `sm2` currently fall
+  back with recorded reasons (top digit not masked; multi-limb or non-top-bit masks; p521's 511-bit
+  mask). Extend the discovery to those geometries, or prove they need a different residue form. No
+  shape may be forced.
+
+- [ ] **SUB.1c. Complete the sub 2×2.** Measure the human `sub` proof on the Tekmerion simulator
+  (five runs), as was done for `neg`/`add`; state the arithmetic-parity target for sub explicitly.
+
+- [ ] **SUB.2. Symbolic conditional selection**: no independent selector case expansion.
+
+- [ ] **SUB.3. Modular mask projection**: eliminate the low/high mask split.
+
+- [ ] **SUB.4. Compose both aggregates**: one checked linear identity.
+
+- [ ] **SUB.5. Canonical residue certificate**: range + congruence, direct.
+
+- [ ] **SUB.6. Zero fallback** on this supported shape.
+
+- [ ] **SUB.7. Static frame** (`P2`) on top.
+
+## XXXV.1 — Pre-registered margins (write them before the next build)
+
+
+- [ ] **XXXV.1.1. Borrow certificate.** The generated two-sided borrow certificate must cost
+  **< 129,449** (2× the generated 258,897 bucket) or, re-based on the measured human path 293,158,
+  **< 146,579**; **stretch: < 51,779 / < 58,632**. The 241,546-inference `DECARRY` setup is the real
+  target, not the 51,612 `BOUNDER_TAC` alone. This is the first place where a *decision procedure* can
+  be measurably cheaper than the human proof's.
+
+- [ ] **XXXV.1.2. Residue/decision-procedure replacements.** Each replacement must keep the total
+  **≤ the current 938,444** while removing the inherited decision procedure; the release gate stays
+  **1,283,174**. Record honestly that the +12 margin was measured **before** this pre-registration, so
+  it is a measurement, not a pre-registered prediction.
+
+- [ ] **XXXV.1.3. Arithmetic superiority for add/neg.** On a matched engine, beat the human close:
+  the gaps are **126,005 (neg)** and **267,663 (add)**. Pre-register a target per replacement call
+  (BOUNDER_TAC, REAL_INTEGER_TAC, NUM_REDUCE_CONV, INT_REM_UNIQ witness) once instrumented.
+
+## XXXV.4 — Two-sided borrow certificate (first arithmetic-superiority lever)
+
+
+- [ ] **XXXV.4.4. Add's direct close.** **Retargeted by `xli-provenance.md`:** the cost is the
+  `DECARRY` characterisation (**427,124**) and the final `DECARRY` (**307,097**), not `BOUNDER_TAC`
+  (62,568). Apply the two-sided certificate to `FLAG_FROM_CARRY_LE` first; that alone covers the
+  267,663 add gap. A separate add-residue close is only needed for the 2×/stronger milestones.
+
+- [ ] **XXXV.4.5. Neg's zero-test certificate.** **Retargeted:** neg has **no** carry
+  characterisation (C = 0, rewrite chain 1,586, close D 44,425). Do **not** build a flag
+  characterisation for neg; the 126,005 gap is in the generated close. Apply the residue engine (or a
+  cheaper final arithmetic) instead.
+
+## XXXV.6 — Failure taxonomy for the fallback crashes
+
+
+- [ ] **XXXV.6.1.** On `p384` the fallback aborts with a **core dump under the memory cap**; on `p521`
+  it **overflows the stack**. These are different from a clean rejection. Add each as an entry in the
+  failure taxonomy (instrument, classify, record the cap/limit) **before** `SUB.1d`, so the
+  generalisation run starts from a known-crash list.
+
+- [ ] **XXXV.6.2.** No crash may be silently retried or relabelled; a cap firing is a result.
+
+## XXXV.7 — SUB.1d: held-out generalisation (method vs fitted template)
+
+
+- [ ] **XXXV.7.1.** **Seal the freeze before touching the recogniser.** Then run `p256`, `p256k1`,
+  `p384`, `p521`, `sm2`. The result decides whether this is a method or a template fitted to p25519.
+  No shape may be forced; a clean rejection with a reason is a valid outcome.
+
+## XXXV.8 — 0.4.0 milestones
+
+
+- [ ] **Whole-system superiority** — all three victories preserved.
+
+- [ ] **Arithmetic superiority** — all three beat the human proof **on the same backend**.
+  **Sub met in the probe: 683,298 vs 991,532 (0.6891×).** Add/neg pending (`XXXV.4.3`).
+
+- [ ] **Mathematical generalisation** — residue certificates across additional fields.
+
+- [ ] **Static frame compilation** — checked fixed-frame invariant with measured net savings.
+
+- [ ] **Held-out generalisation** — a frozen compiler succeeds without task-specific modification.
+
+- [ ] **Reproducibility** — fresh runs, public receipts, complete accounting.
+
+## XXXVI.1 — Add/neg per-call tables before designing `XXXV.4.4`/`4.5`
+
+
+- [ ] **XXXVI.1.3.** Before writing a separate add close, check whether the residue tactic can take a
+  **sign parameter** and cover add and sub from one engine (`x = r + q·p`, `0 ≤ r < p`).
+
+## XXXVI.3 — Near-term arithmetic
+
+
+- [ ] **Sub < 641,587** (2× Harrison): **42,011** to find. Candidates from the per-call table:
+  `REAL_INTEGER_TAC` 33,135, `INT_ARITH_TAC` 21,215, `BOUNDER_TAC` 24,687.
+
+- [ ] **Move the residue engine to integer identities, bounds and congruences** rather than
+  real-number reasoning, where practical. The certificate is `x = r + q·p ∧ 0 ≤ r < p`.
+
+- [ ] Orders-of-magnitude milestones (sub): 2× 641,587 · 3× 427,724 · 5× 256,634 · 10× 128,317 ·
+  100× 12,831 · 1,000× 1,283. The later ones need state compilation, block summaries and schema
+  reuse, not only arithmetic.
+
+## XXXVI.4 — The four frontier axes (`claude/tekmerion-frontier-map-2026-11.md`)
+
+
+- [ ] **Axis A — s2n-bignum-bench, official evaluator, 898 FC tasks.** Sealed Pass@1 run, every task
+  reported including failures; deterministic so Pass@1 = Pass@k. Check CHEATING/self-containment
+  rules first. Then coverage families: add/sub/neg/double/half, compare/select/copy, multiplication,
+  Montgomery, then loops (~25 %, unsolved publicly).
+
+- [ ] **Axis B — cost against expert human proofs.** Per-task distribution with matched, strict and
+  same-engine columns; held-out split sealed before search; publish the harness and accounting rules.
+
+- [ ] **Axis C — one top-level routine end to end** (e.g. `curve25519_x25519`), generated, at
+  matched-session cost ≤ the human proof; report trusted base and cost per instruction.
+
+- [ ] **Axis D — checker trust.** Differential replay against HOL Light's kernel; Lean soundness for
+  certificate rules; self-certification of the binary. Target `Accept ⇒ Valid` down to the executable.
+
+- [ ] **Claim discipline:** every frontier statement names **axis**, **benchmark version**,
+  **accounting**, and **in-sample/held-out**, in the same sentence.
+
+- [ ] **Reading list** (priority): Fast Verified Computation for HOL ITPs; Scalable Proof Engine;
+  CryptOpt; CoqCryptoLine; Candle; Metamath Zero; HOLTrace; grammar-compressed proof terms; Myreen
+  decompilation; AMulet 2.0; Islaris; AlphaProof Code; CakeML checkers; s2n-bignum-bench.
+
+## XXXVII.1 — Extend the provenance to the transitive closure
+
+
+- [ ] **XXXVII.1.1.** Measure the **transitive dependency cost** of the borrow tactic: it also invokes
+  `CARRY_CHAIN_SUB_STEP`, `CARRY_CHAIN_SUB_BASE`, `SBC_ACC_NUM`. The four measured lemmas are not the
+  complete support closure. Automate the ledger (a scratch instrumenter that walks the answer's
+  top-level `prove` bindings and prints per-lemma cost and dependency edges).
+
+- [ ] **XXXVII.1.2.** Correct the wording: the lemmas use `int64` and `64 * LENGTH`, so they are
+  **chain-length independent, not limb-width independent**. A width-parameterised version is future
+  work; state the current scope in the receipt.
+
+- [ ] **XXXVII.1.3.** Publish **task + full closure cost** alongside the headline, not only the four
+  lemmas.
+
+## XXXVII.2 — Add's lever is bigger than its gap (pre-register it)
+
+
+- [ ] **XXXVII.2.1.** Harrison's add spends **734,221** on the two `DECARRY` blocks (427,124 + 307,097),
+  about 40 % of his proof; the same-engine gap is **267,663**. A flag certificate at sub's rate would
+  put matched add near **1.1 M (≈0.6×)**. **Pre-register the projection:** add task-only **≤ 1,150,000**
+  from the certificate alone, with the exact number measured, not derived. This moves `XXXV.4.4` up.
+
+- [ ] **XXXVII.2.2.** The 734,221 are costs in *Harrison's* proof, not savings available in the
+  generated proof. A fresh generated-side ledger is required before relying on the projection.
+
+## XXXVII.3 — Neg needs a generated-side table, not a characterisation certificate
+
+
+- [ ] **XXXVII.3.1.** Neg's human characterisation is **1,586** and its close D **44,425**, yet the
+  same-engine gap is **≈126,005**. The excess is in the **generated bridge** doing more than Harrison's
+  close. Before building `XXXV.4.5`, produce the **generated-side per-call table** for neg
+  (bridge entry, aggregate construction/facts, certificate, branch setup, per-leaf, close, tail) and
+  compare it call-by-call with Harrison's 44,425.
+
+## XXXVII.4 — An enforceable expected-lever contract
+
+
+- [ ] **XXXVII.4.1.** The gate currently accepts a missing `borrow`/`modular-projection` event as
+  `not-used no-event`, can synthesise `no-reason`, and classifies unknown carry-certificate results as
+  skips. Introduce a **task-specific sealed contract**:
+  `LeverExpectation { lever, min_fires, max_fires, allowed_skip_reasons }`, stored next to the
+  benchmark. For `sub_p25519`, `borrow` and `modular-projection` must fire **exactly once**; missing
+  events, unknown result variants and unexpected skips **fail**. Unknown results are an error, not a
+  skip.
+
+- [ ] **XXXVII.4.2.** Seal the contract with the held-out freeze (`XXXV.7`), so a regression cannot
+  pass the generic gate.
+
+## XXXVII.5 — Axis E: end-to-end efficiency
+
+
+- [ ] **XXXVII.5.1.** Add **Axis E — end-to-end efficiency** to
+  `claude/tekmerion-frontier-map-2026-11.md`: generate and verify complete arithmetic certificates
+  faster than competing systems, explicitly including **CryptOpt**, **CryptoLine** and
+  **CoqCryptoLine**. Report `T_total = T_prepare + T_compile + T_emit + T_check` separately, and
+  marginal costs for persistent sessions. Primitive-inference count is an intra-HOL-Light metric; axis
+  E is the cross-system one.
+
+## XXXVII.6 — Axis A now: the official evaluator
+
+
+- [ ] **XXXVII.6.4.** Do not wait for breadth. — Done: the baseline exists. Next milestones 50/100/
+  250/500/898.
+
+- [ ] **XXXVII.6.5. Benchmark-loadable default backend.** The default Tekmerion tactic calls
+  `inference_count`, absent from the benchmark's HOL Light `d30e823`; the official run used
+  `TEKMERION_SIM_BACKEND=upstream`. Add a benchmark mode that strips/guards instrumentation so the
+  default state engine can be evaluated, and re-run.
+
+- [ ] **XXXVII.6.6. Solver-free check per task.** The answers invoke `cadical` for part of the
+  surface. Identify which of the 36 are solver-free (the p25519 arithmetic-close tasks) and report the
+  two groups separately; a solver-free submission is the stronger claim.
+
+- [ ] **XXXVII.6.7. Fresh corpus.** A fully fresh `build_proofs` is ~5 h per architecture; the run used
+  the pin-verified corpus after 10 fresh proofs were byte-identical. Complete the fresh build and
+  re-run for the submission.
+
+- [ ] **XXXVII.6.8. Submission protocol.** Check the leaderboard submission and self-containment rules
+  before any public claim; record the exact evaluator revision and corpus hash.
+
+## XXXVII.7 — Engineering: modularise the bridge
+
+
+- [ ] **XXXVII.7.1.** Separate the growing OCaml bridge into coherent arithmetic modules with typed
+  interfaces before adding more certificate families. The alternatives (one 5,000-line file) become
+  hard to maintain and to justify formally.
+
+## XXXVIII.0 — The disclosure (must appear in the submission)
+
+
+- [ ] **XXXVIII.0.1.** State outright: **the system's tactics for these families were designed with
+  reference to the upstream proofs, and the emitted answers contain none of their text.** The
+  benchmark replaces every upstream proof with `CHEAT_TAC`; “in-sample” says the system was tuned on
+  these tasks, **not** that its designers read the reference proofs. Say both.
+
+- [ ] **XXXVIII.0.2.** `XXXV.7` must choose held-out families whose upstream proofs **nobody on the
+  project read before the freeze**; record the reading history as part of the seal.
+
+## XXXVIII.1 — The cost wins are not in the official artifact (fix)
+
+
+- [ ] **XXXVIII.1.1.** The run used `TEKMERION_SIM_BACKEND=upstream` because the default tactic calls
+  `inference_count`, absent from the benchmark's HOL Light `d30e823`. **Emit the counter calls only in
+  measurement mode**, so the Tekmerion backend loads in the benchmark's own HOL Light. Three modes,
+  same theorem, equivalent mechanisms: **portable** (upstream-compatible), **instrumented**
+  (inference/phase accounting), **diagnostic** (certificate traces).
+
+- [ ] **XXXVIII.1.2.** Re-run the 36 with the portable Tekmerion backend; the official answers and the
+  receipted cost numbers must come from the same tactics. Report cost per task next to pass/fail.
+
+- [ ] **XXXVIII.1.3.** Differentially validate portable vs instrumented on the same input (same
+  theorem, same mechanism).
+
+## XXXVIII.2 — The solver split (fix)
+
+
+- [ ] **XXXVIII.2.2.** Re-emit the six p25519 answers (add/sub/neg × ARM/x86) with
+  `TEKMERION_ALG_CLOSE` set and the portable backend, verify each closes **without** `CSAT`, and
+  publish the split: “36 solved, N with no SAT solver”. Expected N = 6 if all three p25519 tasks are
+  solver-free on both arches; measure it.
+
+## XXXVIII.3 — Coverage: rank the 862 by family size × feasibility
+
+
+Measured from `coverage-fc.csv` (the 862 unsupported): `BIGNUM` 525, `LOCAL` 93,
+`EDWARDS25519` 30, `P256` 27, `MLKEM` 22, `MLDSA` 22, `P384` 20, `CURVE25519` 20, `WORD` 18,
+`CORE` 18, `SM2` 16, `P521` 16, `SECP256K1` 12, `SHA3` 10, `AES` 10.
+
+Largest repeated families (with `_alt` variants, which multiply one mechanism's yield):
+`p521_jscalarmul` 15 + `_alt` 17 = **32**; `edwards25519_scalarmuldouble` 10 + `_alt` 10 = **20**;
+`bignum_montsqr_p384` 10 + `montsqr_p256` 10 = **20**; `bignum_montmul_p384` 10 + `montmul_p256` 10 =
+**20**; `bignum_inv_{p25519,p256,p384,p521,sm2}` 6 each = **30**; `bignum_sqrt_p25519` 6 + `_alt` 6;
+`bignum_invsqrt_p25519` 6 + `_alt` 6; `bignum_littleendian/bigendian_{4,6}` 6 each = **24**.
+
+- [ ] **XXXVIII.3.1.** Build the full family ranking (count × feasibility) and pick the first
+  expansion: modular add/sub/neg/double/half across every curve is the ASC's natural next class; then
+  multiplication columns; Montgomery; then loops (the frontier nobody has published).
+
+- [ ] **XXXVIII.3.2. Certificate yield** `Y = ΔN_proved / ΔN_certificate mechanisms`, tracked per
+  mechanism, including held-out successes. A mechanism that unlocks 40 routines is worth more than 40
+  scripts.
+
+- [ ] **XXXVIII.3.3.** Next Axis A milestone: **100 officially accepted FC proofs** (11.14 %).
+
+## XXXIX.0 — The evidence and the claim
+
+
+- [ ] **XXXIX.0.1. Source.** *Self-Improvement Memory Enables Continual Recursive Self-Improvement*,
+  Xin Yu et al. (Google / Penn State), arXiv:2611.18856, 2026-11-13. Finding: transferring the
+  **experimental history** (interventions, predictions, outcomes, provenance) beats transferring the
+  harness alone. Held-out target scores after ten optimisation rounds: shared start 18.36,
+  harness-only 19.33, experimental history **21.70**; mean paired benefit **+2.36** (95 % CI 1.05–3.68,
+  paired p = 0.003), **9/10** experiments improved; **one regressed**, and continuation underperformed
+  fresh optimisation on one newer model generation. Useful transfer, not guaranteed continual
+  improvement.
+
+- [ ] **XXXIX.0.2. Why Tekmerion fits.** Objective feedback: kernel acceptance of the exact theorem;
+  whether a declared mechanism fired; primitive-inference counts; certificate dependencies; whether a
+  mechanism transfers across fields and instruction sets. This supports **testable hypotheses**, not
+  merely remembering successful edits.
+
+## XXXIX.1 — Literature to combine (not merely reproduce)
+
+
+- **Meta-Harness** (2603.28052): access to historical implementations, traces, measured outcomes.
+- **RRSI** (2609.24972): penalise unnecessary complexity and benchmark-specific adaptation.
+- **HarnessFlow** (2611.06254): reusable mechanisms; preserve alternatives.
+- **FunSearch** (Nature 2024): objective evaluator + isolated varyable component.
+- **AlphaEvolve** (2025): objective-guided algorithm discovery.
+- **OpenTuner** (2014): domain-specific multi-objective compiler tuning.
+- **MAP-Elites** (1504.04909): preserve diverse high performers (Pareto frontier).
+- **Ruler** (TOPLAS 2021): compact, general rewrite-rule sets via equality saturation.
+- **TacticToe** (1804.00596): which procedures apply to which proof states.
+- **ProofOptimizer** (2510.15700): simplify formally checked proofs (but it optimises **length**;
+  Tekmerion's objective is **computational work**).
+- **LeanDojo** (2306.15626): retrieval and held-out generalisation.
+- **Alive2** (2021): independently validate compiler transformations.
+- **The Reusable Holdout** (1506.02629): repeated adaptive use contaminates a holdout.
+
+- [ ] **XXXIX.1.1.** Ground each in `research/receipts/xxxix-episteme-literature.md` with the claim it
+  licenses and the claim it does not; no citation may be used to assert a result we have not measured.
+
+## XXXIX.3 — The typed evidence schema (EPI.00)
+
+
+- [ ] **XXXIX.3.3. Storage:** versioned JSON manifests (use the existing `src/tools/json.rs`; do not
+  add a dependency without need), structured tables for measurements, SQLite for local queries,
+  content-addressed artefacts, generated Markdown. No vector DB, no distributed graph, no ML stack in
+  the first version.
+
+## XXXIX.4 — Applicability and the knowledge hierarchy
+
+
+- [ ] **XXXIX.4.1.** Record the **conditions** under which a mechanism succeeds, not just that it did.
+  Borrow certificate: a connected subtraction-with-borrow chain; known limb weights; a valid initial
+  borrow; a bounded aggregate; a checked relationship between the final flag and the comparison.
+  Residue: supported mask geometry; the correction/modulus relationship.
+
+- [ ] **XXXIX.4.2.** Knowledge hierarchy: L0 historical result → L1 implementation knowledge → L2
+  structural knowledge → L3 mathematical knowledge → L4 computational knowledge. Episteme should help
+  climb it.
+
+## XXXIX.6 — Stronger experiment than the paper's (E0–E4)
+
+
+- Conditions: E0 source + current failures; E1 + git diffs; E2 + diagnoses/text receipts; E3 + typed
+  evidence; E4 + applicability/dependencies. Evaluate on independently reserved tasks. Metrics:
+  coverage gain, research efficiency (human + machine time per validated improvement), transfer across
+  fields/ISAs, computational efficiency, assurance preservation, complexity/reuse.
+
+- [ ] **XXXIX.6.1.** Do not use knowledge volume as evidence of success; measure development outcomes.
+
+## XL.1 — Five schema improvements before EPI.01
+
+
+- [ ] **XL.1.1 (A). Structural derivation.** Replace the textual `basis:` clause with typed provenance:
+  `Derivation { inputs: Box<[ObservationId]>, operation: DerivationOp }`; derived measurements must be
+  **independently recalculable** from identified inputs (e.g. 254,847 as the difference of two
+  observations, not a hand-entered number). This would have caught the withdrawn savings interval.
+
+- [ ] **XL.1.2 (B). Exact quantities.** Replace `f64` for counts with
+  `Quantity { Count(u64), SignedCount(i64), DurationNs(u64), Bytes(u64), Ratio { numerator: u64,
+  denominator: u64 } }`; inference counts, byte counts and durations are exact. Approximate values are
+  a separate variant, never silently coerced.
+
+- [ ] **XL.1.3 (C). Independently verifiable archive.** Schema and canonical-encoding versions;
+  stored record digests verified on load; a hash-linked append journal; externally anchored
+  checkpoints (sealed Git commit or signed manifest). State that a hash chain alone does not establish
+  authenticity without a trusted checkpoint.
+
+- [ ] **XL.1.4 (D). Accounting is a product, not an enum.** Independent dimensions: preparation
+  (cold/amortised), simulation backend (upstream/Tekmerion), dependency charging (full closure/
+  marginal), measurement (construction/replay), evaluation exposure (in-sample/held-out), solver policy
+  (solver-free/solver-assisted). Keep `Accounting` as a structured product; migrate existing records.
+
+- [ ] **XL.1.5 (E). Chronology.** Separate **pre-registration** records (committed before the run) from
+  **outcome** records that reference them; a historical prediction whose chronology cannot be
+  established is marked **retrospective**. The +12 residue margin is such a retrospective case and must
+  be marked so.
+
+## XL.2 — EPI.01: the importer must preserve ignorance
+
+
+- [ ] **XL.2.1.** Four import outcomes: **verified against artifact**; **reported by receipt**;
+  **reconstructed** from identified source observations; **unresolved**. Never upgrade a reported
+  result into a verified one. Deterministic and idempotent (same corpus twice → no new records).
+
+- [ ] **XL.2.2. Import the negative experiments first** (early borrow alone; library diet; deferred
+  frame; trailing `RET`; p384/p521 crashes; the 2×2 whole-system vs arithmetic distinction). They are
+  the most valuable initial assets.
+
+## XL.3 — Episteme's first research objective: assistance, not archive
+
+
+- [ ] **XL.3.1.** Use Episteme on the **addition** experiment: retrieve the subtraction experiments,
+  surface why early borrow alone was insufficient, distinguish the additive and subtractive carry
+  conditions, and present failed approaches alongside the successful one. Then measure whether it
+  reduces research effort on a comparable experiment.
+
+- [ ] **XL.3.2. Acceptance table:** addition ≤ 1,150,000; negation < 562,053 same-engine; subtraction
+  < 641,587; portable backend official-evaluator compatible; solver-free coverage ≥ 6 p25519
+  obligations; **Episteme demonstrates a reduction in research effort.** The last is essential.
+
+## XLI.0 — State accepted, with three corrections
+
+
+- [ ] **XLI.0.2. Scope correction (append-only).** `SUB_CHAIN_FLAG`/`SUB_FLAG_ARITH` are
+  **chain-length independent** (no `64` literal, `R = 2^(64·LENGTH xs)` symbols) but **not yet
+  limb-width independent** — the support lemmas use `int64` and `64 * LENGTH`. Say both clauses in the
+  receipt and README. Do not upgrade "general" to "width-general" until a width-parametric form exists.
+
+- [ ] **XLI.0.4. Label in-sample everywhere.** The borrow certificate is mathematically general, which
+  is a reason to run the held-out test, not to skip the label; `XXXV.7` stays gated on a freeze sealed
+  **before** touching the recogniser.
+
+## XLI.2 — Portable / instrumented / diagnostic backend (P1)
+
+
+- [ ] **XLI.2.3.** Publish four coverage figures separately, never mixed: upstream sim + solver;
+  Tekmerion sim + solver; Tekmerion sim solver-free; native certificate + independent check.
+  Blocked on `XLI.3.2` (needs an evaluator run).
+
+## XLI.3 — Axis A: the external benchmark is now a strategic priority
+
+
+- [ ] **XLI.3.1. Disclosure wording (must appear in the submission).** "Tekmerion's tactics for these
+  families were designed with reference to the upstream proofs; the emitted answers contain none of
+  their text." In-sample means *designed on these tasks*, not merely *run on them*. Do not let a reader
+  discover this for us.
+
+- [ ] **XLI.3.5. Leaderboard ≠ evaluator.** An official evaluator result is a reproducible baseline,
+  not an adjudicated record; confirm benchmark version, support-library and submission rules before
+  submitting. Do not wait for 100 tasks: the first external run is the baseline.
+
+- [ ] **XLI.3.6. P-384/P-521 crash taxonomy (`XXXV.6`)** is now fed by the official run: both `OK` on
+  both arches via the evaluator; only the internal ALG fallback core-dumps / stack-overflows. Find the
+  earliest divergence between the routes (recursion depth, term growth, allocation, exception paths),
+  not merely a bigger limit.
+
+## XLI.4 — Axis B: the next two arithmetic certificates
+
+
+- [ ] **XLI.4.1. Add.** Harrison's add spends `DECARRY` **427,124** (characterisation) + **307,097**
+  (final) = **734,221**, ~40% of his proof; the same-engine gap is **267,663** (`xli-provenance.md`,
+  `ix89-human-phases.json`). Build the additive counterpart of the borrow certificate:
+  `M + N + b = S + R·c`, `0 ≤ S < R` ⟹ `c = 1 ⇔ R ≤ M + N + b`. Pre-registered target:
+  **≤ 1,150,000 task-only** (current 1,844,583; human 1,848,494; human-on-Tek 1,576,920).
+  A rough projection is ~1.1M; it is a projection and must be labelled one.
+
+- [ ] **XLI.4.2. Neg needs measurement before design.** Its rewrite chain is only **1,586** and its
+  close `D` block **44,425**, yet the same-engine gap is **126,005** — so the excess is in the
+  generated bridge doing more than Harrison's close. Get a **generated-side per-call table** and compare
+  call by call before building 4.5. Do not transplant the borrow mechanism into an OR-based zero test.
+  Target: **< 562,053 same-engine**.
+
+- [ ] **XLI.4.3. Sub < 641,587** (less than half Harrison): 42,011 to find, sequentially, one call at a
+  time — `REAL_INTEGER_TAC` 33,135, `INT_ARITH_TAC` 21,215, `BOUNDER_TAC` 24,687 in the residue close.
+
+- [ ] **XLI.4.4. Common arithmetic IR.** The certificate and the residue close must share a canonical
+  bignum representation; the borrow certificate's own split is 2,798 reconciliation / 1,252
+  construction, i.e. 69.1% is representation mismatch. Design the typed arithmetic IR before adding a
+  fourth certificate family.
+
+- [ ] **XLI.4.5.** Generalise the recognisers: arbitrary valid truncation widths (not "exactly one
+  discarded top bit"); carry dependencies from typed semantic effects, not mnemonics; whole specialised
+  route recoverable on unsupported shapes (early-borrow proof must not precede the fallback).
+
+## XLI.5 — Axis E and the fifth axis
+
+
+- [ ] **XLI.5.1.** Add **Axis E — end-to-end efficiency** (generate + verify complete arithmetic
+  certificates, wall-clock, on one host) to `claude/tekmerion-frontier-map-2026-11.md`, explicitly
+  including CryptOpt, CryptoLine and CoqCryptoLine. Inference counts are an Axis B metric, not a
+  substitute for Axis E.
+
+- [ ] **XLI.5.2.** Reproduce competitor end-to-end baselines on this host under identical accounting;
+  report generation, checking and total separately, with peak RSS and certificate size.
+
+## XLI.6 — Episteme: research infrastructure with a job
+
+
+### XLI.6.1 — The knowledge model (already implemented; keep it)
+
+- [ ] **XLI.6.1.3. Knowledge hierarchy** to climb: L0 historical result ("sub succeeded") → L1
+  implementation ("`BRIDGE_BORROW_FLAG_TAC` is cheaper") → L2 structural ("a connected bounded
+  subtraction chain determines its final borrow") → L3 mathematical (proved for all premises) → L4
+  computational (a certificate checker validates instances without expansion). Record the level of
+  every mechanism; prefer the higher level when two mechanisms tie on cost.
+
+- [ ] **XLI.6.1.4. Applicability, not just success.** Every mechanism records the premises under which
+  it applies (borrow: connected SBC chain, known limb weights, valid initial borrow, bounded aggregate,
+  checked final-flag relation; residue: supported mask geometry, correction/modulus relation).
+
+### XLI.6.2 — EPI.01 importer (this intake's first deliverable)
+
+- [ ] **XLI.6.3.3. EPI.05**: harness integration — emit a structured record from each measurement run
+  instead of hand-transcribing Markdown.
+
+- [ ] **XLI.6.4.1. Ablation E0–E4** on equal time/budget: E0 code + failures; E1 + git history; E2 +
+  textual receipts; E3 + typed evidence; E4 + applicability and dependency closure. Evaluate on
+  independently reserved tasks. Measure **coverage gain, research efficiency, transfer, computational
+  efficiency, assurance, complexity** — never knowledge volume as a success metric.
+
+- [ ] **XLI.6.4.2. Held-out separation**: development / validation / sealed evaluation corpora, with
+  whole-field and whole-family splits (ARM/x86 near-duplicates and shared field parameters leak). Retire
+  and replace a sealed corpus once its per-task outcomes are disclosed.
+
+- [ ] **XLI.6.4.3. Quality-diversity**: keep a Pareto frontier over generation cost, checking cost,
+  certificate size, peak memory, applicable shapes, dependency cost and assurance; production selection
+  is deterministic among reviewed mechanisms, not a single aggregate winner.
+
+- [ ] **XLI.6.4.4. Literature to combine, not reproduce**: FunSearch (cheap evaluation, informative
+  feedback, isolated component); RRSI (penalise complexity, prefer replacement over accretion); Ruler /
+  equality saturation (`egg`; rules must become HOL theorems); ProofOptimizer (optimise computational
+  work, not text length); MAP-Elites (diversity); TacticToe / LeanDojo (state→procedure retrieval and
+  generalisation evaluation); Alive2 (independent validation of each transformation); Reusable Holdout
+  (adaptive contamination). Record which idea maps to which Tekmerion axis and which is **inverted**
+  (e.g. our objective is construction cost, not proof length).
+
+- [ ] **XLI.6.4.5. Research-efficiency frontier**: `Y_coverage = new held-out obligations solved /
+  research expenditure`; `Y_cost = verified inference savings / research expenditure`; keep engineer
+  time, benchmark compute and model usage separate; never collapse to one currency.
+
+- [ ] **XLI.6.4.6. Non-negotiable boundaries**: Episteme may not touch the kernel, the native checker,
+  the evaluator, theorem statements, axiom policy, resource limits, sealed data or release promotion.
+  It must not acquire permissions or change its own oversight. It is not required to verify a proof.
+
+- [ ] **XLI.6.4.7. Naming**: public name **Episteme**; internal descriptive modules (Aitia = causes /
+  hypotheses; Methodos = experiments; Peira = immutable archive) only if they earn their keep. Keep
+  academic attribution regardless of naming.
+
+### XLI.6.5 — Episteme's first job: assist the addition experiment, then measure it
+
+- [ ] **XLI.6.5.2.** Measure the assistance. If Episteme does not measurably reduce research effort on
+  a comparable experiment, say so and keep it as an archive until it does.
+
+## XLVIII.0 — Position accepted, with two corrections from the tree
+
+
+- [ ] **XLVIII.0.1.** The four-dimension statement is accepted: construction (measured), replay
+  (experimental baseline, IX.87), representation/compression (promising, substantial work left),
+  formally verified soundness (behind Candle). No comparative checker result exists yet.
+
+- [ ] **XLVIII.0.2. The IX.87 objects predate 0.3.0–0.3.2.** Every replay number in `ix87-checkers.md`
+  is historical. Do not quote a checker throughput next to a 0.3.2 construction cost as if they came
+  from the same proof. `KF.00` exists to remove that mismatch.
+
+- [ ] **XLVIII.0.3. `ALGEBRAIC_CLOSE_TRIALS` is dead.** The constant is defined in `src/tools/emit.rs`
+  and **never consulted**; `ALGEBRAIC_CLOSE_TASKS` gates ARM only. So the six-task "solver-free" target
+  cannot be met by setting the env var on x86: the x86 rows need explicit plumbing (and a measured
+  close) first. The earlier probe `.bench/s2n-bignum-bench/eval-20261129_005239` is **aborted, not a
+  failure**: ARM add `OK`, x86 add `OK`, x86 sub has no compile output and an empty errlog, so it never
+  ran. Do not cite that probe as evidence either way.
+
+## XLVIII.1 — The portable rerun (P0/P1), three configurations that must not be collapsed
+
+
+- [ ] **XLVIII.1.1. Configuration A** — upstream backend, solver-assisted: the existing **36/898**
+  (`xliii-axis-a.md`). This is the regression baseline, not a new result.
+
+- [ ] **XLVIII.1.6.** Explain or unify the `arm.bignum_neg_p521` route: its emitted tactic contains no
+  `TEKMERION_ARM_SIMULATION`, so the answer uses the framework simulation. Either find the shape reason
+  and record it, or bring it onto the simulator; do not describe it as "portable" until then.
+
+## XLVIII.2 — Addition (P4), with Episteme as a prospective evaluation
+
+
+> **Premise corrected 2026-11-29 (`xlix-add-generated-ledger.md`).** The generated
+> `arm.bignum_add_p25519` proof has **`C = 0`**: it runs no `DECARRY`/`BOUNDER` at all. Harrison's
+> 734,221 is entirely his. Our add is `B` 504,346 (simulation) + `D` 85,882 + `E` 1,251,096, with
+> `INT_RING` **545,616** the largest arithmetic procedure and `bridge:algebra-arith` ≈341,768. The
+> additive carry identity has no measured target on this task until another width's `C` is measured.
+> Revised mechanism: a certificate for the final algebra or a direct-residue close for addition.
+
+- [ ] **XLVIII.2.2.** Use the brief as the **pre-registered input** to the addition experiment and record
+  as part of the result: preparation time, every recommendation that was wrong, and every investigation
+  it prevented or repeated. This is Episteme's first prospective evaluation (`XLI.6.5.2`). **First
+  entry already earned: the brief's headline recommendation (additive carry certificate) is wrong for
+  our route, and the measured ledger is what caught it.**
+
+- [ ] **XLVIII.2.3.** Target ≤ **1,150,000** task-only on `arm.bignum_add_p25519`, add route unchanged
+  when the recogniser does not apply. Any projection (~1.11M) is labelled a projection. **Mechanism
+  revised: replace `INT_RING` / the bridge algebra blocks, not `DECARRY`.**
+
+## XLVIII.3 — Operation KERNEL FRONTIER (Axis D)
+
+
+Add to `claude/tekmerion-frontier-map-2026-11.md` as Axis D's programme. The three simultaneous
+objectives: check the **same** derivations faster; produce **smaller** equivalent derivations; validate
+**non-expanded** computational certificates.
+
+| Stage | Deliverable | Acceptance criterion |
+|---|---|---|
+| KF.00 | Export and replay fresh 0.3.2 proof objects | new objects, new measured times, same statements |
+| KF.01 | Same-derivation HOLTrace comparison | one host, one derivation, both checkers, wall-clock and RSS |
+| KF.02 | Rule/allocation profile of native replay | per-rule cost and allocation attribution |
+| KF.03 | Canonical term/type arenas | identical acceptance, measured reduction |
+| KF.04 | Interned hypotheses, shared substitution | identical acceptance, measured reduction |
+| KF.05 | Compact proof bytecode | identical acceptance, smaller evidence |
+| KF.06 | Parameterised proof schemas | fewer nodes for the same theorem |
+| KF.07 | Verified non-expanding certificates | a checked certificate that skips expansion |
+| KF.08 | Large public HOL corpus | library-scale replay, not three tasks |
+| KF.09 | Native executable soundness | a theorem about the binary, not the source |
+| KF.10 | Independent competitive evaluation | third-party rerun of the comparison |
+
+- [ ] **XLVIII.3.1.** Targets are relative to IX.87 until KF.00 replaces them: 10× / 100× / 1000× on
+  the three objects. At 100× the addition object implies ≈116M nodes/s and ≈2.36 GB/s of input
+  throughput; state that the target is representation-bound, not only loop-bound.
+
+- [ ] **XLVIII.3.2.** The mechanism list is queued for KF.02–KF.07: interned typed arenas, canonical
+  binders, cached type IDs, interned hypothesis sets, shared substitution environments, proof bytecode,
+  extended frontier retention, verified arithmetic instructions, parameterised schemas, streaming.
+
+- [ ] **XLVIII.3.3. Do not claim a frontier breach without**: an independent HOL checker beaten on the
+  same derivation and hardware; smaller complete evidence; a public-library workload; and soundness
+  connected to a formal model. A 10× on a representative common workload is the first real result.
+
+## L.1 — P3a: cross-width addition profiling (P0)
+
+
+- [ ] **L.1.4.** Classify the six into mathematical families and name the one mechanism (or small set)
+  that would cover them. First answer: one **algebraic-close** family (`p25519`, implemented) and one
+  SAT-bridge family (the other five). The reusable mechanism is the close, not six tactics — but
+  `ref_entry` gates it on `ALGEBRAIC_CLOSE_TASKS`, so extending it is an `emit.rs` change.
+
+- [ ] **L.1.5.** Make `tests/ix89/lever_report.sh` route-aware: it exits 1 on the five SAT routes with
+  `aggregate cache:absent,carry certificate:absent` even though `rc=0` and `STATEMENT_OK`. The
+  required-lever list must depend on the route, or the contract must allow `absent` for SAT tasks.
+
+- [ ] **L.1.6.** Record, next to the Axis A coverage claim, that the 36 are **not uniformly cheap**:
+  `p25519` add is 3.34 M strict and the other add families are 32–126× that. Coverage ≠ cost.
+
+## L.3 — KF.00 as its own workstream
+
+
+- [ ] **L.3.2.** State the generation-cost change next to the replay change, but never infer one from
+  the other: construction inferences ≠ reachable nodes until measured. Measured (solver-free strict vs
+  IX.87): construction **−47.0 % / −90.0 % / −87.2 %** (add/sub/neg); object bytes **−48.0 % / −92.8 % /
+  −91.4 %**; replay wall **−61.3 % / −94.1 % / −95.1 %**. The object shrinks a little faster than the
+  count and replay faster still; explaining that gap is the next question.
+
+- [ ] **L.3.4. KF.01c**: `.50` traces for `add` and `sub`; upstream the writer stall (91.2 M dedup
+  calls); and a validated `.hlpo → .50` converter or a `.50` reader, which is the only route to a true
+  same-derivation head-to-head.
+
+---
+
+# LIV — Intake 2026-11-29 (twenty-second): KF.01 first, the folded add close, and pre-registered milestones
+
+## LIV.1 — Strict-accounting position (solver-free assembly)
+
+
+| op | human original | Tekmerion solver-free total | ratio |
+|---|---:|---:|---:|
+| add | 1,848,494 | 3,043,006 | 1.6462× |
+| sub | 1,283,174 | **901,348** | **0.7024×** |
+| neg | 721,473 | 726,212 | 1.0066× |
+
+- [ ] **LIV.1.2. Pre-register the negation strict-accounting milestone**: neg solver-free total
+  **< 721,473**, i.e. **4,740 fewer** inferences. This is a new milestone; it does not replace the
+  matched-session target.
+
+## LIV.2 — Addition: keep 1,150,000, add intermediate milestones
+
+
+| milestone | task-only target | status |
+|---|---:|---|
+| functional feasibility | exact theorem via folded certificates | **MET** — `STATEMENT_OK aconv=1 hyps=0 axioms=3` |
+| no regression | ≤ 1,844,583 | **MET** — 764,059 |
+| equal-backend victory | ≤ 1,576,919 | **MET** |
+| strong intermediate | ≤ 1,500,000 | **MET** |
+| original objective | **≤ 1,150,000** | **MET by 385,941 — probe, not shipped** |
+
+- [ ] **LIV.2.4. Ship it** (the only path to a release claim): move the lemmas and `ADD_RESIDUE_FOLD`
+  into `tools/bridge.ml`, add a gated `BRIDGE_ADD_RESIDUE_ALG_TAC`, re-record all 27 answer fixtures,
+  then measure **three plain runs plus one phase run** with identical counts and a `STATEMENT_OK`.
+  Until then 764,059 is a probe on one answer and must be labelled one.
+
+- [ ] **LIV.2.5.** Repeat the probe once independently before shipping (one run so far).
+
+- [ ] **LIV.2.6.** Test the same fold on `sub` and `neg` (separate experiments; 683,597 and 688,058
+  are the matched baselines).
+
+## LIV.3 — Cross-field generalisation (the billion-inference prize)
+
+
+- [ ] **LIV.3.1.** The five SAT-bound `add` routes total **1,004,018,159 strict** inferences (p256
+  118,597,580 + p256k1 115,282,692 + p384 240,212,655 + p521 421,975,664 + sm2 107,949,568). A
+  structural close at ~2 M per routine would be ~10 M combined, a hypothetical ~100× — a research
+  target, **not** a measured result or a feasibility bound.
+
+- [ ] **LIV.3.2.** Do not merely add task names to the gate. For each field, establish which
+  certificate premises hold: limb width and radix, mask geometry, correction word `2^k − p`, the
+  conditional selector, and the chain bound. The p25519 close's premises are recorded in `xliv`; each
+  new field needs its own.
+
+- [ ] **LIV.3.3. Route-sensitive lever contracts**: SAT routes must declare the arithmetic mechanisms
+  **inapplicable**, not absent-with-silence and not `fired`. This replaces the unconditional
+  required-lever list that makes the five SAT `phase add` runs exit 1 (`l-p3a-cross-width-add.md` §4).
+
+## LVIII.1 — Arithmetic: the folded addition close
+
+
+**Position (same engine, task-only):** add probe **764,059 (0.4845×)**, sub released **683,597 (0.6894×)**,
+neg released **688,058 (1.2242×)**. The add probe is the strongest arithmetic result and is **not shipped**.
+
+- [ ] **LVIII.1.4.** Prove it as a general HOL theorem **before** building separate additive closes; record
+  its premises in a mechanism record (`xliv` style).
+
+## LVIII.2 — Checker frontier
+
+
+**KF.00 (measured):** objects 33.8/6.5/5.4 MB; reachable 1.80 M/333 k/273 k; replay 1,064/257/218 ms;
+combined 1.539 s vs 11.562 s (**7.51×**), objects 218 → 45.7 MB (**4.77×**), nodes 10.50 M → 2.41 M.
+Throughput 1.25–1.70 M nodes/s.
+
+**KF.01b (measured):** a 355,122,650 B `.50` of the `neg` derivation is accepted by the C reader (**4 s**,
+2.35 GB), the Python reader (1,536 s), and `holtrace_restore` (**860 s**; axioms 3 = matching, typedefs
+28 = matching, constants 1,044 = matching). Versus the Tekmerion object: **65.75×** smaller input,
+**18.35×** faster than C, **≈117×** less memory. **Records are not equivalent units:** HOLTrace C
+processed ≈2,976,587 records/s against Tekmerion's ≈1,253,440 nodes/s (**2.37×** in HOLTrace's favour),
+so the advantage is mostly *smaller evidence*, not faster rule application.
+
+- [ ] **LVIII.2.2. KF.01c-B — identical primitive derivation.** Implement a `.hlpo ↔ .50` converter or a
+  `.50` reader in the native checker so both consume the same rule applications.
+
+- [ ] **LVIII.2.3. KF.01c-C — identical theorem and complete dependency closure.** Charge both systems for
+  their full dependencies, preparation and checking. **This is now the highest-value checker task
+  (LX.2.3):** Tekmerion's 218 ms imports 534 theorems it does not replay; the pruned trace re-derives its
+  library from 3 axioms. No head-to-head performance claim may be published until both are charged the
+  same evidence.
+
+- [ ] **LVIII.2.4. ADPR transitive dependence.** `grep` absence in the proof text is **not** proof of
+  non-dependence. Establish it from the actual derivation graph and imported theorem identities before
+  the trace is cited as complete.
+
+- [ ] **LVIII.2.5.** Independent acceptance for `add` and `sub` (only `neg` is accepted so far).
+
+- [ ] **LVIII.2.7.** Report the HOLTrace writer stall upstream (91.2 M dedup calls, 73 B/s) — the pause is
+  a workaround, not a fix.
+
+- [ ] **LVIII.2.8.** Targets relative to KF.00, labelled as targets: 10× → 21.80/2.18 ms; 100× →
+  2.18/0.22 ms; 1,000× → 218 µs. At 1,000× the negation object implies ~25 GB/s input throughput; the
+  route is representation change, not Rust micro-optimisation.
+
+- [ ] **LVIII.2.9.** Correction to `lvi` §6: **Candle is a formally verified implementation of HOL Light**,
+  i.e. the same logic, not an unrelated one. It needs proof interoperability, but it is directly relevant
+  to the assurance objective. Amend the receipt by append, not edit.
+
+### LVIII.2.10 — Install mandate (non-negotiable)
+
+- [ ] **LVIII.2.10.2.** Measure where we sit with each, on a workload that system can actually check:
+  Metamath on `set.mm` (2.46 s measured, `lviii`); Nanoda on its benchmark suite (59,980 declarations in
+  4 s measured); Dedukti/Lambdapi on a small theory (rc 0); Candle on its self-test (12/12) — and next on
+  a Tekmerion HOL proof if interoperability is established. Record versions, hardware, input sizes and
+  trust assumptions. **No cross-system ranking:** the workloads differ in logic and evidence.
+
+## LVIII.3 — A permanent differential-validation suite
+
+
+- [ ] **LVIII.3.1.** Tracks: SAT certificates → lrat-trim; HOL derivations → HOLTrace; foundational
+  assurance → Candle; internal replay → native checker. Include **positive and corrupted** cases:
+  flipped inferences, wrong imports, unauthorised axioms, mismatched statements. Make it runnable, not a
+  one-off experiment.
+
+## LX.0 — Addition is a production victory
+
+
+| quantity | value |
+|---|---:|
+| Harrison original | 1,848,494 |
+| previous Tekmerion | 1,844,583 |
+| Harrison on the Tekmerion engine | 1,576,920 |
+| research target | 1,150,000 |
+| folded probe | 764,059 |
+| **shipped** | **740,901** |
+
+- [ ] **LX.0.2. Pre-register the strict addition victory as a separate objective**: strict total
+  **< 1,848,494**, i.e. eliminate **465,763** more (strictly below requires one more than the
+  465,762 difference). With the task at 740,901, the support library must fall below **1,107,593**.
+  Do not delay cross-field work for it.
+
+- [ ] **LX.0.4.** Same-engine combined reduction, computed from the three totals
+  (2,112,556 / 3,130,505) is **32.52 %**; the review's 33.78 % is not reproduced by these three numbers.
+  Record the computed figure and the arithmetic. Negation (1.2242×) is the remaining same-engine gap.
+
+## LX.2 — P1: the root-pruned HOLTrace comparison
+
+
+- [ ] **LX.2.3.** *New, and blocking any checker-speed claim.* Per checked record HOLTrace is **2.38×
+  faster** (2.99 M vs 1.25 M records/s). Tekmerion's 218 ms replays 273,250 nodes but **imports 534
+  theorems** whose derivations are not replayed, while the pruned trace re-derives its library from 3
+  axioms and 24 typedefs. The 1.34× wall win is therefore on **unequal evidence**. KF.01c-C must charge
+  both systems for the same evidence (export with the import closure expanded or replay the store
+  closure, and add its cost) before any head-to-head performance claim is published.
+
+- [ ] **LX.2.3b. Recorder-side interning is the enabling fix.** Raw stores full types/terms per node
+  (4,323 B) while the finalised object is **19.2 B per reachable node** vs HOLTrace's 29.39 B. Emitting a
+  shared term/type table once and indexing it per node should take the full-session raw from ~296 GB to
+  the order of 2–4 GB and make the equal-evidence export affordable. This is KF.03 pulled forward.
+
+- [ ] **LX.2.3c. The remaining route to a same-derivation comparison is a `.50` front-end** (P2): map the
+  pruned trace's records, which are exactly HOL Light's primitive rules, into the native checker's rule
+  set (`Refl..DeductAntisym`, `Axiom`, `Definition`, `TypeDefAbs/Rep`) and replay the **identical**
+  872,821 inferences. Format is specified in `.bench/kf01b/holtrace-20261122/doc/format.md` (550 lines)
+  and `prooftrace.md` (114 lines). Two orders of magnitude cheaper than re-recording, because it reuses
+  the competitor's artefact.
+
+## LX.3 — The six-system laboratory as architecture reference
+
+
+- [ ] **LX.3.1.** Use Metamath (minimal foundation), Metamath Zero (compact binary + explicit
+  substitution), Nanoda (Rust kernel architecture), Dedukti (interoperability), Lambdapi (rewriting/λΠ),
+  Candle (executable soundness) as **design references**, not only benchmarks: study representation,
+  allocation, trusted boundary, dependency handling and evaluation strategy, and adopt only what fits
+  without importing complexity.
+
+## LX.4 — Execution order (adopted)
+
+
+| Priority | Deliverable |
+|---|---|
+| P0 | KF.00b fresh folded-addition objects |
+| P1 | Root-pruned HOLTrace negation comparison |
+| P2 | Identical-derivation checker interoperability |
+| P3 | General two-carry certificate and cross-field addition |
+
+### LX.5 — P3 status (2026-11-29)
+
+- [ ] **LX.5.2. Integration is not a lemma swap.** The route requires the emitted written-value selector to
+  be the **union** carry `~(c8 \/ c13)`; `tools/bridge.ml` currently requires exactly `~c13`, which is
+  only equivalent because `2p <= E` forces `c8 = F`. The emitter must denote the union carry too.
+
+- [ ] **LX.5.3. Cheap prerequisite measurement (do first):** for each of p256, p384, p521, secp256k1, SM2,
+  inspect the emitted chain and record (a) the final `cond`, (b) whether `c8` is ever `T`, and hence
+  whether each real routine already realises a union-carry selector. No `tools/bridge.ml` change needed.
+  **Part (a)/(b) answered — receipt `lxix-p3-recon-guards.md`.** Exact big-integer check of
+  `2p ≤ E = 2^(64·limbs)`: **p25519 yes, p521 yes; p256, p256k1, p384, sm2 no** (`p < E` holds for all
+  six). So **four routes need `TWO_CARRY_RESIDUE`, and p521 was never blocked by it** — p521's blocker is
+  the selector or the chain shape, and p521 is 42 % of the 1,004,018,159 inference total. Remaining:
+  (c) the actual selector per route, which needs one proof run (to read the bridge's specific fallback
+  message) or a read of the machine's final `csel` in the ELF words. **Start with p521.**
+
+- [ ] **LX.5.3b. Next for p521 (gate + new certificate).** Prove `p = H−1 ∧ x,y<p ∧ A = x+y+1 ∧
+  (c ⟺ H ≤ A) ∧ z = A−1−(if c then p else 0) ⟹ (x+y) MOD p = z`; teach the recogniser that `+ &1` starts
+  a chain and route the add planner through the existing `PAT_SBC0`/`PAT_SBC1` patterns
+  (`tools/bridge.ml:5350–5353`); then emit p521 through the residue close and read `STAMP_INFERENCES`
+  against 421,975,664. Do not add p521 to `ALGEBRAIC_CLOSE_TASKS` before the close actually fires — an
+  unmeasured trial emits an unprovable answer and red CI.
+
+- [ ] **LX.5.3d. Integration (P7/P8), not research.** Add the biased entry point to the emitter, regenerate
+  the 27 fixtures (`tools/bridge.ml` is inlined into all of them), re-stamp, then measure on the **shipped**
+  assembly and record the support-library delta (~138 k one-time). The drop-in p521 file assembled
+  2026-11-29 08:07 inlines a **stale** bridge snapshot without `BRIDGE_ADD_RESIDUE_ALG_TAC`, which is why
+  text-substitution alone cannot run it; a regenerated file (392,316 B) has the current bridge.
+
+- [ ] **LX.5.3f. BLOCKING REGRESSION from the integration.** The seeded block is inlined into every
+  answer, so all three p25519 routes pay **+349,916** strict (add 2,314,256 → 2,664,172; sub 2,256,952 →
+  2,606,868; neg 2,261,413 → 2,611,329), measured A/B on the same tree. Task-only is unchanged
+  (740,901 / 683,597 / 688,058). Fix: make §11b lazy so only a seeded route pays, and/or make
+  `BIASED_RESIDUE_SUB` cheap (103,439 of the 349,916). Until then the contract item "no regression in
+  existing arithmetic routes" is **not met** and the p25519 strict totals are worse than before.
+
+- [ ] **LX.5.3h. Remaining follow-ups from LXXIII.** (a) `cert_producer_source` (measurement-only path)
+  does not yet include `tools/bridge_seeded.ml`; (b) `BIASED_RESIDUE_SUB` is 103,439 — the
+  quotient-remainder normal form `s = q·p + r ∧ r < p ⟹ s MOD p = r` would make it cheap and give the
+  folded/seeded/two-carry mechanisms one residue interface; (c) p521's support/task split is still
+  unmeasured because `matched_session.sh` is p25519-only.
+
+- [ ] **LX.5.3g. Not measurable here.** The matched reference control needs `cadical`, which is absent, so
+  the same-bridge reference is derived (baseline + measured support delta = 422,325,580 → 112.76×), not
+  measured. p521 task-only is not measurable either: `matched_session.sh` is p25519-only.
+
+- [ ] **LX.5.4.** Net the 50,938 against the current `ADD_RESIDUE_FOLD` + helper cost before the support
+  library grows; then re-stamp all 27 fixtures, which any `tools/bridge.ml` change forces.
+| P4 | Negation same-engine and strict victories |
+| P5 | Sealed held-out evaluation |
+| P6 | Native checker profiling |
+| P7 | Canonical Proof VM |
+| P8 | Non-expanding computational certificates |
+| P9 | Executable checker soundness |
+
+### LX.6 — KF.02 done (2026-11-29), receipt `lxvi-kf02-profile-and-alpha-fastpath.md`
+
+- [ ] **LX.6.3. Next, by measured cost.** (a) memoise `type_of` / share `Rc<Type>` in `Type::App` — 9.10 %
+  inclusive, `fun_ty` 8.38 %, and it drives 12.85 M `String::clone` + 11.3 M `Vec<Type>::clone`;
+  (b) a frontier slab indexed by node id, borrowing parents instead of cloning (hash 1.60 % plus `Thm`
+  clones and a 3.5 MB `remaining.clone()` per run); (c) canonical typed arenas, which would make
+  id-equality *sufficient* — sound only **in addition to** the structural test.
+
+- [ ] **LX.6.4.** 292 ms is the target; 2.28× remains. The receipt states plainly that micro-optimisation
+  alone is not claimed to close it.
+
+- [ ] **LX.6.6. The next task is differential alpha-equivalence testing, not another optimisation.**
+  `alpha_eq` decides `TRANS`, `EQ_MP`, hypothesis removal, root validation and the type-extension witness
+  check, so it must be specified and tested as a foundational component: nested binders, shadowing,
+  shared open subterms under different binders, shared closed subterms, free-vs-bound distinction;
+  randomised comparison against an independent de Bruijn implementation; and a differential run against
+  HOL Light's own `alphaorder`. The suite passed the unsound version because it only asked about
+  binder-free terms — that is the process gap this closes.
+
+- [ ] **LX.7.4. Named follow-ups.** (a) add a counter marker in `bridge_seeded.ml` so recognition and
+  closure are separable on the shipped artefact (currently one 78,969 interval); (b) the harness does not
+  fail on a `fallback=1` line — a refused certificate still reconciles, so a guard is needed before the
+  numbers are used to defend a claim; (c) x86 is not exercised by this harness.
+
+- [ ] **LX.7.5. The optimisation target has moved.** Symbolic execution is 75.4 % of the P-521 task and
+  both support (19.2 %) and certificate (4.3 % of task) are now second-order. Further certificate work
+  buys little on P-521; execution/finalisation is where the remaining 1.8 M task inferences live.
+
+## LIV.5 — Side effects to remember
+
+
+- [ ] **LIV.5.1.** `lean --version` auto-installed **Lean 4.36.0** under `/home/one/.elan/toolchains/`
+  during the KF.01 inventory. It is outside the repository and unused; the environment is no longer a
+  clean slate for Lean, so any future Lean work must pin the toolchain explicitly.
+
+## LXXV. Operation Aletheia (2026-11-30) — ACTIVE PROGRAMME
+
+
+The objective: an unbroken chain from untrusted input bytes to the validity of the exact theorem
+accepted by the executing checker, with the performance characteristics to challenge the frontier.
+Work this programme first, in order, then resume the earlier queue. Distinct states are used
+throughout — specified / abstractly proved / reference implementation verified / production source
+refined / executable verified / independently reproduced — and they are never collapsed into one
+"verified" flag. Trusted base and axiom policy are unchanged unless a decision record says otherwise.
+
+### LXXV.0 — Assurance stages (report against these, not against a percentage)
+
+- [ ] **ALE.S1. Mathematical encoder correctness.** Abstract proof of the encoder for the supported
+  fragment. **Done for the modelled fragment** (`G1.lean`, receipt `xi-g2-blast-fragment.md`); the
+  production Rust encoder is not covered.
+
+- [ ] **ALE.S3. Executable reference checker.** A proved algorithm (not the Rust code) that decides
+  the abstract acceptance relation, including the hint-directed LRAT path.
+
+- [ ] **ALE.S4. Byte-level soundness.** Acceptance of exact bytes implies the decoded evidence is
+  well formed and the returned proposition is the bound one.
+
+- [ ] **ALE.S5. Production Rust refinement.** The Rust checker refines the verified reference.
+
+- [ ] **ALE.S6. Executable-level soundness.** The executing machine code (compiler, allocator,
+  runtime included) implies logical validity under explicit environmental assumptions.
+
+- [ ] **ALE.S7. Independently reproduced assurance.** External reproduction of the whole chain.
+
+### LXXV.1 — Aletheia work items
+
+- [~] **ALE.01. Prove the production encoder's representation correspondence.** Model
+  `src/native/bitblast.rs` as it is (gate decomposition, constant pinning, auxiliary numbering,
+  clause order, `top.neg()`), and prove the model refines `G1.blast`'s semantics clause-for-clause:
+  `Sat (rustModel t) σ ↔ Sat (G1.blast t) σ'` under an explicit numbering bijection. Then a
+  verified encoding *validator* that accepts an externally supplied CNF only when it is the
+  canonical encoding of the negated proposition. Acceptance: machine-checked model correspondence
+  plus validator soundness; explicitly state that the Rust binary is still not proved to produce
+  those clauses (that is ALE.09).
+  **Partial 2026-11-30** (`verification/tnps/Ale01.lean`, imports `G1`, pinned Lean exit 0,
+  axioms `propext`/`Classical.choice`/`Quot.sound` only, no `sorry`): the invariance core a
+  correspondence proof needs is proved — injective renaming (`sat_rename`, both directions and the
+  inverse form), `List.Perm` clause permutation, duplicate clauses, freshness-guarded pinning
+  (`sat_pin_true`/`sat_pin_false`), unused-auxiliary invariance (`satis_unused_aux`), and an
+  instance `rustStyle_equiv : (∃τ, Sat (rustStyle t) τ) ↔ (∃τ, Sat (blast t) τ)` for the declared
+  fragment `RS` (tru/fls/not/eq over var/const/add). Receipt `ale01-encoder-correspondence.md`.
+  **Remaining:** the exact emitter (clause order, the `or` inside `majority`, constant folding,
+  `top.neg()` polarity as emitted) is modelled only up to permutation and a fresh pin, and
+  `blastAdd`/`blastSub` are not connected to `rustStyle`; the Rust binary producing these clauses
+  is ALE.09. The encoding validator is not yet written.
+
+- [~] **ALE.04. Compose native word-checker soundness.** From decoded bytes to
+  `Check(cert) = Ok(theorem) → Valid(theorem.proposition)`: unique ids, acyclic order, premise
+  lookup, rule side conditions, exact CNF/LRAT blob association, root identity. Acceptance: a
+  source-level composition theorem in the model; structural equality vs digest identity stated
+  explicitly (hashes establish identity, not truth).
+  **Partial 2026-11-30 — the headline theorem, Layer A done.** `verification/tnps/Ale04.lean`
+  (pinned Lean exit 0, axioms core only, no `sorry`): a relational model checker over modelled
+  certificate steps, `bitblast` discharged through `Ale02.hint_checker_sound` and
+  `Cert.blast_sound_derived`, with
+  `modelCheck_sound : ModelAccepts ss i P → Valid P` (accepted ⇒ **valid**, not weakened) and
+  `modelCheck_bound : ModelAccepts ss i P → ∃ s, theoremStep ss i = some s ∧ P = conclOf s`
+  (the returned proposition is exactly the bound theorem step, not merely some valid theorem).
+  Three hostile inputs are proved refused (dangling premise, mismatched CNF, deleting an original
+  clause id) and a genuine accepted `refl` step witnesses non-vacuity. Receipt
+  `ale04-composition.md`. **Remaining (Layer B):** the string-level composition
+  `modelCheck : Str → Option Term` is a declared gap with its exact obstruction — the typing bridge
+  `WellTyped → HasType ∘ toTnps`, byte→`CNF` decoding, and uninterpreted SHA-256. No executable
+  statement (ALE.09).
+  **Update 2026-11-30: Layer B is now done** (see RV.3) — the theorem is over `G2.Str`, blob bytes
+  are decoded, and premises resolve by step id. Remaining for the item as a whole: a *computable*
+  checker (acceptance is a classical relation), SHA-256 is uninterpreted, and the Rust
+  implementation is not proved to implement the model (ALE.09).
+
+- [ ] **ALE.05. Establish the HOL foundation.** Reuse mature metatheory (self-formalised HOL /
+  verified OpenTheory checker / Candle) rather than a bespoke kernel. Deliverable: a decision record
+  naming the foundation, its permitted axioms and the correspondence to Tekmerion's imported
+  objects; then the smallest machine-checked fragment that is genuinely reused. **BLOCKED in part:**
+  no CakeML/HOL4 verified-kernel artefacts and no network; a bespoke formalisation is not a
+  substitute and must not be labelled "reuse".
+  **REVALIDATED 2026-11-30 (Aporia A.1):** the premise is partly false. The Candle/Cake binary is
+  installed at `.bench/frontier/src/candle/candle/build/cake` and the host has network. What is
+  still missing is a HOL4/CakeML *source* development to reuse and a decision record naming the
+  foundation; provisioning it is now an engineering task, not an environment blocker.
+
+- [ ] **ALE.06. Verify alpha-equivalence and substitution.** Independent de Bruijn model; prove the
+  `ndiff` fast path equals the differing in-scope binder count at every entry/return, canonical
+  binding semantics, capture-avoiding simultaneous substitution, type preservation, and the
+  interaction with type instantiation. Acceptance: machine-checked theorems for the modelled
+  algorithm, plus the existing differential oracle retained (proof for universals, tests for
+  correspondence).
+
+- [ ] **ALE.07. Verify every HOL inference and extension rule.** Per-rule refinement for REFL,
+  TRANS, MK_COMB, ABS, BETA, ASSUME, EQ_MP, DEDUCT_ANTISYM_RULE, INST, INST_TYPE, AXIOM,
+  definition, TypeDefAbs/Rep, IMPORT, with signature well-formedness not assumed. Include the
+  single-witness condition for type definitions. Acceptance: per-rule theorems or an explicit,
+  receipted gap list; no rule marked proved without a compile log.
+
+- [ ] **ALE.08. Verified import and dependency closure.** Registration is not admission. Formalise
+  import authority (replayed evidence / verified foundation / explicitly trusted store), and prove
+  dependency-closure preservation and revocation propagation over the recorded transitive pins.
+  Acceptance: model-level theorem plus the executable adapter tested; missing dependency ⇒
+  refusal, never "admissible by default".
+
+- [ ] **ALE.09. Verify the actual Rust implementation — feasibility first.** Evaluate Aeneas,
+  RefinedRust, Verus, RustCompCert and verified translation validation on one real component
+  (numeric parser, gate encoder, binder comparison). Record supported fragment, source changes,
+  effort, translation trust, compiler trust, runtime correspondence and performance cost.
+  **BLOCKED for spikes:** none of the tools is installed and the host has no network; the
+  evaluation can only be a documented plan until artefacts are available. Do not mark a tool
+  "adopted" without a spike.
+  **REVALIDATED 2026-11-30 (Aporia A.1):** **Kani 0.67.0** is installed
+  (`~/.kani/kani-0.67.0/bin/kani-driver`) and can run a real spike now; the host has network, so
+  Aeneas/RefinedRust/Verus can be provisioned. Aeneas, RefinedRust, Verus and RustCompCert remain
+  uninstalled, and the item is not complete until at least one spike runs on a real Tekmerion
+  component.
+
+- [ ] **ALE.10. Executable-level assurance.** Either refine the production Rust checker to the
+  binary (verified compilation or binary validation) or maintain a verified foundational checker
+  that authorises high-assurance results, with an explicit identity/correspondence argument.
+  Acceptance: a machine-level theorem naming the exact executable, foundation and environment.
+  **BLOCKED:** depends on ALE.05/ALE.09 and on a verified compilation route.
+
+- [ ] **ALE.11. Verified performance architecture.** Every optimisation refines a simpler reference
+  semantics: canonical arenas where id equality implies mathematical equality (converse only where
+  canonicality is guaranteed), interned types, compact identities, verified hypothesis sets,
+  shared substitutions, liveness-directed storage, bounded decoding, streaming verification.
+  Acceptance: measured speed/memory gain **and** a refinement argument per change; never replace
+  semantic equality with hash equality without a proved relationship.
+
+- [ ] **ALE.12. Non-expanding verified computational certificates.** Small verifier families whose
+  soundness is proved once: exact linear arithmetic, sparse polynomial identities, carry/borrow
+  chains, quotient-remainder and residue certificates, bounded state-transition summaries.
+  Acceptance: `check(context, certificate, proposition) = true → context ⊨ proposition`, connected
+  to the production path, with the primitive-expansion count reported next to the direct check.
+
+- [ ] **ALE.13. Adversarial assurance, continuously.** Historical regressions, alpha/substitution
+  mutants, polarity and width errors, integer overflow, invalid hints, unjustified empty clauses,
+  false roots, cycles, illegal definitions, incompatible type-definition halves, forged stores,
+  unauthorised axioms, corrupt objects, missing dependencies, resource exhaustion. Classify mutants
+  killed/surviving/equivalent/unresolved; never change a denominator. Acceptance: end-to-end tests
+  from serialised input to observed verdict; a surviving mutant is reported, not hidden.
+
+- [ ] **ALE.14. Reproducible frontier evaluation.** Comparable semantics and equivalent evidence
+  against Candle, HOLTrace, CakeLPR and the verified UNSAT checkers: exact theorem, foundation,
+  permitted axioms, import closure, certificate size, preparation cost, check time, peak memory,
+  cold/warm, toolchain, verified boundary, residual trust. Acceptance: published harness and raw
+  measurements; no unlike-logic comparison. **BLOCKED for external numbers:** the comparators are
+  not installed on this host and there is no network; local numbers only, labelled as such.
+  **REVALIDATED 2026-11-30 (Aporia A.1):** six comparators are installed and functionally probed —
+  Candle/Cake, Metamath, Metamath Zero, Nanoda, Dedukti, Lambdapi — plus HOLTrace and `lrat-trim`
+  (`research/toolchains.json`, `research/receipts/aporia-a1-lab-doctor.md`). Still absent:
+  CakeLPR, Isabelle, Z3, cvc5, Verus, Sail. The remaining work is translation and identical-theorem
+  comparison, not provisioning.
+
+- [ ] **ALE.15. Mechanised assurance status.** Replace informal completion claims with
+  evidence-derived status: per obligation, record statement, modelled semantics, implementation
+  boundary, proof artefact, transitive axioms, verified revision, remaining assumptions,
+  reproduction command, evidence digest, known counterexamples, and one of the six distinct states.
+  Status must become stale when a dependency changes. Acceptance: a tool that reads the proof
+  artefacts and receipts and emits the dashboard, with tests proving it refuses a claim whose cited
+  evidence is missing or whose digest changed. Ties into `research/issuance-gates.json` (XI.H.3).
+
+### LXXV.2 — Adopted priorities (depth before breadth)
+
+1. [x] G2 for the LRAT grammar (XI.G.3 partial → `G2.lean`).
+2. [ ] G3 / ALE.02 / ALE.03 → ALE.04 (close one complete narrow path before expanding).
+3. [ ] End-to-end byte-to-theorem soundness (ALE.04 + ALE.09).
+4. [ ] Independent HOL kernel soundness (ALE.05–ALE.07).
+5. [ ] Sealed held-out arithmetic evaluation (XI.L.5, XI.L.12).
+6. [ ] Native machine-code semantics (XI.G.5).
+7. [ ] Independent adversarial reproduction (XI.C.5, XI.J.1).
+
+### LXXV.3 — Definition of done (do not substitute for it)
+
+A precise machine-checked semantics; a sound abstract acceptance calculus; verified parser
+correspondence; verified bit-blaster correspondence; verified LRAT acceptance; verified certificate
+composition; verified HOL inference and conservative extensions; verified binding and substitution;
+justified imports and dependency closure; production implementation correspondence; an explicit
+executable-level guarantee for the selected trusted path; reproducible positive and negative
+evaluation; transparent residual assumptions. The final assurance statement must name the checker,
+executable, logic, semantics, certificate language and environment it covers.
+
+## LXXVI. Operation Aporia (2026-11-30) — ACTIVE PROGRAMME, runs alongside LXXV
+
+
+Mission: eliminate accumulated infrastructure deficiencies, missing implementations, unfinished
+experiments and obsolete blockers recorded in this file. This is an execution mandate. An
+uninstalled dependency is an installation task; a missing implementation is an implementation task;
+a missing test is a test to write; a missed target is investigated, never redefined.
+
+### LXXVI.0 — Execution laws (binding on the orchestrator and every subagent)
+
+1. An uninstalled dependency is an installation task.
+2. A missing implementation is an implementation task.
+3. A missing test is a test-writing task.
+4. A missing benchmark is a benchmark-construction task.
+5. A missing adapter is an interoperability task.
+6. A missing formal proof is a formalisation task.
+7. A missing experiment is an experimental execution task.
+8. A resource limitation is an engineering and provisioning task.
+9. An unresolved dependency is resolved in dependency order.
+10. A documented blocker is not a resolved blocker.
+11. Delegating a task is not completing it.
+12. Writing a specification is not implementing it.
+13. Installing a tool is not demonstrating its applicability.
+14. Passing tests is not proving universal soundness.
+15. An abstract formalisation is not executable-level verification.
+16. A missed performance target is investigated, not silently redefined.
+17. No obligation disappears through renaming, deduplication, reclassification or supersession
+    without a traceable replacement preserving its original acceptance criterion.
+
+Corollary, now enforced: **a claim that something is blocked requires evidence.** `[!]` may only be
+used with the exact failing command, its exit status, and the missing artefact; `tools/lab_doctor.sh`
+must be consulted first.
+
+### LXXVI.1 — State vocabulary (maps onto the existing markers)
+
+- `[ ]` READY / IN_PROGRESS — actionable now on this host.
+- `[~]` VERIFYING / PARTIAL — an artefact exists; the acceptance criterion is not yet met.
+- `[!]` EXTERNAL_ACTION_REQUIRED — never for a merely missing binary; requires the exact
+  prerequisite (endpoint + credential, a person, an archive, fabricated hardware) and the exact
+  command that will run once supplied.
+- `[x]` COMPLETE — original acceptance criterion met, receipt cited, independently re-run.
+
+### LXXVI.2 — Campaigns (every original obligation keeps its identity)
+
+- **A. Environment and dependency provisioning** — V8.16, V8.21, ALE.05, ALE.09, ALE.14,
+  XXI.C3–C4, LVIII.2.10. Deliverables: `tools/lab_doctor.sh`, `tools/bootstrap_lab.sh`,
+  `research/toolchains.json`, `research/toolchains.lock.json`. **Started:** doctor, bootstrap and
+  inventory landed (receipt `aporia-a1-lab-doctor.md`); six comparators and cadical + lrat-trim are
+  functionally probed. Remaining: lock file with URL+digest for verus/isabelle/cake_lpr/sail;
+  Aeneas/RefinedRust/Verus spikes.
+- **B. Model access and executed experiments** — F4, D1, E3, E5, M-A, N3, N4, N12, C.3, C.4, P5,
+  W5, W8, M/A1/M vs A1/B0–B6, S2, Part VI arms. Requires an owner-supplied model endpoint or a
+  local model; the provider adapter and budget accounting are implementable now.
+- **C. Executable ISA model and compiler pipeline** — M-C, M-F, N7, N8, P4, W3, W9, S3, L1–L4,
+  Part VI D3, IX.7, X.1–X.4.
+- **D. Cross-ISA and cross-logic transport** — D2, M-D, N5, N6, N9, R9, W7, X1, X2, V7.12–13,
+  V8.20, IX.29–30, X.18.
+- **E. Proof search, residuals and evaluation** — D4, M-B, M-E, N1, N2, N10, R7, R8, W6, Z+6, L-x,
+  K1″, Secondary, C1, X.23.
+- **F. Formal soundness and independent checking** — IX.10, IX.16, IX.45–47, X.13, X.29, XI.F.1,
+  ALE.00–10, O2–O4.
+- **G. Accelerated verification** — N11, IX.25–27, IX.44, X.14–16, XI.D.5, XI.F.5, XI.F.7,
+  ALE.11–12.
+- **H. Assurance, provenance and issuance** — IX.22–23, IX.36, X.10–12, XI.C.1–2, XI.E.2,
+  XI.E.4–5, ALE.13, ALE.15, O1, O5, O7, O9, O10, O12, O13.
+- **I. Preservation and reconstruction** — IX.39, O14, O16, O17, O19–22, XI.C.10.
+- **J. Physical and institutional assurance** — XI.C.4–5, XI.C.7, XI.C.9, XI.F.4, O6, O8, O11.
+
+### LXXVI.3 — Deliverables
+
+- [ ] **APO.1. Machine-readable blocker inventory** `research/blockers.json`: for every `[!]`, `[~]`
+  and unfinished `[ ]` with a prerequisite — original id and section, original acceptance criterion,
+  current state, measured root cause with the failing command and exit status, dependencies,
+  action, verification command, evidence required, related historical items, commit and receipt.
+  A tool must prove every `[!]` appears. Acceptance: generated file + a test that fails when a
+  blocker has no evidence.
+
+- [ ] **APO.4. Obsolete-blocker reconciliation** — each row of the audit table closed only by
+  re-running its original acceptance test, not by deleting the text. **Started:** the nine
+  contradictions are annotated with measured evidence (see the REVALIDATED notes on V8.16, N1, N2,
+  R7, X1, X2, V7.12, V8.20, IX.16, IX.22, X.12, ALE.05, ALE.09, ALE.14).
+
+- [ ] **APO.5. Comparator interoperability** — the smallest real translation per comparator
+  (Candle/Cake, HOLTrace, Lean→Nanoda, OpenTheory, Metamath, Dedukti/Lambdapi), with identical
+  theorem and dependency closure; report losses as prominently as wins.
+
+- [ ] **APO.6. Rust verification spike** — Kani first (installed); then Aeneas/RefinedRust/Verus
+  once provisioned. A real Tekmerion component, not a toy.
+
+- [ ] **APO.7. Evidence-derived assurance dashboard** — replaces hand-maintained status (ALE.15).
+
+### LXXVI.4 — Execution order
+
+1. Recover and doctor the laboratory (done).
+2. Provision the missing dependencies with a lock manifest (APO.3).
+3. Complete one byte-to-theorem trust chain (ALE.01–04, then a real refinement spike).
+4. Execute independent checker comparisons (APO.5).
+5. Implement executable ISA semantics (Campaign C).
+6. Execute held-out and model experiments (Campaign B).
+7. Accelerate verified mechanisms (Campaign G).
+8. Complete provenance, issuance and preservation (Campaign H/I).
+9. Obtain external verification and hardware evidence (Campaign J).
+
+## LXXVII. Review round 2026-11-30 (second) — P0 defects and closed-chain priority
+
+
+The reviewer inspected `staging` at `aa7e6f2` and found two modelling defects that must not survive
+into a correspondence theorem. Both are confirmed in the tree:
+
+- `verification/tnps/Ale04.lean:84`: `def nameNat (s : G2.Str) : Nat := s.length`. **Not injective.**
+  Distinct single-character names (`x`, `y`) both map to `1`; distinct five-character names map to
+  `5`. In that translation `x = y` becomes `v₁ = v₁`, which is trivially valid. The file's header
+  discloses the limitation; disclosure does not make the theorem stronger.
+- `verification/tnps/Ale04.lean:108`: `initLive F = initLiveFrom F 0`, i.e. initial LRAT clause ids
+  are `0 … n−1`, while `src/native/lrat.rs:146` inserts `(i + 1) as u64`, i.e. `1 … n`. A model
+  that accepts a hint naming clause `0` is not the production checker.
+
+The decisive milestone is a single closed chain:
+`∀ b P, Check_exec(b) = Accept(P) → Valid(P)`, narrow but unbroken, then widened without weakening.
+
+- [~] **RV.4 (P0). ALE.01 production encoder correspondence, independently.** Model
+  `src/native/bitblast.rs` as it is (clause emission order, the `or` inside `majority`, constant
+  pinning, auxiliary numbering, `top.neg()`); renaming/permutation of `G1.blast` is **not** this
+  proof. Acceptance: an independent `rustBlast` model with its own `sound`/`complete` theorems and
+  an explicit mapping to `G1.blast`'s semantics; the Rust binary correspondence still named as open.
+  **Partial 2026-11-30.** `verification/tnps/Ale01b.lean` (imports `G1` **only** for shared
+  syntax/semantics; verified no use of `G1.blast`/`encB`/`encW`/`addGates`/`av`): `ELit`
+  (`Var|Const`) with constant folding, gate clause sets `andCl`/`xorCl` transcribed from the Rust
+  source, `eXnor`/`eOr`/`eMaj`, ripple-carry `addBits`, `a+¬b+1` subtraction, `eqFold`, and the
+  parity-separated numbering `vbit x i = 2*(x*64+i)` / `gvar m = 2*m+1`. Proved: numbering
+  injectivity and namespace disjointness; `sat_andCl`, `sat_xorCl`, `eAnd_sound`, `eXor_sound`,
+  `eXnor_sound`; the Boolean fragment `rustBlastNeg_sound_bool` / `_complete_bool`; polarity
+  controls `rustBlastNeg_tru = [[]]`, `rustBlastNeg_fls = []`, `_tru_unsat`, `_fls_sat`.
+  **Polarity correction:** `bitblast` asserts `top.neg()`, so a satisfying assignment makes `P`
+  **false**; the proved statement is `Sat → evalBool P = some false` (plus the `Unsat ↔ valid`
+  reading), not the inverted `= some true` in the earlier brief. Axioms core only, no `sorry`.
+  **Remaining:** full-fragment **completeness** (`rustBlastNeg_complete` for `eq`/`add`/`sub`); the
+  missing step is a witness-merge lemma (two disjoint increasing gate ranges, freshness, and
+  "`Sat` depends only on mentioned variables"), with the failing goal state recorded. The
+  soundness direction — the one acceptance needs — is now proved for **all eight constructors**:
+  `rustBlastNeg_sound : HasTy t .bool → agrees τ ρ → Sat (rustBlastNeg t) τ → evalBool ρ t =
+  some false`, via the new `eqFoldAux_prefix` (the previously blocked `Sat` splitting), `eqFold_sound`,
+  `bitsOf_determine`, `addBits_sound` and `bval_neg`. Receipt `rv4-independent-encoder.md` §7.
+  **CORRECTION 2026-11-30 (review): the direction claim above was wrong.**
+  `Sat ∧ agrees → P false` is **not** the implication acceptance needs; a deliberately broken
+  encoder that always emits `[[]]` satisfies it while proving everything. Acceptance must
+  establish `Unsat (rustBlastNeg P) → Valid P`, whose contrapositive needs **countermodel
+  preservation** (`evalBool ρ P = some false → ∃ τ, agrees τ ρ ∧ Sat (rustBlastNeg P) τ`). Only
+  `rustBlastNeg_complete_bool` exists today. A second defect: `vbit x i = 2*(x*64+i)` collides
+  (`vbit 0 64 = vbit 1 0 = 128`) while `agrees` is unrestricted in `i`, so no completeness proof
+  can hold for every valuation; `G1.HasTy` does not enforce the production `1..=64` bound. Both
+  must be fixed before RV.4 can close. See RV.12/RV.13.
+
+- [ ] **RV.5 (P0). Reproducible provisioning, not an inventory.** The reviewer's concrete list:
+  `probe_bin` must execute a semantic probe, not test `-x`; a missing CORE tool must fail closed;
+  the bootstrap must detect the platform (CachyOS/Arch, Debian, macOS) instead of always using
+  `apt-get`; installation failures must propagate a non-zero exit; `cargo`/`rustc` digests must
+  name the resolved toolchain binaries, not the rustup shims; the missing-tool list must be allowed
+  to be empty (a fully provisioned laboratory is the goal, not an error); and the lock/TODO counts
+  must agree. Acceptance: all of the above, with tests that fail if any regresses.
+
+- [ ] **RV.6 (P1). Install and execute the verified/ Rust toolchains.** CakeLPR first (a *verified*
+  external checker, not another conventional one), then Verus, Aeneas, RefinedRust. Each needs a
+  pinned URL + SHA-256 in the lock, a functional probe, and a real Tekmerion spike — not a smoke
+  test of the tool on its own examples.
+
+- [ ] **RV.7 (P1). Kani harness on a real checker component.** Kani 0.67.0 is installed; write
+  harnesses for the numeric parser and one gate encoder, with stated preconditions, and record what
+  Kani's boundary does and does not cover.
+
+- [ ] **RV.8 (P1). Lean build and axiom audit in CI.** One script that compiles `G1`, `Tnps`, `G2`,
+  `G2More`, `Ale01`, `Ale02`, `Ale04` in dependency order, asserts exit 0, and fails if
+  `#print axioms` names anything beyond `propext`/`Classical.choice`/`Quot.sound` or if the
+  `sorry` scan matches a proof. Wire it into the repository's CI.
+
+- [ ] **RV.9 (P1). Equivalent-derivation comparisons with Candle and HOLTrace.** Both are installed
+  (`research/toolchains-lock`); the work is a real translation with identical theorem and complete
+  dependency closure, and losses reported as prominently as wins.
+
+- [ ] **RV.10 (P2). Residual-driven construction on unseen tasks.** Extend N1/R7 beyond the fixture
+  identities; state plainly that the two policies coincide on reachable goals today.
+
+- [ ] **RV.11 (P2). Evidence-derived assurance status (ALE.15).** The dashboard must refuse a claim
+  whose cited evidence is missing or whose digest changed.
+
+## LXXVIII. Review round 2026-11-30 (third) — make the mathematics executable, finish RV.4
+
+
+The review found a direction error and a representation defect, and set the order: *vertical*
+completion of one trust chain, not more horizontal expansion.
+
+- [ ] **RV.16 (P0). Finish provisioning; do not extend the inventory.** Fix the real defect in
+  `tools/bootstrap_lab.sh` (`if ! "$@"; then rc=$?` records the *negated* status, i.e. zero) by
+  running the command, capturing `rc=$?`, and branching on it; implement actual download +
+  SHA-256 verification + installation for pinned artefacts; give every comparator a semantic probe
+  or label it honestly as `usage`; resolve `cargo`/`rustc` to the real toolchain binaries rather
+  than the rustup shims. Acceptance: a clean-environment recreation attempt whose transcript is the
+  evidence, and the script exits non-zero when any step fails.
+
+- [ ] **RV.17 (P1). Install and execute CakeLPR**, then Verus/Aeneas/RefinedRust, with a real
+  Tekmerion spike each; **RV.18 (P1)** Kani harness on the numeric parser and one gate encoder;
+  **RV.19 (P1)** CI that compiles the Lean chain in dependency order and fails on a non-core axiom
+  or a `sorry` in a proof.
+
+### LXXVIII.1 — Status after the RV.13–RV.15 round (2026-11-30)
+
+- **RV.13 done.** `agrees` is width-bounded (`i < 64`), `WidthsOK` is an explicit admitted-fragment
+  predicate, and the necessity of the bound is a proved control: `vbit_collision : vbit 0 64 =
+  vbit 1 0`, `not_widthsOK_var65`, `widthsOK_var64`. `rustBlastNeg_sound` was re-stated under
+  `WidthsOK` and still proves.
+- **RV.14 done.** Extension machinery: `ELit.prim*`, `Ext`/`ext_refl`/`ext_mono`/`ext_override`/
+  `ext_of_chain`, `sat_ext` (satisfaction depends only on mentioned variables), `sat_compose`
+  (disjoint increasing gate intervals), `mentions_append`/`mentions_mono`, and gate completeness
+  for AND/XOR/XNOR/OR/MAJ.
+- **RV.15 done for the model.** The six composition lemmas are proved — `eMaj_mentions`,
+  `addBits_sat` (ripple fold), `eqFold_sat` (XNOR-and fold, the previously blocked `Sat` split),
+  `bits_sat` (var/const/add/sub), `boolLit_sat` (tru/fls/not/eq) — and then
+  `rustBlastNeg_complete : HasTy t .bool → WidthsOK t → evalBool ρ t = some false → ∃ τ, agrees τ ρ
+  ∧ Sat (rustBlastNeg t) τ` and `rustBlastNeg_valid : … → (¬∃τ, Sat (rustBlastNeg t) τ) → Valid t`.
+  This is the direction acceptance needs; the earlier §7 claim is retracted in receipt §8 and the
+  file header.
+- **Not done, and not claimed:** no theorem equates `rustBlastNeg` with `G1.blast` (each carries its
+  own acceptance theorem; the equivalence is not needed for soundness and is not stated); RV.15c
+  (`ShapeOK`/`MChecked` composition in `Ale01b`) was not wired because it would require importing the
+  `Ale04` certificate model; `exists_agrees` uses `Classical.choice` to decode word-bit variables, so
+  the *witness* is classical even though acceptance is now a proved implication.
+- **RV.16 partly fixed.** The `if ! "$@"; then rc=$?` defect is corrected: the command runs, `rc=$?`
+  is captured, and the branch tests `rc`; verified with a command returning 7 (`propagated rc=7`).
+  Still open: real download + SHA-256 verification + installation, semantic probes for every
+  comparator, and resolving `cargo`/`rustc` to toolchain binaries rather than rustup shims.
+
+### LXXVIII.2 — RV.12 done (2026-11-30): acceptance is now executable
+
+`checkedB : List MStep → Bool` mirrors `MChecked` step-by-step (premises by **id**), with per-rule
+Boolean checks (`reflB`, `symB`, `transB`, `congrB`, `bitblastB`) each proved equivalent to its
+`ShapeOK` alternative, and the whole `checkedB_iff : checkedB ss = true ↔ MChecked ss` proved in
+both directions. `checkStr : G2.Str → Option Term` is a **computable** definition (no
+`noncomputable`), composed of `parseCert`, `buildSteps`, `checkedB`, `theoremStep`, with
+`checkStr_sound` and `checkStr_bound` re-proved. Execution evidence: `#eval checkStr <literal>`
+returns `some (eq bv1 (var bv1 x) (var bv1 x))`; three hostile inputs are refused (wrong magic,
+descending ids, absent CNF blob). `checkedB`/`MChecked` agree by the proved iff, so the classical
+and executable checkers have the same acceptance relation. Receipt `ale04-composition.md` Part V.
+Boundary: SHA-256 uninterpreted, no Rust refinement (ALE.09), all `Decidable` instances derived.
+
+## LXXIX. Review round 2026-11-30 (fourth) — make the verified checker govern real evidence
+
+
+The review establishes a P0 defect that the previous round missed:
+
+- **`G2More.lean:1424`**: `opaque digestBytes : Bytes → Digest := fun _ => ⟨List.replicate 32 0, _⟩`.
+  Under `#eval` this is 32 zero bytes for every input, while `WellFormedCert` requires
+  `(blobs.map digest).Nodup` **and** `∀ b, b.digest = digestBytes b.bytes`. Two blobs of different
+  kinds cannot both satisfy both conditions, so **no bitblast certificate can be accepted at
+  runtime**. The fixtures carry real digests (`6ce66dc5…`, `d0d808b2…`, `16e801a0…`, `533cf103…`),
+  so even with real hashing the CNF condition is checked against zero bytes unless the hash is
+  implemented.
+- **Second blocker, found while checking this:** `Ale04.ShapeOK` requires the attached CNF to equal
+  `Cert.blast` — `G1`'s encoder. The fixtures carry the **Rust** encoder's CNF, whose variable
+  numbering is a sequential counter in traversal order with bit-interning and constant folding
+  (`src/native/bitblast.rs`), not `G1`'s (or `Ale01b`'s) scheme. So accepting the real fixtures
+  needs either an exact clause-level port of the Rust emitter or verified translation validation;
+  changing the hash alone is not sufficient. RV.12's "execution on a real committed certificate and
+  agreement with `native::check`" is therefore **not** met and is reopened as RV.20.
+
+- [ ] **RV.20 (P0). Accept a real committed certificate, end to end.** Feed `sub_add_64.cert`
+  (and `add_comm_8.cert`) byte-for-byte to the computed checker; obtain the exact proposition;
+  show `checkStr_sound` applies to it; corrupt one essential byte and show rejection at both the
+  digest and the LRAT level. Acceptance: an executed transcript plus a machine-checked statement
+  that the accepted proposition is the fixture's; agreement with `native::check`.
+
+- [ ] **RV.24 (P1). Exact production encoder or verified translation validation.** Port
+  `bitblast.rs`'s numbering/interning/folding/clause order exactly, or build
+  `ValidateEncoding(P, F, w)` with `ValidateEncoding ∧ CheckLRAT(F,π) → Valid P`. Record which
+  route is chosen and why.
+
+### LXXIX.1 — Status after RV.21–RV.23 (2026-11-30)
+
+- **RV.21 done.** `verification/tnps/Sha256.lean`: core-only SHA-256 with the production digest
+  encoding `SHA-256("tekmerion/native/blob/v1" ‖ 0x00 ‖ u64_le(|p|) ‖ p)`. Verified by execution,
+  not assertion: NIST `""`/`"abc"`/56-byte vectors and all **four fixture digests** match the
+  certificates' recorded values (e.g. CNF `6ce66dc5…` 4247 B, LRAT `d0d808b2…` 9146 B;
+  `sub_add_64` CNF `16e801a0…` 42928 B, LRAT `533cf103…` 72822 B). `G2More.digestBytes` now computes
+  it; the zero placeholder is gone, so `WellFormedCert` no longer rejects every blob. The hash was
+  uninterpreted in the soundness proofs; this is an executability fix, and the receipt says so.
+- **RV.23 done.** `wordAssign`/`wordAssign_agrees` are proved and `exists_agrees` is now
+  `Classical.choice`-free. The headline theorems still list `Classical.choice`, and the receipt names
+  the actual source: `bval`/`testBit` lemmas (`bval_bitsOf`, `bval_zip_fst/snd`, `zip_pairs_eq`),
+  not the witness.
+- **RV.22 done.** `verification/tnps/Contracts.lean` states the three obligations independently of
+  names — `CountermodelPreserving`, `UnsatValid`, `AcceptsImpliesValid` — proves the instances for
+  `rustBlastNeg` and `Cert.blast`, and refutes them for `badEnc := fun _ => [[]]`
+  (`badEnc_not_countermodel`, `badEnc_not_unsatValid`, axioms `[propext]`). This is the regression
+  protection an axiom audit cannot give: the always-empty-clause encoder is now formally excluded,
+  which is exactly the mistake that was made in RV.4's first receipt.
+- **Still open:** RV.20 (accepting a real fixture) is blocked on RV.24: the fixtures' CNF is the Rust
+  emitter's output (sequential fresh variables, bit-interning, constant folding, clause order), not
+  `Cert.blast`'s. Changing the hash was necessary, not sufficient.
+
+## LXXX. Review round 2026-11-30 (fifth) — one complete acceptance path, measured stage by stage
+
+
+The review found a third production-compatibility blocker and three weaknesses in the contracts.
+Confirmed in the tree:
+
+- **Annotated deletions.** `src/native/lrat.rs:188–196` implements CaDiCaL's
+  `<id> d <id>* 0` and requires the annotation to name the most recently added clause.
+  `G2.lean`'s `parseRecord` only dispatches on a leading `d`, so an annotated record is parsed as an
+  addition and fails. Both committed fixtures contain them (25 in `add_comm_8`, 196 in `sub_add_64`
+  according to the review), so even an exact encoder port would not make the fixtures acceptable.
+- **Contracts are not implementation-independent**: `AcceptsImpliesValid` names `Ale04.checkStr`;
+  `TnpsCountermodelPreserving` returns `Sat (enc t)` rather than an assignment *lifted* to the CNF
+  (`FSat (Bridge.liftA τ) (enc t)`); and validity alone does not bind the returned proposition.
+
+- [ ] **RV.26 (P0). Exact production encoder model.** Port `bitblast.rs` as it is: the interning map
+  keyed by `(name, width)`, sequential fresh numbering in traversal order, constant folding,
+  clause emission order, `top.neg()`. Do not rebuild the mathematics if it can be reused: prove the
+  stateful encoder correct with explicit invariants for the map, the counter, the emitted clauses
+  and assignment extension, using the already-proved gate semantics. Acceptance: `Unsat (enc P) →
+  Valid P` for the exact model and, with RV.25, acceptance of the fixtures.
+  (Alternative or complement: RV.32 translation validation.)
+
+- [ ] **RV.28 (P0). Independent contracts.** Move contracts into a specification module that does not
+  import the implementations; parameterise `AcceptsImpliesValid (check : G2.Str → Option Term)`;
+  strengthen countermodel preservation to return a lifted satisfying assignment
+  (`FSat (Bridge.liftA τ) (enc t)`); add `BindsStatement` (the returned proposition is the named
+  root) and `NonVacuous` (at least one accepted instance exists); keep the `badEnc` refutations and
+  add a "returns a different valid theorem" control that must fail `BindsStatement`.
+
+- [ ] **RV.29 (P0). Accept both fixtures, with corruption controls that reach the logical checker.**
+  Includes malicious evidence whose digests are **correctly recomputed**, so the refusal is proved
+  at the LRAT stage rather than short-circuited by a hash mismatch. Acceptance: executed transcript
+  and machine-checked statements.
+
+- [ ] **RV.30 (P0). SHA-256 CI assertions.** Separate the implementation from the test driver; a
+  missing fixture, a non-matching digest or a malformed input must fail the test, not print.
+  NIST vectors become assertions. Functional correspondence to the specification is a later,
+  separate obligation; collision resistance is not needed for the acceptance theorem.
+
+- [ ] **RV.31 (P0). CI enforces contracts and executable tests**, not only compiles and axiom audits.
+
+- [ ] **RV.32 (P1). Verified translation validation** (`ValidateEncoding ∧ CheckLRAT → Valid`),
+  independent of the optimising producer.
+
+### LXXX.1 — RV.27 done (2026-11-30): every stage is now measured
+
+`src/tools/refcheck.rs` + `src/bin/refcheck.rs`: nine stages (`read`, `parse`, `digests`, `cnf`,
+`encoding`, `lrat_grammar`, `lrat_accept`, `root`, `result`), each `Ok`/`Refused`/`NotAttempted`
+with a reason and elapsed time, per-blob digest/length rows, annotated-deletion counts, and a single
+verdict. Measured on the real fixtures, in the **Rust** pipeline:
+
+- `add_comm_8.cert`: ACCEPTED — CNF 121 vars / 370 clauses byte-identical on re-encoding, **25**
+  annotated deletions, RUP accepted, proposition `(eq bv8 (add …) (add …))`.
+- `sub_add_64.cert`: ACCEPTED — CNF 1018 vars / 3117 clauses byte-identical, **196** annotated
+  deletions, RUP accepted, proposition `(eq bv64 (sub (add x y) y) x)`.
+- `--rehash` control (antecedent changed, **digests recomputed**): `digests` ok, `lrat_accept`
+  refused with `R-L09: hint 1 is not unit` — the refusal reaches the logical checker.
+- truncated file → `parse` refused (`R-N22`); flipped declared digest → `digests` refused, with the
+  actual reason recorded at parse (`R-N33`), not hidden.
+
+`tests/refcheck.rs` (5 tests) pins these outcomes so the gap list cannot regress silently. The
+receipt states separately that the **Lean** model stops earlier: `G2.lean` cannot parse annotated
+deletions (RV.25) and `bitblastB` requires `cnf = Cert.blast concl` (RV.24). The two pipelines are
+never conflated.
+
+## LXXXII. Review round 2026-11-30 (seventh) — put the proved predicates on the acceptance path
+
+
+- [~] **RV.40 (P0). Exact production-shaped encoder** per the five invariants (interning by
+  `(name, width)`, freshness, gate semantics, assignment extension, canonical emission). It must
+  satisfy the same semantic contract as `rustBlastNeg`, not emit the same CNF; byte agreement with
+  Rust is checked independently.
+
+- [ ] **RV.41 (P0). Compose and run both original certificates**; then RV.42: CI enforcement of the
+  contracts and the executable transcripts.
+
+### LXXXII.1 — RV.38/RV.39 done (2026-11-30): the predicate is enforced and the model replays real evidence
+
+- **RV.38.** `decLratBlobFor initial` checks `G2.conformForB initial` **before** erasing annotations,
+  and `buildStep`'s `bitblast` branch passes the decoded CNF's clause count (`cnf.length`, matching
+  `lrat.rs:145`'s `max_id = cnf.clauses().len()`). Proved: `decode_conform` (success ⇒ conformance of
+  the original records and `steps = fileToHSteps f`), `annMismatch_conformForB_false`,
+  `annMismatch_refused`, `annMismatch_step_refused`, `initial_ids_below`. The zero-based
+  `decLratBlob` remains only as a compatibility alias with a doc note.
+- **RV.39.** `verification/tnps/Replay.lean` reads the committed certificates, decodes the CNF and
+  the LRAT **with conformance for that CNF**, and runs the verified checker `runHA … (initLive F)` /
+  `hasEmptyB`. Executed output:
+
+```
+add_comm_8.cert: clauses=370  additions=183  annDel=25  conformance=true  lrat_replay_accepts=true
+add_comm_8.cert: PERTURBED(first hint -> 1)                             lrat_replay_accepts=false
+sub_add_64.cert: clauses=3117 additions=1055 annDel=196 conformance=true  lrat_replay_accepts=true
+sub_add_64.cert: PERTURBED(first hint -> 1)                             lrat_replay_accepts=false
+```
+
+This is CNF-refutation checking only: it does not claim the CNF encodes the source proposition.
+**Remaining:** RV.40 (exact encoder), RV.41 (whole-certificate acceptance), RV.42 (CI).
+
+## LXXXIV. Review round 2026-12-01 (second) — proof-enforced optimisation, then the encoder
+
+
+- [ ] **RV.48 (P1, with RV.40). Differential corpus for encoder representation choices.** Rust-side
+  byte comparison over: `x = x`; `x - x = 0`; `x + 0 = x`; `¬¬P`; distinct equal-length names; the
+  same name at two widths; widths 1, 63 and 64; nested add/sub; repeated subexpressions; `true` and
+  `false` propositions. Compare the whole DIMACS (variable count, literal order, clause order), not
+  just satisfiability.
+
+### LXXXIV.1 — RV.46/RV.47 done (2026-12-01): the optimisation is now proof-gated
+
+`implemented_by` is gone; `@[csimp] parseHex_compiler_eq`, `renderHex_compiler_eq`,
+`fieldsOn_compiler_eq` require the all-input equality theorems, so removing a proof breaks the
+build. Enforcement was checked in a scratch copy (commenting out `parseHex_compiler_eq` fails with
+`unknown constant`; a standalone test shows the large `#eval` then overflows, `rc=134`) and the
+scratch copy was discarded. `fieldsGoFastAux` adds a second reversed accumulator, so field splitting
+is tail-recursive in both dimensions, with `fieldsFast_eq` unchanged in name and statement.
+Fixture parsing unchanged (72 ms / 617 ms). Note for the build order: `Sha256` must be compiled
+before `G2More` (a manual omissel produced the only "FAIL" seen in this round).
+
+### LXXXIV.2 — RV.40 partial (2026-12-01): the model reproduces production bytes; the semantics are not yet lifted
+
+`verification/tnps/ProdEnc.lean` models `bitblast.rs` as it is: `PLit` (var/const), the `(name,width)`
+interned bit map with a sequential fresh counter, constant folding, `andL`/`xorL`/`orL`/`xnorL`/
+`majL` with the Rust clause shapes and order, `addBitsL`, `eqBitsL`, `bitsL`, `boolLitL`,
+`enc` (`numVars = next-1`), `assertNeg` (`top.neg()`), and `toDimacs`.
+
+Verified by execution on the committed evidence:
+
+```
+add_comm_8: model 121 vars / 370 clauses = fixture 121 / 370; DIMACS byte-equal = true; all clauses EQUAL
+sub_add_64: model 1018 / 3117            = fixture 1018 / 3117; DIMACS byte-equal = true; all clauses EQUAL
+```
+
+So production CNF correspondence is now **demonstrated at the byte level**, not argued. Proved:
+`enc_det`, `enc_numVars` (RV.45's structure included), `andL_sat`, `xorL_sat` (axioms `[propext]`).
+**Not proved:** `enc_complete` / `enc_valid` for this exact model — the gate soundness is there, but
+the assignment-extension lift and the constant-folding short-cuts (`a == b`, `a == b.neg`) that the
+Rust `and`/`xor` apply are not yet modelled by completeness lemmas, so `Ale01b`'s theorems cannot be
+transported without a folding-aware correspondence. That is RV.49.
+
+## LXXXV. Review round 2026-12-01 (third) — finish the encoder's semantics, then compose
+
+
+Confirmed in the tree: `ProdEnc.initialSt = { next := 1, vars := [] }` (one-based), while
+`Tnps.Bridge.tLit (.pos v) = (v+1)` assumes zero-based input — passing `ProdEnc.enc` through
+`Bridge.tCnf` would shift every variable by one. Also confirmed: `Ale04.bitblastB` still compares
+only `cnf = Cert.blast concl`, so RV.45's variable count is not on the acceptance path.
+
+- [ ] **RV.50 (P0). One-based production CNF bridge.** A dedicated translation from `ProdEnc`'s
+  one-based literals to the abstract `CNF`, with: positivity of identifiers; every emitted variable
+  `< numVars`; assignment-level satisfiability preservation both ways; canonical DIMACS preservation.
+  Prefer a type-level distinction between zero-based and one-based literals so this class of error
+  cannot recur. Prove `ProdEnc.enc` translated equals the abstract encoding up to the documented
+  numbering — or state the exact relation that holds.
+
+- [ ] **RV.51 (P0). Enforce full CNF equality in `checkStr`.** `bitblastB` must compare
+  `{ numVars, clauses }` of the attached blob with the expected production encoding, not only the
+  clause list, and use the RV.50 bridge. Record that changing the variable count does not affect
+  satisfiability but does affect correspondence.
+
+## LXXXVII. Strategic decision to evaluate: the Lean checker as the trusted path
+
+
+- [ ] **LXXXVII.1 (decision, P1 after RV.41).** If RV.40/RV.41 make the Lean encoder reproduce the
+  exact CNF and `checkStr` accepts the fixtures, consider cake_lpr's pattern: the *executed* checker
+  is the proved one (trust base = Lean kernel + Lean compiler, stated explicitly), the Rust checker
+  becomes an untrusted fast pre-filter, and a certificate counts only if the Lean checker accepts it.
+  This does not replace ALE.09 as a speed project; it removes it from the trust critical path.
+  Requires: a compiled Lean executable, a pinned toolchain digest, and a stated compiler-trust
+  assumption. Record the decision and its scope in `research/07-ASSURANCE-FRONTIER.md`.
+
+## LXXXVIII. Status vocabulary (review observation)
+
+
+- [ ] **LXXXVIII.1.** `[~]` currently mixes "partially proved", "in progress this round" and
+  "partially implemented, blocked on another item". Split the vocabulary: `[~]` = partial artefact
+  exists and the acceptance criterion is unmet; use a separate marker (e.g. `[-]`) only when work is
+  genuinely active in the current round. The management metric is closed executable chains, not
+  completed TODO counts.
+
+### LXXXV.6 — RV.49 further (2026-12-01): the extension machinery exists
+
+Proved in `ProdEnc.lean` (now 1,578 lines): `majL_next_ge`/`_res_bound`/`_mentions`; the reusable
+`TransitionOK` contract with `transitionOK_append` composition and per-gate instances;
+`addBitsL_transitionOK`/`_bounds`/`_next_ge`; `eqBitsL_transitionOK`/`_bounds`/`_extend`/`_next_ge`;
+`WFState` (structural only — positive counter, unique keys, length = width, `0 < var < next`,
+distinct source bits) and `StateExtends` with `stateExtends_refl`/`_trans`; `wfState_initial`;
+`WFState`/`StateExtends` preservation for all non-interning transitions; `agreesWithState_ext`; and
+the lookup-**hit** case (`bitsL_var_hit`, `lookupVar_some_of_key_mem`). Axioms `[propext(, Quot.sound)]`,
+no `Classical.choice`. Byte equality unchanged (121/370, 1018/3117).
+
+**Next, in order:** the lookup-**miss** case with an explicit `missAssign` witness (no
+`Classical.choice`), then `const`/`add`/`sub` through `bitsL_extend`, then `boolLitL_extend`,
+`assertNeg`, and finally `enc_complete`/`enc_valid`. Only then is RV.49 closed and RV.50/RV.51/RV.41
+can start.
+
+## LXXXIX. 2026-12-01 — finish RV.49, then measure generalisation
+
+
+- [ ] **RV.49 (next). Lookup-miss witness, then term composition.** Use the direct `missAssign`
+  witness (`if s.next ≤ v ∧ v < s.next + w then (ρ x).testBit (v - s.next) else τ v`) — no
+  `Classical.choice`, no allocation theory. Prove: variables below the old counter unchanged; each
+  new variable gets its source bit; the new interval is disjoint from all interned variables; the
+  inserted key cannot duplicate (lookup failed); the vector has exactly the declared width. Then
+  `bitsL_extend` for `const`/`add`/`sub`, `boolLitL_extend`, `assertNeg`, and finally
+  `enc_complete`/`enc_valid`. Do **not** re-prove the adder or eq-chain mathematics; reuse
+  `addBitsL_transitionOK`/`eqBitsL_transitionOK` and their value theorems.
+
+- [ ] **RV.50 wording (P0, when reached).** The production bound is `1 ≤ v ≤ numVars`, not `v < numVars`.
+
+- [ ] **RV.54 (P1). Preregister one *unseen* arithmetic family** before running it: pick a family not
+  used during development (e.g. a different modulus/size in an existing ISA family, or a routine
+  whose shape is not in the shipped six), freeze the compiler and configuration, publish the
+  preregistration commit, then run. A negative result is reported as such; no denominator changes.
+  This is the generalisation experiment, and it outranks another negation optimisation.
+
+- [ ] **RV.55 (P1). Harden the solver-independence evidence**: append-only sentinel file written by
+  the shim on invocation (so stderr capture is not the only evidence), preserve shim-run artefacts
+  under a distinct directory before running the control, and state plainly that `PATH` shadowing
+  does not exclude invocation by absolute path. A process-execution trace or an environment without
+  the binary would settle it; record which of the three was achieved.
+
+- [ ] **RV.56 (P1). Dependency-closure comparison.** The same three regimes with symmetric charging:
+  task-only, cold complete closure, amortised checked support. The human and generated proofs must
+  be charged by the same rule.
+
+### LXXXIX.1 — RV.49 further (2026-12-01): interning is now fully constructive
+
+Proved (all choice-free — the only `Classical.choice` string in `ProdEnc.lean` is a comment):
+`missAssign k w x ρ τ` with `missAssign_ext`/`missAssign_val`;
+`allocBits_len`/`_get`/`_mem_bounds`/`_nodup` and the choice-free `rangeMap_pairwise` (which replaced
+`List.nodup_range`'s use of choice); interval disjointness via `vars_flatMap_lt`;
+`stateExtends_missSt`, `wfState_missSt`, `agreesWithState_missSt`; and
+`bitsL_var_extend` (hit + miss) returning `ExtBelow ∧ Sat ∧ WFState ∧ StateExtends ∧
+AgreesWithState ∧ BitsEval`. `bitsL_const_extend` too. Byte equality unchanged.
+
+**Boundary:** the `bitsL` `add`/`sub` arithmetic bridge (threading a bits-bound, the `zip`
+membership, and turning `addBitsL_num` into `L = (va+vb) % 2^n` then per-literal `BitsEval`), then
+`boolLitL_extend`/`assertNeg` (whose `eq` case needs the `andFold`→`decide` bridge), then
+`enc_complete`/`enc_valid`.
+
+### LXXXIX.2 — RV.49 complete (2026-12-01): the exact encoder is proved
+
+`ProdEnc.enc_complete` and `ProdEnc.enc_valid` are proved for the production-shaped encoder, and the
+whole development is **choice-free**: both headline theorems have axioms `[propext, Quot.sound]`
+(independently checked with `#print axioms`), as do `bitsL_extend`, `boolLitL_extend` (including the
+`andFold`→`decide` bridge), `assertNeg_sat`. The closure covers all eight constructors, with the
+adder/eq-chain arithmetic reused from `G1` and the `addBitsL_num` bridge into `L = (va+vb) % 2^n`.
+Byte equality unchanged: 121/370 and 1018/3117. Boundary: the Rust binary is still not proved to emit
+these clauses (ALE.09); byte agreement is `#eval` evidence, not refinement.
+
+### LXXXIX.3 — RV.41 reached (2026-12-01): the verified Lean checker accepts both production certificates
+
+Execution, re-run by the orchestrator: `checkStr` returns `some` for both fixtures —
+`stage=checkedB ACCEPT theorem=0`; total 116 ms (27 KB) and 1 882 ms (232 KB).
+`ProdBridge.prod_accept` (choice-free, `[propext, Quot.sound]`) is the acceptance theorem now used by
+`mchecked_sound`/`checkStr_sound`; `ShapeOK` compares `{ numVars, clauses }` against `ProdEnc.enc`, so
+the encoder under the theorem is the one that reproduced the fixture bytes.
+
+Named gaps, unchanged: the `≤ numVars` upper half of `enc_bounds` (only `1 ≤ v` proved; soundness
+needs positivity only); `checkStr_sound` still lists `Classical.choice` (from the parsing path, not the
+encoder); Rust refinement (ALE.09); byte agreement is `#eval`, not a refinement theorem.
+
+### LXXXIX.4 — RV.44/RV.52/RV.53 done (2026-12-01): the chain is frozen and every layer refuses its own corruption
+
+`tests/checker_layers.rs` (7 tests) mutates the committed fixtures through the public API, recomputes
+every implied digest, and asserts the **intended** stage — a wrong-layer refusal fails the test:
+identity→`digests`; logical→`lrat_accept` with `digests` ok; encoding→`encoding` with grammar/accept
+`NotAttempted`; conformance→grammar with the annotation reason; statement-binding→`root`;
+parser-integrity→`parse` (truncation and invalid UTF-8, exactly one outcome per stage).
+`tests/freeze_milestone1.sh` (run by the orchestrator, `RESULT PASS`) builds the ten Lean modules in
+topological order, checks axiom and proof hygiene, runs the Rust targets, and requires `checkStr` to
+accept both fixtures; wired into `.github/workflows/ci.yml` as a `freeze` job. Harness defects
+RV.33–RV.36 fixed (single parse outcome; labelled combined timing; per-step attribution; "accepted
+only through line n"). Receipt `rv44-rv53-negative-layers-and-ci.md`.
+
+## XC. 2026-12-01 — exactness of the record, then independent validation
+
+
+- [ ] **XC.1 (P0). Resolve the `Classical.choice` provenance contradiction.** Two receipts disagree
+  about where it enters the acceptance path. Run `#print axioms` on every lemma along
+  `checkStr_sound`'s dependency chain and record the *first* lemma that introduces it; correct the
+  receipt that is wrong, by append. Choice is harmless for soundness; the record must be exact.
+
+- [ ] **XC.2 (P0, corrected scope). Corpus agreement is not possible as stated.** The 36 official
+  answers are HOL Light proof scripts; they are not native certificates. Only two native certificates
+  exist (`add_comm_8`, `sub_add_64`). Record that plainly; then build the corpus by *generating*
+  native certificates for the same propositions with `examples/native_fixtures` + `cadical`, as many
+  as the fixture generator covers, and run Lean `checkStr` against Rust `native::check` on every one.
+  Agreement matrix, disagreements attributed to Rust or model.
+
+- [ ] **XC.3 (P1). Type-separate one-based and zero-based literals.** `litToTnps` (one-based) and
+  `Bridge.tLit` (zero-based) share a carrier; wrap each in its own structure so mixing cannot
+  compile. Same discipline as the injective name encoding.
+
+- [ ] **XC.4 (P0). Airtight solver control.** The shim was first on PATH but `/usr/bin/cadical`
+  remained reachable by absolute path, and the p25519 runs removed the solver's directory instead.
+  Redo the P-521 control the stronger way (directory removed from PATH, or an `execve` log), so the
+  claim is "no cadical process started", not "the shim was not called".
+
+## XCI. Operation Polykrisis — independent and cross-foundational validation
+
+
+Principle: Tekmerion must not be the sole authority on Tekmerion's correctness. Independent checking
+must exercise real artefacts; installation is not validation; a translation is not trusted because
+its output is accepted; no majority voting; an unexplained rejection blocks the claim.
+
+- [ ] **POLY.1 (Wave 1, P0). Lean kernel federation.** Export the transitive closure of the
+  acceptance-critical declarations (`Cert.theorem1`, `ProdEnc.enc_complete`/`enc_valid`,
+  `ProdBridge.prod_accept`, `Ale02.hint_checker_sound`, `Ale04.checkStr_sound`/`_bound`) and check
+  them with **Nanoda** (installed) and **Lean4Lean**; then Con-Leche/Con-Ron if compatible with the
+  pinned toolchain. Validate statements, definitions, closure, axiom allow-list, absence of
+  `sorryAx`, and failure-closed behaviour. Do not accept an `.olean` as evidence.
+
+- [ ] **POLY.2 (Wave 2, P0). SAT-certificate federation.** CakeLPR (to be provisioned) and
+  `lrat-trim` against the exact extracted DIMACS/LRAT of both fixtures, plus the ten negative
+  controls already in `tests/checker_layers.rs`, with byte digests before and after extraction.
+  Distinguish format incompatibility from logical rejection; do not claim LRAT checking establishes
+  proposition-to-CNF correctness.
+
+- [ ] **POLY.3 (Wave 3, P1). Candle/OpenTheory HOL proof-object interoperability** on a complete
+  derivation, then the four arithmetic proof objects with symmetric dependency accounting.
+
+- [ ] **POLY.4 (Wave 5, P1). Cross-foundational re-derivation** (HOL4/Rocq/Metamath) of countermodel
+  preservation, RUP soundness and acceptance-implies-validity; label re-derivation as such, never as
+  proof replay.
+
+- [ ] **POLY.5 (P1). Adversarial validation of the validators** — wrong-theorem pairing, changed
+  definitions preserving names, stale exports, forged success text, toolchain substitution; every
+  integration must fail closed.
+
+- [ ] **POLY.6 (P1). Unified validation records** `research/frontier-validation.json` with the
+  distinct states (VALIDATED / LOGICALLY_REJECTED / STATEMENT_MISMATCH / AXIOM_POLICY_VIOLATION /
+  FORMAT_UNSUPPORTED / TRANSLATION_UNVERIFIED / RESOURCE_EXHAUSTED / ENVIRONMENT_FAILURE / NOT_RUN)
+  and a trust-dependency graph so shared exporters are not counted as independent evidence.
+
+## XCII. PRIMARY MISSION: TEKMERION 898 (2026-12-01)
+
+
+Objective: 898/898 functional-correctness proofs on the pinned s2n-bignum-bench v1.1 corpus
+(ARM 463, x86 435), through generalisable, mathematically justified construction — not 898 bespoke
+scripts. Baseline: **36 accepted (4.009%), 862 remaining**. Every round reports accepted/898, new
+acceptances, regressions, remaining, mechanisms introduced, coverage per mechanism, generation and
+checking cost, independent-validation status, assumptions. Integrity: never change the denominator,
+weaken statements, add axioms, retrieve hidden proofs, or bypass the evaluator; disclose exposure to
+human proofs; keep cumulative in-sample coverage separate from frozen held-out and independent
+replication; keep benchmark acceptance separate from Tekmerion's own assurance.
+
+### XCII.1 — Dispatch by structure, not by name (P0, first coverage work)
+Confirmed by RV.54: the compiler refuses `arm.bignum_double_p25519` at `op_of`/`arm_family`/
+`parse_task` because dispatch keys on the operation name. Doubling is the additive carry chain with
+equal operands (`ADDS X2 X2 X2`; `ADCS` limbs; +19/top-bit `MOVZ` correction; `CSEL`s on carry).
+
+- [ ] **XCII.3.** Multiplication/squaring/Montgomery certificate families (the 286-task milestone).
+
+### XCII.4 — Polykrisis order correction
+POLY.2 (CakeLPR + lrat-trim on the two real DIMACS/LRAT pairs, with the ten negative controls) runs
+**first**: both tools are installed and the payloads exist. CakeLPR is not yet provisioned; `lrat-trim`
+is, so start with it and record CakeLPR as `ENVIRONMENT_FAILURE` until installed.
+
+  **POLY.2 result (2026-12-01): lrat-trim DONE; CakeLPR ENVIRONMENT_FAILURE.** Both real native
+  certificates (add_comm_8: 121 vars/370 clauses; sub_add_64: 1018/3117) are independently
+  `s VERIFIED` by external `lrat-trim`; ten adversarial mutations (no-empty, truncation, bad hint,
+  wrong literal, reused id, header mismatch) are all refused. Acceptance signal is the literal
+  `s VERIFIED` line, not the exit code. Receipt: `research/receipts/poly2-lrat-trim-federation.md`.
+
+  **POLY.2 update (2026-12-01): CakeLPR provisioned and DONE — verified checker accepts.** Cloned
+  `tanyongkiam/cake_lpr` @ `033aad53`, checksums OK, `make` assembled the x64 CakeML binary
+  (`dd487e55…`). Both real certificates print `s VERIFIED UNSAT`; all ten mutations are refused
+  (empty-not-derived, bad hint, wrong literal, reused id, header mismatch). CakeLPR has a CakeML
+  end-to-end proof to machine code, so this is a *verified* checker accepting, not just a second
+  unverified one. Acceptance signal is the literal `s VERIFIED UNSAT` (rc=0 in all cases). Receipt:
+  `research/receipts/poly2-cakelpr-federation.md`.
+
+### XCII.5 — TODO open-item audit (2026-12-01)
+
+Tool: `src/bin/todo_triage.rs` (Rust); test `tests/todo_triage.rs`; receipt
+`research/receipts/todo-open-report.md`. Nothing below ticks or rewrites an existing box.
+
+Whole file, verbatim tool output:
+
+```
+TODO_TRIAGE input=TODO.md since=0 total_boxes=1318 ticked=500 unticked=818 superseded=11 live=753 no_id=54
+```
+
+Current programme only (`--since 8400`): `total_boxes=97 ticked=34 unticked=63
+superseded=7 live=56 no_id=0`. Hand audit of those 56: 14 were already closed by a
+later line or receipt and 2 boxes the heuristic closed are still open (`RV.16`, `RV.28`),
+so **44 boxes at or above line 8400 are genuinely open or standing notes (42 actionable)**.
+
+Receipt-backed stale boxes include `POLY.2` (done in `poly2-cakelpr-federation.md`), `XC.1`
+and `XC.3` (done in `rv50-51-bridge-and-enforcement.md`), `RV.41` (`TODO.md:9444`), and
+`RV.50`/`RV.51` (receipt `rv50-51`).
+
+Single next actionable item: **`XCII.2` tripling close** (15 tasks, the top of the live
+coverage queue) — `TODO.md:9638-9645`.
+
+# ============================================================================
+# PART TELOS — OPERATION TELOS (intake 2026-12-01, after `eec2221`)
+# ============================================================================
+#
+# Supreme mandate: complete Tekmerion. Every genuine outstanding obligation
+# discharged; 898/898 non-negotiable; foundational integrity non-negotiable.
+# Closure must be EVIDENCE-DERIVED, never asserted. Negative results are
+# preserved next to positive ones. No false closure, ever.
+#
+# Ledger conventions (TELOS.002): every obligation has a stable ID independent
+# of line number, an origin, the ORIGINAL acceptance criterion (preserved
+# verbatim), dependencies, equivalent_obligations, closure_state (OPEN/PARTIAL/
+# BLOCKED/SATISFIED/STALE/REGRESSED/DUPLICATE/SUPERSEDED/STANDING_NOTE/
+# REJECTED_PROPOSAL/AWAITING_INDEPENDENT_REPRODUCTION), separate execution state
+# (QUEUED/ACTIVE/INACTIVE), separate assurance dimensions (Specified /
+# Abstractly proved / Reference impl verified / Production source refined /
+# Executable verified / Independently reproduced), current + required evidence,
+# affected claims, open defeaters, verified revision, reproduction command,
+# closure_decision + justification, residual assumptions.
+#
+# Machine-readable registry target: research/obligations.json (TELOS.002).
+# This prose section is the human index; it is NOT authority for closure.
+
+## TELOS-II — Obligation compiler
+
+- [ ] TELOS.003 — Inventory the ENTIRE programme:
+  **PROGRESS (2026-12-01).** `todo_inventory` recognises all marker kinds (`[ ]`,`[x]`,`[~]`,`[!]`),
+  stable ids (explicit token else `ANON-sha256(text)`), and emits `research/historical-inventory.json`:
+  **1536 boxes — OPEN 859, TICKED 502, PARTIAL 79, BLOCKED 96, 14 contradictions**; never emits
+  `SATISFIED`. The 79 `[~]` + 96 `[!]` were invisible to the `- [ ]`-only classifier. **Still open:**
+  assign justified final dispositions with evidence and adjudicate the 14 contradictions. Receipt
+  `research/receipts/telos003-historical-inventory.md`.
+  **PROGRESS 2 (2026-12-01).** Triage ledger: `todo_inventory --triage [--triage-out]` selects the
+  79 PARTIAL + 96 BLOCKED + 14 TICKED_CONTRADICTION = **189** items into
+  `research/dispositions.json`, each `AWAITING_REVIEW` (validator refuses missing/extra/dup ids and
+  any completion word). 13 todo_inventory tests, full suite green. **Still open:** per-item
+  evidence-based disposition. Receipt `research/receipts/telos035-triage-ledger.md`. all `- [ ]`, `- [x]`, `- [~]`, `- [!]`, active markers, nested/compound criteria, narrative commitments, proof gaps, research promises, negative follow-ups, blockers, assumption/defeater ledgers, issuance gates, known test failures, benchmark IDs; also audit the 500 ticked boxes for evidence integrity.
+
+- [ ] TELOS.004 — Explicit state model: dispositions + execution states + assurance dimensions (kept separate; no cross-inference). Directly addresses LXXXVIII.1.
+
+- [ ] TELOS.005 — Evidence-driven closure: no keyword (done/fixed/accepted/result/update) confers authority; todo_triage stays a discovery aid only; distinguish evidence existence from adequacy.
+
+- [ ] TELOS.006 — Reconcile duplicates without deleting requirements:
+  **PROGRESS (2026-12-01).** Load-time rule: an id cannot be both a dependency and an equivalent
+  (TELOS.006); equivalence confers no closure (A~B, B satisfied ⇒ A stays OPEN/actionable). **Still
+  open:** encode the actual duplicate groups (ALE.S5/ALE.09, ALE.15/APO.7/RV.11, …) as distinct
+  acceptance predicates in the registry. Receipt `research/receipts/telos037-dashboard-and-blockers.md`. ALE.S5/ALE.09, ALE.S6/ALE.10, ALE.15/APO.7/RV.11, APO.6/RV.7/RV.18, RV.6/RV.17, XC.4/RV.55, APO.5/RV.9/POLY.3. Preserve each identity; distinct acceptance predicates where they differ.
+
+- [ ] TELOS.007 — Eliminate stale-box ambiguity: ALE.S1, ALE.S3, ALE.S4, RV.8, RV.20, RV.24, RV.26, RV.29, RV.31, RV.32, RV.41, RV.49, RV.50, RV.51, LXXXVII.1, XC.1, XC.3, POLY.2. Re-examine original criteria; rerun decisive commands. Preserve RV.16/RV.28 as permanent false-closure regression controls.
+
+- [ ] TELOS.008 — Adversarial registry robustness:
+  **PROGRESS (2026-12-01).** Content-bound evidence: evidence entries carry an optional 64-hex
+  SHA-256 `digest`; a `SATISFIED` obligation must have ≥1 digest-bound entry (rule 5b);
+  `obligations --verify` re-hashes cited files and marks a `SATISFIED` obligation **stale** on
+  missing/mismatched bytes or no bound OK evidence (`VERIFY_OK`/`VERIFY_STALE n`). Covers
+  wrong-revision/wrong-artefact detection and change-sensitivity. **Still open:** partial-as-complete,
+  future-tense-as-execution, unrelated-same-id, and dependency-digest propagation across the graph.
+  Receipt `research/receipts/telos008-evidence-binding.md`.
+  **PROGRESS 2 (2026-12-01).** A `SATISFIED` closure now requires non-empty decision/revision/
+  justification and must not contain unfinished-work markers (will/next/pending/not yet/partial/
+  incomplete/remaining/todo/…); the gate composes the same check independently. Closes
+  “partial-as-complete” and “future-tense-as-execution” for the closure field. 35 obligations tests;
+  `CHECK_OK`. **Still open:** wrong-theorem binding beyond per-file digests, dependency-digest
+  propagation, unrelated-same-id. Receipt `research/receipts/telos008-unfinished-closure.md`.
+  **PROGRESS 3 (2026-12-01, review-driven).** Immutable evidence identity (SATISFIED evidence
+  revision must be 40-hex commit / 64-hex digest; `"staging"` refused); evidence-backed supersession
+  (dangling SUPERSEDED refused; a dependency is discharged only via a satisfied supersession chain —
+  closes the SUPERSEDED false-closure path); STALE and REGRESSED are now actionable. Seed revisions
+  moved to immutable commit SHAs; `grep '"staging"'` = 0. 40 obligations tests; CHECK_OK; VERIFY_OK.
+  **Still open:** running acceptance commands / independently establishing criteria, dependency-digest
+  propagation, historical crosswalk. Receipt `research/receipts/telos008-registry-hardening.md`.
+  **PROGRESS 4 (2026-12-01, review-driven): acceptance runner.** `obligations --accept <id>` runs the
+  obligation's `verification_command` under `timeout`+`sh -c`, reports `ACCEPT_OK/FAIL/TIMEOUT` with
+  exit code + output sha256, refuses empty commands, does not mutate the registry (opt-in; registry =
+  trusted input). TELOS.001/.002 commands added and actually run (`ACCEPT_OK rc=0`). Caveat found: the
+  output digest is non-deterministic (timings) so the **exit code** is the establishment fact, not raw
+  bytes. 50 tests. **Still open:** record+run commands for the 41 OPEN + 189 AWAITING_REVIEW items;
+  don't bind evidence to raw output. Receipt `research/receipts/telos008-acceptance-runner.md`.
+  **PROGRESS 5 (2026-12-01): durable acceptance receipts + binding.** `--accept --receipt-out --revision`
+  writes a canonical 5-key receipt (`id,command,exit_code,revision,timed_out`; no timings), digest
+  stable across runs; TELOS.001/.002 now have **digest-bound** acceptance receipts
+  (`research/receipts/acceptance/*.json`) with immutable commit revisions; `--verify`/`--check` green.
+  The config invariant caught a real regression (`TEKMERION_REVISION` env read undeclared) → removed
+  the env fallback, revision is explicit. 55 obligations tests. **Still open:** receipts for the 41
+  OPEN + 189 AWAITING_REVIEW. Receipt `research/receipts/telos008-acceptance-receipts.md`.
+  **PROGRESS 6 (2026-12-01, review P0/P1): mixed-edge cycles + all-evidence binding + strict gate.**
+  Validator now refuses cycles in the union of dependency and supersession edges (TELOS.008
+  mixed-cycle), requires EVERY evidence entry of a SATISFIED obligation to be digest-bound
+  (unbound-evidence; seed's unbound TELOS.002 artifacts removed), and `--check --strict` fails closed
+  on missing blockers/dispositions. 60 obligations tests; lib 201; CHECK_OK (and --strict); VERIFY_OK.
+  **Still open:** (revision,path)→bytes resolver, transitive subject invalidation, typed acceptance
+  predicates (keyword refusal is a floor), empty dependency graph. Receipt
+  `research/receipts/telos008-mixed-cycle-and-binding.md`. refuse dup IDs, missing evidence, wrong theorem/revision, changed dependency digests, circular supersession/prerequisites, partial-as-complete, future-tense-as-execution, unrelated same-ID references. (Resume point named by review.)
+
+## TELOS-III — Foundational assurance and executable correctness
+
+- [ ] TELOS.008b — Enforce the authoritative checking architecture (Lean = authoritative native verdict; Rust = untrusted fast pre-filter) as a SYSTEM PROPERTY: standalone checker executable, structured verdicts, exact input/statement/executable/toolchain identity, bounded resources, evidence-store integration, no authority from Rust acceptance alone. Reject forged output, substituted executables, mismatched statements, stale verdicts, truncation, abnormal exit, timeouts. Distinguish compiled-proved-Lean-function from machine-code-verified impl. Acceptance: no end-to-end bypass; every bypass is P0.
+
+- [ ] TELOS.009 — Independent mathematical contracts (RV.28 cluster): CountermodelPreserving, UnsatValid, parameterised AcceptsImpliesValid, BindsStatement, NonVacuous, representation well-formedness, parser acceptance soundness, dependency-closure validity. check bytes = some P → Valid P AND P is exactly the root's proposition. Strengthen countermodel preservation to produce an actual satisfying assignment. Each contract must have a demonstrated failure mode.
+
+- [ ] TELOS.010 — Residual production encoder obligations (ALE.01, ALE.04, RV.28, RV.48): exact representation, const folding, var allocation, aux freshness, shared subexprs, gate decomposition, add/sub, negation polarity, literal numbering, COMPLETE literal bound 1<=var<=numVars (not just positivity), clause ordering, DIMACS header, canonical parsing, root resolution, structural blob equality. Separate semantic vs byte correspondence.
+
+- [ ] TELOS.011 — Representation corpus + independent checker agreement (RV.48, XC.2): widths 1..64 incl 1/63/64, reflexivity, add-comm, identities, sub, double-neg, nested, repeated subexprs, equal-length names, same name diff width, true/false, malformed, unsupported width, boundaries. Compare Rust vs Lean canonical DIMACS fully; both checkers on valid+invalid incl digest-recomputed corruptions. Agreement is empirical, not a refinement theorem.
+
+- [ ] TELOS.012 — Mature HOL foundation (ALE.05): REUSE Candle / HOL4 verified metatheory / CakeML / OpenTheory (don't rebuild). Pin + provision source (not just a binary). Decision record: logic, primitive rules, admissible axioms, def/typedef, import semantics, correspondence, executable guarantees, unresolved diffs, licensing. Must show actual reuse via one real translated Tekmerion proof + checked statement-correspondence. "Reading the literature / installing Candle / `--help`" is NOT completion.
+
+- [ ] TELOS.013 — Binding/alpha/substitution (ALE.06): independent binding model (de Bruijn or justified), relation to executable's named repr; alpha-equiv correctness + refl/sym/trans, shadowing, free-var preservation, capture avoidance, simultaneous substitution, identity, composition, type preservation, instantiation interaction, renaming, `ndiff` invariant at every entry/return. Expand differential oracle controls. Study Autosubst.
+
+- [ ] TELOS.014 — Verify every HOL inference/extension rule (ALE.07): REFL, TRANS, MK_COMB, ABS, BETA, ASSUME, EQ_MP, DEDUCT_ANTISYM_RULE, INST, INST_TYPE, AXIOM, const/type defs, TypeDefAbs, TypeDefRep, IMPORT (+ any others found). Definitions/typedefs need freshness, admissibility, typing, consistency, single-witness. Machine-readable rule matrix; every admitted rule sound or excluded from authority.
+
+- [ ] TELOS.015 — Imports, dependency closure, revocation (ALE.08): "registration is not admission"; authorities (replayed / verified checker / declared trusted foundation / untrusted proposal) distinct; prove dependency existence, acyclicity, closure preservation, authority propagation, identity binding, conservative revocation, re-admission, missing/stale detection, history preservation; semantic vs subject vs attestation deps. Extend lifecycle engine.
+
+- [ ] TELOS.016 — Prove actual Rust components correct (ALE.09, ALE.S5, APO.6, RV.6, RV.7, RV.17, RV.18): portfolio (Kani / Aeneas / Verus / RefinedRust / RustCompCert / translation validation) on REAL components (numeric parsing, narrowing/overflow, one gate encoder, literal repr, binder compare, premise lookup, RUP processing). Pinned versions, real transcripts, precise outcomes. Bounded model checking != unrestricted proof. If Rust stays outside the authority boundary, say so and keep the obligation open.
+
+## TELOS-IV — Executable assurance and independent validation
+
+- [ ] TELOS.017 — Executable-level soundness (ALE.10, ALE.S6): chain exact bytes → decode → well-formed → sound acceptance → exact statement binding → executable correspondence → verdict. Routes A (verified foundational checker), B (verified compilation), C (verified binary translation validation). Final theorem names executable identity, input repr, output interp, acceptance semantics, machine/runtime/memory/env assumptions, logical foundations. Source-level refinement != machine-code theorem.
+
+- [ ] TELOS.018 — Verified performance architecture (ALE.11): arenas, interning, compact ids, sharing, hash-consing, verified hyp sets, subst memoisation, DAG liveness, streaming, bounded decoding, cache-aware, dependency reclamation, common-subproof sharing. Each optimisation: measured problem, reference semantics, impl, refinement arg, positive + adversarial tests, reproducible measurement. Never hash-equality for mathematical equality without justification. Measure cold/warm, peak mem, latency, throughput.
+
+- [ ] TELOS.019 — Non-expanding computational certificates (ALE.12): families for linear arith, sparse polynomial identities, weighted limb eqs, carry/borrow chains, quotient/remainder, modular residues, interval bounds, linear ineqs, bounded state transitions. check(context,cert,prop)=true ⇒ context entails prop. Integrate into REAL proof construction; a never-exercised rule is not done. Study certifying algorithms, CryptoLine, CakeLPR, CakePB, VeriPB.
+
+- [ ] TELOS.020 — Independent Lean kernel federation (POLY.1): Nanoda + Lean4Lean validate the acceptance-critical closure (Cert.theorem1, ProdEnc.enc_complete, ProdEnc.enc_valid, ProdBridge.prod_accept, Ale02.hint_checker_sound, Ale04.checkStr_sound, Ale04.checkStr_bound, every new critical theorem). Exact statements/defs/universes/deps/axiom policy; no illicit admissions; distinguish kernel-check vs exporter-verified vs executable-sound. `.olean`/exit-status is insufficient.
+
+- [ ] TELOS.021 — Preserve & extend SAT certificate federation (POLY.2): reproduce existing receipt; extend to TELOS.011 corpus; compare Rust/Lean/CakeLPR/lrat-trim only within common semantics; classify invalid/unsupported/resource/parser/logical/env failures; no majority voting; a refutation ≠ the CNF represents the proposition (own theorem).
+
+- [ ] TELOS.022 — HOL proof interoperability + matched comparison (POLY.3, APO.5, RV.9, ALE.14): Candle, OpenTheory, HOLTrace, Metamath(Zero), Dedukti, Lambdapi. Start with smallest genuine complete derivation, then the four Polykrisis objects. Record translation/check cost, memory, size, cold/amortised closure, trusted base, unsupported, negatives. Same printed name ≠ interoperability.
+
+- [ ] TELOS.023 — Cross-foundational re-derivation (POLY.4): independently re-derive countermodel preservation, RUP soundness, deletion model preservation, refutation soundness, acceptance-implies-validity, statement binding (HOL4, Rocq, Metamath routes). Independent formulations; correspondence; distinguish re-derivation vs replay.
+
+- [ ] TELOS.024 — Adversarial validation of every validator (POLY.5, ALE.13): wrong theorem+valid evidence, changed defs same names, stale exports, forged success text, executable/toolchain substitution, missing/cyclic deps, unauthorised axioms, polarity/width/overflow, invalid hints, unjustified empty clause, false roots, capture substitutions, illegal defs, incompatible typedef halves, forged stores, corrupt objects, malformed serialisation, timeouts, resource exhaustion. Classify KILLED/SURVIVED/EQUIVALENT/UNRESOLVED/ENV_FAILURE; no silent denominator removal.
+
+- [ ] TELOS.025 — Unified frontier validation records (POLY.6): research/frontier-validation.json with artefact/proposition/foundation/translation/checker/executable-digest/toolchain/deps/axioms/verdict/resources/repro/evidence-digest/limits/trust-deps; verdict states as specified; shared exporters/translators are NOT independent validations; schema-checked, auto-invalidated on change.
+
+- [ ] TELOS.026 — Independent external reproduction (ALE.S7): self-contained package (revision, pins, toolchains, build, scripts, statements, axiom audits, certificates, expected verdicts, controls, env, resources, limits, raw measurements). Minimal path first. Internal re-run / same-env subagent / external party are distinct; do not fabricate independence.
+
+## TELOS-V — Research integrity, coverage, proof economy
+
+- [ ] TELOS.027 — Genuinely reproducible laboratory (RV.5, RV.6, RV.16, RV.17, APO.4): platform detection, pinned deps + digests, error propagation, semantic probes, fail-closed on missing core tools, installed vs executable vs validated, resolved compiler identities, empty-missing inventory, lock/manifest/env/registry consistency. Guard the `if ! "$@"; then rc=$?` defect from regressing. Test failed download/bad digest/failed install/missing tool/unsupported platform. Don't claim an OS not exercised.
+
+- [ ] TELOS.028 — Evidence integrity + SHA-256 enforcement (RV.30) + the Episteme P0 (see TELOS.001):
+  **PROGRESS (2026-12-01).** SHA-256 tests strengthened with NIST two-block vectors and the
+  padding/block boundaries (a×55/56/63/64/128), expected values cross-checked with an independent
+  `hashlib`. **Still open:** functional correspondence to the SHA-256 spec (formal), and explicit
+  impl/driver separation if not already present. Receipt `research/receipts/telos008-evidence-binding.md`. convert SHA-256 test vectors to assertions; separate impl from driver; standard vectors (empty/short/multi-block/padding/long); cross-check with independent utility; functional correspondence to spec as a separate obligation; don't make collision resistance a premise when structural equality removes the need.
+
+- [ ] TELOS.029 — Airtight solver-independence experiments (XC.4, RV.55): PATH shadowing alone is insufficient; use genuinely-unavailable solver / complete process trace / isolated env with allowed exes; append-only sentinel for shim controls; separate dirs per arm; record programme identities, process tree, env, trace, digests, results, strict counts, resources; run a known solver-assisted positive control. Distinguish (1) no external process (2) no SAT solver (3) no SAT reasoning (4) purely algebraic.
+
+- [ ] TELOS.030 — Complete dependency-closure accounting (RV.56, ALE.14): three symmetric regimes (task-only, cold complete closure, amortised checked support); identical statements/subjects/engines/deps; symmetric support; declared caching; full attribution; report total cost alongside local savings; DAG-aware accounting; preserve historical measurements even if conclusion changes.
+
+- [ ] TELOS.031 — Residual-driven construction + unseen-family generalisation (RV.10, RV.54): policies responding to real residual obligations; compare vs baseline honestly (report coincidence); preregister unseen families (moduli, widths, limb counts, schedules, arches, new compositions); independent-party-controlled evaluation; freeze compiler/deps/IDs/exposure/budgets/protocol; spent holdouts stay spent; study CEGIS/ICE/abstract-interp/proof-planning.
+
+- [ ] TELOS.032 — Close XCII.2: tripling: resume from research/receipts/xcii2-triple-p256-accumulator.md.
+  **MEASURED (2026-12-01).** `target/debug/emit --task arm.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT
+  --mode answer` prints `ROUTE_REASON reason=no-close-for-k k=3` ("only doubling k=2 is supported").
+  The doubling close works by `REWRITE_TAC[MULT_2]` to turn `2*n` into the state sum `n+n`, which the
+  additive residue close then handles; `3*n` in the actual p256 routine is a fused `lsl`/`adds`
+  shift-add plus a per-prime `q·p` sparse-modulus correction (see the accumulator receipt), so there is
+  **no `MULT_3` analogue** — tripling needs a new machine-level close (`TRIPLE_RESIDUE_FOLD`), wired
+  into `emit`, then a capped full build. Arithmetic core (SMALL_MULTIPLE_RESIDUE_NOCANON,
+  TRIPLE_SHORT_RED) is already kernel-checked; the machine close is the open engineering.
+  **ARITHMETIC COMPLETE (2026-12-01, `d5c1075`).** `tools/bridge_carry.ml` now proves, 0-hyp and
+  kernel-checked verbatim: `MUL_SUC` (`(k+1)*x = k*x+x`), `RESIDUE_SUM` (compose quotient/remainder
+  witnesses across a sum; no a<p/b<p, no gcd), and `SMALL_MULTIPLE_STEP` — the **`n→2n→3n` fold**
+  `((k+1)*x) MOD p = r` from the `k·x` and `rk+x` witnesses. So the number-theoretic content of the
+  tripling close is now in place; only the machine-level telescope (`3n = low + E·h`, p256 `q·p`
+  correction) + emitter wiring remain, needing the full word environment. Coverage still 48/898. Recover s4–s12 shift-add telescope (3n=low+E*h, E=2^256, 0<=h<=2), s15–s23 correction (q=h+1<=3), p256 sparse modulus 2^256-2^224+2^192+2^96-1, masked adjustment. Spec has NO n<p, so canonical ref_add composition is insufficient — don't add a stronger precondition. Build TRIPLE_RESIDUE_FOLD (or cleaner general small-multiple residue) using TRIPLE_SHORT_RED / SMALL_MULTIPLE_QUOTIENT_BOUND / SMALL_MULTIPLE_RESIDUE_NOCANON where hypotheses hold. p256 vertical slice first, then all 15; per-task generate/check-statement/local-check/official/record-solver/cost/corruption. Preserve 48. Acceptance: 15/15 official + no regression.
+   **MACHINE CLOSE FOUND — 2 ARM TASKS PROVE (2026-12-01).** The `n<p`-free route is the *normalise-then-compose*
+   reference function, not a wider telescope: for a high modulus (`2^(W-1) <= p`) one conditional subtract gives
+   `x MOD p`, and then the already-proven `ref_add`/`ADD_REF_VAL` compose twice. New file `tools/bridge_triple_ref.ml`
+   (ref_norm, ref_triple, REF_NORM_VAL, TRIPLE_REF_VAL[_WORD], BRIDGE_TRIPLE_REF_TAC), all `hyps=0`; wired via
+   `emit` k=3 + `route_support_sources`. Capped `-j1` builds, re-run by the orchestrator: `arm.bignum_triple_p256`
+   and `arm.bignum_triple_p384` both `STATEMENT_OK aconv=1 hyps=0 axioms=3` (65 s / 128 s, peak RSS ~2.1 GB).
+   Same code, no per-curve change → generalises 4→6 limbs. **OFFICIAL: ARM p256+p384 OK, x86 p256_alt+p384_alt OK**
+   (`xcii2-official-eval-triple.csv`, runs `eval-20261201_174009` / `_174754`, all under the 120 s budget) →
+   coverage **52/898** (4 tripling tasks). **Held-out generalisation (72c245c, xcii2-official-eval-heldout):**
+   same frozen mechanism on p256k1/sm2 → ARM triple p256k1/sm2 OK, x86 triple p256k1_alt/sm2_alt OK (8/15 tripling
+   total); x86 NON-alt p256k1/sm2 FAIL at the dual-carry CSAT boundary. Remaining tripling (7): ARM p521
+   + x86 p521/p521_alt (sparse), x86 non-alt p256/p256k1/p384/sm2 (dual-carry TELOS.032b);
+   p521 arm/x86 (sparse, needs overflow-bit route); **x86 p256/p384 non-alt** (dual-carry ADCX/ADOX:
+   one-pass slice is CSAT-SAT, needs staged `MASK_AND_VALUE_FROM_CARRY_LT` — TELOS.032b). Receipts:
+   `research/receipts/telos032-triple-close.md`, `research/receipts/xcii2-official-eval-triple.md`.
+
+- [ ] TELOS.032b — **RESOLVED (1-symptom fix).** The ADCX/ADOX dual-carry boundary was a missing semantics entry, not a new proof: `derive::x86_semantics` had `adcx` but no `adox`, so every ADOX step fell through to `NO_SEMANTICS` (`form=None`) and was skipped by `derive_accumulate`; the OF-chain facts were absent and the SAT slice was unentailed (`CSAT exit 10`). Adding `adox = always_link(writes_carry(reads_flags(acc2)))` puts the ADOX steps into the accumulate list (p256 non-alt grew by steps 5,9,13,17,20), and all four x86 non-alt triples now pass the official evaluator: p256 75.2 s, p384 86.9 s, p256k1 72.7 s, sm2 47.5 s (`xcii2-official-eval-dualc`). Reusable for every x86 ADCX/ADOX routine (mul/sqr/montgomery). Tools: `derive.rs`; regression `tools_derive` 26/26, answers byte-identical.
+
+- [ ] TELOS.032 (+ halving) — **HALVING complete 10/10; TRIPLING 12/15; coverage 70/898.** x86 non-alt triples closed by the dual-carry (ADCX/ADOX) fix (`xcii2-official-eval-dualc`, `telos032`); p256k1/sm2 via the disclosed held-out generalisation run (`xcii2-official-eval-heldout`, decision `telos032-heldout-scope`). Remaining tripling (3): ARM/x86 p521 + x86 p521_alt, all the sparse-Mersenne case.
+  `tools/bridge_half_ref.ml` carries the guarded halving reference `ref_half` (SHIFT-FIRST: a naive
+  `word_ushr(word_add x pw) 1` is off by `2^(W-1)` for high p) and `HALF_REF_VAL_WORD`
+  `val(ref_half (word p) x) = (inverse_mod p 2 * val x) MOD p` (val x < p). No `2^(W-1)<=p` assumption, so
+  **sparse p521 closes** (unlike tripling). Real defect found: `for_hollight.ml` rebinds `ODD_DOUBLE`
+  (opposite statement), breaking `bridge_half.ml`'s `EVEN_NOT_SUC2`; `tools/bridge_half_compat.ml` re-proves
+  the standard `ODD_DOUBLE` before inlining. Local `STATEMENT_OK hyps=0` for all three; official `OK,3`
+  (`xcii2-official-eval-half.csv`, `eval-20261201_191139`, 2.7/5.0/6.6 s). Remaining: ARM p256k1/sm2
+  (held-out), x86 halving (5 tasks, wired not built). Receipts: `telos032-half-close.md`,
+  `xcii2-official-eval-half.md`.
+
+- [ ] TELOS.033 — Close XCII.3 + entire 898 programme (Operation 898 binding): linear/conditional, nonlinear (mul/sqr/karatsuba/madd/dual carry), modular (quotient, pseudo-Mersenne, sparse, Barrett, Montgomery mul/sqr, almost-Montgomery, conversions), inductive (arbitrary-length, nested loops, memory invariants, recurrence, termination, divsteps, inversion, exponentiation), compositional (contracts, subroutines, ABI, EC field/group, relational variants), vectorised/bit-level (ML-KEM, ML-DSA, NTT, SIMD, AES, SHA3, word, memory/representation). Absolute gate: ARM 463/463, x86 435/435, total 898/898, missing 0, unsupported 0, official failures 0, regressions 0; one frozen compiler, one unmodified-evaluator run; no name dispatch/copied bodies/axioms/denominator manipulation/weakened specs.
+
+- [ ] TELOS.034 — Breach the benchmark through generalisation + proof economy: after 898, independent programmes for remaining categories, unseen FC tasks, independent arithmetic libraries, new arches, direct certificate checking, closed deps, memory/ABI, constant-time, executable assurance. Expand matched expert comparison across linear/mul/sqr/reduction/Montgomery/loop/composed/vectorised. Report strict + task-only counts, sizes, prep/check cost, peak mem, support cost, distributions + hard tail.
+
+## TELOS-VI — Complete the historical backlog; make completion permanent
+
+- [ ] TELOS.035 — Audit the ENTIRE historical programme
+  **PROGRESS (2026-12-01).** Machine inventory of all 1,536 boxes (see TELOS.003 progress) replaces the
+  recompute-from-prose approach; `[~]`/`[!]`/composite items are now visible. **Still open:** the
+  disposition pass (VERIFIED_COMPLETE / SUPERSEDED_BY_VERIFIED_COMPLETE / ALTERNATIVE_SATISFIED /
+  NON_ACTIONABLE_NOTE / OPEN / PARTIAL / BLOCKED) with per-item evidence.
+  **PROGRESS 2 (2026-12-01).** Adjudicated the 14 flagged contradictions: 8 honestly PARTIAL, 4
+  STANDING_NOTE, 1 SUPERSEDED, 1 VERIFIED_COMPLETE (a dated fix) — none a dishonest completion, but
+  the ticked-but-partial items must not be read as done. Receipt
+  `research/receipts/telos035-contradiction-adjudication.md`. Remaining: the 79 PARTIAL + 96 BLOCKED
+  items still AWAITING_REVIEW. (pre-Aletheia / pre-Aporia / pre-Telos). Recompute 1318/500/818/753/54/11 from frozen source. Expand inventory beyond `- [ ]`. Reconcile ALE.01, ALE.04 and all `[~]`. Dispositions: VERIFIED_COMPLETE / SUPERSEDED_BY_VERIFIED_COMPLETE / ALTERNATIVE_SATISFIED / NON_ACTIONABLE_NOTE / OPEN / PARTIAL / BLOCKED / ACTIVE. Alternative satisfies only if the original property is demonstrably achieved. Final actionable backlog must be zero; notes stay visible.
+
+- [ ] TELOS.036 — Replace heuristic closure with an obligation calculus: registry fields above (per-criterion), relationships REQUIRES/IMPLEMENTS/REFINES/DUPLICATES/SUPERSEDES/SATISFIES/CONTRADICTS/INVALIDATES; no cyclic justification; closure only when every criterion+dependency+evidence+identity+decisive-command+no-defeater+still-applies; consider Lean formalisation of closure/invalidation; adversarial controls.
+
+- [ ] TELOS.037 — Evidence-derived dashboard + blocker inventory
+  **PROGRESS (2026-12-01).** `research/blockers.json` (validated against registry: unknown id,
+  OPEN-on-SATISFIED stale blocker, bad status/date all refused) and `obligations --dashboard`
+  (derived counts, actionable, transitive reverse-reachability “critical”, blocker counts;
+  `--json`). 25 obligations tests green. **Still open:** wire to Episteme/lifecycle; revalidate live
+  environment blockers; propagate dependency digests. Observed pre-existing defect: plain summary
+  panics on SIGPIPE when piped to an early-closing reader (not a regression; CLI-hardening TODO).
+  Receipt `research/receipts/telos037-dashboard-and-blockers.md`. (ALE.15, APO.1, APO.7, RV.11, LXXXVIII.1): research/blockers.json, canonical registry, dashboard, regeneration commands; reuse Episteme/lifecycle; distinguish assurance dimensions + operational states; blocker records with root cause, failing command, exit status, env, dependency, resolution, verification command, evidence, workstream, last revalidation; revalidate env blockers; every number derived; removing a dependency changes status (tested).
+
+- [ ] TELOS.038 — Close all fifteen issuance gates
+  **PROGRESS (2026-12-01).** `obligations --check` composes evidence verification + blocker/registry
+  consistency + triage hygiene (189 AWAITING_REVIEW, no completion words) into one derived `CHECK_OK`
+  / `CHECK_FAIL` (non-zero exit). 30 obligations tests. **Still open:** the individual G01–G15 gates,
+  G08 independence, G13 preservation, G15 dependency-digest propagation. Receipt
+  `research/receipts/telos038-assurance-gate.md`. (research/issuance-gates.json normative): G01 Identity, G02 Grammar, G03 Logic, G04 Foundations, G05 Semantics, G06 Adequacy, G07 Implementation, G08 Independence, G09 Fault integrity, G10 Adversarial scrutiny, G11 Resource integrity, G12 Provenance, G13 Preservation, G14 Assurance, G15 Continuing validity. No weighted score; no gate compensates another; G07 != abstract soundness; G08 != shared unverified translation; G13 != a commit; G14 != self-authored doc; G15 != hashing without closure. Assurance-case structure (claims/arguments/evidence/defeaters); N/A needs declared conditions + justification.
+
+- [ ] TELOS.039 — Preservation, provenance, continuing validity: durable evidence capsules (theorem, subject artefact, proof, defs, closure, checker, toolchains, foundations, procedure, expected result, assumptions); study in-toto/SLSA/reproducible builds; signed provenance != mathematical correctness; preservation tests in clean env; prove executable guarantees for semantic/subject/attestation invalidation, evidence loss, env/checker change; don't discard superseded history.
+
+- [ ] TELOS.040 — Reconcile every historical programme
+  **PROGRESS (2026-12-01).** Crosswalk v1: the 189 previously-invisible items were folded into the
+  **canonical** registry (`research/obligations.json` now 232 = 43 TELOS + 189 `AWAITING_REVIEW`) via
+  `obligations --import-inventory` (refuses duplicate ids, idempotent). `AWAITING_REVIEW` is explicit,
+  non-claiming, actionable, never satisfies a dependency. Dashboard reports `AWAITING_REVIEW 189`,
+  `ACTIONABLE 230`; `CHECK_OK`; 45 obligations tests. **Still open:** adjudicate each item to a final
+  disposition with its decisive command; fold historical ids into the TELOS dependency graph; wire
+  the store into Episteme/lifecycle. Receipt `research/receipts/telos040-registry-crosswalk.md`.: crosswalk all programmes (Aletheia, Aporia, Polykrisis, Axis A, Episteme, TNPS, ASC, native checker, HOL replay, lifecycle, issuance, preservation, reviews, earlier TODOs). For each: recover objective + criteria, find evidence, find gaps, revalidate, connect duplicates, resolve deps, implement, test, receipt. For every external criticism: original concern, still valid?, resolving evidence, executed?, claim revision. Fix defects, don't reword.
+
+- [ ] TELOS.041 — Breach the assurance frontier: intersection of proof-producing arithmetic structure recovery, verified computational certificates, executable checker soundness, independent foundational validation, dependency-sensitive assurance, evidence-derived closure, efficient reconstruction, generalisation to unseen machine code. For each contribution: prior art, limitation, new mechanism, formal guarantee, empirical hypothesis, comparator, controls, failure criterion, evidence, limits. Report dimensions separately; no single frontier ranking. Architectural taste: small trusted checkers, large untrusted producers, typed evidence, deterministic defaults, honest failure.
+
+- [ ] TELOS.042 — Final completion theorem (the release gate):
+  ```
+  Historical inventory reconciliation: COMPLETE
+  Unclassified historical obligations: 0
+  Open actionable obligations: 0
+  Partial obligations: 0
+  Blocked mandatory obligations: 0
+  Stale mandatory closures: 0
+  Unresolved critical regressions: 0
+  Functional-correctness coverage: 898 / 898
+  Required formal proof obligations: ESTABLISHED
+  Required authoritative checker path: ENFORCED
+  Required executable correspondence: ESTABLISHED
+  Required independent validation: ESTABLISHED
+  Applicable issuance gates: SATISFIED
+  Unexplained critical soundness mutants: 0
+  Unexplained validator disagreements: 0
+  Unresolved mandatory external dependencies: 0
+  Reproduction package: VERIFIED
+  Independent reproduction: RECORDED
+  ```
+  No completion report if any criterion unmet; no manufacture by deleting/re-wording/threshold-lowering/denominator-changing/marking blocked-as-done/plan-for-impl/install-for-validate/benchmark-for-assurance.

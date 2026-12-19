@@ -68,6 +68,7 @@ MARGINAL_COST_REL = "research/axis-a/marginal-cost.json"
 EXPOSURE_LOG_REL = "research/axis-a/proof-consultations.jsonl"
 SCHEMA_REL = "research/axis-a/lifecycle-perf-receipt.schema.json"
 TODO_REL = "TODO.md"
+TODO_ARCHIVE_REL = "research/todo-archive/T11.116.md"
 
 PROBE_SOURCE_REL = "tools/lifecycle_perf_probe.rs"
 INCLUDED_SOURCES = [
@@ -1698,6 +1699,7 @@ def validate_document(document: object) -> None:
 def build_document(root: Path) -> tuple[dict, str]:
     input_roles = [
         (TODO_REL, "task-queue"),
+        (TODO_ARCHIVE_REL, "task-queue-archive"),
         (PROFILE_JSON_REL, "reused-profile-json"),
         (PROFILE_MD_REL, "reused-profile-receipt"),
         (marginal_cost_rel := MARGINAL_COST_REL, "marginal-cost-report"),
@@ -1716,11 +1718,11 @@ def build_document(root: Path) -> tuple[dict, str]:
         texts[rel] = read_text(root, rel)
         add_provenance(rel, role)
 
-    todo_text = texts[TODO_REL]
+    todo_text = texts[TODO_REL] + "\n" + texts[TODO_ARCHIVE_REL]
     if TASK not in todo_text:
-        raise LifecyclePerfError(f"{TASK} not found in TODO.md")
+        raise LifecyclePerfError(f"{TASK} not found in TODO.md or archive")
     if "initial/stretch" not in todo_text:
-        raise LifecyclePerfError("TODO.md performance ambitions targets not found")
+        raise LifecyclePerfError("TODO.md/archive performance ambitions targets not found")
 
     schema_doc = json.loads(texts[SCHEMA_REL])
     try:
