@@ -11,8 +11,9 @@ global `core.hooksPath` exists, because the local setting supersedes it for this
 repository.
 
 `commit-msg` is the enforcing hook: git passes it the proposed message file, and
-it refuses a claim-bearing subject unless the index stages a receipt that binds
-the exact evidence it names. Modern git does not pass the pending message to
+it first refuses any `Co-authored-by:` trailer through
+`tools/commit_attribution.py`, then refuses a claim-bearing subject unless the
+index stages a receipt that binds the exact evidence it names. Modern git does not pass the pending message to
 `pre-commit`; verified on this host, stdin is empty and `.git/COMMIT_EDITMSG` is
 either empty (first commit) or the previous/aborted message. Reading that file in
 `pre-commit` refuses the wrong subject, so `pre-commit` checks stdin only when a
@@ -48,3 +49,10 @@ Refusal is by name: `subject-claim-without-verdict`,
 `subject-verdict-theorem-mismatch`. The full list and the rule are stated
 verbatim in `research/receipts/README.md` and in
 `tools/commit_subject_check.py`.
+
+The GitHub mirror is rebuilt with `tools/commit_attribution.py mirror-commit`,
+which deterministically deletes every `Co-authored-by:` trailer line while
+preserving the tree, mirror parent, author, committer and all other message
+lines (Decisions 0001 and 0023). Use
+`tools/commit_attribution.py check-refs --all-refs` on the mirror before pushing
+to confirm no trailer is reachable.

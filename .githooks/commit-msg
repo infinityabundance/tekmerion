@@ -12,4 +12,5 @@ if [ -z "$msgfile" ] || [ ! -f "$msgfile" ]; then
   msgfile=$(git rev-parse --git-path COMMIT_EDITMSG 2>/dev/null || echo "$root/.git/COMMIT_EDITMSG")
 fi
 
+python3 tools/commit_attribution.py check --message-file "$msgfile"
 exec python3 tools/commit_subject_check.py --staged --message-file "$msgfile"

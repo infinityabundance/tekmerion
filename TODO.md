@@ -27003,3 +27003,4 @@ verdict remains separate from optimising memory:
   and grow it via clean constructions; no change to the 279 historical / 246
   strict headline without sanctioned repair. *Acceptance:* tracked in
   dashboard/receipts; pushed/mirrored.
+

@@ -22,4 +22,5 @@ if [ -z "$msg" ]; then
   exit 0
 fi
 
+python3 tools/commit_attribution.py check --message-text "$msg"
 exec python3 tools/commit_subject_check.py --staged --message-text "$msg"
