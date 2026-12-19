@@ -26,6 +26,13 @@ Usage::
         --object .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o \
         --query research/sealed/reserve3/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt
 
+For future protected spends, ``--require-attempt-budget`` (or the keyword
+``require_attempt_budget=True``) first validates that the preregistration records
+an explicit positive-integer per-target attempt budget through
+``tools/attempt_budget.py`` and refuses the spend before any target is evaluated
+when it is missing, invalid, unlimited or conflicting.  The flag is opt-in so
+historical anchored preregistrations and existing callers are unchanged.
+
 Exit status 0 only when every requested target selects its preregistered route
 and writes no answer; 1 on any refusal; 2 on usage/setup error.
 """
@@ -43,6 +50,11 @@ from pathlib import Path
 from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parent.parent
+TOOLS_DIR = Path(__file__).resolve().parent
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+import attempt_budget as attempt_budget_tool  # noqa: E402
 
 #: Preregistered route class per operation.  Anything not listed here fails
 #: closed: a future operation needs an explicit preregistered route before the
@@ -347,19 +359,42 @@ def targets_from_preregistration(prereg_path: Path, repo: Path = ROOT) -> list[d
     return out
 
 
+def check_preregistration_attempt_budget(prereg_path: Path) -> dict[str, Any]:
+    """Validate a preregistration's explicit attempt budget (generic hook)."""
+    return attempt_budget_tool.validate_preregistration_budget(prereg_path)
+
+
 def evaluate_preregistration_gate(
     prereg_path: Path,
     **kwargs: Any,
 ) -> dict[str, Any]:
     repo = kwargs.get("repo", ROOT)
+    require_attempt_budget = bool(kwargs.pop("require_attempt_budget", False))
+    attempt_budget_report: dict[str, Any] | None = None
+    if require_attempt_budget:
+        attempt_budget_report = check_preregistration_attempt_budget(prereg_path)
+        if not attempt_budget_report.get("ok"):
+            problems = attempt_budget_report.get("problems") or ["invalid-budget"]
+            return {
+                "ok": False,
+                "reason": "attempt-budget-refused:" + ";".join(str(p) for p in problems),
+                "results": [],
+                "attempt_budget": attempt_budget_report,
+            }
     try:
         targets = targets_from_preregistration(prereg_path, repo)
     except PlanGateRefused as exc:
-        return {"ok": False, "reason": exc.reason, "results": []}
+        report: dict[str, Any] = {"ok": False, "reason": exc.reason, "results": []}
+        if attempt_budget_report is not None:
+            report["attempt_budget"] = attempt_budget_report
+        return report
     results = [evaluate_plan_only_target(target, **kwargs) for target in targets]
     ok = all(result["ok"] for result in results)
     reason = None if ok else next(result["reason"] for result in results if not result["ok"])
-    return {"ok": ok, "reason": reason, "results": results}
+    report = {"ok": ok, "reason": reason, "results": results}
+    if attempt_budget_report is not None:
+        report["attempt_budget"] = attempt_budget_report
+    return report
 
 
 def require_preregistration_gate(prereg_path: Path, **kwargs: Any) -> dict[str, Any]:
@@ -403,6 +438,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sealed-manifest", type=Path, default=None)
     parser.add_argument("--freeze-attestation", type=Path, default=None)
     parser.add_argument("--timeout", type=int, default=120)
+    parser.add_argument("--require-attempt-budget", action="store_true")
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args(argv)
 
@@ -410,6 +446,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("give --preregistration or all of --task/--arch/--op/--object/--query")
     if args.preregistration is not None and any((args.task, args.arch, args.op, args.object, args.query)):
         parser.error("--preregistration and explicit target arguments are mutually exclusive")
+    if args.require_attempt_budget and args.preregistration is None:
+        parser.error("--require-attempt-budget requires --preregistration")
 
     kwargs: dict[str, Any] = {
         "repo": ROOT,
@@ -419,6 +457,8 @@ def main(argv: list[str] | None = None) -> int:
         "timeout": args.timeout,
     }
     if args.preregistration is not None:
+        if args.require_attempt_budget:
+            kwargs["require_attempt_budget"] = True
         report = evaluate_preregistration_gate(args.preregistration, **kwargs)
         results = report["results"]
         if report["reason"] and not results:

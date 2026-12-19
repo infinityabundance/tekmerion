@@ -25800,11 +25800,26 @@ close or expected failing step/goal.  Score predictions over time and report
 calibration; use it as an honest measure of coverage understanding.  *Acceptance:*
 prediction schema/log + scored historical/current experiment; pushed/mirrored.
 
-- [ ] **T11.117.10 (P0) Kernel attempt budget and attempt logging in sealed runs.**
+- [x] **T11.117.10 (P0) Kernel attempt budget and attempt logging in sealed runs.**
 Preregister a per-target attempt budget; log every kernel attempt and how much
 information each failure message returned; report closes alongside attempts
 taken and refuse unlimited trial-and-error fitting.  *Acceptance:* protocol/
 tooling/tests + recorded attempt table; pushed/mirrored.
+  **Done (XCII.759):** `research/sealed/attempt-budget-protocol.json` and
+  decision 0019 preregister a future-only positive-integer per-target attempt
+  budget (default 1; unlimited/zero/negative/missing/conflicting refused; all
+  retries count; no ad-hoc increase), with bounded failure-information
+  accounting (class, message SHA-256/bytes/lines/truncation; no raw transcript
+  dump). `tools/attempt_budget.py` validates protocols/preregistrations/ledgers
+  and deterministically generates the recorded attempt table (11 rows, 10
+  attempts, 5 closes, 5 refused rows, 1 capped row, 7 rows where attempts
+  exceed closes; `--check` passes); `tools/attempt_ledger.py` adds bounded
+  failure information and optional ledger budget additively; `sealed_spend_gate.py`
+  has an opt-in generic `--require-attempt-budget` hook; 22 focused tests pass
+  (`tests/test_attempt_budget.py` 9, `tests/test_t11_118_7_attempt_ledger.py` 6,
+  `tests/test_sealed_spend_gate.py` 7); proof exposure log 0; no
+  coverage/reserve/admission/refreeze claim; receipt
+  `research/receipts/xcii759-kernel-attempt-budget-and-logging.md`.
 
 - [x] **T11.117.11 (P0) Confidence intervals and sequential stopping rule.**
 Report Wilson (or justified equivalent) confidence intervals on every rate,

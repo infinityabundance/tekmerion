@@ -1,0 +1,74 @@
+{
+  "schema": "tekmerion.kernel-attempt-budget-protocol/v1",
+  "protocol_id": "kernel-attempt-budget-v1",
+  "title": "Preregistered per-target kernel attempt budget and bounded failure-information logging",
+  "governs": "future sealed and preregistered kernel runs created after the commit that adds this file",
+  "retroactive": false,
+  "does_not_change": [
+    "research/sealed/reserve3/preregistration.json (reserve3 attempt 1, voided append-only)",
+    "research/sealed/reserve3/attempt2/preregistration.json (reserve3 attempt 2, spent)"
+  ],
+  "budget": {
+    "field": "attempt_budget",
+    "per_target": true,
+    "required_before_runs": true,
+    "positive_integer_only": true,
+    "default": 1,
+    "unlimited_allowed": false,
+    "zero_or_negative_allowed": false,
+    "counts": [
+      "default",
+      "automatic_retry",
+      "manual_switch"
+    ],
+    "retry_counts_toward_budget": true,
+    "increase_after_results_allowed": false,
+    "ad_hoc_budget_increase_allowed": false,
+    "exhaustion_outcome": "exhausted",
+    "exhaustion_stops_run": true
+  },
+  "failure_information": {
+    "required_for_failed_attempts": true,
+    "fields": [
+      "failure_class",
+      "message_sha256",
+      "message_bytes",
+      "message_lines",
+      "message_truncated"
+    ],
+    "failure_classes": [
+      "structural_signature",
+      "tactic_exception",
+      "adjudicator_rejection",
+      "process_failure",
+      "other"
+    ],
+    "max_message_bytes": 4096,
+    "max_message_lines": 64,
+    "dump_unbounded_transcript": false,
+    "transcript_digest_retained": true,
+    "transcript_hash_fields": [
+      "transcript_sha256",
+      "transcript_bytes",
+      "transcript_retained"
+    ]
+  },
+  "reporting": {
+    "show_closes_alongside_attempts": true,
+    "show_attempt_budget_when_recorded": true,
+    "label_missing_historical_budget": "budget_not_recorded",
+    "forbid_unlimited_trial_and_error_fitting": true,
+    "source_tool": "tools/attempt_budget.py",
+    "table_tool": "tools/attempt_budget.py table",
+    "table_json": "research/axis-a/kernel-attempt-budget-table.json",
+    "table_markdown": "research/axis-a/kernel-attempt-budget-table.md"
+  },
+  "integration": {
+    "spend_gate_hook": "tools/sealed_spend_gate.py evaluate_preregistration_gate(..., require_attempt_budget=True) or CLI --require-attempt-budget",
+    "capture_ledger_field": "attempt_budget",
+    "capture_ledger_tool": "tools/attempt_ledger.py record --attempt-budget N",
+    "validator_command": "python3 tools/attempt_budget.py check-ledger --ledger LEDGER --preregistration PREREG [--target TASK]"
+  },
+  "compliance_note": "research/sealed/reserve3/attempt2/preregistration.json already records attempt.attempt_budget = 1 and attempt_budget.max_attempts = 1 and stopped after its single capped attempt; it is already compliant with this protocol and is not modified or reinterpreted.",
+  "notes": "Every future sealed or preregistered kernel run must record a positive-integer per-target attempt_budget before any run (default 1); unlimited budgets are forbidden. Every kernel attempt, including an automatic retry or manual constructor switch, increments the attempt count against that budget. When the budget is exhausted the run records the precise outcome (exhausted or the recorded refusal/cap) and stops; no ad-hoc budget increase, retry loop, or trial-and-error fitting after seeing results is allowed. Failed attempts must carry bounded failure_information: a generic failure_class from the listed classes plus message_sha256, message_bytes, message_lines and message_truncated for a deterministic bounded failure-message excerpt; raw or unbounded transcripts must not be copied into ledgers or reports, while the transcript path/SHA-256/bytes/retention model is retained. Reports and tables show closes/outcomes alongside attempts taken and label historical records without an explicit budget field as budget_not_recorded rather than inventing one. This protocol governs future preregistrations and does not retroactively change anchored reserve3 records."
+}

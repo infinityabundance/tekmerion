@@ -1,0 +1,492 @@
+{
+  "generated_by": "tools/attempt_budget.py",
+  "policy": {
+    "attempts_include_retries": true,
+    "missing_historical_budget_label": "budget_not_recorded",
+    "protocol": "research/sealed/attempt-budget-protocol.json",
+    "unlimited_budget_forbidden": true
+  },
+  "rows": [
+    {
+      "attempt_budget": null,
+      "attempts_gt_closes": null,
+      "attempts_recorded": false,
+      "attempts_taken": null,
+      "budget_exhausted": null,
+      "budget_status": "budget_not_recorded",
+      "closed": true,
+      "closes": 1,
+      "failure_classes": [],
+      "failure_information_present": null,
+      "id": "construction:arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+      "kind": "construction-record",
+      "notes": "Derived from committed construction record; historical budget field is absent and labelled budget_not_recorded rather than invented.",
+      "outcome": "checked",
+      "refused": false,
+      "sources": [
+        {
+          "field": "task",
+          "line": 3,
+          "path": "research/dev-corpus/tomont-real/construction-records/arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT.construction.json"
+        },
+        {
+          "field": "sealed_verdict.status",
+          "line": 23,
+          "path": "research/dev-corpus/tomont-real/construction-records/arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT.construction.json"
+        }
+      ],
+      "task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT"
+    },
+    {
+      "attempt_budget": null,
+      "attempts_gt_closes": null,
+      "attempts_recorded": false,
+      "attempts_taken": null,
+      "budget_exhausted": null,
+      "budget_status": "budget_not_recorded",
+      "closed": true,
+      "closes": 1,
+      "failure_classes": [],
+      "failure_information_present": null,
+      "id": "construction:arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT",
+      "kind": "construction-record",
+      "notes": "Derived from committed construction record; historical budget field is absent and labelled budget_not_recorded rather than invented.",
+      "outcome": "checked",
+      "refused": false,
+      "sources": [
+        {
+          "field": "task",
+          "line": 3,
+          "path": "research/dev-corpus/tomont-real/construction-records/arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT.construction.json"
+        },
+        {
+          "field": "sealed_verdict.status",
+          "line": 23,
+          "path": "research/dev-corpus/tomont-real/construction-records/arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT.construction.json"
+        }
+      ],
+      "task": "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT"
+    },
+    {
+      "attempt_budget": null,
+      "attempts_gt_closes": false,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "budget_not_recorded",
+      "closed": true,
+      "closes": 1,
+      "failure_classes": [],
+      "failure_information_present": null,
+      "id": "construction:x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT",
+      "kind": "construction-record",
+      "notes": "Derived from committed construction record; historical budget field is absent and labelled budget_not_recorded rather than invented.",
+      "outcome": "checked",
+      "refused": false,
+      "sources": [
+        {
+          "field": "task",
+          "line": 3,
+          "path": "research/dev-corpus/cmul-real/construction-records/x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT.construction.json"
+        },
+        {
+          "field": "sealed_verdict.status",
+          "line": 23,
+          "path": "research/dev-corpus/cmul-real/construction-records/x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT.construction.json"
+        },
+        {
+          "field": "attempt_accounting.attempts",
+          "line": 100,
+          "path": "research/dev-corpus/cmul-real/construction-records/x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT.construction.json"
+        }
+      ],
+      "task": "x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT"
+    },
+    {
+      "attempt_budget": null,
+      "attempts_gt_closes": false,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "budget_not_recorded",
+      "closed": true,
+      "closes": 1,
+      "failure_classes": [],
+      "failure_information_present": null,
+      "id": "construction:x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT",
+      "kind": "construction-record",
+      "notes": "Derived from committed construction record; historical budget field is absent and labelled budget_not_recorded rather than invented.",
+      "outcome": "checked",
+      "refused": false,
+      "sources": [
+        {
+          "field": "task",
+          "line": 3,
+          "path": "research/dev-corpus/cmul-real/construction-records/x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT.construction.json"
+        },
+        {
+          "field": "sealed_verdict.status",
+          "line": 23,
+          "path": "research/dev-corpus/cmul-real/construction-records/x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT.construction.json"
+        },
+        {
+          "field": "attempt_accounting.attempts",
+          "line": 100,
+          "path": "research/dev-corpus/cmul-real/construction-records/x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT.construction.json"
+        }
+      ],
+      "task": "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT"
+    },
+    {
+      "attempt_budget": null,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 2,
+      "budget_exhausted": null,
+      "budget_status": "budget_not_recorded",
+      "closed": true,
+      "closes": 1,
+      "failure_classes": [
+        "structural_signature"
+      ],
+      "failure_information_present": null,
+      "id": "construction:x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT",
+      "kind": "construction-record",
+      "notes": "Derived from committed construction record; historical budget field is absent and labelled budget_not_recorded rather than invented.",
+      "outcome": "checked",
+      "refused": false,
+      "sources": [
+        {
+          "field": "task",
+          "line": 3,
+          "path": "research/dev-corpus/tomont-real/construction-records/x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT.construction.json"
+        },
+        {
+          "field": "sealed_verdict.status",
+          "line": 23,
+          "path": "research/dev-corpus/tomont-real/construction-records/x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT.construction.json"
+        },
+        {
+          "field": "attempt_accounting.attempts",
+          "line": 100,
+          "path": "research/dev-corpus/tomont-real/construction-records/x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT.construction.json"
+        },
+        {
+          "field": "attempt_accounting.attempts[0].reason",
+          "line": 118,
+          "path": "research/dev-corpus/tomont-real/construction-records/x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT.construction.json"
+        }
+      ],
+      "task": "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT"
+    },
+    {
+      "attempt_budget": 1,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": true,
+      "budget_status": "recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "process_failure"
+      ],
+      "failure_information_present": false,
+      "id": "reserve3:attempt2",
+      "kind": "protected-reserve-attempt",
+      "notes": "Non-anchored committed metadata/receipt evidence only; budget=1 was preregistered, emission_attempts=1, kernel_replays_started=1, outcome=capped; no retry after the capped attempt.",
+      "outcome": "capped",
+      "refused": false,
+      "sources": [
+        {
+          "field": "targets[0].task",
+          "line": 30,
+          "path": "research/sealed/reserve3/attempt2/targets.json"
+        },
+        {
+          "field": "attempt.attempt_budget",
+          "line": 171,
+          "path": "research/sealed/reserve3/attempt2/build_preregistration.py"
+        },
+        {
+          "field": "attempt_budget.max_attempts",
+          "line": 274,
+          "path": "research/sealed/reserve3/attempt2/build_preregistration.py"
+        },
+        {
+          "field": "recorded outcome / attempt budget exhausted",
+          "line": 293,
+          "path": "research/receipts/xcii750-void-attempt1-attempt2-cold-spend.md"
+        },
+        {
+          "field": "attempt budget is exhausted",
+          "line": 295,
+          "path": "research/receipts/xcii750-void-attempt1-attempt2-cold-spend.md"
+        },
+        {
+          "field": "emission_attempts / kernel_replays_started",
+          "line": 316,
+          "path": "research/receipts/xcii750-void-attempt1-attempt2-cold-spend.md"
+        }
+      ],
+      "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    },
+    {
+      "attempt_budget": null,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "budget_not_recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": false,
+      "id": "xcii747:kernel/M013",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 53,
+          "path": "research/experiments/xcii747/kernel/M013.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 24,
+          "path": "research/experiments/xcii747/kernel/M013.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 13,
+          "path": "research/experiments/xcii747/kernel/M013.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 27,
+          "path": "research/experiments/xcii747/kernel/M013.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 26,
+          "path": "research/experiments/xcii747/kernel/M013.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "attempt_budget": null,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "budget_not_recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": false,
+      "id": "xcii747:kernel/M043",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:===EXEC CTOR=== retried=R -> attempts=1+R; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 53,
+          "path": "research/experiments/xcii747/kernel/M043.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 24,
+          "path": "research/experiments/xcii747/kernel/M043.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 13,
+          "path": "research/experiments/xcii747/kernel/M043.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 27,
+          "path": "research/experiments/xcii747/kernel/M043.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 26,
+          "path": "research/experiments/xcii747/kernel/M043.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "attempt_budget": null,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "budget_not_recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": false,
+      "id": "xcii747:kernel/M050",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:===EXEC CTOR=== retried=R -> attempts=1+R; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 53,
+          "path": "research/experiments/xcii747/kernel/M050.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 24,
+          "path": "research/experiments/xcii747/kernel/M050.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 13,
+          "path": "research/experiments/xcii747/kernel/M050.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 27,
+          "path": "research/experiments/xcii747/kernel/M050.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 26,
+          "path": "research/experiments/xcii747/kernel/M050.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "attempt_budget": null,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "budget_not_recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": false,
+      "id": "xcii747:kernel/M052",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 53,
+          "path": "research/experiments/xcii747/kernel/M052.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 24,
+          "path": "research/experiments/xcii747/kernel/M052.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 13,
+          "path": "research/experiments/xcii747/kernel/M052.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 27,
+          "path": "research/experiments/xcii747/kernel/M052.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 26,
+          "path": "research/experiments/xcii747/kernel/M052.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "attempt_budget": null,
+      "attempts_gt_closes": true,
+      "attempts_recorded": true,
+      "attempts_taken": 1,
+      "budget_exhausted": null,
+      "budget_status": "budget_not_recorded",
+      "closed": false,
+      "closes": 0,
+      "failure_classes": [
+        "tactic_exception"
+      ],
+      "failure_information_present": false,
+      "id": "xcii747:kernel/M059",
+      "kind": "mutation-kernel-result",
+      "notes": "Attempts derived from kernel.stdout_tail:attempts=N; historical budget not recorded. failure_class derived from committed kernel flags/reason (no failure_information object in this record).",
+      "outcome": "refused",
+      "refused": true,
+      "sources": [
+        {
+          "field": "task",
+          "line": 53,
+          "path": "research/experiments/xcii747/kernel/M059.json"
+        },
+        {
+          "field": "kernel.status",
+          "line": 24,
+          "path": "research/experiments/xcii747/kernel/M059.json"
+        },
+        {
+          "field": "kernel.adjudicator_rejected",
+          "line": 13,
+          "path": "research/experiments/xcii747/kernel/M059.json"
+        },
+        {
+          "field": "kernel.tactic_exception",
+          "line": 27,
+          "path": "research/experiments/xcii747/kernel/M059.json"
+        },
+        {
+          "field": "kernel.stdout_tail",
+          "line": 26,
+          "path": "research/experiments/xcii747/kernel/M059.json"
+        }
+      ],
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+    }
+  ],
+  "schema": "tekmerion.kernel-attempt-budget-table/v1",
+  "totals": {
+    "attempts_total": 10,
+    "capped_total": 1,
+    "closes_total": 5,
+    "closes_vs_attempts": "5 closes / 10 attempts",
+    "refusals_total": 5,
+    "refusals_vs_attempts": "5 refused / 10 attempts",
+    "rows_attempts_gt_closes": 7,
+    "rows_attempts_gt_closes_ids": [
+      "construction:x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT",
+      "reserve3:attempt2",
+      "xcii747:kernel/M013",
+      "xcii747:kernel/M043",
+      "xcii747:kernel/M050",
+      "xcii747:kernel/M052",
+      "xcii747:kernel/M059"
+    ],
+    "rows_total": 11,
+    "rows_with_recorded_attempts": 9,
+    "rows_without_recorded_attempts": 2
+  }
+}

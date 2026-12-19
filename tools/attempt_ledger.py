@@ -21,6 +21,16 @@ explicit override that differs from the architecture default is labelled
 switch whose hand-choice accounting is missing.  No task id, register name,
 modulus or proof name is consulted.
 
+Failed attempts also carry a bounded ``failure_information`` object (T11.117.10)
+with a generic ``failure_class`` and the SHA-256, byte count and line count of a
+deterministic bounded failure-message excerpt, plus a ``message_truncated``
+flag.  Raw transcripts are never copied into the ledger; the existing
+transcript path/digest/retention fields are unchanged.  An optional positive
+integer ``attempt_budget`` may be recorded on the ledger; when present, a new
+attempt that would exceed it is refused and the final outcome may be
+``exhausted``.  Existing v1 ledgers without budget or failure information keep
+validating.
+
 Usage:
 
     python3 tools/attempt_ledger.py record --ledger FILE ... --transcript FILE
@@ -42,7 +52,41 @@ import tempfile
 SCHEMA = "tekmerion.kernel-attempt-ledger/v1"
 SWITCH_KINDS = ("default", "automatic_retry", "manual_switch")
 STATUSES = ("failed", "passing", "unknown")
-OUTCOMES = ("incomplete", "checked", "refused")
+OUTCOMES = ("incomplete", "checked", "refused", "exhausted")
+FAILURE_CLASSES = (
+    "structural_signature",
+    "tactic_exception",
+    "adjudicator_rejection",
+    "process_failure",
+    "other",
+)
+MAX_FAILURE_MESSAGE_BYTES = 4096
+MAX_FAILURE_MESSAGE_LINES = 64
+FAILURE_INFORMATION_KEYS = (
+    "failure_class",
+    "message_sha256",
+    "message_bytes",
+    "message_lines",
+    "message_truncated",
+)
+TACTIC_EXCEPTION_RE = re.compile(r"tactic\s*exception|tacticexception", re.IGNORECASE)
+PROCESS_FAILURE_RE = re.compile(
+    r"processfailed|allocation failure|cap\.sh:.*rc=|cap fired|timeout|timed out|"
+    r"compile fail|link fail|launch error|exec format|segmentation fault|core dumped|"
+    r"out of memory|aborted",
+    re.IGNORECASE,
+)
+ADJUDICATOR_REJECTION_RE = re.compile(
+    r"adjudicator[-_ ]?(?:rejected|rejection)|adjudication rejected|adjudicator rc|"
+    r"rejection:",
+    re.IGNORECASE,
+)
+FAILURE_LINE_RE = re.compile(
+    r"tacticexception|tactic\s*exception|processfailed|failure|failed|exception|"
+    r"error|refused|reject|cap(?:\.sh)?:|traceback|timeout|out of memory|abort|"
+    r"bytes_loaded|missing|mismatch",
+    re.IGNORECASE,
+)
 DEFAULT_CONSTRUCTORS = {
     "arm": "ARM_MK_EXEC_RULE",
     "x86": "X86_MK_EXEC_RULE",
@@ -87,6 +131,172 @@ def initial_status(text: str, kernel_rc: int) -> str:
     if is_structural_mismatch(text) or int(kernel_rc) != 0:
         return "failed"
     return "unknown"
+
+
+def _count_message_lines(data: bytes) -> int:
+    if not data:
+        return 0
+    return data.count(b"\n") + (0 if data.endswith(b"\n") else 1)
+
+
+def _bounded_failure_message(raw_text: str, failure_class: str) -> tuple[bytes, bool]:
+    """Return a deterministic bounded failure-message excerpt as UTF-8 bytes.
+
+    The excerpt is derived only from failure-signature lines (or a bounded tail
+    when no signature matches), capped by both line count and byte count.  It is
+    never the full transcript, and no transcript text is stored in the ledger.
+    """
+    lines = (raw_text or "").splitlines()
+    truncated = False
+    if failure_class == "structural_signature":
+        selected = [line for line in lines if STRUCTURAL_MISMATCH_RE.search(line)]
+        if not selected:
+            selected = [line for line in lines if FAILURE_LINE_RE.search(line)]
+    else:
+        selected = [line for line in lines if FAILURE_LINE_RE.search(line)]
+    if not selected:
+        if len(lines) > MAX_FAILURE_MESSAGE_LINES:
+            truncated = True
+        selected = lines[-MAX_FAILURE_MESSAGE_LINES:]
+        if not selected:
+            return b"", False
+    elif len(selected) > MAX_FAILURE_MESSAGE_LINES:
+        selected = selected[:MAX_FAILURE_MESSAGE_LINES]
+        truncated = True
+    data = ("\n".join(selected) + "\n").encode("utf-8")
+    if len(data) > MAX_FAILURE_MESSAGE_BYTES:
+        data = data[:MAX_FAILURE_MESSAGE_BYTES]
+        truncated = True
+    return data, truncated
+
+
+def classify_failure(
+    *,
+    text: str = "",
+    reason: str = "",
+    kernel_rc: int = 0,
+    adjudicator_rc: int | None = None,
+) -> str:
+    """Map failure evidence to one generic, task-agnostic class."""
+    haystack = f"{reason}\n{text}"
+    if is_structural_mismatch(text) or "bytes_loaded" in reason or "bytes-loaded" in reason:
+        return "structural_signature"
+    if TACTIC_EXCEPTION_RE.search(haystack):
+        return "tactic_exception"
+    if (
+        isinstance(kernel_rc, int)
+        and not isinstance(kernel_rc, bool)
+        and kernel_rc != 0
+    ) or PROCESS_FAILURE_RE.search(haystack):
+        return "process_failure"
+    if (
+        isinstance(adjudicator_rc, int)
+        and not isinstance(adjudicator_rc, bool)
+        and adjudicator_rc != 0
+    ) or ADJUDICATOR_REJECTION_RE.search(haystack):
+        return "adjudicator_rejection"
+    return "other"
+
+
+def build_failure_information(
+    *,
+    text: str = "",
+    reason: str = "",
+    kernel_rc: int = 0,
+    adjudicator_rc: int | None = None,
+    failure_class: str | None = None,
+) -> dict:
+    """Build the bounded failure-information object for one failed attempt."""
+    cls = failure_class or classify_failure(
+        text=text,
+        reason=reason,
+        kernel_rc=kernel_rc,
+        adjudicator_rc=adjudicator_rc,
+    )
+    if cls not in FAILURE_CLASSES:
+        cls = "other"
+    data, truncated = _bounded_failure_message(text, cls)
+    return {
+        "failure_class": cls,
+        "message_sha256": sha256_bytes(data),
+        "message_bytes": len(data),
+        "message_lines": _count_message_lines(data),
+        "message_truncated": bool(truncated),
+    }
+
+
+def validate_failure_information(
+    info,
+    *,
+    transcript_raw: bytes | None = None,
+) -> list[str]:
+    """Validate a failure-information object; recompute from transcript if given."""
+    if not isinstance(info, dict):
+        return ["failure-information-not-an-object"]
+    problems: list[str] = []
+    for key in sorted(info):
+        if key not in FAILURE_INFORMATION_KEYS:
+            problems.append(f"failure-information-unbounded-or-unknown-field:{key}")
+    failure_class = info.get("failure_class")
+    if failure_class not in FAILURE_CLASSES:
+        problems.append(f"failure-information-class:{failure_class!r}")
+    message_sha = info.get("message_sha256")
+    if not isinstance(message_sha, str) or not re.fullmatch(
+        r"[0-9a-f]{64}", message_sha.strip().lower()
+    ):
+        problems.append("failure-information-message-sha256-malformed")
+    message_bytes = info.get("message_bytes")
+    if not _is_int(message_bytes) or message_bytes < 0:
+        problems.append(f"failure-information-message-bytes:{message_bytes!r}")
+    elif message_bytes > MAX_FAILURE_MESSAGE_BYTES:
+        problems.append(
+            "failure-information-message-bytes-unbounded:"
+            f"{message_bytes}>{MAX_FAILURE_MESSAGE_BYTES}"
+        )
+    message_lines = info.get("message_lines")
+    if not _is_int(message_lines) or message_lines < 0:
+        problems.append(f"failure-information-message-lines:{message_lines!r}")
+    elif message_lines > MAX_FAILURE_MESSAGE_LINES:
+        problems.append(
+            "failure-information-message-lines-unbounded:"
+            f"{message_lines}>{MAX_FAILURE_MESSAGE_LINES}"
+        )
+    truncated = info.get("message_truncated")
+    if not isinstance(truncated, bool):
+        problems.append("failure-information-message-truncated-not-a-boolean")
+    if transcript_raw is not None and isinstance(failure_class, str) and failure_class in FAILURE_CLASSES:
+        text = transcript_raw.decode("utf-8", "replace")
+        data, expected_truncated = _bounded_failure_message(text, failure_class)
+        expected_sha = sha256_bytes(data)
+        expected_bytes = len(data)
+        expected_lines = _count_message_lines(data)
+        if isinstance(message_sha, str) and message_sha.strip().lower() != expected_sha:
+            problems.append(
+                "failure-information-message-sha256-mismatch:"
+                f"recorded={message_sha}:actual={expected_sha}"
+            )
+        if _is_int(message_bytes) and message_bytes != expected_bytes:
+            problems.append(
+                "failure-information-message-bytes-mismatch:"
+                f"recorded={message_bytes}:actual={expected_bytes}"
+            )
+        if _is_int(message_lines) and message_lines != expected_lines:
+            problems.append(
+                "failure-information-message-lines-mismatch:"
+                f"recorded={message_lines}:actual={expected_lines}"
+            )
+        if isinstance(truncated, bool) and truncated != expected_truncated:
+            problems.append(
+                "failure-information-message-truncated-mismatch:"
+                f"recorded={truncated}:actual={expected_truncated}"
+            )
+    return problems
+
+
+def _validate_budget_value(value) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError(f"invalid-attempt-budget:{value!r}")
+    return value
 
 
 def classify_switch(
@@ -199,14 +409,19 @@ def load_ledger(path: str) -> dict:
     return ledger
 
 
-def _new_ledger(task: str, arch: str, default_constructor: str) -> dict:
+def _new_ledger(
+    task: str,
+    arch: str,
+    default_constructor: str,
+    attempt_budget: int | None = None,
+) -> dict:
     if arch not in DEFAULT_CONSTRUCTORS:
         raise ValueError(f"unsupported-arch:{arch}")
     if default_constructor != DEFAULT_CONSTRUCTORS[arch]:
         raise ValueError(
             f"default-constructor-mismatch:{default_constructor}:expected={DEFAULT_CONSTRUCTORS[arch]}"
         )
-    return {
+    ledger = {
         "schema": SCHEMA,
         "task": task,
         "arch": arch,
@@ -217,6 +432,9 @@ def _new_ledger(task: str, arch: str, default_constructor: str) -> dict:
         "hand_choice_count": 0,
         "hand_choices": [],
     }
+    if attempt_budget is not None:
+        ledger["attempt_budget"] = _validate_budget_value(attempt_budget)
+    return ledger
 
 
 def record_attempt(
@@ -234,12 +452,14 @@ def record_attempt(
     reason: str | None = None,
     status: str | None = None,
     hand_choice: bool | None = None,
+    attempt_budget: int | None = None,
 ) -> dict:
     """Append one kernel attempt to the ledger and write it atomically.
 
     Refuses (ValueError) when the transcript is missing/unreadable, the
-    constructor/switch classification is invalid, or a manual switch lacks
-    hand-choice accounting.
+    constructor/switch classification is invalid, a manual switch lacks
+    hand-choice accounting, the attempt budget is invalid or already exhausted,
+    or a recorded budget would be changed after results.
     """
     if not task:
         raise ValueError("task-missing")
@@ -276,10 +496,30 @@ def record_attempt(
                 f"{ledger.get('default_constructor')!r}:{default_constructor!r}"
             )
     else:
-        ledger = _new_ledger(task, arch, default_constructor)
+        ledger = _new_ledger(task, arch, default_constructor, attempt_budget)
     attempts = ledger.setdefault("attempts", [])
     if not isinstance(attempts, list):
         raise ValueError("ledger-attempts-not-a-list")
+    if attempt_budget is not None:
+        _validate_budget_value(attempt_budget)
+        existing_budget = ledger.get("attempt_budget")
+        if existing_budget is None:
+            if attempts:
+                raise ValueError("attempt-budget-missing-on-existing-ledger")
+            ledger["attempt_budget"] = attempt_budget
+        else:
+            if _validate_budget_value(existing_budget) != attempt_budget:
+                raise ValueError(
+                    "attempt-budget-mismatch:"
+                    f"ledger={existing_budget}:requested={attempt_budget}"
+                )
+    if ledger.get("outcome") == "exhausted":
+        raise ValueError("attempt-after-budget-exhaustion")
+    effective_budget = ledger.get("attempt_budget")
+    if effective_budget is not None and _validate_budget_value(effective_budget) < len(attempts) + 1:
+        raise ValueError(
+            f"attempt-budget-exhausted:attempt={len(attempts) + 1}:budget={effective_budget}"
+        )
     attempt_index = len(attempts) + 1
     if switch["automatic_retry"]:
         if attempt_index < 2:
@@ -328,6 +568,13 @@ def record_attempt(
         "transcript_bytes": len(raw),
         "transcript_retained": True,
     }
+    if status == "failed":
+        attempt["failure_information"] = build_failure_information(
+            text=text,
+            reason=reason,
+            kernel_rc=kernel_rc,
+            adjudicator_rc=adjudicator_rc,
+        )
     attempts.append(attempt)
     ledger["final_attempt_index"] = len(attempts)
     ledger["hand_choice_count"] = sum(
@@ -361,7 +608,7 @@ def finalize_attempt(
     kernel_rc: int | None = None,
 ) -> dict:
     """Set the final outcome on the named (or last) attempt and rewrite."""
-    if outcome not in ("checked", "refused"):
+    if outcome not in ("checked", "refused", "exhausted"):
         raise ValueError(f"invalid-final-outcome:{outcome}")
     ledger = load_ledger(ledger_path)
     attempts = ledger.get("attempts")
@@ -386,6 +633,13 @@ def finalize_attempt(
             adjudicator_rc = 0
         if kernel_rc is None:
             kernel_rc = target.get("kernel_rc", 0)
+    elif outcome == "exhausted":
+        if status is None:
+            status = "failed"
+        if reason is None:
+            reason = "budget-exhausted"
+        if kernel_rc is not None:
+            target["kernel_rc"] = kernel_rc
     else:
         if status is None:
             status = "failed"
@@ -399,6 +653,28 @@ def finalize_attempt(
         target["adjudicator_rc"] = adjudicator_rc
     if kernel_rc is not None:
         target["kernel_rc"] = kernel_rc
+    if outcome in ("refused", "exhausted") and target.get("status") == "failed":
+        if not isinstance(target.get("failure_information"), dict):
+            transcript_text = ""
+            transcript_value = str(target.get("transcript") or "")
+            if transcript_value:
+                resolved = _resolve_transcript_path(ledger_path, None, transcript_value)
+                if os.path.isfile(resolved):
+                    try:
+                        with open(resolved, "rb") as handle:
+                            transcript_text = handle.read().decode("utf-8", "replace")
+                    except OSError:
+                        transcript_text = ""
+            target["failure_information"] = build_failure_information(
+                text=transcript_text,
+                reason=str(target.get("reason") or ""),
+                kernel_rc=target.get("kernel_rc") if _is_int(target.get("kernel_rc")) else 0,
+                adjudicator_rc=(
+                    target.get("adjudicator_rc")
+                    if _is_int(target.get("adjudicator_rc"))
+                    else None
+                ),
+            )
     ledger["final_attempt_index"] = attempt_index
     ledger["outcome"] = outcome
     _write_ledger(ledger_path, ledger)
@@ -423,6 +699,7 @@ def validate_ledger_data(
     base_dir: str | None = None,
     require_transcripts: bool = True,
     expected_outcome: str | None = None,
+    require_failure_information: bool = False,
 ) -> list[str]:
     """Return a list of problems with a ledger (empty when valid).
 
@@ -462,6 +739,14 @@ def validate_ledger_data(
         problems.append(f"outcome:{outcome!r}")
     if expected_outcome is not None and outcome != expected_outcome:
         problems.append(f"outcome:{outcome!r}:expected={expected_outcome!r}")
+    if "attempt_budget" in ledger:
+        budget = ledger.get("attempt_budget")
+        if not _is_int(budget) or budget < 1:
+            problems.append(f"attempt-budget:{budget!r}")
+        elif len(attempts) > budget:
+            problems.append(
+                f"attempt-budget-overspend:attempts={len(attempts)}:budget={budget}"
+            )
     manual_switch_count = 0
     hand_choices = ledger.get("hand_choices")
     for position, attempt in enumerate(attempts, 1):
@@ -567,6 +852,7 @@ def validate_ledger_data(
         transcript_path = str(attempt.get("transcript") or "").strip()
         transcript_sha = str(attempt.get("transcript_sha256") or "").strip().lower()
         transcript_bytes = attempt.get("transcript_bytes")
+        transcript_raw: bytes | None = None
         if retained is False:
             if require_transcripts:
                 problems.append(f"{label}:transcript-not-retained:{transcript_path or '-'}")
@@ -592,6 +878,7 @@ def validate_ledger_data(
                     except OSError as exc:
                         problems.append(f"{label}:transcript-unreadable:{exc}")
                     else:
+                        transcript_raw = raw
                         actual_sha = sha256_bytes(raw)
                         if actual_sha != transcript_sha:
                             problems.append(
@@ -603,6 +890,16 @@ def validate_ledger_data(
                                 f"{label}:transcript-bytes-mismatch:"
                                 f"recorded={transcript_bytes}:actual={len(raw)}"
                             )
+        failure_info = attempt.get("failure_information")
+        if failure_info is not None:
+            if status == "passing":
+                problems.append(f"{label}:failure-information-on-passing-attempt")
+            for failure_problem in validate_failure_information(
+                failure_info, transcript_raw=transcript_raw
+            ):
+                problems.append(f"{label}:{failure_problem}")
+        elif require_failure_information and status == "failed":
+            problems.append(f"{label}:failure-information-missing")
     last = attempts[-1] if isinstance(attempts[-1], dict) else {}
     if outcome == "checked":
         if last.get("status") != "passing":
@@ -619,7 +916,7 @@ def validate_ledger_data(
             problems.append(
                 f"final-attempt:kernel-rc:{last.get('kernel_rc')!r}:expected=0"
             )
-    elif outcome == "refused":
+    elif outcome in ("refused", "exhausted"):
         if last.get("status") != "failed":
             problems.append(f"final-attempt:not-failed:{last.get('status')!r}")
     declared = ledger.get("hand_choice_count")
@@ -643,6 +940,7 @@ def validate_ledger_file(
     base_dir: str | None = None,
     require_transcripts: bool = True,
     expected_outcome: str | None = None,
+    require_failure_information: bool = False,
 ):
     """Load and validate a ledger file.
 
@@ -661,6 +959,7 @@ def validate_ledger_file(
         base_dir=base_dir,
         require_transcripts=require_transcripts,
         expected_outcome=expected_outcome,
+        require_failure_information=require_failure_information,
     )
     return ledger, problems
 
@@ -679,11 +978,20 @@ def summary_lines(ledger: dict) -> list[str]:
     for attempt in attempts:
         if not isinstance(attempt, dict):
             continue
+        failure_info = attempt.get("failure_information")
+        failure_class = "-"
+        message_bytes = "-"
+        message_lines = "-"
+        if isinstance(failure_info, dict):
+            failure_class = failure_info.get("failure_class") or "-"
+            message_bytes = failure_info.get("message_bytes")
+            message_lines = failure_info.get("message_lines")
         lines.append(
             "attempt {index} constructor={ctor} rc={rc} adjudicator_rc={adj} "
             "status={status} reason={reason} switch_kind={switch} "
             "automatic_retry={auto} manual_switch={manual} hand_choice={hand} "
-            "transcript={transcript} sha256={sha}".format(
+            "transcript={transcript} sha256={sha} failure_class={fc} "
+            "message_bytes={mb} message_lines={ml}".format(
                 index=attempt.get("attempt_index"),
                 ctor=attempt.get("constructor"),
                 rc=attempt.get("kernel_rc"),
@@ -696,6 +1004,9 @@ def summary_lines(ledger: dict) -> list[str]:
                 hand=attempt.get("hand_choice"),
                 transcript=attempt.get("transcript"),
                 sha=attempt.get("transcript_sha256"),
+                fc=failure_class,
+                mb=message_bytes,
+                ml=message_lines,
             )
         )
     return lines
@@ -716,6 +1027,7 @@ def _cmd_record(args: argparse.Namespace) -> int:
             adjudicator_rc=args.adjudicator_rc,
             reason=args.reason or None,
             status=args.status or None,
+            attempt_budget=args.attempt_budget,
         )
     except ValueError as exc:
         print(f"attempt_ledger: REFUSED: {exc}", file=sys.stderr)
@@ -743,6 +1055,7 @@ def _cmd_finalize(args: argparse.Namespace) -> int:
         args.ledger,
         require_transcripts=not args.allow_missing_transcript,
         expected_outcome=args.outcome,
+        require_failure_information=args.require_failure_information,
     )
     for problem in problems:
         print(f"attempt_ledger: problem: {problem}", file=sys.stderr)
@@ -757,6 +1070,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         base_dir=args.base_dir or None,
         require_transcripts=not args.allow_missing_transcript,
         expected_outcome=args.expect_outcome or None,
+        require_failure_information=args.require_failure_information,
     )
     for problem in problems:
         print(f"attempt_ledger: problem: {problem}", file=sys.stderr)
@@ -798,17 +1112,19 @@ def main(argv: list[str] | None = None) -> int:
     record.add_argument("--reason", default="")
     record.add_argument("--status", choices=STATUSES, default="")
     record.add_argument("--transcript", required=True)
+    record.add_argument("--attempt-budget", type=int, default=None)
     record.set_defaults(func=_cmd_record)
 
     finalize = sub.add_parser("finalize", help="record the final adjudication outcome")
     finalize.add_argument("--ledger", required=True)
     finalize.add_argument("--attempt-index", type=int, default=None)
-    finalize.add_argument("--outcome", choices=("checked", "refused"), required=True)
+    finalize.add_argument("--outcome", choices=("checked", "refused", "exhausted"), required=True)
     finalize.add_argument("--status", choices=STATUSES, default="")
     finalize.add_argument("--reason", default="")
     finalize.add_argument("--adjudicator-rc", type=int, default=None)
     finalize.add_argument("--kernel-rc", type=int, default=None)
     finalize.add_argument("--allow-missing-transcript", action="store_true")
+    finalize.add_argument("--require-failure-information", action="store_true")
     finalize.set_defaults(func=_cmd_finalize)
 
     validate = sub.add_parser("validate", help="validate a ledger and its transcripts")
@@ -816,6 +1132,7 @@ def main(argv: list[str] | None = None) -> int:
     validate.add_argument("--base-dir", default="")
     validate.add_argument("--allow-missing-transcript", action="store_true")
     validate.add_argument("--expect-outcome", choices=OUTCOMES, default="")
+    validate.add_argument("--require-failure-information", action="store_true")
     validate.set_defaults(func=_cmd_validate)
 
     summary = sub.add_parser("summary", help="print a ledger summary")
