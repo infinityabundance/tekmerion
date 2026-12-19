@@ -1,0 +1,790 @@
+{
+  "confidence_level": 0.95,
+  "formula": "For k successes in n trials with p=k/n and z=Phi^{-1}((1+confidence)/2): centre=(p+z^2/(2n))/(1+z^2/n), half=z/(1+z^2/n)*sqrt(p(1-p)/n+z^2/(4n^2)), low=max(0,centre-half), high=min(1,centre+half). n=0 is explicitly undefined.",
+  "generated_by": "tools/rate_confidence_report.py",
+  "method": "wilson-score",
+  "not_converted": [
+    {
+      "path": "research/axis-a/performance-ambitions.json",
+      "reason": "No binomial k/n rate: contains isolated timing medians and speedup ratios (not binomial proportions); no interval converted.",
+      "related_markdown": "research/axis-a/performance-ambitions.md"
+    },
+    {
+      "path": "research/axis-a/lifecycle-perf-receipt.json",
+      "reason": "No binomial k/n rate: contains stage wall/CPU/RSS measurements and counts (runs/stages), not a success proportion.",
+      "related_markdown": "research/axis-a/lifecycle-perf-receipt.md"
+    },
+    {
+      "path": "research/axis-a/marginal-cost.json",
+      "reason": "No binomial k/n rate: contains row/window/session cost summaries and medians, not a binomial proportion.",
+      "related_markdown": "research/axis-a/marginal-cost.md"
+    },
+    {
+      "path": "research/axis-a/route-census.json",
+      "reason": "Historical route-census snapshot (accepted=254/898 at an earlier commit) not mixed with the current 279/898 coverage rate; revision mixing is forbidden (AGENTS.md section 8)."
+    },
+    {
+      "path": "research/sealed/reserve3/preregistration.json",
+      "reason": "OTS-anchored reserve3 attempt-1 preregistration/run-result, attempt-2 preregistration/run-result and void-attempt1 records are excluded from this task's read scope; no reserve3 outcome rate is converted or asserted."
+    },
+    {
+      "path": "research/sealed/reserve3/run-result.json",
+      "reason": "OTS-anchored reserve3 attempt-1 result excluded from this task's read scope; no outcome rate is converted or asserted."
+    },
+    {
+      "path": "research/sealed/reserve3/attempt2/preregistration.json",
+      "reason": "OTS-anchored reserve3 attempt-2 preregistration excluded from this task's read scope; no outcome rate is converted or asserted."
+    },
+    {
+      "path": "research/sealed/reserve3/attempt2/run-result.json",
+      "reason": "OTS-anchored reserve3 attempt-2 result excluded from this task's read scope; no outcome rate is converted or asserted."
+    },
+    {
+      "path": "research/sealed/reserve3/void-attempt1.json",
+      "reason": "OTS-anchored reserve3 void record excluded from this task's read scope; no outcome rate is converted or asserted."
+    }
+  ],
+  "rates": [
+    {
+      "id": "mutation_fast_killed",
+      "k": 91,
+      "kind": "deterministic-campaign",
+      "label": "Mutation campaign killed (fast concrete counterexample search)",
+      "n": 100,
+      "notes": "Census of all 100 generated mutants, not a random sample; bounded development oracle.",
+      "scope": "Development fixture arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT; 100 deterministic instruction mutants of the committed private dev-corpus routine, 91 killed by bounded concrete counterexample search (never a proof).",
+      "source": [
+        {
+          "field": "killed_fast / mutant_count (and fast_mutation_score)",
+          "path": "research/experiments/xcii747/fast-results.json"
+        },
+        {
+          "lines": [
+            19,
+            99
+          ],
+          "path": "research/receipts/xcii747-mutation-harness.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.91,
+        "high": 0.951927459997,
+        "low": 0.837737871473,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "mutation_fast_survivors",
+      "k": 9,
+      "kind": "deterministic-campaign",
+      "label": "Mutation campaign recorded survivors (equivalence ledger)",
+      "n": 100,
+      "notes": "Complement of killed_fast in the same deterministic mutant set; equivalence reasons in fast-results.json.",
+      "scope": "Same 100-mutant development-fixture campaign; 9 survivors recorded with explicit equivalence reasons under the row precondition/dead final carry, not silently dropped.",
+      "source": [
+        {
+          "field": "survived_fast / mutant_count",
+          "path": "research/experiments/xcii747/fast-results.json"
+        },
+        {
+          "lines": [
+            323
+          ],
+          "path": "research/receipts/xcii747-mutation-harness.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.09,
+        "high": 0.162262128527,
+        "low": 0.048072540003,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "mutation_kernel_subset_killed",
+      "k": 5,
+      "kind": "deterministic-subset",
+      "label": "Bounded kernel/adjudicator mutation subset refused (killed)",
+      "n": 5,
+      "notes": "Chosen representative subset, not a random sample; the other 95 mutants have fast-counterexample-only evidence.",
+      "scope": "Development fixture arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT; bounded 5-mutant representative subset (M013, M043, M050, M052, M059) run through sealed_capture -> HOL kernel -> adjudicate; all 5 refused by kernel/adjudicator.",
+      "source": [
+        {
+          "field": "killed == true and status == 'killed_kernel_or_adjudicator'",
+          "path": "research/experiments/xcii747/kernel/M013.json"
+        },
+        {
+          "field": "killed == true and status == 'killed_kernel_or_adjudicator'",
+          "path": "research/experiments/xcii747/kernel/M043.json"
+        },
+        {
+          "field": "killed == true and status == 'killed_kernel_or_adjudicator'",
+          "path": "research/experiments/xcii747/kernel/M050.json"
+        },
+        {
+          "field": "killed == true and status == 'killed_kernel_or_adjudicator'",
+          "path": "research/experiments/xcii747/kernel/M052.json"
+        },
+        {
+          "field": "killed == true and status == 'killed_kernel_or_adjudicator'",
+          "path": "research/experiments/xcii747/kernel/M059.json"
+        },
+        {
+          "lines": [
+            22,
+            172
+          ],
+          "path": "research/receipts/xcii747-mutation-harness.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 1.0,
+        "high": 1.0,
+        "low": 0.565517535217,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "mutation_statement_refusal",
+      "k": 2,
+      "kind": "deterministic-subset",
+      "label": "Weak/loose statement mutants refused",
+      "n": 2,
+      "notes": "Deterministic two-mutant specification campaign, not a random sample.",
+      "scope": "Development fixture arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT; two deliberately weakened/loosened statement mutants (S1 weaken conclusion, S2 loosen precondition) refused 2/2 by the sealed binding checker (rc=4) and adjudicator ConclusionMismatch (rc=1).",
+      "source": [
+        {
+          "field": "refused_count / total (and refusal_score)",
+          "path": "research/experiments/xcii747/statements.json"
+        },
+        {
+          "lines": [
+            229,
+            237
+          ],
+          "path": "research/receipts/xcii747-mutation-harness.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 1.0,
+        "high": 1.0,
+        "low": 0.342380227507,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "paired_perf_wins",
+      "k": 11,
+      "kind": "paired-sample",
+      "label": "Paired fresh-process performance wins (optimized vs baseline)",
+      "n": 11,
+      "notes": "Isolated tool measurement, not a HOL/kernel proof-time claim; all 11 pairs favor optimized.",
+      "scope": "Sealed performance-gate candidate incremental residual-directed discovery (DSFB) schedule vs full recompute on the committed fixture; 11 paired fresh-process elapsed-time samples with deterministic alternating order; exact two-sided sign test p=0.0009765625.",
+      "source": [
+        {
+          "field": "fields.improvement_statistically_supported.evidence.positive_pairs / .samples (also benchmarks.statistics.positive_pairs / samples)",
+          "path": "research/receipts/xcii735-sealed-performance-gate-report.json"
+        },
+        {
+          "lines": [
+            48,
+            102
+          ],
+          "path": "research/receipts/xcii735-sealed-performance-gate.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 1.0,
+        "high": 1.0,
+        "low": 0.741167033032,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "tomont_real_private_witnesses_checked",
+      "k": 3,
+      "kind": "deterministic-subset",
+      "label": "Private tomont-real witnesses kernel-checked",
+      "n": 3,
+      "notes": "Development corpus witness check; not benchmark coverage or admission.",
+      "scope": "Three private synthetic tomont-real development-corpus witnesses (ARM p384-like, ARM p521-like, x86 p384-like) kernel-checked with ===VERDICT=== status=checked (kernel/adjudicator rc=0); not benchmark targets and not a random sample.",
+      "source": [
+        {
+          "field": "tasks (all status=valid; length)",
+          "path": "research/dev-corpus/tomont-real/sealed-manifest.json"
+        },
+        {
+          "field": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_*",
+          "lines": [
+            144,
+            162,
+            180
+          ],
+          "path": "research/receipts/xcii719-tomont-real-witnesses.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 1.0,
+        "high": 1.0,
+        "low": 0.438502968245,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "cmul_real_private_witnesses_checked",
+      "k": 2,
+      "kind": "deterministic-subset",
+      "label": "Private cmul-real witnesses kernel-checked",
+      "n": 2,
+      "notes": "Development corpus witness check; not benchmark coverage or admission.",
+      "scope": "Two private synthetic full-reduction cmul development-corpus witnesses (x86 p384-like, x86 p521-like) kernel-checked with ===VERDICT=== status=checked (kernel/adjudicator rc=0); not benchmark targets and not a random sample.",
+      "source": [
+        {
+          "field": "tasks (all status=valid; length)",
+          "path": "research/dev-corpus/cmul-real/sealed-manifest.json"
+        },
+        {
+          "field": "===VERDICT=== status=checked theorem=P_CMUL_REAL_*",
+          "lines": [
+            139,
+            158
+          ],
+          "path": "research/receipts/xcii720-cmul-real-witnesses.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 1.0,
+        "high": 1.0,
+        "low": 0.342380227507,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "answer_self_containment",
+      "k": 246,
+      "kind": "census",
+      "label": "Accepted answers self-contained against public query + allowlist",
+      "n": 279,
+      "notes": "Full census of accepted rows; unbound identifiers are fail-closed, not repaired here.",
+      "scope": "Static scanner over all 279 accepted rows in research/axis-a/coverage.csv; answer.fed / statement.txt bytes against committed allowlist; 246 self-contained, 33 unbound. Not a proof, replay or admission rate.",
+      "source": [
+        {
+          "field": "summary.self_contained_rows / summary.scanned_rows (summary.accepted_rows=279, summary.unbound_rows=33)",
+          "path": "research/axis-a/answer-self-containment.json"
+        },
+        {
+          "lines": [
+            12,
+            10
+          ],
+          "path": "research/axis-a/answer-self-containment.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.881720430108,
+        "high": 0.914526865143,
+        "low": 0.838545194689,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "evidence_record_completeness",
+      "k": 246,
+      "kind": "census",
+      "label": "Evidence records complete (17 recorded components, internal consistency)",
+      "n": 279,
+      "notes": "Census of recorded evidence metadata, not a re-executed proof rate.",
+      "scope": "Audit of recorded component presence and internal consistency over 279 accepted rows and 17 components; 246 fully complete rows, 33 gap rows (246 named gaps). Establishes recorded digests/internal consistency only, not replay or logical closure.",
+      "source": [
+        {
+          "field": "summary.fully_complete_rows / summary.rows (summary.gap_rows=33)",
+          "path": "research/axis-a/evidence-record-completeness.json"
+        },
+        {
+          "lines": [
+            58,
+            130
+          ],
+          "path": "research/axis-a/evidence-record-completeness.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.881720430108,
+        "high": 0.914526865143,
+        "low": 0.838545194689,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "self_containment_replay_overall",
+      "k": 246,
+      "kind": "census",
+      "label": "Self-containment replay matrix overall pass",
+      "n": 279,
+      "notes": "Matrix overall count; only the 11-row replay subset is freshly re-executed.",
+      "scope": "All 279 accepted rows in the deterministic self-containment replay matrix: 246 observation-pass/self-contained, 33 refusal-fail/unbound; 11 rows re-executed with real no-prefix sealed captures and 268 rows are explicitly evidence-derived.",
+      "source": [
+        {
+          "field": "summary.overall_pass_rows / summary.accepted_rows (summary.overall_fail_rows=33)",
+          "path": "research/axis-a/self-containment-replay.json"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.881720430108,
+        "high": 0.914526865143,
+        "low": 0.838545194689,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "self_containment_replay_subset",
+      "k": 8,
+      "kind": "deterministic-subset",
+      "label": "Bounded real no-prefix self-containment replay subset passed",
+      "n": 11,
+      "notes": "Bounded subset selected for re-execution, not a random sample of all 279 rows.",
+      "scope": "Bounded 11-row subset re-executed with real sequential no-prefix sealed captures (8 pass, 3 unbound fail, 0 blocked); the other 268 rows are evidence-derived, not freshly replayed.",
+      "source": [
+        {
+          "field": "summary.replay_verified_pass_rows / summary.replay_verified_rows (summary.replay_verified_fail_rows=3)",
+          "path": "research/axis-a/self-containment-replay.json"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.727272727273,
+        "high": 0.9025394071,
+        "low": 0.434354698824,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "coverage_official_accepted",
+      "k": 279,
+      "kind": "census",
+      "label": "Official-accepted coverage rows",
+      "n": 898,
+      "notes": "Cross-checked against coverage.csv at generation time; no coverage change is claimed by this task.",
+      "scope": "Committed benchmark task ledger research/axis-a/coverage.csv: 279 official_accepted rows out of 898 tasks (619 unsupported, 0 official_failure, 0 superseded). Census of the full ledger, not a sampled estimate.",
+      "source": [
+        {
+          "field": "official_accepted / total",
+          "path": "research/axis-a/coverage-summary.json"
+        },
+        {
+          "field": "status column: official_accepted count / total rows",
+          "path": "research/axis-a/coverage.csv"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.310690423163,
+        "high": 0.341710841692,
+        "low": 0.281282760261,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "coverage_arm_accepted",
+      "k": 128,
+      "kind": "census",
+      "label": "Official-accepted coverage rows (arm)",
+      "n": 463,
+      "notes": "Census breakdown of coverage_official_accepted.",
+      "scope": "Committed coverage ledger breakdown for arm: 128 official_accepted of 463 arm rows.",
+      "source": [
+        {
+          "field": "by_arch.arm (accepted / accepted+official_failure+superseded+unsupported)",
+          "path": "research/axis-a/coverage-summary.json"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.276457883369,
+        "high": 0.318909449495,
+        "low": 0.237685201454,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "coverage_x86_accepted",
+      "k": 151,
+      "kind": "census",
+      "label": "Official-accepted coverage rows (x86)",
+      "n": 435,
+      "notes": "Census breakdown of coverage_official_accepted.",
+      "scope": "Committed coverage ledger breakdown for x86: 151 official_accepted of 435 x86 rows.",
+      "source": [
+        {
+          "field": "by_arch.x86 (accepted / accepted+official_failure+superseded+unsupported)",
+          "path": "research/axis-a/coverage-summary.json"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.347126436782,
+        "high": 0.393024985084,
+        "low": 0.303904287831,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "reserve1_proved",
+      "k": 0,
+      "kind": "protected-reserve-attempt",
+      "label": "Protected reserve1 jailed run proved",
+      "n": 4,
+      "notes": "Original record in XCII.641; this report only converts the committed CSV counts.",
+      "scope": "Reserve1 protected reserve spend: 4 selected targets, one jailed attempt each, all 4 refused at the classifier/emitter (expected_outcome=proved, observed_outcome=refused). Protected reserve attempt, not a development sample.",
+      "source": [
+        {
+          "field": "observed_outcome column: proved count / 4 rows",
+          "lines": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "path": "research/sealed/reserve1/sealed-results.csv"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.0,
+        "high": 0.489890836455,
+        "low": 0.0,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "reserve2_emitted",
+      "k": 3,
+      "kind": "protected-reserve-attempt",
+      "label": "Protected reserve2 jailed run emitted answers",
+      "n": 3,
+      "notes": "Protected reserve2 attempt; kernel closure at the recorded run was 0/3 and is not claimed here.",
+      "scope": "Reserve2 protected reserve spend: 3 selected x86 de-Montgomery targets, one jailed attempt each; all 3 emitted an answer (emitted 3/3) and all 3 left a DISCH_TAC kernel residual in that run. Emitted is not kernel-checked; later repair/admission is separate history.",
+      "source": [
+        {
+          "field": "observed_outcome column: emitted count / 3 rows (kernel_verdict=residual for all 3)",
+          "lines": [
+            2,
+            3,
+            4
+          ],
+          "path": "research/sealed/reserve2/sealed-results-normalized.csv"
+        },
+        {
+          "lines": [
+            28
+          ],
+          "path": "research/axis-a/sealed-reserve.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 1.0,
+        "high": 1.0,
+        "low": 0.438502968245,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "reserve_v4_contract_supported",
+      "k": 5,
+      "kind": "census",
+      "label": "Reserve targets with v4 public-query contracts",
+      "n": 33,
+      "notes": "A v4 contract is a prerequisite for eligibility, not a proof or success rate.",
+      "scope": "Reserve corpus target registry: 5 of 33 reserve targets have a v4 public-query precondition/modulus-class contract; the other 28 are unsupported/fail-closed. Contract coverage census, not spend success or eligibility.",
+      "source": [
+        {
+          "field": "counts.v4_supported / counts.total (counts.v4_unsupported=28)",
+          "path": "research/axis-a/reserve-target-contracts-v4.json"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.151515151515,
+        "high": 0.309198758804,
+        "low": 0.066504572816,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "arm_registry_recognised",
+      "k": 300,
+      "kind": "census",
+      "label": "ARM coverage rows recognised by emitter operation registry",
+      "n": 463,
+      "notes": "Registry admission census only; no control-flow-close or kernel claim.",
+      "scope": "ARM rows in coverage.csv admitted to the emitter operation registry (not a close and not a checked theorem): 300 recognised of 463 ARM rows, 163 missing.",
+      "source": [
+        {
+          "field": "summary.recognised / summary.arm_rows (summary.missing=163)",
+          "path": "research/axis-a/arm-registry-coverage.json"
+        },
+        {
+          "lines": [
+            6
+          ],
+          "path": "research/axis-a/arm-registry-coverage.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.647948164147,
+        "high": 0.690072681915,
+        "low": 0.603388829293,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "sealed_census_registry_recognised",
+      "k": 18,
+      "kind": "census",
+      "label": "Sealed diagnostic census rows recognised by emitter registry",
+      "n": 18,
+      "notes": "Diagnostic census, not independent synthesis.",
+      "scope": "Diagnostic sealed census (18 rows) recognised by the operation registry; this is a registry admission diagnostic, not a proof outcome.",
+      "source": [
+        {
+          "field": "summary.census_recognised / summary.census_rows",
+          "path": "research/axis-a/arm-registry-coverage.json"
+        },
+        {
+          "lines": [
+            13
+          ],
+          "path": "research/axis-a/arm-registry-coverage.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 1.0,
+        "high": 1.0,
+        "low": 0.824120776353,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "sealed_pilot_single_attempt_success",
+      "k": 0,
+      "kind": "development-fixture-census",
+      "label": "Sealed pilot development-fixture single-attempt success",
+      "n": 12,
+      "notes": "Diagnostic census only; no kernel verdict asserted.",
+      "scope": "Recorded sealed pilot diagnostic population (12 targets, one attempt per target at the recorded 8G cap): 0 answers emitted, all refused. Published development fixture; not a protected reserve attempt and not independent synthesis.",
+      "source": [
+        {
+          "field": "populations.pilot.single_attempt_success / populations.pilot.targets",
+          "path": "research/axis-a/sealed-report.json"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.0,
+        "high": 0.242494006655,
+        "low": 0.0,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "sealed_population2_single_attempt_success",
+      "k": 0,
+      "kind": "development-fixture-census",
+      "label": "Sealed population2 development-fixture single-attempt success",
+      "n": 35,
+      "notes": "Diagnostic census only; no kernel verdict asserted.",
+      "scope": "Recorded sealed population2 diagnostic population (35 targets, one attempt per target at the recorded 8G cap): 0 answers emitted, all refused. Published development fixture; not a protected reserve attempt and not independent synthesis.",
+      "source": [
+        {
+          "field": "populations.population2.single_attempt_success / populations.population2.targets",
+          "path": "research/axis-a/sealed-report.json"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.0,
+        "high": 0.098900992324,
+        "low": 0.0,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "dependency_sweep_judge_ok",
+      "k": 109,
+      "kind": "deterministic-subset",
+      "label": "Opt-in dependency-addressed answers judged OK",
+      "n": 109,
+      "notes": "Historical report snapshot; the subset is the 109 judged answers only; not a coverage revision.",
+      "scope": "Judge sweep of opt-in dependency-addressed answers for 210 generated accepted tasks: 109 answers reached the official judge and all 109 returned OK; 25 were syntactically refused and 76 were not run because the 5400 s wall timeout killed the evaluator. Subset of judged answers, not overall coverage.",
+      "source": [
+        {
+          "field": "totals.judge_ok / evaluator.judged (totals.judge_fail=0)",
+          "path": "research/axis-a/dependency-sweep.json"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 1.0,
+        "high": 1.0,
+        "low": 0.965957026249,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "disclosure_overlap_in_82",
+      "k": 0,
+      "kind": "census",
+      "label": "Census targets in the 82",
+      "n": 35,
+      "notes": "Derived from the committed diagnostic markdown line with regex-extracted k/n.",
+      "scope": "Disclosure-overlap census of the 35 census targets against the 82-name allowlist, existing exposure ledger and default held-out markers; not a success rate.",
+      "source": [
+        {
+          "field": "Census targets in the 82",
+          "lines": [
+            60
+          ],
+          "path": "research/axis-a/disclosure-overlap.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.0,
+        "high": 0.098900992324,
+        "low": 0.0,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "disclosure_already_exposed",
+      "k": 8,
+      "kind": "census",
+      "label": "Census targets already in the existing exposure ledger",
+      "n": 35,
+      "notes": "Derived from the committed diagnostic markdown line with regex-extracted k/n.",
+      "scope": "Disclosure-overlap census of the 35 census targets against the 82-name allowlist, existing exposure ledger and default held-out markers; not a success rate.",
+      "source": [
+        {
+          "field": "Census targets already in the existing exposure ledger",
+          "lines": [
+            61
+          ],
+          "path": "research/axis-a/disclosure-overlap.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.228571428571,
+        "high": 0.39017316892,
+        "low": 0.120658798342,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "disclosure_heldout_marker",
+      "k": 22,
+      "kind": "census",
+      "label": "Census targets carrying a default held-out marker",
+      "n": 35,
+      "notes": "Derived from the committed diagnostic markdown line with regex-extracted k/n.",
+      "scope": "Disclosure-overlap census of the 35 census targets against the 82-name allowlist, existing exposure ledger and default held-out markers; not a success rate.",
+      "source": [
+        {
+          "field": "Census targets carrying a default held-out marker",
+          "lines": [
+            62
+          ],
+          "path": "research/axis-a/disclosure-overlap.md"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 0.628571428571,
+        "high": 0.768341804966,
+        "low": 0.463369368436,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "refusal_site_mutation_killed",
+      "k": 16,
+      "kind": "deterministic-campaign",
+      "label": "Refusal-site mutation score (top-level mutation report)",
+      "n": 16,
+      "notes": "Small deterministic refusal-site campaign; not a theorem or benchmark coverage rate.",
+      "scope": "Committed top-level mutation-report.json refusal-site campaign: 16 valid mutants, 16 killed, 0 survived, 0 invalid; a complete mutant census, not a sampled estimate.",
+      "source": [
+        {
+          "field": "killed / valid_mutants (mutation_score, survived, invalid_mutants)",
+          "path": "mutation-report.json"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 1.0,
+        "high": 1.0,
+        "low": 0.806392319466,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "lifecycle_mutation_killed",
+      "k": 5,
+      "kind": "deterministic-campaign",
+      "label": "Lifecycle mutation score (top-level lifecycle report)",
+      "n": 5,
+      "notes": "Complete lifecycle mutant set, not a sample.",
+      "scope": "Committed top-level lifecycle-report.json lifecycle mutant campaign: 5 valid mutants, 5 killed, 0 survived, 0 invalid; complete mutant census.",
+      "source": [
+        {
+          "field": "killed / valid_mutants (lifecycle_mutation_score, survived, invalid_mutants)",
+          "path": "lifecycle-report.json"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 1.0,
+        "high": 1.0,
+        "low": 0.565517535217,
+        "z": 1.95996398454
+      }
+    },
+    {
+      "id": "parser_mutation_killed",
+      "k": 16,
+      "kind": "deterministic-campaign",
+      "label": "Parser mutation score (lifecycle report field)",
+      "n": 16,
+      "notes": "Parsed from the committed lifecycle-report.json string field.",
+      "scope": "Parser mutation campaign recorded in lifecycle-report.json parser_mutation_score ('16/16 = 1.000'); complete mutant census, not a sampled estimate.",
+      "source": [
+        {
+          "field": "parser_mutation_score",
+          "path": "lifecycle-report.json"
+        }
+      ],
+      "wilson_95": {
+        "defined": true,
+        "estimate": 1.0,
+        "high": 1.0,
+        "low": 0.806392319466,
+        "z": 1.95996398454
+      }
+    }
+  ],
+  "reference": "Wilson (1927), JASA 22(158):209-212; Newcombe (1998), Statistical Science 13(2):101-133.",
+  "schema": "tekmerion.rate-confidence-intervals/v1"
+}

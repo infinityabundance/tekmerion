@@ -25806,12 +25806,28 @@ information each failure message returned; report closes alongside attempts
 taken and refuse unlimited trial-and-error fitting.  *Acceptance:* protocol/
 tooling/tests + recorded attempt table; pushed/mirrored.
 
-- [ ] **T11.117.11 (P0) Confidence intervals and sequential stopping rule.**
+- [x] **T11.117.11 (P0) Confidence intervals and sequential stopping rule.**
 Report Wilson (or justified equivalent) confidence intervals on every rate,
 including held-out 20/20-style rates; preregister the stopping rule for
 sequential reserve spends so the number of targets cannot be chosen ad hoc.
 *Acceptance:* stats helper/tests + updated rate reports/preregistration;
 pushed/mirrored.
+  **Done (XCII.758):** `tools/rate_stats.py` implements the Wilson score
+  interval (stdlib only; 95% default; explicit `n=0` undefined; input
+  validation) and a fail-closed sequential stopping-rule validator/evaluator
+  (`continue`, `stop-success-with-preregistered-evidence`, `stop-refusal`,
+  `stop-exhausted`) that refuses budget extension, reordering, post-result
+  selection, overspend, out-of-order attempts and unpreregistered checkpoints;
+  `tools/rate_confidence_report.py` reproducibly generates
+  `research/axis-a/rate-confidence-intervals.{json,md}` with 28 binomial rates
+  from committed evidence, source path/field references and 9 explicit
+  not-converted entries; `research/sealed/sequential-stopping-rule.json` and
+  decision 0018 preregister a future-only sequence rule (max 3 targets, 1
+  attempt each, checkpoints at 2 and 3, no ad-hoc extension; SHA-256
+  `9f9777d16a4082f849e6ec36172d9bfebfa444794652e7ae2e4ad1394b750d8d`), without
+  changing anchored reserve3 attempt 1/2 records; 66 tests pass; proof exposure
+  log 0; no coverage/reserve/admission claim; receipt
+  `research/receipts/xcii758-confidence-intervals-sequential-stopping.md`.
 
 - [ ] **T11.117.12 (P0) Independent double checking and reproducible engine
 builds.** Make the engine build reproducibly so a third party/clean machine
