@@ -8007,7 +8007,7 @@
       "roles": [
         "measured-receipt-footer"
       ],
-      "sha256": "c38820335331d53659f4fec732b51cb6937a7a306d0a10e6278d1bda13dcf278"
+      "sha256": "6ae315dcbaab3fd3b2c2e4aca47a358e91c892898b6a05f7eeead5d722b931ca"
     },
     {
       "commit": null,
@@ -10046,13 +10046,13 @@
         ],
         "correction_receipt": null,
         "elapsed_s": "78.004",
-        "introduced_commit": "6bed964571446a55ac53bf30efee2b03296688cb",
+        "introduced_commit": "994bf8ff969926709c68734aae9e45d37dbd02b0",
         "kernel_sessions": 7,
         "max_session_s": "74.968",
         "nonzero_rc": 1,
         "path": "research/receipts/xcii756-linear-bound-cert.md",
         "recorded_footer": null,
-        "sha256": "c38820335331d53659f4fec732b51cb6937a7a306d0a10e6278d1bda13dcf278",
+        "sha256": "6ae315dcbaab3fd3b2c2e4aca47a358e91c892898b6a05f7eeead5d722b931ca",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       }
