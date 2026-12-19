@@ -23,3 +23,6 @@ research/receipts/**/judge-work/
 research/receipts/**/*_dev.log
 research/receipts/**/diag_atoms.log
 research/receipts/**/conv_test*.log
+
+# T11.118.3 generic tomont routing fixtures are required by tests and must ship.
+!tests/fixtures/tomont/*.o
