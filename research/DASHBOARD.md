@@ -62,9 +62,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate,; T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks); T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19); T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks); T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19); T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19); T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1992 open items in `TODO.md` (142 in review-intake sections; 28 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2009 open items in `TODO.md` (159 in review-intake sections; 45 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -101,6 +101,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks) | 14 | 8 | 6 | 0 | 0 | 14 |
 | T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19) | 8 | 7 | 1 | 0 | 0 | 8 |
 | T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19) | 6 | 4 | 2 | 0 | 0 | 6 |
+| T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19) | 17 | 17 | 0 | 0 | 0 | 17 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -229,6 +230,77 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** tracked in dashboard/receipts; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
+#### T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)
+
+- **T11.123.1 (P0; [ ] todo)** Stage 0 — exact root-cause allocation and mathematical-state profiling (extends T11.122.2/T11.121.3). Instrument the development copy of `tomont_p384` (pinned answer) at each tactic boundary and across the full Rust→OCaml/HOL pipeline: Rust allocation/deallocation; OCaml minor/major heap, live heap after full GC, reserved heap, cumulative allocated bytes, GC frequency/time, `Gc.quick_stat` and `Memprof` allocation sites; RSS, PSS and virtual address space; cgroup `memory.current`/`memory.peak_bytes`/events; retained object graphs/reference chains; unique versus total mathematical expression nodes, sharing ratio and `dest_comb`/subterm sharing; goal size with and without sharing; assumption count and largest assumption term size; max term depth; intermediate theorem counts/sizes; symbolic expression expansion; rewriting/normalisation amplification; tactic-level allocations; proof-state retention; certificate construction/replay; Rust-to-OCaml representation amplification; memory by mathematical operation and construction phase. Run growing prefixes to locate the first step where live heap jumps and distinguish: (a) live heap grows smoothly with instruction count (state retained past last use), (b) unshared/shared ratio explodes at one step (rewrite unrolled sharing), (c) one arithmetic call allocates gigabytes (decision procedure on huge term). Record the actual
+  - **Acceptance:** instrumented per-phase/prefix report + exact hotspot or honest blocker + memory ledger + remediation plan + tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.121.3` (open), `T11.122.2` (open)
+
+- **T11.123.2 (P0; [ ] todo)** Mathematical memory ledger. First-class accounting of mathematical object identity, size, dependencies, provenance, creation, final use, retention and reclamation; mathematical information density; structural sharing ratio; representation amplification `A_i=memory_after/memory_before`; allocation amplification; live-state amplification; memory per established relationship and per independently adjudicated obligation; unnecessary retention; repeated mathematical work; unique/total nodes, bytes allocated/retained/released, peak live state, per-relationship memory, matched-workload baselines and scaling curves; integrate with existing lifecycle performance infrastructure and add independently adjudicated regression gates
+  - **Acceptance:** deterministic tool/report/tests; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.3 (P0; [ ] todo)** Persistent canonical immutable mathematical DAG. Investigate/implement where justified: hash-consing, structural interning, certified canonicalisation, compact typed node identifiers, shared immutable subexpressions, content-addressed mathematical objects, efficient structural equality, copy-on-write state, persistent dependency graphs, weak or bounded interning to prevent retention leaks, compact snapshot representations; avoid repeatedly allocating equivalent objects; establish semantic equivalence through certified transformations, not assumed from hash identity
+  - **Acceptance:** measured mechanism/prototype + certified correspondence/tests, or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.4 (P0; [ ] todo)** Mathematical liveness analysis and bounded-live-state construction. Compiler liveness, register allocation and graph pebbling for mathematical objects: `last(v) = max_{u:v in deps(u)} position(u)`, peak live state `M_peak=max_t sum_{v in L(t)} size(v)`, minimum live dependency frontier; dependency-directed reclamation, phase-scoped arenas, bounded proof-state retention, explicit ownership/lifetime boundaries, streaming transformations, memory-aware topological scheduling, bounded caches and safe release of completed branches. Optimise peak live state, not merely total allocation
+  - **Acceptance:** measured mechanism/prototype + tests/report; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.5 (P0; [ ] todo)** Compact exact arithmetic. Measured combination of: sparse exact matrices, adaptive sparse/dense representations, checked native integer arithmetic with promotion, compact arbitrary-precision integers, delayed rational normalisation, fraction-free elimination, modular arithmetic with exact reconstruction and verification, incremental factorisation, block decomposition, scratch-buffer reuse, allocation-efficient arithmetic kernels, cache-aware layouts and structure-of-arrays where beneficial; choose by measured workload characteristics; preserve exactness and independent certificate checking
+  - **Acceptance:** implementations/prototypes + benchmarks/ tests or exact blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.6 (P0; [ ] todo)** Eliminate symbolic expression explosion. Factored and sparse representations; lazy and explicit substitutions; shared symbolic environments; certified rewriting; memoised normalisation; compact weighted arithmetic relationships; generalised arithmetic identities; controlled equality saturation; incremental symbolic execution; compositional state-transition reasoning. Do not expand expressions merely to simplify them again; avoid exponential/superlinear duplication wherever a compact equivalent exists
+  - **Acceptance:** measured hotspot fixes/tests/report; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.7 (P0; [ ] todo)** Redesign proof construction and certificate replay. Proof segmentation, explicit mathematical interface theorems, streaming certificate replay, dependency-aware certificate ordering, compact arithmetic certificates, reusable certified primitives, incremental adjudication, proof-producing normalisation, memory-aware proof scheduling and bounded-live-state checking; preserve theorem statement, machine correspondence, assumptions and authoritative acceptance semantics; do not silently replace kernel adjudication with unverified native computation
+  - **Acceptance:** implementation/prototype + tests/report or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.8 (P0; [ ] todo)** Profile HOL Light itself; respect stock HOL Light. Profile actual term representation, theorem construction, substitutions, rewriting, tactic execution, arithmetic conversions, proof-state retention and OCaml runtime behaviour; determine whether dominant inefficiencies arise from emitted proof scripts, OCaml bridges, tactic algorithms, HOL Light term construction, repeated normalisation, retained references or subsystem boundary representation expansion. Prefer proof-producing improvements outside the trusted kernel; any kernel-affecting change needs explicit soundness analysis, formal refinement, versioning and independent validation. Stock HOL Light remains the official evaluator; a faster HOL Light is a separate track, never a substitute for cheaper benchmark answers under the official check
+  - **Acceptance:** profile/findings + safe improvements or exact blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.9 (P0; [ ] todo)** Emitter bounded-live-state, sharing and arithmetic fixes. Name each instruction result with a fresh abbreviation so symbolic state holds names not nested expressions; compute register/flag liveness from the decoded program and drop dead facts after last use so memory depends on live values, not routine length; never expand abbreviations across the whole goal; target conversions at specific subterm positions and keep terms shared between steps. Replace general arithmetic decision procedures on large terms with explicit linear-combination certificates checked in cost linear in the certificate; keep big constants as named numerals (`p_384`, `C=2^128+2^96− 2^32+1`) with small precomputed multiplication lemmas; never expand a full product polynomial; prove per limb using the parametric carry telescope (`DEV_WC_TEL_N`) and per-limb lemmas so memory grows linearly with width. Tune OCaml GC settings last (`OCAMLRUNPARAM o` can cut peak up to ~2× at CPU cost; not the root fix). This changes emitted answers: refreeze, re-emit and re-check the whole census through strict self-containment, compare memory peaks across all 246 self-contained rows; keep pinned attempt-2 answer unchanged; next sealed run on `arm.bignum_tomont_p521` or `x86.bignum_tomont_p384` carries preregistered 1–2 GB memory budget
+  - **Acceptance:** measured fixes + generic constructor tests + witness-family/ census validation or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.10 (P0; [ ] todo)** Space certificates for every emitted proof (frontier). Carry a certified upper bound on memory needed to check each emitted proof, derived from liveness analysis, term-size bounds and abbreviation structure; admission requires measured peak <= certified bound. This makes bounded-live-state checking a theorem-like property, not only a benchmark number; target tightness within 2× (measured peak at least half certified bound)
+  - **Acceptance:** bound derivation/tool/proof-carrying emission + tests/ report or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.11 (P0; [ ] todo)** Pebbling-optimal proof scheduling (frontier). Treat the proof as a graph of theorem dependencies and compute the evaluation order minimising peak live theorems (register allocation applied to proof state / graph pebbling); make the emitter actually emit the script in that order
+  - **Acceptance:** scheduler + emitted-order integration + matched measurements/ tests or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.12 (P0; [ ] todo)** Reflective arithmetic inside stock HOL Light (frontier). Prove a compact normaliser for ring and modular arithmetic correct once inside HOL; each arithmetic obligation runs that verified procedure instead of building a huge term and rewriting it. No kernel change; works under the official evaluator; deepest fix for arithmetic-normalisation blow-up
+  - **Acceptance:** formal soundness proof + integration + measured improvement or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.13 (P0; [ ] todo)** Second memory kernel with maximal sharing (frontier). Tekmerion kernel with maximal sharing, hash-consed terms and arena lifetimes checking the same certificates as stock HOL Light; admit a row only when both kernels agree. Provides frontier memory profile plus independent checking; preserve trusted-base/decision gates and explicit soundness analysis
+  - **Acceptance:** kernel/prototype + agreement tests + soundness analysis or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.14 (P0; [ ] todo)** Beat human proofs on cost (frontier). Use upstream proofs' own time and memory under stock HOL Light as reference and aim to verify the same theorems with less memory and less time. Keep Decision 0002 intact: run upstream only inside the jail; extract only resource numbers, never proof text; log each run as its own exposure class; never increment proof-consultation exposure
+  - **Acceptance:** preregistered resource comparison protocol + measured numbers or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.15 (P0; [ ] todo)** Permanent memory-scaling benchmark and publication axis. Admissible development populations spanning limb widths, instruction counts, relationship counts, expression depths, coefficient bit lengths, dependency graph complexity, independent/coupled carry chains, modular reduction/inversion, Montgomery conversion/multiplication/squaring, sparse/ dense systems, nonlinear and inductive obligations; matched workloads, reproducible configs, ablations and statistically defensible measurements; distinguish constant-factor from asymptotic improvements. Publish memory per theorem, growth with width and space-certificate tightness across the whole census; memory becomes a frontier dimension
+  - **Acceptance:** benchmark corpus/ protocol + deterministic reports/tests; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.16 (P0; [ ] todo)** Targets, constructor bounds and permanent acceptance gates. Keep the 2×/5×/10×/25×/50×/100× peak-memory ladder anchored to completed runs (private witness baseline ~0.39 GB, then each fixed target's own baseline after its first complete run); never compare incomplete resource-limited executions with completed ones. Frontier targets: memory roughly linear in width; space-certificate tightness within 2×; every row checkable on a 16 GB laptop. Each constructor declares a memory bound (live values × term-size bound × instruction count); exceeding it is a constructor defect caught on the private corpus before any reserve run; census records peak memory per row and a regression fails if any row's peak more than doubles; scaling tests near-linear. Preserve correctness, exact arithmetic, theorem/artifact binding, self-containment, provenance, sealed noninterference, independent adjudication, G3 executable refinement, deterministic reproducibility and permanent adversarial refusal behaviour; add regression gates preventing eliminated inefficiencies from returning
+  - **Acceptance:** bound declarations/census gates/tests/report; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.123.17 (P0; [ ] todo)** Research depth, discipline and order. Deeply research hash-consing/maximal sharing, persistent functional data structures, term graph rewriting, proof compression, certifying algorithms, reflection/ verified decision procedures, graph pebbling/space complexity, compiler liveness, register allocation, memory-aware DAG scheduling, streaming verification, sparse exact linear algebra, OCaml GC/allocation profiling, memory-efficient theorem proving, incremental computation and compact symbolic execution; verified citations, no fabricated references; seek frontier improvements rather than reproducing existing approaches. Stage 0 diagnosis comes first; after it the six tracks (emitter bounded-live-state/ sharing/arithmetic, space certificates, pebbling scheduling, reflective arithmetic in stock HOL Light, second memory kernel, human-proof cost comparison/publication axis) can proceed sequentially under AGENTS.md's one-subagent rule. Capture every requirement in TODO, implement/integrate/ benchmark/independently validate/document, do not mark prototypes as production or theoretical gains as measured, never weaken sealed mode, and preserve all previous evidence
+  - **Acceptance:** literature note + ordered task ledger + progress receipts; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
 ## Dependency relationships
 
 ### Cross-references from current open items
@@ -247,6 +319,8 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | `T11.122.6` | `T11.121.1` | open |
 | `T11.122.6` | `T11.122.1` | done |
 | `T11.122.6` | `T11.122.4` | open |
+| `T11.123.1` | `T11.121.3` | open |
+| `T11.123.1` | `T11.122.2` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 
