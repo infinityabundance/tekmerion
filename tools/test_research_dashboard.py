@@ -37,6 +37,8 @@ rd = load_module()
 COPY_FILES = [
     "research/axis-a/coverage-summary.json",
     "research/axis-a/coverage.csv",
+    "research/axis-a/answer-self-containment.json",
+    "research/axis-a/self-containment-admission-status.json",
     "research/axis-a/current-emission.csv",
     "research/axis-a/evidence-dimensions.csv",
     "research/axis-a/evidence-record-completeness.json",
@@ -109,6 +111,35 @@ class ResearchDashboardTests(unittest.TestCase):
             sum(m1["evidence"]["counts"]["independently_constructed"].values()),
             m1["evidence"]["rows"],
         )
+
+    def test_strict_self_containment_headline_and_fail_closed(self):
+        m = rd.derive_metrics(ROOT)
+        strict = m["strict_self_containment"]
+        self.assertEqual(strict["official_accepted_rows"], m["coverage"]["accepted"])
+        self.assertEqual(strict["self_contained_accepted"], 246)
+        self.assertEqual(strict["pending_repair_unbound"], 33)
+        self.assertEqual(strict["strict_admission_eligible_rows"], 246)
+        self.assertEqual(strict["strict_admission_ineligible_rows"], 33)
+        self.assertEqual(
+            strict["strict_headline"],
+            "246 self-contained accepted + 33 pending repair",
+        )
+        self.assertEqual(strict["official_coverage_headline"], "279/898")
+        row = [r for r in rd._metric_rows(m) if r[0].startswith("Strict self-containment")][0]
+        self.assertIn("246 self-contained accepted + 33 pending repair", row[1])
+        self.assertIn("existing rows", row[1] + row[2])
+
+        with tempfile.TemporaryDirectory() as directory:
+            tmp = make_temp_root(directory)
+            path = tmp / "research/axis-a/self-containment-admission-status.json"
+            obj = json.loads(path.read_text(encoding="utf-8"))
+            obj["summary"]["pending_repair_unbound"] = 32
+            path.write_text(json.dumps(obj), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                rd.derive_metrics(tmp)
+            result = run_script(tmp, "--check")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("ERROR", result.stderr + result.stdout)
 
     def test_canonical_values_match_ledgers(self):
         summary = json.loads(

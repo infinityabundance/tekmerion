@@ -86,11 +86,14 @@ Tekmerion proves. A defect in any of them is outside the boundary below.
 7. **Answer self-containment.** The 279 accepted answers are checked by a static fail-closed
    scanner against the public query and committed allowlist for proof-local bindings and
    prohibited constructs, and the condition is a permanent admission gate (XCII.747/XCII.755;
-   decisions `0015` and `0016`). Current audit: **246/279 self-contained, 33 unbound**
+   decisions `0015` and `0016`). The official ledger remains **279/898**; the strict
+   self-containment admission status reports **246 self-contained accepted + 33 pending repair**
    (12 distinct unbound identifiers, 37 occurrences; `mmlemma`/`swlemma` traced to
    hand-written/ported emitter templates with harness-supplied bindings, and the ARM harness
-   line recorded as an evidence gap). Those 33 rows remain in the ledger pending
-   repair/removal review with no coverage edit. A deterministic no-prefix replay matrix
+   line recorded as an evidence gap; `research/axis-a/self-containment-admission-status.json`).
+   The fail-closed gate applies to all 279 existing accepted rows and unbound/pending-repair
+   rows cannot pass strict admission (XCII.767/T11.119.4). Those 33 rows remain in the ledger
+   pending repair/removal review with no coverage edit. A deterministic no-prefix replay matrix
    verified committed evidence for all 279 rows and re-executed a bounded 11-row subset
    (8 pass, 3 unbound); the other 268 rows are explicitly evidence-derived, not freshly re-run.
 
@@ -107,7 +110,7 @@ Tekmerion proves. A defect in any of them is outside the boundary below.
 | **DSFB / FRF / Gemel are untrusted heuristics.** | They may propose invariants or diagnoses; they cannot change a kernel verdict. Their causal benefit is not established (XCII.289 was negative; the discovered column is 1). |
 | **The benchmark's judge and the ISA models.** | Trusted as assumptions. |
 | **The executing Rust checker vs the abstract Lean soundness.** | `verification/tnps` proves `Cert.checked_sound` and `Cert.theorem1` for the abstract TNPS logic (Lean 4 core, no mathlib). The refinement of the **executing** Rust checker is open (T11.53.4 / T11.54.7.1), conditional on assumptions A1–A11 and G3. |
-| **A sealed independent evaluation.** | Cumulative reserve spend is **8** (reserve1 4 refused at the classifier; reserve2 3 emitted and later admitted as development-exposed rows; reserve3 attempt 1 voided append-only and attempt 2 capped at 2G before a kernel verdict), leaving **32 active** protected tasks. Under the v4 witness rule **5 are witness-eligible / 4 currently eligible / 29 v4-ineligible** in the 33-id contract universe (XCII.751); no spend occurs without a separately preregistered run under the sequential-stopping and attempt-budget protocols (XCII.758/XCII.759). No sealed independent-evaluation claim exists and the attempt budget is exhausted. |
+| **A sealed independent evaluation.** | Cumulative reserve spend is **8** (reserve1 4 refused at the classifier; reserve2 3 emitted and later admitted as development-exposed rows; reserve3 attempt 1 voided append-only and attempt 2 capped at 2G before a kernel verdict; the XCII.766 attempt-2 re-execution after resource fault was capped at the 6G cgroup RSS cap, `outcome_class=capped`, with no kernel verdict), leaving **32 active** protected tasks. Under the v4 witness rule **5 are witness-eligible / 4 currently eligible / 29 v4-ineligible** in the 33-id contract universe (XCII.751); no spend occurs without a separately preregistered run under the sequential-stopping and attempt-budget protocols (XCII.758/XCII.759). No sealed independent-evaluation claim exists and the attempt budget is exhausted. |
 | **Mathematical-state snapshot prototype.** | Content-addressed layering with a fail-closed creation/restore trust fence and proof-carrying transitions (XCII.757). Prototype only: there is no HOL kernel-state serialization or theorem-value marshaling, and the synthetic fixture restore/cold ratio is about 0.99 (no meaningful speedup claimed). |
 | **Pipeline red-teaming and mutation harness.** | Bounded tooling evidence, not kernel soundness: the pipeline red-team suite refuses **109/109** attacks across seven categories (XCII.761); the cmul instruction-mutation harness kills **91/100** mutants with 9 recorded survivors, the kernel/adjudicator subset **5/5**, and statement weakening **2/2** (XCII.731/XCII.747). A survivor is not proved equivalent. |
 | **Proof-access lock.** | Owner-level filesystem permissions (mode 000) on human-proof roots with a mandatory exposure log (XCII.684; decision 0002 addendum). It is not mandatory access control; a deliberate `chmod` or copy outside the roots is an override. The real tree is locked and the committed exposure log has 0 records. |
@@ -156,7 +159,9 @@ by this repository.
   development-exposed rows in XCII.681/XCII.682; reserve3 attempt 2 on
   `arm.bignum_tomont_p384` emitted one answer under the post-XCII.748 frozen engine
   but its single permitted cold kernel replay hit the preregistered 2G cap,
-  `outcome_class=capped`, after attempt 1 was voided append-only at routing),
+  `outcome_class=capped`, and the XCII.766 attempt-2 kernel re-execution after
+  resource fault hit the 6G cgroup RSS cap (`outcome_class=capped`, no kernel
+  verdict), after attempt 1 was voided append-only at routing),
   leaving **32 active** protected tasks. Under the v4 witness rule the 33-id
   contract universe reports **5 witness-eligible / 4 currently eligible / 29
   v4-ineligible** (the spent `arm.bignum_tomont_p384` is `spent_excluded`;
@@ -171,6 +176,8 @@ by this repository.
   confirmed timestamps; original `.ots` files are immutable and two historical
   target-digest mismatches are reported, not edited.
 - **Acceptance gates and tooling.** The answer self-containment gate (XCII.755),
+  the existing-row strict status/gate (246 self-contained accepted + 33 pending
+  repair; official ledger unchanged at 279/898; XCII.767/T11.119.4),
   default-deny proof access (XCII.684), shape-tested/witness reserve selection
   (XCII.684/XCII.751) and the fail-closed evidence resolver (XCII.347) are
   admission controls; the pipeline red-team suite (109/109 refused; XCII.761),

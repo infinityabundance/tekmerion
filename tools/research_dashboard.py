@@ -434,6 +434,99 @@ def derive_metrics(root: Path) -> dict:
         ],
     }
 
+    # --- Strict self-containment admission status (T11.119.4) -------------
+    strict_json = load_json(
+        root, "research/axis-a/self-containment-admission-status.json"
+    )
+    scanner_json = load_json(root, "research/axis-a/answer-self-containment.json")
+    if strict_json.get("schema") != "tekmerion.self-containment-admission-status.v1":
+        raise ValueError("self-containment-admission-status.json schema mismatch")
+    strict_summary = strict_json.get("summary")
+    strict_rows = strict_json.get("rows")
+    scanner_summary = scanner_json.get("summary")
+    if not isinstance(strict_summary, dict) or not isinstance(strict_rows, list):
+        raise ValueError("self-containment admission status has malformed summary/rows")
+    if not isinstance(scanner_summary, dict):
+        raise ValueError("answer-self-containment.json has malformed summary")
+    if len(strict_rows) != cov_summary["official_accepted"]:
+        raise ValueError(
+            "self-containment admission status row count disagrees with accepted ledger"
+        )
+    derived_strict_self = sum(
+        1
+        for row in strict_rows
+        if row.get("classification") == "self_contained_accepted"
+        and row.get("strict_admission_eligible") is True
+        and not row.get("unbound_identifiers")
+        and row.get("status") == "self_contained"
+    )
+    derived_strict_pending = sum(
+        1
+        for row in strict_rows
+        if row.get("classification") == "pending_repair_unbound"
+        and row.get("strict_admission_eligible") is False
+        and bool(row.get("unbound_identifiers"))
+        and row.get("status") == "unbound"
+    )
+    if derived_strict_self + derived_strict_pending != len(strict_rows):
+        raise ValueError(
+            "self-containment admission status has unclassified or inconsistent rows"
+        )
+    if any(
+        row.get("strict_admission_eligible") is True
+        and row.get("classification") != "self_contained_accepted"
+        for row in strict_rows
+    ):
+        raise ValueError(
+            "self-containment admission status marks a non-self-contained row eligible"
+        )
+    if (
+        strict_summary.get("self_contained_accepted") != derived_strict_self
+        or strict_summary.get("pending_repair_unbound") != derived_strict_pending
+        or strict_summary.get("official_accepted_rows") != len(strict_rows)
+    ):
+        raise ValueError(
+            "self-containment admission status summary disagrees with its rows"
+        )
+    strict_headline = f"{derived_strict_self} self-contained accepted + {derived_strict_pending} pending repair"
+    if strict_summary.get("strict_headline") != strict_headline:
+        raise ValueError("self-containment admission status headline disagrees")
+    if (
+        scanner_summary.get("self_contained_rows") != derived_strict_self
+        or scanner_summary.get("unbound_rows") != derived_strict_pending
+        or scanner_summary.get("accepted_rows") != len(strict_rows)
+    ):
+        raise ValueError(
+            "self-containment admission status disagrees with answer-self-containment.json"
+        )
+    strict_self_containment = {
+        "official_accepted_rows": len(strict_rows),
+        "self_contained_accepted": derived_strict_self,
+        "pending_repair_unbound": derived_strict_pending,
+        "strict_admission_eligible_rows": derived_strict_self,
+        "strict_admission_ineligible_rows": derived_strict_pending,
+        "distinct_unbound_identifiers": strict_summary.get(
+            "distinct_unbound_identifiers"
+        ),
+        "unbound_identifier_occurrences": strict_summary.get(
+            "unbound_identifier_occurrences"
+        ),
+        "unbound_names": strict_summary.get("unbound_names"),
+        "strict_headline": strict_headline,
+        "official_coverage_headline": strict_summary.get("official_coverage", {}).get(
+            "headline"
+        ),
+        "separate_from_official_coverage": bool(
+            strict_json.get("separate_from_official_coverage")
+        ),
+        "coverage_mutated": bool(strict_json.get("coverage_mutated")),
+        "sources": [
+            "research/axis-a/self-containment-admission-status.json",
+            "research/axis-a/answer-self-containment.json",
+            "research/axis-a/coverage.csv",
+        ],
+    }
+
     # --- Current emission census ------------------------------------------
     emission_rows = load_csv(root, "research/axis-a/current-emission.csv")
     emission_matches = Counter(r["matches"] for r in emission_rows)
@@ -817,6 +910,7 @@ def derive_metrics(root: Path) -> dict:
         "kind": "documentation-summary-revision-not-new-research-result",
         "scope_statement": SCOPE_STATEMENT,
         "coverage": coverage,
+        "strict_self_containment": strict_self_containment,
         "emission": emission,
         "evidence": evidence,
         "exposure": exposure,
@@ -887,12 +981,33 @@ def _metric_rows(m: dict) -> list[list[str]]:
         + by_arch["x86"]["superseded"]
     )
     dim_counts = dim["counts"]
+    strict_sc = m["strict_self_containment"]
     rows = [
         [
             "Ledger accepted coverage (Counter 1)",
             f"{c['accepted']} / {c['total']} ({c['accepted_fraction']})",
             "`status = official_accepted` in `coverage.csv` (retrospective development acceptance)",
             "`research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv`",
+        ],
+        [
+            "Strict self-containment admission (existing rows)",
+            (
+                f"{strict_sc['strict_headline']} "
+                f"({strict_sc['official_accepted_rows']} official accepted rows; "
+                f"{strict_sc['distinct_unbound_identifiers']} distinct unbound identifiers, "
+                f"{strict_sc['unbound_identifier_occurrences']} occurrences; "
+                f"official ledger remains {strict_sc['official_coverage_headline']}; "
+                "strict gate applies to existing rows)"
+            ),
+            (
+                "committed per-row strict status; separate strict admission dimension "
+                "(pending-repair rows cannot pass strict admission; no coverage cell edited)"
+            ),
+            (
+                "`research/axis-a/self-containment-admission-status.json`; "
+                "`research/axis-a/answer-self-containment.json`; "
+                "`research/axis-a/coverage.csv`"
+            ),
         ],
         [
             "Unsupported tasks",
@@ -1157,19 +1272,19 @@ def render_dashboard(m: dict) -> str:
     lines.append("")
     lines.append("### Coverage ledger")
     lines.append("")
-    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[:7]))
+    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[:8]))
     lines.append("")
     lines.append("### Emission census and reproduction")
     lines.append("")
-    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[7:11]))
+    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[8:12]))
     lines.append("")
     lines.append("### Evidence dimensions and completeness")
     lines.append("")
-    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[11:19]))
+    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[12:20]))
     lines.append("")
     lines.append("### Exposure, disclosure and reserve")
     lines.append("")
-    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[19:]))
+    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[20:]))
     lines.append("")
     if exp_ruling:
         lines.append(f"**Exposure ruling (`research/axis-a/construction-exposure.json`):** {exp_ruling}")
@@ -1360,7 +1475,7 @@ def render_json(m: dict) -> str:
 
 def render_claims_block(m: dict) -> str:
     rows = _metric_rows(m)
-    selected = rows[:22]
+    selected = rows[:23]
     lines = [
         BEGIN_MARKER,
         "## Current metrics (generated)",
@@ -1464,6 +1579,7 @@ def check_outputs(root: Path, m: dict) -> list[str]:
             completeness = m["evidence"]["record_completeness"]
             complete_rows = completeness["fully_complete_rows"]
             completeness_rows = completeness["rows"]
+            strict_sc = m["strict_self_containment"]
             required_patterns = [
                 (
                     rf"{accepted}\s*/\s*{total}",
@@ -1484,6 +1600,13 @@ def check_outputs(root: Path, m: dict) -> list[str]:
                 (
                     rf"{complete_rows}\s*/\s*{completeness_rows}",
                     f"current evidence-record completeness {complete_rows}/{completeness_rows}",
+                ),
+                (
+                    rf"{strict_sc['self_contained_accepted']} self-contained accepted \+ "
+                    rf"{strict_sc['pending_repair_unbound']} pending repair",
+                    "strict self-containment headline "
+                    f"({strict_sc['self_contained_accepted']} self-contained accepted + "
+                    f"{strict_sc['pending_repair_unbound']} pending repair)",
                 ),
                 (
                     rf"\| i \|[^\n]*{accepted} / {total}[^\n]*{unsupported}",

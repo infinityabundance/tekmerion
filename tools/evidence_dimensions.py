@@ -434,6 +434,10 @@ try:
     import answer_self_containment
 except Exception:  # pragma: no cover - committed beside this file
     answer_self_containment = None
+try:
+    import self_containment_status
+except Exception:  # pragma: no cover - committed beside this file
+    self_containment_status = None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -5618,6 +5622,11 @@ def _self_containment_problems(task, certificate_path, statement_path):
     identifier resolves to the answer itself, the public query, or the
     committed allowlist.  A missing module, unreadable file or scanner error is
     a refusal, never a pass.
+
+    T11.119.4 also consults the committed existing-row strict status: a task
+    classified ``pending_repair_unbound`` there cannot pass strict admission
+    even if bytes were later altered to look self-contained, until the status
+    report is regenerated.  Unknown (new) tasks are governed by the live scan.
     """
     if answer_self_containment is None:
         return ["self_containment:module-unavailable"]
@@ -5638,7 +5647,21 @@ def _self_containment_problems(task, certificate_path, statement_path):
         )
     except Exception as exc:  # fail closed on any checker defect
         return [f"self_containment:scan-failed:{type(exc).__name__}:{exc}"]
-    return list(problems or [])
+    problems = list(problems or [])
+    if self_containment_status is None:
+        problems.append("self_containment:status-module-unavailable")
+    else:
+        try:
+            status_problem = self_containment_status.strict_gate_problem(
+                task, root=ROOT
+            )
+        except Exception as exc:  # fail closed on any status-gate defect
+            status_problem = (
+                f"self_containment:status-gate-failed:{type(exc).__name__}:{exc}"
+            )
+        if status_problem:
+            problems.append(status_problem)
+    return problems
 
 
 def _self_containment_refusal(task, certificate_path, statement_path):

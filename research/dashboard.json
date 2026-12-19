@@ -564,6 +564,74 @@
   },
   "schema": "tekmerion.research-dashboard.v1",
   "scope_statement": "This is a documentation and summary revision generated from committed canonical repository sources. It is not a new research result: it runs no kernel proof, adds no accepted task, changes no coverage/evidence/construction metric, and does not modify historical receipts.",
+  "strict_self_containment": {
+    "coverage_mutated": false,
+    "distinct_unbound_identifiers": 12,
+    "official_accepted_rows": 279,
+    "official_coverage_headline": "279/898",
+    "pending_repair_unbound": 33,
+    "self_contained_accepted": 246,
+    "separate_from_official_coverage": true,
+    "sources": [
+      "research/axis-a/self-containment-admission-status.json",
+      "research/axis-a/answer-self-containment.json",
+      "research/axis-a/coverage.csv"
+    ],
+    "strict_admission_eligible_rows": 246,
+    "strict_admission_ineligible_rows": 33,
+    "strict_headline": "246 self-contained accepted + 33 pending repair",
+    "unbound_identifier_occurrences": 37,
+    "unbound_names": {
+      "ADK_36_TAC": {
+        "occurrences": 3,
+        "rows": 1
+      },
+      "BIGNUM_FROMBEBYTES_4_CORRECT": {
+        "occurrences": 4,
+        "rows": 4
+      },
+      "BIGNUM_FROMBEBYTES_6_CORRECT": {
+        "occurrences": 4,
+        "rows": 4
+      },
+      "BIGNUM_FROMLEBYTES_4_CORRECT": {
+        "occurrences": 4,
+        "rows": 4
+      },
+      "BIGNUM_FROMLEBYTES_6_CORRECT": {
+        "occurrences": 4,
+        "rows": 4
+      },
+      "BIGNUM_FROM_MEMORY_LT_P521": {
+        "occurrences": 2,
+        "rows": 2
+      },
+      "WORD_NEGMODINV_SEED_LEMMA_16": {
+        "occurrences": 2,
+        "rows": 2
+      },
+      "lemma1": {
+        "occurrences": 3,
+        "rows": 2
+      },
+      "lemma2": {
+        "occurrences": 1,
+        "rows": 1
+      },
+      "mmlemma": {
+        "occurrences": 3,
+        "rows": 3
+      },
+      "p256k1redlemma": {
+        "occurrences": 2,
+        "rows": 2
+      },
+      "swlemma": {
+        "occurrences": 5,
+        "rows": 5
+      }
+    }
+  },
   "todo": {
     "current_blockers": [
       {
@@ -1318,6 +1386,6 @@
     },
     "source": "TODO.md",
     "total_items": 3432,
-    "total_open_items": 1970
+    "total_open_items": 1969
   }
 }

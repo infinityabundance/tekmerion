@@ -26371,14 +26371,14 @@ without production wiring.
   driver> ... --cap 16G --timeout 900` hit the 6G cgroup RSS cap
   (`memory.peak_bytes=6442450944`, `events.max=5158`, `oom_kill=2`, cold
   kernel rc=137 after 54.980 s, outer rc=137; no verdict/residual/conclusion).
-  Outcome recorded honestly as **`capped`**; no retry; no coverage/admission\
+  Outcome recorded honestly as **`capped`**; no retry; no coverage/admission or
   reserve ledger change (target already spent); first pre-kernel launch refused
   rc=4 with zero kernel replays (historical driver path resolution recorded);
   plugin sha differs `05ad2c52…` vs `19104fb9…` from workdir path (template
   identical, documented); result `reexecution/run-result.json`; proof exposure
   0; receipt `research/receipts/xcii766-attempt2-kernel-reexecution.md`.
 
-- [ ] **T11.119.4 (P0) Apply the self-containment admission gate to existing
+- [x] **T11.119.4 (P0) Apply the self-containment admission gate to existing
   admitted rows.** The fail-closed condition must apply to all 279 existing
   accepted rows, not just future rows; report the headline as 246 self-contained
   accepted plus 33 pending repair until fixed (do not hand-edit coverage;
@@ -26386,6 +26386,18 @@ without production wiring.
   claims consistently). Keep unbound rows clearly marked pending repair and
   unable to pass strict admission. *Acceptance:* gate/report implementation,
   tests, updated derived outputs; pushed/mirrored.
+  **Done (XCII.767):** `tools/self_containment_status.py` derives the strict
+  per-row status from committed evidence and writes
+  `research/axis-a/self-containment-admission-status.{json,md}`: official
+  ledger 279/898 unchanged, strict headline **246 self-contained accepted + 33
+  pending repair** (12 distinct unbound identifiers, 37 occurrences);
+  `require_self_contained`/`strict_gate_problem` and the additive
+  `evidence_dimensions.py` hook refuse strict admission for pending-repair rows
+  (no exemption for existing rows); `research_dashboard.py` reports the strict
+  headline in DASHBOARD/CLAIMS, README/SOUNDNESS current-state wording updated
+  (and XCII.766 6G-cgroup capped re-execution noted); 8 new tests plus existing
+  35 targeted tests pass; proof exposure 0; no coverage/evidence cell edited;
+  receipt `research/receipts/xcii767-self-containment-existing-row-gate.md`.
 
 - [ ] **T11.119.5 (P0) Track and repair the 33 unbound accepted rows.**
   The 33 rows reference 12 distinct proof-local names (37 occurrences, including
