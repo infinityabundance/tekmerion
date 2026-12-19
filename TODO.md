@@ -25960,12 +25960,24 @@ without production wiring.
   active 32 (sha `8341623d...`), spent 8 (sha `bedc2b83...`), proof exposure 0;
   receipt `research/receipts/xcii750-void-attempt1-attempt2-cold-spend.md`.
 
-- [ ] **T11.118.6 (P0) Exclude spent and voided ids from eligibility.** Fix the
+- [x] **T11.118.6 (P0) Exclude spent and voided ids from eligibility.** Fix the
   v4 eligibility/selection output so spent/voided ids are never reported as
   currently eligible (the cmul receipt currently reports 5 including spent
   `tomont_p384`).  Add tests for active reserve, void-restored target and spent
   exclusion; re-run eligibility report.  *Acceptance:* corrected eligibility
   output/tool/tests/receipt; pushed/mirrored.
+  **Done (XCII.751):** `tools/reserve_populations.py` now classifies the active
+  spent ledger (spent map union attempt-status `spent`; void-restored ids only
+  while not currently spent) and excludes current spent ids from
+  `v4_eligible` and selection; `selection` also requires live active-reserve
+  membership. Live v4 re-derivation `research/sealed/reserve-populations-v4-eligibility-v2.json`
+  reports `total=33 v4_witness_eligible=5 v4_eligible=4 v4_ineligible=29
+  eligible_in_active_reserve=4 spent_excluded=1 voided_but_restored=0` (spent
+  target `arm.bignum_tomont_p384` excluded; historical post-attempt-1 snapshot
+  excludes it; archived pre-attempt-2 restored snapshot reports
+  `voided_but_restored=1`); frozen/anchored v4 report bytes unchanged; 10 new
+  unit/integration tests + xcii720 append-only correction; proof exposure 0;
+  no coverage/spend claim; receipt `research/receipts/xcii751-spent-void-eligibility-exclusion.md`.
 
 - [ ] **T11.118.7 (P0) Log every kernel attempt and execution-constructor
   switch.** Record failed default `X86_MK_EXEC_RULE` attempts as well as

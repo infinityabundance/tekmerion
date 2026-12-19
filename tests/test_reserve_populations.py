@@ -431,6 +431,86 @@ class ReservePopulationFixtureTests(unittest.TestCase):
         with self.assertRaises(rp.PopulationError):
             rp.select_population("A", root=self.root)
 
+    def test_selection_excludes_spent_and_attempt_history_spent_ids(self) -> None:
+        self.fixture.build_and_write()
+        witness = self.fixture.make_witness("shape_alpha", source_class="exposed")
+        self.fixture.write_witnesses({"shape_alpha": [witness]})
+        self.fixture.build_and_write()
+        expected_a = sorted(self.fixture.tasks[:5])
+        spent_target = expected_a[0]
+        # Archive the pre-spend fixture reserve/spent bytes so the historical
+        # registry still verifies after the live reserve shrinks.
+        archive_reserve = self.root / "research/axis-a/sealed-reserve-v1.json"
+        archive_reserve.write_bytes(self.fixture.reserve_path.read_bytes())
+        archive_spent = self.root / "research/axis-a/sealed-reserve-spent-pre.json"
+        archive_spent.write_bytes(self.fixture.spent_path.read_bytes())
+        reserve = json.loads(self.fixture.reserve_path.read_text(encoding="utf-8"))
+        reserve["tasks"] = [t for t in reserve["tasks"] if t != spent_target]
+        reserve["size"] = len(reserve["tasks"])
+        reserve["sha256"] = sha256_bytes(
+            ("\n".join(reserve["tasks"]) + "\n").encode("utf-8")
+        )
+        write_json(self.fixture.reserve_path, reserve)
+        spent = json.loads(self.fixture.spent_path.read_text(encoding="utf-8"))
+        spent["active_size"] = len(reserve["tasks"])
+        spent["active_file_sha256"] = sha256_file(self.fixture.reserve_path)
+        spent["active_task_list_sha256"] = reserve["sha256"]
+        spent["spent"][spent_target] = "fixture spend"
+        spent["attempts"] = [
+            {"attempt": 1, "target": spent_target, "status": "spent"}
+        ]
+        write_json(self.fixture.spent_path, spent)
+        selected = rp.select_population("A", root=self.root)
+        self.assertEqual(selected["eligible_ids_sorted"], expected_a[1:])
+        self.assertEqual(selected["selected_task_ids"], expected_a[1:])
+        self.assertEqual(selected["spent_excluded_ids_sorted"], [spent_target])
+        self.assertNotIn(spent_target, selected["eligible_ids_sorted"])
+        self.assertNotIn(spent_target, selected["selected_task_ids"])
+
+        # An attempt-history spend is current spent even if the spent map entry
+        # is absent (fail-closed union).
+        spent["spent"].pop(spent_target)
+        write_json(self.fixture.spent_path, spent)
+        analysis = rp.analyze_spent_ledger(spent)
+        self.assertIn(spent_target, analysis["current_spent_ids_sorted"])
+        selected_history = rp.select_population("A", root=self.root)
+        self.assertEqual(selected_history["eligible_ids_sorted"], expected_a[1:])
+        self.assertEqual(
+            selected_history["spent_excluded_ids_sorted"], [spent_target]
+        )
+
+    def test_selection_treats_void_restored_target_as_active_and_eligible(self) -> None:
+        self.fixture.build_and_write()
+        witness = self.fixture.make_witness("shape_alpha", source_class="exposed")
+        self.fixture.write_witnesses({"shape_alpha": [witness]})
+        self.fixture.build_and_write()
+        expected_a = sorted(self.fixture.tasks[:5])
+        restored_target = expected_a[0]
+        archive_spent = self.root / "research/axis-a/sealed-reserve-spent-pre.json"
+        archive_spent.write_bytes(self.fixture.spent_path.read_bytes())
+        spent = json.loads(self.fixture.spent_path.read_text(encoding="utf-8"))
+        void_entry = {
+            "attempt": 1,
+            "target": restored_target,
+            "status": "voided",
+            "returned_to_active_reserve": True,
+        }
+        spent["voids"] = [void_entry]
+        spent["attempts"] = [void_entry]
+        write_json(self.fixture.spent_path, spent)
+        analysis = rp.analyze_spent_ledger(spent)
+        self.assertIn(
+            restored_target, analysis["voided_but_restored_ids_sorted"]
+        )
+        self.assertNotIn(restored_target, analysis["current_spent_ids_sorted"])
+        selected = rp.select_population("A", root=self.root)
+        self.assertEqual(selected["eligible_ids_sorted"], expected_a)
+        self.assertEqual(selected["selected_task_ids"], expected_a[:4])
+        self.assertEqual(selected["spent_excluded_ids_sorted"], [])
+        self.assertEqual(
+            selected["voided_but_restored_ids_sorted"], [restored_target]
+        )
+
     def test_selection_and_registration_do_not_mutate_state(self) -> None:
         self.fixture.build_and_write()
         protocol = self.fixture.make_b_protocol()
@@ -1078,15 +1158,24 @@ class CommittedReservePopulationTests(unittest.TestCase):
         self.assertEqual(rp.canonical_text(first), rp.canonical_text(second))
         counts = first["counts"]
         self.assertEqual(counts["total"], 33)
-        self.assertEqual(counts["v4_eligible"], 5)
-        self.assertEqual(counts["v4_ineligible"], 28)
+        self.assertEqual(counts["v4_witness_eligible"], 5)
+        self.assertEqual(counts["v4_eligible"], 4)
+        self.assertEqual(counts["v4_ineligible"], 29)
+        self.assertEqual(counts["eligible_in_active_reserve"], 4)
+        self.assertEqual(counts["spent_excluded"], 1)
+        self.assertEqual(counts["voided_but_restored"], 0)
         self.assertEqual(counts["previously_v3_eligible"], 5)
-        self.assertEqual(counts["previously_v3_eligible_still_v4_eligible"], 5)
-        self.assertEqual(counts["previously_v3_eligible_now_v4_ineligible"], 0)
+        self.assertEqual(counts["previously_v3_eligible_still_v4_eligible"], 4)
+        self.assertEqual(
+            counts["previously_v3_eligible_still_v4_witness_eligible"], 5
+        )
+        self.assertEqual(counts["previously_v3_eligible_now_v4_ineligible"], 1)
+        self.assertEqual(counts["previously_v3_eligible_spent_excluded"], 1)
         self.assertEqual(counts["reserve_spent_this_operation"], 0)
+        spent_target = "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
         expected_previous = sorted(
             [
-                "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+                spent_target,
                 "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
                 "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
                 "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
@@ -1094,18 +1183,39 @@ class CommittedReservePopulationTests(unittest.TestCase):
             ]
         )
         self.assertEqual(first["previously_v3_eligible_ids_sorted"], expected_previous)
+        self.assertEqual(first["v4_witness_eligible_ids_sorted"], expected_previous)
+        self.assertEqual(first["spent_excluded_ids_sorted"], [spent_target])
+        self.assertEqual(first["voided_but_restored_ids_sorted"], [])
+        self.assertEqual(first["voided_history_ids_sorted"], [spent_target])
+        self.assertEqual(
+            [
+                (entry["attempt"], entry["status"])
+                for entry in first["attempt_history"]
+            ],
+            [(1, "voided"), (2, "spent")],
+        )
         rows = {row["task"]: row for row in first["rows"]}
-        eligible_previous = [
-            "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
-            "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
-            "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-            "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
-            "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
-        ]
+        eligible_previous = [task for task in expected_previous if task != spent_target]
         self.assertEqual(first["v4_eligible_ids_sorted"], sorted(eligible_previous))
-        for task in eligible_previous:
+        self.assertEqual(
+            first["eligible_in_active_reserve_ids_sorted"], sorted(eligible_previous)
+        )
+        for task in expected_previous:
             row = rows[task]
-            self.assertTrue(row["v4_eligible"])
+            self.assertTrue(row["v4_witness_eligible"])
+            if task == spent_target:
+                self.assertFalse(row["v4_eligible"])
+                self.assertFalse(row["in_active_reserve"])
+                self.assertTrue(row["currently_spent"])
+                self.assertTrue(row["spent_excluded"])
+                self.assertEqual(row["eligibility_state"], "spent_excluded")
+            else:
+                self.assertTrue(row["v4_eligible"])
+                self.assertTrue(row["in_active_reserve"])
+                self.assertFalse(row["currently_spent"])
+                self.assertEqual(
+                    row["eligibility_state"], "eligible_in_active_reserve"
+                )
             self.assertEqual(
                 row["v4_matching_witnesses"],
                 [
@@ -1125,16 +1235,29 @@ class CommittedReservePopulationTests(unittest.TestCase):
             )
             self.assertIn("valid v4 kernel-checked witness", row["v4_reason"])
         self.assertEqual(
-            first["previously_v3_eligible_now_v4_ineligible_sorted"], []
+            first["previously_v3_eligible_now_v4_ineligible_sorted"], [spent_target]
+        )
+        self.assertEqual(
+            first["previously_v3_eligible_spent_excluded_sorted"], [spent_target]
         )
 
     def test_committed_v4_registry_and_report_no_spend(self) -> None:
         v4_path = ROOT / "research/sealed/reserve-populations-v4.json"
-        report_path = (
+        anchored_report_path = (
             ROOT / "research/sealed/reserve-populations-v4-eligibility.json"
         )
+        report_path = (
+            ROOT / "research/sealed/reserve-populations-v4-eligibility-v2.json"
+        )
         self.assertTrue(v4_path.is_file())
+        self.assertTrue(anchored_report_path.is_file())
         self.assertTrue(report_path.is_file())
+        # The historical report is pinned by the anchored attempt-2
+        # preregistration and stays byte-identical (append-only rule).
+        self.assertEqual(
+            sha256_file(anchored_report_path),
+            "e57c3c556cfc55846ff01d0f353abe0498b5f3211f746bdcb871fc15aefa19ed",
+        )
         registry = rp.verify_registry(ROOT, v4_path)
         self.assertEqual(registry["schema"], rp.SCHEMA_V4)
         self.assertEqual(registry["counts"]["total"], 33)

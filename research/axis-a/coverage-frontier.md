@@ -159,6 +159,7 @@ Formula: `leverage(c) = sum_{t in blocked(c)} w_t * DeltaP_t(c) / estimated_cost
 | `research/sealed/population3/sealed-results.csv` | `59221a5125d43637f8e386fd16edd8980de444f8701e6bc1749c21d2877066e7` | 5115 |
 | `research/sealed/reserve-populations-v2.json` | `7ebd3342cb8e4046dd4b7b0fb4184ee2213a8d79aab011648dedb28dd8c48a25` | 88723 |
 | `research/sealed/reserve-populations-v3.json` | `8d55918b8cda419e45e756b6842d715b6e9389e53b421d534eb7f237f9eef08d` | 89055 |
+| `research/sealed/reserve-populations-v4-eligibility-v2.json` | `db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78` | 50779 |
 | `research/sealed/reserve-populations-v4-eligibility.json` | `e57c3c556cfc55846ff01d0f353abe0498b5f3211f746bdcb871fc15aefa19ed` | 35975 |
 | `research/sealed/reserve-populations-v4.json` | `33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164` | 99476 |
 | `research/sealed/reserve-populations.json` | `3a891e75e509085c7819726b149a051100e027141abe7381dc9902c813fb0329` | 89434 |

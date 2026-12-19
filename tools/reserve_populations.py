@@ -198,6 +198,13 @@ def _resolve(root: Path, rel: str) -> Path:
     return root / rel
 
 
+def _rel_label(root: Path, path: Path) -> str:
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return str(path)
+
+
 def install_proof_open_guard() -> None:
     """Fail closed if the tool ever tries to open a proof or benchmark source."""
 
@@ -268,6 +275,103 @@ def load_reserve(
     return doc, raw, computed
 
 
+def _spent_history_entries(doc: dict, key: str) -> list[dict]:
+    value = doc.get(key)
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise PopulationError(f"spent record {key} must be a list")
+    for entry in value:
+        if not isinstance(entry, dict):
+            raise PopulationError(f"spent record {key} entry is not an object")
+    return value
+
+
+def analyze_spent_ledger(doc: dict) -> dict:
+    """Classify current spent ids, void-restored ids and attempt history.
+
+    Current spent ids are the keys of the ``spent`` mapping plus targets of
+    attempt records whose status is ``spent`` (fail-closed union).  A target
+    voided with ``returned_to_active_reserve=true`` is restored only while it
+    is not currently spent: after a later attempt spends it again, it is
+    current spent while the void and both attempts remain in history.
+    """
+    spent = doc.get("spent")
+    if not isinstance(spent, dict):
+        raise PopulationError("spent record has no spent mapping")
+    spent_map_ids = {str(task) for task in spent}
+    attempt_spent_ids: set[str] = set()
+    voided_ids: set[str] = set()
+    restored_ids: set[str] = set()
+    unrestored_ids: set[str] = set()
+    attempt_history: list[dict] = []
+    for entry in _spent_history_entries(doc, "attempts"):
+        target = entry.get("target")
+        if not isinstance(target, str) or not target:
+            raise PopulationError("spent record attempt entry lacks target")
+        status = entry.get("status")
+        returned = entry.get("returned_to_active_reserve")
+        history_entry = {
+            "attempt": entry.get("attempt"),
+            "target": target,
+            "status": status,
+        }
+        if returned is not None:
+            history_entry["returned_to_active_reserve"] = bool(returned)
+        attempt_history.append(history_entry)
+        if status == "spent":
+            attempt_spent_ids.add(target)
+        if status == "voided" or returned is True:
+            voided_ids.add(target)
+            if returned is True:
+                restored_ids.add(target)
+            else:
+                unrestored_ids.add(target)
+    for entry in _spent_history_entries(doc, "voids"):
+        target = entry.get("target")
+        if not isinstance(target, str) or not target:
+            raise PopulationError("spent record void entry lacks target")
+        voided_ids.add(target)
+        if entry.get("returned_to_active_reserve") is True:
+            restored_ids.add(target)
+        else:
+            unrestored_ids.add(target)
+    current_spent_ids = spent_map_ids | attempt_spent_ids | (
+        unrestored_ids - restored_ids
+    )
+    restored_now = restored_ids - current_spent_ids
+    return {
+        "spent_map_ids_sorted": sorted(spent_map_ids),
+        "attempt_spent_ids_sorted": sorted(attempt_spent_ids),
+        "current_spent_ids_sorted": sorted(current_spent_ids),
+        "voided_ids_sorted": sorted(voided_ids),
+        "voided_but_restored_ids_sorted": sorted(restored_now),
+        "attempt_history": attempt_history,
+    }
+
+
+def current_spent_ids(doc: dict) -> set[str]:
+    return set(analyze_spent_ledger(doc)["current_spent_ids_sorted"])
+
+
+def load_ledger_analysis(root: Path) -> dict:
+    path = _resolve(root, SPENT_REL)
+    if not path.is_file():
+        return {
+            "spent_map_ids_sorted": [],
+            "attempt_spent_ids_sorted": [],
+            "current_spent_ids_sorted": [],
+            "voided_ids_sorted": [],
+            "voided_but_restored_ids_sorted": [],
+            "attempt_history": [],
+        }
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise PopulationError(f"spent record unreadable: {exc}") from exc
+    return analyze_spent_ledger(doc)
+
+
 def load_spent(
     root: Path,
     reserve_tasks: list[str],
@@ -291,7 +395,8 @@ def load_spent(
     spent = doc.get("spent")
     if not isinstance(spent, dict):
         raise PopulationError("spent record has no spent mapping")
-    overlap = sorted(set(reserve_tasks) & set(spent))
+    analysis = analyze_spent_ledger(doc)
+    overlap = sorted(set(reserve_tasks) & set(analysis["current_spent_ids_sorted"]))
     if overlap:
         raise PopulationError(
             "active reserve overlaps spent record: " + ", ".join(overlap)
@@ -1206,6 +1311,18 @@ def _find_archived_reserve(
     return None
 
 
+def _find_archived_reserve_with_path(
+    root: Path, recorded_sha: str
+) -> tuple[dict, bytes, str, str] | None:
+    """Find an archived reserve snapshot and return it with its repository label."""
+    for candidate in sorted((root / "research/axis-a").glob("sealed-reserve-v*.json")):
+        raw = candidate.read_bytes()
+        if sha256_bytes(raw) == recorded_sha:
+            doc, raw2, task_list_sha = load_reserve(root, snapshot_path=candidate)
+            return doc, raw2, task_list_sha, _rel_label(root, candidate)
+    return None
+
+
 def _find_archived_spent(root: Path, recorded_sha: str) -> tuple[dict, bytes] | None:
     """Find a byte-exact archived spent-record snapshot matching the digest."""
     for candidate in sorted((root / "research/axis-a").glob("sealed-reserve-spent-*.json")):
@@ -1434,19 +1551,27 @@ def select_population(
         max_targets = int(pop["max_targets"])
         chosen_cap = max_targets if cap is None else _check_cap(cap, max_targets)
         rows_by_task = {row["task"]: row for row in registry["rows"]}
-        live_spent_path = _resolve(root, SPENT_REL)
-        live_spent = (
-            set(json.loads(live_spent_path.read_text(encoding="utf-8")).get("spent", {}))
-            if live_spent_path.is_file()
-            else set()
-        )
-        # A spent id is never reselected, including from a historical registry.
-        eligible = sorted(
+        reserve_doc, _reserve_raw, _reserve_list_sha = load_reserve(root)
+        active_reserve_tasks = set(reserve_doc["tasks"])
+        ledger = load_ledger_analysis(root)
+        live_spent = set(ledger["current_spent_ids_sorted"])
+        restored_ids = set(ledger["voided_but_restored_ids_sorted"])
+        # A spent id (including an attempt-spent id) is never reselected, and
+        # only ids in the live active reserve are currently eligible. A
+        # voided-but-restored id is active and eligible again until re-spent.
+        registry_a_witness_eligible = [
             row["task"]
             for row in registry["rows"]
             if row["assigned_population"] == ASSIGNED_A
             and row["eligibility"]["eligible"] is True
-            and row["task"] not in live_spent
+        ]
+        spent_excluded = sorted(
+            task for task in registry_a_witness_eligible if task in live_spent
+        )
+        eligible = sorted(
+            task
+            for task in registry_a_witness_eligible
+            if task in active_reserve_tasks and task not in live_spent
         )
         # Re-validate every eligible id through the canonical scope module.
         witness_doc = reserve_scope.load_witnesses(root / WITNESSES_REL)
@@ -1491,6 +1616,12 @@ def select_population(
                 if row["assigned_population"] == ASSIGNED_A
             ),
             "eligible_ids_sorted": eligible,
+            "spent_excluded_ids_sorted": spent_excluded,
+            "voided_but_restored_ids_sorted": sorted(
+                task
+                for task in registry_a_witness_eligible
+                if task in restored_ids and task in active_reserve_tasks and task not in live_spent
+            ),
             "selected_task_ids": selected,
             "spend_permitted": bool(selected),
             "spent": False,
@@ -1527,19 +1658,18 @@ def select_population(
     contracts_doc = None
     if registry_schema == SCHEMA_V4:
         contracts_doc, _contracts_raw = load_target_contracts_v4(root)
-    live_spent_path = _resolve(root, SPENT_REL)
-    live_spent = (
-        set(json.loads(live_spent_path.read_text(encoding="utf-8")).get("spent", {}))
-        if live_spent_path.is_file()
-        else set()
-    )
+    ledger = load_ledger_analysis(root)
+    live_spent = set(ledger["current_spent_ids_sorted"])
+    restored_ids = set(ledger["voided_but_restored_ids_sorted"])
     eligible: list[str] = []
     rejections: list[str] = []
     for row in registry["rows"]:
         if row["assigned_population"] != ASSIGNED_B:
             continue
         if row["task"] in live_spent:
-            rejections.append(f"{row['task']}: already spent; never reselected")
+            rejections.append(
+                f"{row['task']}: already spent or attempt-spent; never reselected"
+            )
             continue
         if not row["private_dev_witness_ready"]:
             rejections.append(f"{row['task']}: {row['eligibility']['reason']}")
@@ -1606,6 +1736,19 @@ def select_population(
             if row["assigned_population"] == ASSIGNED_B
         ),
         "eligible_ids_sorted": eligible,
+        "spent_excluded_ids_sorted": sorted(
+            row["task"]
+            for row in registry["rows"]
+            if row["assigned_population"] == ASSIGNED_B
+            and row["task"] in live_spent
+        ),
+        "voided_but_restored_ids_sorted": sorted(
+            row["task"]
+            for row in registry["rows"]
+            if row["assigned_population"] == ASSIGNED_B
+            and row["task"] in restored_ids
+            and row["task"] not in live_spent
+        ),
         "selected_task_ids": selected,
         "spend_permitted": bool(selected),
         "spent": False,
@@ -1620,8 +1763,18 @@ def rederive_v4_eligibility(
     root: Path = ROOT,
     contracts_override: tuple[dict, bytes] | None = None,
     reserve_snapshot: Path | str | None = None,
+    spent_snapshot: Path | str | None = None,
 ) -> dict:
-    """Deterministically re-derive v4 eligibility over the current witnesses."""
+    """Deterministically re-derive v4 eligibility excluding current spent ids.
+
+    The report evaluates the frozen 33-id v4 contract universe, then classifies
+    each id against the live (or explicitly snapshotted) active reserve and
+    spent ledger.  ``v4_eligible`` means currently eligible in the active
+    reserve and not current spent; structural witness matches are reported
+    separately as ``v4_witness_eligible``.  ``spent_excluded`` and
+    ``voided_but_restored`` distinguish excluded spent ids from an id returned
+    to the active reserve by an append-only void before any later spend.
+    """
     contracts_doc, contracts_raw = load_target_contracts_v4(
         root, contracts_override=contracts_override
     )
@@ -1630,31 +1783,91 @@ def rederive_v4_eligibility(
         for row in contracts_doc.get("rows", [])
         if isinstance(row, dict)
     }
+    live_reserve_doc, live_reserve_raw, live_task_list_sha = load_reserve(root)
     if reserve_snapshot is not None:
-        reserve_doc, reserve_raw, task_list_sha = load_reserve(
-            root, snapshot_path=reserve_snapshot
+        snapshot_path = Path(reserve_snapshot)
+        if not snapshot_path.is_absolute():
+            snapshot_path = root / snapshot_path
+        active_doc, active_raw, active_task_list_sha = load_reserve(
+            root, snapshot_path=snapshot_path
         )
+        active_label = _rel_label(root, snapshot_path)
     else:
-        reserve_doc, reserve_raw, task_list_sha = load_reserve(root)
-        if set(reserve_doc["tasks"]) != set(contract_rows):
-            # After a sanctioned spend the live active reserve is smaller than
-            # the frozen v4 report.  Re-derive the historical report over the
-            # archived pre-spend reserve recorded by the v4 registry.
-            v4_path = _resolve(root, DEFAULT_REGISTRY_V4_REL)
-            recorded = None
-            if v4_path.is_file():
-                v4_doc = json.loads(v4_path.read_text(encoding="utf-8"))
-                recorded = v4_doc.get("sources", {}).get("reserve", {}).get(
-                    "file_sha256"
-                )
-            found = (
-                _find_archived_reserve(root, recorded)
-                if isinstance(recorded, str)
-                else None
+        active_doc, active_raw, active_task_list_sha = (
+            live_reserve_doc,
+            live_reserve_raw,
+            live_task_list_sha,
+        )
+        active_label = RESERVE_REL
+
+    # Evaluation rows are tied to the frozen 33-id v4 contract universe.
+    if set(active_doc["tasks"]) == set(contract_rows):
+        reserve_doc, reserve_raw, task_list_sha = (
+            active_doc,
+            active_raw,
+            active_task_list_sha,
+        )
+        reserve_label = active_label
+    elif set(live_reserve_doc["tasks"]) == set(contract_rows):
+        reserve_doc, reserve_raw, task_list_sha = (
+            live_reserve_doc,
+            live_reserve_raw,
+            live_task_list_sha,
+        )
+        reserve_label = RESERVE_REL
+    else:
+        # After a sanctioned spend the live active reserve is smaller than the
+        # frozen 33-id contract universe.  Evaluate the frozen universe from
+        # the archived pre-spend reserve recorded by the v4 registry.
+        v4_path = _resolve(root, DEFAULT_REGISTRY_V4_REL)
+        recorded = None
+        if v4_path.is_file():
+            v4_doc = json.loads(v4_path.read_text(encoding="utf-8"))
+            recorded = v4_doc.get("sources", {}).get("reserve", {}).get(
+                "file_sha256"
             )
-            if found is not None:
-                reserve_doc, reserve_raw, task_list_sha = found
+        found = (
+            _find_archived_reserve_with_path(root, recorded)
+            if isinstance(recorded, str)
+            else None
+        )
+        if found is None:
+            raise PopulationError(
+                "v4 evaluation reserve does not match target contracts and no "
+                "archived byte-exact pre-spend reserve was found"
+            )
+        reserve_doc, reserve_raw, task_list_sha, reserve_label = found
     tasks = list(reserve_doc["tasks"])
+
+    if spent_snapshot is not None:
+        spent_path = Path(spent_snapshot)
+        if not spent_path.is_absolute():
+            spent_path = root / spent_path
+        if not spent_path.is_file():
+            raise PopulationError(f"spent snapshot missing: {spent_path}")
+        spent_raw = spent_path.read_bytes()
+        try:
+            spent_doc_override = json.loads(spent_raw.decode("utf-8"))
+        except ValueError as exc:
+            raise PopulationError(f"spent snapshot unreadable: {exc}") from exc
+        spent_doc, spent_raw = load_spent(
+            root,
+            active_doc["tasks"],
+            active_raw,
+            active_task_list_sha,
+            override=(spent_doc_override, spent_raw),
+        )
+        spent_label = _rel_label(root, spent_path)
+    else:
+        spent_doc, spent_raw = load_spent(
+            root, active_doc["tasks"], active_raw, active_task_list_sha
+        )
+        spent_label = SPENT_REL
+    ledger = analyze_spent_ledger(spent_doc)
+    current_spent = set(ledger["current_spent_ids_sorted"])
+    voided_restored = set(ledger["voided_but_restored_ids_sorted"])
+    active_tasks = set(active_doc["tasks"])
+
     classification_doc, classification_raw, class_rows = load_classification(root, tasks)
     witness_path = _resolve(root, WITNESSES_REL)
     if not witness_path.is_file():
@@ -1704,6 +1917,36 @@ def rederive_v4_eligibility(
         )
         v3_row = v3_by_task.get(task, {})
         v3_elig = v3_row.get("eligibility", {}) if isinstance(v3_row, dict) else {}
+        witness_eligible = bool(evaluation.get("in_scope") is True)
+        in_active = task in active_tasks
+        currently_spent = task in current_spent
+        restored = task in voided_restored and not currently_spent
+        eligible = witness_eligible and in_active and not currently_spent
+        if witness_eligible and currently_spent:
+            eligibility_state = "spent_excluded"
+            eligibility_reason = (
+                "excluded: currently spent (active spent ledger); "
+                f"witness rule: {evaluation.get('reason')}"
+            )
+        elif witness_eligible and restored and in_active:
+            eligibility_state = "voided_but_restored"
+            eligibility_reason = (
+                "eligible in active reserve: voided attempt restored this id "
+                "and no later spend is current; "
+                f"witness rule: {evaluation.get('reason')}"
+            )
+        elif eligible:
+            eligibility_state = "eligible_in_active_reserve"
+            eligibility_reason = str(evaluation.get("reason"))
+        elif witness_eligible and not in_active:
+            eligibility_state = "inactive_not_spent"
+            eligibility_reason = (
+                "excluded: not in the active reserve and not in current spent; "
+                f"witness rule: {evaluation.get('reason')}"
+            )
+        else:
+            eligibility_state = "ineligible"
+            eligibility_reason = str(evaluation.get("reason"))
         rows.append(
             {
                 "task": task,
@@ -1719,7 +1962,14 @@ def rederive_v4_eligibility(
                 "v3_eligible": bool(v3_elig.get("eligible") is True)
                 if isinstance(v3_elig, dict)
                 else False,
-                "v4_eligible": bool(evaluation.get("in_scope") is True),
+                "v4_witness_eligible": witness_eligible,
+                "v4_eligible": eligible,
+                "in_active_reserve": in_active,
+                "currently_spent": currently_spent,
+                "spent_excluded": witness_eligible and currently_spent,
+                "voided_but_restored": restored,
+                "eligibility_state": eligibility_state,
+                "eligibility_reason": eligibility_reason,
                 "v4_reason": str(evaluation.get("reason")),
                 "v4_matching_witnesses": sorted(
                     str(w.get("task"))
@@ -1738,23 +1988,46 @@ def rederive_v4_eligibility(
         )
     rows.sort(key=lambda row: row["task"])
     v3_previous = sorted(row["task"] for row in rows if row["v3_eligible"])
+    witness_eligible_ids = sorted(
+        row["task"] for row in rows if row["v4_witness_eligible"]
+    )
     v4_eligible_ids = sorted(row["task"] for row in rows if row["v4_eligible"])
+    spent_excluded_ids = sorted(row["task"] for row in rows if row["spent_excluded"])
     previous_still = sorted(set(v3_previous) & set(v4_eligible_ids))
+    previous_still_witness = sorted(set(v3_previous) & set(witness_eligible_ids))
     previous_now_ineligible = sorted(set(v3_previous) - set(v4_eligible_ids))
+    previous_spent_excluded = sorted(set(v3_previous) & set(spent_excluded_ids))
     return {
-        "schema": "tekmerion.reserve-v4-rederivation/v1",
+        "schema": "tekmerion.reserve-v4-rederivation/v2",
         "rule_version": reserve_scope.WITNESS_RULE_VERSION_V4,
         "generated_for": (
-            "T11.115.1 deterministic v4 eligibility re-derivation over the "
-            "existing v3 witness table"
+            "T11.118.6 deterministic v4 eligibility re-derivation excluding "
+            "currently spent ids and distinguishing active-reserve eligibility, "
+            "spent exclusion and void-restored ids"
         ),
         "generated_by": "tools/reserve_populations.py",
         "sources": {
             "reserve": {
-                "path": RESERVE_REL,
+                "path": reserve_label,
                 "file_sha256": sha256_bytes(reserve_raw),
                 "size": len(tasks),
                 "task_list_sha256": task_list_sha,
+            },
+            "active_reserve": {
+                "path": active_label,
+                "file_sha256": sha256_bytes(active_raw),
+                "size": len(active_doc["tasks"]),
+                "task_list_sha256": active_task_list_sha,
+            },
+            "spent": {
+                "path": spent_label,
+                "file_sha256": sha256_bytes(spent_raw),
+                "spent_count": len(spent_doc.get("spent", {})),
+                "current_spent_count": len(current_spent),
+                "voided_count": len(ledger["voided_ids_sorted"]),
+                "voided_but_restored_count": len(voided_restored),
+                "attempt_count": len(ledger["attempt_history"]),
+                "active_size": spent_doc.get("active_size"),
             },
             "classification": {
                 "path": CLASSIFICATION_REL,
@@ -1774,18 +2047,36 @@ def rederive_v4_eligibility(
             "v3_registry": v3_info,
         },
         "previously_v3_eligible_ids_sorted": v3_previous,
+        "v4_witness_eligible_ids_sorted": witness_eligible_ids,
         "v4_eligible_ids_sorted": v4_eligible_ids,
+        "eligible_in_active_reserve_ids_sorted": v4_eligible_ids,
+        "spent_excluded_ids_sorted": spent_excluded_ids,
+        "voided_but_restored_ids_sorted": ledger["voided_but_restored_ids_sorted"],
+        "voided_history_ids_sorted": ledger["voided_ids_sorted"],
+        "current_spent_ids_sorted": ledger["current_spent_ids_sorted"],
+        "attempt_history": ledger["attempt_history"],
         "previously_v3_eligible_still_v4_eligible_sorted": previous_still,
+        "previously_v3_eligible_still_v4_witness_eligible_sorted": previous_still_witness,
         "previously_v3_eligible_now_v4_ineligible_sorted": previous_now_ineligible,
+        "previously_v3_eligible_spent_excluded_sorted": previous_spent_excluded,
         "counts": {
             "total": len(rows),
+            "v4_witness_eligible": len(witness_eligible_ids),
             "v4_eligible": len(v4_eligible_ids),
             "v4_ineligible": len(rows) - len(v4_eligible_ids),
+            "eligible_in_active_reserve": len(v4_eligible_ids),
+            "spent_excluded": len(spent_excluded_ids),
+            "voided_but_restored": len(voided_restored),
+            "currently_spent_total": len(current_spent),
             "previously_v3_eligible": len(v3_previous),
             "previously_v3_eligible_still_v4_eligible": len(previous_still),
+            "previously_v3_eligible_still_v4_witness_eligible": len(
+                previous_still_witness
+            ),
             "previously_v3_eligible_now_v4_ineligible": len(
                 previous_now_ineligible
             ),
+            "previously_v3_eligible_spent_excluded": len(previous_spent_excluded),
             "reserve_spent_this_operation": 0,
         },
         "spend": {
@@ -1841,6 +2132,11 @@ def main(argv: list[str] | None = None) -> int:
         help="archived byte-exact reserve snapshot for historical v4 re-derivation",
     )
     parser.add_argument(
+        "--spent-snapshot",
+        default=None,
+        help="archived byte-exact spent-ledger snapshot for historical v4 re-derivation",
+    )
+    parser.add_argument(
         "--schema-version",
         choices=["v1", "v2", "v3", "v4", "4"],
         default=None,
@@ -1880,6 +2176,7 @@ def main(argv: list[str] | None = None) -> int:
                 root,
                 contracts_override=contracts_override,
                 reserve_snapshot=args.reserve_snapshot,
+                spent_snapshot=args.spent_snapshot,
             )
             text = canonical_text(report)
             if args.rederive_v4_report == "-":
@@ -1903,6 +2200,10 @@ def main(argv: list[str] | None = None) -> int:
                 f"total={counts['total']} "
                 f"v4_eligible={counts['v4_eligible']} "
                 f"v4_ineligible={counts['v4_ineligible']} "
+                f"v4_witness_eligible={counts['v4_witness_eligible']} "
+                f"eligible_in_active_reserve={counts['eligible_in_active_reserve']} "
+                f"spent_excluded={counts['spent_excluded']} "
+                f"voided_but_restored={counts['voided_but_restored']} "
                 f"v3_eligible_previously={counts['previously_v3_eligible']} "
                 f"still_v4_eligible={counts['previously_v3_eligible_still_v4_eligible']} "
                 f"now_v4_ineligible={counts['previously_v3_eligible_now_v4_ineligible']} "
@@ -1913,7 +2214,8 @@ def main(argv: list[str] | None = None) -> int:
                     print(
                         f"previously_v3_eligible {row['task']} "
                         f"v4_eligible={str(row['v4_eligible']).lower()} "
-                        f"reason={row['v4_reason']}"
+                        f"state={row['eligibility_state']} "
+                        f"reason={row['eligibility_reason']}"
                     )
             return 0
         if args.write:

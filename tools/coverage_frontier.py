@@ -185,6 +185,7 @@ POPULATION_FILES = [
     Path("research/sealed/reserve-populations-v3.json"),
     Path("research/sealed/reserve-populations-v4.json"),
     Path("research/sealed/reserve-populations-v4-eligibility.json"),
+    Path("research/sealed/reserve-populations-v4-eligibility-v2.json"),
     Path("research/experiments/xcii678/reserve-classification.json"),
     Path("research/axis-a/reserve-target-contracts-v4.json"),
     Path("research/axis-a/construction-exposure.json"),

@@ -276,6 +276,43 @@
           "schema": "tekmerion.reserve-populations/v3"
         }
       },
+      "research/sealed/reserve-populations-v4-eligibility-v2.json": {
+        "kind": "json",
+        "sha256": "db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78",
+        "summary": {
+          "assigned_population_counts": {
+            "": 33
+          },
+          "counts": {
+            "currently_spent_total": 8,
+            "eligible_in_active_reserve": 4,
+            "previously_v3_eligible": 5,
+            "previously_v3_eligible_now_v4_ineligible": 1,
+            "previously_v3_eligible_spent_excluded": 1,
+            "previously_v3_eligible_still_v4_eligible": 4,
+            "previously_v3_eligible_still_v4_witness_eligible": 5,
+            "reserve_spent_this_operation": 0,
+            "spent_excluded": 1,
+            "total": 33,
+            "v4_eligible": 4,
+            "v4_ineligible": 29,
+            "v4_witness_eligible": 5,
+            "voided_but_restored": 0
+          },
+          "generated_for": "T11.118.6 deterministic v4 eligibility re-derivation excluding currently spent ids and distinguishing active-reserve eligibility, spent exclusion and void-restored ids",
+          "query_shape_class_counts": {
+            "constant_multiply_mod": 2,
+            "curve_group_point_scalar": 16,
+            "forward_montgomery_conversion": 3,
+            "modular_inverse": 1,
+            "post_quantum_mldsa": 3,
+            "post_quantum_mlkem": 7,
+            "variable_length_montgomery_reduction": 1
+          },
+          "schema": "tekmerion.reserve-v4-rederivation/v2",
+          "v4_eligible_count": 4
+        }
+      },
       "research/sealed/reserve-populations-v4-eligibility.json": {
         "kind": "json",
         "sha256": "e57c3c556cfc55846ff01d0f353abe0498b5f3211f746bdcb871fc15aefa19ed",
@@ -5708,6 +5745,10 @@
       "research/sealed/reserve-populations-v3.json": {
         "bytes": 89055,
         "sha256": "8d55918b8cda419e45e756b6842d715b6e9389e53b421d534eb7f237f9eef08d"
+      },
+      "research/sealed/reserve-populations-v4-eligibility-v2.json": {
+        "bytes": 50779,
+        "sha256": "db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78"
       },
       "research/sealed/reserve-populations-v4-eligibility.json": {
         "bytes": 35975,
