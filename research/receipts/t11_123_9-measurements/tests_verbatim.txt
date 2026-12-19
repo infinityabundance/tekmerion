@@ -1,0 +1,41 @@
+OK: bridge_fwd_cert_selftest (#   BRIDGE_FWD_CERT_OK checks=40 failures=0)
+---
+test_bridge_call_sites_route_through_dispatcher (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_bridge_call_sites_route_through_dispatcher) ... ok
+test_certificate_block_is_generic (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_certificate_block_is_generic) ... ok
+test_general_int_arith_only_behind_guard (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_general_int_arith_only_behind_guard) ... ok
+test_guard_threshold_and_diagnostics (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_guard_threshold_and_diagnostics) ... ok
+test_markers_unique (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_markers_unique) ... ok
+test_selftest_assets (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_selftest_assets) ... ok
+test_trace_harness_anchors_match_once (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_trace_harness_anchors_match_once) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+OK
+---
+test_adjudicate_rejects_tampered_ledger (tests.test_memory_ledger.MemoryLedgerTest.test_adjudicate_rejects_tampered_ledger) ... ok
+test_build_is_deterministic_and_accounts_objects_and_phases (tests.test_memory_ledger.MemoryLedgerTest.test_build_is_deterministic_and_accounts_objects_and_phases) ... ok
+test_committed_ledger_if_present_is_fresh_and_valid (tests.test_memory_ledger.MemoryLedgerTest.test_committed_ledger_if_present_is_fresh_and_valid) ... FAIL
+test_decision_0028_scope_and_authorization (tests.test_memory_ledger.MemoryLedgerTest.test_decision_0028_scope_and_authorization) ... ok
+test_hotspot_classification_mechanisms (tests.test_memory_ledger.MemoryLedgerTest.test_hotspot_classification_mechanisms) ... ok
+test_ledger_integration_references_existing_lifecycle_receipt (tests.test_memory_ledger.MemoryLedgerTest.test_ledger_integration_references_existing_lifecycle_receipt) ... ok
+test_parse_objects_and_rss_summary (tests.test_memory_ledger.MemoryLedgerTest.test_parse_objects_and_rss_summary) ... ok
+test_probe_patch_is_measurement_only_and_handles_all_anchors (tests.test_memory_ledger.MemoryLedgerTest.test_probe_patch_is_measurement_only_and_handles_all_anchors) ... ok
+test_probe_source_has_required_accounting_fields (tests.test_memory_ledger.MemoryLedgerTest.test_probe_source_has_required_accounting_fields) ... ok
+test_proof_consultations_log_stays_empty (tests.test_memory_ledger.MemoryLedgerTest.test_proof_consultations_log_stays_empty) ... ok
+test_regression_gate_and_gate_adjudication (tests.test_memory_ledger.MemoryLedgerTest.test_regression_gate_and_gate_adjudication) ... ok
+
+======================================================================
+FAIL: test_committed_ledger_if_present_is_fresh_and_valid (tests.test_memory_ledger.MemoryLedgerTest.test_committed_ledger_if_present_is_fresh_and_valid)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/1tb_kingston/Tekmerion/tests/test_memory_ledger.py", line 520, in test_committed_ledger_if_present_is_fresh_and_valid
+    self.assertEqual(r.returncode, 0, r.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : memory_ledger: adjudicate=FAIL ledger mismatch stored_sha256=1c9beeecb78ee5595d1acb95b546eb3b4c61b7dec05897567f6649ed00e42b82 recomputed_sha256=5ca4028d39541fbac1bd90a435e52fcd1cc5de96052715c74c8a99ffcd136bfd
+
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.855s
+
+FAILED (failures=1)

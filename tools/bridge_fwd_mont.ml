@@ -313,10 +313,428 @@ let fwd_val_word tm =
   | Comb(Const("int_of_num",_), Comb(Const("val",_), w)) -> Some w
   | _ -> None;;
 
+(* BEGIN FWD_CERT_STANDALONE *)
 let fwd_lf_zero (xs,c) =
   xs = [] && Num.eq_num c fwd_zero;;
 
 let fwd_lf_atoms (xs,_) = List.map fst xs;;
+
+(* ------------------------------------------------------------------------- *)
+(* 6a. Guarded arithmetic close and bounded explicit linear certificate.     *)
+(*                                                                           *)
+(* The historical close handed a depth-limited closure of equalities and     *)
+(* interval bounds to the general `INT_ARITH_TAC'.  On the private p384      *)
+(* witness and the development `tomont_p384' row that closure reaches 46     *)
+(* assumptions and the rational decision procedure allocates without bound   *)
+(* (T11.123.1 receipt, T11.123.9).  The replacement is structural and        *)
+(* generic:                                                                   *)
+(*   * `fwd_int_arith_guard_limit' is a small assumption-count threshold;     *)
+(*     `fwd_guarded_int_arith' refuses general `INT_ARITH_TAC' above it      *)
+(*     with a diagnostic and never silently falls back;                     *)
+(*   * for a larger closure the explicit certificate `fwd_linear_cert_prove' *)
+(*     solves the rational Farkas feasibility system over the hypotheses'    *)
+(*     linear forms with exact `Num' arithmetic (bounded Phase-I simplex,    *)
+(*     Bland's rule), clears denominators, and replays the certificate with  *)
+(*     derived kernel rules only (`INT_SUB_LE', `INT_LE_MUL', `INT_LE_ADD',  *)
+(*     `INT_LE_ANTISYM', `INT_RING' for the final closed identity).  No      *)
+(*     axiom, oracle or unchecked native computation is used.               *)
+(* ------------------------------------------------------------------------- *)
+
+let fwd_int_arith_guard_limit = 8;;
+
+let fwd_pos_le k = ISPEC (mk_numeral k) INT_POS;;
+
+let fwd_eq_scale th k =
+  if Num.eq_num k fwd_one then th
+  else if Num.eq_num k (Num.minus_num fwd_one) then SYM th
+  else if Num.lt_num k fwd_zero then
+    AP_TERM (mk_comb(bridge_int_mul_tm, bridge_int_lit (Num.minus_num k))) (SYM th)
+  else
+    AP_TERM (mk_comb(bridge_int_mul_tm, bridge_int_lit k)) th;;
+
+let fwd_eq_add th1 th2 =
+  MK_COMB(AP_TERM bridge_int_add_tm th1, th2);;
+
+let fwd_has_prefix p s =
+  let n = String.length p in
+  String.length s >= n && String.sub s 0 n = p;;
+
+let fwd_guarded_int_arith label ths goal =
+  let n = List.length ths in
+  if n > fwd_int_arith_guard_limit then
+    failwith (Printf.sprintf
+      "FWD_ARITH_GUARD: refusing general INT_ARITH_TAC for %s on %d assumptions (limit %d)"
+      label n fwd_int_arith_guard_limit)
+  else prove(bridge_mk_imps ths goal, INT_ARITH_TAC);;
+
+let FWD_NOT_NEG_GE = prove
+ (`!G:int. ~(&0 <= --G - &1) <=> (&0 <= G)`,
+  GEN_TAC THEN INT_ARITH_TAC);;
+
+(* BEGIN FWD_LP_STANDALONE *)
+let fwd_cert_lcm a b =
+  if Num.eq_num a fwd_zero || Num.eq_num b fwd_zero then fwd_zero
+  else Num.div_num (Num.mult_num a b) (gcd_num a b);;
+
+(* Exact rational Phase-I simplex for `A z = b, z >= 0', with Bland's rule.   *)
+(* Returns the feasible nonnegative solution or `None' (infeasible).        *)
+let fwd_cert_lp_feasible matrix rhs ncols =
+  let m = Array.length matrix in
+  if Array.length rhs <> m then
+    failwith "FWD_CERT: simplex matrix/rhs row mismatch";
+  if m = 0 then Some (Array.make ncols fwd_zero) else begin
+    let total = ncols + m in
+    let tab = Array.init m (fun i ->
+      let row = Array.make (total + 1) fwd_zero in
+      let neg = Num.lt_num rhs.(i) fwd_zero in
+      for j = 0 to ncols - 1 do
+        let v = matrix.(i).(j) in
+        row.(j) <- if neg then Num.minus_num v else v
+      done;
+      row.(ncols + i) <- fwd_one;
+      row.(total) <- if neg then Num.minus_num rhs.(i) else rhs.(i);
+      row) in
+    let basis = Array.init m (fun i -> ncols + i) in
+    let obj = Array.make total fwd_zero in
+    for j = 0 to ncols - 1 do
+      let s = ref fwd_zero in
+      for i = 0 to m - 1 do s := Num.add_num !s tab.(i).(j) done;
+      obj.(j) <- Num.minus_num !s
+    done;
+    let iterations = ref 0 in
+    let max_iterations = 20000 in
+    let rec loop () =
+      let enter = ref (-1) in
+      let j = ref 0 in
+      while !enter < 0 && !j < total do
+        if Num.lt_num obj.(!j) fwd_zero then enter := !j;
+        incr j
+      done;
+      if !enter >= 0 then begin
+        incr iterations;
+        if !iterations > max_iterations then
+          failwith "FWD_CERT: simplex iteration budget exceeded";
+        let e = !enter in
+        let leave = ref (-1) and best = ref fwd_zero in
+        for i = 0 to m - 1 do
+          let c = tab.(i).(e) in
+          if Num.lt_num fwd_zero c then begin
+            let theta = Num.div_num tab.(i).(total) c in
+            if !leave < 0 || Num.lt_num theta !best ||
+               (Num.eq_num theta !best && basis.(i) < basis.(!leave)) then begin
+              best := theta; leave := i
+            end
+          end
+        done;
+        if !leave < 0 then
+          failwith "FWD_CERT: simplex ratio-test failure";
+        let l = !leave in
+        let piv = tab.(l).(e) in
+        for q = 0 to total do
+          tab.(l).(q) <- Num.div_num tab.(l).(q) piv
+        done;
+        for i = 0 to m - 1 do
+          if i <> l then begin
+            let fac = tab.(i).(e) in
+            if not (Num.eq_num fac fwd_zero) then
+              for q = 0 to total do
+                tab.(i).(q) <-
+                  Num.sub_num tab.(i).(q) (Num.mult_num fac tab.(l).(q))
+              done
+          end
+        done;
+        let fac = obj.(e) in
+        if not (Num.eq_num fac fwd_zero) then
+          for q = 0 to total - 1 do
+            obj.(q) <- Num.sub_num obj.(q) (Num.mult_num fac tab.(l).(q))
+          done;
+        basis.(l) <- e;
+        loop ()
+      end in
+    loop ();
+    let value = ref fwd_zero in
+    for i = 0 to m - 1 do
+      if basis.(i) >= ncols then value := Num.add_num !value tab.(i).(total)
+    done;
+    if not (Num.eq_num !value fwd_zero) then None else begin
+      let z = Array.make ncols fwd_zero in
+      for i = 0 to m - 1 do
+        if basis.(i) < ncols then z.(basis.(i)) <- tab.(i).(total)
+      done;
+      for j = 0 to ncols - 1 do
+        if Num.lt_num z.(j) fwd_zero then
+          failwith "FWD_CERT: negative solution entry"
+      done;
+      for i = 0 to m - 1 do
+        let s = ref fwd_zero in
+        for j = 0 to ncols - 1 do
+          let a = matrix.(i).(j) in
+          if not (Num.eq_num a fwd_zero) && not (Num.eq_num z.(j) fwd_zero) then
+            s := Num.add_num !s (Num.mult_num a z.(j))
+        done;
+        if not (Num.eq_num !s rhs.(i)) then
+          failwith "FWD_CERT: simplex primal replay mismatch"
+      done;
+      Some z
+    end
+  end;;
+(* END FWD_LP_STANDALONE *)
+
+let fwd_cert_lf_le tm =
+  match tm with
+  | Comb(Comb(Const("int_le",_),a),b) when type_of a = `:int` ->
+      (match bridge_lf_of_term a, bridge_lf_of_term b with
+       | Some fa, Some fb -> Some(bridge_lf_add fb (bridge_lf_neg fa))
+       | _ -> None)
+  | _ -> None;;
+
+let fwd_cert_lf_lt tm =
+  match tm with
+  | Comb(Comb(Const("int_lt",_),a),b) when type_of a = `:int` ->
+      (match bridge_lf_of_term a, bridge_lf_of_term b with
+       | Some fa, Some fb ->
+           Some(bridge_lf_add (bridge_lf_add fb (bridge_lf_neg fa))
+                              ([], Num.minus_num fwd_one))
+       | _ -> None)
+  | _ -> None;;
+
+let fwd_cert_lf_eq tm =
+  if is_eq tm && type_of (lhand tm) = `:int` then
+    match bridge_lf_of_term (lhand tm), bridge_lf_of_term (rand tm) with
+    | Some fl, Some fr -> Some(bridge_lf_add fl (bridge_lf_neg fr))
+    | _ -> None
+  else None;;
+
+(* Build a kernel-checked proof of `0 <= g_tm' from the antecedent terms,    *)
+(* returning a theorem whose hypotheses are a subset of `hyps_terms'.        *)
+let fwd_cert_nonneg hyps_terms g_tm =
+  let zero_tm = bridge_int_lit fwd_zero in
+  let one_tm = bridge_int_lit fwd_one in
+  let sub_tm = `(-):int->int->int` in
+  let eqs = ref [] and ineqs = ref [] in
+  List.iteri (fun idx tm ->
+      match tm with
+      | Comb(Comb(Const("int_le",_),a),b) when type_of a = `:int` ->
+          (match fwd_cert_lf_le tm with
+           | Some f -> ineqs := (idx, tm, 0, a, b, f) :: !ineqs
+           | None -> ())
+      | Comb(Comb(Const("int_lt",_),a),b) when type_of a = `:int` ->
+          (match fwd_cert_lf_lt tm with
+           | Some f -> ineqs := (idx, tm, 1, a, b, f) :: !ineqs
+           | None -> ())
+      | _ when is_eq tm && type_of (lhand tm) = `:int` ->
+          (match fwd_cert_lf_eq tm with
+           | Some f -> eqs := (idx, tm, f) :: !eqs
+           | None -> ())
+      | _ -> ()) hyps_terms;
+  let eqs = List.rev !eqs and ineqs = List.rev !ineqs in
+  let g_form = match bridge_lf_of_term g_tm with
+    | Some f -> f
+    | None -> failwith "FWD_CERT: goal is not linear" in
+  let n_form =
+    bridge_lf_add (bridge_lf_scale (Num.minus_num fwd_one) g_form)
+                  ([], Num.minus_num fwd_one) in
+  let n_tm =
+    mk_binop sub_tm (mk_comb(bridge_int_neg_tm, g_tm)) one_tm in
+  let atoms =
+    setify (List.concat (List.map fwd_lf_atoms
+      (g_form :: List.map (fun (_,_,f) -> f) eqs
+              @ List.map (fun (_,_,_,_,_,f) -> f) ineqs))) in
+  let n_eq = List.length eqs and n_ineq = List.length ineqs in
+  let eq_arr = Array.of_list eqs and ineq_arr = Array.of_list ineqs in
+  let atoms_arr = Array.of_list atoms in
+  let m_atoms = Array.length atoms_arr in
+  let total_col = 2 * n_eq + n_ineq in
+  let ncols = total_col + 1 in
+  let m = m_atoms + 1 in
+  let matrix = Array.init m (fun _ -> Array.make ncols fwd_zero) in
+
+  for r = 0 to m - 1 do
+    let row = matrix.(r) in
+    let coeff f =
+      if r < m_atoms then bridge_lf_coeff atoms_arr.(r) (fst f)
+      else snd f in
+    for i = 0 to n_eq - 1 do
+      let (_,_,f) = eq_arr.(i) in
+      let c = coeff f in
+      row.(i) <- c;
+      row.(n_eq + i) <- Num.minus_num c
+    done;
+    for j = 0 to n_ineq - 1 do
+      let (_,_,_,_,_,f) = ineq_arr.(j) in
+      row.(2 * n_eq + j) <- coeff f
+    done;
+    row.(total_col) <- coeff n_form
+  done;
+  let rhs = Array.init m (fun r ->
+    if r < m_atoms then fwd_zero else Num.minus_num fwd_one) in
+  let z = match fwd_cert_lp_feasible matrix rhs ncols with
+    | Some z -> z
+    | None -> failwith "FWD_CERT_NOMATCH" in
+  let lam i = Num.sub_num z.(i) z.(n_eq + i) in
+  let mu j = z.(2 * n_eq + j) in
+  let nu = z.(total_col) in
+  (* Exact rational replay of the certificate before any proof is built. *)
+  let comb = ref ([], fwd_zero) in
+  for i = 0 to n_eq - 1 do
+    let (_,_,f) = eq_arr.(i) in
+    comb := bridge_lf_add !comb (bridge_lf_scale (lam i) f)
+  done;
+  for j = 0 to n_ineq - 1 do
+    let (_,_,_,_,_,f) = ineq_arr.(j) in
+    comb := bridge_lf_add !comb (bridge_lf_scale (mu j) f)
+  done;
+  comb := bridge_lf_add !comb (bridge_lf_scale nu n_form);
+  if fst !comb <> [] ||
+     not (Num.eq_num (snd !comb) (Num.minus_num fwd_one)) then
+    failwith "FWD_CERT: rational certificate replay mismatch";
+  let den_acc = ref fwd_one in
+  let add_den q =
+    den_acc := fwd_cert_lcm !den_acc
+      (Num.abs_num (snd (numdom q))) in
+  for i = 0 to n_eq - 1 do add_den (lam i) done;
+  for j = 0 to n_ineq - 1 do add_den (mu j) done;
+  add_den nu;
+  let D = !den_acc in
+  if not (Num.is_integer_num D) || Num.le_num D fwd_zero then
+    failwith "FWD_CERT: invalid cleared denominator";
+  let int_w q =
+    let w = Num.mult_num q D in
+    if not (Num.is_integer_num w) then
+      failwith "FWD_CERT: non-integral cleared weight";
+    w in
+  (* Equality combination `EL = ER'. *)
+  let eq_pieces = List.filter_map (fun i ->
+      let (_,tm,_) = eq_arr.(i) in
+      let w = int_w (lam i) in
+      if Num.eq_num w fwd_zero then None
+      else Some(fwd_eq_scale (ASSUME tm) w)) (List.init n_eq (fun i -> i)) in
+  let eq_combo_opt =
+    match eq_pieces with
+    | [] -> None
+    | p0 :: ps -> Some(List.fold_left fwd_eq_add p0 ps) in
+  (* Inequality combination `0 <= I_sum'. *)
+  let le_pieces = ref [] in
+  for j = 0 to n_ineq - 1 do
+    let (_,tm,kind,a,b,_) = ineq_arr.(j) in
+    let m = int_w (mu j) in
+    if Num.lt_num m fwd_zero then
+      failwith "FWD_CERT: negative inequality multiplier";
+    if not (Num.eq_num m fwd_zero) then begin
+      let h0 =
+        if kind = 0 then
+          EQ_MP (SYM (ISPECL [b; a] INT_SUB_LE)) (ASSUME tm)
+        else
+          let a1 = mk_binop bridge_int_add_tm a one_tm in
+          let th1 = EQ_MP (ISPECL [a; b] INT_LT_DISCRETE) (ASSUME tm) in
+          EQ_MP (SYM (ISPECL [b; a1] INT_SUB_LE)) th1 in
+      let p = rand (concl h0) in
+      if Num.eq_num m fwd_one then le_pieces := (h0, p) :: !le_pieces
+      else begin
+        let hs = MP (ISPECL [bridge_int_lit m; p] INT_LE_MUL)
+                   (CONJ (fwd_pos_le m) h0) in
+        le_pieces := (hs, rand (concl hs)) :: !le_pieces
+      end
+    end
+  done;
+  let nu_w = int_w nu in
+  if Num.lt_num nu_w fwd_zero then
+    failwith "FWD_CERT: negative goal-negation multiplier";
+  if not (Num.eq_num nu_w fwd_zero) then begin
+    let ptm = BRIDGE_INT_LE zero_tm n_tm in
+    let h0 = ASSUME ptm in
+    if Num.eq_num nu_w fwd_one then le_pieces := (h0, n_tm) :: !le_pieces
+    else begin
+      let hs = MP (ISPECL [bridge_int_lit nu_w; n_tm] INT_LE_MUL)
+                 (CONJ (fwd_pos_le nu_w) h0) in
+      le_pieces := (hs, rand (concl hs)) :: !le_pieces
+    end
+  end;
+  let le_pieces = List.rev !le_pieces in
+  let (h_le_sum, i_sum_tm) =
+    match le_pieces with
+    | [] -> (ISPEC zero_tm INT_LE_REFL, zero_tm)
+    | (h0, p0) :: rest ->
+        List.fold_left (fun (h, p) (h2, p2) ->
+            let h' = MP (ISPECL [p; p2] INT_LE_ADD) (CONJ h h2) in
+            (h', rand (concl h'))) (h0, p0) rest in
+  let minus_D_tm = bridge_int_lit (Num.minus_num D) in
+  let h_isum_eq =
+    match eq_combo_opt with
+    | None ->
+        prove(mk_eq(i_sum_tm, minus_D_tm), CONV_TAC INT_RING)
+    | Some eq_combo ->
+        let el = lhand (concl eq_combo)
+        and er = rand (concl eq_combo) in
+        let eq_delta = mk_binop sub_tm el er in
+        let h_eq0 = EQ_MP (SYM (ISPECL [el; er] INT_SUB_0)) eq_combo in
+        let h_add_zero =
+          TRANS (MK_COMB(AP_TERM bridge_int_add_tm h_eq0, REFL i_sum_tm))
+                (ISPEC i_sum_tm INT_ADD_LID) in
+        let h_id =
+          prove(mk_eq(mk_binop bridge_int_add_tm eq_delta i_sum_tm,
+                      minus_D_tm), CONV_TAC INT_RING) in
+        TRANS (SYM h_add_zero) h_id in
+  let le_zero_fn = mk_comb(`(<=):int->int->bool`, zero_tm) in
+  let h_le_false = EQ_MP (AP_TERM le_zero_fn h_isum_eq) h_le_sum in
+  let p_ground = BRIDGE_INT_LE zero_tm minus_D_tm in
+  let h_not_ground =
+    let hP = ASSUME p_ground in
+    NOT_INTRO (DISCH p_ground (EQ_MP (INT_LE_CONV p_ground) hP)) in
+  let fth = MP (NOT_ELIM h_not_ground) h_le_false in
+  let p_neg = BRIDGE_INT_LE zero_tm n_tm in
+  let h_not_neg = NOT_INTRO (DISCH p_neg fth) in
+  let h_goal = EQ_MP (SPEC g_tm FWD_NOT_NEG_GE) h_not_neg in
+  h_goal;;
+
+let fwd_linear_cert_prove ths goal =
+  let hyps_terms = List.map concl ths in
+  let goff = `(-):int->int->int` in
+  let finish h_goal =
+    let th = itlist (fun tm t -> DISCH tm t) hyps_terms h_goal in
+    let expected = bridge_mk_imps ths goal in
+    if not (aconv (concl th) expected) then
+      failwith "FWD_CERT: conclusion mismatch";
+    if hyp th <> [] then
+      failwith "FWD_CERT: certificate left hypotheses";
+    th in
+  match goal with
+  | Comb(Comb(Const("int_le",_),a),b) when type_of a = `:int` ->
+      let g_tm = mk_binop goff b a in
+      let h_raw = fwd_cert_nonneg hyps_terms g_tm in
+      finish (EQ_MP (ISPECL [b; a] INT_SUB_LE) h_raw)
+  | Comb(Comb(Const("int_lt",_),a),b) when type_of a = `:int` ->
+      let a1 = mk_binop bridge_int_add_tm a (bridge_int_lit fwd_one) in
+      let g_tm = mk_binop goff b a1 in
+      let h_raw = fwd_cert_nonneg hyps_terms g_tm in
+      let h_le = EQ_MP (ISPECL [b; a1] INT_SUB_LE) h_raw in
+      finish (EQ_MP (SYM (ISPECL [a; b] INT_LT_DISCRETE)) h_le)
+  | _ when is_eq goal && type_of (lhand goal) = `:int` ->
+      let l = lhand goal and r = rand goal in
+      let h_lr = EQ_MP (ISPECL [r; l] INT_SUB_LE)
+                   (fwd_cert_nonneg hyps_terms (mk_binop goff r l)) in
+      let h_rl = EQ_MP (ISPECL [l; r] INT_SUB_LE)
+                   (fwd_cert_nonneg hyps_terms (mk_binop goff l r)) in
+      let h_eq = EQ_MP (ISPECL [l; r] INT_LE_ANTISYM) (CONJ h_lr h_rl) in
+      finish h_eq
+  | _ -> failwith "FWD_CERT: unsupported goal shape";;
+
+let fwd_prove_imps label ths goal =
+  let n = List.length ths in
+  if n <= fwd_int_arith_guard_limit then
+    fwd_guarded_int_arith label ths goal
+  else
+    try fwd_linear_cert_prove ths goal
+    with Failure s ->
+      if s = "FWD_CERT_NOMATCH" then
+        failwith (Printf.sprintf
+          "FWD_CERT_NOMATCH: no explicit linear certificate for %s (%d assumptions)"
+          label n)
+      else
+        failwith (Printf.sprintf
+          "FWD_ARITH_GUARD: refusing general INT_ARITH_TAC for %s on %d assumptions (limit %d): %s"
+          label n fwd_int_arith_guard_limit s);;
+(* END FWD_CERT_STANDALONE *)
 
 let fwd_val_hi_le atom w =
   if type_of w = `:int64` then ISPEC w FWD_VAL_HI_64
@@ -325,7 +743,7 @@ let fwd_val_hi_le atom w =
     let hi = Num.sub_num (fwd_pow2 bits) fwd_one in
     let h = fwd_norm_th (BRIDGE_BOUND_VAL_HI w) in
     let goal = mk_binop `(<=):int->int->bool` atom (bridge_int_lit hi) in
-    let th = prove(bridge_mk_imps [h] goal, INT_ARITH_TAC) in
+    let th = fwd_prove_imps "fwd_val_hi_le" [h] goal in
     MP th h
   end;;
 
@@ -366,12 +784,12 @@ let fwd_bound_tgt atom side v =
 
 let fwd_prove_bound atom ths side v =
   let goal = fwd_bound_tgt atom side v in
-  let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
+  let th = fwd_prove_imps "fwd_prove_bound" ths goal in
   List.fold_left (fun acc h -> MP acc h) th ths;;
 
 let fwd_contradiction lo_th hi_th lo hi =
   if not (Num.lt_num hi lo) then failwith "fwd_contradiction: not contradictory" else
-  let th = prove(bridge_mk_imps [lo_th; hi_th] `F`, INT_ARITH_TAC) in
+  let th = fwd_guarded_int_arith "fwd_contradiction" [lo_th; hi_th] `F` in
   let fth = List.fold_left (fun acc h -> MP acc h) th [lo_th; hi_th] in
   fwd_contra_ref := Some fth;
   failwith "FWD_REAL_CONTRADICTION";;
@@ -476,7 +894,7 @@ let fwd_forced_eqs tbl atoms =
     match lo,hi with
     | Some(lv,lth), Some(hv,hth) when Num.eq_num lv hv ->
         let goal = mk_eq(a, bridge_int_lit lv) in
-        let th = prove(bridge_mk_imps [lth; hth] goal, INT_ARITH_TAC) in
+        let th = fwd_prove_imps "fwd_forced_eqs" [lth; hth] goal in
         let eqth = List.fold_left (fun acc h -> MP acc h) th [lth; hth] in
         Some(a,lv,eqth)
     | _ -> None) atoms;;
@@ -627,17 +1045,6 @@ let fwd_num_lin_term (xs,c) =
   | t::ts -> List.fold_left (fun a b -> mk_binop `(+):num->num->num` a b) t ts;;
 
 (* build combined theorem for weights over rows (th, form) *)
-let fwd_eq_scale th k =
-  if Num.eq_num k fwd_one then th
-  else if Num.eq_num k (Num.minus_num fwd_one) then SYM th
-  else if Num.lt_num k fwd_zero then
-    AP_TERM (mk_comb(bridge_int_mul_tm, bridge_int_lit (Num.minus_num k))) (SYM th)
-  else
-    AP_TERM (mk_comb(bridge_int_mul_tm, bridge_int_lit k)) th;;
-
-let fwd_eq_add th1 th2 =
-  MK_COMB(AP_TERM bridge_int_add_tm th1, th2);;
-
 let fwd_combine_theorems rows weights =
   let pieces = List.filter_map (fun (i,k) ->
       if Num.eq_num k fwd_zero then None else
@@ -713,9 +1120,10 @@ let fwd_try_force_atom rows tbl target max_rows =
   let try_val v =
     let goal = mk_eq(target, bridge_int_lit v) in
     try
-      let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
+      let th = fwd_prove_imps "fwd_try_force_atom" ths goal in
       Some (List.fold_left (fun acc h -> MP acc h) th ths)
-    with Failure _ -> None in
+    with Failure s ->
+      if fwd_has_prefix "FWD_ARITH_GUARD" s then raise (Failure s) else None in
   match try_val fwd_zero with
   | Some th -> Some(fwd_zero, th)
   | None ->
@@ -751,9 +1159,10 @@ let fwd_try_force_bound rows tbl target side v max_rows =
   let goal = if side = 0 then BRIDGE_INT_LE (bridge_int_lit v) target
              else BRIDGE_INT_LE target (bridge_int_lit v) in
   try
-    let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
+    let th = fwd_prove_imps "fwd_try_force_bound" ths goal in
     Some(List.fold_left (fun acc h -> MP acc h) th ths)
-  with Failure _ -> None;;
+  with Failure s ->
+    if fwd_has_prefix "FWD_ARITH_GUARD" s then raise (Failure s) else None;;
 
 
 let FWD_OF_NUM_ADD = prove
@@ -916,9 +1325,9 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
       let update_tbl_eq tb a v eqth =
         let lo_goal = BRIDGE_INT_LE (bridge_int_lit v) a in
         let hi_goal = BRIDGE_INT_LE a (bridge_int_lit v) in
-        let lo_th = let imp = prove(bridge_mk_imps [eqth] lo_goal, INT_ARITH_TAC) in
+        let lo_th = let imp = fwd_prove_imps "update_tbl_eq" [eqth] lo_goal in
           MP imp eqth in
-        let hi_th = let imp = prove(bridge_mk_imps [eqth] hi_goal, INT_ARITH_TAC) in
+        let hi_th = let imp = fwd_prove_imps "update_tbl_eq" [eqth] hi_goal in
           MP imp eqth in
         fwd_tbl_set tb a (Some(v,lo_th), Some(v,hi_th)) in
       let word_bits =
@@ -1035,7 +1444,7 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
         | None -> failwith "FWD_REAL: converted goal is not linear" in
       let weights = fwd_solve_linear goal_form row_forms in
       let combined = fwd_combine_theorems rows_plus weights in
-      let imp = try prove(bridge_mk_imps [combined] want_int_tm, INT_ARITH_TAC)
+      let imp = try fwd_prove_imps "fwd_final_certificate" [combined] want_int_tm
         with _ -> failwith "FWD_REAL: linear certificate did not bridge to goal" in
       let want_int_th = MP imp combined in
       let want_num_eq_th = EQ_MP (SYM th_conv) want_int_th in

@@ -799,3 +799,14 @@ outside the tracked tree.
   threshold guard, generic fix; re-emit/recheck under T11.123.9).
 - Do **not** mark the sealed attempt-2 re-execution or any retry/reserve
   spend done: this work is development-diagnostic only under decision 0028.
+
+## 14. Post-publication ledger freshness correction
+
+The ledger's `lifecycle_perf_receipt` input hash was refreshed after the
+derived lifecycle report changed. Measurements are unchanged; the current
+`research/axis-a/mathematical-memory-ledger.json` SHA-256 is
+`fbe3d7c85675627dc122a37317d9a0a5374577100018fce9b9a6681be100e5a0`
+(7,911,294 bytes). The earlier hash
+`1c9beeecb78ee5595d1acb95b546eb3b4c61b7dec05897567f6649ed00e42b82` in
+Section 4 and command transcripts is superseded by this correction; the
+forensic measurement evidence is unchanged.

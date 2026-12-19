@@ -27187,6 +27187,15 @@ independent adjudication. Capture every requirement and execute sequentially:
   `x86.bignum_tomont_p384` carries preregistered 1–2 GB memory budget.
   *Acceptance:* measured fixes + generic constructor tests + witness-family/
   census validation or exact blocker; pushed/mirrored.
+  **Partial (XCII.778):** replaced the giant forward-Montgomery `INT_ARITH_TAC`
+  with a bounded explicit linear-combination certificate + guard (limit 8) in
+  `tools/bridge_fwd_mont.ml`; 40-check OCaml selftest + 7 Python tests pass;
+  development `tomont_p384` no longer OOMs (22.8 GiB-class blow-up → cgroup
+  peak 570,793,984 B, max live 488,969,632 B, gate pass), private witness still
+  checks with same conclusion (cgroup peak 454,541,312 B). Remaining: residual
+  quotient atom forcing failure `FWD_REAL: cannot force residual quotient
+  atoms`, other `tools/bridge.ml` direct `INT_ARITH_TAC` call sites, and
+  refreeze/re-emit/full census validation under separate authorization.
 
 - [ ] **T11.123.10 (P0) Space certificates for every emitted proof (frontier).**
   Carry a certified upper bound on memory needed to check each emitted proof,

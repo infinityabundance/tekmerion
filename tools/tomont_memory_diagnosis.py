@@ -163,13 +163,13 @@ PROPAGATE_NEW = (
 PROVE_BOUND_OLD = (
     "let fwd_prove_bound atom ths side v =\n"
     "  let goal = fwd_bound_tgt atom side v in\n"
-    "  let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in"
+    "  let th = fwd_prove_imps \"fwd_prove_bound\" ths goal in"
 )
 PROVE_BOUND_NEW = (
     "let fwd_prove_bound atom ths side v =\n"
     "  let goal = fwd_bound_tgt atom side v in\n"
     '  Tek_mem_probe.trace_stage (Printf.sprintf "bridge:prove_bound:%d:%d:entry" side (List.length ths));\n'
-    "  let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in\n"
+    "  let th = fwd_prove_imps \"fwd_prove_bound\" ths goal in\n"
     '  Tek_mem_probe.trace_stage (Printf.sprintf "bridge:prove_bound:%d:%d:exit" side (List.length ths));'
 )
 
@@ -225,46 +225,48 @@ SOLVE_TRACE_PATCHES = [
         "  let try_val v =\n"
         "    let goal = mk_eq(target, bridge_int_lit v) in\n"
         "    try\n"
-        "      let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in\n"
+        "      let th = fwd_prove_imps \"fwd_try_force_atom\" ths goal in\n"
         "      Some (List.fold_left (fun acc h -> MP acc h) th ths)\n"
-        "    with Failure _ -> None in",
+        "    with Failure s ->\n"
+        "      if fwd_has_prefix \"FWD_ARITH_GUARD\" s then raise (Failure s) else None in",
         "  let try_val v =\n"
         "    let goal = mk_eq(target, bridge_int_lit v) in\n"
         '    Tek_mem_probe.trace_stage (Printf.sprintf "bridge:force_atom:prove:entry:%d" (List.length ths));\n'
         "    try\n"
-        "      let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in\n"
+        "      let th = fwd_prove_imps \"fwd_try_force_atom\" ths goal in\n"
         '      Tek_mem_probe.trace_stage "bridge:force_atom:prove:exit";\n'
         "      Some (List.fold_left (fun acc h -> MP acc h) th ths)\n"
-        "    with Failure _ -> None in",
+        "    with Failure s ->\n"
+        "      if fwd_has_prefix \"FWD_ARITH_GUARD\" s then raise (Failure s) else None in",
     ),
     (
         "trace_force_bound_prove",
         "  let goal = if side = 0 then BRIDGE_INT_LE (bridge_int_lit v) target\n"
         "             else BRIDGE_INT_LE target (bridge_int_lit v) in\n"
         "  try\n"
-        "    let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in",
+        "    let th = fwd_prove_imps \"fwd_try_force_bound\" ths goal in",
         '  Tek_mem_probe.trace_stage (Printf.sprintf "bridge:force_bound:prove:entry:%d:%d:%d" side (List.length ths) max_rows);\n'
         "  let goal = if side = 0 then BRIDGE_INT_LE (bridge_int_lit v) target\n"
         "             else BRIDGE_INT_LE target (bridge_int_lit v) in\n"
         "  try\n"
-        "    let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in\n"
+        "    let th = fwd_prove_imps \"fwd_try_force_bound\" ths goal in\n"
         '    Tek_mem_probe.trace_stage (Printf.sprintf "bridge:force_bound:prove:exit:%d" side);',
     ),
     (
         "trace_update_tbl_lo",
-        "        let lo_th = let imp = prove(bridge_mk_imps [eqth] lo_goal, INT_ARITH_TAC) in\n"
+        "        let lo_th = let imp = fwd_prove_imps \"update_tbl_eq\" [eqth] lo_goal in\n"
         "          MP imp eqth in",
         '        Tek_mem_probe.trace_stage "bridge:update_tbl:lo:entry";\n'
-        "        let lo_th = let imp = prove(bridge_mk_imps [eqth] lo_goal, INT_ARITH_TAC) in\n"
+        "        let lo_th = let imp = fwd_prove_imps \"update_tbl_eq\" [eqth] lo_goal in\n"
         "          MP imp eqth in\n"
         '        Tek_mem_probe.trace_stage "bridge:update_tbl:lo:exit";',
     ),
     (
         "trace_update_tbl_hi",
-        "        let hi_th = let imp = prove(bridge_mk_imps [eqth] hi_goal, INT_ARITH_TAC) in\n"
+        "        let hi_th = let imp = fwd_prove_imps \"update_tbl_eq\" [eqth] hi_goal in\n"
         "          MP imp eqth in",
         '        Tek_mem_probe.trace_stage "bridge:update_tbl:hi:entry";\n'
-        "        let hi_th = let imp = prove(bridge_mk_imps [eqth] hi_goal, INT_ARITH_TAC) in\n"
+        "        let hi_th = let imp = fwd_prove_imps \"update_tbl_eq\" [eqth] hi_goal in\n"
         "          MP imp eqth in\n"
         '        Tek_mem_probe.trace_stage "bridge:update_tbl:hi:exit";',
     ),
@@ -319,10 +321,10 @@ BRIDGE_STAGE_PATCHES = [
     ),
     (
         "before_cert",
-        "      let imp = try prove(bridge_mk_imps [combined] want_int_tm, INT_ARITH_TAC)",
+        "      let imp = try fwd_prove_imps \"fwd_final_certificate\" [combined] want_int_tm",
         '      let () = Tek_mem_probe.stage_terms "bridge:before_cert"\n'
         '        [want_int_tm; w] in\n'
-        '      let imp = try prove(bridge_mk_imps [combined] want_int_tm, INT_ARITH_TAC)',
+        '      let imp = try fwd_prove_imps \"fwd_final_certificate\" [combined] want_int_tm',
     ),
     (
         "after_cert",
