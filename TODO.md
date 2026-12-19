@@ -26566,3 +26566,158 @@ without production wiring.
   and honest outcome reporting; continue sustained progress toward 898/898.
   *Acceptance:* eligibility/rehearsal evidence and preregistered protected
   evaluation or honest blocker; pushed/mirrored.
+
+## T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)
+
+Every explicit ask from the two 2026-12-19 review messages is captured here and
+must be closed with evidence, pushed and mirrored. Overlapping items cross-ref
+the existing T11.119 entries rather than dropping either statement.
+
+- [ ] **T11.120.1 (P0) Attempt-2 final memory-limited run (at most one more
+  run; preregistered final).** Before seeing any result, preregister the final
+  memory ladder (28G cgroup `memory.max` with `MemorySwapMax=0` and
+  `OOMPolicy=continue`, then at most one run at the host-safe maximum if 28G
+  caps), a generous wall-clock limit, and OpenTimestamps-anchor it. Change only
+  memory from the prior 6G run: re-verify the pinned answer `7ea3fd16…` SHA
+  immediately before launch, use the same freeze digests and driver, never
+  read the answer text, sample RSS once per second with the curve recorded.
+  Record a capped run as `no verdict: resource limit` (not refused and not a
+  failure of the target) in the spend ledger; if it closes report the memory
+  needed and true peak beside the 0.39 GB private witness; treat the ~16×
+  higher memory peak as the next performance problem, not a refutation. Stop
+  after the preregistered final run(s). *Acceptance:* OTS-anchored final
+  preregistration predating run, exact pinned-answer/engine/driver checks,
+  sequential capped run(s), 1 s RSS samples, spend/attempt ledger update,
+  verdict/memory result or honest resource-limit report; pushed/mirrored.
+
+- [ ] **T11.120.2 (P0) Witness families rather than single witnesses.** For
+  each eligible family, write several private implementations using different
+  algorithms — Montgomery multiplication by R², shift-and-fold over the
+  special form, and interleaved reduction — and require eligibility to close
+  every variant within a preregistered resource budget. *Acceptance:* family
+  variants generated/committed, all run under preregistered budgets, per-
+  variant results and eligibility rule recorded; pushed/mirrored.
+
+- [ ] **T11.120.3 (P1) Rehearsed-path equals run-path guard.** Eliminate the
+  recurring path mismatch (the copied driver `ROOT` resolving to `.bench/`):
+  add absolute/canonical path resolution and a preflight assertion/test that
+  the rehearsed path and the executed path are identical before launch.
+  *Acceptance:* guard/tool test and receipt; pushed/mirrored.
+
+- [ ] **T11.120.4 (P0) Classify the 171 unmatched rows from git history.**
+  Resolve template origin and date against the lock for all 171 rows currently
+  marked `unknown-needs-review` in `research/axis-a/template-provenance-rows.
+  json`, naming each row's introducing commit/template origin and exposure
+  class; keep any genuine unknowns explicit. *Acceptance:* updated provenance
+  map/row report/tool/tests/receipt; pushed/mirrored.
+
+- [ ] **T11.120.5 (P0) Publish the third headline: post-lock clean-provenance
+  and self-contained accepted rows.** Add a separate headline counting rows
+  built after the lock with clean provenance and self-contained answers
+  (expected small), without conflating it with the 279 historical, 246 strict
+  self-contained, or any independent-construction claim. Surface it in the
+  derived status/dashboard/CLAIMS/README/SOUNDNESS and track it as the goal
+  metric to grow. *Acceptance:* derived status/report/tests/docs updated and
+  checked; pushed/mirrored.
+
+- [ ] **T11.120.6 (P0) Regenerate the drifted `cmul` dev row under the current
+  contract and re-settle its 100 mutants.** Regenerate the private `cmul` dev
+  row (`arm.bignum_cmul_dev_n6`) and its query/object/manifest under the current
+  full-reduction guard contract (`a < p_cmul_dev_n6`), re-run the 100-mutant
+  campaign, then settle every survivor through emission and the kernel with
+  attempt ledgers; update the defect ledger honestly. *Acceptance:* regenerated
+  row + 100-mutant results + survivor settlement + tests/receipt;
+  pushed/mirrored.
+
+- [ ] **T11.120.7 (P0) Automatic dev-row freeze-drift census check.** Add a
+  census/check proving the current freeze can re-emit every committed dev row
+  (catching row/engine drift such as the legacy-guard mismatch automatically),
+  with permanent tests and report/`--check`. *Acceptance:* tool/check/tests/
+  report/receipt; pushed/mirrored.
+
+- [ ] **T11.120.8 (P0) Repair the 33 pending self-containment rows (review
+  priority 1).** Repair/replace through sanctioned generation/admission tooling
+  (no raw answer/ledger edits; exact blockers where not yet repairable) so
+  strict admissions can grow back toward 279, while keeping the 33 rows
+  explicitly pending until repaired. *Acceptance:* repair plan/tooling/tests,
+  repaired rows or exact blockers, strict headline updated honestly;
+  pushed/mirrored.
+
+- [ ] **T11.120.9 (P0) Production snapshot trust boundary, provenance closure
+  and dependency-directed invalidation (review priorities 2 & 7; formalizes
+  T11.119.9).** Implement `Restore(s,c)=Ok(v) => Valid(v) & Applicable(v,c) &
+  Admissible(v,c)` with private-constructor validated snapshot types and no
+  unchecked deserialization; propagate provenance transitively through every
+  mathematical object (`P(v)=P_local(v) ∪ ⋃ P(u_i)`) including relationships,
+  bounds, certificates, canonicalisation, DSFB, lemmas and snapshots; enforce
+  knowledge-policy admissibility on the full dependency closure while keeping
+  mathematical validity and knowledge admissibility separate; and investigate
+  fine-grained dependency-directed invalidation that preserves unaffected work
+  only when equivalence/dependency conditions are independently established.
+  Move toward the production/Rust boundary where feasible or record the exact
+  blocker. *Acceptance:* spec/invariant, implementation/tests, provenance-
+  closure policy checks, invalidation design/prototype or blocker, measured
+  checks/receipt; pushed/mirrored.
+
+- [ ] **T11.120.10 (P1) Certified canonicalisation expansion (review priority
+  3).** Expand certified canonicalisation/admissible structural reuse across
+  additional mathematical forms, with exact certificates and transfer tests.
+  *Acceptance:* implemented checked canonicalisation extensions + tests/receipt
+  or precise blockers; pushed/mirrored.
+
+- [ ] **T11.120.11 (P1) Template replacement programme (review priority 4).**
+  For each target template family (Montgomery mul/sqr, almost-Montgomery,
+  P521, P256K1, Karatsuba, MADD/CMADD, carry/exit-frame, modular loops), track
+  four stages — inventory (done in XCII.770), generalise, replace, validate
+  transfer. Replacement requires its own admissible mathematical derivation and
+  provenance; merely rewriting a historically exposed template in Rust does not
+  establish independence. *Acceptance:* per-family stage ledger, at least one
+  end-to-end general derivation/replacement with provenance and transfer
+  validation or exact blocker; pushed/mirrored.
+
+- [ ] **T11.120.12 (P1) Mathematical dependency-compression metrics.** Publish
+  the metrics alongside 898/898: \`L_math = N_supported_obligations /
+  N_specialised_construction_rules\`, routine-specific proof text, specialised
+  mathematical rules, general certified primitives, obligations per primitive,
+  unfamiliar-implementation success, construction effort per obligation, and
+  strictly admissible coverage, with desired trajectories and honest
+  denominators. *Acceptance:* deterministic derived metric tool/report/tests/
+  docs; pushed/mirrored.
+
+- [ ] **T11.120.13 (P0) Certified generalisation and integrated bound synthesis
+  (review priorities 5 & 6; extends T11.119.11).** Extend exact certified bound
+  synthesis to integer/congruence/nonlinear/inductive reasoning integrated with
+  DSFB, incremental relational constraints, canonicalisation and persistent
+  snapshots; add certified generalisation across families. *Acceptance:* checked
+  extensions/tests/receipt or precise blockers per extension; pushed/mirrored.
+
+- [ ] **T11.120.14 (P1) Integrated DSFB discovery and capability-portfolio
+  execution (review priorities 8 & 9; overlaps T11.119.10/13).** Advance
+  integrated DSFB discovery and execute the frozen capability portfolio on
+  admissible development populations, measuring predicted vs observed unlocks.
+  *Acceptance:* measured portfolio/discovery results or precise blockers;
+  pushed/mirrored.
+
+- [ ] **T11.120.15 (P0) Adversarial corpus mandatory across every execution
+  path.** Make the permanent adversarial corpus a mandatory regression gate for
+  every authoritative release and exercise the same cases across cold, warm,
+  snapshot-restored, canonicalised, parallel and API-mediated execution paths;
+  an invalid result must not be accepted because it enters through a different
+  path. *Acceptance:* path-matrix tests/tool/report + release/issuance hook and
+  receipt; pushed/mirrored.
+
+- [ ] **T11.120.16 (P0) Keep executable Rust–Lean refinement (G3), verdict
+  integrity and independent evaluation continuously advanced (continuous
+  foundation; overlaps T11.119.14/15).** Close concrete refinement obligations
+  for new arithmetic/acceptance paths, keep verdict integrity gates current,
+  and pursue independent sealed validation only after private production-path
+  reachability/rehearsal; record concrete progress or named blockers.
+  *Acceptance:* refinement obligations/progress, verdict-integrity evidence,
+  preregistered independent evaluation or exact blocker; pushed/mirrored.
+
+- [ ] **T11.120.17 (P1) Combined six-component unfamiliar-population demo.**
+  Demonstrate snapshots, canonicalisation, generalisation, DSFB, provenance
+  enforcement and permanent adversarial tests together on a substantial
+  unfamiliar mathematical population, reporting honest negative results and
+  ablations. *Acceptance:* preregistered protocol + measured integrated demo or
+  precise blocker; pushed/mirrored.

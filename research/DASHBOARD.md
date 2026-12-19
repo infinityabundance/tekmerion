@@ -61,9 +61,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure); T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks); T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification; T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate,. Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks); T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification; T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate,; T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1964 open items in `TODO.md` (114 in review-intake sections; 27 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1981 open items in `TODO.md` (131 in review-intake sections; 43 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -97,15 +97,9 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks) | 5 | 0 | 5 | 0 | 0 | 5 |
 | T11.115 — XCII.717 review intake, witness-strength v4, AI coprocessor specification | 22 | 13 | 8 | 0 | 0 | 22 |
 | T11.119 — review intake at XCII.761 (attempt-2 recovery, self-containment gate, | 0 | 0 | 0 | 0 | 0 | 0 |
+| T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks) | 17 | 11 | 6 | 0 | 0 | 17 |
 
 ### Current P0/P1 blockers (last four review intakes)
-
-#### T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)
-
-- **T11.113.7 (P0; [ ] todo)** Residual executable Rust↔Lean refinement (tracked as T11.111.7). The review repeatedly names executable checker soundness as foundational; keep this open and point to the existing A1–A11/G3 item rather than duplicating it
-  - **Acceptance:** as T11.111.7; no unconditional claim until discharged.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.111.7` (open)
 
 #### T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)
 
@@ -216,18 +210,97 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** benchmark protocol/data schema and at least one measured run or honest blocker; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
+#### T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)
+
+- **T11.120.1 (P0; [ ] todo)** Attempt-2 final memory-limited run (at most one more run; preregistered final). Before seeing any result, preregister the final memory ladder (28G cgroup `memory.max` with `MemorySwapMax=0` and `OOMPolicy=continue`, then at most one run at the host-safe maximum if 28G caps), a generous wall-clock limit, and OpenTimestamps-anchor it. Change only memory from the prior 6G run: re-verify the pinned answer `7ea3fd16…` SHA immediately before launch, use the same freeze digests and driver, never read the answer text, sample RSS once per second with the curve recorded. Record a capped run as `no verdict: resource limit` (not refused and not a failure of the target) in the spend ledger; if it closes report the memory needed and true peak beside the 0.39 GB private witness; treat the ~16× higher memory peak as the next performance problem, not a refutation. Stop after the preregistered final run(s)
+  - **Acceptance:** OTS-anchored final preregistration predating run, exact pinned-answer/engine/driver checks, sequential capped run(s), 1 s RSS samples, spend/attempt ledger update, verdict/memory result or honest resource-limit report; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.120.2 (P0; [ ] todo)** Witness families rather than single witnesses. For each eligible family, write several private implementations using different algorithms — Montgomery multiplication by R², shift-and-fold over the special form, and interleaved reduction — and require eligibility to close every variant within a preregistered resource budget
+  - **Acceptance:** family variants generated/committed, all run under preregistered budgets, per- variant results and eligibility rule recorded; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.120.3 (P1; [ ] todo)** Rehearsed-path equals run-path guard. Eliminate the recurring path mismatch (the copied driver `ROOT` resolving to `.bench/`): add absolute/canonical path resolution and a preflight assertion/test that the rehearsed path and the executed path are identical before launch
+  - **Acceptance:** guard/tool test and receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.120.4 (P0; [ ] todo)** Classify the 171 unmatched rows from git history. Resolve template origin and date against the lock for all 171 rows currently marked `unknown-needs-review` in `research/axis-a/template-provenance-rows. json`, naming each row's introducing commit/template origin and exposure class; keep any genuine unknowns explicit
+  - **Acceptance:** updated provenance map/row report/tool/tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.120.5 (P0; [ ] todo)** Publish the third headline: post-lock clean-provenance and self-contained accepted rows. Add a separate headline counting rows built after the lock with clean provenance and self-contained answers (expected small), without conflating it with the 279 historical, 246 strict self-contained, or any independent-construction claim. Surface it in the derived
+  - **Acceptance:** derived status/report/tests/docs updated and checked; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.120.6 (P0; [ ] todo)** Regenerate the drifted `cmul` dev row under the current contract and re-settle its 100 mutants. Regenerate the private `cmul` dev row (`arm.bignum_cmul_dev_n6`) and its query/object/manifest under the current full-reduction guard contract (`a < p_cmul_dev_n6`), re-run the 100-mutant campaign, then settle every survivor through emission and the kernel with attempt ledgers; update the defect ledger honestly
+  - **Acceptance:** regenerated row + 100-mutant results + survivor settlement + tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.120.7 (P0; [ ] todo)** Automatic dev-row freeze-drift census check. Add a census/check proving the current freeze can re-emit every committed dev row (catching row/engine drift such as the legacy-guard mismatch automatically), with permanent tests and report/`--check`
+  - **Acceptance:** tool/check/tests/ report/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.120.8 (P0; [ ] todo)** Repair the 33 pending self-containment rows (review priority 1). Repair/replace through sanctioned generation/admission tooling (no raw answer/ledger edits; exact blockers where not yet repairable) so strict admissions can grow back toward 279, while keeping the 33 rows explicitly pending until repaired
+  - **Acceptance:** repair plan/tooling/tests, repaired rows or exact blockers, strict headline updated honestly; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.120.9 (P0; [ ] todo)** Production snapshot trust boundary, provenance closure and dependency-directed invalidation (review priorities 2 & 7; formalizes T11.119.9). Implement `Restore(s,c)=Ok(v) => Valid(v) & Applicable(v,c) & Admissible(v,c)` with private-constructor validated snapshot types and no unchecked deserialization; propagate provenance transitively through every mathematical object (`P(v)=P_local(v) ∪ ⋃ P(u_i)`) including relationships, bounds, certificates, canonicalisation, DSFB, lemmas and snapshots; enforce knowledge-policy admissibility on the full dependency closure while keeping mathematical validity and knowledge admissibility separate; and investigate fine-grained dependency-directed invalidation that preserves unaffected work only when equivalence/dependency conditions are independently established. Move toward the production/Rust boundary where feasible or record the exact blocker
+  - **Acceptance:** spec/invariant, implementation/tests, provenance- closure policy checks, invalidation design/prototype or blocker, measured checks/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.119.9` (open)
+
+- **T11.120.10 (P1; [ ] todo)** Certified canonicalisation expansion (review priority 3). Expand certified canonicalisation/admissible structural reuse across additional mathematical forms, with exact certificates and transfer tests
+  - **Acceptance:** implemented checked canonicalisation extensions + tests/receipt or precise blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.120.11 (P1; [ ] todo)** Template replacement programme (review priority 4). For each target template family (Montgomery mul/sqr, almost-Montgomery, P521, P256K1, Karatsuba, MADD/CMADD, carry/exit-frame, modular loops), track four stages — inventory (
+  - **Acceptance:** per-family stage ledger, at least one end-to-end general derivation/replacement with provenance and transfer validation or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.120.12 (P1; [ ] todo)** Mathematical dependency-compression metrics. Publish the metrics alongside 898/898: \`L_math = N_supported_obligations / N_specialised_construction_rules\`, routine-specific proof text, specialised mathematical rules, general certified primitives, obligations per primitive, unfamiliar-implementation success, construction effort per obligation, and strictly admissible coverage, with desired trajectories and honest denominators
+  - **Acceptance:** deterministic derived metric tool/report/tests/ docs; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.120.13 (P0; [ ] todo)** Certified generalisation and integrated bound synthesis (review priorities 5 & 6; extends T11.119.11). Extend exact certified bound synthesis to integer/congruence/nonlinear/inductive reasoning integrated with DSFB, incremental relational constraints, canonicalisation and persistent snapshots; add certified generalisation across families
+  - **Acceptance:** checked extensions/tests/receipt or precise blockers per extension; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.119.11` (open)
+
+- **T11.120.14 (P1; [ ] todo)** Integrated DSFB discovery and capability-portfolio execution (review priorities 8 & 9; overlaps T11.119.10/13). Advance integrated DSFB discovery and execute the frozen capability portfolio on admissible development populations, measuring predicted vs observed unlocks
+  - **Acceptance:** measured portfolio/discovery results or precise blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.119.10` (open), `T11.119.13` (open)
+
+- **T11.120.15 (P0; [ ] todo)** Adversarial corpus mandatory across every execution path. Make the permanent adversarial corpus a mandatory regression gate for every authoritative release and exercise the same cases across cold, warm, snapshot-restored, canonicalised, parallel and API-mediated execution paths; an invalid result must not be accepted because it enters through a different path
+  - **Acceptance:** path-matrix tests/tool/report + release/issuance hook and receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.120.16 (P0; [ ] todo)** Keep executable Rust–Lean refinement (G3), verdict integrity and independent evaluation continuously advanced (continuous foundation; overlaps T11.119.14/15). Close concrete refinement obligations for new arithmetic/acceptance paths, keep verdict integrity gates current, and pursue independent sealed validation only after private production-path reachability/rehearsal; record concrete
+  - **Acceptance:** refinement obligations/progress, verdict-integrity evidence, preregistered independent evaluation or exact blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.119.14` (open), `T11.119.15` (open)
+
+- **T11.120.17 (P1; [ ] todo)** Combined six-component unfamiliar-population demo. Demonstrate snapshots, canonicalisation, generalisation, DSFB, provenance enforcement and permanent adversarial tests together on a substantial unfamiliar mathematical population, reporting honest negative results and ablations
+  - **Acceptance:** preregistered protocol + measured integrated demo or precise blocker; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
 ## Dependency relationships
 
 ### Cross-references from current open items
 
 | Source item | Referenced item | Referenced status in TODO |
 | --- | --- | --- |
-| `T11.113.7` | `T11.111.7` | open |
 | `T11.114.9` | `T11.108.5` | open |
 | `T11.114.9` | `T11.111.7` | open |
 | `T11.114.9` | `T11.113.5` | done |
 | `T11.114.9` | `T11.114.1` | done |
 | `T11.114.9` | `T11.114.6` | open |
+| `T11.120.9` | `T11.119.9` | open |
+| `T11.120.13` | `T11.119.11` | open |
+| `T11.120.14` | `T11.119.10` | open |
+| `T11.120.14` | `T11.119.13` | open |
+| `T11.120.16` | `T11.119.14` | open |
+| `T11.120.16` | `T11.119.15` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 
