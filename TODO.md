@@ -25788,9 +25788,11 @@ and refusal tests; pushed/mirrored.
   `rc=1`; sequential, 16G then justified 3G under memory pressure); weakened-
   conclusion and loosened-precondition statements were refused 2/2 by the
   digest/binding checker (`rc=4`) and by `adjudicate` (`ConclusionMismatch`,
-  `rc=1`); 12 new tests pass (20 with concrete tests; full discovery 487 pass,
-  skipped=1 after derived refresh); no `src/**`/frozen manifest change, proof
-  exposure log 0; no coverage/reserve/soundness claim; pushed/mirrored.
+  `rc=1`); 12 new tests pass (20 with concrete tests); full discovery ran 487
+  tests (486 pass, 1 timing-sensitive `test_bounded_parallel` failure that
+  passed isolated, skipped=1) after derived refresh; no `src/**`/frozen manifest
+  change, proof exposure log 0; no coverage/reserve/soundness claim;
+  pushed/mirrored.
 
 - [ ] **T11.117.9 (P0) Engine result prediction before sealed/held-out runs.**
 Before any sealed/held-out run, write a timestamped prediction: expected
