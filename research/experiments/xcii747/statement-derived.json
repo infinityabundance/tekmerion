@@ -1,0 +1,39 @@
+{
+  "derivations": [
+    {
+      "cap_lines": [
+        "cap.sh: group=2558638 rc=0 sampled_group_peak_rss_kb=180192 max_process_vmhwm_kb=181600 elapsed_s=31.508"
+      ],
+      "derived_conclusion_sha256": "c9812e2b943cb7c816956b36f8a3dfb70011847f4d02c3a583a445a38dd6036d",
+      "expected_lines": [
+        "===EXPECTED=== c9812e2b943cb7c816956b36f8a3dfb70011847f4d02c3a583a445a38dd6036d"
+      ],
+      "goal_lines": [
+        "forall z c x a pc. nonoverlapping (word pc,176) (z,8 * 6) ==> ensures arm (\\s. aligned_bytes_loaded s (word pc) bignum_cmul_dev_n6_mc /\\ read PC s = word pc /\\ C_ARGUMENTS [z; c; x] s /\\ bignum_from_memory (x,6) s = a) (\\s. read PC s = word (pc + 172) /\\ (a < 2 EXP 320 ==> bignum_from_memory (z,6) s < 2 EXP 384)) (MAYCHANGE [PC; X1; X2; X3; X4; X5; X6; X7; X8; X9; X10; X11; X12; X13; X14; X15; X16; X17; X18; X19; X20; X21; X22; X23; X24; X25; X26; X27; X28; X29] ,, MAYCHANGE [memory :> bytes (z,8 * 6)] ,, MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])"
+      ],
+      "id": "S1",
+      "log_path_at_run": "/mnt/1tb_kingston/Tekmerion/.bench/t111178/derive_S1.log",
+      "log_sha256": "9ea45f144849bf73284ddcfda4cc6e8a34f3aaa77e7eac97ae6a3769e887cae0",
+      "statement_path": "research/experiments/xcii747/statements/S1.txt",
+      "statement_sha256": "5f7a2671ebbab78158d0c8aa16012a0835eca484164171ea81b18c7bf2e530a7"
+    },
+    {
+      "cap_lines": [
+        "cap.sh: group=2559501 rc=0 sampled_group_peak_rss_kb=159720 max_process_vmhwm_kb=159720 elapsed_s=31.312"
+      ],
+      "derived_conclusion_sha256": "9b525aa89b25d54ae885e57bf62652ec61a73c3ef920c59a22cf1fef7c7d8b10",
+      "expected_lines": [
+        "===EXPECTED=== 9b525aa89b25d54ae885e57bf62652ec61a73c3ef920c59a22cf1fef7c7d8b10"
+      ],
+      "goal_lines": [
+        "forall z c x a pc. nonoverlapping (word pc,176) (z,8 * 6) ==> ensures arm (\\s. aligned_bytes_loaded s (word pc) bignum_cmul_dev_n6_mc /\\ read PC s = word pc /\\ C_ARGUMENTS [z; c; x] s /\\ bignum_from_memory (x,6) s = a) (\\s. read PC s = word (pc + 172) /\\ (a < 2 EXP 384 ==> bignum_from_memory (z,6) s = (val c * a) MOD p_cmul_dev_n6)) (MAYCHANGE [PC; X1; X2; X3; X4; X5; X6; X7; X8; X9; X10; X11; X12; X13; X14; X15; X16; X17; X18; X19; X20; X21; X22; X23; X24; X25; X26; X27; X28; X29] ,, MAYCHANGE [memory :> bytes (z,8 * 6)] ,, MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])"
+      ],
+      "id": "S2",
+      "log_path_at_run": "/mnt/1tb_kingston/Tekmerion/.bench/t111178/derive_S2.log",
+      "log_sha256": "7c7e70ea3f9678ca557febf56f939d27fac3a4d979d82781be4e31449710fce3",
+      "statement_path": "research/experiments/xcii747/statements/S2.txt",
+      "statement_sha256": "c957c6e415b7c7996eb41df97dce90ef0825befc92136a3e75d8186b2f4d22b9"
+    }
+  ],
+  "schema": "tekmerion.mutation-statement-derived/v1"
+}

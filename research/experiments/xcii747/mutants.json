@@ -1,0 +1,1564 @@
+{
+  "excluded_instructions": [
+    {
+      "index": 41,
+      "instruction": "mov\tx20, x22",
+      "reason": "dead: writes are not read by any later instruction and it is not a store"
+    }
+  ],
+  "kernel_subset": [
+    "M043",
+    "M050",
+    "M053",
+    "M013",
+    "M052"
+  ],
+  "mutant_count": 100,
+  "mutants": [
+    {
+      "category": "ldr",
+      "description": "drop instruction 0: ldr\tx3, [x2]",
+      "id": "M001",
+      "index": 0,
+      "instruction_count": 43,
+      "instructions_sha256": "2de8672d5a2c2f5b6d885773d3b17bbe2eb6c402a07175fcfeb0f248d38da297",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "ldr\tx3, [x2]"
+      ]
+    },
+    {
+      "category": "ldr",
+      "description": "drop instruction 1: ldr\tx4, [x2, #0x8]",
+      "id": "M002",
+      "index": 1,
+      "instruction_count": 43,
+      "instructions_sha256": "6ac20254199fff98eb70eba1193ea64d981821a84d4a4dd6fec96cea269cd2d3",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "ldr\tx4, [x2, #0x8]"
+      ]
+    },
+    {
+      "category": "ldr",
+      "description": "drop instruction 2: ldr\tx5, [x2, #0x10]",
+      "id": "M003",
+      "index": 2,
+      "instruction_count": 43,
+      "instructions_sha256": "19d671d18f00e56c4cc40173f172fad0d0b671b60af7018b2171c6c58d734288",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "ldr\tx5, [x2, #0x10]"
+      ]
+    },
+    {
+      "category": "ldr",
+      "description": "drop instruction 3: ldr\tx6, [x2, #0x18]",
+      "id": "M004",
+      "index": 3,
+      "instruction_count": 43,
+      "instructions_sha256": "586a60e7f70ea396cf927a8c93629d9b0f03451da2d603e9f947c3f4c243927c",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "ldr\tx6, [x2, #0x18]"
+      ]
+    },
+    {
+      "category": "ldr",
+      "description": "drop instruction 4: ldr\tx7, [x2, #0x20]",
+      "id": "M005",
+      "index": 4,
+      "instruction_count": 43,
+      "instructions_sha256": "32874903785705378663594f0a044f52e3e68a1c027a7852bff8129e4e3ec6a0",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "ldr\tx7, [x2, #0x20]"
+      ]
+    },
+    {
+      "category": "ldr",
+      "description": "drop instruction 5: ldr\tx8, [x2, #0x28]",
+      "id": "M006",
+      "index": 5,
+      "instruction_count": 43,
+      "instructions_sha256": "87db79113e9b3f8a30210f0ec675bc4c75e8d5c13622562f590297121ba25373",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "ldr\tx8, [x2, #0x28]"
+      ]
+    },
+    {
+      "category": "mov",
+      "description": "drop instruction 6: mov\tx20, xzr",
+      "id": "M007",
+      "index": 6,
+      "instruction_count": 43,
+      "instructions_sha256": "e6a9488bee45c21d014be8259a9946ac834edea83645ebdfc3cbae9956e161cc",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "mov\tx20, xzr"
+      ]
+    },
+    {
+      "category": "mul",
+      "description": "drop instruction 7: mul\tx21, x3, x1",
+      "id": "M008",
+      "index": 7,
+      "instruction_count": 43,
+      "instructions_sha256": "622a7fd8aaf372b2d767d2d6718f8536a56594293caa82781c865d12d53319da",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "mul\tx21, x3, x1"
+      ]
+    },
+    {
+      "category": "umulh",
+      "description": "drop instruction 8: umulh\tx22, x3, x1",
+      "id": "M009",
+      "index": 8,
+      "instruction_count": 43,
+      "instructions_sha256": "ade45cc5e55582f264b686305868c615868ee20439370c349884fced13f8bb59",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "umulh\tx22, x3, x1"
+      ]
+    },
+    {
+      "category": "adds",
+      "description": "drop instruction 9: adds\tx21, x21, x20",
+      "id": "M010",
+      "index": 9,
+      "instruction_count": 43,
+      "instructions_sha256": "4feeca8e98d4d0534e3f95f2661c1c7ace3e850c61c5e7004a713375c069e3f6",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "adds\tx21, x21, x20"
+      ]
+    },
+    {
+      "category": "adc",
+      "description": "drop instruction 10: adc\tx22, x22, xzr",
+      "id": "M011",
+      "index": 10,
+      "instruction_count": 43,
+      "instructions_sha256": "0700f6a056c344b10850c612317490e4ebbd8c6cdfd4c358d2a63f8cd92e3aa4",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "mov",
+      "description": "drop instruction 11: mov\tx20, x22",
+      "id": "M012",
+      "index": 11,
+      "instruction_count": 43,
+      "instructions_sha256": "4d18673b4dcfb75d52c3a3dfa2cb13c54494ee2e72b660d9bfd1984a853a1268",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str",
+      "description": "drop instruction 12: str\tx21, [x0]",
+      "id": "M013",
+      "index": 12,
+      "instruction_count": 43,
+      "instructions_sha256": "2fc524e3aad35f2023e59d2b004a1a41c2f11ed6bd910ffe785a8ee472faffc2",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "str\tx21, [x0]"
+      ]
+    },
+    {
+      "category": "mul",
+      "description": "drop instruction 13: mul\tx21, x4, x1",
+      "id": "M014",
+      "index": 13,
+      "instruction_count": 43,
+      "instructions_sha256": "121ead9e3433a67b599761cd47d15a78cc969ddffb87dc970477dc975743129a",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "mul\tx21, x4, x1"
+      ]
+    },
+    {
+      "category": "umulh",
+      "description": "drop instruction 14: umulh\tx22, x4, x1",
+      "id": "M015",
+      "index": 14,
+      "instruction_count": 43,
+      "instructions_sha256": "db8d709c65e27c4ead849b0177cf87f1f3c118b3b0f1d473862a3b667cbf4430",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "umulh\tx22, x4, x1"
+      ]
+    },
+    {
+      "category": "adds",
+      "description": "drop instruction 15: adds\tx21, x21, x20",
+      "id": "M016",
+      "index": 15,
+      "instruction_count": 43,
+      "instructions_sha256": "b83697f5c5d5f10cdeb5e8acbfa1fc0f89d02b0ea0afe22ebbcbb99fa40f8e6c",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "adds\tx21, x21, x20"
+      ]
+    },
+    {
+      "category": "adc",
+      "description": "drop instruction 16: adc\tx22, x22, xzr",
+      "id": "M017",
+      "index": 16,
+      "instruction_count": 43,
+      "instructions_sha256": "b322fc66d485d1f1e0e5a28e78a6dad15609d7d7930a0cbb1f39aff4a3460730",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "mov",
+      "description": "drop instruction 17: mov\tx20, x22",
+      "id": "M018",
+      "index": 17,
+      "instruction_count": 43,
+      "instructions_sha256": "075a0418745c50452f15e3bace8e94bdf6ae7c76090041d17f0734f2b1836e5c",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str",
+      "description": "drop instruction 18: str\tx21, [x0, #0x8]",
+      "id": "M019",
+      "index": 18,
+      "instruction_count": 43,
+      "instructions_sha256": "5c0295aa28f41d3a2eb642eca7c6bcc24ce1426e82b8055fca0b17c5e2847e33",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "str\tx21, [x0, #0x8]"
+      ]
+    },
+    {
+      "category": "mul",
+      "description": "drop instruction 19: mul\tx21, x5, x1",
+      "id": "M020",
+      "index": 19,
+      "instruction_count": 43,
+      "instructions_sha256": "1fff1466a33fd1ae511d1eeb4774b09a6a2be9b36e04f0a362745fc055f55694",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "mul\tx21, x5, x1"
+      ]
+    },
+    {
+      "category": "umulh",
+      "description": "drop instruction 20: umulh\tx22, x5, x1",
+      "id": "M021",
+      "index": 20,
+      "instruction_count": 43,
+      "instructions_sha256": "60067928f966fb0d081f08e53183bb51894bdc16b7b820147c541bc7bbe7478c",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "umulh\tx22, x5, x1"
+      ]
+    },
+    {
+      "category": "adds",
+      "description": "drop instruction 21: adds\tx21, x21, x20",
+      "id": "M022",
+      "index": 21,
+      "instruction_count": 43,
+      "instructions_sha256": "94e0fdb3fab7e5916185aa75319c5043679651ed3c3c6d2c1c7816968150a4b5",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "adds\tx21, x21, x20"
+      ]
+    },
+    {
+      "category": "adc",
+      "description": "drop instruction 22: adc\tx22, x22, xzr",
+      "id": "M023",
+      "index": 22,
+      "instruction_count": 43,
+      "instructions_sha256": "026c185fb60146a16ff4d67bdf2772bc6e5e14a007c9a4e14755822ae0537048",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "mov",
+      "description": "drop instruction 23: mov\tx20, x22",
+      "id": "M024",
+      "index": 23,
+      "instruction_count": 43,
+      "instructions_sha256": "b88d5b925c98a9d0c728ccd16022ac66836a5f1cb58e87901139b5ea7746218f",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str",
+      "description": "drop instruction 24: str\tx21, [x0, #0x10]",
+      "id": "M025",
+      "index": 24,
+      "instruction_count": 43,
+      "instructions_sha256": "2b132992de1d57aa2a7244ecca0d6c9e047e558cb2ebe791163773548992ae9f",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "str\tx21, [x0, #0x10]"
+      ]
+    },
+    {
+      "category": "mul",
+      "description": "drop instruction 25: mul\tx21, x6, x1",
+      "id": "M026",
+      "index": 25,
+      "instruction_count": 43,
+      "instructions_sha256": "c2423c46eaa30a09ced98f76287f1a876cc1da42e249f05d28c924f238e4de2a",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "mul\tx21, x6, x1"
+      ]
+    },
+    {
+      "category": "umulh",
+      "description": "drop instruction 26: umulh\tx22, x6, x1",
+      "id": "M027",
+      "index": 26,
+      "instruction_count": 43,
+      "instructions_sha256": "936d2ae58fd324c1b9150a7996fab14a72c0d2e081fb59727dca128f2a4c8294",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "umulh\tx22, x6, x1"
+      ]
+    },
+    {
+      "category": "adds",
+      "description": "drop instruction 27: adds\tx21, x21, x20",
+      "id": "M028",
+      "index": 27,
+      "instruction_count": 43,
+      "instructions_sha256": "736bab5c71791f3f78bd3bb688d5101899621260bfb07b7c31080544872f3e90",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "adds\tx21, x21, x20"
+      ]
+    },
+    {
+      "category": "adc",
+      "description": "drop instruction 28: adc\tx22, x22, xzr",
+      "id": "M029",
+      "index": 28,
+      "instruction_count": 43,
+      "instructions_sha256": "be213dc69e16e5b35b04f5659cce4a76864420b69bd45fb4e4033521410e0526",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "mov",
+      "description": "drop instruction 29: mov\tx20, x22",
+      "id": "M030",
+      "index": 29,
+      "instruction_count": 43,
+      "instructions_sha256": "38c2aa38afa452ff88115285abe6f103d706feecbb5432963bb2a71e49c445b4",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str",
+      "description": "drop instruction 30: str\tx21, [x0, #0x18]",
+      "id": "M031",
+      "index": 30,
+      "instruction_count": 43,
+      "instructions_sha256": "7b191e3ed57f12ab47d072ead8f45dd5d58992e6595b42023897514ebfad27f2",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "str\tx21, [x0, #0x18]"
+      ]
+    },
+    {
+      "category": "mul",
+      "description": "drop instruction 31: mul\tx21, x7, x1",
+      "id": "M032",
+      "index": 31,
+      "instruction_count": 43,
+      "instructions_sha256": "fbfe80b6ba978de57be3badf5118f73dd8265eaf87b330e7454f8e1b5352cb2d",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "mul\tx21, x7, x1"
+      ]
+    },
+    {
+      "category": "umulh",
+      "description": "drop instruction 32: umulh\tx22, x7, x1",
+      "id": "M033",
+      "index": 32,
+      "instruction_count": 43,
+      "instructions_sha256": "fd4a6803b36b5f2479a0ddadaf567272e1b707fe302b654f43346714f3927796",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "umulh\tx22, x7, x1"
+      ]
+    },
+    {
+      "category": "adds",
+      "description": "drop instruction 33: adds\tx21, x21, x20",
+      "id": "M034",
+      "index": 33,
+      "instruction_count": 43,
+      "instructions_sha256": "49188e6e6bab118671930d5d97022999f586c2ed4731cf348cb0756212ed722a",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "adds\tx21, x21, x20"
+      ]
+    },
+    {
+      "category": "adc",
+      "description": "drop instruction 34: adc\tx22, x22, xzr",
+      "id": "M035",
+      "index": 34,
+      "instruction_count": 43,
+      "instructions_sha256": "a988453dc24deb4fa0b7f00a69e76858f268f0166b36f5de5ef5ffcc1c875bba",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "mov",
+      "description": "drop instruction 35: mov\tx20, x22",
+      "id": "M036",
+      "index": 35,
+      "instruction_count": 43,
+      "instructions_sha256": "f1fbdf3776cfd0bea0fa072a6a2560f3018a326296ea4fd2a47498c566a18745",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str",
+      "description": "drop instruction 36: str\tx21, [x0, #0x20]",
+      "id": "M037",
+      "index": 36,
+      "instruction_count": 43,
+      "instructions_sha256": "7facda5e5f0d89f2234a1bec21ca9a646219b0d3eeee869be0a55a8a64426413",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "str\tx21, [x0, #0x20]"
+      ]
+    },
+    {
+      "category": "mul",
+      "description": "drop instruction 37: mul\tx21, x8, x1",
+      "id": "M038",
+      "index": 37,
+      "instruction_count": 43,
+      "instructions_sha256": "8aca06199345d68a63f69e080b0aa36064ddef0a4f6fab72b7f351d2048b23fb",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "mul\tx21, x8, x1"
+      ]
+    },
+    {
+      "category": "umulh",
+      "description": "drop instruction 38: umulh\tx22, x8, x1",
+      "id": "M039",
+      "index": 38,
+      "instruction_count": 43,
+      "instructions_sha256": "5531c5f014f386868e3942400c7121131558d3642140960d3d27d72e0c793a44",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "umulh\tx22, x8, x1"
+      ]
+    },
+    {
+      "category": "adds",
+      "description": "drop instruction 39: adds\tx21, x21, x20",
+      "id": "M040",
+      "index": 39,
+      "instruction_count": 43,
+      "instructions_sha256": "39f004d8c1a966f4f64651c3bcdd49260a5eda0a2dc8bc74c283ce017a683151",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "adds\tx21, x21, x20"
+      ]
+    },
+    {
+      "category": "adc",
+      "description": "drop instruction 40: adc\tx22, x22, xzr",
+      "id": "M041",
+      "index": 40,
+      "instruction_count": 43,
+      "instructions_sha256": "5c602e2515647deecdaa8ce406b4dba39afee815ff478d5d15dd1c50bc0b6fca",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "str",
+      "description": "drop instruction 42: str\tx21, [x0, #0x28]",
+      "id": "M042",
+      "index": 42,
+      "instruction_count": 43,
+      "instructions_sha256": "cbc986ffefd63faf2b9e6126d270bbe4599e0f04918a7dede8665305a87ebe3d",
+      "mutated": [
+        "<dropped>"
+      ],
+      "operator": "drop",
+      "original": [
+        "str\tx21, [x0, #0x28]"
+      ]
+    },
+    {
+      "category": "ldr",
+      "description": "flip instruction 0: ldr\tx3, [x2] -> ldr x3, [x2, #0x8]",
+      "id": "M043",
+      "index": 0,
+      "instruction_count": 44,
+      "instructions_sha256": "21a62af9c81692b3156f8da34b5a73e9a0c923c5f662962e2b5da267a14c8f1b",
+      "mutated": [
+        "ldr x3, [x2, #0x8]"
+      ],
+      "operator": "flip",
+      "original": [
+        "ldr\tx3, [x2]"
+      ]
+    },
+    {
+      "category": "ldr",
+      "description": "flip instruction 1: ldr\tx4, [x2, #0x8] -> ldr x4, [x2, #0x10]",
+      "id": "M044",
+      "index": 1,
+      "instruction_count": 44,
+      "instructions_sha256": "f88a3144029f939656f6703f247d5ecc195a0352e36419d6655e4d19e5ba26fc",
+      "mutated": [
+        "ldr x4, [x2, #0x10]"
+      ],
+      "operator": "flip",
+      "original": [
+        "ldr\tx4, [x2, #0x8]"
+      ]
+    },
+    {
+      "category": "ldr",
+      "description": "flip instruction 2: ldr\tx5, [x2, #0x10] -> ldr x5, [x2, #0x18]",
+      "id": "M045",
+      "index": 2,
+      "instruction_count": 44,
+      "instructions_sha256": "6da091d8a456f87b51201da97e07f8b0d73bcd40d7d3ea1bfed6abaa170da666",
+      "mutated": [
+        "ldr x5, [x2, #0x18]"
+      ],
+      "operator": "flip",
+      "original": [
+        "ldr\tx5, [x2, #0x10]"
+      ]
+    },
+    {
+      "category": "ldr",
+      "description": "flip instruction 3: ldr\tx6, [x2, #0x18] -> ldr x6, [x2, #0x20]",
+      "id": "M046",
+      "index": 3,
+      "instruction_count": 44,
+      "instructions_sha256": "8d85b28e37cd15ba2293f506f9c016d0cb4ca57833ba9691fbb0cfba37fd7e37",
+      "mutated": [
+        "ldr x6, [x2, #0x20]"
+      ],
+      "operator": "flip",
+      "original": [
+        "ldr\tx6, [x2, #0x18]"
+      ]
+    },
+    {
+      "category": "ldr",
+      "description": "flip instruction 4: ldr\tx7, [x2, #0x20] -> ldr x7, [x2, #0x28]",
+      "id": "M047",
+      "index": 4,
+      "instruction_count": 44,
+      "instructions_sha256": "f4cdc0a60d284b79103afc8b5bb940b3fb4d0f084c9b810ba0d9fb15056e3292",
+      "mutated": [
+        "ldr x7, [x2, #0x28]"
+      ],
+      "operator": "flip",
+      "original": [
+        "ldr\tx7, [x2, #0x20]"
+      ]
+    },
+    {
+      "category": "ldr",
+      "description": "flip instruction 5: ldr\tx8, [x2, #0x28] -> ldr x8, [x2]",
+      "id": "M048",
+      "index": 5,
+      "instruction_count": 44,
+      "instructions_sha256": "a2845e733ee7836b7b161e57829431c5d3ed9d2cdda9e99c7579b077778912c4",
+      "mutated": [
+        "ldr x8, [x2]"
+      ],
+      "operator": "flip",
+      "original": [
+        "ldr\tx8, [x2, #0x28]"
+      ]
+    },
+    {
+      "category": "mov",
+      "description": "flip instruction 6: mov\tx20, xzr -> mov x20, x1",
+      "id": "M049",
+      "index": 6,
+      "instruction_count": 44,
+      "instructions_sha256": "0d29288aff291aef3e6f61e09cea3f9929f6017ee4ded2149cd15356402d3638",
+      "mutated": [
+        "mov x20, x1"
+      ],
+      "operator": "flip",
+      "original": [
+        "mov\tx20, xzr"
+      ]
+    },
+    {
+      "category": "mul",
+      "description": "flip instruction 7: mul\tx21, x3, x1 -> umulh x21, x3, x1",
+      "id": "M050",
+      "index": 7,
+      "instruction_count": 44,
+      "instructions_sha256": "a24a9cc7b4ca1132b9446c043c2e15bce469871563d82057b017ce74d1d58d02",
+      "mutated": [
+        "umulh x21, x3, x1"
+      ],
+      "operator": "flip",
+      "original": [
+        "mul\tx21, x3, x1"
+      ]
+    },
+    {
+      "category": "umulh",
+      "description": "flip instruction 8: umulh\tx22, x3, x1 -> mul x22, x3, x1",
+      "id": "M051",
+      "index": 8,
+      "instruction_count": 44,
+      "instructions_sha256": "08392764aeeab976e96866390fae85729a3c777de67af434435bf85f9c5a22e3",
+      "mutated": [
+        "mul x22, x3, x1"
+      ],
+      "operator": "flip",
+      "original": [
+        "umulh\tx22, x3, x1"
+      ]
+    },
+    {
+      "category": "adds",
+      "description": "flip instruction 9: adds\tx21, x21, x20 -> subs x21, x21, x20",
+      "id": "M052",
+      "index": 9,
+      "instruction_count": 44,
+      "instructions_sha256": "77d60d5027eb04fa408b13db18e9bd3810406e66b273f08d84e1ae4ba6afc557",
+      "mutated": [
+        "subs x21, x21, x20"
+      ],
+      "operator": "flip",
+      "original": [
+        "adds\tx21, x21, x20"
+      ]
+    },
+    {
+      "category": "adc",
+      "description": "flip instruction 10: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "id": "M053",
+      "index": 10,
+      "instruction_count": 44,
+      "instructions_sha256": "ec51521498470af69eb277f302771cf8db0e0169a503787233075d2108114426",
+      "mutated": [
+        "add x22, x22, xzr"
+      ],
+      "operator": "flip",
+      "original": [
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "mov",
+      "description": "flip instruction 11: mov\tx20, x22 -> mov x20, x21",
+      "id": "M054",
+      "index": 11,
+      "instruction_count": 44,
+      "instructions_sha256": "08c043dade86df5055e7f3e195b75ba539e370269e41260133c36c0eba27d035",
+      "mutated": [
+        "mov x20, x21"
+      ],
+      "operator": "flip",
+      "original": [
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str",
+      "description": "flip instruction 12: str\tx21, [x0] -> str x21, [x0, #0x8]",
+      "id": "M055",
+      "index": 12,
+      "instruction_count": 44,
+      "instructions_sha256": "ad51532264f7da11311ae7a0323039a191da842424c4a0c8c59657af9ce8c157",
+      "mutated": [
+        "str x21, [x0, #0x8]"
+      ],
+      "operator": "flip",
+      "original": [
+        "str\tx21, [x0]"
+      ]
+    },
+    {
+      "category": "mul",
+      "description": "flip instruction 13: mul\tx21, x4, x1 -> umulh x21, x4, x1",
+      "id": "M056",
+      "index": 13,
+      "instruction_count": 44,
+      "instructions_sha256": "ae77fdcd53cb5860f6ee21a55e16011e04b0028d37150aeb6869586344753bc9",
+      "mutated": [
+        "umulh x21, x4, x1"
+      ],
+      "operator": "flip",
+      "original": [
+        "mul\tx21, x4, x1"
+      ]
+    },
+    {
+      "category": "umulh",
+      "description": "flip instruction 14: umulh\tx22, x4, x1 -> mul x22, x4, x1",
+      "id": "M057",
+      "index": 14,
+      "instruction_count": 44,
+      "instructions_sha256": "ee90d233273c4a58b2f7294a58ca9caf112e8af4bf3464ad263d771c7bbf43bd",
+      "mutated": [
+        "mul x22, x4, x1"
+      ],
+      "operator": "flip",
+      "original": [
+        "umulh\tx22, x4, x1"
+      ]
+    },
+    {
+      "category": "adds",
+      "description": "flip instruction 15: adds\tx21, x21, x20 -> subs x21, x21, x20",
+      "id": "M058",
+      "index": 15,
+      "instruction_count": 44,
+      "instructions_sha256": "f246f5979be07ac93b362a6c635b9e7f0b6959eae5a9e39961606a2657af386a",
+      "mutated": [
+        "subs x21, x21, x20"
+      ],
+      "operator": "flip",
+      "original": [
+        "adds\tx21, x21, x20"
+      ]
+    },
+    {
+      "category": "adc",
+      "description": "flip instruction 16: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "id": "M059",
+      "index": 16,
+      "instruction_count": 44,
+      "instructions_sha256": "6534507c9170b60300fbbfbb038cf803ee36b2e3ba5331b8475561d4f40c08bf",
+      "mutated": [
+        "add x22, x22, xzr"
+      ],
+      "operator": "flip",
+      "original": [
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "mov",
+      "description": "flip instruction 17: mov\tx20, x22 -> mov x20, x21",
+      "id": "M060",
+      "index": 17,
+      "instruction_count": 44,
+      "instructions_sha256": "79d4ccd78c35640343030cf4c5a5636147047c1b2a26ae5a79f728dfce7180c1",
+      "mutated": [
+        "mov x20, x21"
+      ],
+      "operator": "flip",
+      "original": [
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str",
+      "description": "flip instruction 18: str\tx21, [x0, #0x8] -> str x21, [x0, #0x10]",
+      "id": "M061",
+      "index": 18,
+      "instruction_count": 44,
+      "instructions_sha256": "c7a166f2afd13a7001d7b965a998dc7bcda9ad61ed4fbf6b773b210e1b66d83d",
+      "mutated": [
+        "str x21, [x0, #0x10]"
+      ],
+      "operator": "flip",
+      "original": [
+        "str\tx21, [x0, #0x8]"
+      ]
+    },
+    {
+      "category": "mul",
+      "description": "flip instruction 19: mul\tx21, x5, x1 -> umulh x21, x5, x1",
+      "id": "M062",
+      "index": 19,
+      "instruction_count": 44,
+      "instructions_sha256": "8de725a505244a1810cedb55097798c4ced7e6630b16efc334b05c2a7eddb462",
+      "mutated": [
+        "umulh x21, x5, x1"
+      ],
+      "operator": "flip",
+      "original": [
+        "mul\tx21, x5, x1"
+      ]
+    },
+    {
+      "category": "umulh",
+      "description": "flip instruction 20: umulh\tx22, x5, x1 -> mul x22, x5, x1",
+      "id": "M063",
+      "index": 20,
+      "instruction_count": 44,
+      "instructions_sha256": "d632947abc5f0fa47d14711ef11e711208862cba5007e4ed6a6d46282b01ca6d",
+      "mutated": [
+        "mul x22, x5, x1"
+      ],
+      "operator": "flip",
+      "original": [
+        "umulh\tx22, x5, x1"
+      ]
+    },
+    {
+      "category": "adds",
+      "description": "flip instruction 21: adds\tx21, x21, x20 -> subs x21, x21, x20",
+      "id": "M064",
+      "index": 21,
+      "instruction_count": 44,
+      "instructions_sha256": "c1bbaede649042a8b7060099d0f8e92c13586463c93a081eabc16c40953e0643",
+      "mutated": [
+        "subs x21, x21, x20"
+      ],
+      "operator": "flip",
+      "original": [
+        "adds\tx21, x21, x20"
+      ]
+    },
+    {
+      "category": "adc",
+      "description": "flip instruction 22: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "id": "M065",
+      "index": 22,
+      "instruction_count": 44,
+      "instructions_sha256": "d224e1b865f09ea9af432827f7c93d3061404369a131240a624e5f9abe341216",
+      "mutated": [
+        "add x22, x22, xzr"
+      ],
+      "operator": "flip",
+      "original": [
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "mov",
+      "description": "flip instruction 23: mov\tx20, x22 -> mov x20, x21",
+      "id": "M066",
+      "index": 23,
+      "instruction_count": 44,
+      "instructions_sha256": "46f7eef4091bb80c48738e6d52b843a5ca26d51acd5811a5f22c4fff03f00ac0",
+      "mutated": [
+        "mov x20, x21"
+      ],
+      "operator": "flip",
+      "original": [
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str",
+      "description": "flip instruction 24: str\tx21, [x0, #0x10] -> str x21, [x0, #0x18]",
+      "id": "M067",
+      "index": 24,
+      "instruction_count": 44,
+      "instructions_sha256": "9eef1f594fa9e8cb41e013d51c2ca0e56fb0c2687957cd6b18465847078a19b1",
+      "mutated": [
+        "str x21, [x0, #0x18]"
+      ],
+      "operator": "flip",
+      "original": [
+        "str\tx21, [x0, #0x10]"
+      ]
+    },
+    {
+      "category": "mul",
+      "description": "flip instruction 25: mul\tx21, x6, x1 -> umulh x21, x6, x1",
+      "id": "M068",
+      "index": 25,
+      "instruction_count": 44,
+      "instructions_sha256": "e4e8c4448c701e1a89bd1ecff1799f725b1341027ac686165bd5feb4e4fa3be1",
+      "mutated": [
+        "umulh x21, x6, x1"
+      ],
+      "operator": "flip",
+      "original": [
+        "mul\tx21, x6, x1"
+      ]
+    },
+    {
+      "category": "umulh",
+      "description": "flip instruction 26: umulh\tx22, x6, x1 -> mul x22, x6, x1",
+      "id": "M069",
+      "index": 26,
+      "instruction_count": 44,
+      "instructions_sha256": "8edd1b0df88b87e55eee700191c63bd0e8b5053b4dd3416e5e9185f871703a1c",
+      "mutated": [
+        "mul x22, x6, x1"
+      ],
+      "operator": "flip",
+      "original": [
+        "umulh\tx22, x6, x1"
+      ]
+    },
+    {
+      "category": "adds",
+      "description": "flip instruction 27: adds\tx21, x21, x20 -> subs x21, x21, x20",
+      "id": "M070",
+      "index": 27,
+      "instruction_count": 44,
+      "instructions_sha256": "2913d6ec606f740cd90a9cfbe7b975fde948d17c4afc5e5780aadd5fd369435c",
+      "mutated": [
+        "subs x21, x21, x20"
+      ],
+      "operator": "flip",
+      "original": [
+        "adds\tx21, x21, x20"
+      ]
+    },
+    {
+      "category": "adc",
+      "description": "flip instruction 28: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "id": "M071",
+      "index": 28,
+      "instruction_count": 44,
+      "instructions_sha256": "09020a6576e3128e82afbb634e49891d2a26c5599b3c7f4ee2c425885e2cb375",
+      "mutated": [
+        "add x22, x22, xzr"
+      ],
+      "operator": "flip",
+      "original": [
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "mov",
+      "description": "flip instruction 29: mov\tx20, x22 -> mov x20, x21",
+      "id": "M072",
+      "index": 29,
+      "instruction_count": 44,
+      "instructions_sha256": "05ab037561eeb5315fb917d0c4476ce6be3b91fd3a937a6b7b9d39865a3fa16b",
+      "mutated": [
+        "mov x20, x21"
+      ],
+      "operator": "flip",
+      "original": [
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str",
+      "description": "flip instruction 30: str\tx21, [x0, #0x18] -> str x21, [x0, #0x20]",
+      "id": "M073",
+      "index": 30,
+      "instruction_count": 44,
+      "instructions_sha256": "708cc3dd0348204e2e597a84ed461dd2d60caa00d7a637bba8d07c778c555ae2",
+      "mutated": [
+        "str x21, [x0, #0x20]"
+      ],
+      "operator": "flip",
+      "original": [
+        "str\tx21, [x0, #0x18]"
+      ]
+    },
+    {
+      "category": "mul",
+      "description": "flip instruction 31: mul\tx21, x7, x1 -> umulh x21, x7, x1",
+      "id": "M074",
+      "index": 31,
+      "instruction_count": 44,
+      "instructions_sha256": "77ea335f3186dcb047139d5518bc6b21e2ea1d46c87939e84f3c4d75ab04a814",
+      "mutated": [
+        "umulh x21, x7, x1"
+      ],
+      "operator": "flip",
+      "original": [
+        "mul\tx21, x7, x1"
+      ]
+    },
+    {
+      "category": "umulh",
+      "description": "flip instruction 32: umulh\tx22, x7, x1 -> mul x22, x7, x1",
+      "id": "M075",
+      "index": 32,
+      "instruction_count": 44,
+      "instructions_sha256": "3cab69ec5ee0a21ffab9bd9633293326a0ccf99d001dfa80a7cf0a97fa478d17",
+      "mutated": [
+        "mul x22, x7, x1"
+      ],
+      "operator": "flip",
+      "original": [
+        "umulh\tx22, x7, x1"
+      ]
+    },
+    {
+      "category": "adds",
+      "description": "flip instruction 33: adds\tx21, x21, x20 -> subs x21, x21, x20",
+      "id": "M076",
+      "index": 33,
+      "instruction_count": 44,
+      "instructions_sha256": "0a059de49e09decba34eeddbcb29c233d4e043056e77f37b6c29ff6d97055d55",
+      "mutated": [
+        "subs x21, x21, x20"
+      ],
+      "operator": "flip",
+      "original": [
+        "adds\tx21, x21, x20"
+      ]
+    },
+    {
+      "category": "adc",
+      "description": "flip instruction 34: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "id": "M077",
+      "index": 34,
+      "instruction_count": 44,
+      "instructions_sha256": "41f99536b909499279ee26a1f8b1c844ba0e949e26fc72569fdefb43ef27a3a0",
+      "mutated": [
+        "add x22, x22, xzr"
+      ],
+      "operator": "flip",
+      "original": [
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "mov",
+      "description": "flip instruction 35: mov\tx20, x22 -> mov x20, x21",
+      "id": "M078",
+      "index": 35,
+      "instruction_count": 44,
+      "instructions_sha256": "1fe657f7e270a56e7887b8a711330f7307a8b7386cddcf268fb1631fafb7e141",
+      "mutated": [
+        "mov x20, x21"
+      ],
+      "operator": "flip",
+      "original": [
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str",
+      "description": "flip instruction 36: str\tx21, [x0, #0x20] -> str x21, [x0, #0x28]",
+      "id": "M079",
+      "index": 36,
+      "instruction_count": 44,
+      "instructions_sha256": "9ff246d663abf5b07d7b1437fb92a9df5c09ef0c5cba0050f0565e32073571d6",
+      "mutated": [
+        "str x21, [x0, #0x28]"
+      ],
+      "operator": "flip",
+      "original": [
+        "str\tx21, [x0, #0x20]"
+      ]
+    },
+    {
+      "category": "mul",
+      "description": "flip instruction 37: mul\tx21, x8, x1 -> umulh x21, x8, x1",
+      "id": "M080",
+      "index": 37,
+      "instruction_count": 44,
+      "instructions_sha256": "9bb99fa5c0676752287eeb6d4a60e3ec3e3b534177450e98074c257f2f2e2ed0",
+      "mutated": [
+        "umulh x21, x8, x1"
+      ],
+      "operator": "flip",
+      "original": [
+        "mul\tx21, x8, x1"
+      ]
+    },
+    {
+      "category": "umulh",
+      "description": "flip instruction 38: umulh\tx22, x8, x1 -> mul x22, x8, x1",
+      "id": "M081",
+      "index": 38,
+      "instruction_count": 44,
+      "instructions_sha256": "6dc077a9990475b61d158f9594bb60f56511c2c651fae08641536a4ea8cc14e7",
+      "mutated": [
+        "mul x22, x8, x1"
+      ],
+      "operator": "flip",
+      "original": [
+        "umulh\tx22, x8, x1"
+      ]
+    },
+    {
+      "category": "adds",
+      "description": "flip instruction 39: adds\tx21, x21, x20 -> subs x21, x21, x20",
+      "id": "M082",
+      "index": 39,
+      "instruction_count": 44,
+      "instructions_sha256": "a1f9102fcd13f99d6e8f59080857d0b40e6da5e6298b91f6f160191f3d126fc5",
+      "mutated": [
+        "subs x21, x21, x20"
+      ],
+      "operator": "flip",
+      "original": [
+        "adds\tx21, x21, x20"
+      ]
+    },
+    {
+      "category": "adc",
+      "description": "flip instruction 40: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "id": "M083",
+      "index": 40,
+      "instruction_count": 44,
+      "instructions_sha256": "d925fa2cc416847081709845ab44e60f73302a10a2db62a8822af6e3425139ed",
+      "mutated": [
+        "add x22, x22, xzr"
+      ],
+      "operator": "flip",
+      "original": [
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "str",
+      "description": "flip instruction 42: str\tx21, [x0, #0x28] -> str x21, [x0]",
+      "id": "M084",
+      "index": 42,
+      "instruction_count": 44,
+      "instructions_sha256": "8f3548a9d901ea078717ffbe6ad644f4813ec0a1ca37cb09387c21a6c3f2cdb1",
+      "mutated": [
+        "str x21, [x0]"
+      ],
+      "operator": "flip",
+      "original": [
+        "str\tx21, [x0, #0x28]"
+      ]
+    },
+    {
+      "category": "adds+adc",
+      "description": "swap dependent instructions 9,10: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "id": "M085",
+      "index": 9,
+      "instruction_count": 44,
+      "instructions_sha256": "4df097642b280b2221f4e95707ddb99466c9bb200dc3709c6f6e15c7dfa037cd",
+      "mutated": [
+        "adc\tx22, x22, xzr",
+        "adds\tx21, x21, x20"
+      ],
+      "operator": "swap",
+      "original": [
+        "adds\tx21, x21, x20",
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "adc+mov",
+      "description": "swap dependent instructions 10,11: adc\tx22, x22, xzr ; mov\tx20, x22",
+      "id": "M086",
+      "index": 10,
+      "instruction_count": 44,
+      "instructions_sha256": "45a1650b473c61783d82d0fb0882ea56886491a98febe290a6aee1627804513d",
+      "mutated": [
+        "mov\tx20, x22",
+        "adc\tx22, x22, xzr"
+      ],
+      "operator": "swap",
+      "original": [
+        "adc\tx22, x22, xzr",
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str+mul",
+      "description": "swap dependent instructions 12,13: str\tx21, [x0] ; mul\tx21, x4, x1",
+      "id": "M087",
+      "index": 12,
+      "instruction_count": 44,
+      "instructions_sha256": "1d22072b3e45be5a7a0eddc48fed45b8750aa4794b03464ae8b192d31ea896ca",
+      "mutated": [
+        "mul\tx21, x4, x1",
+        "str\tx21, [x0]"
+      ],
+      "operator": "swap",
+      "original": [
+        "str\tx21, [x0]",
+        "mul\tx21, x4, x1"
+      ]
+    },
+    {
+      "category": "adds+adc",
+      "description": "swap dependent instructions 15,16: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "id": "M088",
+      "index": 15,
+      "instruction_count": 44,
+      "instructions_sha256": "dc48ee59b9d414ce23275578b7a5abe6d72b164fdf067e68053051a2d15e9bec",
+      "mutated": [
+        "adc\tx22, x22, xzr",
+        "adds\tx21, x21, x20"
+      ],
+      "operator": "swap",
+      "original": [
+        "adds\tx21, x21, x20",
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "adc+mov",
+      "description": "swap dependent instructions 16,17: adc\tx22, x22, xzr ; mov\tx20, x22",
+      "id": "M089",
+      "index": 16,
+      "instruction_count": 44,
+      "instructions_sha256": "b65d9a3ce6bba23a78d49c7fbb1664165e06d88f35738ae214cdf3571d0708aa",
+      "mutated": [
+        "mov\tx20, x22",
+        "adc\tx22, x22, xzr"
+      ],
+      "operator": "swap",
+      "original": [
+        "adc\tx22, x22, xzr",
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str+mul",
+      "description": "swap dependent instructions 18,19: str\tx21, [x0, #0x8] ; mul\tx21, x5, x1",
+      "id": "M090",
+      "index": 18,
+      "instruction_count": 44,
+      "instructions_sha256": "ad74b3b7901ff410ae96b3d3fe097f88894a68f8e7fa08842f28e480a0e2e530",
+      "mutated": [
+        "mul\tx21, x5, x1",
+        "str\tx21, [x0, #0x8]"
+      ],
+      "operator": "swap",
+      "original": [
+        "str\tx21, [x0, #0x8]",
+        "mul\tx21, x5, x1"
+      ]
+    },
+    {
+      "category": "adds+adc",
+      "description": "swap dependent instructions 21,22: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "id": "M091",
+      "index": 21,
+      "instruction_count": 44,
+      "instructions_sha256": "15eb13b930d8ec87ad59809bc5718ec30589374d979fda0f4cc72c3d19c29b05",
+      "mutated": [
+        "adc\tx22, x22, xzr",
+        "adds\tx21, x21, x20"
+      ],
+      "operator": "swap",
+      "original": [
+        "adds\tx21, x21, x20",
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "adc+mov",
+      "description": "swap dependent instructions 22,23: adc\tx22, x22, xzr ; mov\tx20, x22",
+      "id": "M092",
+      "index": 22,
+      "instruction_count": 44,
+      "instructions_sha256": "62aa196549e76cea87d95328db029ec9432e5e29aaed0f58e88d3dad1ba7832e",
+      "mutated": [
+        "mov\tx20, x22",
+        "adc\tx22, x22, xzr"
+      ],
+      "operator": "swap",
+      "original": [
+        "adc\tx22, x22, xzr",
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str+mul",
+      "description": "swap dependent instructions 24,25: str\tx21, [x0, #0x10] ; mul\tx21, x6, x1",
+      "id": "M093",
+      "index": 24,
+      "instruction_count": 44,
+      "instructions_sha256": "738d329e62e9eb6b8b264f2bd46e3e5f47ae416259d292e42c730a5be6fe5995",
+      "mutated": [
+        "mul\tx21, x6, x1",
+        "str\tx21, [x0, #0x10]"
+      ],
+      "operator": "swap",
+      "original": [
+        "str\tx21, [x0, #0x10]",
+        "mul\tx21, x6, x1"
+      ]
+    },
+    {
+      "category": "adds+adc",
+      "description": "swap dependent instructions 27,28: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "id": "M094",
+      "index": 27,
+      "instruction_count": 44,
+      "instructions_sha256": "b6ec31522c1ad0e4351359127517c7d2b7ad0630019059e256870dca777f2579",
+      "mutated": [
+        "adc\tx22, x22, xzr",
+        "adds\tx21, x21, x20"
+      ],
+      "operator": "swap",
+      "original": [
+        "adds\tx21, x21, x20",
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "adc+mov",
+      "description": "swap dependent instructions 28,29: adc\tx22, x22, xzr ; mov\tx20, x22",
+      "id": "M095",
+      "index": 28,
+      "instruction_count": 44,
+      "instructions_sha256": "91351414ebc986a6138d6cec3ac365d9b9ba98489ef60660d1f3cb15507d856f",
+      "mutated": [
+        "mov\tx20, x22",
+        "adc\tx22, x22, xzr"
+      ],
+      "operator": "swap",
+      "original": [
+        "adc\tx22, x22, xzr",
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str+mul",
+      "description": "swap dependent instructions 30,31: str\tx21, [x0, #0x18] ; mul\tx21, x7, x1",
+      "id": "M096",
+      "index": 30,
+      "instruction_count": 44,
+      "instructions_sha256": "3ba3a6e6def0f14eff7a25f179dbbd65d99fa1f98dd8f07a15cb42efdae66f0a",
+      "mutated": [
+        "mul\tx21, x7, x1",
+        "str\tx21, [x0, #0x18]"
+      ],
+      "operator": "swap",
+      "original": [
+        "str\tx21, [x0, #0x18]",
+        "mul\tx21, x7, x1"
+      ]
+    },
+    {
+      "category": "adds+adc",
+      "description": "swap dependent instructions 33,34: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "id": "M097",
+      "index": 33,
+      "instruction_count": 44,
+      "instructions_sha256": "ff7a98fe8ec51196d83f6fa218cd02feccd2077eaef6973c227a0f70839b214f",
+      "mutated": [
+        "adc\tx22, x22, xzr",
+        "adds\tx21, x21, x20"
+      ],
+      "operator": "swap",
+      "original": [
+        "adds\tx21, x21, x20",
+        "adc\tx22, x22, xzr"
+      ]
+    },
+    {
+      "category": "adc+mov",
+      "description": "swap dependent instructions 34,35: adc\tx22, x22, xzr ; mov\tx20, x22",
+      "id": "M098",
+      "index": 34,
+      "instruction_count": 44,
+      "instructions_sha256": "c0774123ab3dc13f48f07eeb8de8dbc1d2aabd4ce48809067a4d7a5f3f2b2dd5",
+      "mutated": [
+        "mov\tx20, x22",
+        "adc\tx22, x22, xzr"
+      ],
+      "operator": "swap",
+      "original": [
+        "adc\tx22, x22, xzr",
+        "mov\tx20, x22"
+      ]
+    },
+    {
+      "category": "str+mul",
+      "description": "swap dependent instructions 36,37: str\tx21, [x0, #0x20] ; mul\tx21, x8, x1",
+      "id": "M099",
+      "index": 36,
+      "instruction_count": 44,
+      "instructions_sha256": "6cca715501eece3a5b036cbc694eaab937e22d96ca9ed6408258ca1e6bbd6994",
+      "mutated": [
+        "mul\tx21, x8, x1",
+        "str\tx21, [x0, #0x20]"
+      ],
+      "operator": "swap",
+      "original": [
+        "str\tx21, [x0, #0x20]",
+        "mul\tx21, x8, x1"
+      ]
+    },
+    {
+      "category": "adds+adc",
+      "description": "swap dependent instructions 39,40: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "id": "M100",
+      "index": 39,
+      "instruction_count": 44,
+      "instructions_sha256": "c8e48864b3957e85f19036182961d0f2e1d8db52980fc4b58a09fce1dfa7ebd9",
+      "mutated": [
+        "adc\tx22, x22, xzr",
+        "adds\tx21, x21, x20"
+      ],
+      "operator": "swap",
+      "original": [
+        "adds\tx21, x21, x20",
+        "adc\tx22, x22, xzr"
+      ]
+    }
+  ],
+  "row": {
+    "arch": "arm",
+    "instruction_count": 44,
+    "object_path": "research/dev-corpus/cmul/bignum_cmul_dev_n6.o",
+    "object_sha256": "0cfb7f91a2bda3da5e1a59d1a4a956104ca2c4ad01e3e166d0773fe7151f98bc",
+    "source_path": "research/dev-corpus/cmul/bignum_cmul_dev_n6.S",
+    "source_sha256": "7f260140d022aa11e2ec86eed04598f6a000fa4dc72f442febad6bc6f1cbcafd",
+    "statement_path": "research/dev-corpus/cmul/query_cmul_dev_n6.txt",
+    "statement_sha256": "d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11",
+    "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+  },
+  "schema": "tekmerion.mutation-harness/v1",
+  "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+}

@@ -554,7 +554,7 @@ def _validate_instructions(instructions: tuple[str, ...]) -> None:
         cc.compile_routine("mutant", "arm", list(instructions))
     except cc.Refusal as exc:
         raise MalformedSource(
-            "mutant-uncompilable", f"{exc.reason}: {exc.detail}"
+            "uncompilable-instructions", f"{exc.reason}: {exc.detail}"
         ) from exc
 
 
@@ -567,6 +567,7 @@ def generate_mutants(
         raise MalformedSource("empty-routine", "no instructions")
     if instructions[-1] != "ret":
         raise MalformedSource("missing-ret", "last instruction must be ret")
+    _validate_instructions(instructions)
     excluded: list[dict[str, Any]] = []
     live_indices: list[int] = []
     for index in range(len(instructions) - 1):
@@ -673,16 +674,29 @@ def generate_mutants(
 
 
 def render_mutant_source(source_text: str, row: Row, instructions: tuple[str, ...]) -> str:
-    """Replace only instruction lines, preserving comments and directives."""
-    if len(instructions) != len(row.instructions):
-        raise MalformedSource("instruction-count", "mutant instruction count changed")
-    replacements: dict[int, str] = {}
-    for line_index, original, mutated in zip(
-        row.instruction_line_indices, row.instructions, instructions
-    ):
-        if original != mutated:
-            replacements[line_index] = mutated
+    """Replace/drop only instruction lines, preserving comments and directives."""
     lines = source_text.splitlines()
+    replacements: dict[int, str] = {}
+    drop_line: int | None = None
+    if len(instructions) == len(row.instructions):
+        for line_index, original, mutated in zip(
+            row.instruction_line_indices, row.instructions, instructions
+        ):
+            if original != mutated:
+                replacements[line_index] = mutated
+    elif len(instructions) == len(row.instructions) - 1:
+        drop_index = None
+        for index in range(len(row.instructions)):
+            if row.instructions[:index] + row.instructions[index + 1 :] == instructions:
+                drop_index = index
+                break
+        if drop_index is None:
+            raise MalformedSource(
+                "instruction-count", "mutant differs in more than one dropped instruction"
+            )
+        drop_line = row.instruction_line_indices[drop_index]
+    else:
+        raise MalformedSource("instruction-count", "mutant instruction count changed")
     for line_index, instruction in replacements.items():
         raw = lines[line_index]
         indent = raw[: len(raw) - len(raw.lstrip())]
@@ -692,6 +706,8 @@ def render_mutant_source(source_text: str, row: Row, instructions: tuple[str, ..
             lines[line_index] = f"{indent}{instruction}\t{comment}"
         else:
             lines[line_index] = f"{indent}{instruction}"
+    if drop_line is not None:
+        del lines[drop_line]
     return "\n".join(lines) + ("\n" if source_text.endswith("\n") else "")
 
 
