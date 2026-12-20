@@ -1,0 +1,15 @@
+self-test ok counts only strict-closed
+self-test ok strict-failed is not a certificate
+self-test ok empty ledger is zero
+self-test ok control fires on strict-failed
+self-test ok control with only strict-closed does not fire
+self-test ok control with only pending does not fire
+self-test ok empty control does not fire
+self-test ok evaluate count
+self-test ok evaluate control
+self-test ok breakdown total
+self-test ok breakdown by construction
+self-test ok breakdown excludes strict-failed
+self-test ok breakdown is empty with no close
+self-test ok bad schema refused
+self-test ok: 14 cases

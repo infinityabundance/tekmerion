@@ -1200,13 +1200,6 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   tests, bounded state and scaling measurements. *Acceptance:* Rust
   implementation/parity/codec tests + measurements/receipt; pushed/mirrored.
 
-- [ ] **T11.131.5 (P0) Port TODO/commit/receipt and governance tooling.** Port
-  `todo_split.py`, `todo_index.py`, `todo_lint.py`, `receipt_lint.py`,
-  `commit_subject_check.py`, `commit_attribution.py`, `hf_mirror_map.py`,
-  `hf_direct_sync.py` and remaining repository governance scripts to Rust;
-  preserve CI/git-hook usage and update hooks/docs. *Acceptance:* ported
-  binaries + tests + hooks/receipt; pushed/mirrored.
-
 - [ ] **T11.131.6 (P0) Port corpus, mutation, red-team and sealed-evaluation
   tooling.** Port `dev_corpus_*.py`, `template_provenance.py`, `redteam_*.py`,
   `mutation_*.py`, `sampled_mutation.py`, `sealed_*.py`, `reserve_populations.py`,

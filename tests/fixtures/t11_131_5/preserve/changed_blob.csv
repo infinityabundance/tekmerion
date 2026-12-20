@@ -1,0 +1,2 @@
+role,arch,identity_sha256,size_bytes,source_path,records,preserved_path,available,retrievable,note
+emit,arm,3b5b757af9baeb227053a6fd9f308e02cb8a4e82034856c59a9d18dabf1ad744,22,target/debug/emit,120,store/3b5b757af9baeb227053a6fd9f308e02cb8a4e82034856c59a9d18dabf1ad744,yes,yes,test row

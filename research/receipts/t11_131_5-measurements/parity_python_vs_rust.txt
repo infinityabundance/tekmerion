@@ -1,0 +1,37 @@
+=== self-test/output parity (Python vs Rust, byte comparison)
+receipt_lint --self-test: MATCH rc=0 sha256=15c87a8dbfa0f445783bf9978ec92d23e3850c3f1060b876089bd1e7241c420b
+commit_subject_check --selftest: MATCH rc=0 sha256=436ea3e207702f446f90852f89cae333a7e996b268332ffbb73e1f57b91bdf59
+strict_endpoint --self-test: MATCH rc=0 sha256=66bd17143e66c6cc89c47dcd7629f01a178c877592be3983815c5771721d74a3
+preserve_binaries --self-test: MATCH rc=0 sha256=9d711e8356c306ff824d5e3d5b24a11c2c822f326329feb4a0a91436ef26c96e
+=== read-only repository checks
+todo_index --check: MATCH rc=0; output: todo_index: OK
+todo_lint : MATCH rc=0; output: todo_lint: OK TODO.md=81588 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+receipt_lint : MATCH rc=0; output: receipt_lint: 0 offender(s), 12 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts
+=== todo fixture parity (index/split)
+todo_index fixture: MATCH JSON+MD
+todo_split fixture: MATCH stdout+tree
+=== commit_attribution check parity
+commit_attribution check: MATCH rc=1
+=== library_trust_guard fixture parity
+library_trust_guard clean: MATCH rc=0
+library_trust_guard marked: MATCH rc=3
+=== strict_endpoint fixture parity
+strict_endpoint ok: MATCH rc=0
+strict_endpoint ok_json: MATCH rc=0
+strict_endpoint control_not_fire: MATCH rc=3
+strict_endpoint malformed: MATCH rc=2
+=== hf direct sync and mirror map fixture parity (local bare remote)
+hf_direct_sync preflight: MATCH rc=0
+hf_direct_sync verify: MATCH rc=0
+hf_mirror_map verify-direct: MATCH rc=0
+=== preserve_binaries check parity
+preserve_binaries --check: MATCH rc=0
+=== re_adjudicate refusal parity
+re_adjudicate refusal.json: MATCH rc=1
+(inline python3 invocation of tools/library_trust_guard.py and tools/preserve_binaries.py; output below)
+=== fixture refresh parity after non-ignored fixture paths
+library_trust_guard clean: MATCH rc=0
+library_trust_guard marked: MATCH rc=3
+library_trust_guard dev_allow: MATCH rc=0
+library_trust_guard dev_reject_outside: MATCH rc=3
+preserve_binaries validation fixtures: MATCH

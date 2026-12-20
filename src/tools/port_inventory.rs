@@ -251,9 +251,13 @@ const CALLER_SCAN_EXCLUDES: &[&str] = &[
     "research/receipts/t11_131_0_1-measurements/",
     "research/receipts/t11_131_2a-reference-api-core.md",
     "research/receipts/t11_131_2a-measurements/",
+    "research/receipts/t11_131_5-rust-governance-tools.md",
+    "research/receipts/t11_131_5-measurements/",
     "src/tools/port_inventory.rs",
     "src/bin/port_inventory.rs",
     "tests/t11_131_0_1_inventory_foundation.rs",
+    "tests/t11_131_5_governance_tools.rs",
+    "tests/fixtures/t11_131_5/",
 ];
 
 const CALLER_SCAN_EXTENSIONS: &[&str] = &[

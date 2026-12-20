@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20); T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20); T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20); T11.131 — Rust port of all Python tooling (review intake 2026-12-20). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2065 open items in `TODO.md` (211 in review-intake sections; 39 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2064 open items in `TODO.md` (210 in review-intake sections; 38 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -80,7 +80,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20) | 14 | 11 | 3 | 0 | 0 | 14 |
 | T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20) | 8 | 8 | 0 | 0 | 0 | 8 |
 | T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20) | 9 | 7 | 2 | 0 | 0 | 9 |
-| T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 8 | 7 | 1 | 0 | 0 | 8 |
+| T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 7 | 6 | 1 | 0 | 0 | 7 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -226,10 +226,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 - **T11.131.4 (P0; [ ] todo)** Port evidence store, transaction and benchmark tooling. Port `evidence_store.py`, `mathematical_transaction.py`, `failed_construction_benchmark.py` and related evidence/benchmark utilities to Rust; preserve lossless compressed content-addressed round-trip (using available codecs or reviewed dependency/system codec), integrity/corruption tests, bounded state and scaling measurements
   - **Acceptance:** Rust implementation/parity/codec tests + measurements/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.131.5 (P0; [ ] todo)** Port TODO/commit/receipt and governance tooling. Port `todo_split.py`, `todo_index.py`, `todo_lint.py`, `receipt_lint.py`, `commit_subject_check.py`, `commit_attribution.py`, `hf_mirror_map.py`, `hf_direct_sync.py` and remaining repository governance scripts to Rust; preserve CI/git-hook usage and update hooks/docs
-  - **Acceptance:** ported binaries + tests + hooks/receipt; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
 - **T11.131.6 (P0; [ ] todo)** Port corpus, mutation, red-team and sealed-evaluation tooling. Port `dev_corpus_*.py`, `template_provenance.py`, `redteam_*.py`, `mutation_*.py`, `sampled_mutation.py`, `sealed_*.py`, `reserve_populations.py`, `reserve_scope.py`, `reserve_v4_metadata.py`, `attempt_*.py`, `answer_*.py`, `clean_provenance_

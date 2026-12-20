@@ -1,0 +1,7 @@
+$ git --no-optional-locks diff --stat
+ research/rust-port-inventory.json           | 157 ++++++++++++++++------------
+ research/rust-port-inventory.md             |  38 +++----
+ research/rust-port-inventory.overrides.json |  60 +++++++++++
+ src/tools/mod.rs                            |  13 +++
+ src/tools/port_inventory.rs                 |   4 +
+ 5 files changed, 187 insertions(+), 85 deletions(-)

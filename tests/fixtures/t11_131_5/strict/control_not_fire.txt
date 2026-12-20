@@ -1,0 +1,8 @@
+rc=3
+STDOUT:
+TARGET T
+STRICT_CERTIFIED_INVARIANTS 2
+BY_CONSTRUCTION discovered=1 templated=1
+CONTROL_FIRES no
+STDERR:
+CONTROL_DID_NOT_FIRE: the noop control produced no strict-failed record; the primary count for this target is not a result

@@ -1,0 +1,4 @@
+rc=2
+STDOUT:
+STDERR:
+LEDGER_INVALID <STRICT>/control_malformed.json: unknown schema 'wrong'

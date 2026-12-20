@@ -1,0 +1,64 @@
+{
+  "counts": {
+    "active": 1,
+    "archive": 1,
+    "blocked": 0,
+    "done": 1,
+    "in_progress": 1,
+    "open": 2,
+    "open_backlog": 1,
+    "todo": 1,
+    "total": 3
+  },
+  "duplicate_ids": [],
+  "entries": [
+    {
+      "acceptance_present": true,
+      "group": "T11.100",
+      "id": "T11.100.1",
+      "kind": "open-backlog",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.100 \u2014 old",
+      "source": "research/todo-open/T11.100.md",
+      "status": "in-progress",
+      "status_char": "~",
+      "title": "(P1) In-progress backlog.** Acceptance: later."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.125.1",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.125 \u2014 active",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Open task.** Acceptance: do it."
+    },
+    {
+      "acceptance_present": true,
+      "group": "T11.99",
+      "id": "T11.99.1",
+      "kind": "archive",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/r.md"
+      ],
+      "section": "T11.99 \u2014 old done",
+      "source": "research/todo-archive/T11.99.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P1) Finished.** Acceptance: met. - **Archive-record:** status=done; receipt/evidence=[research/receipts/r.md](../../research/receipts/r.md)"
+    }
+  ],
+  "generated_by": "tools/todo_index.py",
+  "schema": "tekmerion.todo-index/v1",
+  "sources": {
+    "active": "TODO.md",
+    "archive_dir": "research/todo-archive",
+    "open_backlog_dir": "research/todo-open"
+  }
+}

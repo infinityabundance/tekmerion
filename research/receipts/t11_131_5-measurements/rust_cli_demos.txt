@@ -1,0 +1,219 @@
+=== todo_index --check (real repository, read-only)
+$ target/debug/todo_index --check
+todo_index: OK
+rc=0
+=== todo_lint (real repository, read-only)
+$ target/debug/todo_lint
+todo_lint: OK TODO.md=81588 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+rc=0
+=== todo fixture demo (scratch copy of tests/fixtures/t11_131_5/todo_valid)
+$ target/debug/todo_index --root .bench/t11_131_5/demo/todo_valid
+todo_index: wrote research/todo-index.json (1702 B) and research/todo-index.md (916 B); total=3 open=2 done=1 active=1 open_backlog=1 archive=1
+rc=0
+$ sha256sum .bench/t11_131_5/demo/todo_valid/research/todo-index.json tests/fixtures/t11_131_5/todo_index_fixture.json .bench/t11_131_5/demo/todo_valid/research/todo-index.md tests/fixtures/t11_131_5/todo_index_fixture.md
+d0aae3ca1e413c8eb2eb7d1e5efe0eef973f911c278420c127eec1a376db6b3f  .bench/t11_131_5/demo/todo_valid/research/todo-index.json
+d0aae3ca1e413c8eb2eb7d1e5efe0eef973f911c278420c127eec1a376db6b3f  tests/fixtures/t11_131_5/todo_index_fixture.json
+4e3aaac4363de7f875da6bce911d36f654170bcdcdf3da47a2ec5f05ae473d0f  .bench/t11_131_5/demo/todo_valid/research/todo-index.md
+4e3aaac4363de7f875da6bce911d36f654170bcdcdf3da47a2ec5f05ae473d0f  tests/fixtures/t11_131_5/todo_index_fixture.md
+$ target/debug/todo_lint --root .bench/t11_131_5/demo/todo_valid
+todo_lint: OK TODO.md=87 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+rc=0
+=== todo_split fixture demo (scratch copy of tests/fixtures/t11_131_5/todo_split_input)
+$ target/debug/todo_split --root .bench/t11_131_5/demo/todo_split
+todo_split: active=1 active_bytes=711 archive=1 archive_groups=1 open_backlog=1 open_groups=1
+rc=0
+$ sha256sum .bench/t11_131_5/demo/todo_split/TODO.md tests/fixtures/t11_131_5/todo_split_expected/TODO.md .bench/t11_131_5/demo/todo_split/research/todo-archive/00-original-preamble.md tests/fixtures/t11_131_5/todo_split_expected/research/todo-archive/00-original-preamble.md .bench/t11_131_5/demo/todo_split/research/todo-archive/T11.125.md tests/fixtures/t11_131_5/todo_split_expected/research/todo-archive/T11.125.md .bench/t11_131_5/demo/todo_split/research/todo-open/T11.100.md tests/fixtures/t11_131_5/todo_split_expected/research/todo-open/T11.100.md
+3026695c6465fffdf7a1c9a4671616b055c52959037701f52212a06728ab64e5  .bench/t11_131_5/demo/todo_split/TODO.md
+3026695c6465fffdf7a1c9a4671616b055c52959037701f52212a06728ab64e5  tests/fixtures/t11_131_5/todo_split_expected/TODO.md
+b394a5ffbe87d8ce17b0fa6f0b3cff2e852d453dcf7255496427b3b2432326bb  .bench/t11_131_5/demo/todo_split/research/todo-archive/00-original-preamble.md
+b394a5ffbe87d8ce17b0fa6f0b3cff2e852d453dcf7255496427b3b2432326bb  tests/fixtures/t11_131_5/todo_split_expected/research/todo-archive/00-original-preamble.md
+cfb05d32e77daf344c099415cc21ce3f4c3f99871ce360401fd0527d548ae680  .bench/t11_131_5/demo/todo_split/research/todo-archive/T11.125.md
+cfb05d32e77daf344c099415cc21ce3f4c3f99871ce360401fd0527d548ae680  tests/fixtures/t11_131_5/todo_split_expected/research/todo-archive/T11.125.md
+c4ecb7541603a7cfa8a712434a4bb94f5234fd3d45365890d76c3673e35b1117  .bench/t11_131_5/demo/todo_split/research/todo-open/T11.100.md
+c4ecb7541603a7cfa8a712434a4bb94f5234fd3d45365890d76c3673e35b1117  tests/fixtures/t11_131_5/todo_split_expected/research/todo-open/T11.100.md
+=== receipt_lint
+$ target/debug/receipt_lint --self-test
+receipt_lint self-test ok canonical-line-is-exempt
+receipt_lint self-test ok canonical-line-inline-is-exempt
+receipt_lint self-test ok self-referential-head-line-is-flagged
+receipt_lint self-test ok decimal-base-is-not-a-state-line
+receipt_lint self-test ok hand-typed-head-is-flagged
+receipt_lint self-test ok worktree-line-is-flagged
+receipt_lint self-test ok no-commit-with-commit-evidence-is-flagged
+receipt_lint self-test ok no-commit-without-evidence-is-not-flagged
+receipt_lint self-test ok fenced-output-is-exempt
+receipt_lint self-test ok historical-untracked-is-not-flagged
+receipt_lint self-test ok correction-marker-exempts
+receipt_lint self-test ok count-sum-match-is-accepted
+receipt_lint self-test ok count-sum-mismatch-is-refused
+receipt_lint self-test ok count-word-match-is-accepted
+receipt_lint self-test ok acronym-defined-is-accepted
+receipt_lint self-test ok acronym-undefined-is-refused
+receipt_lint self-test ok acronym-errata-marker-is-accepted
+receipt_lint self-test ok acronym-in-inline-code-is-ignored
+receipt_lint self-test ok acronym-allowlisted-is-accepted
+receipt_lint self-test ok: 19 cases
+rc=0
+$ target/debug/receipt_lint tests/fixtures/t11_131_5/receipts_fixture
+REFUSED receipts_fixture/acronym_bad.md
+  1: [acronym-undefined:DSFB] DSFB is used here.
+REFUSED receipts_fixture/bad.md
+  1: [no-commit-claim] No commit or push was made.
+REFUSED receipts_fixture/count_bad.md
+  1: [count-sum:15!=14] 15 typed candidates: 5 required, 4 refused, 5 irrelevant.
+receipt_lint: 3 offender(s), 0 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_5/receipts_fixture
+rc=1
+=== commit_subject_check
+$ target/debug/commit_subject_check --selftest
+commit_subject_check self-test ok benign-subject-passes
+commit_subject_check self-test ok hyphenated-strict-admission-is-not-a-claim
+commit_subject_check self-test ok standalone-admission-is-a-claim
+commit_subject_check self-test ok admits-is-an-admission-claim
+commit_subject_check self-test ok close-without-receipt-refused
+commit_subject_check self-test ok close-with-bound-verdict-passes
+commit_subject_check self-test ok close-with-kernel-record-passes
+commit_subject_check self-test ok close-with-prove-block-alone-refused
+commit_subject_check self-test ok prove-block-as-claim-evidence-refused
+commit_subject_check self-test ok claim-evidence-digest-mismatch-refused
+commit_subject_check self-test ok claim-evidence-unreadable-refused
+commit_subject_check self-test ok unrelated-receipt-verdict-refused
+commit_subject_check self-test ok unrelated-claim-evidence-refused
+commit_subject_check self-test ok theorem-match-passes
+commit_subject_check self-test ok theorem-mismatch-refused
+commit_subject_check self-test ok candidate-match-passes
+commit_subject_check self-test ok candidate-mismatch-refused
+commit_subject_check self-test ok admitted-without-receipt-refused
+commit_subject_check self-test ok admitted-with-only-checkedverdict-refused
+commit_subject_check self-test ok admitted-with-sealed-banner-only-refused
+commit_subject_check self-test ok admitted-with-status-banner-only-refused
+commit_subject_check self-test ok admitted-with-valid-record-passes
+commit_subject_check self-test ok admission-record-digest-mismatch-refused
+commit_subject_check self-test ok admission-record-identity-mismatch-refused
+commit_subject_check self-test ok admission-record-target-mismatch-refused
+commit_subject_check self-test ok admission-record-refused-if-admitted-false
+commit_subject_check self-test ok admission-record-unreadable-refused
+commit_subject_check self-test ok both-closure-and-admission-pass
+commit_subject_check self-test ok closure-without-admission-refused
+commit_subject_check self-test ok negative-prose-is-not-a-verdict
+commit_subject_check self-test ok prose-mentioning-hyps-is-not-a-record
+commit_subject_check self-test ok hyps-alone-is-not-a-record
+commit_subject_check self-test ok fabricated-receipt-refused
+commit_subject_check self-test ok: 33 cases
+rc=0
+$ target/debug/commit_subject_check --repo . --receipt tests/fixtures/t11_131_5/subject/receipt.md "T11.x: close BIGNUM_MADD_CORRECT"
+PASS subject="T11.x: close BIGNUM_MADD_CORRECT" words=close targets=BIGNUM_MADD_CORRECT,bignum,madd receipt=tests/fixtures/t11_131_5/subject/evidence.md evidence=CheckedVerdict line="CheckedVerdict theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e49 hyp=0 mask=[1, 2, 3]"
+rc=0
+$ target/debug/commit_subject_check --repo . "T11.66.3b: close the terminal exit stitch architecture-neutrally"
+REFUSED subject-claim-without-verdict words=close subject="T11.66.3b: close the terminal exit stitch architecture-neutrally"
+  a closure claim needs a receipt block: claim_evidence=<path> claim_evidence_sha256=<64 hex> transition=checked [target=...]
+rc=1
+$ target/debug/commit_subject_check --repo . --receipt tests/fixtures/t11_131_5/subject/banner.md "T11.66.3b: the emitter-only x86 madd answer is admitted"
+REFUSED subject-admission-without-strict-admission admission_words=admitted targets=x86,madd subject="T11.66.3b: the emitter-only x86 madd answer is admitted"
+  an admission claim needs a receipt block: admission_record=<path> record_sha256=<64 hex> answer_sha256=<64 hex> object_sha256=<64 hex> transition=admitted [target=...]; a banner alone is not authority
+rc=1
+=== commit_attribution
+$ printf "Subject\n\nCo-authored-by: A <a@x>\n" > .bench/t11_131_5/demo/msg_bad.txt
+$ target/debug/commit_attribution check --message-file .bench/t11_131_5/demo/msg_bad.txt
+commit_attribution: forbidden co-author trailer at line 3: Co-authored-by: A <a@x>
+commit_attribution: remove co-author trailers before committing
+rc=1
+$ printf "Subject\n\nBody.\n" > .bench/t11_131_5/demo/msg_ok.txt
+$ target/debug/commit_attribution check --message-file .bench/t11_131_5/demo/msg_ok.txt
+rc=0
+=== hf_direct_sync and hf_mirror_map (local scratch bare remote, no network)
+$ target/debug/hf_direct_sync --canonical /mnt/1tb_kingston/Tekmerion/.bench/t11_131_5/demo/hf/repo --preflight
+hf_direct_sync: preflight OK staging=a48152da582d27a71b3bef9110b4d812f332c726 limit_bytes=10485760 oversized_non_lfs=0
+rc=0
+$ target/debug/hf_direct_sync --canonical /mnt/1tb_kingston/Tekmerion/.bench/t11_131_5/demo/hf/repo --remote /mnt/1tb_kingston/Tekmerion/.bench/t11_131_5/demo/hf/remote.git --check
+hf_direct_sync: verify OK canonical_staging=a48152da582d27a71b3bef9110b4d812f332c726 remote_staging=a48152da582d27a71b3bef9110b4d812f332c726 remote_main=a48152da582d27a71b3bef9110b4d812f332c726 heads=['a48152da582d27a71b3bef9110b4d812f332c726', 'a48152da582d27a71b3bef9110b4d812f332c726'] tags=0
+rc=0
+$ target/debug/hf_mirror_map --canonical /mnt/1tb_kingston/Tekmerion/.bench/t11_131_5/demo/hf/repo --remote /mnt/1tb_kingston/Tekmerion/.bench/t11_131_5/demo/hf/remote.git --verify-direct
+hf_mirror_map: direct-check OK canonical_staging=a48152da582d27a71b3bef9110b4d812f332c726 remote_staging=a48152da582d27a71b3bef9110b4d812f332c726 remote_main=a48152da582d27a71b3bef9110b4d812f332c726 heads=['a48152da582d27a71b3bef9110b4d812f332c726', 'a48152da582d27a71b3bef9110b4d812f332c726'] tags=0
+rc=0
+$ target/debug/hf_mirror_map --canonical .bench/t11_131_5/mirror_fixture/canonical --mirror .bench/t11_131_5/mirror_fixture/mirror --output .bench/t11_131_5/demo/map_rs_demo.json
+hf_mirror_map: wrote .bench/t11_131_5/demo/map_rs_demo.json pairs=2 mapped_canonical=b9ce8033e3ec56af48352abab9905497adf3bf7d mapped_hf=6536346d181b2637894b7045bf12f81f8cc8c1d5 tree_equals=true historical=true superseded_by=research/decisions/0003-hf-direct-canonical-sync.md
+rc=0
+$ cmp .bench/t11_131_5/demo/map_rs_demo.json .bench/t11_131_5/mirror_fixture/map_py.json
+cmp_rc=0
+=== library_trust_guard
+$ target/debug/library_trust_guard --task T.fixture --arch x86 --library-dir tests/fixtures/t11_131_5/guard/cleanlib --object tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/object.bin --statement tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/statement.txt
+library_trust_guard: task=T.fixture verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_5/guard/cleanlib
+rc=0
+$ target/debug/library_trust_guard --task T.fixture --arch x86 --library-dir tests/fixtures/t11_131_5/guard/lib --object tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/object.bin --statement tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/statement.txt
+library_trust_guard: task=T.fixture verdict=refuse reason=preloaded-image-forbidden library=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_5/guard/lib
+library_trust_guard: preloaded-evidence=marker-file:tests/fixtures/t11_131_5/guard/lib/TEKMERION_PRELOADED_IMAGE_MARKER
+sealed: refused: preloaded-image helper library/module detected; marshaled theorem values bypass kernel replay and are forbidden for sealed/admitted/official-evaluator/reserve captures. Use a kernel-replayed helper library; --allow-preloaded-image-dev-corpus is development-corpus only.
+rc=3
+$ target/debug/library_trust_guard --task T.fixture --arch x86 --library-dir tests/fixtures/t11_131_5/guard/devlib --object tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/object.bin --statement tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/statement.txt --manifest tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/manifest.json --allow-preloaded-image-dev-corpus --repo-root tests/fixtures/t11_131_5/guard_dev/repo
+library_trust_guard: task=T.fixture verdict=allow reason=preloaded-image-dev-corpus-opt-in library=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_5/guard/devlib object=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/object.bin statement=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/statement.txt manifest=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/manifest.json
+library_trust_guard: preloaded-evidence=marker-token:tests/fixtures/t11_131_5/guard/devlib/p.ml
+library_trust_guard: preloaded-evidence=marshal-from-string:tests/fixtures/t11_131_5/guard/devlib/p.ml
+rc=0
+=== preserve_binaries
+$ target/debug/preserve_binaries --self-test
+self-test ok a valid manifest validates
+self-test ok a changed preserved binary fails
+self-test ok a missing preserved binary fails
+self-test ok unavailable-but-retrievable is refused
+self-test ok a malformed identity is refused
+self-test ok a malformed header is refused
+self-test ok: 6 cases
+rc=0
+$ target/debug/preserve_binaries --check
+manifest research/axis-a/construction-binaries.csv
+valid yes
+rc=0
+=== re_adjudicate
+$ target/debug/re_adjudicate --admit-only --out-dir .bench/t11_131_5/demo/radj_empty
+observations 0
+admitted 0 refused 0
+rc=0
+$ target/debug/re_adjudicate --tasks definitely.not.accepted.TASK --out-dir .bench/t11_131_5/demo/radj_out
+=== free -g ===
+total        used        free      shared  buff/cache   available
+Mem:             125          69          45           0          10          55
+Swap:            125         106          18
+=== definitely.not.accepted.TASK
+  refuse definitely.not.accepted.TASK: not-official-accepted
+=== summary
+refused  definitely.not.accepted.TASK not-official-accepted
+this_run 1
+index processed 1 admitted 0 refused 1
+wrote .bench/t11_131_5/demo/radj_out/index.json
+rc=1
+$ diff -q .bench/t11_131_5/demo/radj_out/definitely__not__accepted__TASK/refusal.json tests/fixtures/t11_131_5/radj/refusal_expected.json
+diff_rc=0
+=== strict_endpoint
+$ target/debug/strict_endpoint --self-test
+self-test ok counts only strict-closed
+self-test ok strict-failed is not a certificate
+self-test ok empty ledger is zero
+self-test ok control fires on strict-failed
+self-test ok control with only strict-closed does not fire
+self-test ok control with only pending does not fire
+self-test ok empty control does not fire
+self-test ok evaluate count
+self-test ok evaluate control
+self-test ok breakdown total
+self-test ok breakdown by construction
+self-test ok breakdown excludes strict-failed
+self-test ok breakdown is empty with no close
+self-test ok bad schema refused
+self-test ok: 14 cases
+rc=0
+$ target/debug/strict_endpoint --target T --ledger tests/fixtures/t11_131_5/strict/mixed.json --control-ledger tests/fixtures/t11_131_5/strict/control.json
+TARGET T
+STRICT_CERTIFIED_INVARIANTS 3
+BY_CONSTRUCTION certified-template=1 discovered=1 templated=1
+CONTROL_FIRES yes
+rc=0
+$ target/debug/strict_endpoint --target T --ledger tests/fixtures/t11_131_5/strict/ledger.json --control-ledger tests/fixtures/t11_131_5/strict/control_bad.json
+TARGET T
+STRICT_CERTIFIED_INVARIANTS 2
+BY_CONSTRUCTION discovered=1 templated=1
+CONTROL_FIRES no
+CONTROL_DID_NOT_FIRE: the noop control produced no strict-failed record; the primary count for this target is not a result
+rc=3
+$ target/debug/strict_endpoint --target T --ledger tests/fixtures/t11_131_5/strict/ledger.json --control-ledger tests/fixtures/t11_131_5/strict/control_malformed.json
+LEDGER_INVALID tests/fixtures/t11_131_5/strict/control_malformed.json: unknown schema 'wrong'
+rc=2

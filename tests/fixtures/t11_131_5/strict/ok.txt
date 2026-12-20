@@ -1,0 +1,7 @@
+rc=0
+STDOUT:
+TARGET T
+STRICT_CERTIFIED_INVARIANTS 3
+BY_CONSTRUCTION certified-template=1 discovered=1 templated=1
+CONTROL_FIRES yes
+STDERR:

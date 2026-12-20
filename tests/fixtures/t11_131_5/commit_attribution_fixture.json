@@ -1,0 +1,7 @@
+{
+  "base_tree": "5a014d6d3fd31da0c9743394f22c5c958e60151f",
+  "canonical": "9f4224b127bcfa7486721fb610713fa04371789a",
+  "canonical_message": "tree 5a014d6d3fd31da0c9743394f22c5c958e60151f\nparent dd08b374615a427da54aaa1a7333591de8b2861a\nauthor Test Author <author@example.com> 1700000000 +0000\ncommitter Test Author <author@example.com> 1700000000 +0000\n\nchange\n\nBody.\n\nCo-authored-by: Example <example@example.com>",
+  "mirror": "f047335ba178186f17927ea7052352e9ed962243",
+  "parent": "dd08b374615a427da54aaa1a7333591de8b2861a"
+}

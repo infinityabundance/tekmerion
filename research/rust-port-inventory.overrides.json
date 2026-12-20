@@ -46,6 +46,66 @@
     "tools/evidence_dimensions.py": {
       "status": "pending",
       "notes": "NOT ported in T11.131.2a (9,533 lines). Deferred to T11.131.2b: admission/bound-observation recomputation, construction-record and evidence-bundle checks, withholding validator, and the full identity/adjudication helpers. Every dependent operation in this increment returns an explicit structured blocker/refusal instead of accepting or invoking Python."
+    },
+    "tools/todo_split.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
+      "notes": "T11.131.5 port: src/tools/todo_split.rs + src/bin/todo_split.rs. Monolithic TODO split into active/open/archive with receipt mapping; fixture outputs (active TODO, open backlog, archive with archive-record) match recorded Python bytes."
+    },
+    "tools/todo_index.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
+      "notes": "T11.131.5 port: src/tools/todo_index.rs + src/bin/todo_index.rs. Deterministic markdown parser and JSON/Markdown index; recorded fixture outputs match byte-for-byte and `--check` passes on the committed real index."
+    },
+    "tools/todo_lint.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
+      "notes": "T11.131.5 port: src/tools/todo_lint.rs + src/bin/todo_lint.rs. Size limit, active statuses, archive-record/receipt fields, index freshness and source coverage checks; fixture and real TODO.md lint match."
+    },
+    "tools/receipt_lint.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
+      "notes": "T11.131.5 port: src/tools/receipt_lint.rs + src/bin/receipt_lint.rs. State-claim refusals, count breakdowns, DSFB acronym rule and allowlist; 19-case self-test, offender fixture and committed receipt ledger match byte-for-byte."
+    },
+    "tools/commit_subject_check.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
+      "notes": "T11.131.5 port: src/tools/commit_subject_check.rs + src/bin/commit_subject_check.rs. Closure/admission word rules, binding blocks, evidence/record digests, staged/index and commit modes; 33-case self-test and fixture cases match; native default available for claim_range_check --checker."
+    },
+    "tools/commit_attribution.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
+      "notes": "T11.131.5 port: src/tools/commit_attribution.rs + src/bin/commit_attribution.rs. Trailer check, byte-preserving mirror filter, deterministic mirror commit creation and ref scan match the recorded fixed-date git fixture hash."
+    },
+    "tools/hf_mirror_map.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
+      "notes": "T11.131.5 port: src/tools/hf_mirror_map.rs + src/bin/hf_mirror_map.rs. Historical canonical/mirror one-to-one map with fixed insertion-ordered JSON; recorded fixture map is byte-identical, `--check` matches, and `--verify-direct` delegates to native hf_direct_sync."
+    },
+    "tools/hf_direct_sync.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
+      "notes": "T11.131.5 port: src/tools/hf_direct_sync.rs + src/bin/hf_direct_sync.rs. Preflight oversized non-LFS scan, ls-remote verification, push command construction and local-bare fast-forward/lease logic; dry-run/local fixtures match recorded outputs (no network)."
+    },
+    "tools/library_trust_guard.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
+      "notes": "T11.131.5 port: src/tools/library_trust_guard.rs + src/bin/library_trust_guard.rs. Default-deny preloaded-image marker detection, dev-corpus scope validation and benchmark/reserve task ids; clean/refuse/dev-opt-in fixtures match recorded outputs."
+    },
+    "tools/preserve_binaries.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
+      "notes": "T11.131.5 port: src/tools/preserve_binaries.rs + src/bin/preserve_binaries.rs. Identity collection, candidate/git-version lookup, verified content-addressed preservation, CRLF manifest writer and validator; 6-case self-test and validation fixtures match, real manifest rows match Python."
+    },
+    "tools/re_adjudicate.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
+      "notes": "T11.131.5 port: src/tools/re_adjudicate.rs + src/bin/re_adjudicate.rs. Input loading/replay resolution, refusal wiring, attempt-ledger validation, evidence/adjudication binding, key derivation, gzip parity and record writing are native; recorded refusal fixture and gzip bytes match. Production admission (`evidence_dimensions.py --admit-observation`) remains an explicit structured blocker deferred to T11.131.2b (no Python invocation)."
+    },
+    "tools/strict_endpoint.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
+      "notes": "T11.131.5 port: src/tools/strict_endpoint.rs + src/bin/strict_endpoint.rs. Ledger validation, strict-closed counting, construction breakdown and control-fire exit codes; 14-case self-test and text/JSON/malformed/control fixtures match byte-for-byte."
     }
   }
 }

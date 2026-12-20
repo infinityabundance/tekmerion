@@ -1,0 +1,6 @@
+rc=0
+STDOUT:
+library_trust_guard: task=T.fixture verdict=allow reason=preloaded-image-dev-corpus-opt-in library=<REPO>/tests/fixtures/t11_131_5/guard/devlib object=<REPO>/tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/object.bin statement=<REPO>/tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/statement.txt manifest=<REPO>/tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/manifest.json
+library_trust_guard: preloaded-evidence=marker-token:<REPO>/tests/fixtures/t11_131_5/guard/devlib/p.ml
+library_trust_guard: preloaded-evidence=marshal-from-string:<REPO>/tests/fixtures/t11_131_5/guard/devlib/p.ml
+STDERR:

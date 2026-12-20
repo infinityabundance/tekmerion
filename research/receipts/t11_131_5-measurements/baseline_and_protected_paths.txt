@@ -1,0 +1,56 @@
+$ git --no-optional-locks status --short --branch
+## staging...origin/staging [ahead 344]
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_5-measurements/
+?? research/receipts/t11_131_5-rust-governance-tools.md
+?? src/bin/commit_attribution.rs
+?? src/bin/commit_subject_check.rs
+?? src/bin/hf_direct_sync.rs
+?? src/bin/hf_mirror_map.rs
+?? src/bin/library_trust_guard.rs
+?? src/bin/preserve_binaries.rs
+?? src/bin/re_adjudicate.rs
+?? src/bin/receipt_lint.rs
+?? src/bin/strict_endpoint.rs
+?? src/bin/todo_index.rs
+?? src/bin/todo_lint.rs
+?? src/bin/todo_split.rs
+?? src/tools/commit_attribution.rs
+?? src/tools/commit_subject_check.rs
+?? src/tools/gov_util.rs
+?? src/tools/hf_direct_sync.rs
+?? src/tools/hf_mirror_map.rs
+?? src/tools/library_trust_guard.rs
+?? src/tools/preserve_binaries.rs
+?? src/tools/re_adjudicate.rs
+?? src/tools/receipt_lint.rs
+?? src/tools/strict_endpoint.rs
+?? src/tools/todo_index.rs
+?? src/tools/todo_lint.rs
+?? src/tools/todo_split.rs
+?? tests/fixtures/t11_131_5/
+?? tests/t11_131_5_governance_tools.rs
+$ git --no-pager rev-parse HEAD
+bb2a31dded3b8b146909c19886a318c0e5e9e59f
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ git status --short -- "*.py"
+$ git diff --stat -- "*.py"
+$ git ls-files --others --exclude-standard tests/fixtures/t11_131_5 | wc -l
+60
+$ find tests/fixtures/t11_131_5 -type f | wc -l
+60
+$ git ls-files --others --ignored --exclude-standard tests/fixtures/t11_131_5 | wc -l
+0
+$ find tests/fixtures/t11_131_5 -type f -printf "%s %p\n" | sort -rn | head -5
+3517 tests/fixtures/t11_131_5/hf_mirror_map_expected.json
+2355 tests/fixtures/t11_131_5/hf_fixture_expected.json
+2282 tests/fixtures/t11_131_5/commit_subject_selftest.txt
+1702 tests/fixtures/t11_131_5/todo_index_fixture.json
+1211 tests/fixtures/t11_131_5/radj/gzip_input.hex
+$ git ls-files -s -- tests/fixtures/t11_131_5 research/receipts/t11_131_5-rust-governance-tools.md research/receipts/t11_131_5-measurements | wc -l
+0

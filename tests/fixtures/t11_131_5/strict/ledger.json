@@ -1,0 +1,1 @@
+{"records": [{"adjudication": "strict-closed", "obligation": "t.o0", "provenance": "discovered", "strict": true}, {"adjudication": "strict-closed", "obligation": "t.o1", "provenance": "templated", "strict": true}, {"adjudication": "pending", "obligation": "t.o2", "provenance": "x", "strict": true}], "schema": "tekmerion.certificate-ledger.v1"}

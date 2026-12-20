@@ -1,0 +1,4 @@
+rc=0
+STDOUT:
+library_trust_guard: task=T.fixture verdict=allow reason=no-preloaded-image-marker library=<REPO>/tests/fixtures/t11_131_5/guard/cleanlib
+STDERR:

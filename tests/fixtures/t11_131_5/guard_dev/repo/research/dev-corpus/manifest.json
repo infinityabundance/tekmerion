@@ -1,0 +1,9 @@
+{
+  "tasks": [
+    {
+      "task": "T.fixture",
+      "object_path": "object.bin",
+      "statement_path": "statement.txt"
+    }
+  ]
+}

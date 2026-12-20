@@ -1,0 +1,3 @@
+valid: valid=True problems=[]
+dishonest: valid=False problems=['row-2:claims-retrievable-but-unavailable:emit:3b5b757af9baeb227053a6fd9f308e02cb8a4e82034856c59a9d18dabf1ad744', 'row-2:unavailable-row-names-preserved-path']
+malformed_id: valid=False problems=["row-2:identity-not-64-hex:'not-a-digest'"]

@@ -1,0 +1,58 @@
+{
+  "schema": "tekmerion.hf-mirror-map/1",
+  "name": "tekmerion Hugging Face mirror commit map",
+  "description": "Deterministic one-to-one map from canonical (unrewritten) staging commit hashes to Hugging Face mirror staging commit hashes. The canonical history is the local and Gitea history with identical hashes; Hugging Face is the primary public publishing surface and a deterministic rewritten mirror. Receipts and evidence cite canonical hashes; translate them to HF hashes through this map.",
+  "decision_record": "research/decisions/0001-canonical-history-and-mirror-provenance.md",
+  "canonical_history": {
+    "remote": "https://gitea.com/riaandebeer/tekmerion.git",
+    "role": "canonical unrewritten history; receipts and evidence cite these hashes",
+    "staging_ref": "refs/heads/staging",
+    "main_ref": "refs/heads/main"
+  },
+  "hf_mirror": {
+    "remote": "https://huggingface.co/riaandebeer/tekmerion",
+    "role": "primary public publishing surface; deterministic rewritten mirror",
+    "staging_ref": "refs/heads/staging",
+    "main_ref": "refs/remotes/hf/main",
+    "main_is_snapshot": true
+  },
+  "mapped_through": {
+    "canonical": "1e8cb58215f5c1d67e4a65db65b68d8dd7d64040",
+    "hf": "a1dab265845d463ea6c6e08abab55ccdc38529a1",
+    "position": 1,
+    "note": "pairs map the prefix through this commit; --check still verifies all later commits one-to-one by subject/parent chain, allowing a trailing map-update metadata commit without a self-referential hash"
+  },
+  "main_mapping": {
+    "canonical_main_ref": "refs/heads/main",
+    "mirror_main_ref": "refs/remotes/hf/main",
+    "mapping_basis": "HF main is a snapshot commit outside the staging one-to-one map; its tree equals the HF filtered tree of the mirror staging commit mapped from canonical main, verified by tree hash equality at check time",
+    "tree_equals_filtered_canonical_tree": true,
+    "main_is_snapshot": true
+  },
+  "generated_by": "tools/hf_mirror_map.py",
+  "regenerate": "python3 tools/hf_mirror_map.py",
+  "check": "python3 tools/hf_mirror_map.py --check research/hf-mirror-map.json",
+  "mirror_filters": [
+    "excluded historical blob research/evidence/x86.bignum_madd/historical/adjudicate-54a47815.xz",
+    "Git LFS pointers for *.gz, *.o, *.ots, *.bin, *.out, *.proof, *.xz and *.crate",
+    "author/committer identity normalised to Riaan de Beer <rdebeer.infinityabundance@gmail.com>",
+    "Co-authored-by trailers stripped"
+  ],
+  "notes": [
+    "Every pair is one-to-one by position in `git rev-list --reverse` order; the two staging histories have equal counts and their tail commits are checked structurally even when trailing the mapped anchor.",
+    "Commit subjects match one-to-one and parent chains align; mirror commit bodies may differ where Co-authored-by trailers were stripped.",
+    "Mirror commits have normalised author/committer identity, normalised message bodies with trailers stripped, and LFS/removed-blob filters applied, so their hashes differ from canonical hashes by design.",
+    "Canonical history is never rewritten; rewrites happen only on the HF mirror and are recorded/mapped here (decision record research/decisions/0001-canonical-history-and-mirror-provenance.md)."
+  ],
+  "pairs_count": 2,
+  "pairs": [
+    {
+      "canonical": "a48152da582d27a71b3bef9110b4d812f332c726",
+      "hf": "fd49bd32ef2cd4b8e6d266984d40fb353f175254"
+    },
+    {
+      "canonical": "1e8cb58215f5c1d67e4a65db65b68d8dd7d64040",
+      "hf": "a1dab265845d463ea6c6e08abab55ccdc38529a1"
+    }
+  ]
+}

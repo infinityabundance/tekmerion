@@ -1,0 +1,7 @@
+self-test ok a valid manifest validates
+self-test ok a changed preserved binary fails
+self-test ok a missing preserved binary fails
+self-test ok unavailable-but-retrievable is refused
+self-test ok a malformed identity is refused
+self-test ok a malformed header is refused
+self-test ok: 6 cases

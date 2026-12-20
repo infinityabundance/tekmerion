@@ -1,0 +1,5 @@
+rc=1
+STDOUT:
+REFUSED subject-claim-without-verdict words=close subject="T11.66.3b: close the terminal exit stitch architecture-neutrally"
+STDERR:
+  a closure claim needs a receipt block: claim_evidence=<path> claim_evidence_sha256=<64 hex> transition=checked [target=...]

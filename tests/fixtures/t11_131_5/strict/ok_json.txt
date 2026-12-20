@@ -1,0 +1,4 @@
+rc=0
+STDOUT:
+{"by_construction": {"certified-template": 1, "discovered": 1, "templated": 1}, "control_fires": true, "control_records": 1, "records": 4, "strict_certified_invariant_count": 3, "target": "T"}
+STDERR:

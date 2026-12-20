@@ -1,0 +1,1 @@
+sealed: ADMITTED theorem=BIGNUM_MADD_CORRECT

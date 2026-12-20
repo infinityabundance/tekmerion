@@ -1,0 +1,170 @@
+=== gov_util
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --lib tools::gov_util::
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 4 tests
+test tools::gov_util::tests::line_splitting_matches_python_shapes ... ok
+test tools::gov_util::tests::ordered_json_preserves_insertion_order ... ok
+test tools::gov_util::tests::path_helpers_are_lexical_and_repr_matches_basic_python ... ok
+test tools::gov_util::tests::json_encoders_match_python_spacing_and_ascii ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1264 filtered out; finished in 0.00s
+
+cap.sh: group=2919457 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.030
+=== todo_index
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --lib tools::todo_index::
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 2 tests
+test tools::todo_index::tests::parses_sections_items_ids_titles_and_receipts ... ok
+test tools::todo_index::tests::legacy_ids_titles_truncate_and_section_defaults ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1266 filtered out; finished in 0.00s
+
+cap.sh: group=2919511 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+=== todo_split
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --lib tools::todo_split::
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 2 tests
+test tools::todo_split::tests::active_section_regex_handles_ranges_and_boundaries ... ok
+test tools::todo_split::tests::receipt_id_scanner_matches_python_forms ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1266 filtered out; finished in 0.00s
+
+cap.sh: group=2919561 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+=== todo_lint
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --lib tools::todo_lint::
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 1 test
+test tools::todo_lint::tests::archive_record_pattern_is_case_insensitive_and_bounded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1267 filtered out; finished in 0.00s
+
+cap.sh: group=2919610 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+=== receipt_lint
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --lib tools::receipt_lint::
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 3 tests
+test tools::receipt_lint::tests::state_claim_detection_matches_self_test_shapes ... ok
+test tools::receipt_lint::tests::acronym_and_allowlist_rules ... ok
+test tools::receipt_lint::tests::count_breakdown_detects_mismatch_and_accepts_match ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1265 filtered out; finished in 0.00s
+
+cap.sh: group=2919704 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+=== commit_subject_check
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --lib tools::commit_subject_check::
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 2 tests
+test tools::commit_subject_check::tests::target_boundaries_and_theorem_tokens ... ok
+test tools::commit_subject_check::tests::binding_field_parsing_and_blocks ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1266 filtered out; finished in 0.00s
+
+cap.sh: group=2919754 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+=== commit_attribution
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --lib tools::commit_attribution::
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 2 tests
+test tools::commit_attribution::tests::identity_parser_accepts_standard_git_identity ... ok
+test tools::commit_attribution::tests::trailer_matching_and_filtering_preserve_other_lines ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1266 filtered out; finished in 0.00s
+
+cap.sh: group=2919803 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+=== hf_direct_sync
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --lib tools::hf_direct_sync::
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 2 tests
+test tools::hf_direct_sync::tests::build_push_command_requires_lease_for_forced_transition ... ok
+test tools::hf_direct_sync::tests::parses_remote_refs_into_heads_tags_and_other ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1266 filtered out; finished in 0.00s
+
+cap.sh: group=2919898 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+=== hf_mirror_map
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --lib tools::hf_mirror_map::
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 1 test
+test tools::hf_mirror_map::tests::doc_serializes_with_python_spacing_and_insertion_order ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1267 filtered out; finished in 0.00s
+
+cap.sh: group=2919947 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.026
+=== library_trust_guard
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --lib tools::library_trust_guard::
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 2 tests
+test tools::library_trust_guard::tests::clean_library_is_allowed ... ok
+test tools::library_trust_guard::tests::detects_marker_token_marker_file_and_marshal_loader ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1266 filtered out; finished in 0.00s
+
+cap.sh: group=2919995 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+=== preserve_binaries
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --lib tools::preserve_binaries::
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 1 test
+test tools::preserve_binaries::tests::hex_and_manifest_roundtrip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1267 filtered out; finished in 0.00s
+
+cap.sh: group=2920044 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+=== re_adjudicate
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --lib tools::re_adjudicate::
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 3 tests
+test tools::re_adjudicate::tests::cap_units_and_verdict_line_parsing ... ok
+test tools::re_adjudicate::tests::ledger_validation_accepts_a_minimal_checked_ledger ... ok
+test tools::re_adjudicate::tests::gzip_roundtrips_and_matches_python_when_available ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1265 filtered out; finished in 0.00s
+
+cap.sh: group=2920138 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+=== strict_endpoint
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --lib tools::strict_endpoint::
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 1 test
+test tools::strict_endpoint::tests::evaluating_separates_count_breakdown_and_control ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1267 filtered out; finished in 0.00s
+
+cap.sh: group=2920190 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+ALL_UNIT_MODULES_PASSED

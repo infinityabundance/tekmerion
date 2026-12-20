@@ -1,0 +1,42 @@
+{
+  "check_fail_missing_staging": {
+    "rc": 2,
+    "stderr": "hf_direct_sync: FAIL: git rev-parse --verify refs/heads/nope failed in <BASE>/repo: fatal: Needed a single revision\n",
+    "stdout": ""
+  },
+  "check_fail_tag_branch": {
+    "rc": 1,
+    "stderr": "",
+    "stdout": "hf_direct_sync: verify FAIL canonical_staging=1e8cb58215f5c1d67e4a65db65b68d8dd7d64040 remote_staging=1e8cb58215f5c1d67e4a65db65b68d8dd7d64040 remote_main=a48152da582d27a71b3bef9110b4d812f332c726 errors=remote has 1 tag(s): ['refs/tags/vtest'] | remote has unexpected branches: ['refs/heads/extra']\n"
+  },
+  "check_ok": {
+    "rc": 0,
+    "stderr": "",
+    "stdout": "hf_direct_sync: verify OK canonical_staging=1e8cb58215f5c1d67e4a65db65b68d8dd7d64040 remote_staging=1e8cb58215f5c1d67e4a65db65b68d8dd7d64040 remote_main=a48152da582d27a71b3bef9110b4d812f332c726 heads=['a48152da582d27a71b3bef9110b4d812f332c726', '1e8cb58215f5c1d67e4a65db65b68d8dd7d64040'] tags=0\n"
+  },
+  "mirror_check": {
+    "rc": 0,
+    "stderr": "",
+    "stdout": "hf_mirror_map: OK pairs=2 mapped_canonical=1e8cb58215f5c1d67e4a65db65b68d8dd7d64040 mapped_hf=a1dab265845d463ea6c6e08abab55ccdc38529a1 tree_equals=true historical=true superseded_by=research/decisions/0003-hf-direct-canonical-sync.md\n"
+  },
+  "mirror_write": {
+    "rc": 0,
+    "stderr": "",
+    "stdout": "hf_mirror_map: wrote .bench/t11_131_5/fx_hf/map.json pairs=2 mapped_canonical=1e8cb58215f5c1d67e4a65db65b68d8dd7d64040 mapped_hf=a1dab265845d463ea6c6e08abab55ccdc38529a1 tree_equals=true historical=true superseded_by=research/decisions/0003-hf-direct-canonical-sync.md\n"
+  },
+  "preflight_blocked": {
+    "rc": 2,
+    "stderr": "",
+    "stdout": "hf_direct_sync: preflight BLOCKED staging=4947f7316908509a25ee50476696bf03bcb331c5 limit_bytes=100 oversized_non_lfs=1 largest=big.bin size=200 oid=debcf03c10222209e6ac75be3fa2c1796d204d91\nhf_direct_sync: blocker path=big.bin size=200 oid=debcf03c10222209e6ac75be3fa2c1796d204d91\n"
+  },
+  "preflight_ok": {
+    "rc": 0,
+    "stderr": "",
+    "stdout": "hf_direct_sync: preflight OK staging=1e8cb58215f5c1d67e4a65db65b68d8dd7d64040 limit_bytes=10485760 oversized_non_lfs=0\n"
+  },
+  "preflight_pointer_ok": {
+    "rc": 0,
+    "stderr": "",
+    "stdout": "hf_direct_sync: preflight OK staging=4f96436ab6f90a678b4187df5724781447a20a21 limit_bytes=100 oversized_non_lfs=0\n"
+  }
+}

@@ -1,0 +1,6 @@
+rc=3
+STDOUT:
+STDERR:
+library_trust_guard: task=T.fixture verdict=refuse reason=preloaded-image-forbidden library=<REPO>/tests/fixtures/t11_131_5/guard/lib
+library_trust_guard: preloaded-evidence=marker-file:<REPO>/tests/fixtures/t11_131_5/guard/lib/TEKMERION_PRELOADED_IMAGE_MARKER
+sealed: refused: preloaded-image helper library/module detected; marshaled theorem values bypass kernel replay and are forbidden for sealed/admitted/official-evaluator/reserve captures. Use a kernel-replayed helper library; --allow-preloaded-image-dev-corpus is development-corpus only.

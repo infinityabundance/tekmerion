@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 110,
-    "archive": 1508,
+    "active": 109,
+    "archive": 1509,
     "blocked": 100,
-    "done": 1508,
+    "done": 1509,
     "in_progress": 220,
-    "open": 2065,
+    "open": 2064,
     "open_backlog": 1955,
-    "todo": 1745,
+    "todo": 1744,
     "total": 3573
   },
   "duplicate_ids": [
@@ -12558,16 +12558,18 @@
       "title": "(P0) Port evidence store, transaction and benchmark tooling.** Port `evidence_store.py`, `mathematical_transaction.py`, `failed_construction_benchmark.py` and related evidence/b..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.131",
       "id": "T11.131.5",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_131_5-rust-governance-tools.md"
+      ],
       "section": "T11.131 \u2014 Rust port of all Python tooling (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.131.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Port TODO/commit/receipt and governance tooling.** Port `todo_split.py`, `todo_index.py`, `todo_lint.py`, `receipt_lint.py`, `commit_subject_check.py`, `commit_attribution...."
     },
     {

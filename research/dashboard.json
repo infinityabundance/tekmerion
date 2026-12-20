@@ -1097,18 +1097,6 @@
         "title": "Port evidence store, transaction and benchmark tooling. Port `evidence_store.py`, `mathematical_transaction.py`, `failed_construction_benchmark.py` and related evidence/benchmark utilities to Rust; preserve lossless compressed content-addressed round-trip (using available codecs or reviewed dependency/system codec), integrity/corruption tests, bounded state and scaling measurements"
       },
       {
-        "acceptance": "ported binaries + tests + hooks/receipt; pushed/mirrored.",
-        "id": "T11.131.5",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Port TODO/commit/receipt and governance tooling. Port `todo_split.py`, `todo_index.py`, `todo_lint.py`, `receipt_lint.py`, `commit_subject_check.py`, `commit_attribution.py`, `hf_mirror_map.py`, `hf_direct_sync.py` and remaining repository governance scripts to Rust; preserve CI/git-hook usage and update hooks/docs"
-      },
-      {
         "acceptance": "ported modules/tests/ receipts; pushed/mirrored.",
         "id": "T11.131.6",
         "latest_progress": null,
@@ -1259,13 +1247,13 @@
         "blocked": 0,
         "heading": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
         "in_progress": 0,
-        "open": 8,
-        "p0": 7,
+        "open": 7,
+        "p0": 6,
         "p1": 1,
-        "todo": 8
+        "todo": 7
       }
     ],
-    "open_items_in_review_intakes": 211,
+    "open_items_in_review_intakes": 210,
     "priority_ordering": {
       "items": [
         {
@@ -1370,6 +1358,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3573,
-    "total_open_items": 2065
+    "total_open_items": 2064
   }
 }

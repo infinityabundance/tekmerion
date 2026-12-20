@@ -6,7 +6,7 @@ run `python3 tools/todo_index.py`.
 - active queue: `TODO.md`
 - open backlog: `research/todo-open/`
 - finished archive: `research/todo-archive/`
-- total items: 3573; open: 2065; done: 1508; active: 110; open backlog: 1955; archive: 1508
+- total items: 3573; open: 2064; done: 1509; active: 109; open backlog: 1955; archive: 1509
 
 | id | status | kind | section | source | receipt/evidence |
 |---|---|---|---|---|---|
@@ -922,7 +922,7 @@ run `python3 tools/todo_index.py`.
 | `T11.131.2` | todo | active | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) — (P0) Port the reference API and CLI surface to Rust.** Port `tools/tekmerion_api.py` operations/schemas/exit codes/canonical envelope and its developer dependencies (`tools/clai... | `TODO.md` |  |
 | `T11.131.3` | todo | active | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) — (P0) Port measurement, memory ledger and gate tooling.** Port `memory_ledger.py`, `tomont_memory_diagnosis.py`, `rss_sampler.py` (where used), `mem_policy.py`, `lifecycle_perf_r... | `TODO.md` |  |
 | `T11.131.4` | todo | active | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) — (P0) Port evidence store, transaction and benchmark tooling.** Port `evidence_store.py`, `mathematical_transaction.py`, `failed_construction_benchmark.py` and related evidence/b... | `TODO.md` |  |
-| `T11.131.5` | todo | active | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) — (P0) Port TODO/commit/receipt and governance tooling.** Port `todo_split.py`, `todo_index.py`, `todo_lint.py`, `receipt_lint.py`, `commit_subject_check.py`, `commit_attribution.... | `TODO.md` |  |
+| `T11.131.5` | done | archive | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) — (P0) Port TODO/commit/receipt and governance tooling.** Port `todo_split.py`, `todo_index.py`, `todo_lint.py`, `receipt_lint.py`, `commit_subject_check.py`, `commit_attribution.... | `research/todo-archive/T11.131.md` | [research/receipts/t11_131_5-rust-governance-tools.md](../research/receipts/t11_131_5-rust-governance-tools.md) |
 | `T11.131.6` | todo | active | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) — (P0) Port corpus, mutation, red-team and sealed-evaluation tooling.** Port `dev_corpus_*.py`, `template_provenance.py`, `redteam_*.py`, `mutation_*.py`, `sampled_mutation.py`, `... | `TODO.md` |  |
 | `T11.131.7` | todo | active | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) — (P1) Port remaining arithmetic/proof/experiment Python scripts and dev prototypes.** Port `modular_arith.py`, `product_lattice*.py`, `instruction_sim_cache.py`, `lemma_cache.py`... | `TODO.md` |  |
 | `T11.131.8` | todo | active | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) — (P0) Port Python tests and remove Python runtime/tooling.** Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or retired where superseded by Rust parity... | `TODO.md` |  |

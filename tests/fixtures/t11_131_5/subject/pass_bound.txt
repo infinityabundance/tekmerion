@@ -1,0 +1,4 @@
+rc=0
+STDOUT:
+PASS subject="T11.x: close BIGNUM_MADD_CORRECT" words=close targets=BIGNUM_MADD_CORRECT,bignum,madd receipt=tests/fixtures/t11_131_5/subject/evidence.md evidence=CheckedVerdict line="CheckedVerdict theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e49 hyp=0 mask=[1, 2, 3]"
+STDERR:

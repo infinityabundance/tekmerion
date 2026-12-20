@@ -1,0 +1,7 @@
+REFUSED receipts_fixture/acronym_bad.md
+  1: [acronym-undefined:DSFB] DSFB is used here.
+REFUSED receipts_fixture/bad.md
+  1: [no-commit-claim] No commit or push was made.
+REFUSED receipts_fixture/count_bad.md
+  1: [count-sum:15!=14] 15 typed candidates: 5 required, 4 refused, 5 irrelevant.
+receipt_lint: 3 offender(s), 0 corrected receipt(s) in <DIR>

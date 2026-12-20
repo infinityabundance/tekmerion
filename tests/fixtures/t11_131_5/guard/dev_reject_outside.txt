@@ -1,0 +1,5 @@
+rc=3
+STDOUT:
+STDERR:
+library_trust_guard: task=T.fixture verdict=refuse reason=dev-opt-in-rejected detail=object-outside-dev-corpus:<REPO>/tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/object.bin library=<REPO>/tests/fixtures/t11_131_5/guard/devlib
+sealed: refused: --allow-preloaded-image-dev-corpus rejected (object-outside-dev-corpus:<REPO>/tests/fixtures/t11_131_5/guard_dev/repo/research/dev-corpus/object.bin); the opt-in requires task/object/statement/manifest under research/dev-corpus/ and not a benchmark or reserve id.
