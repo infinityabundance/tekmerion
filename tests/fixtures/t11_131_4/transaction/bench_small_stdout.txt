@@ -1,0 +1,9 @@
+failure rollback: N=1:delta_nodes=0,delta_bytes=0,discarded=5,obs_B=731 N=10:delta_nodes=0,delta_bytes=0,discarded=50,obs_B=731 N=50:delta_nodes=0,delta_bytes=0,discarded=250,obs_B=731
+obstruction ledger: records=1 bytes=731 occurrences=61 max_record_bytes=731 byte_slope=0.000 node_slope=0.000
+verified commit: n=5 entries=2 reachable_nodes=58 retained_growth=9
+verified commit rejection: 5/5 rejected committed_unchanged=True
+snapshot isolation: tx1_sees_tx2=False tx2_sees_tx1=False committed_unchanged=True shared_base=49/49
+snapshot restore: 5/5 verified final_delta_nodes=0 max_abs_delta=0 slope=0.000
+bounded cache: entries=64/64 bytes=5440/65536 evictions=1936 outer_live=0
+admission: refusals=1 peak=800000/1000000 live_legacy=allow live_reserve=allow
+gc: disabled_during_measurement=True collections_delta=0 forced_gc_calls=0

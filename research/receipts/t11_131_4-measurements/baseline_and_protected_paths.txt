@@ -1,0 +1,18 @@
+$ git --no-optional-locks status --short
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_4-measurements/
+?? src/bin/evidence_store.rs
+?? src/bin/failed_construction_benchmark.rs
+?? src/bin/mathematical_transaction.rs
+?? src/tools/evidence_store.rs
+?? src/tools/failed_construction_benchmark.rs
+?? src/tools/mathematical_transaction.rs
+?? tests/fixtures/t11_131_4/
+?? tests/t11_131_4_evidence_benchmark_tools.rs
+$ git --no-optional-locks status --short -- "*.py"
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl

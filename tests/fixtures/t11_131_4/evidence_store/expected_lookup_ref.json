@@ -1,0 +1,62 @@
+{
+  "index_bytes": 57344,
+  "manifest_sha256": "afa57940e377b771e5df7858d12ce2ddeb45f6fd214563a05529bae45c42fa1f",
+  "query": {
+    "ref": "receipt:test"
+  },
+  "results": [
+    {
+      "chunks": 0,
+      "id": "tests/fixtures/t11_131_4/evidence_store/input/empty.bin",
+      "kind": "fixture",
+      "media_type": "application/octet-stream",
+      "references": [
+        "receipt:test"
+      ],
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "source_path": "tests/fixtures/t11_131_4/evidence_store/input/empty.bin",
+      "workload": "unit"
+    },
+    {
+      "chunks": 10,
+      "id": "tests/fixtures/t11_131_4/evidence_store/input/multi.bin",
+      "kind": "fixture",
+      "media_type": "application/octet-stream",
+      "references": [
+        "receipt:test"
+      ],
+      "sha256": "07a8eba87c4dfc914459821bcbee002b9000a8ce47f926813fe75a8d35c70e98",
+      "size": 14000,
+      "source_path": "tests/fixtures/t11_131_4/evidence_store/input/multi.bin",
+      "workload": "unit"
+    },
+    {
+      "chunks": 1,
+      "id": "tests/fixtures/t11_131_4/evidence_store/input/small.txt",
+      "kind": "fixture",
+      "media_type": "text/plain",
+      "references": [
+        "receipt:test"
+      ],
+      "sha256": "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447",
+      "size": 12,
+      "source_path": "tests/fixtures/t11_131_4/evidence_store/input/small.txt",
+      "workload": "unit"
+    },
+    {
+      "chunks": 4,
+      "id": "tests/fixtures/t11_131_4/evidence_store/input/text.json",
+      "kind": "fixture",
+      "media_type": "application/json",
+      "references": [
+        "receipt:test"
+      ],
+      "sha256": "0337946ccc4eea0b7bc6546732a1d0913bcc00e2c838cccbe2930dd85015b930",
+      "size": 2660,
+      "source_path": "tests/fixtures/t11_131_4/evidence_store/input/text.json",
+      "workload": "unit"
+    }
+  ],
+  "store": "tests/fixtures/t11_131_4/evidence_store/python_store"
+}

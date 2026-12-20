@@ -1183,14 +1183,6 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   `tools/evidence_dimensions.py` (part 2) and governance checker port. Receipt
   `t11_131_2a-reference-api-core.md`; keep open for T11.131.2b.
 
-- [ ] **T11.131.4 (P0) Port evidence store, transaction and benchmark tooling.**
-  Port `evidence_store.py`, `mathematical_transaction.py`,
-  `failed_construction_benchmark.py` and related evidence/benchmark utilities to
-  Rust; preserve lossless compressed content-addressed round-trip (using
-  available codecs or reviewed dependency/system codec), integrity/corruption
-  tests, bounded state and scaling measurements. *Acceptance:* Rust
-  implementation/parity/codec tests + measurements/receipt; pushed/mirrored.
-
 - [ ] **T11.131.6 (P0) Port corpus, mutation, red-team and sealed-evaluation
   tooling.** Port `dev_corpus_*.py`, `template_provenance.py`, `redteam_*.py`,
   `mutation_*.py`, `sampled_mutation.py`, `sealed_*.py`, `reserve_populations.py`,

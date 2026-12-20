@@ -1,0 +1,22 @@
+$ tools/cap.sh --timeout 300 1G -- target/debug/evidence_store analyze .bench/t11_131_4/big.jsonl --max-input-bytes 200000000
+(stdout redirected to .bench/t11_131_4/big_analyze.json)
+cap.sh: preflight memory available_gb=53 requested_cap_kb=1048576 required_available_kb=3145728 safety_factor=3 verdict=allow override=0
+cap.sh: group=3995900 rc=0 sampled_group_peak_rss_kb=4604 max_process_vmhwm_kb=4604 elapsed_s=9.969
+--- selected summary fields from stdout JSON ---
+  "bytes_read": 76888890,
+    "max_depth": 2,
+    "numbers": 4500000,
+    "objects": 1500000,
+  "distinct_keys": 3,
+  "format": "jsonl",
+  "numeric_fields": {
+  "records": 1500000,
+  "schema": "tekmerion.evidence-stream-summary/1",
+  "schemas": {
+  "source_sha256": "65c320de84cce1321984bcd494cbfeba51233a05b181cd8d9f65c08eaf28d40a",
+    "keys": false,
+    "numeric_fields": false,
+    "schemas": false
+--- fixture size ---
+-rw-r--r-- 1 one one 76888890 Dec 20 18:04 .bench/t11_131_4/big.jsonl
+1500000 .bench/t11_131_4/big.jsonl

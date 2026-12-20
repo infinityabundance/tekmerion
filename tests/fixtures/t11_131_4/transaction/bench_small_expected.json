@@ -1,0 +1,189 @@
+{
+  "admission": {
+    "available_at_end": 1000000,
+    "budget_bytes": 1000000,
+    "live_cap_4g_legacy": {
+      "available_bytes": 57179033600,
+      "cap_bytes": 4294967296,
+      "fail_closed": true,
+      "policy": "legacy_3x",
+      "reason": "sufficient-available-memory",
+      "required_bytes": 12884901888,
+      "reserve_bytes": null,
+      "schema": "tekmerion.math-transaction-host-gate/v1",
+      "verdict": "allow"
+    },
+    "live_cap_4g_reserve": {
+      "available_bytes": 57179033600,
+      "cap_bytes": 4294967296,
+      "fail_closed": true,
+      "policy": "reserve",
+      "reason": "sufficient-available-memory",
+      "required_bytes": 12884901888,
+      "reserve_bytes": 8589934592,
+      "schema": "tekmerion.math-transaction-host-gate/v1",
+      "verdict": "allow"
+    },
+    "live_mem_available_bytes": 57179033600,
+    "peak_reserved_bytes": 800000,
+    "refused_admissions": 1,
+    "reservations": 3,
+    "scheduler_refusals": 1,
+    "synthetic_legacy_refuse": "refuse",
+    "synthetic_reserve_refuse": "refuse",
+    "unknown_available_refuse": "refuse",
+    "used_after_release_and_admit": 700000,
+    "used_after_two_admissions": 800000
+  },
+  "cache_and_weak_interning": {
+    "cache_bytes": 5440,
+    "cache_entries": 64,
+    "cache_max_bytes": 65536,
+    "cache_max_entries": 64,
+    "evictions": 1936,
+    "insertions": 2000,
+    "interner_live_after_cache_clear": 0,
+    "interner_live_with_cache": 64,
+    "interner_peak_live": 2000,
+    "too_large_refused": true
+  },
+  "commit_rejection": {
+    "committed_unchanged": true,
+    "expected_rejections": 5,
+    "reasons": [
+      "missing-verification-witness",
+      "missing-verification-witness",
+      "verifier-exception:RuntimeError:checker crashed",
+      "verifier-exception:TransactionInvariantError:witness proof_digest must be 64-hex",
+      "kernel-fingerprint-mismatch"
+    ],
+    "rejected_attempts": 5
+  },
+  "elapsed_s": 0.030631,
+  "failure_rollback": {
+    "cases": [
+      {
+        "baseline_live_bytes": 4106,
+        "baseline_live_nodes": 49,
+        "discarded_nodes_total": 5,
+        "elapsed_s": 9.6e-05,
+        "end_live_bytes": 4106,
+        "end_live_nodes": 49,
+        "ledger_bytes": 731,
+        "ledger_evicted": 0,
+        "ledger_occurrences": 1,
+        "ledger_records": 1,
+        "live_byte_delta": 0,
+        "live_node_delta": 0,
+        "max_ledger_bytes": 731,
+        "max_ledger_records": 1,
+        "max_obstruction_bytes": 731,
+        "n": 1,
+        "peak_live_nodes": 54
+      },
+      {
+        "baseline_live_bytes": 4106,
+        "baseline_live_nodes": 49,
+        "discarded_nodes_total": 50,
+        "elapsed_s": 0.000777,
+        "end_live_bytes": 4106,
+        "end_live_nodes": 49,
+        "ledger_bytes": 731,
+        "ledger_evicted": 0,
+        "ledger_occurrences": 11,
+        "ledger_records": 1,
+        "live_byte_delta": 0,
+        "live_node_delta": 0,
+        "max_ledger_bytes": 731,
+        "max_ledger_records": 1,
+        "max_obstruction_bytes": 731,
+        "n": 10,
+        "peak_live_nodes": 54
+      },
+      {
+        "baseline_live_bytes": 4106,
+        "baseline_live_nodes": 49,
+        "discarded_nodes_total": 250,
+        "elapsed_s": 0.003726,
+        "end_live_bytes": 4106,
+        "end_live_nodes": 49,
+        "ledger_bytes": 731,
+        "ledger_evicted": 0,
+        "ledger_occurrences": 61,
+        "ledger_records": 1,
+        "live_byte_delta": 0,
+        "live_node_delta": 0,
+        "max_ledger_bytes": 731,
+        "max_ledger_records": 1,
+        "max_obstruction_bytes": 731,
+        "n": 50,
+        "peak_live_nodes": 54
+      }
+    ],
+    "live_byte_slope": 0.0,
+    "live_node_slope": 0.0,
+    "uniform_obstruction": {
+      "ledger_bytes": 731,
+      "ledger_max_bytes_bound": 8192,
+      "ledger_records": 1,
+      "max_obstruction_bytes": 731,
+      "occurrences": 61
+    }
+  },
+  "gc": {
+    "collections_delta": 0,
+    "disabled_during_measurement": true,
+    "forced_gc_calls": 0
+  },
+  "input": {
+    "commit_n": 5,
+    "gc_disabled_during_measurement": true,
+    "gc_was_enabled": false,
+    "ledger_records": 8,
+    "n_list": [
+      1,
+      10,
+      50
+    ],
+    "restore_iterations": 5,
+    "spec_depth": 4
+  },
+  "restore": {
+    "baseline_interner_live_nodes": 49,
+    "baseline_reachable_nodes": 49,
+    "committed_entries_after_restore": 1,
+    "delta_nodes_slope": 0.0,
+    "elapsed_s": 0.001008,
+    "end_interner_live_nodes": 49,
+    "final_delta_nodes": 0,
+    "iterations": 5,
+    "max_abs_delta_nodes": 0,
+    "snapshot_restore_verified": true,
+    "verified": 5
+  },
+  "schema": "tekmerion.math-transaction-benchmark/v1",
+  "snapshot_isolation": {
+    "committed_digest_unchanged": true,
+    "shared_base_nodes_snap0_tx1_snapshot": 49,
+    "shared_base_nodes_snap0_tx2": 49,
+    "snap0_reachable_nodes": 49,
+    "snapshot_survived_rollback": true,
+    "tx1_sees_own": true,
+    "tx1_sees_tx2": false,
+    "tx1_snapshot_reachable_nodes": 50,
+    "tx2_isolation_after_tx1_rollback": true,
+    "tx2_reachable_nodes": 50,
+    "tx2_sees_own": true,
+    "tx2_sees_tx1": false
+  },
+  "verified_commit": {
+    "commits": 6,
+    "committed_entries": 2,
+    "committed_reachable_nodes": 58,
+    "elapsed_s": 0.000452,
+    "interner_growth": 9,
+    "interner_live_nodes": 58,
+    "n": 5,
+    "retained_node_growth": 9
+  }
+}

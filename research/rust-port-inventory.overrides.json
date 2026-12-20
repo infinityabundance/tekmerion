@@ -166,6 +166,21 @@
       "status": "ported",
       "receipt": "research/receipts/t11_131_3-rust-measurement-tools.md",
       "notes": "T11.131.3 port: src/tools/ots_status.rs + src/bin/ots_status.rs. Offline OpenTimestamps proof parser (native SHA-256/SHA-1/RIPEMD-160), JSON/table/check modes match fixtures and real --check passes."
+    },
+    "tools/evidence_store.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_4-rust-evidence-benchmark-tools.md",
+      "notes": "T11.131.4 port: src/tools/evidence_store.rs + src/bin/evidence_store.rs. Native Gear chunker, canonical manifest/index/stats/verify/get/index/lookup, streaming bounded JSON/JSONL analysis, path/symlink/oversize/corruption refusals and lossless round-trip. Codec format boundary: none is native; zstd/xz/gzip invoke installed system binaries (zstd 1.6.0, xz 5.8.5, gzip 1.15) on stdin/stdout and are wire-compatible (cross-decompress verified) but compressed object bytes are not claimed byte-identical to Python stdlib frames; manifests are byte-identical to Python fixtures. SQLite index uses system libsqlite3 3.55.0 (same version as Python sqlite3): schema/rows/queries cross-compatible in both directions, file bytes differ (semantic parity only). media_type_for covers explicit rules plus /etc/mime.types fallback, not every Python mimetypes builtin."
+    },
+    "tools/mathematical_transaction.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_4-rust-evidence-benchmark-tools.md",
+      "notes": "T11.131.4 port: src/tools/mathematical_transaction.rs + src/bin/mathematical_transaction.rs. Native weak-interned immutable DAG, persistent treap snapshots, scoped arenas, bounded obstruction records/ledger, bounded LRU cache, resource scheduler/host gate, verified commit witness, restore/tamper refusal, benchmark and failed-construction report ingestion; bench non-dynamic fields and ingest JSON match recorded Python outputs byte-for-byte. Runtime format boundary: Rust has no Python GC, so benchmark reports gc_was_enabled=false (honest native runtime fact) while preserving schema/zero-collection fields."
+    },
+    "tools/failed_construction_benchmark.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_4-rust-evidence-benchmark-tools.md",
+      "notes": "T11.131.4 port: src/tools/failed_construction_benchmark.rs + src/bin/failed_construction_benchmark.rs. Native FCB/TEK_MEM parser, scaling regression, abandoned-vs-legitimate analysis, fail-closed tolerance gate, HOL script assembler (reads existing OCaml driver/probe/shim/bridge block read-only; script hash matches recorded Python) and cap.sh runner; parse-only outputs/stdout/exit codes (0/3/2) match recorded fixtures byte-for-byte. Full HOL benchmark run not executed in this increment (heavy kernel run); source_hashes names the native Rust module instead of the Python prototype."
     }
   }
 }

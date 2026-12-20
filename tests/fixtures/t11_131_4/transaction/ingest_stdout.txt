@@ -1,0 +1,5 @@
+report: research/receipts/t11_126_6-measurements/failed_construction_benchmark.json sha256=ee4f8995463281a442ac35d09f6696d07a2a967b25e501f551ea4b7b9b7c71bd
+gate_passed=True cases=14 committed=9 rejected=0 obstruction_cases=14
+failure_events_represented=22321 ledger_records=14 ledger_bytes=12978 obstruction_max_bytes=942/1024
+max_abandoned_live_delta_bytes=336 tolerance=2097152 max_legitimate_live_delta_bytes=10800064 max_fail_msg_bytes=77
+restore_verified=100/100 committed_entries=10 reachable_nodes=19

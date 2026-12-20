@@ -1,0 +1,7 @@
+$ git --no-pager diff --stat
+ research/rust-port-inventory.json           | 124 +++++++++++++++-------------
+ research/rust-port-inventory.md             |  30 +++----
+ research/rust-port-inventory.overrides.json |  15 ++++
+ src/tools/mod.rs                            |   3 +
+ src/tools/port_inventory.rs                 |   4 +
+ 5 files changed, 102 insertions(+), 74 deletions(-)

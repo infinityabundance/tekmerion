@@ -1,0 +1,40 @@
+$ target/debug/failed_construction_benchmark --parse-only tests/fixtures/t11_131_4/benchmark/synth.log --out .bench/t11_131_4/fcb_synth.json
+case                       n      fail/succ  retained  base_MB  end_MB  delta_KB  peak_MB  rss_MB  top_MB  alloc_MB  sec     probe_nodes
+fail_1                         1  1/0               0    47.68   47.68       0.0    47.68   127.0   47.75       3.8    0.10  11/11
+fail_10                       10  10/0              0    47.68   47.68       0.0    47.68   127.0   47.75       3.8    0.10  11/11
+fail_100                     100  100/0             0    47.68   47.68       0.1    47.68   127.0   47.75       3.8    0.10  11/11
+mixed_drop_100               100  50/50             0    47.68   47.68       0.1    47.68   127.0   47.75       3.8    0.10  11/11
+mixed_retain_100             100  50/50            50    47.68   47.78      97.7    47.68   127.0   47.75       3.8    0.10  800/1400
+restore_3                      3  3/3               1    47.68   47.68       0.0    47.69   127.0   47.75       3.8    0.10  11/11
+
+scaling failed construction: live_slope=0.53 B/failure (r2=0.8176), peak_slope=0.00 B/failure, elapsed_slope=0.000000 s/failure, max_delta=64 B
+scaling mixed-drop control: slope=0.00 B/step (r2=0.0000), max_delta=100 B
+mixed n=100: retained_thms=50 retained_tree_nodes=0 probe_sample_roots=None legit_growth=99900 B (1998.0 B/theorem), abandoned_delta=100 B
+restoration restore_3: cycles=3 verified=3 max_abs_delta=128 B slope=0.00 B/cycle mean_restore=1.000 ms final_delta=128 B
+gate: PASS (tolerances: {"max_fail_message_bytes": 1024, "max_legit_bytes_per_retained_theorem": 4194304, "max_live_bytes_per_failure": 512, "max_restore_abs_delta_bytes": 2097152, "max_restore_slope_bytes_per_cycle": 512, "max_total_live_bytes": 2097152})
+rc=0
+$ cmp .bench/t11_131_4/fcb_synth.json tests/fixtures/t11_131_4/benchmark/expected_synth.json
+cmp_rc=0
+$ target/debug/failed_construction_benchmark --parse-only tests/fixtures/t11_131_4/benchmark/bad.log --out .bench/t11_131_4/fcb_bad.json
+case                       n      fail/succ  retained  base_MB  end_MB  delta_KB  peak_MB  rss_MB  top_MB  alloc_MB  sec     probe_nodes
+fail_1                         1  1/0               0    47.68   47.68       0.0    47.68   127.0   47.75       3.8    0.10  11/11
+fail_10                       10  10/0              0    47.68   47.78      97.7    47.68   127.0   47.75       3.8    0.10  11/11
+fail_100                     100  100/0             0    47.68   57.22    9765.6    47.68   127.0   47.75       3.8    0.10  11/11
+mixed_drop_100               100  50/50             0    47.68   47.68       0.1    47.68   127.0   47.75       3.8    0.10  11/11
+mixed_retain_100             100  50/50            50    47.68   47.78      97.7    47.68   127.0   47.75       3.8    0.10  800/1400
+restore_3                      3  3/3               1    47.68   47.68       0.0    47.69   127.0   47.75       3.8    0.10  11/11
+
+scaling failed construction: live_slope=104654.65 B/failure (r2=0.9946), peak_slope=0.00 B/failure, elapsed_slope=0.000000 s/failure, max_delta=10000000 B
+scaling mixed-drop control: slope=0.00 B/step (r2=0.0000), max_delta=100 B
+mixed n=100: retained_thms=50 retained_tree_nodes=0 probe_sample_roots=None legit_growth=99900 B (1998.0 B/theorem), abandoned_delta=100 B
+restoration restore_3: cycles=3 verified=3 max_abs_delta=128 B slope=0.00 B/cycle mean_restore=1.000 ms final_delta=128 B
+gate: FAIL (tolerances: {"max_fail_message_bytes": 1024, "max_legit_bytes_per_retained_theorem": 4194304, "max_live_bytes_per_failure": 512, "max_restore_abs_delta_bytes": 2097152, "max_restore_slope_bytes_per_cycle": 512, "max_total_live_bytes": 2097152})
+  GATE FAIL: fail_100: retained live delta 10000000 B > 2148352 B
+  GATE FAIL: failed-construction live slope 104654.65 B/failure > 512 B/failure
+rc=3
+$ cmp .bench/t11_131_4/fcb_bad.json tests/fixtures/t11_131_4/benchmark/expected_bad.json
+cmp_rc=0
+$ sha256sum parse-only outputs and fixtures
+7eaaedd183810b9f2b331ae657c05ecc385811a49eb782f8821104a026e8f53d  .bench/t11_131_4/fcb_synth.json
+6a63b78711a18d94fe927acbc54d122312e69211e3abbc34a936c5b2a5d1ada8  .bench/t11_131_4/fcb_bad.json
+5bc809a5c266075ea62c227cff00e9301d23f0618a7a15eaf2161d481d314257  tests/fixtures/t11_131_4/benchmark/expected_script_sha256.txt

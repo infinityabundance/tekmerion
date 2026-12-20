@@ -1,0 +1,26 @@
+$ target/debug/mathematical_transaction ingest-benchmark --report research/receipts/t11_126_6-measurements/failed_construction_benchmark.json --out .bench/t11_131_4/tx_ingest.json
+report: research/receipts/t11_126_6-measurements/failed_construction_benchmark.json sha256=ee4f8995463281a442ac35d09f6696d07a2a967b25e501f551ea4b7b9b7c71bd
+gate_passed=True cases=14 committed=9 rejected=0 obstruction_cases=14
+failure_events_represented=22321 ledger_records=14 ledger_bytes=12978 obstruction_max_bytes=942/1024
+max_abandoned_live_delta_bytes=336 tolerance=2097152 max_legitimate_live_delta_bytes=10800064 max_fail_msg_bytes=77
+restore_verified=100/100 committed_entries=10 reachable_nodes=19
+rc=0
+$ cmp .bench/t11_131_4/tx_ingest.json tests/fixtures/t11_131_4/transaction/ingest_expected.json
+cmp_rc=0
+$ sha256sum tx_ingest.json fixture
+6f27cfc91c458fa09655dc744eec6adbe6fa746dbf075a12517e777455c9bad4  .bench/t11_131_4/tx_ingest.json
+6f27cfc91c458fa09655dc744eec6adbe6fa746dbf075a12517e777455c9bad4  tests/fixtures/t11_131_4/transaction/ingest_expected.json
+$ target/debug/mathematical_transaction bench --n-list 1,10,50 --spec-depth 4 --commit-n 5 --restore-iterations 5 --ledger-records 8 --out .bench/t11_131_4/tx_bench.json
+failure rollback: N=1:delta_nodes=0,delta_bytes=0,discarded=5,obs_B=731 N=10:delta_nodes=0,delta_bytes=0,discarded=50,obs_B=731 N=50:delta_nodes=0,delta_bytes=0,discarded=250,obs_B=731
+obstruction ledger: records=1 bytes=731 occurrences=61 max_record_bytes=731 byte_slope=0.000 node_slope=0.000
+verified commit: n=5 entries=2 reachable_nodes=58 retained_growth=9
+verified commit rejection: 5/5 rejected committed_unchanged=True
+snapshot isolation: tx1_sees_tx2=False tx2_sees_tx1=False committed_unchanged=True shared_base=49/49
+snapshot restore: 5/5 verified final_delta_nodes=0 max_abs_delta=0 slope=0.000
+bounded cache: entries=64/64 bytes=5440/65536 evictions=1936 outer_live=0
+admission: refusals=1 peak=800000/1000000 live_legacy=allow live_reserve=allow
+gc: disabled_during_measurement=True collections_delta=0 forced_gc_calls=0
+rc=0
+$ python3 comparison of non-dynamic benchmark fields (elapsed/GC host fields excluded)
+non_dynamic_equal= True
+rust_gc= {'collections_delta': 0, 'disabled_during_measurement': True, 'forced_gc_calls': 0} rust_gc_was_enabled= False

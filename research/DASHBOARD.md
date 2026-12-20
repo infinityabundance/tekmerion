@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20); T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20); T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20); T11.131 — Rust port of all Python tooling (review intake 2026-12-20). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2063 open items in `TODO.md` (209 in review-intake sections; 37 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2062 open items in `TODO.md` (208 in review-intake sections; 36 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -80,7 +80,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20) | 14 | 11 | 3 | 0 | 0 | 14 |
 | T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20) | 8 | 8 | 0 | 0 | 0 | 8 |
 | T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20) | 9 | 7 | 2 | 0 | 0 | 9 |
-| T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 6 | 5 | 1 | 0 | 0 | 6 |
+| T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 5 | 4 | 1 | 0 | 0 | 5 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -219,10 +219,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 - **T11.131.2 (P0; [ ] todo)** Port the reference API and CLI surface to Rust. Port `tools/tekmerion_api.py` operations/schemas/exit codes/canonical envelope and its developer dependencies (`tools/claim_assessment.py`, `tools/evidence_dimensions.py`, `dev/failure_store/store.py`, `tools/supersession.py`, coverage lookup, failure/obstruction analysis) to a Rust binary/library with behavioral parity tests against recorded Python outputs (generated before removal), including stable errors and path confinement. No Python at runtime
   - **Acceptance:** parity tests + binary/CLI + receipt; pushed/mirrored.
   - **Latest progress:** **Progress (XCII.797, part 1/2):** ported `dev/failure_store/store.py`, `tools/supersession.py`, `tools/claim_assessment.py`, `tools/claim_range_check.py`, `tools/bound_observation_from_capture.py`, `tools/coverage_lattice.py`, `tools/dependency_closure.py` and `tools/tekmerion_api.py` to Rust modules/binaries with 12 byte-identical parity fixture tests; 13 native API operations work; evidence-bundle xz digest, `withholding.status`, admission/construction full validators and bound-observation build remain explicit structured blockers deferring to `tools/evidence_dimensions.py` (part 2) and governance checker port. Receipt `t11_131_2a-reference-api-core.md`; keep open for T11.131.2b.
-
-- **T11.131.4 (P0; [ ] todo)** Port evidence store, transaction and benchmark tooling. Port `evidence_store.py`, `mathematical_transaction.py`, `failed_construction_benchmark.py` and related evidence/benchmark utilities to Rust; preserve lossless compressed content-addressed round-trip (using available codecs or reviewed dependency/system codec), integrity/corruption tests, bounded state and scaling measurements
-  - **Acceptance:** Rust implementation/parity/codec tests + measurements/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.131.6 (P0; [ ] todo)** Port corpus, mutation, red-team and sealed-evaluation tooling. Port `dev_corpus_*.py`, `template_provenance.py`, `redteam_*.py`, `mutation_*.py`, `sampled_mutation.py`, `sealed_*.py`, `reserve_populations.py`, `reserve_scope.py`, `reserve_v4_metadata.py`, `attempt_*.py`, `answer_*.py`, `clean_provenance_
   - **Acceptance:** ported modules/tests/ receipts; pushed/mirrored.

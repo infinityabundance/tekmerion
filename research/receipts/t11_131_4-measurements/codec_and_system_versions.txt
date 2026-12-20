@@ -1,0 +1,16 @@
+$ which zstd xz gzip sqlite3
+/usr/bin/zstd
+/usr/bin/xz
+/usr/bin/gzip
+/usr/bin/sqlite3
+$ zstd --version
+*** Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***
+$ xz --version
+xz (XZ Utils) 5.8.5
+liblzma 5.8.5
+$ gzip --version
+gzip 1.15
+$ sqlite3 --version
+3.55.0 2026-12-07 14:18:39 c63252be05c68d554991a6c822b67595ea358916c16f2c27d1c611000e56alt1 (64-bit)
+$ python3 --version
+Python 3.14.10

@@ -1,0 +1,15 @@
+case                       n      fail/succ  retained  base_MB  end_MB  delta_KB  peak_MB  rss_MB  top_MB  alloc_MB  sec     probe_nodes
+fail_1                         1  1/0               0    47.68   47.68       0.0    47.68   127.0   47.75       3.8    0.10  11/11
+fail_10                       10  10/0              0    47.68   47.78      97.7    47.68   127.0   47.75       3.8    0.10  11/11
+fail_100                     100  100/0             0    47.68   57.22    9765.6    47.68   127.0   47.75       3.8    0.10  11/11
+mixed_drop_100               100  50/50             0    47.68   47.68       0.1    47.68   127.0   47.75       3.8    0.10  11/11
+mixed_retain_100             100  50/50            50    47.68   47.78      97.7    47.68   127.0   47.75       3.8    0.10  800/1400
+restore_3                      3  3/3               1    47.68   47.68       0.0    47.69   127.0   47.75       3.8    0.10  11/11
+
+scaling failed construction: live_slope=104654.65 B/failure (r2=0.9946), peak_slope=0.00 B/failure, elapsed_slope=0.000000 s/failure, max_delta=10000000 B
+scaling mixed-drop control: slope=0.00 B/step (r2=0.0000), max_delta=100 B
+mixed n=100: retained_thms=50 retained_tree_nodes=0 probe_sample_roots=None legit_growth=99900 B (1998.0 B/theorem), abandoned_delta=100 B
+restoration restore_3: cycles=3 verified=3 max_abs_delta=128 B slope=0.00 B/cycle mean_restore=1.000 ms final_delta=128 B
+gate: FAIL (tolerances: {"max_fail_message_bytes": 1024, "max_legit_bytes_per_retained_theorem": 4194304, "max_live_bytes_per_failure": 512, "max_restore_abs_delta_bytes": 2097152, "max_restore_slope_bytes_per_cycle": 512, "max_total_live_bytes": 2097152})
+  GATE FAIL: fail_100: retained live delta 10000000 B > 2148352 B
+  GATE FAIL: failed-construction live slope 104654.65 B/failure > 512 B/failure

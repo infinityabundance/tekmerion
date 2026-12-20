@@ -278,7 +278,7 @@
         "research/receipts/t11_126_7-compact-evidence-infrastructure.md",
         "research/receipts/t11_126_8-architectural-doctrine.md"
       ],
-      "callers_total": 60,
+      "callers_total": 62,
       "callers_truncated": true,
       "category": "dev",
       "interface": "cli",
@@ -2850,7 +2850,7 @@
         "research/experiments/xcii713/test_report.py",
         "research/receipts/xcii530-sealed-report.md"
       ],
-      "callers_total": 63,
+      "callers_total": 64,
       "callers_truncated": true,
       "category": "research/experiments",
       "interface": "cli",
@@ -2993,7 +2993,7 @@
         "research/experiments/xcii713/test_report.py",
         "research/receipts/xcii530-sealed-report.md"
       ],
-      "callers_total": 63,
+      "callers_total": 64,
       "callers_truncated": true,
       "category": "research/experiments",
       "interface": "cli",
@@ -6610,13 +6610,14 @@
         "research/doctrine-progress.md",
         "research/receipts/t11_126_8-architectural-doctrine.md",
         "research/todo-archive/T11.126.md",
+        "research/todo-archive/T11.131.md",
         "research/todo-index.json",
         "research/todo-index.md",
         "src/bin/doctrine_progress.rs",
         "src/tools/doctrine_progress.rs",
         "tests/test_doctrine_progress.py"
       ],
-      "callers_total": 12,
+      "callers_total": 13,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -6761,25 +6762,27 @@
         "research/todo-archive/T11.126.md",
         "research/todo-index.json",
         "research/todo-index.md",
+        "src/bin/evidence_store.rs",
         "src/tools/doctrine_progress.rs",
+        "src/tools/evidence_store.rs",
         "tests/test_evidence_store.py",
         "tools/doctrine_progress.py"
       ],
-      "callers_total": 15,
+      "callers_total": 17,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
       "lines": 2307,
-      "notes": "",
+      "notes": "T11.131.4 port: src/tools/evidence_store.rs + src/bin/evidence_store.rs. Native Gear chunker, canonical manifest/index/stats/verify/get/index/lookup, streaming bounded JSON/JSONL analysis, path/symlink/oversize/corruption refusals and lossless round-trip. Codec format boundary: none is native; zstd/xz/gzip invoke installed system binaries (zstd 1.6.0, xz 5.8.5, gzip 1.15) on stdin/stdout and are wire-compatible (cross-decompress verified) but compressed object bytes are not claimed byte-identical to Python stdlib frames; manifests are byte-identical to Python fixtures. SQLite index uses system libsqlite3 3.55.0 (same version as Python sqlite3): schema/rows/queries cross-compatible in both directions, file bytes differ (semantic parity only). media_type_for covers explicit rules plus /etc/mime.types fallback, not every Python mimetypes builtin.",
       "path": "tools/evidence_store.py",
       "phase": "T11.131.4",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_4-rust-evidence-benchmark-tools.md",
       "related_tests": [
         "tests/test_evidence_store.py"
       ],
       "sha256": "fe88282938fe36f206f543425753b2e80171730a75303c0216e912af951eba39",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "evidence-benchmark",
       "target_rust_owner": "src/bin/evidence_store.rs"
     },
@@ -6841,26 +6844,27 @@
         "research/todo-archive/T11.126.md",
         "research/todo-index.json",
         "research/todo-index.md",
+        "src/bin/failed_construction_benchmark.rs",
         "src/tools/doctrine_progress.rs",
+        "src/tools/failed_construction_benchmark.rs",
         "tests/test_failed_construction_benchmark.py",
-        "tools/doctrine_progress.py",
-        "tools/mathematical_transaction.py"
+        "tools/doctrine_progress.py"
       ],
-      "callers_total": 19,
-      "callers_truncated": false,
+      "callers_total": 21,
+      "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
       "lines": 1031,
-      "notes": "",
+      "notes": "T11.131.4 port: src/tools/failed_construction_benchmark.rs + src/bin/failed_construction_benchmark.rs. Native FCB/TEK_MEM parser, scaling regression, abandoned-vs-legitimate analysis, fail-closed tolerance gate, HOL script assembler (reads existing OCaml driver/probe/shim/bridge block read-only; script hash matches recorded Python) and cap.sh runner; parse-only outputs/stdout/exit codes (0/3/2) match recorded fixtures byte-for-byte. Full HOL benchmark run not executed in this increment (heavy kernel run); source_hashes names the native Rust module instead of the Python prototype.",
       "path": "tools/failed_construction_benchmark.py",
       "phase": "T11.131.4",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_4-rust-evidence-benchmark-tools.md",
       "related_tests": [
         "tests/test_failed_construction_benchmark.py"
       ],
       "sha256": "b00e505a2c0fb181ced77078ed57923e0a42802eca23255a2cebbe478812961d",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "evidence-benchmark",
       "target_rust_owner": "src/bin/failed_construction_benchmark.rs"
     },
@@ -7298,12 +7302,9 @@
     {
       "bytes": 87718,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/lifecycle-perf-receipt.json",
         "research/axis-a/lifecycle-perf-receipt.md",
         "research/axis-a/lifecycle-perf-receipt.schema.json",
-        "research/dashboard.json",
         "research/receipts/t11_123_1-tomont-memory-diagnosis.md",
         "research/receipts/xcii739-lifecycle-perf.md",
         "research/receipts/xcii741-scalar-calculus.md",
@@ -7317,7 +7318,10 @@
         "research/receipts/xcii756-linear-bound-cert.md",
         "research/receipts/xcii757-math-state-snapshots-with-trust-fence.md",
         "research/receipts/xcii763-release-0.5.7-prep.md",
-        "research/receipts/xcii770-template-provenance-tags.md"
+        "research/receipts/xcii770-template-provenance-tags.md",
+        "research/receipts/xcii779-todo-split-index-lint.md",
+        "research/todo-archive/T11.116.md",
+        "research/todo-archive/T11.131.md"
       ],
       "callers_total": 26,
       "callers_truncated": true,
@@ -7414,11 +7418,8 @@
     {
       "bytes": 87343,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/lifecycle-perf-receipt.md",
         "research/axis-a/marginal-cost.md",
-        "research/dashboard.json",
         "research/experiments/xcii766/checks.txt",
         "research/receipts/xcii688-marginal-cost-metric.md",
         "research/receipts/xcii689-typed-cmadd-operators.md",
@@ -7433,9 +7434,12 @@
         "research/receipts/xcii706-montmul-preloaded-image.md",
         "research/receipts/xcii707-adx-carry-graph.md",
         "research/receipts/xcii708-rsa-compact-certificate-plan.md",
-        "research/receipts/xcii709-oom-editor-scope-cargo-guard.md"
+        "research/receipts/xcii709-oom-editor-scope-cargo-guard.md",
+        "research/receipts/xcii711-ai-api-capability-exposure.md",
+        "research/receipts/xcii712-amontsqr-production-generalisation.md",
+        "research/receipts/xcii713-carry-bound-canonical-relational.md"
       ],
-      "callers_total": 73,
+      "callers_total": 71,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7510,35 +7514,34 @@
         "research/todo-archive/T11.126.md",
         "research/todo-index.json",
         "research/todo-index.md",
+        "src/bin/mathematical_transaction.rs",
         "src/tools/doctrine_progress.rs",
+        "src/tools/mathematical_transaction.rs",
         "tests/test_mathematical_transaction.py",
         "tools/doctrine_progress.py"
       ],
-      "callers_total": 15,
+      "callers_total": 17,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
       "lines": 2159,
-      "notes": "",
+      "notes": "T11.131.4 port: src/tools/mathematical_transaction.rs + src/bin/mathematical_transaction.rs. Native weak-interned immutable DAG, persistent treap snapshots, scoped arenas, bounded obstruction records/ledger, bounded LRU cache, resource scheduler/host gate, verified commit witness, restore/tamper refusal, benchmark and failed-construction report ingestion; bench non-dynamic fields and ingest JSON match recorded Python outputs byte-for-byte. Runtime format boundary: Rust has no Python GC, so benchmark reports gc_was_enabled=false (honest native runtime fact) while preserving schema/zero-collection fields.",
       "path": "tools/mathematical_transaction.py",
       "phase": "T11.131.4",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_4-rust-evidence-benchmark-tools.md",
       "related_tests": [
         "tests/test_mathematical_transaction.py"
       ],
       "sha256": "cbb3ceafb021ffdac970fcb7770ba0b0a2d754fa35cafe7ccee5f04386da3512",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "evidence-benchmark",
       "target_rust_owner": "src/bin/mathematical_transaction.rs"
     },
     {
       "bytes": 23244,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/DOCTRINE.md",
-        "research/dashboard.json",
         "research/decisions/0027-memory-accounting-model-and-exclusive-host-mode.md",
         "research/decisions/0028-development-tomont-p384-memory-diagnosis-cap.md",
         "research/doctrine-progress.json",
@@ -7547,6 +7550,7 @@
         "research/receipts/t11_126_8-architectural-doctrine.md",
         "research/receipts/xcii776-memory-policy-exclusive-host-audit.md",
         "research/todo-archive/T11.122.md",
+        "research/todo-archive/T11.131.md",
         "research/todo-index.json",
         "research/todo-index.md",
         "src/bin/mem_policy.rs",
@@ -7554,9 +7558,11 @@
         "src/tools/mem_policy.rs",
         "src/tools/memory_ledger.rs",
         "tests/test_mem_policy.py",
-        "tools/cap.sh"
+        "tools/cap.sh",
+        "tools/cap_rss.sh",
+        "tools/doctrine_progress.py"
       ],
-      "callers_total": 24,
+      "callers_total": 22,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7577,11 +7583,8 @@
     {
       "bytes": 157730,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/DOCTRINE.md",
         "research/axis-a/mathematical-memory-ledger.md",
-        "research/dashboard.json",
         "research/decisions/0029-runtime-stage-cgroup-gate.md",
         "research/decisions/0030-architectural-doctrine-and-898-integration.md",
         "research/doctrine-progress.json",
@@ -7596,9 +7599,12 @@
         "research/receipts/t11_124_1-measurements/gate_target.json",
         "research/receipts/t11_124_2_3-holder-rss-comparability.md",
         "research/receipts/t11_124_3-measurements/gate_dev_matched.json",
-        "research/receipts/t11_126_1-fwd-word-linearisation.md"
+        "research/receipts/t11_126_1-fwd-word-linearisation.md",
+        "research/receipts/t11_126_1-measurements/gate_dev.json",
+        "research/receipts/t11_126_1-measurements/gate_target.json",
+        "research/receipts/t11_126_10-fwd-integrality-aggregate.md"
       ],
-      "callers_total": 59,
+      "callers_total": 57,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7738,11 +7744,11 @@
     {
       "bytes": 22718,
       "callers": [
-        "TODO.md",
         "research/axis-a/sealed-reserve.md",
         "research/receipts/xcii753-ots-upgrades.md",
         "research/receipts/xcii770-template-provenance-tags.md",
         "research/todo-archive/T11.118.md",
+        "research/todo-archive/T11.131.md",
         "src/bin/ots_status.rs",
         "src/tools/ots_status.rs",
         "tests/test_t11_118_8_ots_status.py"
@@ -7797,11 +7803,8 @@
     {
       "bytes": 103233,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/performance-ambitions.json",
         "research/axis-a/performance-ambitions.md",
-        "research/dashboard.json",
         "research/receipts/xcii736-performance-ambitions.md",
         "research/receipts/xcii741-scalar-calculus.md",
         "research/receipts/xcii742-product-lattice.md",
@@ -7816,10 +7819,13 @@
         "research/receipts/xcii770-template-provenance-tags.md",
         "research/receipts/xcii774-provenance-completion-third-headline.md",
         "research/receipts/xcii779-todo-split-index-lint.md",
-        "research/todo-archive/T11.116.md"
+        "research/todo-archive/T11.116.md",
+        "research/todo-archive/T11.131.md",
+        "src/tools/performance_ambitions_report.rs",
+        "tests/test_performance_ambitions_report.py"
       ],
-      "callers_total": 22,
-      "callers_truncated": true,
+      "callers_total": 20,
+      "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
       "lines": 2141,
@@ -8210,7 +8216,6 @@
     {
       "bytes": 78712,
       "callers": [
-        "TODO.md",
         "research/CLAIMS.md",
         "research/DASHBOARD.md",
         "research/axis-a/construction-exposure.json",
@@ -8229,7 +8234,8 @@
         "research/receipts/xcii653-cmadd-construction-record.md",
         "research/receipts/xcii654-freeze-harness.md",
         "research/receipts/xcii657-shared-telescopes-reserve.md",
-        "research/receipts/xcii659-release-0.5.4-prep.md"
+        "research/receipts/xcii659-release-0.5.4-prep.md",
+        "research/receipts/xcii661-cmadd-register-roles.md"
       ],
       "callers_total": 116,
       "callers_truncated": true,
@@ -8365,9 +8371,6 @@
     {
       "bytes": 10048,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/decisions/0025-attempt2-final-memory-cap.md",
         "research/decisions/0026-cgroup-only-memory-enforcement-and-continuation.md",
         "research/experiments/xcii773/post-run-checks.txt",
@@ -8384,9 +8387,12 @@
         "research/sealed/reserve3/attempt2/reexecution/final/preflight-verification.json",
         "research/sealed/reserve3/attempt2/reexecution/final/preregistration.json",
         "research/sealed/reserve3/attempt2/reexecution/final/run-result.json",
-        "research/todo-archive/T11.120.md"
+        "research/todo-archive/T11.120.md",
+        "research/todo-archive/T11.124.md",
+        "research/todo-archive/T11.131.md",
+        "research/todo-index.json"
       ],
-      "callers_total": 30,
+      "callers_total": 28,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9424,10 +9430,7 @@
     {
       "bytes": 50498,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/DOCTRINE.md",
-        "research/dashboard.json",
         "research/decisions/0028-development-tomont-p384-memory-diagnosis-cap.md",
         "research/doctrine-progress.json",
         "research/doctrine-progress.md",
@@ -9443,9 +9446,12 @@
         "research/receipts/t11_126_14-bridge-cache-retention.md",
         "research/receipts/t11_126_3-pinned-baseline-witness-memory.md",
         "research/receipts/t11_126_5-measurement-taxonomy.md",
-        "research/receipts/t11_126_9-fwd-carry-aggregate.md"
+        "research/receipts/t11_126_9-fwd-carry-aggregate.md",
+        "research/receipts/t11_126_9-measurements/tests_verbatim.txt",
+        "research/todo-archive/T11.121.md",
+        "research/todo-archive/T11.131.md"
       ],
-      "callers_total": 32,
+      "callers_total": 30,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9634,8 +9640,8 @@
   "rules_version": 1,
   "schema": "tekmerion.rust-port-inventory/1",
   "status_counts": {
-    "pending": 290,
-    "ported": 32
+    "pending": 287,
+    "ported": 35
   },
   "subsystem_counts": {
     "arithmetic-proof-experiments": 105,

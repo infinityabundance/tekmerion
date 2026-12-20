@@ -1,0 +1,5 @@
+ok tests/fixtures/t11_131_4/evidence_store/input/empty.bin bytes=0 chunks=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+ok tests/fixtures/t11_131_4/evidence_store/input/multi.bin bytes=14000 chunks=10 sha256=07a8eba87c4dfc914459821bcbee002b9000a8ce47f926813fe75a8d35c70e98
+ok tests/fixtures/t11_131_4/evidence_store/input/small.txt bytes=12 chunks=1 sha256=a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447
+ok tests/fixtures/t11_131_4/evidence_store/input/text.json bytes=2660 chunks=4 sha256=0337946ccc4eea0b7bc6546732a1d0913bcc00e2c838cccbe2930dd85015b930
+verify ok=True entries=4 objects=15 bytes=16672 orphans=0 errors=0 manifest_sha256=afa57940e377b771e5df7858d12ce2ddeb45f6fd214563a05529bae45c42fa1f

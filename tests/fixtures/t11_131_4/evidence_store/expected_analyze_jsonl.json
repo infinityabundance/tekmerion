@@ -1,0 +1,82 @@
+{
+  "array_stats": {},
+  "bytes_read": 217,
+  "counts": {
+    "arrays": 0,
+    "booleans": 0,
+    "max_depth": 2,
+    "non_finite_numbers": 0,
+    "nulls": 0,
+    "numbers": 9,
+    "objects": 3,
+    "strings": 0
+  },
+  "distinct_keys": 3,
+  "format": "jsonl",
+  "numeric_fields": {
+    "elapsed_s": {
+      "count": 3,
+      "last": 2.0,
+      "max": 2.0,
+      "min": 0.0,
+      "non_finite": 0
+    },
+    "memory_current_bytes": {
+      "count": 3,
+      "last": 20,
+      "max": 30,
+      "min": 10,
+      "non_finite": 0
+    },
+    "memory_peak_bytes": {
+      "count": 3,
+      "last": 60,
+      "max": 60,
+      "min": 10,
+      "non_finite": 0
+    }
+  },
+  "peak_metrics": [
+    {
+      "count": 3,
+      "max": 60,
+      "min": 10,
+      "path": "memory_peak_bytes"
+    },
+    {
+      "count": 3,
+      "max": 30,
+      "min": 10,
+      "path": "memory_current_bytes"
+    }
+  ],
+  "records": 3,
+  "schema": "tekmerion.evidence-stream-summary/1",
+  "schema_defs": {
+    "9419a9e20f685295e02885937beb3458beaba854683261e0e2d753b656af089c": [
+      "elapsed_s",
+      "memory_current_bytes",
+      "memory_peak_bytes"
+    ]
+  },
+  "schemas": {
+    "": {
+      "9419a9e20f685295e02885937beb3458beaba854683261e0e2d753b656af089c": 3
+    }
+  },
+  "source": {
+    "bytes": 217,
+    "path": "tests/fixtures/t11_131_4/evidence_store/input/trace.jsonl"
+  },
+  "source_sha256": "bca82c10982f3bcecb58f0560eda559c645553657a6868637cdabe0b94346398",
+  "top_level_keys": [
+    "elapsed_s",
+    "memory_current_bytes",
+    "memory_peak_bytes"
+  ],
+  "truncated": {
+    "keys": false,
+    "numeric_fields": false,
+    "schemas": false
+  }
+}

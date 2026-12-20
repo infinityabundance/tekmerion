@@ -1,0 +1,39 @@
+$ target/debug/evidence_store pack .bench/t11_131_4/es_demo_rust tests/fixtures/t11_131_4/evidence_store/input/small.txt tests/fixtures/t11_131_4/evidence_store/input/multi.bin tests/fixtures/t11_131_4/evidence_store/input/text.json tests/fixtures/t11_131_4/evidence_store/input/empty.bin --workload unit --kind fixture --ref receipt:test --chunk-min 512 --chunk-avg-bits 9 --chunk-max 2048
+packed tests/fixtures/t11_131_4/evidence_store/input/small.txt bytes=12 chunks=1 sha256=a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447
+packed tests/fixtures/t11_131_4/evidence_store/input/multi.bin bytes=14000 chunks=10 sha256=07a8eba87c4dfc914459821bcbee002b9000a8ce47f926813fe75a8d35c70e98
+packed tests/fixtures/t11_131_4/evidence_store/input/text.json bytes=2660 chunks=4 sha256=0337946ccc4eea0b7bc6546732a1d0913bcc00e2c838cccbe2930dd85015b930
+packed tests/fixtures/t11_131_4/evidence_store/input/empty.bin bytes=0 chunks=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+manifest_sha256=afa57940e377b771e5df7858d12ce2ddeb45f6fd214563a05529bae45c42fa1f manifest_bytes=3112 entries=4 changed=True
+rc=0
+$ cmp .bench/t11_131_4/es_demo_rust/manifest.json tests/fixtures/t11_131_4/evidence_store/python_store/manifest.json
+cmp_rc=0
+$ sha256sum manifests
+afa57940e377b771e5df7858d12ce2ddeb45f6fd214563a05529bae45c42fa1f  .bench/t11_131_4/es_demo_rust/manifest.json
+afa57940e377b771e5df7858d12ce2ddeb45f6fd214563a05529bae45c42fa1f  tests/fixtures/t11_131_4/evidence_store/python_store/manifest.json
+$ target/debug/evidence_store verify tests/fixtures/t11_131_4/evidence_store/python_store
+ok tests/fixtures/t11_131_4/evidence_store/input/empty.bin bytes=0 chunks=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+ok tests/fixtures/t11_131_4/evidence_store/input/multi.bin bytes=14000 chunks=10 sha256=07a8eba87c4dfc914459821bcbee002b9000a8ce47f926813fe75a8d35c70e98
+ok tests/fixtures/t11_131_4/evidence_store/input/small.txt bytes=12 chunks=1 sha256=a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447
+ok tests/fixtures/t11_131_4/evidence_store/input/text.json bytes=2660 chunks=4 sha256=0337946ccc4eea0b7bc6546732a1d0913bcc00e2c838cccbe2930dd85015b930
+verify ok=True entries=4 objects=15 bytes=16672 orphans=0 errors=0 manifest_sha256=afa57940e377b771e5df7858d12ce2ddeb45f6fd214563a05529bae45c42fa1f
+rc=0
+$ target/debug/evidence_store stats tests/fixtures/t11_131_4/evidence_store/python_store
+df82a5c6272b36d12efeb49d71a84d5aee5692c5c3a15a47d84b5c5f3aeb428a  -
+$ target/debug/evidence_store lookup tests/fixtures/t11_131_4/evidence_store/python_store --ref receipt:test
+3cfe2ca9199ade80c117e2d58b7bc467a3c338901ea8bc2ea4c9b2002604a79e  -
+$ target/debug/evidence_store analyze tests/fixtures/t11_131_4/evidence_store/input/text.json
+a8a5e2c151c48d6b3ec2efb317f0970fbd2719101855236b7121aed18ff697da  -
+$ target/debug/evidence_store analyze tests/fixtures/t11_131_4/evidence_store/input/trace.jsonl
+52472decfa36161d50438409a4e76ff72eb06d2f4dcff9989576076b1bf35758  -
+$ python3 tools/evidence_store.py verify .bench/t11_131_4/es_demo_rust
+ok tests/fixtures/t11_131_4/evidence_store/input/empty.bin bytes=0 chunks=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+ok tests/fixtures/t11_131_4/evidence_store/input/multi.bin bytes=14000 chunks=10 sha256=07a8eba87c4dfc914459821bcbee002b9000a8ce47f926813fe75a8d35c70e98
+ok tests/fixtures/t11_131_4/evidence_store/input/small.txt bytes=12 chunks=1 sha256=a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447
+ok tests/fixtures/t11_131_4/evidence_store/input/text.json bytes=2660 chunks=4 sha256=0337946ccc4eea0b7bc6546732a1d0913bcc00e2c838cccbe2930dd85015b930
+verify ok=True entries=4 objects=15 bytes=16672 orphans=0 errors=0 manifest_sha256=afa57940e377b771e5df7858d12ce2ddeb45f6fd214563a05529bae45c42fa1f
+rc=0
+$ target/debug/evidence_store index .bench/t11_131_4/es_demo_rust
+index path=.bench/t11_131_4/es_demo_rust/index.sqlite3 bytes=57344 entries=4 manifest_sha256=afa57940e377b771e5df7858d12ce2ddeb45f6fd214563a05529bae45c42fa1f
+rc=0
+$ python3 tools/evidence_store.py lookup .bench/t11_131_4/es_demo_rust --workload unit >/dev/null
+rc=0

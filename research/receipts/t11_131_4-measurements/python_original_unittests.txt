@@ -1,0 +1,7 @@
+$ python3 -m unittest tests.test_evidence_store tests.test_mathematical_transaction tests.test_failed_construction_benchmark
+........................................
+----------------------------------------------------------------------
+Ran 40 tests in 0.158s
+
+OK
+rc=0

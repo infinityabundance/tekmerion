@@ -1,0 +1,73 @@
+{
+  "array_stats": {
+    "a": {
+      "arrays": 1,
+      "max_length": 50,
+      "total_elements": 50
+    }
+  },
+  "bytes_read": 2660,
+  "counts": {
+    "arrays": 1,
+    "booleans": 1,
+    "max_depth": 3,
+    "non_finite_numbers": 0,
+    "nulls": 0,
+    "numbers": 100,
+    "objects": 51,
+    "strings": 0
+  },
+  "distinct_keys": 4,
+  "format": "json",
+  "numeric_fields": {
+    "a[].x": {
+      "count": 50,
+      "last": 49,
+      "max": 49,
+      "min": 0,
+      "non_finite": 0
+    },
+    "a[].y": {
+      "count": 50,
+      "last": 16.333333333333332,
+      "max": 16.333333333333332,
+      "min": 0.0,
+      "non_finite": 0
+    }
+  },
+  "peak_metrics": [],
+  "records": 0,
+  "schema": "tekmerion.evidence-stream-summary/1",
+  "schema_defs": {
+    "8ad05777af940cee4e5c392a98b8797955beded7ba2581afcd087813e7df91b9": [
+      "a",
+      "ok"
+    ],
+    "ce3890a816f5237a17aa7e1436113bbac398dfe216cf965537cd035bdbad900a": [
+      "x",
+      "y"
+    ]
+  },
+  "schemas": {
+    "": {
+      "8ad05777af940cee4e5c392a98b8797955beded7ba2581afcd087813e7df91b9": 1
+    },
+    "a[]": {
+      "ce3890a816f5237a17aa7e1436113bbac398dfe216cf965537cd035bdbad900a": 50
+    }
+  },
+  "source": {
+    "bytes": 2660,
+    "path": "tests/fixtures/t11_131_4/evidence_store/input/text.json"
+  },
+  "source_sha256": "0337946ccc4eea0b7bc6546732a1d0913bcc00e2c838cccbe2930dd85015b930",
+  "top_level_keys": [
+    "a",
+    "ok"
+  ],
+  "truncated": {
+    "keys": false,
+    "numeric_fields": false,
+    "schemas": false
+  }
+}

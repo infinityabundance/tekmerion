@@ -1,0 +1,50 @@
+$ target/debug/evidence_store pack .bench/t11_131_4/real_store research/rust-port-inventory.md research/rust-port-inventory.json research/receipts/t11_131_3-rust-measurement-tools.md
+packed research/rust-port-inventory.md bytes=51072 chunks=1 sha256=53f223c1702710e3fc19b09f367f1c7ec922a6d432679d4f9dd011b9c75077ea
+packed research/rust-port-inventory.json bytes=374803 chunks=4 sha256=55121ddf68bd34893fa78424b9699999ed3285a2cb5216b2643f43aa6d138966
+packed research/receipts/t11_131_3-rust-measurement-tools.md bytes=14793 chunks=1 sha256=06bcb5bc35a809100ea2bbbfc582719771c6433a60d3734652691a7d9dc8d25b
+manifest_sha256=7ee4e1494569a621aef9dcc40267391c3e6c27f7cb02470d703c26f433b581b6 manifest_bytes=1860 entries=3 changed=True
+rc=0
+$ target/debug/evidence_store verify .bench/t11_131_4/real_store
+ok research/receipts/t11_131_3-rust-measurement-tools.md bytes=14793 chunks=1 sha256=06bcb5bc35a809100ea2bbbfc582719771c6433a60d3734652691a7d9dc8d25b
+ok research/rust-port-inventory.json bytes=374803 chunks=4 sha256=55121ddf68bd34893fa78424b9699999ed3285a2cb5216b2643f43aa6d138966
+ok research/rust-port-inventory.md bytes=51072 chunks=1 sha256=53f223c1702710e3fc19b09f367f1c7ec922a6d432679d4f9dd011b9c75077ea
+verify ok=True entries=3 objects=6 bytes=440668 orphans=0 errors=0 manifest_sha256=7ee4e1494569a621aef9dcc40267391c3e6c27f7cb02470d703c26f433b581b6
+rc=0
+$ target/debug/evidence_store stats .bench/t11_131_4/real_store
+{
+  "chunk_dedup_fraction": 0.0,
+  "chunk_refs_total": 6,
+  "compression_ratio": 7.945690587811035,
+  "dedup_saved_raw_bytes": 0,
+  "entries": 3,
+  "entries_detail": null,
+  "index_bytes": 0,
+  "input_bytes": 440668,
+  "largest_stored_file_bytes": 16951,
+  "manifest_bytes": 1860,
+  "manifest_sha256": "7ee4e1494569a621aef9dcc40267391c3e6c27f7cb02470d703c26f433b581b6",
+  "max_store_file_bytes": 8388608,
+  "orphan_bytes": 0,
+  "orphan_objects": 0,
+  "overall_ratio": 7.687857641311933,
+  "schema": "tekmerion.evidence-store-stats/1",
+  "shared_chunks": 0,
+  "shared_saved_raw_bytes": 0,
+  "store": ".bench/t11_131_4/real_store",
+  "stored_object_bytes": 55460,
+  "stored_total_bytes": 57320,
+  "top_shared_chunks": [],
+  "unique_chunks": 6,
+  "unique_raw_chunk_bytes": 440668,
+  "within_commit_limit": true
+}
+rc=0
+$ target/debug/evidence_store analyze research/rust-port-inventory.json (redirected)
+rc=0 bytes=9474
+  "bytes_read": 374803,
+  "distinct_keys": 62,
+  "format": "json",
+  "records": 0,
+  "schema": "tekmerion.evidence-stream-summary/1",
+      "schema",
+    "schema",
