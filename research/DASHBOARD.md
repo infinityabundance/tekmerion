@@ -220,10 +220,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** design/invariant + prototype/tests/ measurements or exact blockers; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
-- **T11.126.5 (P0; [ ] todo)** Measurement taxonomy and matched methodology as permanent acceptance requirements. Track separately peak RSS, peak PSS, cgroup memory peak, live OCaml heap, reserved heap, cumulative allocations, post-failure live heap, post-failure RSS and mathematical node count; do not infer math complexity from RSS or OS return from GC reclaim. All performance claims use matched baselines/configurations. Include the compile-memory policy (`OCAMLPARAM` register allocator / flags) in the instrumentation signature and plan a matched comparison of the pinned old answer under the same compile policy (keeping the permanent 404,275,200 B pin unchanged and recording any decision record if the trusted measurement configuration changes)
-  - **Acceptance:** schema/report/tests + permanent gate; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
 - **T11.126.6 (P0; [ ] todo)** Permanent failed-construction scaling benchmark. Measure 1, 10, 100, 1,000 and 10,000 failed constructions, mixed successful/failed constructions, and repeated snapshot restoration; require return near baseline live heap, no cumulative retention trend, bounded live-state consumption and stable long-running execution; distinguish legitimate growth of established knowledge from abandoned construction state
   - **Acceptance:** benchmark harness + matched measurements/scaling curve/ tests/receipt; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
@@ -238,6 +234,10 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 - **T11.126.11 (P0; [ ] todo)** Close the 19th forward-Montgomery outer branch and reach a development kernel-checked verdict. The proof now closes 18 of 19 encountered outer branches and stops on the 19th with `FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms (limit 4)` after ~720 s; cgroup peak 1,233,027,072 B, max live 779,881,472 B, so the sub-gigabyte completed-proof target is not yet met. Capture the 19th-branch state, then extend the bounded generic binary-force/carry closure or CG-rounding proof (or derive a compact carry-chain aggregate) within explicit new caps for its 12 residual binary atoms; also investigate the remaining runtime/memory growth so a completed development verdict fits bounded time and sub-gigabyte memory. Keep generic (no target branch/modulus/literal), derived kernel rules only, fail-closed refusal on caps; keep the pre-programme baseline gate pinned and report memory honestly
   - **Acceptance:** implementation/tests + completed dev verdict or exact next blocker + measurement/gate/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.126.12 (P0; [ ] todo)** Attribute and reclaim the matched-policy witness cgroup gap. Under the same `OCAMLPARAM=_,linscan=1` policy, the historical pre-programme answer and the current witness compare as 269,930,496 B -> 349,376,512 B cgroup peak (1.294320x fail; peak live and RSS pass). Compile cap was 251,516 kB old vs 261,796 kB current; cgroup high-water differs by ~79 MB. Attribute the gap between compile stage, page cache, wrapper/harness processes and runtime, eliminate any avoidable overhead, and produce a matched-policy comparison that honestly passes or record the exact residual cost; keep the permanent 404,275,200 B pin unchanged and record a decision if the trusted measurement configuration changes
+  - **Acceptance:** measured attribution + fix or exact blocker + tests/gate/receipt; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships

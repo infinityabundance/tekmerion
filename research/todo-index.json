@@ -1,14 +1,14 @@
 {
   "counts": {
     "active": 73,
-    "archive": 1485,
+    "archive": 1486,
     "blocked": 100,
-    "done": 1485,
+    "done": 1486,
     "in_progress": 220,
     "open": 2028,
     "open_backlog": 1955,
     "todo": 1708,
-    "total": 3513
+    "total": 3514
   },
   "duplicate_ids": [
     "A1",
@@ -11647,6 +11647,19 @@
     },
     {
       "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.126.12",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.126 \u2014 Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Attribute and reclaim the matched-policy witness cgroup gap.** Under the same `OCAMLPARAM=_,linscan=1` policy, the historical pre-programme answer and the current witness c..."
+    },
+    {
+      "acceptance_present": true,
       "group": "T11.126",
       "id": "T11.126.2",
       "kind": "archive",
@@ -11689,16 +11702,18 @@
       "title": "(P0) Mathematical transactions as a core architectural primitive.** Every speculative construction behaves as a transaction: rollback discards expensive intermediate state while..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.126",
       "id": "T11.126.5",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_126_5-measurement-taxonomy.md"
+      ],
       "section": "T11.126 \u2014 Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.126.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Measurement taxonomy and matched methodology as permanent acceptance requirements.** Track separately peak RSS, peak PSS, cgroup memory peak, live OCaml heap, reserved heap..."
     },
     {

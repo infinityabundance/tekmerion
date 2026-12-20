@@ -743,6 +743,7 @@ def run_capture(args, workdir: Path, prof_lib: Path, answer: Path, capture_dir: 
         "--workdir", str(capture_dir.resolve()),
     ]
     env = apply_compile_memory_policy(os.environ.copy())
+    effective_ocamlparam = env.get("OCAMLPARAM", "")
     env.setdefault("TEK_MEM_PROBE_STEP_STRIDE", str(args.step_stride))
     if args.memprof:
         env["TEK_MEMPROF"] = "1"
@@ -779,6 +780,7 @@ def run_capture(args, workdir: Path, prof_lib: Path, answer: Path, capture_dir: 
         "log": str(capture_log),
         "capture_dir": str(capture_dir),
         "rss_log": str(rss_log) if not args.no_rss_log else None,
+        "effective_ocamlparam": effective_ocamlparam,
     }
 
 
@@ -959,6 +961,7 @@ def main(argv=None) -> int:
             "rust_allocation_profiler": "unavailable-dhat-heaptrack-perf-not-installed",
             "compile_memory_policy": {
                 "ocamlparam": COMPILE_OCAMLPARAM,
+                "effective_ocamlparam": run_record.get("effective_ocamlparam", COMPILE_OCAMLPARAM),
                 "scope": "measurement harness sealed.ml compile/link only; answer bytes, probe markers and kernel checks unchanged",
             },
             "pinned_answer": pinned_meta,

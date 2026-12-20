@@ -1,0 +1,659 @@
+{
+  "auxiliary_failure_probe": {
+    "bytes": 170220,
+    "cases": [
+      {
+        "derived_bytes_approx": {
+          "after_full_gb_bytes_approx": 41875931,
+          "after_full_quick_gb_bytes_approx": 41875931,
+          "heap_gb_bytes_approx": 79456895,
+          "quick_gb_bytes_approx": 42949673
+        },
+        "raw": {
+          "after_full_gb": 0.039,
+          "after_full_quick_gb": 0.039,
+          "fail_str_len": 1169,
+          "heap_gb": 0.074,
+          "nassms": 20,
+          "nvars": 4,
+          "outcome": "Failure",
+          "quick_gb": 0.04,
+          "wall": 0.016
+        }
+      },
+      {
+        "derived_bytes_approx": {
+          "after_full_gb_bytes_approx": 41875931,
+          "after_full_quick_gb_bytes_approx": 41875931,
+          "heap_gb_bytes_approx": 1479616233,
+          "quick_gb_bytes_approx": 1465657590
+        },
+        "raw": {
+          "after_full_gb": 0.039,
+          "after_full_quick_gb": 0.039,
+          "fail_str_len": 1735,
+          "heap_gb": 1.378,
+          "nassms": 30,
+          "nvars": 5,
+          "outcome": "Failure",
+          "quick_gb": 1.365,
+          "wall": 10.983
+        }
+      }
+    ],
+    "parser_note": "CASE lines parsed read-only from the existing failure probe receipt; *_gb values are printed by the probe to 3 decimals and bytes are approximate (GiB * 1073741824). The probe records OCaml heap/live words but not post-failure RSS, so post_failure_rss_kb is unavailable there.",
+    "path": "research/receipts/t11_124_3-measurements/failed_proof_heap_probe_single.out",
+    "schema": "tekmerion.failure-probe-summary/v1",
+    "sha256": "b7adf3a2f782f8e27a6856aff8126adf06a4a55ea15407a3f5aba1e6ef63de29"
+  },
+  "gates": {
+    "gate_old_linscan_vs_current_linscan": {
+      "baseline_is_permanent_pin": false,
+      "comparability_reasons": [],
+      "comparable": true,
+      "comparison_mode": "matched_policy_pair",
+      "compile_policy": {
+        "baseline": "explicit_ocamlparam:_,linscan=1",
+        "candidate": "explicit_ocamlparam:_,linscan=1",
+        "classification": "matched"
+      },
+      "matched_instrumentation": true,
+      "matched_workload": true,
+      "metrics": [
+        {
+          "baseline": 105262344,
+          "candidate": 105298680,
+          "direction": "le",
+          "metric": "peak_live_bytes",
+          "pass": true,
+          "ratio": 1.000345,
+          "status": "pass",
+          "threshold": "candidate <= 1.1000 * baseline"
+        },
+        {
+          "baseline": 238788,
+          "candidate": 239992,
+          "direction": "le",
+          "metric": "peak_rss_kb",
+          "pass": true,
+          "ratio": 1.005042,
+          "status": "pass",
+          "threshold": "candidate <= 1.1000 * baseline"
+        },
+        {
+          "baseline": 23175939600,
+          "candidate": 24415643376,
+          "direction": "le",
+          "metric": "allocated_in_run_bytes",
+          "pass": true,
+          "ratio": 1.053491,
+          "status": "pass",
+          "threshold": "candidate <= 1.1000 * baseline"
+        },
+        {
+          "baseline": 269930496,
+          "candidate": 349376512,
+          "direction": "le",
+          "metric": "peak_cgroup_bytes",
+          "pass": false,
+          "ratio": 1.29432,
+          "status": "fail",
+          "threshold": "candidate <= 1.1000 * baseline"
+        },
+        {
+          "baseline": 3.816796,
+          "candidate": 3.815704,
+          "direction": "ge",
+          "metric": "peak_sharing_ratio",
+          "pass": true,
+          "ratio": 0.999714,
+          "status": "pass",
+          "threshold": "candidate >= 0.9000 * baseline"
+        }
+      ],
+      "overall": "fail",
+      "permanent_pin_expected_metrics": {
+        "allocated_in_run_bytes": 23175948472,
+        "peak_cgroup_bytes": 404275200,
+        "peak_live_bytes": 105262376,
+        "peak_rss_kb": 237560,
+        "peak_sharing_ratio": 3.816796
+      },
+      "permanent_pin_verified": true
+    },
+    "gate_pinned_vs_default_current": {
+      "baseline_is_permanent_pin": true,
+      "comparability_reasons": [],
+      "comparable": true,
+      "comparison_mode": "permanent_pin",
+      "compile_policy": {
+        "baseline": "unrecorded_legacy_default_flags",
+        "candidate": "unrecorded_legacy_default_flags",
+        "classification": "both_unrecorded_legacy_default_assumed"
+      },
+      "matched_instrumentation": true,
+      "matched_workload": true,
+      "metrics": [
+        {
+          "baseline": 105262376,
+          "candidate": 105265376,
+          "direction": "le",
+          "metric": "peak_live_bytes",
+          "pass": true,
+          "ratio": 1.000029,
+          "status": "pass",
+          "threshold": "candidate <= 1.1000 * baseline"
+        },
+        {
+          "baseline": 237560,
+          "candidate": 237588,
+          "direction": "le",
+          "metric": "peak_rss_kb",
+          "pass": true,
+          "ratio": 1.000118,
+          "status": "pass",
+          "threshold": "candidate <= 1.1000 * baseline"
+        },
+        {
+          "baseline": 23175948472,
+          "candidate": 23176142560,
+          "direction": "le",
+          "metric": "allocated_in_run_bytes",
+          "pass": true,
+          "ratio": 1.000008,
+          "status": "pass",
+          "threshold": "candidate <= 1.1000 * baseline"
+        },
+        {
+          "baseline": 404275200,
+          "candidate": 458412032,
+          "direction": "le",
+          "metric": "peak_cgroup_bytes",
+          "pass": false,
+          "ratio": 1.133911,
+          "status": "fail",
+          "threshold": "candidate <= 1.1000 * baseline"
+        },
+        {
+          "baseline": 3.816796,
+          "candidate": 3.816796,
+          "direction": "ge",
+          "metric": "peak_sharing_ratio",
+          "pass": true,
+          "ratio": 1.0,
+          "status": "pass",
+          "threshold": "candidate >= 0.9000 * baseline"
+        }
+      ],
+      "overall": "fail",
+      "permanent_pin_expected_metrics": {
+        "allocated_in_run_bytes": 23175948472,
+        "peak_cgroup_bytes": 404275200,
+        "peak_live_bytes": 105262376,
+        "peak_rss_kb": 237560,
+        "peak_sharing_ratio": 3.816796
+      },
+      "permanent_pin_verified": true
+    },
+    "gate_pinned_vs_linscan_witness": {
+      "baseline_is_permanent_pin": true,
+      "comparability_reasons": [
+        "compile_memory_policy_mismatch: baseline=unrecorded_legacy_default_flags candidate=explicit_ocamlparam:_,linscan=1"
+      ],
+      "comparable": false,
+      "comparison_mode": "permanent_pin",
+      "compile_policy": {
+        "baseline": "unrecorded_legacy_default_flags",
+        "candidate": "explicit_ocamlparam:_,linscan=1",
+        "classification": "mismatch_recorded_vs_unrecorded"
+      },
+      "matched_instrumentation": false,
+      "matched_workload": true,
+      "metrics": [
+        {
+          "baseline": 105262376,
+          "candidate": 105298680,
+          "direction": "le",
+          "metric": "peak_live_bytes",
+          "pass": null,
+          "ratio": 1.000345,
+          "status": "not_comparable",
+          "threshold": "candidate <= 1.1000 * baseline"
+        },
+        {
+          "baseline": 237560,
+          "candidate": 239992,
+          "direction": "le",
+          "metric": "peak_rss_kb",
+          "pass": null,
+          "ratio": 1.010237,
+          "status": "not_comparable",
+          "threshold": "candidate <= 1.1000 * baseline"
+        },
+        {
+          "baseline": 23175948472,
+          "candidate": 24415643376,
+          "direction": "le",
+          "metric": "allocated_in_run_bytes",
+          "pass": null,
+          "ratio": 1.053491,
+          "status": "not_comparable",
+          "threshold": "candidate <= 1.1000 * baseline"
+        },
+        {
+          "baseline": 404275200,
+          "candidate": 349376512,
+          "direction": "le",
+          "metric": "peak_cgroup_bytes",
+          "pass": null,
+          "ratio": 0.864205,
+          "status": "not_comparable",
+          "threshold": "candidate <= 1.1000 * baseline"
+        },
+        {
+          "baseline": 3.816796,
+          "candidate": 3.815704,
+          "direction": "ge",
+          "metric": "peak_sharing_ratio",
+          "pass": null,
+          "ratio": 0.999714,
+          "status": "not_comparable",
+          "threshold": "candidate >= 0.9000 * baseline"
+        }
+      ],
+      "overall": "not_comparable",
+      "permanent_pin_expected_metrics": {
+        "allocated_in_run_bytes": 23175948472,
+        "peak_cgroup_bytes": 404275200,
+        "peak_live_bytes": 105262376,
+        "peak_rss_kb": 237560,
+        "peak_sharing_ratio": 3.816796
+      },
+      "permanent_pin_verified": true
+    }
+  },
+  "measurements": {
+    "dev_real_p384:dev_real_p384.json": {
+      "bytes": 2111907,
+      "compile_memory_policy": {
+        "interpretation": "explicit_ocamlparam:_,linscan=1",
+        "normalized": {
+          "ocamlparam": "_,linscan=1"
+        },
+        "ocamlparam": "_,linscan=1",
+        "recorded": true,
+        "scope": "measurement harness sealed.ml compile/link only; answer bytes, probe markers and kernel checks unchanged"
+      },
+      "fields": {
+        "cgroup_memory_peak_bytes": {
+          "phase": "whole_run_cgroup_high_water",
+          "reason": null,
+          "source_kind": "cgroup",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 349376512
+        },
+        "cumulative_allocations_bytes": {
+          "phase": "span_first_to_last_marker",
+          "reason": null,
+          "source_kind": "aggregate",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 24415643376
+        },
+        "live_ocaml_heap_bytes": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 105298680
+        },
+        "mathematical_node_count": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "nodes_and_ratio",
+          "value": {
+            "byte_sharing_ratio": 3.815704,
+            "sharing_ratio": 3.815704,
+            "total_nodes": 161824,
+            "unique_nodes": 42410
+          }
+        },
+        "peak_pss_kb": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "kB",
+          "value": 237260
+        },
+        "peak_rss_kb": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "kB",
+          "value": 239992
+        },
+        "post_failure_live_heap_bytes": {
+          "phase": "post_failure",
+          "reason": "standard TEK_MEM marker stream does not emit a post-failure probe; no structured post_failure record present",
+          "source_kind": "failure_probe",
+          "status": "unavailable",
+          "unit": "bytes",
+          "value": null
+        },
+        "post_failure_rss_kb": {
+          "phase": "post_failure",
+          "reason": "no post-failure RSS reading in this measurement record (the standard marker stream and failed_proof_heap_probe do not read /proc/self/status RSS)",
+          "source_kind": "failure_probe",
+          "status": "unavailable",
+          "unit": "kB",
+          "value": null
+        },
+        "reserved_ocaml_heap_bytes": {
+          "phase": "setup_rewrite",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 180939768
+        }
+      },
+      "path": "research/receipts/t11_126_3-measurements/dev_real_p384.json",
+      "sha256": "e190692686d2039589602cea9e89cbb72e2f8c9534b2ecc3fec1f2a47050f488"
+    },
+    "dev_real_p384:dev_real_p384_current.json": {
+      "bytes": 2111848,
+      "compile_memory_policy": {
+        "interpretation": "unrecorded_legacy_default_flags",
+        "normalized": null,
+        "ocamlparam": null,
+        "recorded": false
+      },
+      "fields": {
+        "cgroup_memory_peak_bytes": {
+          "phase": "whole_run_cgroup_high_water",
+          "reason": null,
+          "source_kind": "cgroup",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 458412032
+        },
+        "cumulative_allocations_bytes": {
+          "phase": "span_first_to_last_marker",
+          "reason": null,
+          "source_kind": "aggregate",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 23176142560
+        },
+        "live_ocaml_heap_bytes": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 105265376
+        },
+        "mathematical_node_count": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "nodes_and_ratio",
+          "value": {
+            "byte_sharing_ratio": 3.816796,
+            "sharing_ratio": 3.816796,
+            "total_nodes": 161794,
+            "unique_nodes": 42390
+          }
+        },
+        "peak_pss_kb": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "kB",
+          "value": 234805
+        },
+        "peak_rss_kb": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "kB",
+          "value": 237588
+        },
+        "post_failure_live_heap_bytes": {
+          "phase": "post_failure",
+          "reason": "standard TEK_MEM marker stream does not emit a post-failure probe; no structured post_failure record present",
+          "source_kind": "failure_probe",
+          "status": "unavailable",
+          "unit": "bytes",
+          "value": null
+        },
+        "post_failure_rss_kb": {
+          "phase": "post_failure",
+          "reason": "no post-failure RSS reading in this measurement record (the standard marker stream and failed_proof_heap_probe do not read /proc/self/status RSS)",
+          "source_kind": "failure_probe",
+          "status": "unavailable",
+          "unit": "kB",
+          "value": null
+        },
+        "reserved_ocaml_heap_bytes": {
+          "phase": "setup_rewrite",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 181529592
+        }
+      },
+      "path": "research/receipts/t11_124_3-measurements/dev_real_p384_current.json",
+      "sha256": "1ac0d181ce9df78ee3134495395703ba8bdefafe4a91c330a612138d3f7b03c5"
+    },
+    "dev_real_p384:dev_real_p384_old_linscan_matched.json": {
+      "bytes": 2111180,
+      "compile_memory_policy": {
+        "effective_ocamlparam": "_,linscan=1",
+        "interpretation": "explicit_ocamlparam:_,linscan=1",
+        "normalized": {
+          "ocamlparam": "_,linscan=1"
+        },
+        "ocamlparam": "_,linscan=1",
+        "recorded": true,
+        "scope": "measurement harness sealed.ml compile/link only; answer bytes, probe markers and kernel checks unchanged"
+      },
+      "fields": {
+        "cgroup_memory_peak_bytes": {
+          "phase": "whole_run_cgroup_high_water",
+          "reason": null,
+          "source_kind": "cgroup",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 269930496
+        },
+        "cumulative_allocations_bytes": {
+          "phase": "span_first_to_last_marker",
+          "reason": null,
+          "source_kind": "aggregate",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 23175939600
+        },
+        "live_ocaml_heap_bytes": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 105262344
+        },
+        "mathematical_node_count": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "nodes_and_ratio",
+          "value": {
+            "byte_sharing_ratio": 3.816796,
+            "sharing_ratio": 3.816796,
+            "total_nodes": 161794,
+            "unique_nodes": 42390
+          }
+        },
+        "peak_pss_kb": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "kB",
+          "value": 236027
+        },
+        "peak_rss_kb": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "kB",
+          "value": 238788
+        },
+        "post_failure_live_heap_bytes": {
+          "phase": "post_failure",
+          "reason": "standard TEK_MEM marker stream does not emit a post-failure probe; no structured post_failure record present",
+          "source_kind": "failure_probe",
+          "status": "unavailable",
+          "unit": "bytes",
+          "value": null
+        },
+        "post_failure_rss_kb": {
+          "phase": "post_failure",
+          "reason": "no post-failure RSS reading in this measurement record (the standard marker stream and failed_proof_heap_probe do not read /proc/self/status RSS)",
+          "source_kind": "failure_probe",
+          "status": "unavailable",
+          "unit": "kB",
+          "value": null
+        },
+        "reserved_ocaml_heap_bytes": {
+          "phase": "setup_rewrite",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 181857272
+        }
+      },
+      "path": "research/receipts/t11_126_5-measurements/dev_real_p384_old_linscan_matched.json",
+      "sha256": "c23acd5f7b8b4d50f033148fd527f6a381565e1073cd5a21c5f12788dbecb067"
+    },
+    "dev_real_p384:dev_real_p384_old_matched.json": {
+      "bytes": 2111016,
+      "compile_memory_policy": {
+        "interpretation": "unrecorded_legacy_default_flags",
+        "normalized": null,
+        "ocamlparam": null,
+        "recorded": false
+      },
+      "fields": {
+        "cgroup_memory_peak_bytes": {
+          "phase": "whole_run_cgroup_high_water",
+          "reason": null,
+          "source_kind": "cgroup",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 404275200
+        },
+        "cumulative_allocations_bytes": {
+          "phase": "span_first_to_last_marker",
+          "reason": null,
+          "source_kind": "aggregate",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 23175948472
+        },
+        "live_ocaml_heap_bytes": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 105262376
+        },
+        "mathematical_node_count": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "nodes_and_ratio",
+          "value": {
+            "byte_sharing_ratio": 3.816796,
+            "sharing_ratio": 3.816796,
+            "total_nodes": 161794,
+            "unique_nodes": 42390
+          }
+        },
+        "peak_pss_kb": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "kB",
+          "value": 234774
+        },
+        "peak_rss_kb": {
+          "phase": "bridge_final_justification",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "kB",
+          "value": 237560
+        },
+        "post_failure_live_heap_bytes": {
+          "phase": "post_failure",
+          "reason": "standard TEK_MEM marker stream does not emit a post-failure probe; no structured post_failure record present",
+          "source_kind": "failure_probe",
+          "status": "unavailable",
+          "unit": "bytes",
+          "value": null
+        },
+        "post_failure_rss_kb": {
+          "phase": "post_failure",
+          "reason": "no post-failure RSS reading in this measurement record (the standard marker stream and failed_proof_heap_probe do not read /proc/self/status RSS)",
+          "source_kind": "failure_probe",
+          "status": "unavailable",
+          "unit": "kB",
+          "value": null
+        },
+        "reserved_ocaml_heap_bytes": {
+          "phase": "setup_rewrite",
+          "reason": null,
+          "source_kind": "marker",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 182217720
+        }
+      },
+      "path": "research/receipts/t11_124_3-measurements/dev_real_p384_old_matched.json",
+      "sha256": "bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a"
+    }
+  },
+  "pinned_baseline": {
+    "actual_sha256": "bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a",
+    "expected_metrics": {
+      "allocated_in_run_bytes": 23175948472,
+      "peak_cgroup_bytes": 404275200,
+      "peak_live_bytes": 105262376,
+      "peak_rss_kb": 237560,
+      "peak_sharing_ratio": 3.816796
+    },
+    "path": "research/receipts/t11_124_3-measurements/dev_real_p384_old_matched.json",
+    "sha256": "bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a",
+    "workload": "dev_real_p384"
+  },
+  "schema": "tekmerion.t11-126-5-summary/v1",
+  "task": "T11.126.5"
+}

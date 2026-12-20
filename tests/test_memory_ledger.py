@@ -634,6 +634,253 @@ class MemoryLedgerTest(unittest.TestCase):
         merged = TMD.apply_compile_memory_policy(existing)["OCAMLPARAM"]
         self.assertEqual(merged, "_,verbose=1,_,linscan=1")
 
+    def test_measurement_taxonomy_report_and_honest_unavailable(self):
+        required = {
+            "peak_rss_kb", "peak_pss_kb", "cgroup_memory_peak_bytes",
+            "live_ocaml_heap_bytes", "reserved_ocaml_heap_bytes",
+            "cumulative_allocations_bytes", "post_failure_live_heap_bytes",
+            "post_failure_rss_kb", "mathematical_node_count",
+        }
+        self.assertTrue(required.issubset(set(ML.TAXONOMY_FIELD_ORDER)))
+        for field in required:
+            spec = ML.TAXONOMY_FIELDS[field]
+            for key in ("unit", "definition", "semantics", "source_kind",
+                        "comparable_across_runs", "comparability_requirements"):
+                self.assertIn(key, spec, field)
+        m = self.write("m.json", mk_measurement())
+        out_json = self.dir / "taxonomy.json"
+        out_md = self.dir / "taxonomy.md"
+        failure_probe = ROOT / "research/receipts/t11_124_3-measurements/failed_proof_heap_probe_single.out"
+        args = ["taxonomy", "--measurement", m, "--out-json", out_json, "--out-md", out_md]
+        if failure_probe.is_file():
+            args.extend(["--failure-probe", failure_probe])
+        r = self.run_cli(args)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("taxonomy=ok", r.stdout)
+        doc = json.loads(out_json.read_text(encoding="utf-8"))
+        self.assertEqual(doc["schema"], ML.TAXONOMY_SCHEMA)
+        self.assertEqual(ML.validate_taxonomy_report(doc), [])
+        self.assertFalse(doc["provenance"]["protected_paths_read"])
+        self.assertFalse(doc["provenance"]["answer_text_read"])
+        w = doc["workloads"][0]
+        self.assertEqual(w["validation"], {"ok": True, "problems": []})
+        fields = w["fields"]
+        self.assertEqual(set(fields), required)
+        self.assertEqual(fields["peak_rss_kb"]["value"], 1060)
+        self.assertEqual(fields["peak_rss_kb"]["source_kind"], "marker")
+        self.assertEqual(fields["peak_pss_kb"]["value"], 954)
+        self.assertEqual(fields["cgroup_memory_peak_bytes"]["value"], 1_000_000)
+        self.assertEqual(fields["cgroup_memory_peak_bytes"]["source_kind"], "cgroup")
+        self.assertEqual(fields["live_ocaml_heap_bytes"]["value"], 2_800_000)
+        self.assertEqual(fields["live_ocaml_heap_bytes"]["details"]["preferred_live_source"], "full_gc")
+        self.assertEqual(fields["reserved_ocaml_heap_bytes"]["value"], 23_200)
+        self.assertEqual(fields["cumulative_allocations_bytes"]["value"], 5_000_000)
+        self.assertEqual(fields["cumulative_allocations_bytes"]["source_kind"], "aggregate")
+        node = fields["mathematical_node_count"]["value"]
+        self.assertEqual(node["unique_nodes"], 106)
+        self.assertEqual(node["total_nodes"], 212)
+        self.assertEqual(node["sharing_ratio"], 2.0)
+        self.assertTrue(fields["mathematical_node_count"]["details"]["not_inferred_from_rss"])
+        # Honest unavailable fields: value null, status unavailable, explicit reason.
+        for name in ("post_failure_live_heap_bytes", "post_failure_rss_kb"):
+            f = fields[name]
+            self.assertFalse(f["available"])
+            self.assertEqual(f["status"], "unavailable")
+            self.assertIsNone(f["value"])
+            self.assertTrue(f["reason"])
+        md = out_md.read_text(encoding="utf-8")
+        self.assertIn("Measurement taxonomy", md)
+        self.assertIn("unavailable", md)
+        if failure_probe.is_file():
+            aux = doc["auxiliary_failure_probe"]
+            self.assertTrue(all("outcome" in c["raw"] for c in aux["cases"]))
+            self.assertTrue(any(c["raw"].get("nvars") == 5 and c["raw"].get("nassms") == 30
+                                for c in aux["cases"]))
+            self.assertIn("post_failure_rss_kb is unavailable", aux["parser_note"])
+
+        # Validation refuses missing/mismatched fields and fabricated unavailable values.
+        bad = json.loads(out_json.read_text(encoding="utf-8"))
+        del bad["workloads"][0]["fields"]["peak_pss_kb"]
+        self.assertTrue(ML.validate_taxonomy_report(bad))
+        bad = json.loads(out_json.read_text(encoding="utf-8"))
+        bad["workloads"][0]["fields"]["post_failure_rss_kb"]["value"] = 123
+        self.assertTrue(ML.validate_taxonomy_report(bad))
+        bad = json.loads(out_json.read_text(encoding="utf-8"))
+        bad["workloads"][0]["fields"]["peak_rss_kb"]["unit"] = "bytes"
+        self.assertTrue(ML.validate_taxonomy_report(bad))
+
+        # Mathematical node count is not inferred from RSS/cgroup when absent.
+        markers = [mk_marker(1, "phase:answer_start", unique_nodes=0, total_nodes=0,
+                             sharing_ratio=0.0, rss_kb=999999, cg_current_bytes=999999999)]
+        no_nodes = self.write("no_nodes.json", mk_measurement(
+            markers=markers, objects=[],
+            rss_summary={"max_bytes": 999999999, "max_peak_bytes": 999999999, "n_samples": 1},
+        ))
+        out_nodes = self.dir / "taxonomy_no_nodes.json"
+        rn = self.run_cli(["taxonomy", "--measurement", no_nodes, "--out-json", out_nodes])
+        self.assertEqual(rn.returncode, 0, rn.stderr)
+        doc_node = json.loads(out_nodes.read_text(encoding="utf-8"))
+        wf = doc_node["workloads"][0]["fields"]
+        self.assertEqual(wf["peak_rss_kb"]["status"], "measured")
+        self.assertFalse(wf["mathematical_node_count"]["available"])
+        self.assertIsNone(wf["mathematical_node_count"]["value"])
+        self.assertIn("unique_nodes", wf["mathematical_node_count"]["reason"])
+
+        # A structured post-failure record is reported as measured, separately from RSS.
+        pf_doc = mk_measurement()
+        pf_doc["meta"]["post_failure"] = {
+            "live_heap_bytes": 123456,
+            "reserved_heap_bytes": 789012,
+            "rss_kb": 4321,
+            "source": "synthetic-failure-probe",
+            "phase": "post_failure",
+        }
+        pf_tax = ML.extract_measurement_taxonomy(pf_doc)
+        self.assertTrue(pf_tax["fields"]["post_failure_live_heap_bytes"]["available"])
+        self.assertEqual(pf_tax["fields"]["post_failure_live_heap_bytes"]["value"], 123456)
+        self.assertEqual(pf_tax["fields"]["post_failure_rss_kb"]["value"], 4321)
+        self.assertEqual(pf_tax["fields"]["post_failure_rss_kb"]["unit"], "kB")
+        self.assertEqual(pf_tax["validation"]["problems"], [])
+
+    def test_gate_compile_policy_and_taxonomy_classification(self):
+        base_doc = mk_measurement(workload="toy_cfg")
+        base = self.write("base_cfg.json", base_doc)
+        linscan_doc = mk_measurement(workload="toy_cfg")
+        linscan_doc["meta"]["compile_memory_policy"] = {
+            "ocamlparam": "_,linscan=1",
+            "scope": "measurement harness compile only",
+        }
+        linscan = self.write("linscan_cfg.json", linscan_doc)
+        out = self.dir / "gate_cfg.json"
+        r = self.run_cli(["gate", "--baseline-measurement", base,
+                          "--candidate-measurement", linscan, "--out-json", out])
+        self.assertEqual(r.returncode, 3, r.stderr)
+        gate = json.loads(out.read_text(encoding="utf-8"))
+        self.assertFalse(gate["comparable"])
+        self.assertFalse(gate["matched_instrumentation"])
+        self.assertEqual(gate["overall"], "not_comparable")
+        cp = gate["instrumentation"]["compile_memory_policy"]
+        self.assertFalse(cp["matched"])
+        self.assertEqual(cp["classification"], "mismatch_recorded_vs_unrecorded")
+        self.assertTrue(any("compile_memory_policy_mismatch" in x
+                            for x in gate["comparability_reasons"]))
+        self.assertTrue(gate["taxonomy"]["schema_ok"])
+        self.assertIn("post_failure_rss_kb", gate["taxonomy"]["both_unavailable_fields"])
+        self.assertIn("peak_rss_kb", gate["taxonomy"]["measured_in_both_fields"])
+
+        # Both record the same explicit policy -> matched.
+        base_linscan_doc = json.loads(json.dumps(base_doc))
+        base_linscan_doc["meta"]["compile_memory_policy"] = {
+            "ocamlparam": "_,linscan=1",
+            "scope": "measurement harness compile only",
+        }
+        base_linscan = self.write("base_linscan.json", base_linscan_doc)
+        out2 = self.dir / "gate_cfg_same.json"
+        r2 = self.run_cli(["gate", "--baseline-measurement", base_linscan,
+                           "--candidate-measurement", linscan, "--out-json", out2])
+        self.assertEqual(r2.returncode, 0, r2.stderr)
+        g2 = json.loads(out2.read_text(encoding="utf-8"))
+        self.assertTrue(g2["matched_instrumentation"])
+        self.assertTrue(g2["comparable"])
+        self.assertEqual(g2["overall"], "pass")
+        self.assertEqual(g2["instrumentation"]["compile_memory_policy"]["classification"], "matched")
+
+        # Two different recorded policies are not matched.
+        other_doc = mk_measurement(workload="toy_cfg")
+        other_doc["meta"]["compile_memory_policy"] = {"ocamlparam": "_,compact=1"}
+        other = self.write("other_cfg.json", other_doc)
+        out3 = self.dir / "gate_cfg_other.json"
+        r3 = self.run_cli(["gate", "--baseline-measurement", base_linscan,
+                           "--candidate-measurement", other, "--out-json", out3])
+        self.assertEqual(r3.returncode, 3, r3.stderr)
+        g3 = json.loads(out3.read_text(encoding="utf-8"))
+        self.assertFalse(g3["matched_instrumentation"])
+        self.assertEqual(g3["instrumentation"]["compile_memory_policy"]["classification"], "mismatch")
+
+    def test_pinned_pin_preserved_and_matched_policy_pair(self):
+        entry = ML.PINNED_BASELINES["dev_real_p384"]
+        pinned = ML.pinned_baseline_path(entry, ROOT)
+        pinned_doc = json.loads(pinned.read_text(encoding="utf-8"))
+        # Pinned baseline vs linscan candidate is not matched, pin unchanged.
+        cand_doc = json.loads(json.dumps(pinned_doc))
+        cand_doc["meta"]["compile_memory_policy"] = {"ocamlparam": "_,linscan=1"}
+        cand = self.write("pinned_candidate_linscan.json", cand_doc)
+        out = self.dir / "gate_pin_policy.json"
+        r = self.run_cli(["gate", "--candidate-measurement", cand, "--out-json", out])
+        self.assertEqual(r.returncode, 3, r.stderr)
+        gate = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(gate["overall"], "not_comparable")
+        self.assertFalse(gate["matched_instrumentation"])
+        self.assertEqual(gate["instrumentation"]["compile_memory_policy"]["classification"],
+                         "mismatch_recorded_vs_unrecorded")
+        self.assertEqual(gate["baseline_pin"]["expected_metrics"]["peak_cgroup_bytes"], 404_275_200)
+        self.assertEqual(gate["permanent_pin"]["expected_metrics"]["peak_cgroup_bytes"], 404_275_200)
+        self.assertEqual(ML.PINNED_BASELINES["dev_real_p384"]["expected_metrics"]["peak_cgroup_bytes"],
+                         404_275_200)
+        self.assertEqual(ML.sha256_file(pinned), entry["sha256"])
+
+        # Existing post-policy witness receipt classifies as not comparable to the pin.
+        witness = ROOT / "research/receipts/t11_126_3-measurements/dev_real_p384.json"
+        if witness.is_file():
+            out_w = self.dir / "gate_witness_class.json"
+            rw = self.run_cli(["gate", "--candidate-measurement", witness, "--out-json", out_w])
+            self.assertEqual(rw.returncode, 3, rw.stderr)
+            gw = json.loads(out_w.read_text(encoding="utf-8"))
+            self.assertEqual(gw["overall"], "not_comparable")
+            self.assertEqual(gw["instrumentation"]["compile_memory_policy"]["classification"],
+                             "mismatch_recorded_vs_unrecorded")
+            self.assertEqual(gw["permanent_pin"]["expected_metrics"]["peak_cgroup_bytes"], 404_275_200)
+
+        # Supplemental matched-policy comparison uses a non-pin baseline only
+        # with the explicit flag, keeps the pin recorded, and is adjudicable.
+        base_doc = json.loads(json.dumps(pinned_doc))
+        base_doc["meta"]["compile_memory_policy"] = {"ocamlparam": "_,linscan=1"}
+        matched_base = self.write("matched_policy_base.json", base_doc)
+        matched_base_sha = ML.sha256_file(matched_base)
+        self.assertNotEqual(matched_base_sha, entry["sha256"])
+        # Default gate still refuses this non-pin baseline for the pinned workload.
+        out_refuse = self.dir / "gate_refuse_nonpin.json"
+        rr = self.run_cli(["gate", "--baseline-measurement", matched_base,
+                           "--candidate-measurement", cand, "--out-json", out_refuse])
+        self.assertEqual(rr.returncode, 2)
+        self.assertIn("pinned baseline", rr.stderr)
+        self.assertFalse(out_refuse.exists())
+        # Explicit matched-policy comparison succeeds and records the permanent pin.
+        out_pair = self.dir / "gate_matched_pair.json"
+        rp = self.run_cli(["gate", "--baseline-measurement", matched_base,
+                           "--candidate-measurement", cand, "--out-json", out_pair,
+                           "--matched-policy-comparison"])
+        self.assertEqual(rp.returncode, 0, rp.stderr)
+        gp = json.loads(out_pair.read_text(encoding="utf-8"))
+        self.assertEqual(gp["comparison_mode"], "matched_policy_pair")
+        self.assertTrue(gp["comparable"])
+        self.assertTrue(gp["matched_instrumentation"])
+        self.assertTrue(gp["matched_workload"])
+        self.assertEqual(gp["overall"], "pass")
+        self.assertFalse(gp["baseline_is_permanent_pin"])
+        self.assertIsNone(gp["baseline_pin"])
+        self.assertEqual(gp["permanent_pin"]["expected_metrics"]["peak_cgroup_bytes"], 404_275_200)
+        self.assertTrue(gp["permanent_pin_verified"])
+        rpa = self.run_cli(["adjudicate", "--gate", out_pair])
+        self.assertEqual(rpa.returncode, 0, rpa.stderr)
+        self.assertIn("adjudicate=ok", rpa.stdout)
+        # matched-policy mode refuses an unrecorded baseline or candidate policy.
+        unrecorded = self.write("unrecorded_candidate.json", pinned_doc)
+        out_bad = self.dir / "gate_matched_bad.json"
+        rb = self.run_cli(["gate", "--baseline-measurement", matched_base,
+                           "--candidate-measurement", unrecorded, "--out-json", out_bad,
+                           "--matched-policy-comparison"])
+        self.assertEqual(rb.returncode, 2)
+        self.assertIn("matched policy comparison", rb.stderr)
+        self.assertFalse(out_bad.exists())
+        # The flag never replaces an omitted baseline (which resolves to the pin).
+        out_nb = self.dir / "gate_matched_no_baseline.json"
+        rnb = self.run_cli(["gate", "--candidate-measurement", cand,
+                            "--out-json", out_nb, "--matched-policy-comparison"])
+        self.assertEqual(rnb.returncode, 2)
+        self.assertIn("requires an explicit --baseline-measurement", rnb.stderr)
+        self.assertFalse(out_nb.exists())
+
     def test_parse_objects_and_rss_summary(self):
         transcript = self.dir / "verdict.transcript"
         transcript.write_text(

@@ -860,19 +860,6 @@ last resort (2–4 splits) and refused beyond.
   correct object lifetimes). *Acceptance:* design/invariant + prototype/tests/
   measurements or exact blockers; pushed/mirrored.
 
-- [ ] **T11.126.5 (P0) Measurement taxonomy and matched
-  methodology as permanent acceptance requirements.** Track separately peak
-  RSS, peak PSS, cgroup memory peak, live OCaml heap, reserved heap, cumulative
-  allocations, post-failure live heap, post-failure RSS and mathematical node
-  count; do not infer math complexity from RSS or OS return from GC reclaim.
-  All performance claims use matched baselines/configurations. Include the
-  compile-memory policy (`OCAMLPARAM` register allocator / flags) in the
-  instrumentation signature and plan a matched comparison of the pinned old
-  answer under the same compile policy (keeping the permanent 404,275,200 B
-  pin unchanged and recording any decision record if the trusted measurement
-  configuration changes). *Acceptance:* schema/report/tests + permanent gate;
-  pushed/mirrored.
-
 - [ ] **T11.126.6 (P0) Permanent failed-construction scaling benchmark.**
   Measure 1, 10, 100, 1,000 and 10,000 failed constructions, mixed
   successful/failed constructions, and repeated snapshot restoration; require
@@ -917,5 +904,18 @@ last resort (2–4 splits) and refused beyond.
   caps; keep the pre-programme baseline gate pinned and report memory
   honestly. *Acceptance:* implementation/tests + completed dev verdict or
   exact next blocker + measurement/gate/receipt; pushed/mirrored.
+
+- [ ] **T11.126.12 (P0) Attribute and reclaim the matched-policy witness cgroup
+  gap.** Under the same `OCAMLPARAM=_,linscan=1` policy, the historical
+  pre-programme answer and the current witness compare as
+  269,930,496 B -> 349,376,512 B cgroup peak (1.294320x fail; peak live and RSS
+  pass). Compile cap was 251,516 kB old vs 261,796 kB current; cgroup high-water
+  differs by ~79 MB. Attribute the gap between compile stage, page cache,
+  wrapper/harness processes and runtime, eliminate any avoidable overhead, and
+  produce a matched-policy comparison that honestly passes or record the exact
+  residual cost; keep the permanent 404,275,200 B pin unchanged and record a
+  decision if the trusted measurement configuration changes. *Acceptance:*
+  measured attribution + fix or exact blocker + tests/gate/receipt;
+  pushed/mirrored.
 
 ---

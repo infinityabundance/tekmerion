@@ -54,6 +54,19 @@ Usage:
     may be omitted to resolve the pinned receipt, and any explicit baseline
     whose content or measured metrics do not match the pin is refused.  The
     pin is permanent: a later measurement must not re-baseline the gate.
+
+    Measurement taxonomy (T11.126.5):
+    python3 tools/memory_ledger.py taxonomy --measurement A --out-json TAX.json
+        [--out-md TAX.md] [--failure-probe PROBE.out]
+    The taxonomy report defines and extracts peak RSS/PSS, cgroup memory peak,
+    live/reserved OCaml heap, cumulative allocations, post-failure live heap
+    and RSS, and mathematical node count, with honest unavailable/null fields.
+    The instrumentation signature includes the recorded compile-memory policy
+    (``compile_memory_policy`` effective OCAMLPARAM) when present, so a legacy
+    default-flags baseline and a ``_,linscan=1`` candidate are not matched.
+    ``gate --matched-policy-comparison`` is an explicit supplemental mode for
+    comparing two measurements that record the same policy; it never replaces
+    the permanent ``PINNED_BASELINES`` pin.
 """
 
 from __future__ import annotations
@@ -69,9 +82,147 @@ from pathlib import Path
 ROOT_DEFAULT = Path(__file__).resolve().parents[1]
 SCHEMA = "tekmerion.mathematical-memory-ledger/v1"
 GATE_SCHEMA = "tekmerion.memory-regression-gate/v1"
+TAXONOMY_SCHEMA = "tekmerion.measurement-taxonomy/v1"
 TASK = "T11.123.2"
 GENERATED_BY = "tools/memory_ledger.py"
 DEFAULT_LIFECYCLE_RECEIPT = "research/axis-a/lifecycle-perf-receipt.json"
+
+# T11.126.5: permanent measurement taxonomy.  Every performance claim names
+# the measured quantity, its unit, how it was sampled and whether it is
+# comparable across runs.  Values that were not measured are recorded as
+# unavailable/null with an explicit reason; nothing is inferred from a
+# different quantity (in particular mathematical node counts are never
+# inferred from RSS, and GC heap reclaim is never reported as OS memory
+# return).
+TAXONOMY_PRINCIPLES = [
+    "Mathematical complexity (term/DAG node counts, sharing ratios) is measured from the term walk at probe markers and is never inferred from RSS, PSS, cgroup or heap bytes.",
+    "GC reclaim (live_words dropping after a major/full GC) is a heap-liveness observation and is not OS memory return; reserved OCaml heap, process RSS/PSS and cgroup memory peak are tracked separately.",
+    "All performance claims require matched workload (task, arch, op, limb width, instruction count), matched instrumentation (probe source, marker patch profile, options) and matched compile-memory policy (effective OCAMLPARAM register-allocator/flags).",
+    "Unavailable fields are represented as value=null with status=unavailable and a reason; they are never fabricated, zero-filled or silently substituted from another metric.",
+    "OS/cgroup high-water marks include compile-stage and wrapper processes as well as the measured runtime; phase attribution requires the compile/runtime logs and is not inferred from a single total.",
+]
+
+# Ordered field specifications.  ``source_kind`` classifies the measurement
+# mechanism (marker, aggregate, sampler, cgroup, failure probe).  A field is
+# comparable across runs only when the matching requirements hold.
+TAXONOMY_FIELDS = {
+    "peak_rss_kb": {
+        "unit": "kB",
+        "definition": "Maximum process resident set size (VmRSS) observed at TEK_MEM probe markers.",
+        "semantics": "Marker aggregate of /proc/self/status VmRSS at probe instants for the measured process only. It is not a continuous sampler, does not include child/compiler processes, and can miss a transient peak between markers.",
+        "source_kind": "marker",
+        "source_detail": "max TEK_MEM rss_kb",
+        "comparable_across_runs": True,
+        "comparability_requirements": "same workload, probe source, marker patch profile, instrumentation options and compile-memory policy",
+        "cautions": [
+            "Never infer mathematical complexity or retained live heap from RSS.",
+            "The cgroup high-water mark includes compile/wrapper processes and is tracked separately as cgroup_memory_peak_bytes.",
+        ],
+    },
+    "peak_pss_kb": {
+        "unit": "kB",
+        "definition": "Maximum proportional set size (Pss) observed at TEK_MEM probe markers.",
+        "semantics": "Marker aggregate of /proc/self/smaps_rollup Pss at probe instants; shared pages are divided proportionally among sharers. It measures current process residency attribution, not retained heap ownership and not cgroup peak.",
+        "source_kind": "marker",
+        "source_detail": "max TEK_MEM pss_kb",
+        "comparable_across_runs": True,
+        "comparability_requirements": "same workload, probe source, marker patch profile, instrumentation options and compile-memory policy",
+        "cautions": [
+            "smaps_rollup may be unavailable; a zero/absent probe value is reported as unavailable, not measured.",
+            "PSS is not a mathematical complexity measure.",
+        ],
+    },
+    "cgroup_memory_peak_bytes": {
+        "unit": "bytes",
+        "definition": "Cgroup v2 memory high-water mark (memory.peak) for the wrapper cgroup scope.",
+        "semantics": "Whole-scope high-water mark reported by the cgroup memory controller and/or the 1 s rss_summary max_peak_bytes; includes page cache charged to the cgroup and all processes in the scope (compiler, wrapper, proof runtime). It is not process RSS and its time attribution requires the compile/runtime logs.",
+        "source_kind": "cgroup",
+        "source_detail": "max(rss_summary.max_peak_bytes, cap_rss.sh memory.peak_bytes)",
+        "comparable_across_runs": True,
+        "comparability_requirements": "same cgroup cap/scope/policy, same compile-memory policy and matched workload/instrumentation",
+        "cautions": [
+            "OS/cgroup memory return is separate from GC reclaim; a GC live-heap drop does not imply cgroup or RSS return.",
+            "Compile-stage memory of the measurement harness is included in the high-water mark.",
+        ],
+    },
+    "live_ocaml_heap_bytes": {
+        "unit": "bytes",
+        "definition": "Maximum live OCaml heap (Gc live words * word bytes) observed at TEK_MEM probe markers.",
+        "semantics": "Marker aggregate. When a full major GC live measurement is present (gc_full_live_bytes from Gc.stat().live_words) that peak is preferred; otherwise the quick Gc.quick_stat().live_words peak is reported and labelled. This is the reachable OCaml heap at the marker, not reserved heap capacity and not OS RSS.",
+        "source_kind": "marker",
+        "source_detail": "max gc_full_live_bytes preferred, else max gc_live_bytes",
+        "comparable_across_runs": True,
+        "comparability_requirements": "same workload, probe source, marker patch profile, full_gc/options and compile-memory policy",
+        "cautions": [
+            "Full-GC reachable live words dropping is GC reclaim, not proof that the OS returned pages.",
+            "Quick live words include uncollected garbage; never compare quick against full-GC as if identical.",
+        ],
+    },
+    "reserved_ocaml_heap_bytes": {
+        "unit": "bytes",
+        "definition": "Maximum reserved OCaml major heap size (Gc heap_words * word bytes) observed at TEK_MEM probe markers.",
+        "semantics": "Marker aggregate of Gc.quick_stat().heap_words * word bytes, i.e. the major heap capacity reserved by the OCaml runtime including free/fragmented words. It is larger than the live set and is separate from process RSS/PSS and OS page return.",
+        "source_kind": "marker",
+        "source_detail": "max TEK_MEM gc_heap_bytes (gc_heap_words * word bytes)",
+        "comparable_across_runs": True,
+        "comparability_requirements": "same workload, probe source, marker patch profile, GC options and compile-memory policy",
+        "cautions": [
+            "Reserved heap retention is not a live-object leak by itself and does not measure OS return.",
+        ],
+    },
+    "cumulative_allocations_bytes": {
+        "unit": "bytes",
+        "definition": "Cumulative OCaml mutator allocation bytes over the measured marker span (last gc_alloc_bytes minus first gc_alloc_bytes).",
+        "semantics": "Aggregate delta of the monotonic GC allocation counter between the first and last TEK_MEM markers. It includes transient garbage that was reclaimed during the run; it is not live heap and not OS memory. Process-start cumulative counter values are recorded as details.",
+        "source_kind": "aggregate",
+        "source_detail": "last marker gc_alloc_bytes - first marker gc_alloc_bytes",
+        "comparable_across_runs": True,
+        "comparability_requirements": "same workload, probe source, marker patch profile, step_stride/options and compile-memory policy",
+        "cautions": [
+            "High cumulative allocations do not imply high retained live state or mathematical complexity.",
+        ],
+    },
+    "post_failure_live_heap_bytes": {
+        "unit": "bytes",
+        "definition": "Live OCaml heap measured by a dedicated probe after a failed construction/proof attempt.",
+        "semantics": "Post-failure probe field (immediate quick live heap and/or full-GC live heap after failure). The standard TEK_MEM marker stream does not emit a post-failure probe, so the field is unavailable/null for normal workload measurements unless a structured post_failure record is present.",
+        "source_kind": "failure_probe",
+        "source_detail": "structured meta/parsed post_failure record from a dedicated failure probe",
+        "comparable_across_runs": True,
+        "comparability_requirements": "same failure probe workload, probe source and failure policy",
+        "cautions": [
+            "A full-GC drop after failure is GC reclaim; OS return must be read separately as post_failure_rss_kb.",
+            "A synthetic failed-proof probe is not comparable to a different workload marker run.",
+        ],
+    },
+    "post_failure_rss_kb": {
+        "unit": "kB",
+        "definition": "Process RSS (VmRSS) measured by a dedicated probe after a failed construction/proof attempt.",
+        "semantics": "Post-failure probe process RSS. It is separate from GC live-heap reclaim and from cgroup peak; unavailable/null when the failure probe does not read /proc/self/status.",
+        "source_kind": "failure_probe",
+        "source_detail": "structured meta/parsed post_failure record rss_kb from a dedicated failure probe",
+        "comparable_across_runs": True,
+        "comparability_requirements": "same failure probe workload, probe source and failure policy",
+        "cautions": [
+            "Do not infer OS RSS return from a GC live-heap drop.",
+        ],
+    },
+    "mathematical_node_count": {
+        "unit": "nodes_and_ratio",
+        "definition": "Term-DAG node counts and sharing ratios reachable from probe roots at the peak-unique-nodes TEK_MEM marker.",
+        "semantics": "Value object {unique_nodes, total_nodes, sharing_ratio, byte_sharing_ratio}: unique physical DAG nodes, tree-expansion nodes without sharing, total_nodes/unique_nodes and tree_bytes/shared_bytes. Measured by the probe term walk, not by memory accounting.",
+        "source_kind": "marker",
+        "source_detail": "TEK_MEM unique_nodes/total_nodes/sharing_ratio/byte_sharing_ratio at peak unique_nodes marker",
+        "comparable_across_runs": True,
+        "comparability_requirements": "same workload, probe roots, probe source, marker patch profile, step_stride/options and compile-memory policy",
+        "cautions": [
+            "Never infer mathematical complexity from RSS, PSS, cgroup memory or OCaml heap bytes.",
+            "Node counts cover roots presented to the probe; loaded HOL Light kernel/library state is not included.",
+        ],
+    },
+}
+
+TAXONOMY_FIELD_ORDER = list(TAXONOMY_FIELDS)
 
 # T11.126.3: permanent pre-programme matched baselines.  The witness gate must
 # compare every candidate against the honest pre-change baseline, never against
@@ -189,6 +340,10 @@ def rel_or_str(path: Path, root: Path) -> str:
 
 class PinnedBaselineError(ValueError):
     """A candidate workload's baseline differs from its pinned pre-programme receipt."""
+
+
+class ComparisonRefusalError(ValueError):
+    """An explicitly requested comparison does not satisfy matched methodology."""
 
 
 def pinned_baseline(workload) -> dict | None:
@@ -408,16 +563,82 @@ def patch_profile(meta: dict) -> list[dict]:
     return profile
 
 
+def compile_memory_policy_signature(meta: dict) -> dict | None:
+    """Canonical compile-memory policy from measurement metadata.
+
+    Returns ``None`` when the legacy measurement carries no
+    ``compile_memory_policy`` key (pre-T11.126.3 default compiler flags,
+    recorded as unrecorded).  The key is added to the instrumentation signature
+    only when recorded so legacy ledger bytes are unchanged while an unrecorded
+    default-flags baseline and an explicit ``_,linscan=1`` candidate do not
+    compare as matched instrumentation.
+    """
+    if not isinstance(meta, dict) or "compile_memory_policy" not in meta:
+        return None
+    raw = meta.get("compile_memory_policy")
+    if raw is None:
+        return None
+    if isinstance(raw, dict):
+        val = raw.get("effective_ocamlparam")
+        if val is None:
+            val = raw.get("ocamlparam")
+        if val is None:
+            val = raw.get("OCAMLPARAM")
+        if val is None:
+            return {"ocamlparam": None, "malformed": True}
+        return {"ocamlparam": str(val)}
+    return {"ocamlparam": str(raw)}
+
+
+def compile_memory_policy_info(meta: dict) -> dict:
+    """Human/machine-readable classification of the recorded compile policy."""
+    if not isinstance(meta, dict) or "compile_memory_policy" not in meta:
+        return {
+            "recorded": False,
+            "ocamlparam": None,
+            "normalized": None,
+            "interpretation": "unrecorded_legacy_default_flags",
+        }
+    raw = meta.get("compile_memory_policy")
+    if raw is None:
+        return {
+            "recorded": False,
+            "ocamlparam": None,
+            "normalized": None,
+            "interpretation": "unrecorded_legacy_default_flags",
+        }
+    sig = compile_memory_policy_signature(meta)
+    ocamlparam = sig.get("ocamlparam") if isinstance(sig, dict) else None
+    scope = raw.get("scope") if isinstance(raw, dict) else None
+    info = {
+        "recorded": True,
+        "ocamlparam": ocamlparam,
+        "normalized": sig,
+        "interpretation": (
+            f"explicit_ocamlparam:{ocamlparam}" if ocamlparam is not None else "recorded_malformed_policy"
+        ),
+    }
+    if isinstance(raw, dict) and raw.get("effective_ocamlparam") is not None:
+        info["effective_ocamlparam"] = str(raw.get("effective_ocamlparam"))
+    if scope is not None:
+        info["scope"] = scope
+    return info
+
+
 def instrumentation_signature(meta: dict) -> dict:
     probe = meta.get("probe") if isinstance(meta, dict) else None
     probe_sha = probe.get("source_sha256") if isinstance(probe, dict) else None
-    return {
+    sig = {
         "options": normalize_signature_options(
             meta.get("options", {}) if isinstance(meta, dict) else {}
         ),
         "probe_source_sha256": probe_sha,
         "patch_profile": patch_profile(meta),
     }
+    policy = compile_memory_policy_signature(meta)
+    if policy is not None:
+        sig["compile_memory_policy"] = policy
+    return sig
 
 
 def normalize_objects(objects: list[dict]) -> list[dict]:
@@ -993,6 +1214,687 @@ def analyze_measurement(doc: dict, source_path: str | None = None) -> dict:
     return workload
 
 
+def _max_accounting_marker(accounting: list[dict], field: str, *, positive: bool = False):
+    best = None
+    for rec in accounting:
+        if field not in rec:
+            continue
+        val = num(rec.get(field), 0)
+        if positive and val <= 0:
+            continue
+        if best is None or val > num(best.get(field), 0):
+            best = rec
+    return best
+
+
+def _marker_ref(rec: dict | None) -> dict | None:
+    if not isinstance(rec, dict):
+        return None
+    label = str(rec.get("label", ""))
+    return {
+        "seq": int(num(rec.get("seq"), 0)),
+        "label": label,
+        "phase": rec.get("phase") or classify_phase(label),
+    }
+
+
+def _taxonomy_entry(
+    field_name: str,
+    value,
+    *,
+    available: bool,
+    status: str,
+    source: str,
+    phase,
+    provenance,
+    reason: str | None = None,
+    details: dict | None = None,
+    source_kind: str | None = None,
+) -> dict:
+    spec = TAXONOMY_FIELDS[field_name]
+    entry = {
+        "field": field_name,
+        "value": value if available else None,
+        "unit": spec["unit"],
+        "available": bool(available),
+        "status": status,
+        "source_kind": source_kind or spec["source_kind"],
+        "source": source,
+        "phase": phase,
+        "provenance": provenance if provenance is not None else {},
+        "comparable_across_runs": bool(spec["comparable_across_runs"]),
+        "comparability_requirements": spec["comparability_requirements"],
+        "reason": None if available else reason,
+    }
+    if details:
+        entry["details"] = details
+    return entry
+
+
+def _post_failure_record(meta: dict, parsed: dict) -> tuple[dict | None, str | None]:
+    for label, container in (("meta", meta), ("parsed", parsed)):
+        if not isinstance(container, dict):
+            continue
+        for key in ("post_failure", "post_failure_measurement"):
+            rec = container.get(key)
+            if isinstance(rec, dict):
+                return rec, f"{label}.{key}"
+    return None, None
+
+
+def extract_measurement_taxonomy(
+    doc: dict,
+    analysis: dict | None = None,
+    source_path: str | None = None,
+) -> dict:
+    """Extract the explicit T11.126.5 measurement taxonomy from one measurement.
+
+    Every taxonomy field is present.  Unmeasured quantities are recorded as
+    value=null, status=unavailable with an explicit reason; nothing is inferred
+    from a different quantity.
+    """
+    meta = doc.get("meta", {}) if isinstance(doc, dict) else {}
+    parsed = doc.get("parsed", {}) if isinstance(doc, dict) else {}
+    if analysis is None:
+        analysis = analyze_measurement(doc, source_path)
+    ba = analysis.get("bytes_accounting", {})
+    accounting = analysis.get("accounting", [])
+    fields: dict[str, dict] = {}
+
+    rss_marker = _max_accounting_marker(accounting, "rss_kb", positive=True)
+    if rss_marker is not None:
+        fields["peak_rss_kb"] = _taxonomy_entry(
+            "peak_rss_kb",
+            int(num(rss_marker.get("rss_kb"), 0)),
+            available=True,
+            status="measured",
+            source="max TEK_MEM rss_kb (/proc/self/status VmRSS at markers)",
+            phase=rss_marker.get("phase"),
+            provenance=_marker_ref(rss_marker),
+            details={
+                "marker_rss_kb": int(num(rss_marker.get("rss_kb"), 0)),
+                "sampling_scope": "process marker only; excludes compiler/child processes and cgroup total",
+            },
+        )
+    else:
+        fields["peak_rss_kb"] = _taxonomy_entry(
+            "peak_rss_kb",
+            None,
+            available=False,
+            status="unavailable",
+            source="TEK_MEM rss_kb not available",
+            phase=None,
+            provenance={},
+            reason="no TEK_MEM marker reported a positive rss_kb",
+        )
+
+    pss_marker = _max_accounting_marker(accounting, "pss_kb", positive=True)
+    if pss_marker is not None:
+        fields["peak_pss_kb"] = _taxonomy_entry(
+            "peak_pss_kb",
+            int(num(pss_marker.get("pss_kb"), 0)),
+            available=True,
+            status="measured",
+            source="max TEK_MEM pss_kb (/proc/self/smaps_rollup Pss at markers)",
+            phase=pss_marker.get("phase"),
+            provenance=_marker_ref(pss_marker),
+            details={
+                "marker_pss_kb": int(num(pss_marker.get("pss_kb"), 0)),
+                "pss_anon_kb": int(num(pss_marker.get("pss_anon_kb"), 0)) if "pss_anon_kb" in pss_marker else None,
+                "pss_file_kb": int(num(pss_marker.get("pss_file_kb"), 0)) if "pss_file_kb" in pss_marker else None,
+            },
+        )
+    else:
+        fields["peak_pss_kb"] = _taxonomy_entry(
+            "peak_pss_kb",
+            None,
+            available=False,
+            status="unavailable",
+            source="TEK_MEM pss_kb not available",
+            phase=None,
+            provenance={},
+            reason="no TEK_MEM marker reported a positive pss_kb (smaps_rollup may be unavailable)",
+        )
+
+    cg_val = ba.get("cgroup_peak_bytes")
+    rss_summary = ba.get("rss_log_summary") if isinstance(ba.get("rss_log_summary"), dict) else {}
+    cap_summary = ba.get("cgroup_cap") if isinstance(ba.get("cgroup_cap"), dict) else {}
+    if isinstance(cg_val, (int, float)) and not isinstance(cg_val, bool):
+        fields["cgroup_memory_peak_bytes"] = _taxonomy_entry(
+            "cgroup_memory_peak_bytes",
+            int(cg_val),
+            available=True,
+            status="measured",
+            source="cgroup memory.peak / rss_summary.max_peak_bytes",
+            phase="whole_run_cgroup_high_water",
+            provenance={
+                "rss_log_path": rss_summary.get("input") or rss_summary.get("path"),
+                "rss_log_sha256": rss_summary.get("sha256"),
+                "rss_samples": rss_summary.get("n_samples"),
+                "cgroup_cap_source": cap_summary.get("source"),
+                "cgroup_cap_line": cap_summary.get("line"),
+            },
+            details={
+                "rss_summary_max_peak_bytes": rss_summary.get("max_peak_bytes"),
+                "rss_summary_max_current_bytes": rss_summary.get("max_bytes"),
+                "cap_memory_peak_bytes": cap_summary.get("memory.peak_bytes"),
+                "cap_memory_max_bytes": cap_summary.get("memory.max"),
+                "cap_decision": cap_summary.get("decision"),
+                "includes_page_cache": True,
+                "includes_compile_stage": True,
+            },
+        )
+    else:
+        fields["cgroup_memory_peak_bytes"] = _taxonomy_entry(
+            "cgroup_memory_peak_bytes",
+            None,
+            available=False,
+            status="unavailable",
+            source="cgroup memory.peak / rss summary not available",
+            phase="whole_run_cgroup_high_water",
+            provenance={},
+            reason="no cgroup memory.peak_bytes or rss_summary.max_peak_bytes recorded",
+        )
+
+    quick_live = ba.get("peak_live_bytes_quick")
+    full_live = ba.get("peak_live_bytes_full_gc")
+    effective_live = ba.get("peak_live_bytes")
+    has_live = any(
+        ("gc_live_bytes" in r or "gc_full_live_bytes" in r) for r in accounting
+    )
+    if has_live and effective_live is not None:
+        preferred = "full_gc" if (
+            isinstance(full_live, (int, float)) and not isinstance(full_live, bool) and full_live >= 0
+        ) else "quick_gc"
+        ref = ba.get("peak_full_gc_marker") if preferred == "full_gc" else ba.get("peak_live_marker")
+        if isinstance(ref, dict):
+            label = str(ref.get("label", ""))
+            ref = {
+                "seq": int(num(ref.get("seq"), 0)),
+                "label": label,
+                "phase": classify_phase(label),
+            }
+        fields["live_ocaml_heap_bytes"] = _taxonomy_entry(
+            "live_ocaml_heap_bytes",
+            int(num(effective_live, 0)),
+            available=True,
+            status="measured",
+            source="max TEK_MEM full-GC live heap (Gc.stat live_words) preferred, else quick_stat live_words",
+            phase=ref.get("phase") if isinstance(ref, dict) else None,
+            provenance=ref if isinstance(ref, dict) else {},
+            details={
+                "preferred_live_source": preferred,
+                "peak_live_bytes_quick": int(num(quick_live, 0)) if isinstance(quick_live, (int, float)) else None,
+                "peak_live_bytes_full_gc": int(full_live) if isinstance(full_live, (int, float)) and full_live >= 0 else None,
+                "gc_reclaim_is_not_os_return": "a full-GC live drop is GC reclaim; RSS/cgroup/OS return is tracked separately",
+            },
+        )
+    else:
+        fields["live_ocaml_heap_bytes"] = _taxonomy_entry(
+            "live_ocaml_heap_bytes",
+            None,
+            available=False,
+            status="unavailable",
+            source="TEK_MEM live heap not available",
+            phase=None,
+            provenance={},
+            reason="no TEK_MEM marker reported gc live heap",
+        )
+
+    reserved_marker = _max_accounting_marker(accounting, "gc_heap_bytes", positive=True)
+    if reserved_marker is not None:
+        top_words = None
+        if "gc_top_heap_words" in reserved_marker and num(reserved_marker.get("gc_top_heap_words"), None) is not None:
+            top_words = num(reserved_marker.get("gc_top_heap_words"), None)
+        fields["reserved_ocaml_heap_bytes"] = _taxonomy_entry(
+            "reserved_ocaml_heap_bytes",
+            int(num(reserved_marker.get("gc_heap_bytes"), 0)),
+            available=True,
+            status="measured",
+            source="max TEK_MEM gc_heap_bytes (Gc.quick_stat().heap_words * word bytes)",
+            phase=reserved_marker.get("phase"),
+            provenance=_marker_ref(reserved_marker),
+            details={
+                "gc_top_heap_bytes_at_marker": int(top_words * 8) if top_words is not None else None,
+                "gc_free_words_at_marker": (
+                    int(num(reserved_marker.get("gc_free_words"), 0))
+                    if "gc_free_words" in reserved_marker else None
+                ),
+                "note": "reserved major-heap capacity including free/fragmented words; separate from live heap and OS RSS/PSS",
+            },
+        )
+    else:
+        fields["reserved_ocaml_heap_bytes"] = _taxonomy_entry(
+            "reserved_ocaml_heap_bytes",
+            None,
+            available=False,
+            status="unavailable",
+            source="TEK_MEM gc_heap_bytes not available",
+            phase=None,
+            provenance={},
+            reason="no TEK_MEM marker reported gc_heap_bytes/heap_words",
+        )
+
+    has_alloc = any("gc_alloc_bytes" in r for r in accounting)
+    if has_alloc:
+        alloc_val = int(num(ba.get("allocated_in_run_bytes"), 0))
+        first_rec = accounting[0] if accounting else None
+        last_rec = accounting[-1] if accounting else None
+        fields["cumulative_allocations_bytes"] = _taxonomy_entry(
+            "cumulative_allocations_bytes",
+            alloc_val,
+            available=True,
+            status="measured",
+            source="last-first marker gc_alloc_bytes delta (cumulative GC allocation counter)",
+            phase="span_first_to_last_marker",
+            provenance={
+                "first_marker": _marker_ref(first_rec),
+                "last_marker": _marker_ref(last_rec),
+            },
+            details={
+                "cumulative_alloc_bytes_start": int(num(ba.get("cumulative_alloc_bytes_start"), 0)),
+                "cumulative_alloc_bytes_end": int(num(ba.get("cumulative_alloc_bytes_end"), 0)),
+                "scope": "marker-span delta; includes transient garbage; not live heap or OS memory",
+            },
+        )
+    else:
+        fields["cumulative_allocations_bytes"] = _taxonomy_entry(
+            "cumulative_allocations_bytes",
+            None,
+            available=False,
+            status="unavailable",
+            source="TEK_MEM gc_alloc_bytes not available",
+            phase="span_first_to_last_marker",
+            provenance={},
+            reason="no TEK_MEM marker reported gc_alloc_bytes",
+        )
+
+    pf, pf_loc = _post_failure_record(meta, parsed)
+
+    def pf_int(*keys):
+        if not isinstance(pf, dict):
+            return None, None
+        for key in keys:
+            if key in pf and pf.get(key) is not None:
+                return int(num(pf.get(key), 0)), key
+        return None, None
+
+    pf_live, pf_live_key = pf_int(
+        "live_heap_bytes", "live_heap_after_full_gc_bytes",
+        "live_heap_quick_bytes", "post_failure_live_heap_bytes",
+    )
+    pf_reserved, pf_reserved_key = pf_int("reserved_heap_bytes", "heap_bytes")
+    if pf_live is not None and pf_live >= 0:
+        fields["post_failure_live_heap_bytes"] = _taxonomy_entry(
+            "post_failure_live_heap_bytes",
+            pf_live,
+            available=True,
+            status="measured",
+            source=f"{pf_loc}.{pf_live_key} (dedicated post-failure probe)",
+            phase=(pf.get("phase") if isinstance(pf, dict) and pf.get("phase") else "post_failure"),
+            provenance={
+                "record_location": pf_loc,
+                "field": pf_live_key,
+                "probe_source": pf.get("source") if isinstance(pf, dict) else None,
+                "provenance": pf.get("provenance") if isinstance(pf, dict) else None,
+            },
+            details={
+                "reserved_heap_bytes": pf_reserved,
+                "reserved_heap_field": pf_reserved_key,
+                "note": "GC live-heap measurement after failure; OS RSS return is post_failure_rss_kb when separately measured",
+            },
+        )
+    else:
+        reason = (
+            f"{pf_loc} present but has no live-heap field"
+            if isinstance(pf, dict)
+            else "standard TEK_MEM marker stream does not emit a post-failure probe; no structured post_failure record present"
+        )
+        fields["post_failure_live_heap_bytes"] = _taxonomy_entry(
+            "post_failure_live_heap_bytes",
+            None,
+            available=False,
+            status="unavailable",
+            source="no structured post_failure record in measurement",
+            phase="post_failure",
+            provenance={"record_location": pf_loc} if pf_loc else {},
+            reason=reason,
+        )
+
+    pf_rss, pf_rss_key = pf_int("rss_kb", "post_failure_rss_kb")
+    if pf_rss is not None and pf_rss > 0:
+        fields["post_failure_rss_kb"] = _taxonomy_entry(
+            "post_failure_rss_kb",
+            pf_rss,
+            available=True,
+            status="measured",
+            source=f"{pf_loc}.{pf_rss_key} (dedicated post-failure probe)",
+            phase=(pf.get("phase") if isinstance(pf, dict) and pf.get("phase") else "post_failure"),
+            provenance={
+                "record_location": pf_loc,
+                "field": pf_rss_key,
+                "probe_source": pf.get("source") if isinstance(pf, dict) else None,
+                "provenance": pf.get("provenance") if isinstance(pf, dict) else None,
+            },
+            details={
+                "note": "process RSS after failure; separate from GC live-heap reclaim and from cgroup high-water",
+            },
+        )
+    else:
+        fields["post_failure_rss_kb"] = _taxonomy_entry(
+            "post_failure_rss_kb",
+            None,
+            available=False,
+            status="unavailable",
+            source="no structured post_failure RSS record in measurement",
+            phase="post_failure",
+            provenance={"record_location": pf_loc} if pf_loc else {},
+            reason="no post-failure RSS reading in this measurement record (the standard marker stream and failed_proof_heap_probe do not read /proc/self/status RSS)",
+        )
+
+    node_markers = [r for r in accounting if num(r.get("unique_nodes"), 0) > 0]
+    if node_markers:
+        best = max(
+            node_markers,
+            key=lambda r: (
+                num(r.get("unique_nodes"), 0),
+                num(r.get("unique_node_bytes"), 0),
+                int(num(r.get("seq"), 0)),
+            ),
+        )
+        unique = int(num(best.get("unique_nodes"), 0))
+        total = int(num(best.get("total_nodes"), 0))
+        fields["mathematical_node_count"] = _taxonomy_entry(
+            "mathematical_node_count",
+            {
+                "unique_nodes": unique,
+                "total_nodes": total,
+                "sharing_ratio": best.get("sharing_ratio"),
+                "byte_sharing_ratio": best.get("byte_sharing_ratio"),
+            },
+            available=True,
+            status="measured",
+            source="TEK_MEM term-DAG walk at peak unique_nodes marker",
+            phase=best.get("phase"),
+            provenance=_marker_ref(best),
+            details={
+                "max_sharing_ratio_across_markers": max(
+                    (num(r.get("sharing_ratio"), 0) for r in accounting if "sharing_ratio" in r),
+                    default=None,
+                ),
+                "max_total_nodes_across_markers": max(
+                    (int(num(r.get("total_nodes"), 0)) for r in accounting), default=0
+                ),
+                "not_inferred_from_rss": True,
+            },
+        )
+    else:
+        fields["mathematical_node_count"] = _taxonomy_entry(
+            "mathematical_node_count",
+            None,
+            available=False,
+            status="unavailable",
+            source="TEK_MEM term-DAG walk not available",
+            phase=None,
+            provenance={},
+            reason="no TEK_MEM marker reported positive unique_nodes (term-DAG walk unavailable or roots empty)",
+        )
+
+    entry = {
+        "workload": analysis.get("workload"),
+        "task": analysis.get("task"),
+        "source": source_path or analysis.get("source"),
+        "compile_memory_policy": compile_memory_policy_info(meta),
+        "instrumentation_signature": (
+            analysis.get("instrumentation_signature") or instrumentation_signature(meta)
+        ),
+        "fields": fields,
+    }
+    problems = validate_taxonomy_workload(entry)
+    entry["validation"] = {"ok": not problems, "problems": problems}
+    return entry
+
+
+def validate_taxonomy_workload(entry: dict) -> list[str]:
+    problems: list[str] = []
+    if not isinstance(entry, dict):
+        return ["taxonomy workload entry is not an object"]
+    fields = entry.get("fields")
+    if not isinstance(fields, dict):
+        return ["taxonomy workload entry missing fields object"]
+    for name in TAXONOMY_FIELD_ORDER:
+        spec = TAXONOMY_FIELDS[name]
+        f = fields.get(name)
+        if not isinstance(f, dict):
+            problems.append(f"missing taxonomy field {name}")
+            continue
+        if f.get("field") != name:
+            problems.append(f"{name}: field name mismatch {f.get('field')!r}")
+        if f.get("unit") != spec["unit"]:
+            problems.append(f"{name}: unit {f.get('unit')!r} != {spec['unit']!r}")
+        if not isinstance(f.get("source_kind"), str) or not f.get("source_kind"):
+            problems.append(f"{name}: missing source_kind")
+        if not isinstance(f.get("comparable_across_runs"), bool):
+            problems.append(f"{name}: comparable_across_runs must be bool")
+        if not isinstance(f.get("available"), bool):
+            problems.append(f"{name}: available must be bool")
+        status = f.get("status")
+        if status not in ("measured", "unavailable"):
+            problems.append(f"{name}: invalid status {status!r}")
+        if f.get("available"):
+            if status != "measured":
+                problems.append(f"{name}: available field must have status=measured")
+            if f.get("value") is None:
+                problems.append(f"{name}: available field has null value")
+            if name == "mathematical_node_count":
+                if not isinstance(f.get("value"), dict):
+                    problems.append(f"{name}: value must be an object")
+                else:
+                    for sub in ("unique_nodes", "total_nodes", "sharing_ratio"):
+                        if sub not in f["value"]:
+                            problems.append(f"{name}: value missing {sub}")
+        else:
+            if status != "unavailable":
+                problems.append(f"{name}: unavailable field must have status=unavailable")
+            if f.get("value") is not None:
+                problems.append(f"{name}: unavailable field has non-null value")
+            if not isinstance(f.get("reason"), str) or not f.get("reason"):
+                problems.append(f"{name}: unavailable field missing reason")
+    for name in sorted(set(fields) - set(TAXONOMY_FIELD_ORDER)):
+        problems.append(f"unexpected taxonomy field {name}")
+    return problems
+
+
+def summarize_failure_probe(path: Path, root: Path) -> dict:
+    if not path.is_file():
+        raise ValueError(f"failure probe evidence not found: {path}")
+    cases = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        m = re.match(r"^(?:#\s*)?CASE\s+(.*)$", line.strip())
+        if not m:
+            continue
+        rec: dict = {}
+        tag = None
+        for tok in m.group(1).split():
+            if "=" not in tok:
+                if tag is None:
+                    tag = tok
+                continue
+            k, v = tok.split("=", 1)
+            if re.fullmatch(r"-?[0-9]+", v):
+                rec[k] = int(v)
+            else:
+                try:
+                    rec[k] = float(v)
+                except ValueError:
+                    rec[k] = v
+        if tag is not None:
+            rec["tag"] = tag
+        if "outcome" not in rec:
+            continue
+        derived = {}
+        for k, v in rec.items():
+            if k.endswith("_gb") and isinstance(v, (int, float)):
+                derived[k[:-3] + "_gb_bytes_approx"] = int(round(float(v) * (1024 ** 3)))
+        cases.append({"raw": rec, "derived_bytes_approx": derived})
+    return {
+        "schema": "tekmerion.failure-probe-summary/v1",
+        "path": rel_or_str(path, root),
+        "sha256": sha256_file(path),
+        "bytes": path.stat().st_size,
+        "cases": cases,
+        "parser_note": (
+            "CASE lines parsed read-only from the existing failure probe receipt; "
+            "*_gb values are printed by the probe to 3 decimals and bytes are approximate "
+            "(GiB * 1073741824). The probe records OCaml heap/live words but not "
+            "post-failure RSS, so post_failure_rss_kb is unavailable there."
+        ),
+    }
+
+
+def build_taxonomy_report(
+    measurements: list[Path],
+    root: Path,
+    failure_probe: Path | None = None,
+) -> dict:
+    inputs = []
+    workloads = []
+    for path in sorted((Path(p) for p in measurements), key=lambda p: str(p.resolve())):
+        loaded = load_measurement(path, root)
+        analysis = analyze_measurement(loaded["document"], loaded["path"])
+        tax = extract_measurement_taxonomy(loaded["document"], analysis, loaded["path"])
+        tax["measurement"] = {
+            "path": loaded["path"],
+            "sha256": loaded["sha256"],
+            "bytes": loaded["bytes"],
+            "role": "raw_measurement",
+        }
+        inputs.append({
+            "path": loaded["path"],
+            "sha256": loaded["sha256"],
+            "bytes": loaded["bytes"],
+            "role": "raw_measurement",
+        })
+        workloads.append(tax)
+    auxiliary = None
+    if failure_probe is not None:
+        fp = Path(failure_probe)
+        if not fp.is_absolute():
+            fp = root / fp
+        auxiliary = summarize_failure_probe(fp, root)
+    return {
+        "schema": TAXONOMY_SCHEMA,
+        "generated_by": GENERATED_BY,
+        "task": TASK,
+        "principles": TAXONOMY_PRINCIPLES,
+        "definitions": TAXONOMY_FIELDS,
+        "workloads": workloads,
+        "auxiliary_failure_probe": auxiliary,
+        "provenance": {
+            "inputs": inputs,
+            "protected_paths_read": False,
+            "answer_text_read": False,
+            "proof_consultations_log": "research/axis-a/proof-consultations.jsonl",
+        },
+        "limits": [
+            "Taxonomy values are extracted from aggregate measurement JSON only; answer text and protected proof paths are never read.",
+            "Unavailable fields are honest nulls with explicit reasons and are not inferred from RSS/cgroup/heap numbers.",
+            "Post-failure live heap and RSS require a dedicated failure probe record; normal TEK_MEM marker streams do not emit one.",
+            "Matched performance claims require the same workload, instrumentation signature (including compile-memory policy) and valuation methodology.",
+        ],
+    }
+
+
+def validate_taxonomy_report(doc: dict) -> list[str]:
+    problems: list[str] = []
+    if not isinstance(doc, dict):
+        return ["taxonomy report is not an object"]
+    for key in (
+        "schema", "generated_by", "task", "principles", "definitions",
+        "workloads", "provenance", "limits",
+    ):
+        if key not in doc:
+            problems.append(f"missing key: {key}")
+    if doc.get("schema") != TAXONOMY_SCHEMA:
+        problems.append("wrong schema")
+    if doc.get("generated_by") != GENERATED_BY:
+        problems.append("wrong generated_by")
+    defs = doc.get("definitions")
+    if not isinstance(defs, dict):
+        problems.append("definitions must be an object")
+    else:
+        for name in TAXONOMY_FIELD_ORDER:
+            spec = TAXONOMY_FIELDS[name]
+            d = defs.get(name)
+            if not isinstance(d, dict):
+                problems.append(f"definitions missing {name}")
+                continue
+            for key in ("unit", "definition", "semantics", "source_kind", "comparable_across_runs"):
+                if key not in d:
+                    problems.append(f"definition {name} missing {key}")
+            if d.get("unit") != spec["unit"]:
+                problems.append(f"definition {name} unit mismatch")
+    wls = doc.get("workloads")
+    if not isinstance(wls, list) or not wls:
+        problems.append("workloads must be a non-empty list")
+        return problems
+    for i, w in enumerate(wls):
+        for p in validate_taxonomy_workload(w):
+            problems.append(f"workload {i}: {p}")
+    prov = doc.get("provenance")
+    if isinstance(prov, dict):
+        if prov.get("protected_paths_read") is not False:
+            problems.append("provenance.protected_paths_read must be false")
+        if prov.get("answer_text_read") is not False:
+            problems.append("provenance.answer_text_read must be false")
+    return problems
+
+
+def taxonomy_comparability(baseline_tax: dict, candidate_tax: dict) -> dict:
+    fields = {}
+    for name in TAXONOMY_FIELD_ORDER:
+        bf = baseline_tax.get("fields", {}).get(name, {}) if isinstance(baseline_tax, dict) else {}
+        cf = candidate_tax.get("fields", {}).get(name, {}) if isinstance(candidate_tax, dict) else {}
+        b_avail = bool(bf.get("available"))
+        c_avail = bool(cf.get("available"))
+        fields[name] = {
+            "baseline_status": bf.get("status"),
+            "candidate_status": cf.get("status"),
+            "baseline_available": b_avail,
+            "candidate_available": c_avail,
+            "both_measured": b_avail and c_avail,
+            "both_unavailable": (not b_avail) and (not c_avail),
+            "baseline_value": bf.get("value") if b_avail else None,
+            "candidate_value": cf.get("value") if c_avail else None,
+            "unit": TAXONOMY_FIELDS[name]["unit"],
+            "comparable_across_runs": TAXONOMY_FIELDS[name]["comparable_across_runs"],
+        }
+    problems: list[str] = []
+    for label, tax in (("baseline", baseline_tax), ("candidate", candidate_tax)):
+        for p in validate_taxonomy_workload(tax):
+            problems.append(f"{label}: {p}")
+    return {
+        "schema": TAXONOMY_SCHEMA,
+        "schema_problems": problems,
+        "schema_ok": not problems,
+        "fields": fields,
+        "both_unavailable_fields": [n for n in TAXONOMY_FIELD_ORDER if fields[n]["both_unavailable"]],
+        "measured_in_both_fields": [n for n in TAXONOMY_FIELD_ORDER if fields[n]["both_measured"]],
+        "baseline_only_measured_fields": [
+            n for n in TAXONOMY_FIELD_ORDER
+            if fields[n]["baseline_available"] and not fields[n]["candidate_available"]
+        ],
+        "candidate_only_measured_fields": [
+            n for n in TAXONOMY_FIELD_ORDER
+            if fields[n]["candidate_available"] and not fields[n]["baseline_available"]
+        ],
+        "note": (
+            "Fields unavailable in both are honest nulls, not matched measurements; "
+            "they do not silently contribute a gate value."
+        ),
+    }
+
+
 def load_measurement(path: Path, root: Path) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
@@ -1239,18 +2141,51 @@ def gate_measurements(
     min_sharing_factor: float = 0.90,
     peak_cgroup_factor: float = 1.10,
     allow_cross_workload: bool = False,
+    comparison_mode: str = "permanent_pin",
 ) -> dict:
+    if comparison_mode not in ("permanent_pin", "matched_policy_pair"):
+        raise ComparisonRefusalError(f"unknown comparison_mode {comparison_mode!r}")
     baseline_doc = load_measurement(baseline_path, root)["document"]
     baseline = analyze_measurement(baseline_doc, rel_or_str(baseline_path, root))
     candidate_doc = load_measurement(candidate_path, root)["document"]
     candidate = analyze_measurement(candidate_doc, rel_or_str(candidate_path, root))
-    pin_entry = verify_pinned_baseline(
-        candidate.get("workload"),
-        baseline_path,
-        root,
-        document=baseline_doc,
-        analysis=baseline,
-    )
+    baseline_meta = baseline_doc.get("meta", {}) if isinstance(baseline_doc, dict) else {}
+    candidate_meta = candidate_doc.get("meta", {}) if isinstance(candidate_doc, dict) else {}
+    policy_b_sig = compile_memory_policy_signature(baseline_meta)
+    policy_c_sig = compile_memory_policy_signature(candidate_meta)
+    policy_b = compile_memory_policy_info(baseline_meta)
+    policy_c = compile_memory_policy_info(candidate_meta)
+
+    pin_entry = pinned_baseline(candidate.get("workload"))
+    if comparison_mode == "permanent_pin":
+        pin_entry = verify_pinned_baseline(
+            candidate.get("workload"),
+            baseline_path,
+            root,
+            document=baseline_doc,
+            analysis=baseline,
+        )
+    else:
+        # Supplemental matched-policy comparison: never replaces the permanent
+        # pin, but verify the pin itself still matches its receipt so the pin
+        # module cannot drift silently.
+        if pin_entry is not None:
+            verify_pinned_baseline(
+                candidate.get("workload"),
+                pinned_baseline_path(pin_entry, root),
+                root,
+            )
+        if policy_b_sig is None or policy_c_sig is None:
+            raise ComparisonRefusalError(
+                "matched_policy_pair requires both measurements to record an identical "
+                f"compile_memory_policy; baseline={policy_b['interpretation']} "
+                f"candidate={policy_c['interpretation']}"
+            )
+        if policy_b_sig != policy_c_sig:
+            raise ComparisonRefusalError(
+                "matched_policy_pair requires identical compile_memory_policy: "
+                f"baseline={policy_b_sig} candidate={policy_c_sig}"
+            )
 
     def compare_key(w):
         return (
@@ -1267,7 +2202,50 @@ def gate_measurements(
         {"options": candidate.get("options", {})}
     )
     matched_instrumentation = sig_b == sig_c
-    comparable = (matched and matched_instrumentation) or allow_cross_workload
+    compile_policy_matched = sig_b.get("compile_memory_policy") == sig_c.get("compile_memory_policy")
+    if policy_b["recorded"] and policy_c["recorded"]:
+        compile_policy_classification = "matched" if compile_policy_matched else "mismatch"
+    elif not policy_b["recorded"] and not policy_c["recorded"]:
+        compile_policy_classification = "both_unrecorded_legacy_default_assumed"
+    else:
+        compile_policy_classification = "mismatch_recorded_vs_unrecorded"
+
+    tax_b = extract_measurement_taxonomy(
+        baseline_doc, baseline, rel_or_str(baseline_path, root)
+    )
+    tax_c = extract_measurement_taxonomy(
+        candidate_doc, candidate, rel_or_str(candidate_path, root)
+    )
+    methodology = taxonomy_comparability(tax_b, tax_c)
+    taxonomy_ok = bool(methodology.get("schema_ok"))
+
+    comparability_reasons: list[str] = []
+    if not matched:
+        comparability_reasons.append("workload_or_scaling_key_mismatch")
+    if not matched_instrumentation:
+        if not compile_policy_matched:
+            comparability_reasons.append(
+                "compile_memory_policy_mismatch: "
+                f"baseline={policy_b['interpretation']} candidate={policy_c['interpretation']}"
+            )
+        if sig_b.get("probe_source_sha256") != sig_c.get("probe_source_sha256"):
+            comparability_reasons.append("probe_source_mismatch")
+        if sig_b.get("patch_profile") != sig_c.get("patch_profile"):
+            comparability_reasons.append("patch_profile_mismatch")
+        if sig_b.get("options") != sig_c.get("options"):
+            comparability_reasons.append("instrumentation_options_mismatch")
+    if not taxonomy_ok:
+        comparability_reasons.append("taxonomy_schema_invalid")
+    comparable = (matched and matched_instrumentation and taxonomy_ok) or (
+        allow_cross_workload and taxonomy_ok
+    )
+    if comparison_mode == "matched_policy_pair" and not (
+        matched and matched_instrumentation and taxonomy_ok
+    ):
+        raise ComparisonRefusalError(
+            "matched_policy_pair requires matched workload, instrumentation and taxonomy; "
+            + ("; ".join(comparability_reasons) or "not matched")
+        )
 
     def metric_pair(name, bval, cval, direction, threshold_text):
         ok = None
@@ -1334,10 +2312,18 @@ def gate_measurements(
             m["status"] = "not_comparable"
             m["pass"] = None
     overall = "not_comparable" if not comparable else ("pass" if all(m["pass"] for m in metrics) else "fail")
+    pin_summary = {
+        "workload": pin_entry["workload"],
+        "path": pin_entry["path"],
+        "sha256": pin_entry["sha256"],
+        "source": pin_entry["source"],
+        "expected_metrics": pin_entry["expected_metrics"],
+    } if pin_entry is not None else None
     return {
         "schema": GATE_SCHEMA,
         "generated_by": GENERATED_BY,
         "task": TASK,
+        "comparison_mode": comparison_mode,
         "inputs": {
             "baseline": {
                 "path": rel_or_str(baseline_path, root),
@@ -1355,18 +2341,23 @@ def gate_measurements(
         "matched_workload": matched,
         "matched_instrumentation": matched_instrumentation,
         "comparable": comparable,
+        "comparability_reasons": comparability_reasons,
         "allow_cross_workload": allow_cross_workload,
-        "baseline_pin": {
-            "workload": pin_entry["workload"],
-            "path": pin_entry["path"],
-            "sha256": pin_entry["sha256"],
-            "source": pin_entry["source"],
-            "expected_metrics": pin_entry["expected_metrics"],
-        } if pin_entry is not None else None,
+        "baseline_pin": pin_summary if comparison_mode == "permanent_pin" else None,
+        "permanent_pin": pin_summary,
+        "permanent_pin_verified": pin_entry is not None,
+        "baseline_is_permanent_pin": bool(comparison_mode == "permanent_pin" and pin_entry is not None),
         "instrumentation": {
             "baseline": sig_b,
             "candidate": sig_c,
+            "compile_memory_policy": {
+                "baseline": policy_b,
+                "candidate": policy_c,
+                "matched": compile_policy_matched,
+                "classification": compile_policy_classification,
+            },
         },
+        "taxonomy": methodology,
         "thresholds": {
             "peak_rss_factor": peak_rss_factor,
             "peak_live_factor": peak_live_factor,
@@ -1406,6 +2397,9 @@ def validate_ledger(doc: dict) -> list[str]:
         if not isinstance(w, dict):
             problems.append(f"workload {idx} is not an object")
             continue
+        if "measurement_taxonomy" in w:
+            for p in validate_taxonomy_workload(w["measurement_taxonomy"]):
+                problems.append(f"workload {idx} taxonomy: {p}")
         for key in ("workload", "task", "bytes_accounting", "phase_accounting",
                     "hotspot", "amplification", "memory_per_relationship",
                     "object_ledger", "accounting", "scaling_hooks"):
@@ -1561,6 +2555,96 @@ def render_markdown(doc: dict) -> str:
     return "\n".join(lines)
 
 
+def render_taxonomy_markdown(doc: dict) -> str:
+    lines = []
+    lines.append("# Measurement taxonomy and matched methodology (T11.126.5)")
+    lines.append("")
+    lines.append(f"- schema: `{doc['schema']}`")
+    lines.append(f"- generated_by: `{doc['generated_by']}`")
+    lines.append(f"- task: `{doc['task']}`")
+    lines.append("- calibration: aggregate probe/cgroup/failure-probe evidence only; no answer text, no protected proof paths")
+    lines.append("")
+    lines.append("## Principles")
+    lines.append("")
+    for principle in doc.get("principles", []):
+        lines.append(f"- {principle}")
+    lines.append("")
+    lines.append("## Field definitions")
+    lines.append("")
+    lines.append("| field | unit | source kind | definition | semantics | comparable across runs |")
+    lines.append("|---|---|---|---|---|---|")
+    for name in TAXONOMY_FIELD_ORDER:
+        spec = doc.get("definitions", {}).get(name, {})
+        lines.append(
+            f"| `{name}` | {spec.get('unit')} | {spec.get('source_kind')} | "
+            f"{spec.get('definition')} | {spec.get('semantics')} | "
+            f"{spec.get('comparable_across_runs')} |"
+        )
+    lines.append("")
+    lines.append("## Measured values")
+    for w in doc.get("workloads", []):
+        lines.append("")
+        lines.append(f"### {w.get('workload')} (`{w.get('task')}`)")
+        lines.append("")
+        meas = w.get("measurement", {})
+        if meas:
+            lines.append(f"- measurement: `{meas.get('path')}` sha256=`{meas.get('sha256')}` bytes={meas.get('bytes')}")
+        pol = w.get("compile_memory_policy", {})
+        lines.append(
+            f"- compile_memory_policy: recorded={pol.get('recorded')} "
+            f"ocamlparam=`{pol.get('ocamlparam')}` interpretation=`{pol.get('interpretation')}`"
+        )
+        val = w.get("validation", {})
+        lines.append(f"- taxonomy validation: ok={val.get('ok')} problems={val.get('problems')}")
+        lines.append("")
+        lines.append("| field | value | unit | status | source kind | phase | source | provenance / details |")
+        lines.append("|---|---|---|---|---|---|---|---|")
+        for name in TAXONOMY_FIELD_ORDER:
+            f = w.get("fields", {}).get(name, {})
+            value = f.get("value")
+            if isinstance(value, dict):
+                value_text = json.dumps(value, sort_keys=True)
+            else:
+                value_text = "-" if value is None else str(value)
+            if not f.get("available"):
+                value_text = f"unavailable: {f.get('reason')}"
+            prov = f.get("provenance")
+            details = f.get("details")
+            note = json.dumps(
+                {"provenance": prov, "details": details}, sort_keys=True
+            )
+            lines.append(
+                f"| `{name}` | {value_text} | {f.get('unit')} | {f.get('status')} | "
+                f"{f.get('source_kind')} | {f.get('phase')} | {f.get('source')} | `{note}` |"
+            )
+    aux = doc.get("auxiliary_failure_probe")
+    if isinstance(aux, dict):
+        lines.append("")
+        lines.append("## Auxiliary failure-probe evidence")
+        lines.append("")
+        lines.append(f"- path: `{aux.get('path')}` sha256=`{aux.get('sha256')}` bytes={aux.get('bytes')}")
+        lines.append(f"- note: {aux.get('parser_note')}")
+        lines.append("")
+        lines.append("| case | raw fields | derived bytes (approx) |")
+        lines.append("|---|---|---|")
+        for case in aux.get("cases", []):
+            raw = case.get("raw", {})
+            tag = raw.get("tag")
+            if tag is None:
+                tag = f"nvars={raw.get('nvars')},nassms={raw.get('nassms')}"
+            lines.append(
+                f"| `{tag}` | `{json.dumps(raw, sort_keys=True)}` | "
+                f"`{json.dumps(case.get('derived_bytes_approx', {}), sort_keys=True)}` |"
+            )
+    lines.append("")
+    lines.append("## Limits")
+    lines.append("")
+    for limit in doc.get("limits", []):
+        lines.append(f"- {limit}")
+    lines.append("")
+    return "\n".join(lines)
+
+
 def canonical_bytes(doc: dict) -> bytes:
     return (json.dumps(doc, separators=(",", ":"), sort_keys=True) + "\n").encode("utf-8")
 
@@ -1614,7 +2698,25 @@ def main(argv=None) -> int:
     p_gate.add_argument("--min-sharing-factor", type=float, default=0.90)
     p_gate.add_argument("--peak-cgroup-factor", type=float, default=1.10)
     p_gate.add_argument("--allow-cross-workload", action="store_true")
+    p_gate.add_argument(
+        "--matched-policy-comparison",
+        action="store_true",
+        help=(
+            "explicit supplemental comparison of two measurements that record the same "
+            "compile_memory_policy; never replaces the permanent PINNED_BASELINES pin"
+        ),
+    )
     p_gate.add_argument("--root", type=Path, default=ROOT_DEFAULT)
+
+    p_tax = sub.add_parser(
+        "taxonomy",
+        help="build an explicit measurement-taxonomy report from raw measurements",
+    )
+    p_tax.add_argument("--measurement", action="append", default=[])
+    p_tax.add_argument("--out-json", type=Path, required=True)
+    p_tax.add_argument("--out-md", type=Path)
+    p_tax.add_argument("--failure-probe", type=Path, default=None)
+    p_tax.add_argument("--root", type=Path, default=ROOT_DEFAULT)
 
     args = parser.parse_args(argv)
     root = Path(getattr(args, "root", ROOT_DEFAULT)).resolve()
@@ -1636,6 +2738,29 @@ def main(argv=None) -> int:
             f"memory_ledger: build=ok workloads={len(doc['workloads'])} "
             f"inputs={len(doc['provenance']['inputs'])} bytes={len(data)} "
             f"sha256={sha256_bytes(data)}"
+        )
+        return 0
+
+    if args.cmd == "taxonomy":
+        paths = read_measurement_args(parser, args)
+        try:
+            doc = build_taxonomy_report(paths, root, args.failure_probe)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            print(f"memory_ledger: REFUSED {exc}", file=sys.stderr)
+            return 2
+        problems = validate_taxonomy_report(doc)
+        if problems:
+            print("memory_ledger: taxonomy=FAIL " + "; ".join(problems), file=sys.stderr)
+            return 1
+        data = canonical_bytes(doc)
+        args.out_json.parent.mkdir(parents=True, exist_ok=True)
+        args.out_json.write_bytes(data)
+        if args.out_md:
+            args.out_md.parent.mkdir(parents=True, exist_ok=True)
+            args.out_md.write_text(render_taxonomy_markdown(doc), encoding="utf-8")
+        print(
+            f"memory_ledger: taxonomy=ok workloads={len(doc['workloads'])} "
+            f"fields={len(TAXONOMY_FIELD_ORDER)} bytes={len(data)} sha256={sha256_bytes(data)}"
         )
         return 0
 
@@ -1744,9 +2869,13 @@ def main(argv=None) -> int:
                     min_sharing_factor=float(gate_doc.get("thresholds", {}).get("min_sharing_factor", 0.90)),
                     peak_cgroup_factor=float(gate_doc.get("thresholds", {}).get("peak_cgroup_factor", 1.10)),
                     allow_cross_workload=bool(gate_doc.get("allow_cross_workload", False)),
+                    comparison_mode=str(gate_doc.get("comparison_mode", "permanent_pin")),
                 )
             except PinnedBaselineError as exc:
                 print(f"memory_ledger: adjudicate=FAIL pinned baseline: {exc}", file=sys.stderr)
+                return 1
+            except ComparisonRefusalError as exc:
+                print(f"memory_ledger: adjudicate=FAIL comparison refusal: {exc}", file=sys.stderr)
                 return 1
             if canonical_bytes(fresh_gate) != canonical_bytes(gate_doc):
                 print("memory_ledger: adjudicate=FAIL gate mismatch after recomputation", file=sys.stderr)
@@ -1763,7 +2892,15 @@ def main(argv=None) -> int:
 
     if args.cmd == "gate":
         baseline_path = args.baseline_measurement
+        comparison_mode = "matched_policy_pair" if args.matched_policy_comparison else "permanent_pin"
         if baseline_path is None:
+            if comparison_mode == "matched_policy_pair":
+                print(
+                    "memory_ledger: REFUSED --matched-policy-comparison requires an explicit "
+                    "--baseline-measurement (it never replaces the permanent pin)",
+                    file=sys.stderr,
+                )
+                return 2
             try:
                 candidate_doc = load_measurement(args.candidate_measurement, root)["document"]
             except (OSError, ValueError, json.JSONDecodeError) as exc:
@@ -1791,17 +2928,24 @@ def main(argv=None) -> int:
                 min_sharing_factor=args.min_sharing_factor,
                 peak_cgroup_factor=args.peak_cgroup_factor,
                 allow_cross_workload=args.allow_cross_workload,
+                comparison_mode=comparison_mode,
             )
         except PinnedBaselineError as exc:
             print(f"memory_ledger: REFUSED pinned baseline: {exc}", file=sys.stderr)
             return 2
+        except ComparisonRefusalError as exc:
+            print(f"memory_ledger: REFUSED matched policy comparison: {exc}", file=sys.stderr)
+            return 2
         data = canonical_bytes(gate_doc)
         args.out_json.parent.mkdir(parents=True, exist_ok=True)
         args.out_json.write_bytes(data)
+        compile_class = gate_doc["instrumentation"]["compile_memory_policy"]["classification"]
         print(
             f"memory_ledger: gate={gate_doc['overall']} comparable={gate_doc['comparable']} "
             f"matched_workload={gate_doc['matched_workload']} "
-            f"matched_instrumentation={gate_doc['matched_instrumentation']} sha256={sha256_bytes(data)}"
+            f"matched_instrumentation={gate_doc['matched_instrumentation']} "
+            f"comparison_mode={gate_doc['comparison_mode']} compile_policy={compile_class} "
+            f"sha256={sha256_bytes(data)}"
         )
         if gate_doc["overall"] == "pass":
             return 0
