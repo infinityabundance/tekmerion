@@ -1,0 +1,87 @@
+{
+  "meta": {
+    "options": {
+      "rss_log": null
+    },
+    "run": {
+      "rc": 0,
+      "rss_log": "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/tomont/workdir/rss-samples.jsonl",
+      "x": 1
+    }
+  },
+  "parsed": {
+    "cap_lines": [
+      {
+        "line": "cap.sh: group=3 rc=0",
+        "source": "capture"
+      },
+      {
+        "line": "cap.sh: group=1 rc=0 sampled_group_peak_rss_kb=10 max_process_vmhwm_kb=5",
+        "source": "transcript"
+      },
+      {
+        "line": "cap_rss.sh: group=2 rc=0",
+        "source": "transcript"
+      },
+      {
+        "line": "cap.sh: group=4 rc=0 compile",
+        "source": "compile"
+      }
+    ],
+    "checked": true,
+    "compile_cap": "cap.sh: group=4 rc=0 compile",
+    "markers": [
+      {
+        "gc_live_words": 50,
+        "label": "start",
+        "ratio": 0.25,
+        "rss_kb": 1200
+      },
+      {
+        "gc_heap_words": 100,
+        "gc_live_words": 80,
+        "label": "step1",
+        "rss_kb": 3000,
+        "sharing_ratio": 0.8,
+        "total_nodes": 5,
+        "unique_nodes": 4
+      }
+    ],
+    "objects": [
+      {
+        "bytes": 100,
+        "n": 10,
+        "name": "foo"
+      }
+    ],
+    "rss_stage_attribution": null,
+    "rss_summary": {
+      "bytes": 335,
+      "delta_first_last_bytes": -500,
+      "first_bytes": 1000,
+      "first_elapsed_s": 0.0,
+      "first_epoch_s": 10.0,
+      "input": "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/tomont/workdir/rss-samples.jsonl",
+      "last_bytes": 500,
+      "last_elapsed_s": 2.0,
+      "last_epoch_s": 12.0,
+      "max_bytes": 2000,
+      "max_peak_bytes": 2500,
+      "min_bytes": 500,
+      "n_samples": 3,
+      "overall_slope_bytes_per_s": -250.0,
+      "overall_slope_mib_per_s": -0.000238,
+      "path": "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/tomont/workdir/rss-samples.jsonl",
+      "schema": "tekmerion.rss-sample-summary/v1",
+      "sha256": "6c452b55a8ceba9134fca67350c5e46bf8d1df0da26b4112a557e1155875fa7d",
+      "span_s": 2.0,
+      "tail_samples": 2,
+      "tail_slope_bytes_per_s": -1500.0,
+      "tail_slope_mib_per_s": -0.001431,
+      "tail_window_s": 1.0
+    },
+    "transcript": "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/tomont/workdir/capture/verdict.transcript",
+    "transcript_sha256": "2c7b31a0a7b80db320a65c4dbf4e9af89c9be84f86501ffa697b9ad6ab4d541c",
+    "verdict_line": "===VERDICT=== ok"
+  }
+}

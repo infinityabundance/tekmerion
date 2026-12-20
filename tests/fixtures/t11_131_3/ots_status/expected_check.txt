@@ -1,0 +1,11 @@
+path | original | upgraded | final_blocks | pending | target_match
+research/axis-a/target_both.txt.ots | bitcoin_block | none | 100 | 1 | yes
+research/axis-a/target_btc.json.ots | bitcoin_block | none | 980689 | 0 | yes
+research/axis-a/target_eth.txt.ots | no_standard_attestation | none | - | 0 | yes
+research/axis-a/target_ltc.txt.ots | litecoin_block | none | - | 0 | yes
+research/axis-a/target_unknown.txt.ots | no_standard_attestation | none | - | 0 | yes
+research/target_missing.txt.ots | bitcoin_block | none | 42 | 0 | n/a
+research/target_pending.txt.ots | calendar_only_pending | bitcoin_block | 777 | 0 | yes
+SUMMARY: anchors=7 original_bitcoin=3 upgraded_bitcoin=1 pending=3 upgraded_files=1
+PENDING: research/axis-a/target_eth.txt.ots, research/axis-a/target_ltc.txt.ots, research/axis-a/target_unknown.txt.ots
+ots_status: OK anchors=7 original_bitcoin=3 upgraded_bitcoin=1 pending=3 upgraded_files=1

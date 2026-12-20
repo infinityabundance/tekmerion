@@ -1,0 +1,3 @@
+{"elapsed_s": 0.0, "epoch_s": 10.0, "memory_current_bytes": 1000, "memory_peak_bytes": 1500, "sample_index": 0}
+{"elapsed_s": 1.0, "epoch_s": 11.0, "memory_current_bytes": 2000, "memory_peak_bytes": 2500, "sample_index": 1}
+{"elapsed_s": 2.0, "epoch_s": 12.0, "memory_current_bytes": 500, "memory_peak_bytes": 2500, "sample_index": 2}

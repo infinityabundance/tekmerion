@@ -1,0 +1,9 @@
+free -g before builds/runs (recorded before marginal_cost build; see also free_g_before_tests):
+               total        used        free      shared  buff/cache   available
+Mem:             125          75          43           0           7          50
+Swap:            125         106          18
+
+free -g before cargo test run:
+               total        used        free      shared  buff/cache   available
+Mem:             125          69          49           0           6          55
+Swap:            125         111          13

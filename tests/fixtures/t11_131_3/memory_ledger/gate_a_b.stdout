@@ -1,0 +1,1 @@
+memory_ledger: gate=not_comparable comparable=False matched_workload=False matched_instrumentation=True comparison_mode=permanent_pin gate_scope=overall compile_policy=both_unrecorded_legacy_default_assumed sha256=3f10b7eb4311f472770e3572e8c3ab2c2934d9455c02c4b42137808189f838d4

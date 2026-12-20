@@ -1,0 +1,228 @@
+{
+  "schema": "tekmerion.ots-status/v1",
+  "anchors": [
+    {
+      "path": "research/axis-a/target_both.txt.ots",
+      "sha256": "96be510ccc8cf216a249e431764189df4d84bc62902e03403993e8f79ab2a1fa",
+      "bytes": 110,
+      "file_hash_algorithm": "sha256",
+      "anchored_file_digest": "68c6bc7da0d058735144e7666a34d4121f5e7547a11e2131a6f3787e4a5a72ad",
+      "status": "bitcoin_block_attested",
+      "bitcoin_attestations": [
+        {
+          "block_height": 100,
+          "merkle_root": "ad725a4a7e78f3a631211ea147755e1f12d4346a66e744517358d0a07dbcc668"
+        }
+      ],
+      "litecoin_attestations": [],
+      "pending_calendars": [
+        "https://cal.example"
+      ],
+      "unknown_attestation_tags": [],
+      "other_attestation_types": [],
+      "target": {
+        "path": "research/axis-a/target_both.txt",
+        "exists": true,
+        "sha256": "68c6bc7da0d058735144e7666a34d4121f5e7547a11e2131a6f3787e4a5a72ad",
+        "matches_anchored_digest": true,
+        "matching_current_targets": [
+          "research/axis-a/target_both.txt"
+        ]
+      },
+      "upgraded": null,
+      "upgrade_state": "original_bitcoin_block_attested"
+    },
+    {
+      "path": "research/axis-a/target_btc.json.ots",
+      "sha256": "0d521f9fc8b68ce7ce4de4f2e03110ab91add0c06d8b498dc54f251a0d95d7d5",
+      "bytes": 78,
+      "file_hash_algorithm": "sha256",
+      "anchored_file_digest": "8cbe47b33164f9c6e2210bbd3d8847807bffd498f81935d1a2c6775037915fc3",
+      "status": "bitcoin_block_attested",
+      "bitcoin_attestations": [
+        {
+          "block_height": 980689,
+          "merkle_root": "c35f91375077c6a2d13519f898d4ff7b8047883dbd0b21e2c6f96431b347be8c"
+        }
+      ],
+      "litecoin_attestations": [],
+      "pending_calendars": [],
+      "unknown_attestation_tags": [],
+      "other_attestation_types": [],
+      "target": {
+        "path": "research/axis-a/target_btc.json",
+        "exists": true,
+        "sha256": "8cbe47b33164f9c6e2210bbd3d8847807bffd498f81935d1a2c6775037915fc3",
+        "matches_anchored_digest": true,
+        "matching_current_targets": [
+          "research/axis-a/target_btc.json"
+        ]
+      },
+      "upgraded": null,
+      "upgrade_state": "original_bitcoin_block_attested"
+    },
+    {
+      "path": "research/axis-a/target_eth.txt.ots",
+      "sha256": "b6dcf8348120d16f63155f9021f293412fc3ab038923ead3928fce7be722e3ef",
+      "bytes": 75,
+      "file_hash_algorithm": "sha256",
+      "anchored_file_digest": "d86d9ad59dec488914646d677e74e55f9dbd656917050c38df88235159fa7621",
+      "status": "no_standard_attestation",
+      "bitcoin_attestations": [],
+      "litecoin_attestations": [],
+      "pending_calendars": [],
+      "unknown_attestation_tags": [],
+      "other_attestation_types": [
+        "ethereum"
+      ],
+      "target": {
+        "path": "research/axis-a/target_eth.txt",
+        "exists": true,
+        "sha256": "d86d9ad59dec488914646d677e74e55f9dbd656917050c38df88235159fa7621",
+        "matches_anchored_digest": true,
+        "matching_current_targets": [
+          "research/axis-a/target_eth.txt"
+        ]
+      },
+      "upgraded": null,
+      "upgrade_state": "pending_after_upgrade_attempt"
+    },
+    {
+      "path": "research/axis-a/target_ltc.txt.ots",
+      "sha256": "91707c3451a8afbea094bc783e16407f9173e3f6fc42203051e6a3544ec220af",
+      "bytes": 77,
+      "file_hash_algorithm": "sha256",
+      "anchored_file_digest": "e4a80122d8e61d2a22312d79cc608e1dafefffeb5a91f84103d2282aafb286da",
+      "status": "litecoin_block_attested",
+      "bitcoin_attestations": [],
+      "litecoin_attestations": [
+        {
+          "block_height": 12345,
+          "merkle_root": "da86b2af2a28d20341f8915aebffefaf1d8e60cc792d31222a1de6d82201a8e4"
+        }
+      ],
+      "pending_calendars": [],
+      "unknown_attestation_tags": [],
+      "other_attestation_types": [],
+      "target": {
+        "path": "research/axis-a/target_ltc.txt",
+        "exists": true,
+        "sha256": "e4a80122d8e61d2a22312d79cc608e1dafefffeb5a91f84103d2282aafb286da",
+        "matches_anchored_digest": true,
+        "matching_current_targets": [
+          "research/axis-a/target_ltc.txt"
+        ]
+      },
+      "upgraded": null,
+      "upgrade_state": "pending_after_upgrade_attempt"
+    },
+    {
+      "path": "research/axis-a/target_unknown.txt.ots",
+      "sha256": "8f22da3ac54c2b82580b804c35e7a90fe7d96281bdf469502ca45ec08c3bd85c",
+      "bytes": 75,
+      "file_hash_algorithm": "sha256",
+      "anchored_file_digest": "1012ebd76167560f5a36d2a1c1a2547d11221376adc4e4e9c2e73a586c99bb2c",
+      "status": "no_standard_attestation",
+      "bitcoin_attestations": [],
+      "litecoin_attestations": [],
+      "pending_calendars": [],
+      "unknown_attestation_tags": [
+        "aabbccddeeff0011"
+      ],
+      "other_attestation_types": [],
+      "target": {
+        "path": "research/axis-a/target_unknown.txt",
+        "exists": true,
+        "sha256": "1012ebd76167560f5a36d2a1c1a2547d11221376adc4e4e9c2e73a586c99bb2c",
+        "matches_anchored_digest": true,
+        "matching_current_targets": [
+          "research/axis-a/target_unknown.txt"
+        ]
+      },
+      "upgraded": null,
+      "upgrade_state": "pending_after_upgrade_attempt"
+    },
+    {
+      "path": "research/target_missing.txt.ots",
+      "sha256": "2926b009b21e3c72249ce0df83a6e3e7b03f8276e884003291345caa0ac2ad7c",
+      "bytes": 76,
+      "file_hash_algorithm": "sha256",
+      "anchored_file_digest": "b8abc156514f90734512db29fc73063a442613dc9aae4dce9a39470905fb6fc6",
+      "status": "bitcoin_block_attested",
+      "bitcoin_attestations": [
+        {
+          "block_height": 42,
+          "merkle_root": "c66ffb050947399ace4dae9adc1326443a0673fc29db124573904f5156c1abb8"
+        }
+      ],
+      "litecoin_attestations": [],
+      "pending_calendars": [],
+      "unknown_attestation_tags": [],
+      "other_attestation_types": [],
+      "target": {
+        "path": "research/target_missing.txt",
+        "exists": false,
+        "sha256": null,
+        "matches_anchored_digest": null,
+        "matching_current_targets": []
+      },
+      "upgraded": null,
+      "upgrade_state": "original_bitcoin_block_attested"
+    },
+    {
+      "path": "research/target_pending.txt.ots",
+      "sha256": "fbb39eb9194b0aa5741d7b15a150e2d307d77d058befe5e9cf6f42cb9456d3b5",
+      "bytes": 106,
+      "file_hash_algorithm": "sha256",
+      "anchored_file_digest": "a114cc661dd68d4d08711761f23cf23116046fb614fdcd4dfe05726e130fa274",
+      "status": "calendar_only_pending",
+      "bitcoin_attestations": [],
+      "litecoin_attestations": [],
+      "pending_calendars": [
+        "https://alice.example/cal"
+      ],
+      "unknown_attestation_tags": [],
+      "other_attestation_types": [],
+      "target": {
+        "path": "research/target_pending.txt",
+        "exists": true,
+        "sha256": "a114cc661dd68d4d08711761f23cf23116046fb614fdcd4dfe05726e130fa274",
+        "matches_anchored_digest": true,
+        "matching_current_targets": [
+          "research/target_pending.txt"
+        ]
+      },
+      "upgraded": {
+        "path": "research/ots-upgrades/target_pending.txt.ots",
+        "sha256": "9954fc06817ffc3ea88a239b9fb42d5adcfbecbf4de4fb3fa39f573742d9d680",
+        "bytes": 77,
+        "file_hash_algorithm": "sha256",
+        "anchored_file_digest": "a114cc661dd68d4d08711761f23cf23116046fb614fdcd4dfe05726e130fa274",
+        "same_anchored_digest": true,
+        "status": "bitcoin_block_attested",
+        "bitcoin_attestations": [
+          {
+            "block_height": 777,
+            "merkle_root": "74a20f136e7205fe4dcdfd14b66f041631f23cf2611771084d8dd61d66cc14a1"
+          }
+        ],
+        "litecoin_attestations": [],
+        "pending_calendars": []
+      },
+      "upgrade_state": "upgraded_bitcoin_block_attested"
+    }
+  ],
+  "summary": {
+    "anchor_count": 7,
+    "original_bitcoin_block_attested": 3,
+    "upgraded_bitcoin_block_attested": 1,
+    "pending_after_upgrade_attempt": 3,
+    "upgraded_proofs_committed": 1,
+    "pending_paths": [
+      "research/axis-a/target_eth.txt.ots",
+      "research/axis-a/target_ltc.txt.ots",
+      "research/axis-a/target_unknown.txt.ots"
+    ],
+    "target_digest_mismatch_paths": []
+  }
+}

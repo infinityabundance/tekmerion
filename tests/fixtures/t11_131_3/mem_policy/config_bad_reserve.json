@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "check",
+    "--cap-kb",
+    "1048576",
+    "--reserve-kb",
+    "0",
+    "--meminfo",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/meminfo_ok",
+    "--pressure",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/pressure_ok",
+    "--swaps",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/swaps_none",
+    "--self-cgroup",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/self_cgroup",
+    "--mounts",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/mounts",
+    "--cgroup-root",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/cgroup",
+    "--proc",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/proc",
+    "--lock-file",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/lock_fake",
+    "--lock-dir",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/lock.d"
+  ],
+  "rc": 2,
+  "stderr": "mem_policy.py: --reserve-kb must be positive\n",
+  "stdout": ""
+}

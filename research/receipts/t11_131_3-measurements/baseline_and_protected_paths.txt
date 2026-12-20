@@ -1,0 +1,55 @@
+== git status --short ==
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_3-measurements/
+?? research/receipts/t11_131_3-rust-measurement-tools.md
+?? src/bin/coverage_frontier.rs
+?? src/bin/coverage_frontier_metamorphic.rs
+?? src/bin/doctrine_progress.rs
+?? src/bin/lifecycle_perf_receipt.rs
+?? src/bin/marginal_cost.rs
+?? src/bin/mem_policy.rs
+?? src/bin/memory_ledger.rs
+?? src/bin/ots_status.rs
+?? src/bin/performance_ambitions_report.rs
+?? src/bin/research_dashboard.rs
+?? src/bin/rss_sampler.rs
+?? src/bin/tomont_memory_diagnosis.rs
+?? src/tools/coverage_frontier.rs
+?? src/tools/coverage_frontier_metamorphic.rs
+?? src/tools/doctrine_progress.rs
+?? src/tools/lifecycle_perf_receipt.rs
+?? src/tools/marginal_cost.rs
+?? src/tools/measurement_regex.rs
+?? src/tools/measurement_util.rs
+?? src/tools/mem_policy.rs
+?? src/tools/memory_ledger.rs
+?? src/tools/ots_status.rs
+?? src/tools/performance_ambitions_report.rs
+?? src/tools/research_dashboard.rs
+?? src/tools/rss_sampler.rs
+?? src/tools/tomont_memory_diagnosis.rs
+?? tests/fixtures/t11_131_3/
+?? tests/t11_131_3_measurement_tools.rs
+
+== git diff --stat ==
+ research/rust-port-inventory.json           | 223 ++++++++++++++--------------
+ research/rust-port-inventory.md             |  84 +++++------
+ research/rust-port-inventory.overrides.json |  60 ++++++++
+ src/tools/mod.rs                            |  14 ++
+ src/tools/port_inventory.rs                 |   4 +
+ 5 files changed, 234 insertions(+), 151 deletions(-)
+
+== git status --short -- '*.py' ==
+py_status_lines=0
+
+== git diff --stat -- '*.py' ==
+
+== proof-consultations log ==
+0 research/axis-a/proof-consultations.jsonl
+
+== generated/protected paths diff ==
+(empty above means no protected/generated path or Python file was modified)

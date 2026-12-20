@@ -1,0 +1,10 @@
+{
+  "options": {
+    "rss_log": null
+  },
+  "run": {
+    "rc": 0,
+    "rss_log": "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/tomont/workdir/rss-samples.jsonl",
+    "x": 1
+  }
+}

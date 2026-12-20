@@ -1,0 +1,1 @@
+lifecycle_perf_receipt: validate=ok path=research/axis-a/lifecycle-perf-receipt.json runs=3 stages=10

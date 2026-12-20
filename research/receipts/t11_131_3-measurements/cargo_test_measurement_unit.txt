@@ -1,0 +1,166 @@
+cap.sh: preflight memory available_gb=55 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+warning: unused import: `RegexOptions`
+  --> src/tools/coverage_frontier.rs:12:46
+   |
+12 | use crate::tools::measurement_regex::{Regex, RegexOptions};
+   |                                              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `BTreeMap`
+ --> src/tools/coverage_frontier_metamorphic.rs:8:24
+  |
+8 | use std::collections::{BTreeMap, BTreeSet};
+  |                        ^^^^^^^^
+
+warning: unused import: `std::fs`
+ --> src/tools/marginal_cost.rs:7:5
+  |
+7 | use std::fs;
+  |     ^^^^^^^
+
+warning: variable does not need to be mutable
+    --> src/tools/coverage_frontier.rs:2183:9
+     |
+2183 |     let mut by_cap: Vec<(String, PValue)> = capability_order().iter().map(|cap| {
+     |         ----^^^^^^
+     |         |
+     |         help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `ok`
+   --> src/tools/measurement_regex.rs:747:21
+    |
+747 |                 let ok = self.match_node(body, text, pos, &mut trial, &mut |_end, c| {
+    |                     ^^ help: if this is intentional, prefix it with an underscore: `_ok`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `retained_growth`
+    --> src/tools/memory_ledger.rs:1841:9
+     |
+1841 |     let retained_growth = accounting
+     |         ^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_retained_growth`
+
+warning: unused variable: `released_sum`
+    --> src/tools/memory_ledger.rs:1845:9
+     |
+1845 |     let released_sum = accounting
+     |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_released_sum`
+
+warning: variable does not need to be mutable
+    --> src/tools/memory_ledger.rs:6032:13
+     |
+6032 |         let mut take_value = |i: &mut usize| -> Result<String, i32> {
+     |             ----^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `x735_samples_opt`
+    --> src/tools/performance_ambitions_report.rs:1041:9
+     |
+1041 |     let x735_samples_opt = get_path(
+     |         ^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_x735_samples_opt`
+
+warning: unused variable: `x735_samples_base`
+    --> src/tools/performance_ambitions_report.rs:1049:9
+     |
+1049 |     let x735_samples_base = get_path(
+     |         ^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_x735_samples_base`
+
+warning: function `q6_dec` is never used
+   --> src/tools/coverage_frontier.rs:270:4
+    |
+270 | fn q6_dec(f: Frac) -> PValue {
+    |    ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `frac_from_pv_num` is never used
+   --> src/tools/coverage_frontier.rs:276:4
+    |
+276 | fn frac_from_pv_num(v: &PValue) -> Option<Frac> {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: fields `label` and `max_session` are never read
+   --> src/tools/coverage_frontier.rs:957:5
+    |
+955 | struct ReceiptBlock {
+    |        ------------ fields in this struct
+956 |     line: i64,
+957 |     label: Option<String>,
+    |     ^^^^^
+...
+960 |     max_session: Frac,
+    |     ^^^^^^^^^^^
+
+warning: function `require` is never used
+   --> src/tools/lifecycle_perf_receipt.rs:128:4
+    |
+128 | fn require(condition: bool, message: &str) -> Result<(), String> {
+    |    ^^^^^^^
+
+warning: function `file_entry` is never used
+   --> src/tools/lifecycle_perf_receipt.rs:318:4
+    |
+318 | fn file_entry(root: &Path, rel: &str) -> Result<PValue, String> {
+    |    ^^^^^^^^^^
+
+warning: function `count_of` is never used
+   --> src/tools/marginal_cost.rs:330:4
+    |
+330 | fn count_of(entries: &[(String, i64)], key: &str) -> i64 {
+    |    ^^^^^^^^
+
+warning: method `to_i_pv` is never used
+   --> src/tools/memory_ledger.rs:411:8
+    |
+371 | impl Num {
+    | -------- method in this implementation
+...
+411 |     fn to_i_pv(self) -> PValue {
+    |        ^^^^^^^
+
+warning: function `get_num_default` is never used
+   --> src/tools/memory_ledger.rs:460:4
+    |
+460 | fn get_num_default(value: &PValue, key: &str, default: i64) -> Num {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `bool_lower` is never used
+   --> src/tools/performance_ambitions_report.rs:445:4
+    |
+445 | fn bool_lower(value: &PValue) -> String {
+    |    ^^^^^^^^^^
+
+warning: struct `DocData` is never constructed
+   --> src/tools/performance_ambitions_report.rs:478:8
+    |
+478 | struct DocData {
+    |        ^^^^^^^
+
+warning: function `count_map` is never used
+   --> src/tools/research_dashboard.rs:116:4
+    |
+116 | fn count_map(counter: &[(String, i64)]) -> BTreeMap<String, i64> {
+    |    ^^^^^^^^^
+
+warning: `tekmerion` (lib test) generated 21 warnings (run `cargo fix --lib -p tekmerion --tests` to apply 10 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 13.40s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 8 tests
+test tools::measurement_regex::tests::splits_and_substitutes ... ok
+test tools::measurement_util::tests::float_repr_matches_python_shapes ... ok
+test tools::measurement_regex::tests::extracts_number_groups ... ok
+test tools::measurement_regex::tests::supports_alternation_quantifiers_and_non_greedy ... ok
+test tools::measurement_regex::tests::supports_lookahead_flags_and_anchors ... ok
+test tools::measurement_util::tests::ordered_object_serialisation_preserves_and_sorts ... ok
+test tools::measurement_util::tests::parses_and_round_trips_json ... ok
+test tools::cli_support::tests::benchmark_reports_real_measurements ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 1279 filtered out; finished in 0.16s
+
+cap.sh: group=3783008 rc=0 sampled_group_peak_rss_kb=3166404 max_process_vmhwm_kb=3228836 elapsed_s=13.582

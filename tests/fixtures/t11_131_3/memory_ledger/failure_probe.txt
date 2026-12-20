@@ -1,0 +1,2 @@
+# CASE nvars=2 nassms=1 outcome=failed live_heap_gb=1.500 rss_kb=1234
+CASE tag2 nvars=3 nassms=2 outcome=ok heap_gb=0.250

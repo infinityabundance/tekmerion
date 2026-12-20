@@ -1,0 +1,22 @@
+{
+  "delta_first_last_bytes": 4194304,
+  "first_bytes": 24696061952,
+  "first_elapsed_s": 0.0,
+  "first_epoch_s": 1800000000.0,
+  "input": "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/rss_sampler/long.jsonl",
+  "last_bytes": 24700256256,
+  "last_elapsed_s": 28800.0,
+  "last_epoch_s": 1800028800.0,
+  "max_bytes": 24700256256,
+  "max_peak_bytes": 24700256256,
+  "min_bytes": 24696061952,
+  "n_samples": 5,
+  "overall_slope_bytes_per_s": 145.636,
+  "overall_slope_mib_per_s": 0.000139,
+  "schema": "tekmerion.rss-sample-summary/v1",
+  "span_s": 28800.0,
+  "tail_samples": 2,
+  "tail_slope_bytes_per_s": 145.636,
+  "tail_slope_mib_per_s": 0.000139,
+  "tail_window_s": 7200.0
+}

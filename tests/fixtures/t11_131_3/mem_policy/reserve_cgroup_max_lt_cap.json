@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "check",
+    "--cap-kb",
+    "1048576",
+    "--cgroup-only",
+    "--meminfo",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/meminfo_ok",
+    "--pressure",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/pressure_ok",
+    "--swaps",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/swaps_none",
+    "--self-cgroup",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/self_cgroup",
+    "--mounts",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/mounts",
+    "--cgroup-root",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/cgroup",
+    "--proc",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/proc",
+    "--lock-file",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/lock_fake",
+    "--lock-dir",
+    "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/mem_policy/host/lock.d"
+  ],
+  "rc": 3,
+  "stderr": "mem_policy: REFUSE: reason=ancestor_cgroup_max_lt_cap blockers=ancestor_cgroup_max_lt_cap (see line above; refusing to launch)\n",
+  "stdout": "mem_policy: policy=reserve exclusive_host=0 cap_bytes=1073741824 cap_kb=1048576 available_bytes=68719476736 available_kib=67108864 available_gib=64.000 reserve_bytes=8589934592 reserve_kb=8388608 margin_bytes=8589934592 margin_kb=8388608 required_available_bytes=9663676416 required_available_kb=9437184 max_safe_cap_bytes=60129542144 max_safe_cap_gb=56 psi_some_avg10=1.25 psi_full_avg10=0.25 psi_full_max=10.00 psi_some_max=50.00 psi_state=ok cgroup_v2=yes cgroup_memory_controller=yes cgroup_path=/user.slice cgroup_current_bytes=1048576 cgroup_effective_max=1048576 containment=cgroup_only swap_active=no swap_devices=none lock_state=not_checked lock_detail=none heavy_threshold_bytes=1073741824 heavy_competitors=0 heavy_pids=none baseline_pids=none exclusive_intent=none verdict=refuse reason=ancestor_cgroup_max_lt_cap blockers=ancestor_cgroup_max_lt_cap\n"
+}

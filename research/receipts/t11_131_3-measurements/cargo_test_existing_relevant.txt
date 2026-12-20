@@ -1,0 +1,193 @@
+cap.sh: preflight memory available_gb=55 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+warning: unused import: `RegexOptions`
+  --> src/tools/coverage_frontier.rs:12:46
+   |
+12 | use crate::tools::measurement_regex::{Regex, RegexOptions};
+   |                                              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `BTreeMap`
+ --> src/tools/coverage_frontier_metamorphic.rs:8:24
+  |
+8 | use std::collections::{BTreeMap, BTreeSet};
+  |                        ^^^^^^^^
+
+warning: unused import: `std::fs`
+ --> src/tools/marginal_cost.rs:7:5
+  |
+7 | use std::fs;
+  |     ^^^^^^^
+
+warning: variable does not need to be mutable
+    --> src/tools/coverage_frontier.rs:2183:9
+     |
+2183 |     let mut by_cap: Vec<(String, PValue)> = capability_order().iter().map(|cap| {
+     |         ----^^^^^^
+     |         |
+     |         help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `ok`
+   --> src/tools/measurement_regex.rs:747:21
+    |
+747 |                 let ok = self.match_node(body, text, pos, &mut trial, &mut |_end, c| {
+    |                     ^^ help: if this is intentional, prefix it with an underscore: `_ok`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `retained_growth`
+    --> src/tools/memory_ledger.rs:1841:9
+     |
+1841 |     let retained_growth = accounting
+     |         ^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_retained_growth`
+
+warning: unused variable: `released_sum`
+    --> src/tools/memory_ledger.rs:1845:9
+     |
+1845 |     let released_sum = accounting
+     |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_released_sum`
+
+warning: variable does not need to be mutable
+    --> src/tools/memory_ledger.rs:6032:13
+     |
+6032 |         let mut take_value = |i: &mut usize| -> Result<String, i32> {
+     |             ----^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `x735_samples_opt`
+    --> src/tools/performance_ambitions_report.rs:1041:9
+     |
+1041 |     let x735_samples_opt = get_path(
+     |         ^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_x735_samples_opt`
+
+warning: unused variable: `x735_samples_base`
+    --> src/tools/performance_ambitions_report.rs:1049:9
+     |
+1049 |     let x735_samples_base = get_path(
+     |         ^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_x735_samples_base`
+
+warning: function `q6_dec` is never used
+   --> src/tools/coverage_frontier.rs:270:4
+    |
+270 | fn q6_dec(f: Frac) -> PValue {
+    |    ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `frac_from_pv_num` is never used
+   --> src/tools/coverage_frontier.rs:276:4
+    |
+276 | fn frac_from_pv_num(v: &PValue) -> Option<Frac> {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: fields `label` and `max_session` are never read
+   --> src/tools/coverage_frontier.rs:957:5
+    |
+955 | struct ReceiptBlock {
+    |        ------------ fields in this struct
+956 |     line: i64,
+957 |     label: Option<String>,
+    |     ^^^^^
+...
+960 |     max_session: Frac,
+    |     ^^^^^^^^^^^
+
+warning: function `require` is never used
+   --> src/tools/lifecycle_perf_receipt.rs:128:4
+    |
+128 | fn require(condition: bool, message: &str) -> Result<(), String> {
+    |    ^^^^^^^
+
+warning: function `file_entry` is never used
+   --> src/tools/lifecycle_perf_receipt.rs:318:4
+    |
+318 | fn file_entry(root: &Path, rel: &str) -> Result<PValue, String> {
+    |    ^^^^^^^^^^
+
+warning: function `count_of` is never used
+   --> src/tools/marginal_cost.rs:330:4
+    |
+330 | fn count_of(entries: &[(String, i64)], key: &str) -> i64 {
+    |    ^^^^^^^^
+
+warning: method `to_i_pv` is never used
+   --> src/tools/memory_ledger.rs:411:8
+    |
+371 | impl Num {
+    | -------- method in this implementation
+...
+411 |     fn to_i_pv(self) -> PValue {
+    |        ^^^^^^^
+
+warning: function `get_num_default` is never used
+   --> src/tools/memory_ledger.rs:460:4
+    |
+460 | fn get_num_default(value: &PValue, key: &str, default: i64) -> Num {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `bool_lower` is never used
+   --> src/tools/performance_ambitions_report.rs:445:4
+    |
+445 | fn bool_lower(value: &PValue) -> String {
+    |    ^^^^^^^^^^
+
+warning: struct `DocData` is never constructed
+   --> src/tools/performance_ambitions_report.rs:478:8
+    |
+478 | struct DocData {
+    |        ^^^^^^^
+
+warning: function `count_map` is never used
+   --> src/tools/research_dashboard.rs:116:4
+    |
+116 | fn count_map(counter: &[(String, i64)]) -> BTreeMap<String, i64> {
+    |    ^^^^^^^^^
+
+warning: `tekmerion` (lib) generated 21 warnings (run `cargo fix --lib -p tekmerion` to apply 10 suggestions)
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+    Finished `test` profile [unoptimized] target(s) in 0.23s
+     Running tests/t11_131_0_1_inventory_foundation.rs (target/debug/deps/t11_131_0_1_inventory_foundation-8e3257110d96660f)
+
+running 1 test
+test t11_131_0_inventory_cli_write_check_and_fail_closed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/t11_131_2a_reference_api_core.rs (target/debug/deps/t11_131_2a_reference_api_core-d88c9412bf258856)
+
+running 12 tests
+test claim_assessment_refuses_deferred_kinds_and_accepts_native_kinds ... ok
+test bound_observation_cli_reports_structured_blocker ... ok
+test schemas_are_present_and_match_embedded_canonical_copies ... ok
+test api_proof_check_matches_recorded_fixture_except_wall_timings ... ok
+test deferred_evidence_dimensions_surface_is_a_structured_blocker ... ok
+test api_errors_exit_codes_and_path_confinement ... ok
+test coverage_lattice_matches_committed_outputs ... ok
+test failure_store_core_append_only_and_index_reproduction ... ok
+test tool_cli_parity_fixtures ... ok
+test api_parity_fixtures_match_byte_for_byte ... ok
+test claim_range_check_git_logic_and_python_checker_refusal ... ok
+test dependency_closure_audit_matches_committed_outputs_and_blocks_substitution ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/t11_131_5_governance_tools.rs (target/debug/deps/t11_131_5_governance_tools-9306cb3545b34677)
+
+running 10 tests
+test preserve_binaries_matches_recorded_self_test_validation_and_builds_manifest ... ok
+test library_trust_guard_matches_recorded_fixtures ... ok
+test strict_endpoint_matches_recorded_self_test_and_ledger_fixtures ... ok
+test commit_attribution_mirror_fixture_is_deterministic_and_strips_trailers ... ok
+test commit_subject_check_matches_recorded_self_test_and_fixture_cases ... ok
+test commit_subject_check_index_mode_reads_staged_blobs ... ok
+test re_adjudicate_refusal_fixture_gzip_parity_and_blocked_admission ... ok
+test hf_direct_sync_and_mirror_map_match_recorded_local_fixtures ... ok
+test todo_index_lint_and_split_match_fixtures_and_real_repository ... ok
+test receipt_lint_matches_recorded_self_test_and_fixture_and_real_ledger ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.70s
+
+cap.sh: group=3781825 rc=0 sampled_group_peak_rss_kb=407764 max_process_vmhwm_kb=149892 elapsed_s=5.450

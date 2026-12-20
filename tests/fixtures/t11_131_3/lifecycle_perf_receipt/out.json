@@ -1,0 +1,2121 @@
+{
+  "generated_by": "tools/lifecycle_perf_receipt.py",
+  "honest_nulls": [
+    "cache_misses: null with status=unmeasured for both probe runs and the reused XCII.721 profile (tools absent or failing on the capture host).",
+    "XCII.721 per-stage cpu_user_s, cpu_sys_s, peak_rss_kb, rss_kb, allocations, alloc_bytes and deallocations are null with explicit unmeasured entries; only wall bucket sums are derived.",
+    "probe run process cap.sh sampled_group_peak_rss_kb/max_process_vmhwm_kb may be 0 for sub-500ms runs (observed 0 in the committed capture); the probe's own VmHWM is recorded instead and the cap summary is retained verbatim.",
+    "No external code or profiler was imported; no flamegraph/DHAT/heaptrack/Criterion/tracing artefact is claimed."
+  ],
+  "integration": {
+    "marginal_cost": {
+      "path": "research/axis-a/marginal-cost.json",
+      "schema": "tekmerion.marginal-cost/1",
+      "sha256": "2afc133529269b5e9745ab3fc778606c82079c7a82c7648b20530a2993aec2f2"
+    },
+    "proof_exposure_log": {
+      "lines": 0,
+      "path": "research/axis-a/proof-consultations.jsonl"
+    },
+    "sealed_mode": {
+      "note": "Instrumentation lives under tools/ and research/; it does not load sealed images, read human proof files, weaken sealed mode, or modify src/** or frozen artifacts.",
+      "standalone_tools_only": true
+    }
+  },
+  "lifecycle_stages": [
+    "environment_init",
+    "input_validation",
+    "decode",
+    "semantics_normalise",
+    "relationships_construct_canonicalise",
+    "certificate_eliminate_reconstruct",
+    "obstruction_discovery_search",
+    "proof_emit",
+    "kernel_init_adjudicate",
+    "evidence_serialise_replay"
+  ],
+  "limits": [
+    "The XCII.721 run reuses committed measurements only; no new HOL Light/kernel run was executed for this receipt and no HOL/kernel speedup is claimed.",
+    "The two probe runs are isolated standalone-tool runs on committed logical fixtures (sub-millisecond to millisecond); they are not kernel, coverage, reserve or end-to-end performance claims.",
+    "Stage wall times use Instant from probe main entry; CPU user/sys come from getrusage(RUSAGE_SELF) (process CPU from exec, which can include loader work before the first marker and may quantize to zero on sub-tick stages). Wall values are not summed into a cross-stage total or speedup claim.",
+    "Peak RSS is per-process VmHWM at stage end (monotonic within the probe process); cap.sh group sampling can report 0 for sub-500ms processes, so probe VmHWM is used for measured-run peak RSS.",
+    "Allocation counts/bytes are process-local counting-global-allocator deltas including included tool modules, not OS page-fault counts or allocator-internal metadata.",
+    "Cache-miss counters are unmeasured: perf/flamegraph/DHAT/heaptrack are absent and valgrind Cachegrind fails on the host loader (SIGILL); no cache-miss value is claimed.",
+    "XCII.721 stage wall components are non-additive spans across process boundaries; component provenance is recorded per stage and no additive total is asserted.",
+    "No file under src/** was modified by the instrumentation; the probe reads committed exact_int.rs/linear_certificate.rs via #[path] only. No human proof file was read; proof exposure log remains 0 lines."
+  ],
+  "provenance": [
+    {
+      "bytes": 81162,
+      "path": "TODO.md",
+      "role": "task-queue",
+      "sha256": "a87bf6545fe4d9d48c9a23ac96903ef14ab34e5a60831aced2514c06d8142b11"
+    },
+    {
+      "bytes": 10018,
+      "path": "research/axis-a/lifecycle-perf-receipt.schema.json",
+      "role": "receipt-schema",
+      "sha256": "000eeb1eb6985d12c0fb6583c1c776c0c8599aa5d4b28d08b9810a53509c4716"
+    },
+    {
+      "bytes": 510802,
+      "path": "research/axis-a/marginal-cost.json",
+      "role": "marginal-cost-report",
+      "sha256": "2afc133529269b5e9745ab3fc778606c82079c7a82c7648b20530a2993aec2f2"
+    },
+    {
+      "bytes": 0,
+      "path": "research/axis-a/proof-consultations.jsonl",
+      "role": "proof-exposure-log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 286,
+      "path": "research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates",
+      "role": "probe-input-fixture",
+      "sha256": "4a98a7707278dd35d402fccc222d656dec35bb76f13ab524367797bfd444eb84"
+    },
+    {
+      "bytes": 1923,
+      "path": "research/fixtures/incremental-dsfb/fold4_missing_terminal.system",
+      "role": "probe-input-fixture",
+      "sha256": "366056b2d3b253d9be9c4d1b4e6b94af47bb601a4e39e7010b44c691d6e93768"
+    },
+    {
+      "bytes": 1985,
+      "path": "research/fixtures/sparse-linear/fold4.system",
+      "role": "probe-input-fixture",
+      "sha256": "86df236d691b6d436aefd79af66742a185abedfe6a96a0ecf13babd0cc1636e3"
+    },
+    {
+      "bytes": 64380,
+      "path": "research/receipts/xcii721-sealed-check-profile.json",
+      "role": "reused-profile-json",
+      "sha256": "b6e47abe4a6e5ef15eaf0a83e199ad254ad476ca5b0df640c8679bd4c3637070"
+    },
+    {
+      "bytes": 23454,
+      "path": "research/receipts/xcii721-sealed-check-profiling.md",
+      "role": "reused-profile-receipt",
+      "sha256": "1d0e35b110b4eff62c987ef683a0768dae040ff38930eb62d9e1f1a93064376b"
+    },
+    {
+      "bytes": 45765,
+      "path": "research/receipts/xcii739-lifecycle-perf-capture.json",
+      "role": "probe-capture",
+      "sha256": "0280270fba5fe918667004a37963d8d7fa4ff1888be192772a47575d8a98341e"
+    },
+    {
+      "bytes": 47675,
+      "path": "research/todo-archive/T11.116.md",
+      "role": "task-queue-archive",
+      "sha256": "505a65c67c8776e6c0eccb5636d78dea104f2c427f2557b008db79dea31d37d9"
+    },
+    {
+      "bytes": 9995,
+      "path": "src/tools/arith_derive/exact_int.rs",
+      "role": "instrumentation-source",
+      "sha256": "2f28da17d4d21756b79b346a5a4577b09f0de3965364b1811cd1d8bd8ccce761"
+    },
+    {
+      "bytes": 111619,
+      "path": "src/tools/arith_derive/linear_certificate.rs",
+      "role": "instrumentation-source",
+      "sha256": "f52c40a8f434c95c6dbc0cb4edd78129197d6718b78cf8c8f57866d31cfa6e0f"
+    },
+    {
+      "bytes": 188978,
+      "path": "tools/incremental_dsfb.rs",
+      "role": "instrumentation-source",
+      "sha256": "1d5e2c53be9cf56d4257a3295b7e87baf69560bbb2c0e9edf6eadfd77f8dca31"
+    },
+    {
+      "bytes": 50746,
+      "path": "tools/lifecycle_perf_probe.rs",
+      "role": "instrumentation-source",
+      "sha256": "cbe56e91eaa95000563a8f984b94acb5f0dcfe2aefc966f92b962c739a71fbe5"
+    },
+    {
+      "bytes": 36964,
+      "path": "tools/native_arith_check.rs",
+      "role": "instrumentation-source",
+      "sha256": "b5e8bf77ee295706dfceb859a30d8bef08909f3ea6ee1499a7fee562307562fe"
+    },
+    {
+      "bytes": 130427,
+      "path": "tools/sparse_linear_cert.rs",
+      "role": "instrumentation-source",
+      "sha256": "d9cb892ba4631168aae9b3fe8970895866036f40e72d0d4a98d8df36b3d7588c"
+    }
+  ],
+  "receipt": "XCII.739",
+  "required_metric_coverage": [
+    {
+      "metric": "allocation_counts",
+      "note": "counting-global-allocator deltas for the probe process in both measured runs; XCII.721 GC word deltas are a committed allocation proxy, not per-stage allocator counts",
+      "status": "measured",
+      "where": [
+        "fold4_sparse_linear_cert stages[].allocations/alloc_bytes/deallocations",
+        "fold4_missing_terminal_incremental_dsfb stages[].allocations/alloc_bytes/deallocations",
+        "xcii721_sealed_check_profile_reuse metrics hol_gc_minor_words_delta/hol_gc_major_words_delta"
+      ]
+    },
+    {
+      "metric": "cache_misses",
+      "note": "perf/heaptrack/DHAT/flamegraph absent on the capture host and valgrind Cachegrind fails on the host loader; the per-run cache_misses metric is explicitly unmeasured and no cache-miss value is claimed",
+      "status": "unmeasured",
+      "where": []
+    },
+    {
+      "metric": "coefficient_bit_lengths",
+      "note": "exact bit lengths computed from canonical decimal ExactInt strings (no logarithm approximation)",
+      "status": "measured",
+      "where": [
+        "fold4_sparse_linear_cert metrics input_coefficient_bit_length_max, certificate_coefficient_bit_length_max/min, certificate_scale_bit_length",
+        "fold4_missing_terminal_incremental_dsfb metrics input_coefficient_bit_length_max, certificate_coefficient_bit_length_max/min, certificate_scale_bit_length"
+      ]
+    },
+    {
+      "metric": "matrix_density",
+      "note": "exact integer matrix_nnz / (matrix_rows * matrix_cols) from canonical MatrixSystem",
+      "status": "measured",
+      "where": [
+        "fold4_sparse_linear_cert metrics matrix_rows, matrix_cols, matrix_nnz, matrix_density"
+      ]
+    },
+    {
+      "metric": "elimination_fill_in",
+      "note": "SolveStats from sparse_linear_cert solve_system(Algorithm::Auto); zero fill-in on the committed fold4 fixture is the actual measured value",
+      "status": "measured",
+      "where": [
+        "fold4_sparse_linear_cert metrics solver, eliminations, fill_ins, fill_in_per_initial_nnz, pivots, primes_used, reconstruction_attempts"
+      ]
+    },
+    {
+      "metric": "certificate_sizes",
+      "note": "emitted canonical certificate/evidence byte lengths and SHA-256 digests, with independent verifier replay",
+      "status": "measured",
+      "where": [
+        "fold4_sparse_linear_cert metrics certificate_bytes, certificate_payload_bytes, certificate_digest, certificate_sha256",
+        "fold4_missing_terminal_incremental_dsfb metrics certificate_bytes, certificate_payload_bytes, certificate_digest, certificate_sha256, evidence_json_bytes, evidence_json_sha256"
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "description": "Reused committed XCII.721 sealed-check profile buckets and cap summaries; no new HOL/kernel run was executed for this receipt.",
+      "id": "xcii721_sealed_check_profile_reuse",
+      "inputs": [
+        {
+          "bytes": 64380,
+          "path": "research/receipts/xcii721-sealed-check-profile.json",
+          "sha256": "b6e47abe4a6e5ef15eaf0a83e199ad254ad476ca5b0df640c8679bd4c3637070"
+        },
+        {
+          "bytes": 23454,
+          "path": "research/receipts/xcii721-sealed-check-profiling.md",
+          "sha256": "1d0e35b110b4eff62c987ef683a0768dae040ff38930eb62d9e1f1a93064376b"
+        }
+      ],
+      "kind": "reused_committed_profile",
+      "metrics": [
+        {
+          "method": "XCII.721 capped kernel process VmHWM",
+          "metric": "kernel_peak_rss_kb",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profile.json#cap_summaries.kernel.max_process_vmhwm_kb",
+          "status": "measured",
+          "unit": "KiB",
+          "value": 360164
+        },
+        {
+          "method": "XCII.721 capped kernel process elapsed wall",
+          "metric": "kernel_cap_elapsed_s",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profile.json#cap_summaries.kernel.elapsed_s",
+          "status": "measured",
+          "unit": "seconds",
+          "value": 654.413
+        },
+        {
+          "method": "XCII.721 capped compile process VmHWM",
+          "metric": "compile_peak_rss_kb",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profile.json#cap_summaries.compile_ml.max_process_vmhwm_kb",
+          "status": "measured",
+          "unit": "KiB",
+          "value": 65472
+        },
+        {
+          "method": "XCII.721 outer capped wrapper elapsed wall from receipt verbatim",
+          "metric": "outer_cap_elapsed_s",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profiling.md#outer-cap-summary",
+          "status": "measured",
+          "unit": "seconds",
+          "value": 656.391
+        },
+        {
+          "method": "XCII.721 outer capped wrapper max_process_vmhwm_kb from receipt verbatim",
+          "metric": "outer_peak_rss_kb_max_process_vmhwm",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profiling.md#outer-cap-summary",
+          "status": "measured",
+          "unit": "KiB",
+          "value": 41848
+        },
+        {
+          "method": "XCII.721 outer capped wrapper sampled_group_peak_rss_kb from receipt verbatim",
+          "metric": "outer_peak_rss_kb_sampled_group",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profiling.md#outer-cap-summary",
+          "status": "measured",
+          "unit": "KiB",
+          "value": 71876
+        },
+        {
+          "method": "XCII.721 last_minor_words - first_minor_words",
+          "metric": "hol_gc_minor_words_delta",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profile.json#gc_stats",
+          "status": "measured",
+          "unit": "words",
+          "value": 2896913521
+        },
+        {
+          "method": "XCII.721 last_major_words - first_major_words",
+          "metric": "hol_gc_major_words_delta",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profile.json#gc_stats",
+          "status": "measured",
+          "unit": "words",
+          "value": 59541377
+        },
+        {
+          "method": "XCII.721 GC probe samples",
+          "metric": "hol_gc_probe_count",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profile.json#gc_stats.probes",
+          "status": "measured",
+          "unit": "probes",
+          "value": 173
+        },
+        {
+          "method": "XCII.721 peak heap words",
+          "metric": "hol_peak_heap_words",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profile.json#gc_stats.peak_heap_words",
+          "status": "measured",
+          "unit": "words",
+          "value": 40627711
+        },
+        {
+          "method": "XCII.721 peak top heap words",
+          "metric": "hol_peak_top_heap_words",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profile.json#gc_stats.peak_top_heap_words",
+          "status": "measured",
+          "unit": "words",
+          "value": 44330491
+        },
+        {
+          "method": "XCII.721 sum of timed tactic line user CPU",
+          "metric": "cpu_time_sum_user_s",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profile.json#cpu_time_lines.sum_user_s",
+          "status": "measured",
+          "unit": "seconds",
+          "value": 2.847260999999715
+        },
+        {
+          "method": "XCII.721 max timed tactic line user CPU",
+          "metric": "cpu_time_max_user_s",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profile.json#cpu_time_lines.max_user_s",
+          "status": "measured",
+          "unit": "seconds",
+          "value": 0.0340120000001
+        },
+        {
+          "method": "XCII.721 sum of simulation line user CPU",
+          "metric": "cpu_time_simulation_sum_user_s",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profile.json#cpu_time_lines.simulation_sum_user_s",
+          "status": "measured",
+          "unit": "seconds",
+          "value": 2.81197099999972
+        },
+        {
+          "method": "XCII.721 timed tactic CPU line count",
+          "metric": "cpu_time_line_count",
+          "reason": null,
+          "source": "research/receipts/xcii721-sealed-check-profile.json#cpu_time_lines.count",
+          "status": "measured",
+          "unit": "lines",
+          "value": 327
+        },
+        {
+          "method": "XCII.721 profile has no cache-miss counter",
+          "metric": "cache_misses",
+          "reason": "no cache-miss instrumentation in XCII.721; perf/cachegrind unavailable or failed on capture host",
+          "source": "research/receipts/xcii721-sealed-check-profile.json#not-instrumented",
+          "status": "unmeasured",
+          "unit": "events",
+          "value": null
+        }
+      ],
+      "notes": [
+        "Stage wall components are non-additive spans across process boundaries; no total-speedup or budget claim is derived.",
+        "Per-stage CPU/RSS/allocation fields are explicitly unmeasured for this reused profile; only wall bucket sums are derived.",
+        "hol_gc_* word counts are an allocation proxy recorded by the XCII.721 GC probes, not per-stage allocator counts."
+      ],
+      "resource": {
+        "compile_peak_rss_kb": 65472,
+        "kernel_peak_rss_kb": 360164,
+        "outer_cap_elapsed_s": 656.391,
+        "outer_peak_rss_kb_max_process_vmhwm": 41848,
+        "source": "research/receipts/xcii721-sealed-check-profiling.md#outer-cap-summary; research/receipts/xcii721-sealed-check-profile.json#cap_summaries",
+        "status": "measured"
+      },
+      "stages": [
+        {
+          "alloc_bytes": null,
+          "allocations": null,
+          "cpu_sys_s": null,
+          "cpu_user_s": null,
+          "deallocations": null,
+          "method": "reused XCII.721 timed bucket environment_startup_and_helper_loading (environment/helper loading before proof work); sum of one measured bucket",
+          "peak_rss_kb": null,
+          "reason": null,
+          "rss_kb": null,
+          "sources": [
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.environment_startup_and_helper_loading"
+          ],
+          "stage": "environment_init",
+          "status": "partial",
+          "unmeasured": [
+            {
+              "field": "cpu_user_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "cpu_sys_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "peak_rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "allocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "alloc_bytes",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "deallocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            }
+          ],
+          "wall_s": 639.579773903
+        },
+        {
+          "alloc_bytes": null,
+          "allocations": null,
+          "cpu_sys_s": null,
+          "cpu_user_s": null,
+          "deallocations": null,
+          "method": "reused XCII.721 shells validation/guard/manifest pre-kernel bucket sum (derived from measured buckets, rounded 9 decimals)",
+          "peak_rss_kb": null,
+          "reason": null,
+          "rss_kb": null,
+          "sources": [
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.shell_validation_before_build",
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.guard_invocation",
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.manifest_pre_kernel"
+          ],
+          "stage": "input_validation",
+          "status": "partial",
+          "unmeasured": [
+            {
+              "field": "cpu_user_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "cpu_sys_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "peak_rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "allocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "alloc_bytes",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "deallocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            }
+          ],
+          "wall_s": 0.12733674
+        },
+        {
+          "alloc_bytes": null,
+          "allocations": null,
+          "cpu_sys_s": null,
+          "cpu_user_s": null,
+          "deallocations": null,
+          "method": "reused XCII.721 ELF define + ARM instruction decode buckets (derived sum)",
+          "peak_rss_kb": null,
+          "reason": null,
+          "rss_kb": null,
+          "sources": [
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.hol_define_from_elf",
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.hol_arm_mk_exec_rule_instruction_decode"
+          ],
+          "stage": "decode",
+          "status": "partial",
+          "unmeasured": [
+            {
+              "field": "cpu_user_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "cpu_sys_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "peak_rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "allocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "alloc_bytes",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "deallocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            }
+          ],
+          "wall_s": 1.675103
+        },
+        {
+          "alloc_bytes": null,
+          "allocations": null,
+          "cpu_sys_s": null,
+          "cpu_user_s": null,
+          "deallocations": null,
+          "method": "reused XCII.721 HOL validation goal setup + digitize buckets (derived sum)",
+          "peak_rss_kb": null,
+          "reason": null,
+          "rss_kb": null,
+          "sources": [
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.hol_validation_goal_setup_total",
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.hol_goal_intro_digitize"
+          ],
+          "stage": "semantics_normalise",
+          "status": "partial",
+          "unmeasured": [
+            {
+              "field": "cpu_user_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "cpu_sys_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "peak_rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "allocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "alloc_bytes",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "deallocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            }
+          ],
+          "wall_s": 1.708843231
+        },
+        {
+          "alloc_bytes": null,
+          "allocations": null,
+          "cpu_sys_s": null,
+          "cpu_user_s": null,
+          "deallocations": null,
+          "method": "not applicable",
+          "peak_rss_kb": null,
+          "reason": "reused XCII.721 sealed-check proof profile does not construct/canonicalise a relationship system",
+          "rss_kb": null,
+          "sources": [],
+          "stage": "relationships_construct_canonicalise",
+          "status": "not_applicable",
+          "unmeasured": [],
+          "wall_s": null
+        },
+        {
+          "alloc_bytes": null,
+          "allocations": null,
+          "cpu_sys_s": null,
+          "cpu_user_s": null,
+          "deallocations": null,
+          "method": "not applicable",
+          "peak_rss_kb": null,
+          "reason": "reused XCII.721 sealed-check proof profile is not a sparse linear certificate solve; no certificate elimination/reconstruction stage is present",
+          "rss_kb": null,
+          "sources": [],
+          "stage": "certificate_eliminate_reconstruct",
+          "status": "not_applicable",
+          "unmeasured": [],
+          "wall_s": null
+        },
+        {
+          "alloc_bytes": null,
+          "allocations": null,
+          "cpu_sys_s": null,
+          "cpu_user_s": null,
+          "deallocations": null,
+          "method": "not applicable",
+          "peak_rss_kb": null,
+          "reason": "reused XCII.721 sealed-check proof profile performs no obstruction/candidate discovery search",
+          "rss_kb": null,
+          "sources": [],
+          "stage": "obstruction_discovery_search",
+          "status": "not_applicable",
+          "unmeasured": [],
+          "wall_s": null
+        },
+        {
+          "alloc_bytes": null,
+          "allocations": null,
+          "cpu_sys_s": null,
+          "cpu_user_s": null,
+          "deallocations": null,
+          "method": "reused XCII.721 sealed helper compile/link + timed tactic proof construction buckets (derived sum, rounded 9 decimals; hol_tactic_total includes its sub-buckets and this stage is not summed with them elsewhere)",
+          "peak_rss_kb": null,
+          "reason": null,
+          "rss_kb": null,
+          "sources": [
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.compile_sealed_mli",
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.compile_sealed_ml",
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.link_sealed_exe",
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.hol_tactic_total"
+          ],
+          "stage": "proof_emit",
+          "status": "partial",
+          "unmeasured": [
+            {
+              "field": "cpu_user_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "cpu_sys_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "peak_rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "allocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "alloc_bytes",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "deallocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            }
+          ],
+          "wall_s": 14.77981019
+        },
+        {
+          "alloc_bytes": null,
+          "allocations": null,
+          "cpu_sys_s": null,
+          "cpu_user_s": null,
+          "deallocations": null,
+          "method": "reused XCII.721 kernel final residual verdict serialization bucket; full kernel proof checking is inside hol_tactic_total/environment spans; external adjudicator replay is counted under evidence_serialise_replay",
+          "peak_rss_kb": null,
+          "reason": null,
+          "rss_kb": null,
+          "sources": [
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.kernel_final_residual_verdict_serialization"
+          ],
+          "stage": "kernel_init_adjudicate",
+          "status": "partial",
+          "unmeasured": [
+            {
+              "field": "cpu_user_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "cpu_sys_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "peak_rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "allocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "alloc_bytes",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "deallocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            }
+          ],
+          "wall_s": 0.01617384
+        },
+        {
+          "alloc_bytes": null,
+          "allocations": null,
+          "cpu_sys_s": null,
+          "cpu_user_s": null,
+          "deallocations": null,
+          "method": "reused XCII.721 transcript echo, post-kernel manifest binding, post-kernel shell and adjudicator replay buckets (derived sum)",
+          "peak_rss_kb": null,
+          "reason": null,
+          "rss_kb": null,
+          "sources": [
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.evidence_transcript_echo_cat",
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.post_kernel_evidence_manifest_binding",
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.post_kernel_shell_before_adjudicator",
+            "research/receipts/xcii721-sealed-check-profile.json#buckets.adjudicator_replay"
+          ],
+          "stage": "evidence_serialise_replay",
+          "status": "partial",
+          "unmeasured": [
+            {
+              "field": "cpu_user_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "cpu_sys_s",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "peak_rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "rss_kb",
+              "reason": "not recorded per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "allocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "alloc_bytes",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            },
+            {
+              "field": "deallocations",
+              "reason": "not counted per stage by the reused XCII.721 profile"
+            }
+          ],
+          "wall_s": 0.043410301
+        }
+      ],
+      "tool": "tools/profile_sealed_check.py (XCII.721 committed profile reused read-only)"
+    },
+    {
+      "command": "tools/cap.sh --timeout 120 2G -- .bench/t11111615/capture/lifecycle_perf_probe sparse research/fixtures/sparse-linear/fold4.system --cert-out .bench/t11111615/capture/fold4.cert",
+      "description": "sparse_linear_cert adaptive exact solve on committed fold4.system",
+      "id": "fold4_sparse_linear_cert",
+      "inputs": [
+        {
+          "bytes": 1985,
+          "path": "research/fixtures/sparse-linear/fold4.system",
+          "sha256": "86df236d691b6d436aefd79af66742a185abedfe6a96a0ecf13babd0cc1636e3"
+        }
+      ],
+      "kind": "measured_probe_run",
+      "metrics": [
+        {
+          "method": "probe file read",
+          "metric": "input_file_bytes",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[0]",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 1985
+        },
+        {
+          "method": "probe SHA-256 of input bytes",
+          "metric": "input_file_sha256",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[1]",
+          "status": "measured",
+          "unit": "sha256",
+          "value": "86df236d691b6d436aefd79af66742a185abedfe6a96a0ecf13babd0cc1636e3"
+        },
+        {
+          "method": "parse_system",
+          "metric": "decoded_facts",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[2]",
+          "status": "measured",
+          "unit": "facts",
+          "value": 11
+        },
+        {
+          "method": "parse_system",
+          "metric": "decoded_atoms",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[3]",
+          "status": "measured",
+          "unit": "atoms",
+          "value": 26
+        },
+        {
+          "method": "max exact bit length over parsed target/fact rational numerators and denominators",
+          "metric": "input_coefficient_bit_length_max",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[4]",
+          "status": "measured",
+          "unit": "bits",
+          "value": 513
+        },
+        {
+          "method": "canonical MatrixSystem rows",
+          "metric": "matrix_rows",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[5]",
+          "status": "measured",
+          "unit": "rows",
+          "value": 26
+        },
+        {
+          "method": "canonical MatrixSystem cols (facts)",
+          "metric": "matrix_cols",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[6]",
+          "status": "measured",
+          "unit": "cols",
+          "value": 11
+        },
+        {
+          "method": "MatrixSystem::nnz",
+          "metric": "matrix_nnz",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[7]",
+          "status": "measured",
+          "unit": "nonzeros",
+          "value": 43
+        },
+        {
+          "method": "matrix_nnz / (matrix_rows * matrix_cols), exact integer counts",
+          "metric": "matrix_density",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[8]",
+          "status": "measured",
+          "unit": "fraction_of_entries",
+          "value": 0.15034965034965034
+        },
+        {
+          "method": "connected_blocks_pub",
+          "metric": "blocks",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[9]",
+          "status": "measured",
+          "unit": "blocks",
+          "value": 1
+        },
+        {
+          "method": "connected_blocks_pub",
+          "metric": "max_block_rows",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[10]",
+          "status": "measured",
+          "unit": "rows",
+          "value": 26
+        },
+        {
+          "method": "connected_blocks_pub",
+          "metric": "max_block_cols",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[11]",
+          "status": "measured",
+          "unit": "cols",
+          "value": 11
+        },
+        {
+          "method": "SolveStats.solver",
+          "metric": "solver",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[12]",
+          "status": "measured",
+          "unit": "name",
+          "value": "auto:markowitz"
+        },
+        {
+          "method": "SolveStats.fallback_used",
+          "metric": "solver_fallback_used",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[13]",
+          "status": "measured",
+          "unit": "bool",
+          "value": false
+        },
+        {
+          "method": "SolveStats.blocks",
+          "metric": "solve_blocks",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[14]",
+          "status": "measured",
+          "unit": "blocks",
+          "value": 1
+        },
+        {
+          "method": "SolveStats.rows",
+          "metric": "solve_rows",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[15]",
+          "status": "measured",
+          "unit": "rows",
+          "value": 26
+        },
+        {
+          "method": "SolveStats.cols",
+          "metric": "solve_cols",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[16]",
+          "status": "measured",
+          "unit": "cols",
+          "value": 11
+        },
+        {
+          "method": "SolveStats.nnz_initial",
+          "metric": "solve_nnz_initial",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[17]",
+          "status": "measured",
+          "unit": "nonzeros",
+          "value": 43
+        },
+        {
+          "method": "SolveStats.eliminations",
+          "metric": "eliminations",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[18]",
+          "status": "measured",
+          "unit": "operations",
+          "value": 0
+        },
+        {
+          "method": "SolveStats.fill_ins",
+          "metric": "fill_ins",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[19]",
+          "status": "measured",
+          "unit": "entries",
+          "value": 0
+        },
+        {
+          "method": "fill_ins / nnz_initial from SolveStats",
+          "metric": "fill_in_per_initial_nnz",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[20]",
+          "status": "measured",
+          "unit": "ratio",
+          "value": 0
+        },
+        {
+          "method": "SolveStats.pivots",
+          "metric": "pivots",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[21]",
+          "status": "measured",
+          "unit": "pivots",
+          "value": 11
+        },
+        {
+          "method": "SolveStats.primes_used",
+          "metric": "primes_used",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[22]",
+          "status": "measured",
+          "unit": "primes",
+          "value": 0
+        },
+        {
+          "method": "SolveStats.reconstruction_attempts",
+          "metric": "reconstruction_attempts",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[23]",
+          "status": "measured",
+          "unit": "attempts",
+          "value": 0
+        },
+        {
+          "method": "SolveStats.exact_verification_passes",
+          "metric": "exact_verification_passes",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[24]",
+          "status": "measured",
+          "unit": "passes",
+          "value": 1
+        },
+        {
+          "method": "SolveStats.markowitz_estimate",
+          "metric": "markowitz_estimate",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[25]",
+          "status": "measured",
+          "unit": "work_estimate",
+          "value": 0
+        },
+        {
+          "method": "ScaledSolution.nonzero_coeffs",
+          "metric": "solution_nonzero_coeffs",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[26]",
+          "status": "measured",
+          "unit": "coefficients",
+          "value": 11
+        },
+        {
+          "method": "ExactInt::to_string exact bit length",
+          "metric": "certificate_scale_bit_length",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[27]",
+          "status": "measured",
+          "unit": "bits",
+          "value": 1
+        },
+        {
+          "method": "exact bit length of nonzero emitted certificate coefficients",
+          "metric": "certificate_coefficient_bit_length_max",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[28]",
+          "status": "measured",
+          "unit": "bits",
+          "value": 449
+        },
+        {
+          "method": "exact bit length of nonzero emitted certificate coefficients",
+          "metric": "certificate_coefficient_bit_length_min",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[29]",
+          "status": "measured",
+          "unit": "bits",
+          "value": 1
+        },
+        {
+          "method": "nonzero emitted certificate coefficients",
+          "metric": "certificate_nonzero_coeffs",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[30]",
+          "status": "measured",
+          "unit": "coefficients",
+          "value": 11
+        },
+        {
+          "method": "certificate_text length",
+          "metric": "certificate_bytes",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[31]",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 2843
+        },
+        {
+          "method": "SHA-256 of full emitted certificate text",
+          "metric": "certificate_sha256",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[32]",
+          "status": "measured",
+          "unit": "sha256",
+          "value": "fa884e4c51401a9ae3def62a97c999e9f24a0aa43b3d3b51d5072fb029d8dc29"
+        },
+        {
+          "method": "verify_certificate_text returned Ok",
+          "metric": "certificate_verified",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[33]",
+          "status": "measured",
+          "unit": "bool",
+          "value": true
+        },
+        {
+          "method": "Verified.digest",
+          "metric": "certificate_digest",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[34]",
+          "status": "measured",
+          "unit": "sha256",
+          "value": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9"
+        },
+        {
+          "method": "Verified.payload_bytes",
+          "metric": "certificate_payload_bytes",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[35]",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 2764
+        },
+        {
+          "method": "Verified.facts",
+          "metric": "certificate_verified_facts",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[36]",
+          "status": "measured",
+          "unit": "facts",
+          "value": 11
+        },
+        {
+          "method": "Verified.atoms",
+          "metric": "certificate_verified_atoms",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[37]",
+          "status": "measured",
+          "unit": "atoms",
+          "value": 26
+        },
+        {
+          "method": "Verified.residual_rows",
+          "metric": "certificate_residual_rows",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[38]",
+          "status": "measured",
+          "unit": "rows",
+          "value": 26
+        },
+        {
+          "method": "Verified.nonzero_coeffs",
+          "metric": "certificate_verified_nonzero_coeffs",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[39]",
+          "status": "measured",
+          "unit": "coefficients",
+          "value": 11
+        },
+        {
+          "method": "replayed certificate bytes",
+          "metric": "evidence_replay_bytes",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[40]",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 2843
+        },
+        {
+          "method": "byte equality + canonical parse digest replay",
+          "metric": "evidence_replay_ok",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[41]",
+          "status": "measured",
+          "unit": "bool",
+          "value": true
+        },
+        {
+          "method": "none (perf/cachegrind unavailable on host; see capture tool_availability)",
+          "metric": "cache_misses",
+          "reason": "cache-miss counters require perf or cachegrind, neither runs on this host; no cache-miss value is claimed",
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.metrics[42]",
+          "status": "unmeasured",
+          "unit": "events",
+          "value": null
+        }
+      ],
+      "notes": [
+        "Stage wall time from Instant; CPU split from getrusage(RUSAGE_SELF); peak_rss_kb is process VmHWM at stage end (monotonic), rss_kb is current VmRSS.",
+        "Allocation counts/bytes are counting-global-allocator deltas for the probe process including included tool modules.",
+        "Cache misses are explicitly unmeasured; perf/cachegrind unavailable or failed on capture host.",
+        "Isolated standalone-tool run on a committed logical fixture; not HOL Light/kernel timing and not a coverage/reserve/soundness claim."
+      ],
+      "outputs": [
+        {
+          "bytes": 2843,
+          "name": "certificate",
+          "sha256": "fa884e4c51401a9ae3def62a97c999e9f24a0aa43b3d3b51d5072fb029d8dc29"
+        }
+      ],
+      "resource": {
+        "alloc_bytes": 1687073,
+        "allocations": 40564,
+        "cap_summary": {
+          "elapsed_s": 0.029,
+          "group": 2407314,
+          "max_process_vmhwm_kb": 0,
+          "rc": 0,
+          "sampled_group_peak_rss_kb": 0
+        },
+        "cpu_sys_s": 0.001768,
+        "cpu_user_s": 0.00058,
+        "peak_rss_kb": 3500,
+        "reallocations": 1901,
+        "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.resource",
+        "status": "measured",
+        "wall_s": 0.001374283
+      },
+      "returncode": 0,
+      "stages": [
+        {
+          "alloc_bytes": 561,
+          "allocations": 11,
+          "cpu_sys_s": 4.000000000000097e-06,
+          "cpu_user_s": 0,
+          "deallocations": 1,
+          "method": "probe process entry through argument parsing and measurement setup (std runtime, no external profiler attached)",
+          "peak_rss_kb": 3028,
+          "reason": null,
+          "rss_kb": 3032,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[0]"
+          ],
+          "stage": "environment_init",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 3.046e-06
+        },
+        {
+          "alloc_bytes": 19918,
+          "allocations": 67,
+          "cpu_sys_s": 3.8000000000000056e-05,
+          "cpu_user_s": 0,
+          "deallocations": 47,
+          "method": "probe raw LF/header/claim/dims/target/fact framing validation + file read + SHA-256 (tools/lifecycle_perf_probe.rs)",
+          "peak_rss_kb": 3112,
+          "reason": null,
+          "rss_kb": 3112,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[1]"
+          ],
+          "stage": "input_validation",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 3.8131e-05
+        },
+        {
+          "alloc_bytes": 210457,
+          "allocations": 6213,
+          "cpu_sys_s": 0.0001609999999999999,
+          "cpu_user_s": 0,
+          "deallocations": 5707,
+          "method": "tools/sparse_linear_cert.rs parse_system (canonical grammar/dims/forms parser)",
+          "peak_rss_kb": 3336,
+          "reason": null,
+          "rss_kb": 3336,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[2]"
+          ],
+          "stage": "decode",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 0.00016085
+        },
+        {
+          "alloc_bytes": 308017,
+          "allocations": 6597,
+          "cpu_sys_s": 0.0002800000000000001,
+          "cpu_user_s": 0,
+          "deallocations": 6133,
+          "method": "probe canonical System::from_parts rebuild and matrix/atom equality check",
+          "peak_rss_kb": 3384,
+          "reason": null,
+          "rss_kb": 3384,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[3]"
+          ],
+          "stage": "semantics_normalise",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 0.000279712
+        },
+        {
+          "alloc_bytes": 40337,
+          "allocations": 242,
+          "cpu_sys_s": 2.3000000000000017e-05,
+          "cpu_user_s": 0,
+          "deallocations": 199,
+          "method": "tools/sparse_linear_cert.rs connected_blocks_pub + submatrix_pub canonical block decomposition",
+          "peak_rss_kb": 3392,
+          "reason": null,
+          "rss_kb": 3392,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[4]"
+          ],
+          "stage": "relationships_construct_canonicalise",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 2.3003e-05
+        },
+        {
+          "alloc_bytes": 262544,
+          "allocations": 5011,
+          "cpu_sys_s": 0.00021299999999999986,
+          "cpu_user_s": 0,
+          "deallocations": 4906,
+          "method": "tools/sparse_linear_cert.rs solve_system(Algorithm::Auto) exact adaptive sparse elimination + scaling",
+          "peak_rss_kb": 3424,
+          "reason": null,
+          "rss_kb": 3424,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[5]"
+          ],
+          "stage": "certificate_eliminate_reconstruct",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 0.000213167
+        },
+        {
+          "alloc_bytes": null,
+          "allocations": null,
+          "cpu_sys_s": null,
+          "cpu_user_s": null,
+          "deallocations": null,
+          "method": "not applicable",
+          "peak_rss_kb": null,
+          "reason": "sparse_linear_cert solves a supplied canonical system; no obstruction/candidate discovery search is performed (see incremental_dsfb run for that stage)",
+          "rss_kb": null,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[6]"
+          ],
+          "stage": "obstruction_discovery_search",
+          "status": "not_applicable",
+          "unmeasured": [],
+          "wall_s": null
+        },
+        {
+          "alloc_bytes": 71324,
+          "allocations": 1267,
+          "cpu_sys_s": 4.9e-05,
+          "cpu_user_s": 0,
+          "deallocations": 1046,
+          "method": "tools/sparse_linear_cert.rs certificate_text canonical payload + SHA-256 digest emission",
+          "peak_rss_kb": 3440,
+          "reason": null,
+          "rss_kb": 3440,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[7]"
+          ],
+          "stage": "proof_emit",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 4.9192e-05
+        },
+        {
+          "alloc_bytes": 406814,
+          "allocations": 10861,
+          "cpu_sys_s": 0,
+          "cpu_user_s": 0.000263,
+          "deallocations": 10510,
+          "method": "tools/sparse_linear_cert.rs verify_certificate_text independent exact rational replay (isolated verifier, not HOL kernel)",
+          "peak_rss_kb": 3500,
+          "reason": null,
+          "rss_kb": 3500,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[8]"
+          ],
+          "stage": "kernel_init_adjudicate",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 0.000264914
+        },
+        {
+          "alloc_bytes": 280802,
+          "allocations": 8869,
+          "cpu_sys_s": 0,
+          "cpu_user_s": 0.00025,
+          "deallocations": 8504,
+          "method": "probe certificate write + read-back + canonical parse_certificate digest replay",
+          "peak_rss_kb": 3500,
+          "reason": null,
+          "rss_kb": 3500,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[0].probe.stages[9]"
+          ],
+          "stage": "evidence_serialise_replay",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 0.000254775
+        }
+      ],
+      "tool": "tools/lifecycle_perf_probe.rs + tools/sparse_linear_cert.rs"
+    },
+    {
+      "command": "tools/cap.sh --timeout 120 2G -- .bench/t11111615/capture/lifecycle_perf_probe incremental research/fixtures/incremental-dsfb/fold4_missing_terminal.system research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates --cert-out .bench/t11111615/capture/fold4_missing_terminal.cert --evidence-out .bench/t11111615/capture/fold4_missing_terminal.evidence.json",
+      "description": "incremental_dsfb obstruction-directed search and certificate extraction on committed fold4_missing_terminal fixture",
+      "id": "fold4_missing_terminal_incremental_dsfb",
+      "inputs": [
+        {
+          "bytes": 1923,
+          "path": "research/fixtures/incremental-dsfb/fold4_missing_terminal.system",
+          "sha256": "366056b2d3b253d9be9c4d1b4e6b94af47bb601a4e39e7010b44c691d6e93768"
+        },
+        {
+          "bytes": 286,
+          "path": "research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates",
+          "sha256": "4a98a7707278dd35d402fccc222d656dec35bb76f13ab524367797bfd444eb84"
+        }
+      ],
+      "kind": "measured_probe_run",
+      "metrics": [
+        {
+          "method": "probe file read",
+          "metric": "system_file_bytes",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[0]",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 1923
+        },
+        {
+          "method": "probe SHA-256 of system bytes",
+          "metric": "system_file_sha256",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[1]",
+          "status": "measured",
+          "unit": "sha256",
+          "value": "366056b2d3b253d9be9c4d1b4e6b94af47bb601a4e39e7010b44c691d6e93768"
+        },
+        {
+          "method": "probe file read",
+          "metric": "candidates_file_bytes",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[2]",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 286
+        },
+        {
+          "method": "probe SHA-256 of candidates bytes",
+          "metric": "candidates_file_sha256",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[3]",
+          "status": "measured",
+          "unit": "sha256",
+          "value": "4a98a7707278dd35d402fccc222d656dec35bb76f13ab524367797bfd444eb84"
+        },
+        {
+          "method": "ParsedBase.facts",
+          "metric": "decoded_base_facts",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[4]",
+          "status": "measured",
+          "unit": "facts",
+          "value": 10
+        },
+        {
+          "method": "parse_candidates",
+          "metric": "decoded_candidates",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[5]",
+          "status": "measured",
+          "unit": "candidates",
+          "value": 4
+        },
+        {
+          "method": "Universe.atoms",
+          "metric": "universe_atoms",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[6]",
+          "status": "measured",
+          "unit": "atoms",
+          "value": 26
+        },
+        {
+          "method": "Universe.cols",
+          "metric": "universe_cols",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[7]",
+          "status": "measured",
+          "unit": "cols",
+          "value": 26
+        },
+        {
+          "method": "Universe.include_constant",
+          "metric": "universe_has_constant_column",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[8]",
+          "status": "measured",
+          "unit": "bool",
+          "value": false
+        },
+        {
+          "method": "Universe::row_of_form",
+          "metric": "target_row_nnz",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[9]",
+          "status": "measured",
+          "unit": "nonzeros",
+          "value": 13
+        },
+        {
+          "method": "sum of Universe::row_of_form nonzeros over base facts",
+          "metric": "base_relationship_row_nnz",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[10]",
+          "status": "measured",
+          "unit": "nonzeros",
+          "value": 39
+        },
+        {
+          "method": "sum of Universe::row_of_form nonzeros over candidate rows",
+          "metric": "candidate_relationship_row_nnz",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[11]",
+          "status": "measured",
+          "unit": "nonzeros",
+          "value": 9
+        },
+        {
+          "method": "max exact bit length over parsed base+candidate rational numerators and denominators",
+          "metric": "input_coefficient_bit_length_max",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[12]",
+          "status": "measured",
+          "unit": "bits",
+          "value": 513
+        },
+        {
+          "method": "RunResult.accepted",
+          "metric": "candidates_accepted",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[13]",
+          "status": "measured",
+          "unit": "candidates",
+          "value": 1
+        },
+        {
+          "method": "RunResult.rejected_irrelevant",
+          "metric": "candidates_rejected_irrelevant",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[14]",
+          "status": "measured",
+          "unit": "candidates",
+          "value": 3
+        },
+        {
+          "method": "RunResult.steps",
+          "metric": "discovery_steps",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[15]",
+          "status": "measured",
+          "unit": "steps",
+          "value": 1
+        },
+        {
+          "method": "RunResult.final_rank",
+          "metric": "final_rank",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[16]",
+          "status": "measured",
+          "unit": "rank",
+          "value": 11
+        },
+        {
+          "method": "RunResult.final_nullspace_dim",
+          "metric": "final_nullspace_dim",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[17]",
+          "status": "measured",
+          "unit": "dimension",
+          "value": 15
+        },
+        {
+          "method": "RunResult.witness_checked",
+          "metric": "witness_checks",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[18]",
+          "status": "measured",
+          "unit": "checks",
+          "value": 1
+        },
+        {
+          "method": "Ops::total_terms",
+          "metric": "ops_total_terms",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[19]",
+          "status": "measured",
+          "unit": "terms",
+          "value": 220
+        },
+        {
+          "method": "Ops.row_reductions",
+          "metric": "ops_row_reductions",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[20]",
+          "status": "measured",
+          "unit": "operations",
+          "value": 11
+        },
+        {
+          "method": "Ops.reduce_terms",
+          "metric": "ops_row_reduce_terms",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[21]",
+          "status": "measured",
+          "unit": "terms",
+          "value": 36
+        },
+        {
+          "method": "Ops.basis_updates",
+          "metric": "ops_basis_updates",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[22]",
+          "status": "measured",
+          "unit": "operations",
+          "value": 3
+        },
+        {
+          "method": "Ops.nullspace_updates",
+          "metric": "ops_nullspace_updates",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[23]",
+          "status": "measured",
+          "unit": "operations",
+          "value": 47
+        },
+        {
+          "method": "Ops.exact_verifications",
+          "metric": "ops_exact_verifications",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[24]",
+          "status": "measured",
+          "unit": "operations",
+          "value": 1
+        },
+        {
+          "method": "Ops.full_recomputes",
+          "metric": "ops_full_recomputes",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[25]",
+          "status": "measured",
+          "unit": "operations",
+          "value": 0
+        },
+        {
+          "method": "CertificateResult.nonzero_coeffs",
+          "metric": "certificate_nonzero_coeffs",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[26]",
+          "status": "measured",
+          "unit": "coefficients",
+          "value": 11
+        },
+        {
+          "method": "exact bit length of nonzero emitted certificate coefficients",
+          "metric": "certificate_coefficient_bit_length_max",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[27]",
+          "status": "measured",
+          "unit": "bits",
+          "value": 449
+        },
+        {
+          "method": "exact bit length of nonzero emitted certificate coefficients",
+          "metric": "certificate_coefficient_bit_length_min",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[28]",
+          "status": "measured",
+          "unit": "bits",
+          "value": 1
+        },
+        {
+          "method": "ExactInt canonical decimal exact bit length",
+          "metric": "certificate_scale_bit_length",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[29]",
+          "status": "measured",
+          "unit": "bits",
+          "value": 1
+        },
+        {
+          "method": "nonzero emitted certificate coefficients",
+          "metric": "certificate_nonzero_coeffs_from_scan",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[30]",
+          "status": "measured",
+          "unit": "coefficients",
+          "value": 11
+        },
+        {
+          "method": "certificate text length",
+          "metric": "certificate_bytes",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[31]",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 2843
+        },
+        {
+          "method": "CertificateResult.payload_bytes",
+          "metric": "certificate_payload_bytes",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[32]",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 2764
+        },
+        {
+          "method": "CertificateResult.digest",
+          "metric": "certificate_digest",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[33]",
+          "status": "measured",
+          "unit": "sha256",
+          "value": "7040e9acd55f90bff238c3233b38f137f3f1f7dcbcd34a7af7d43ed8712822a9"
+        },
+        {
+          "method": "SHA-256 of full emitted certificate text",
+          "metric": "certificate_sha256",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[34]",
+          "status": "measured",
+          "unit": "sha256",
+          "value": "fa884e4c51401a9ae3def62a97c999e9f24a0aa43b3d3b51d5072fb029d8dc29"
+        },
+        {
+          "method": "CertificateResult.forms_terms_checked",
+          "metric": "certificate_forms_terms_checked",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[35]",
+          "status": "measured",
+          "unit": "terms",
+          "value": 38
+        },
+        {
+          "method": "CertificateResult.residual_rows",
+          "metric": "certificate_residual_rows",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[36]",
+          "status": "measured",
+          "unit": "rows",
+          "value": 26
+        },
+        {
+          "method": "native_check::verify_text returned Ok",
+          "metric": "certificate_verified",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[37]",
+          "status": "measured",
+          "unit": "bool",
+          "value": true
+        },
+        {
+          "method": "native_arith_check digest equals emitted certificate digest",
+          "metric": "independent_verifier_digest_match",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[38]",
+          "status": "measured",
+          "unit": "bool",
+          "value": true
+        },
+        {
+          "method": "native_check::Verified.scale",
+          "metric": "independent_verifier_scale",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[39]",
+          "status": "measured",
+          "unit": "integer",
+          "value": "1"
+        },
+        {
+          "method": "native_check::Verified.facts",
+          "metric": "independent_verifier_facts",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[40]",
+          "status": "measured",
+          "unit": "facts",
+          "value": 11
+        },
+        {
+          "method": "native_check::Verified.atoms",
+          "metric": "independent_verifier_atoms",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[41]",
+          "status": "measured",
+          "unit": "atoms",
+          "value": 26
+        },
+        {
+          "method": "native_check::Verified.payload_bytes",
+          "metric": "independent_verifier_payload_bytes",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[42]",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 2764
+        },
+        {
+          "method": "run_json evidence length",
+          "metric": "evidence_json_bytes",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[43]",
+          "status": "measured",
+          "unit": "bytes",
+          "value": 2562
+        },
+        {
+          "method": "SHA-256 of serialized run_json evidence",
+          "metric": "evidence_json_sha256",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[44]",
+          "status": "measured",
+          "unit": "sha256",
+          "value": "0f8549df177d48335ac94b6718d75a619da2db59de3ee51f56a0cc4a44d2c76a"
+        },
+        {
+          "method": "byte equality + SHA-256 replay of written evidence/certificate",
+          "metric": "evidence_replay_ok",
+          "reason": null,
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[45]",
+          "status": "measured",
+          "unit": "bool",
+          "value": true
+        },
+        {
+          "method": "none (perf/cachegrind unavailable on host; see capture tool_availability)",
+          "metric": "cache_misses",
+          "reason": "cache-miss counters require perf or cachegrind, neither runs on this host; no cache-miss value is claimed",
+          "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.metrics[46]",
+          "status": "unmeasured",
+          "unit": "events",
+          "value": null
+        }
+      ],
+      "notes": [
+        "Stage wall time from Instant; CPU split from getrusage(RUSAGE_SELF); peak_rss_kb is process VmHWM at stage end (monotonic), rss_kb is current VmRSS.",
+        "Allocation counts/bytes are counting-global-allocator deltas for the probe process including included tool modules.",
+        "Cache misses are explicitly unmeasured; perf/cachegrind unavailable or failed on capture host.",
+        "Isolated standalone-tool run on a committed logical fixture; not HOL Light/kernel timing and not a coverage/reserve/soundness claim."
+      ],
+      "outputs": [
+        {
+          "bytes": 2843,
+          "name": "certificate",
+          "sha256": "fa884e4c51401a9ae3def62a97c999e9f24a0aa43b3d3b51d5072fb029d8dc29"
+        },
+        {
+          "bytes": 2562,
+          "name": "evidence",
+          "sha256": "0f8549df177d48335ac94b6718d75a619da2db59de3ee51f56a0cc4a44d2c76a"
+        }
+      ],
+      "resource": {
+        "alloc_bytes": 1664600,
+        "allocations": 49684,
+        "cap_summary": {
+          "elapsed_s": 0.028,
+          "group": 2407360,
+          "max_process_vmhwm_kb": 0,
+          "rc": 0,
+          "sampled_group_peak_rss_kb": 0
+        },
+        "cpu_sys_s": 0,
+        "cpu_user_s": 0.002812,
+        "peak_rss_kb": 3368,
+        "reallocations": 1962,
+        "source": "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.resource",
+        "status": "measured",
+        "wall_s": 0.00188729
+      },
+      "returncode": 0,
+      "stages": [
+        {
+          "alloc_bytes": 1061,
+          "allocations": 16,
+          "cpu_sys_s": 0,
+          "cpu_user_s": 5.000000000000013e-06,
+          "deallocations": 1,
+          "method": "probe process entry through argument parsing and measurement setup (std runtime, no external profiler attached)",
+          "peak_rss_kb": 3012,
+          "reason": null,
+          "rss_kb": 3012,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.stages[0]"
+          ],
+          "stage": "environment_init",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 3.817e-06
+        },
+        {
+          "alloc_bytes": 21248,
+          "allocations": 61,
+          "cpu_sys_s": 0,
+          "cpu_user_s": 4.100000000000002e-05,
+          "deallocations": 36,
+          "method": "probe raw LF/header/claim/dims/target/fact and candidate framing validation + file reads + SHA-256 (tools/lifecycle_perf_probe.rs)",
+          "peak_rss_kb": 3104,
+          "reason": null,
+          "rss_kb": 3104,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.stages[1]"
+          ],
+          "stage": "input_validation",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 4.1778e-05
+        },
+        {
+          "alloc_bytes": 168086,
+          "allocations": 5910,
+          "cpu_sys_s": 0,
+          "cpu_user_s": 0.00014499999999999995,
+          "deallocations": 5525,
+          "method": "tools/incremental_dsfb.rs parse_system + parse_candidates canonical grammar parsers",
+          "peak_rss_kb": 3200,
+          "reason": null,
+          "rss_kb": 3200,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.stages[2]"
+          ],
+          "stage": "decode",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 0.0001445
+        },
+        {
+          "alloc_bytes": 14432,
+          "allocations": 94,
+          "cpu_sys_s": 0,
+          "cpu_user_s": 1.7000000000000088e-05,
+          "deallocations": 17,
+          "method": "tools/incremental_dsfb.rs Universe::build canonical atom universe and column index",
+          "peak_rss_kb": 3208,
+          "reason": null,
+          "rss_kb": 3208,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.stages[3]"
+          ],
+          "stage": "semantics_normalise",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 1.6791e-05
+        },
+        {
+          "alloc_bytes": 259814,
+          "allocations": 6106,
+          "cpu_sys_s": 0,
+          "cpu_user_s": 0.0002589999999999999,
+          "deallocations": 5872,
+          "method": "tools/incremental_dsfb.rs Universe::row_of_form for target/base/candidate relationship rows",
+          "peak_rss_kb": 3228,
+          "reason": null,
+          "rss_kb": 3232,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.stages[4]"
+          ],
+          "stage": "relationships_construct_canonicalise",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 0.000259524
+        },
+        {
+          "alloc_bytes": null,
+          "allocations": null,
+          "cpu_sys_s": null,
+          "cpu_user_s": null,
+          "deallocations": null,
+          "method": "not applicable",
+          "peak_rss_kb": null,
+          "reason": "the incremental engine extracts the final certificate inside obstruction_discovery_search; independent elimination metrics are measured in the sparse_linear_cert fold4 run",
+          "rss_kb": null,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.stages[5]"
+          ],
+          "stage": "certificate_eliminate_reconstruct",
+          "status": "not_applicable",
+          "unmeasured": [],
+          "wall_s": null
+        },
+        {
+          "alloc_bytes": 586408,
+          "allocations": 17760,
+          "cpu_sys_s": 0,
+          "cpu_user_s": 0.000681,
+          "deallocations": 17548,
+          "method": "tools/incremental_dsfb.rs run_with_mode(incremental, Schedule::Cost) obstruction-directed candidate search, basis updates, certificate extraction and exact verification",
+          "peak_rss_kb": 3368,
+          "reason": null,
+          "rss_kb": 3368,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.stages[6]"
+          ],
+          "stage": "obstruction_discovery_search",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 0.000704865
+        },
+        {
+          "alloc_bytes": 84726,
+          "allocations": 1287,
+          "cpu_sys_s": 0,
+          "cpu_user_s": 6.000000000000016e-05,
+          "deallocations": 1000,
+          "method": "tools/incremental_dsfb.rs certificate_text canonical payload reconstruction checked byte-equal to produced certificate",
+          "peak_rss_kb": 3368,
+          "reason": null,
+          "rss_kb": 3368,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.stages[7]"
+          ],
+          "stage": "proof_emit",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 5.9401e-05
+        },
+        {
+          "alloc_bytes": 368233,
+          "allocations": 16548,
+          "cpu_sys_s": 0,
+          "cpu_user_s": 0.00042599999999999973,
+          "deallocations": 16184,
+          "method": "tools/native_arith_check.rs verify_text independent exact identity/digest replay (isolated verifier, not HOL kernel)",
+          "peak_rss_kb": 3368,
+          "reason": null,
+          "rss_kb": 3368,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.stages[8]"
+          ],
+          "stage": "kernel_init_adjudicate",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 0.000431524
+        },
+        {
+          "alloc_bytes": 68624,
+          "allocations": 378,
+          "cpu_sys_s": 0,
+          "cpu_user_s": 0.00013100000000000004,
+          "deallocations": 284,
+          "method": "tools/incremental_dsfb.rs run_json evidence + certificate write/read-back byte and SHA-256 replay (not a re-solve)",
+          "peak_rss_kb": 3368,
+          "reason": null,
+          "rss_kb": 3368,
+          "sources": [
+            "research/receipts/xcii739-lifecycle-perf-capture.json#runs[1].probe.stages[9]"
+          ],
+          "stage": "evidence_serialise_replay",
+          "status": "measured",
+          "unmeasured": [],
+          "wall_s": 0.000135643
+        }
+      ],
+      "tool": "tools/lifecycle_perf_probe.rs + tools/incremental_dsfb.rs"
+    }
+  ],
+  "schema": "tekmerion.lifecycle-perf-receipt/v1",
+  "stage_definitions": {
+    "certificate_eliminate_reconstruct": "Exact elimination / certificate vector extraction and scaling.",
+    "decode": "Canonical input grammar decode into forms/matrix/system structures.",
+    "environment_init": "Process/tool environment start, argument and measurement setup, helper/runtime initialization before input work.",
+    "evidence_serialise_replay": "Evidence/certificate serialisation, write/read replay and digest checks.",
+    "input_validation": "Raw input loading and canonical framing/schema checks before decoding forms.",
+    "kernel_init_adjudicate": "Adjudication/independent exact verification of the emitted artefact (not a HOL kernel claim).",
+    "obstruction_discovery_search": "Obstruction-directed candidate search / relationship discovery.",
+    "proof_emit": "Canonical certificate/proof artefact emission and digest.",
+    "relationships_construct_canonicalise": "Relationship graph/block/candidate-row construction and canonical ordering.",
+    "semantics_normalise": "Canonical semantic rebuild/normalisation (matrix construction, atom universe and columns)."
+  },
+  "task": "T11.116.15",
+  "tool_availability": [
+    {
+      "available": false,
+      "detail": "absent: perf binary not found on PATH; no hardware/PMU cache-miss counters available",
+      "probe": "shutil.which('perf')",
+      "tool": "perf"
+    },
+    {
+      "available": false,
+      "detail": "absent: flamegraph.pl not found; no flamegraph artefact produced",
+      "probe": "shutil.which('flamegraph.pl') + common install paths",
+      "tool": "flamegraph"
+    },
+    {
+      "available": false,
+      "detail": "absent: no dhat binary on PATH and no dhat dependency in Cargo.toml",
+      "probe": "shutil.which('dhat') + Cargo.toml dependency scan",
+      "tool": "dhat"
+    },
+    {
+      "available": false,
+      "detail": "absent: heaptrack binary not found on PATH; no heaptrack allocation profile available",
+      "probe": "shutil.which('heaptrack')",
+      "tool": "heaptrack"
+    },
+    {
+      "available": false,
+      "detail": "valgrind-3.24.0: probe failed rc=132 (==2406908== valgrind: Unrecognised instruction at address 0x4029f0d.); no cache-miss metric claimed",
+      "probe": "valgrind --tool=cachegrind --cachegrind-out-file=/dev/null /bin/true (under tools/cap.sh)",
+      "tool": "valgrind_cachegrind"
+    },
+    {
+      "available": false,
+      "detail": "absent: no criterion binary on PATH and no criterion dependency in Cargo.toml",
+      "probe": "shutil.which('criterion') + Cargo.toml dependency scan",
+      "tool": "criterion"
+    },
+    {
+      "available": false,
+      "detail": "absent: no tracing binary on PATH and no tracing dependency in Cargo.toml; probe uses std::time/Instant and /proc measurement",
+      "probe": "shutil.which('tracing') + Cargo.toml dependency scan",
+      "tool": "tracing"
+    },
+    {
+      "available": true,
+      "detail": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+      "probe": "rustc --version",
+      "tool": "rustc"
+    },
+    {
+      "available": true,
+      "detail": "tools/cap.sh present",
+      "probe": "filesystem check tools/cap.sh",
+      "tool": "cap_sh"
+    }
+  ]
+}

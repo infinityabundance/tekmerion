@@ -1,0 +1,5 @@
+{"elapsed_s": 0.0, "epoch_s": 1800000000.0, "memory_current_bytes": 24696061952, "memory_peak_bytes": 24696061952, "sample_index": 0}
+{"elapsed_s": 7200.0, "epoch_s": 1800007200.0, "memory_current_bytes": 24697110528, "memory_peak_bytes": 24697110528, "sample_index": 1}
+{"elapsed_s": 14400.0, "epoch_s": 1800014400.0, "memory_current_bytes": 24698159104, "memory_peak_bytes": 24698159104, "sample_index": 2}
+{"elapsed_s": 21600.0, "epoch_s": 1800021600.0, "memory_current_bytes": 24699207680, "memory_peak_bytes": 24699207680, "sample_index": 3}
+{"elapsed_s": 28800.0, "epoch_s": 1800028800.0, "memory_current_bytes": 24700256256, "memory_peak_bytes": 24700256256, "sample_index": 4}

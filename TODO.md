@@ -1183,15 +1183,6 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   `tools/evidence_dimensions.py` (part 2) and governance checker port. Receipt
   `t11_131_2a-reference-api-core.md`; keep open for T11.131.2b.
 
-- [ ] **T11.131.3 (P0) Port measurement, memory ledger and gate tooling.** Port
-  `memory_ledger.py`, `tomont_memory_diagnosis.py`, `rss_sampler.py` (where
-  used), `mem_policy.py`, `lifecycle_perf_receipt.py`,
-  `performance_ambitions_report.py`, `marginal_cost.py`, `research_dashboard.py`,
-  `doctrine_progress.py`, `coverage_frontier*.py`, `ots_status.py` and their
-  check/report modes to Rust with parity and check tests; remove Python after
-  callers migrate. *Acceptance:* ported binaries + parity/check tests + receipt;
-  pushed/mirrored.
-
 - [ ] **T11.131.4 (P0) Port evidence store, transaction and benchmark tooling.**
   Port `evidence_store.py`, `mathematical_transaction.py`,
   `failed_construction_benchmark.py` and related evidence/benchmark utilities to

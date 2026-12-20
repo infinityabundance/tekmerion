@@ -1,0 +1,7 @@
+TEK_MEM label=start rss_kb=1200 gc_live_words=50 ratio=0.25
+TEK_OBJ n=10 bytes=100 name=foo
+TEK_MEM label=step1 rss_kb=3000 gc_live_words=80 gc_heap_words=100 unique_nodes=4 total_nodes=5 sharing_ratio=0.8
+cap.sh: group=1 rc=0 sampled_group_peak_rss_kb=10 max_process_vmhwm_kb=5
+cap_rss.sh: group=2 rc=0
+sealed: CHECKED: ok
+===VERDICT=== ok

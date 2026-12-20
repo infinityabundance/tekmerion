@@ -1073,18 +1073,6 @@
         "title": "Port the reference API and CLI surface to Rust. Port `tools/tekmerion_api.py` operations/schemas/exit codes/canonical envelope and its developer dependencies (`tools/claim_assessment.py`, `tools/evidence_dimensions.py`, `dev/failure_store/store.py`, `tools/supersession.py`, coverage lookup, failure/obstruction analysis) to a Rust binary/library with behavioral parity tests against recorded Python outputs (generated before removal), including stable errors and path confinement. No Python at runtime"
       },
       {
-        "acceptance": "ported binaries + parity/check tests + receipt; pushed/mirrored.",
-        "id": "T11.131.3",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Port measurement, memory ledger and gate tooling. Port `memory_ledger.py`, `tomont_memory_diagnosis.py`, `rss_sampler.py` (where used), `mem_policy.py`, `lifecycle_perf_receipt.py`, `performance_ambitions_report.py`, `marginal_cost.py`, `research_dashboard.py`, `doctrine_"
-      },
-      {
         "acceptance": "Rust implementation/parity/codec tests + measurements/receipt; pushed/mirrored.",
         "id": "T11.131.4",
         "latest_progress": null,
@@ -1247,13 +1235,13 @@
         "blocked": 0,
         "heading": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
         "in_progress": 0,
-        "open": 7,
-        "p0": 6,
+        "open": 6,
+        "p0": 5,
         "p1": 1,
-        "todo": 7
+        "todo": 6
       }
     ],
-    "open_items_in_review_intakes": 210,
+    "open_items_in_review_intakes": 209,
     "priority_ordering": {
       "items": [
         {
@@ -1358,6 +1346,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3573,
-    "total_open_items": 2064
+    "total_open_items": 2063
   }
 }

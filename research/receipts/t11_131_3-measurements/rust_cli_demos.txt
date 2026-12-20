@@ -1,0 +1,94 @@
+=== rss_sampler summarize (fixture) ===
+rc=0
+96ba09a11b4548afe1c97d77eb98f13533e54690c98438c59ea9b28a33c6c46f  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/rss.json
+cmp_expected=0
+=== ots_status check (fixture repo) ===
+path | original | upgraded | final_blocks | pending | target_match
+research/axis-a/target_both.txt.ots | bitcoin_block | none | 100 | 1 | yes
+research/axis-a/target_btc.json.ots | bitcoin_block | none | 980689 | 0 | yes
+research/axis-a/target_eth.txt.ots | no_standard_attestation | none | - | 0 | yes
+research/axis-a/target_ltc.txt.ots | litecoin_block | none | - | 0 | yes
+research/axis-a/target_unknown.txt.ots | no_standard_attestation | none | - | 0 | yes
+research/target_missing.txt.ots | bitcoin_block | none | 42 | 0 | n/a
+research/target_pending.txt.ots | calendar_only_pending | bitcoin_block | 777 | 0 | yes
+SUMMARY: anchors=7 original_bitcoin=3 upgraded_bitcoin=1 pending=3 upgraded_files=1
+PENDING: research/axis-a/target_eth.txt.ots, research/axis-a/target_ltc.txt.ots, research/axis-a/target_unknown.txt.ots
+ots_status: OK anchors=7 original_bitcoin=3 upgraded_bitcoin=1 pending=3 upgraded_files=1
+rc=0
+=== mem_policy reserve_allow (fixture host) ===
+mem_policy: policy=reserve exclusive_host=0 cap_bytes=17179869184 cap_kb=16777216 available_bytes=68719476736 available_kib=67108864 available_gib=64.000 reserve_bytes=8589934592 reserve_kb=8388608 margin_bytes=8589934592 margin_kb=8388608 required_available_bytes=25769803776 required_available_kb=25165824 max_safe_cap_bytes=60129542144 max_safe_cap_gb=56 psi_some_avg10=1.25 psi_full_avg10=0.25 psi_full_max=10.00 psi_some_max=50.00 psi_state=ok cgroup_v2=yes cgroup_memory_controller=yes cgroup_path=/user.slice cgroup_current_bytes=1048576 cgroup_effective_max=max containment=cgroup_only swap_active=no swap_devices=none lock_state=not_checked lock_detail=none heavy_threshold_bytes=1073741824 heavy_competitors=0 heavy_pids=none baseline_pids=none exclusive_intent=none verdict=allow reason=ok blockers=none
+rc=0
+=== tomont_memory_diagnosis --parse-only (fixture workdir) ===
+tomont_memory_diagnosis: markers=2 out=/mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/tomont.json
+tomont_memory_diagnosis: peak_marker=step1 rss_kb=3000 gc_live_words=80 gc_heap_words=100 unique_nodes=4 total_nodes=5 sharing_ratio=0.8
+tomont_memory_diagnosis: verdict_checked=True run_rc=0
+rc=0
+e6a419434b00ecdef86adf03dacdf2c7539011a371d6bff782d50d23f8cb3e60  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/tomont.json
+e6a419434b00ecdef86adf03dacdf2c7539011a371d6bff782d50d23f8cb3e60  /mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/tomont/expected_report.json
+cmp_expected=0
+=== doctrine_progress --check ===
+doctrine_progress: OK accepted=279/898 unsupported=619 strict_self_contained=246 pending_repair=33 clean_provenance=1 best_completed_raw_ratio=1.211876x ladder_any_met=False
+rc=0
+=== research_dashboard --check ===
+research_dashboard: OK (accepted=279/898, unsupported=619; metrics match research/DASHBOARD.md, research/dashboard.json, research/CLAIMS.md)
+rc=0
+=== performance_ambitions_report --root / outputs ===
+performance_ambitions_report: wrote .bench/t11_131_3/demo/pa.json (98738 bytes)
+performance_ambitions_report: wrote .bench/t11_131_3/demo/pa.md (45402 bytes)
+rc=0
+423e677d835315dcf0a89cf8c72a5129ac04023767b5946ce9ed30ba1cf4e89e  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/pa.json
+397acfdc1d7862d971f3fa5e565f5471d212386459a8fefdd6db1804f78e5846  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/pa.md
+json_cmp_expected=0
+md_cmp_expected=0
+=== lifecycle_perf_receipt --validate / outputs ===
+lifecycle_perf_receipt: validate=ok path=research/axis-a/lifecycle-perf-receipt.json runs=3 stages=10
+validate_rc=0
+lifecycle_perf_receipt: wrote json=.bench/t11_131_3/demo/lpr.json md=.bench/t11_131_3/demo/lpr.md runs=3 stages=10
+rc=0
+cff7415039d0fec00b8ea3044d37c81ef1a696f20ff225bad5d296825f507cf9  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/lpr.json
+a4ff1e6d3ea06275a52f65c682137412c307dc124b087a502d27491e9cb14034  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/lpr.md
+json_cmp_expected=0
+md_cmp_expected=0
+=== marginal_cost --check / outputs ===
+marginal_cost: accepted=279/898 windows=10 measured_receipts=63 measured_kernel_sessions=2795 measured_elapsed_s=106201.075 construction_linked_rows=5 unmeasured_rows=274 construction_records=7
+marginal_cost: check=ok json=research/axis-a/marginal-cost.json md=research/axis-a/marginal-cost.md
+check_rc=0
+marginal_cost: accepted=279/898 windows=10 measured_receipts=63 measured_kernel_sessions=2795 measured_elapsed_s=106201.075 construction_linked_rows=5 unmeasured_rows=274 construction_records=7
+marginal_cost: wrote .bench/t11_131_3/demo/mc.json bytes=510802
+marginal_cost: wrote .bench/t11_131_3/demo/mc.md bytes=53028
+rc=0
+2afc133529269b5e9745ab3fc778606c82079c7a82c7648b20530a2993aec2f2  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/mc.json
+2e4caeca17c84e845f5eb4f324c9b26b32d3397d27831ca5f59631b9d3c043f1  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/mc.md
+json_cmp_committed=0
+md_cmp_committed=0
+=== memory_ledger validate (committed ledger) and fixture build/check/taxonomy/gate ===
+memory_ledger: validate=ok schema=tekmerion.mathematical-memory-ledger/v1 workloads=5
+validate_rc=0
+memory_ledger: build=ok workloads=2 inputs=2 bytes=58290 sha256=d3b173c8eb3a9ac0c526f58aae77ef1a41f39601cdb7fbd76b4b71a8b5ce7793
+build_rc=0
+d3b173c8eb3a9ac0c526f58aae77ef1a41f39601cdb7fbd76b4b71a8b5ce7793  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/ledger.json
+f57ab57c61b661a54b7652458218f21c23765f60fe71e0434b87717b9ae36f53  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/ledger.md
+json_cmp_expected=0
+md_cmp_expected=0
+memory_ledger: check=ok sha256=d3b173c8eb3a9ac0c526f58aae77ef1a41f39601cdb7fbd76b4b71a8b5ce7793 bytes=58290
+check_rc=0
+memory_ledger: taxonomy=ok workloads=1 fields=10 bytes=19973 sha256=bf6bc663fd1563e9fe0a4a4181377bf5a02a047c8c9cd617707e2f7d10690e79
+tax_rc=0
+bf6bc663fd1563e9fe0a4a4181377bf5a02a047c8c9cd617707e2f7d10690e79  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/tax.json
+7e584ded8c95f5f0d39f66d57cdba18533a5e5660218d19e62a70a49e5d0142c  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/tax.md
+json_cmp_expected=0
+md_cmp_expected=0
+memory_ledger: gate=pass comparable=True matched_workload=True matched_instrumentation=True comparison_mode=matched_policy_pair gate_scope=overall compile_policy=matched sha256=63bb6e6a1128bed49f0dc6b8ed5fb8efce2549ca8cec5a525c268fe1a8fd643b
+gate_policy_rc=0
+63bb6e6a1128bed49f0dc6b8ed5fb8efce2549ca8cec5a525c268fe1a8fd643b  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/gate_policy.json
+json_cmp_expected=0
+memory_ledger: gate=pass comparable=True matched_workload=True matched_instrumentation=True comparison_mode=permanent_pin gate_scope=overall compile_policy=both_unrecorded_legacy_default_assumed sha256=d522b4e3e1956c5e33cee75a3ab7f885319f4ab64419ff96edeefe826b3753dd
+gate_pinned_rc=0
+d522b4e3e1956c5e33cee75a3ab7f885319f4ab64419ff96edeefe826b3753dd  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_3/demo/gate_pinned.json
+json_cmp_expected=0
+=== coverage_frontier --check ===
+coverage_frontier: OK (total=898 accepted=279 unsupported=619 classified=619 capabilities=9)
+rc=0
+=== coverage_frontier_metamorphic --check ===
+coverage_frontier_metamorphic: OK development_identical=True protected_changed=True privacy=True
+rc=0

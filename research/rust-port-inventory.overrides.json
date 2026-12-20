@@ -106,6 +106,66 @@
       "status": "ported",
       "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
       "notes": "T11.131.5 port: src/tools/strict_endpoint.rs + src/bin/strict_endpoint.rs. Ledger validation, strict-closed counting, construction breakdown and control-fire exit codes; 14-case self-test and text/JSON/malformed/control fixtures match byte-for-byte."
+    },
+    "tools/memory_ledger.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_3-rust-measurement-tools.md",
+      "notes": "T11.131.3 port: src/tools/memory_ledger.rs + src/bin/memory_ledger.rs. Measurement taxonomy (honest unavailable/null fields), pinned dev_real_p384 baseline 404,275,200 B / metrics and fail-closed refusal, build/check/validate/adjudicate/gate/taxonomy CLI, decision-0029 overall/runtime-stage scopes and matched-policy comparison; compact Python-recorded fixtures (ledger JSON/MD, taxonomy JSON/MD, gate/stage/policy/pinned JSON, adjudication) match byte-for-byte, and committed 7.9 MB ledger parses/validates (Infinity tokens supported)."
+    },
+    "tools/doctrine_progress.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_3-rust-measurement-tools.md",
+      "notes": "T11.131.3 port: src/tools/doctrine_progress.rs + src/bin/doctrine_progress.rs. Deterministic progress report and --check freshness validation; committed reports match and real --check output matches recorded Python output."
+    },
+    "tools/research_dashboard.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_3-rust-measurement-tools.md",
+      "notes": "T11.131.3 port: src/tools/research_dashboard.rs + src/bin/research_dashboard.rs. Metric derivation and check mode over research/DASHBOARD.md, research/dashboard.json and research/CLAIMS.md; real --check passes with recorded Python output."
+    },
+    "tools/marginal_cost.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_3-rust-measurement-tools.md",
+      "notes": "T11.131.3 port: src/tools/marginal_cost.rs + src/bin/marginal_cost.rs. Exact decimal accounting, git snapshot windows, receipt footer/erratum parsing, construction-record hand-choices reconciliation and canonical Markdown; generated JSON/MD are byte-identical to committed Python outputs and --check matches."
+    },
+    "tools/coverage_frontier.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_3-rust-measurement-tools.md",
+      "notes": "T11.131.3 port: src/tools/coverage_frontier.rs + src/bin/coverage_frontier.rs. Exact rational leverage/portfolio optimiser, refusal overlay, level-2/3/4 refinement and calibration, capability dependency graph and portfolio documents; real --check matches all four committed Python outputs byte-for-byte."
+    },
+    "tools/coverage_frontier_metamorphic.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_3-rust-measurement-tools.md",
+      "notes": "T11.131.3 port: src/tools/coverage_frontier_metamorphic.rs + src/bin/coverage_frontier_metamorphic.rs. Native temporary-fixture build/mutation, section hashing and privacy checks; --check matches committed Python metamorphic document byte-for-byte."
+    },
+    "tools/lifecycle_perf_receipt.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_3-rust-measurement-tools.md",
+      "notes": "T11.131.3 port: src/tools/lifecycle_perf_receipt.rs + src/bin/lifecycle_perf_receipt.rs. JSON/Markdown generation, --validate and --check match recorded Python outputs; capture mode implemented natively (not run in bounded tests)."
+    },
+    "tools/performance_ambitions_report.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_3-rust-measurement-tools.md",
+      "notes": "T11.131.3 port: src/tools/performance_ambitions_report.rs + src/bin/performance_ambitions_report.rs. JSON/Markdown report matches recorded Python output byte-for-byte; --check drift matches."
+    },
+    "tools/tomont_memory_diagnosis.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_3-rust-measurement-tools.md",
+      "notes": "T11.131.3 port: src/tools/tomont_memory_diagnosis.rs + src/bin/tomont_memory_diagnosis.rs. Native TEK_MEM/TEK_OBJ parser, patch transformation, RSS stage attribution and parse-only report match recorded fixture; capture mode implemented natively via cap.sh/rustc (not run in bounded tests)."
+    },
+    "tools/mem_policy.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_3-rust-measurement-tools.md",
+      "notes": "T11.131.3 port: src/tools/mem_policy.rs + src/bin/mem_policy.rs. Reserve/exclusive/cgroup-only safety decisions and refusal exit codes; 10 recorded fixture cases match stdout/stderr/rc."
+    },
+    "tools/rss_sampler.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_3-rust-measurement-tools.md",
+      "notes": "T11.131.3 port: src/tools/rss_sampler.rs + src/bin/rss_sampler.rs. Native summarize parser/slopes and bounded sample mode; recorded summaries match (normalized input path)."
+    },
+    "tools/ots_status.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_3-rust-measurement-tools.md",
+      "notes": "T11.131.3 port: src/tools/ots_status.rs + src/bin/ots_status.rs. Offline OpenTimestamps proof parser (native SHA-256/SHA-1/RIPEMD-160), JSON/table/check modes match fixtures and real --check passes."
     }
   }
 }
