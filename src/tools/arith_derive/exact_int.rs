@@ -150,6 +150,202 @@ impl ExactInt {
         }
         a
     }
+
+    /// Public wrapper for the positive greatest common divisor.
+    pub fn gcd_value(&self, other: &ExactInt) -> ExactInt {
+        self.gcd(other)
+    }
+
+    /// Python `int(text, 10)` for an optionally signed decimal string with no
+    /// whitespace. Leading zeros are accepted; an empty or malformed string is
+    /// refused.
+    pub fn from_decimal(text: &str) -> Option<ExactInt> {
+        if text.is_empty() {
+            return None;
+        }
+        let (negative, digits) = if let Some(rest) = text.strip_prefix('-') {
+            (true, rest)
+        } else if let Some(rest) = text.strip_prefix('+') {
+            (false, rest)
+        } else {
+            (false, text)
+        };
+        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        let mut limbs: Vec<u64> = Vec::new();
+        let bytes = digits.as_bytes();
+        let mut start = 0usize;
+        let first_len = if bytes.len() % 9 == 0 {
+            9
+        } else {
+            bytes.len() % 9
+        };
+        let mut take = |chunk: &[u8]| {
+            let mut factor = 1u64;
+            let mut value = 0u64;
+            for &b in chunk.iter().rev() {
+                value += (b - b'0') as u64 * factor;
+                factor *= 10;
+            }
+            mul_small_mag(&mut limbs, factor);
+            add_small_mag(&mut limbs, value);
+        };
+        take(&bytes[start..start + first_len]);
+        start += first_len;
+        while start < bytes.len() {
+            take(&bytes[start..start + 9]);
+            start += 9;
+        }
+        let normalized = normalize_limbs(limbs);
+        Some(ExactInt::new(negative, normalized))
+    }
+
+    /// Python `int.bit_length()` (magnitude bit length; `0` is zero).
+    pub fn bit_length(&self) -> u64 {
+        match self.limbs.last() {
+            Some(&top) => (self.limbs.len() as u64 - 1) * 64 + (64 - top.leading_zeros() as u64),
+            None => 0,
+        }
+    }
+
+    pub fn is_even(&self) -> bool {
+        self.limbs.first().map(|l| l & 1 == 0).unwrap_or(true)
+    }
+
+    /// Python `self & 1` (bitwise on two's complement, so `-1 & 1 == 1`).
+    pub fn bit_and_one(&self) -> bool {
+        if self.negative {
+            // floor(-x) is odd exactly when x is odd, since two's complement
+            // negation flips the low bit too: -odd is odd, -even is even.
+            !self.is_even()
+        } else {
+            !self.is_even()
+        }
+    }
+
+    pub fn shl(&self, bits: u64) -> ExactInt {
+        if self.limbs.is_empty() {
+            return ExactInt::zero();
+        }
+        let limb_shift = (bits / 64) as usize;
+        let bit_shift = (bits % 64) as u32;
+        let mut out = vec![0u64; limb_shift];
+        let mut carry = 0u64;
+        for &limb in &self.limbs {
+            if bit_shift == 0 {
+                out.push(limb);
+            } else {
+                out.push((limb << bit_shift) | carry);
+                carry = limb >> (64 - bit_shift);
+            }
+        }
+        if bit_shift != 0 && carry != 0 {
+            out.push(carry);
+        }
+        ExactInt::new(self.negative, out)
+    }
+
+    /// Floor division truncating toward negative infinity and remainder with
+    /// the divisor's sign (Python `divmod`). The divisor must be nonzero.
+    pub fn div_rem_floor(&self, divisor: &ExactInt) -> (ExactInt, ExactInt) {
+        assert!(!divisor.is_zero(), "division by zero");
+        let (q_mag, r_mag) = div_rem_mag(&self.limbs, &divisor.limbs);
+        let same_sign = self.negative == divisor.negative;
+        let mut q = ExactInt::new(!same_sign, q_mag);
+        let mut r = ExactInt::new(self.negative, r_mag);
+        if !r.is_zero() && r.negative != divisor.negative {
+            q = q.sub(&ExactInt::one());
+            r = r.add(divisor);
+        }
+        (q, r)
+    }
+
+    pub fn floor_div(&self, divisor: &ExactInt) -> ExactInt {
+        self.div_rem_floor(divisor).0
+    }
+
+    pub fn floor_mod(&self, divisor: &ExactInt) -> ExactInt {
+        self.div_rem_floor(divisor).1
+    }
+
+    /// Python `self >> bits` (floor division by `2^bits`).
+    pub fn shr_floor(&self, bits: u64) -> ExactInt {
+        if bits == 0 {
+            return self.clone();
+        }
+        let power = ExactInt::one().shl(bits);
+        self.floor_div(&power)
+    }
+
+    pub fn to_i64(&self) -> Option<i64> {
+        if self.limbs.len() > 1 {
+            return None;
+        }
+        let magnitude = self.limbs.first().copied().unwrap_or(0);
+        if self.negative {
+            if magnitude == 1u64 << 63 {
+                Some(i64::MIN)
+            } else if magnitude <= i64::MAX as u64 {
+                Some(-(magnitude as i64))
+            } else {
+                None
+            }
+        } else if magnitude <= i64::MAX as u64 {
+            Some(magnitude as i64)
+        } else {
+            None
+        }
+    }
+
+    pub fn to_u64(&self) -> Option<u64> {
+        if self.negative || self.limbs.len() > 1 {
+            return None;
+        }
+        Some(self.limbs.first().copied().unwrap_or(0))
+    }
+
+    pub fn pow_u64(&self, mut exponent: u64) -> ExactInt {
+        let mut result = ExactInt::one();
+        let mut factor = self.clone();
+        while exponent > 0 {
+            if exponent & 1 == 1 {
+                result = result.mul(&factor);
+            }
+            exponent >>= 1;
+            if exponent > 0 {
+                factor = factor.mul(&factor);
+            }
+        }
+        result
+    }
+}
+
+fn mul_small_mag(limbs: &mut Vec<u64>, factor: u64) {
+    let mut carry = 0u128;
+    for limb in limbs.iter_mut() {
+        let value = *limb as u128 * factor as u128 + carry;
+        *limb = value as u64;
+        carry = value >> 64;
+    }
+    if carry != 0 {
+        limbs.push(carry as u64);
+    }
+}
+
+fn add_small_mag(limbs: &mut Vec<u64>, addend: u64) {
+    let mut carry = addend as u128;
+    for limb in limbs.iter_mut() {
+        if carry == 0 {
+            break;
+        }
+        let value = *limb as u128 + carry;
+        *limb = value as u64;
+        carry = value >> 64;
+    }
+    if carry != 0 {
+        limbs.push(carry as u64);
+    }
 }
 
 impl Ord for ExactInt {

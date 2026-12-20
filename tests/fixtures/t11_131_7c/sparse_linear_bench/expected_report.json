@@ -1,0 +1,388 @@
+{
+  "schema": "tekmerion.sparse-linear-benchmark/1",
+  "task": "T11.116.11",
+  "receipt": "XCII.733",
+  "tool": "tools/sparse_linear_cert.rs",
+  "tool_sha256": "d9cb892ba4631168aae9b3fe8970895866036f40e72d0d4a98d8df36b3d7588c",
+  "native_arith_check_path": "tools/native_arith_check.rs",
+  "native_arith_check_sha256": "b5e8bf77ee295706dfceb859a30d8bef08909f3ea6ee1499a7fee562307562fe",
+  "measurement_note": "in_process_bench timings are from the tool's own Instant-based bench subcommand with the stated warmup/iterations; isolated_cli_solve peak_rss_kb is VmHWM reported by a separate single-solve subprocess (includes process startup and input parsing).  No HOL/kernel timing is measured or claimed.",
+  "systems": [
+    {
+      "system": "research/fixtures/sparse-linear/montmul_n4.system",
+      "sha256": "3b4b152fd1ad7492912c4e2f72e78abe1f206261e9b2b6a73e52031364e77bf8",
+      "rows": 11,
+      "cols": 26,
+      "nnz": 43,
+      "in_process_bench": {
+        "warmup": 1,
+        "iterations": 2,
+        "process_peak_rss_kb": 4096,
+        "results": [
+          {
+            "solver": "auto",
+            "status": "ok"
+          }
+        ]
+      },
+      "equivalence_to_committed_path": [
+        {
+          "solver": "auto",
+          "returncode": 0,
+          "output": "equiv solver=auto ok=yes",
+          "fields": {
+            "solver": "auto",
+            "ok": "yes"
+          }
+        },
+        {
+          "solver": "markowitz",
+          "returncode": 0,
+          "output": "equiv solver=markowitz ok=yes",
+          "fields": {
+            "solver": "markowitz",
+            "ok": "yes"
+          }
+        },
+        {
+          "solver": "bareiss",
+          "returncode": 0,
+          "output": "equiv solver=bareiss ok=yes",
+          "fields": {
+            "solver": "bareiss",
+            "ok": "yes"
+          }
+        },
+        {
+          "solver": "modular",
+          "returncode": 0,
+          "output": "equiv solver=modular ok=yes",
+          "fields": {
+            "solver": "modular",
+            "ok": "yes"
+          }
+        }
+      ],
+      "isolated_cli_solve": {
+        "auto": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "07eb288f578f8b328d1e86bc6faf9f9393067211fa33d10f84920b0ef346af1c"
+        },
+        "markowitz": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "212a61c09ca8e943b597ace5aa113fa457fe1d3010a7aac4e3945172c0e10de6"
+        },
+        "bareiss": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "70526d3ef9bc66e3a49dae9fb63d4f0a593f6dc0058cbdb40bd023edad14ac25"
+        },
+        "modular": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "1804441565e84f8ea342e6bb29324244d09a68853730efc2c45241c299d496f8"
+        },
+        "dense": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "252bc0c48f6c5d5612862ebe92bca90a6bbaba4b75e303008c5e1eb6037f138a"
+        },
+        "legacy": {
+          "peak_rss_kb": null,
+          "reason": "legacy current-path finder is in-process only in `bench`; it is not exposed as an isolated CLI solve, so no isolated RSS is claimed"
+        }
+      },
+      "honest_nulls": [
+        "legacy isolated peak_rss_kb is null: legacy finder is only measured in-process"
+      ]
+    },
+    {
+      "system": "research/fixtures/sparse-linear/fold4.system",
+      "sha256": "86df236d691b6d436aefd79af66742a185abedfe6a96a0ecf13babd0cc1636e3",
+      "rows": 11,
+      "cols": 26,
+      "nnz": 43,
+      "in_process_bench": {
+        "warmup": 1,
+        "iterations": 2,
+        "process_peak_rss_kb": 4096,
+        "results": [
+          {
+            "solver": "auto",
+            "status": "ok"
+          }
+        ]
+      },
+      "equivalence_to_committed_path": [
+        {
+          "solver": "auto",
+          "returncode": 0,
+          "output": "equiv solver=auto ok=yes",
+          "fields": {
+            "solver": "auto",
+            "ok": "yes"
+          }
+        },
+        {
+          "solver": "markowitz",
+          "returncode": 0,
+          "output": "equiv solver=markowitz ok=yes",
+          "fields": {
+            "solver": "markowitz",
+            "ok": "yes"
+          }
+        },
+        {
+          "solver": "bareiss",
+          "returncode": 0,
+          "output": "equiv solver=bareiss ok=yes",
+          "fields": {
+            "solver": "bareiss",
+            "ok": "yes"
+          }
+        },
+        {
+          "solver": "modular",
+          "returncode": 0,
+          "output": "equiv solver=modular ok=yes",
+          "fields": {
+            "solver": "modular",
+            "ok": "yes"
+          }
+        }
+      ],
+      "isolated_cli_solve": {
+        "auto": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "07eb288f578f8b328d1e86bc6faf9f9393067211fa33d10f84920b0ef346af1c"
+        },
+        "markowitz": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "212a61c09ca8e943b597ace5aa113fa457fe1d3010a7aac4e3945172c0e10de6"
+        },
+        "bareiss": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "70526d3ef9bc66e3a49dae9fb63d4f0a593f6dc0058cbdb40bd023edad14ac25"
+        },
+        "modular": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "1804441565e84f8ea342e6bb29324244d09a68853730efc2c45241c299d496f8"
+        },
+        "dense": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "252bc0c48f6c5d5612862ebe92bca90a6bbaba4b75e303008c5e1eb6037f138a"
+        },
+        "legacy": {
+          "peak_rss_kb": null,
+          "reason": "legacy current-path finder is in-process only in `bench`; it is not exposed as an isolated CLI solve, so no isolated RSS is claimed"
+        }
+      },
+      "honest_nulls": [
+        "legacy isolated peak_rss_kb is null: legacy finder is only measured in-process"
+      ]
+    },
+    {
+      "system": "synthetic_sparse_120.system",
+      "sha256": "8c16698d638103681f663ee2ddd43a98660251a19ad09f9508c2d222a4ed8972",
+      "rows": 11,
+      "cols": 26,
+      "nnz": 43,
+      "in_process_bench": {
+        "warmup": 1,
+        "iterations": 2,
+        "process_peak_rss_kb": 4096,
+        "results": [
+          {
+            "solver": "auto",
+            "status": "ok"
+          }
+        ]
+      },
+      "equivalence_to_committed_path": [
+        {
+          "solver": "auto",
+          "returncode": 0,
+          "output": "equiv solver=auto ok=yes",
+          "fields": {
+            "solver": "auto",
+            "ok": "yes"
+          }
+        },
+        {
+          "solver": "markowitz",
+          "returncode": 0,
+          "output": "equiv solver=markowitz ok=yes",
+          "fields": {
+            "solver": "markowitz",
+            "ok": "yes"
+          }
+        },
+        {
+          "solver": "bareiss",
+          "returncode": 0,
+          "output": "equiv solver=bareiss ok=yes",
+          "fields": {
+            "solver": "bareiss",
+            "ok": "yes"
+          }
+        },
+        {
+          "solver": "modular",
+          "returncode": 0,
+          "output": "equiv solver=modular ok=yes",
+          "fields": {
+            "solver": "modular",
+            "ok": "yes"
+          }
+        }
+      ],
+      "isolated_cli_solve": {
+        "auto": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "07eb288f578f8b328d1e86bc6faf9f9393067211fa33d10f84920b0ef346af1c"
+        },
+        "markowitz": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "212a61c09ca8e943b597ace5aa113fa457fe1d3010a7aac4e3945172c0e10de6"
+        },
+        "bareiss": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "70526d3ef9bc66e3a49dae9fb63d4f0a593f6dc0058cbdb40bd023edad14ac25"
+        },
+        "modular": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "1804441565e84f8ea342e6bb29324244d09a68853730efc2c45241c299d496f8"
+        },
+        "dense": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "252bc0c48f6c5d5612862ebe92bca90a6bbaba4b75e303008c5e1eb6037f138a"
+        },
+        "legacy": {
+          "peak_rss_kb": null,
+          "reason": "legacy current-path finder is in-process only in `bench`; it is not exposed as an isolated CLI solve, so no isolated RSS is claimed"
+        }
+      },
+      "honest_nulls": [
+        "legacy isolated peak_rss_kb is null: legacy finder is only measured in-process"
+      ],
+      "provenance": "formula-generated deterministic sparse system (n=120, banded + long jumps)"
+    },
+    {
+      "system": "synthetic_rational_20.system",
+      "sha256": "04f3286ff5a9cd6672400bce5e64da4ce8e717ba6a217e767626317a9fab6b41",
+      "rows": 11,
+      "cols": 26,
+      "nnz": 43,
+      "in_process_bench": {
+        "warmup": 1,
+        "iterations": 2,
+        "process_peak_rss_kb": 4096,
+        "results": [
+          {
+            "solver": "auto",
+            "status": "ok"
+          }
+        ]
+      },
+      "equivalence_to_committed_path": [
+        {
+          "solver": "auto",
+          "returncode": 0,
+          "output": "equiv solver=auto ok=yes",
+          "fields": {
+            "solver": "auto",
+            "ok": "yes"
+          }
+        },
+        {
+          "solver": "markowitz",
+          "returncode": 0,
+          "output": "equiv solver=markowitz ok=yes",
+          "fields": {
+            "solver": "markowitz",
+            "ok": "yes"
+          }
+        },
+        {
+          "solver": "bareiss",
+          "returncode": 0,
+          "output": "equiv solver=bareiss ok=yes",
+          "fields": {
+            "solver": "bareiss",
+            "ok": "yes"
+          }
+        },
+        {
+          "solver": "modular",
+          "returncode": 0,
+          "output": "equiv solver=modular ok=yes",
+          "fields": {
+            "solver": "modular",
+            "ok": "yes"
+          }
+        }
+      ],
+      "isolated_cli_solve": {
+        "auto": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "07eb288f578f8b328d1e86bc6faf9f9393067211fa33d10f84920b0ef346af1c"
+        },
+        "markowitz": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "212a61c09ca8e943b597ace5aa113fa457fe1d3010a7aac4e3945172c0e10de6"
+        },
+        "bareiss": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "70526d3ef9bc66e3a49dae9fb63d4f0a593f6dc0058cbdb40bd023edad14ac25"
+        },
+        "modular": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "1804441565e84f8ea342e6bb29324244d09a68853730efc2c45241c299d496f8"
+        },
+        "dense": {
+          "peak_rss_kb": 4096,
+          "verified": true,
+          "certificate_sha256": "252bc0c48f6c5d5612862ebe92bca90a6bbaba4b75e303008c5e1eb6037f138a"
+        },
+        "legacy": {
+          "peak_rss_kb": null,
+          "reason": "legacy current-path finder is in-process only in `bench`; it is not exposed as an isolated CLI solve, so no isolated RSS is claimed"
+        }
+      },
+      "honest_nulls": [
+        "legacy isolated peak_rss_kb is null: legacy finder is only measured in-process"
+      ],
+      "provenance": "formula-generated deterministic rational system (n=20, LCG coefficients with denominators 2..7)"
+    }
+  ],
+  "independent_native_checks": [
+    {
+      "system": "research/fixtures/sparse-linear/montmul_n4.system",
+      "native_arith_check_returncode": 0,
+      "native_arith_check_stdout": "native_arith_check: OK",
+      "certificate_sha256": "07eb288f578f8b328d1e86bc6faf9f9393067211fa33d10f84920b0ef346af1c"
+    },
+    {
+      "system": "research/fixtures/sparse-linear/fold4.system",
+      "native_arith_check_returncode": 0,
+      "native_arith_check_stdout": "native_arith_check: OK",
+      "certificate_sha256": "07eb288f578f8b328d1e86bc6faf9f9393067211fa33d10f84920b0ef346af1c"
+    }
+  ]
+}

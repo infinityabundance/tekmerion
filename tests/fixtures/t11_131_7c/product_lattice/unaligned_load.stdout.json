@@ -1,0 +1,14 @@
+{
+  "arch": "arm64",
+  "instructions_decoded": 2,
+  "path": null,
+  "refusal": {
+    "code": "UnalignedLimbAccess",
+    "detail": {
+      "index": 7,
+      "offset": 4
+    }
+  },
+  "sha256": "74230a31e020bb8f90c95818fbc39fe3f36c58bd76a37e717e09c2536dc74791",
+  "status": "refused"
+}

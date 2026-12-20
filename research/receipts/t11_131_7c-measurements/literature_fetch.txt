@@ -1,0 +1,10 @@
+External literature fetch (2026-12-20, curl -L --max-time 8..10; Wikipedia HTML pages)
+Each line: URL | http_status | bytes | sha256 | title
+https://en.wikipedia.org/wiki/Barrett_reduction | http=200 | bytes=280088 | sha256=f2f4fe39e15c9c1779f1e65c5ee9995a828a3ee4aaf40945cddf70424b040d24 | Barrett reduction - Wikipedia
+https://en.wikipedia.org/wiki/Montgomery_modular_multiplication | http=200 | bytes=306300 | sha256=bb37d720fd91368e09847f97178bf081d0c96c8396a04a0167272d615a966243 | Montgomery modular multiplication - Wikipedia
+https://en.wikipedia.org/wiki/Farkas%27_lemma | http=200 | bytes=248061 | sha256=3138d4dd48dff134b2888ccbdaa5eef82cce021f33055112304dfabff6635a59 | Farkas' lemma - Wikipedia
+https://en.wikipedia.org/wiki/Karatsuba_algorithm | http=200 | bytes=205599 | sha256=f68a3e702e09da4c745eff40591957c3aad46f843bae5b54f95b6567100a191f | Karatsuba algorithm - Wikipedia
+https://en.wikipedia.org/wiki/Simplex_algorithm | http=200 | bytes=381761 | sha256=3d82ed65f7a694a70a8b3a3d42b3992f77bc575161d27898f1c3b1ebd512a4f4 | Simplex algorithm - Wikipedia
+https://en.wikipedia.org/wiki/Multiplication_algorithm | http=200 | bytes=396776 | sha256=7cf7261d369729aa089befff36b80e5707cff23eb8bda09750ebfb11998ae435 | Multiplication algorithm - Wikipedia
+https://en.wikipedia.org/wiki/Benchmark_(computing) | http=200 | bytes=214624 | sha256=cd84178e6ab4064526fc32522f292534e611ffb34950cf5493c5287ea15a04b8 | Benchmark (computing) - Wikipedia
+https://en.wikipedia.org/wiki/Arbitrary-precision_arithmetic | http=200 | bytes=195983 | sha256=c2fefbe0d14af21e057482ec9cc06d9f9230bca5716c288fed8e5eba712fb396 | Arbitrary-precision arithmetic - Wikipedia

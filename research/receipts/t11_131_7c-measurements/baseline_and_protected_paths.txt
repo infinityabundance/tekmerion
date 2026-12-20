@@ -1,0 +1,41 @@
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+
+$ git rev-parse --short HEAD
+75a19415
+
+$ git --no-optional-locks status --short -- TODO.md research/todo-* research/axis-a tools/*.py tools/bridge*.ml research/decisions
+(empty above means no protected path modified)
+
+$ git --no-optional-locks status --short
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/arith_derive/exact_int.rs
+ M src/tools/arith_derive/mod.rs
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_7c-measurements/
+?? research/receipts/t11_131_7c-rust-arithmetic-lattice-policy-tools.md
+?? src/bin/acceleration_policy.rs
+?? src/bin/attempt_budget.rs
+?? src/bin/bounded_parallel_bench.rs
+?? src/bin/linear_bound_cert.rs
+?? src/bin/modular_arith.rs
+?? src/bin/product_lattice.rs
+?? src/bin/sparse_linear_bench.rs
+?? src/bin/tiered_exact_arith_bench.rs
+?? src/tools/acceleration_policy.rs
+?? src/tools/attempt_budget.rs
+?? src/tools/bench_common.rs
+?? src/tools/big_math.rs
+?? src/tools/bounded_parallel_bench.rs
+?? src/tools/instruction_sim_core.rs
+?? src/tools/linear_bound_cert.rs
+?? src/tools/modular_arith.rs
+?? src/tools/product_lattice.rs
+?? src/tools/py_json.rs
+?? src/tools/sparse_linear_bench.rs
+?? src/tools/tiered_exact_arith_bench.rs
+?? tests/fixtures/t11_131_7c/
+?? tests/t11_131_7c_arithmetic_lattice_policy_tools.rs

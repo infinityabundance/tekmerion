@@ -1,0 +1,1 @@
+VERIFIED kind=linear-inequality-bound vars=3 equalities=2 inequalities=1 derived_bound=1/1 target_bound=1/1 payload_bytes=286 digest=c4289241620943bf59e021d0faa1ff7ccedba41c26df0a00cab67201104732b3

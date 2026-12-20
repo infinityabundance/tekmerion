@@ -1,0 +1,17 @@
+{
+  "arch": "arm64",
+  "instructions_decoded": 11,
+  "path": null,
+  "refusal": {
+    "code": "NonContiguousFamilyIndices",
+    "detail": {
+      "loaded": [
+        1,
+        2
+      ],
+      "role": "factor"
+    }
+  },
+  "sha256": "08a9c1b2abd8fb918af85c598df91baa91001dc725abb0a7bc51ea21b5ba7fd5",
+  "status": "refused"
+}

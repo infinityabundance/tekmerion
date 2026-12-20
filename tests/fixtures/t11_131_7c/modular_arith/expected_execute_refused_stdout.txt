@@ -1,0 +1,10 @@
+{
+ "refusal": {
+  "code": "InputExceedsDeclaredWidth",
+  "detail": {
+   "input_bits": 129,
+   "width": 128
+  }
+ },
+ "status": "refused"
+}

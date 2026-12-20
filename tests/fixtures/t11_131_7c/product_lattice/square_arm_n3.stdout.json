@@ -1,0 +1,285 @@
+{
+  "arch": "arm64",
+  "equivalence": {
+    "exact_numeric": {
+      "failed": 0,
+      "method": "deterministic splitmix64 limbs; exact Python integers",
+      "passed": 16,
+      "seed": 1858,
+      "vectors": 16
+    },
+    "output_stores": {
+      "families": 1,
+      "words": 6
+    },
+    "structural": {
+      "lattice_complete": true,
+      "output_checked": true,
+      "output_words_checked": 6,
+      "positions_consistent": true,
+      "pure_sink_positions": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  },
+  "evidence": {
+    "addend_family_count": 0,
+    "loaded_family_limb_counts": [
+      3
+    ],
+    "non_lattice_multiplies": 0,
+    "notes": [],
+    "position_conflicts": 0,
+    "product_events": 6
+  },
+  "instructions_decoded": 70,
+  "lattice": {
+    "addends": [],
+    "canonical_terms": [
+      {
+        "exponent": 0,
+        "factors": [
+          0,
+          0
+        ],
+        "kind": "diagonal",
+        "weight": 1
+      },
+      {
+        "exponent": 1,
+        "factors": [
+          0,
+          1
+        ],
+        "kind": "cross",
+        "weight": 2
+      },
+      {
+        "exponent": 2,
+        "factors": [
+          0,
+          2
+        ],
+        "kind": "cross",
+        "weight": 2
+      },
+      {
+        "exponent": 2,
+        "factors": [
+          1,
+          1
+        ],
+        "kind": "diagonal",
+        "weight": 1
+      },
+      {
+        "exponent": 3,
+        "factors": [
+          1,
+          2
+        ],
+        "kind": "cross",
+        "weight": 2
+      },
+      {
+        "exponent": 4,
+        "factors": [
+          2,
+          2
+        ],
+        "kind": "diagonal",
+        "weight": 1
+      }
+    ],
+    "exponents": {
+      "0": 1,
+      "1": 1,
+      "2": 2,
+      "3": 1,
+      "4": 1
+    },
+    "kind": "square",
+    "product_event_count": 6,
+    "sizes": [
+      3
+    ],
+    "square_representation": {
+      "cross_source": "single_product_doubled",
+      "diagonal_terms": [
+        {
+          "exponent": 0,
+          "factors": [
+            0,
+            0
+          ],
+          "weight": 1
+        },
+        {
+          "exponent": 2,
+          "factors": [
+            1,
+            1
+          ],
+          "weight": 1
+        },
+        {
+          "exponent": 4,
+          "factors": [
+            2,
+            2
+          ],
+          "weight": 1
+        }
+      ],
+      "doubled_cross_terms": [
+        {
+          "exponent": 1,
+          "factors": [
+            0,
+            1
+          ],
+          "weight": 2
+        },
+        {
+          "exponent": 2,
+          "factors": [
+            0,
+            2
+          ],
+          "weight": 2
+        },
+        {
+          "exponent": 3,
+          "factors": [
+            1,
+            2
+          ],
+          "weight": 2
+        }
+      ],
+      "event_pair_counts": {
+        "0,0": 1,
+        "0,1": 1,
+        "0,2": 1,
+        "1,1": 1,
+        "1,2": 1,
+        "2,2": 1
+      }
+    },
+    "term_count": 6,
+    "weighted_term_count": 9
+  },
+  "ops_decoded": 73,
+  "path": null,
+  "schedule": {
+    "class": "comba",
+    "features": {
+      "diagonal_major": true,
+      "independent_partials": false,
+      "pre_final_merge_components": 1,
+      "product_order_length": 6,
+      "row_major": true,
+      "schedule_groups": 3
+    },
+    "product_order": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        2
+      ]
+    ]
+  },
+  "sha256": "716478e476dade4acf4fd9d6e1ba13ce505766f1cad3441860ad9551b5a7c7b4",
+  "status": "recognized",
+  "structure_signature": {
+    "payload": {
+      "addends": [],
+      "kind": "square",
+      "schema": "tekmerion.product-lattice/v1",
+      "sizes": [
+        3
+      ],
+      "terms": [
+        {
+          "exponent": 0,
+          "factors": [
+            0,
+            0
+          ],
+          "kind": "diagonal",
+          "weight": 1
+        },
+        {
+          "exponent": 1,
+          "factors": [
+            0,
+            1
+          ],
+          "kind": "cross",
+          "weight": 2
+        },
+        {
+          "exponent": 2,
+          "factors": [
+            0,
+            2
+          ],
+          "kind": "cross",
+          "weight": 2
+        },
+        {
+          "exponent": 2,
+          "factors": [
+            1,
+            1
+          ],
+          "kind": "diagonal",
+          "weight": 1
+        },
+        {
+          "exponent": 3,
+          "factors": [
+            1,
+            2
+          ],
+          "kind": "cross",
+          "weight": 2
+        },
+        {
+          "exponent": 4,
+          "factors": [
+            2,
+            2
+          ],
+          "kind": "diagonal",
+          "weight": 1
+        }
+      ]
+    },
+    "sha256": "283a93734ac63cda23077408c93203e6e01c5f51f4d9eeec664e00fb87d69417"
+  }
+}

@@ -1,0 +1,17 @@
+#!/bin/sh
+cmd="$1"
+dir=$(dirname "$0")
+case "$cmd" in
+  verify)
+    printf '%s\n' '{"equivalence":{"ok":true},"status":"verified","stub":true}'
+    exit 0
+    ;;
+  bench)
+    cat "$dir/bench_response.json"
+    exit 0
+    ;;
+  *)
+    echo "bad command" >&2
+    exit 2
+    ;;
+esac

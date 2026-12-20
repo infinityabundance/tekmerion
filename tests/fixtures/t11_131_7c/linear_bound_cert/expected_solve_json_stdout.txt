@@ -1,0 +1,38 @@
+{
+  "certificate": "tekmerion-linear-bound-cert/v1\nclaim=linear-inequality-bound\nvars=q qr y_q\nwitness q=1/1 qr=0/1 y_q=-1/1\nequalities=2\nequality=e0 q=1/1 y_q=1/1 = 0/1\nequality=e1 qr=1/1 y_q=-1/1 = 1/1\ninequalities=1\ninequality=i0 qr=-1/1 <= 0/1\ntarget q=1/1 <= 1/1\nlambda=e0 1/1\nlambda=e1 1/1\nmu=i0 1/1\ndigest=sha256:c4289241620943bf59e021d0faa1ff7ccedba41c26df0a00cab67201104732b3\n",
+  "ops": {
+    "dual": {
+      "cols": 6,
+      "pivots": 4,
+      "rows": 4
+    },
+    "primal": {
+      "cols": 7,
+      "pivots": 3,
+      "rows": 3
+    }
+  },
+  "status": "certified",
+  "verified": {
+    "derived_bound": "1/1",
+    "digest": "c4289241620943bf59e021d0faa1ff7ccedba41c26df0a00cab67201104732b3",
+    "equalities": 2,
+    "inequalities": 1,
+    "kind": "linear-inequality-bound",
+    "lambda": [
+      "1/1",
+      "1/1"
+    ],
+    "mu": [
+      "1/1"
+    ],
+    "payload_bytes": 286,
+    "target_bound": "1/1",
+    "vars": 3,
+    "witness": {
+      "q": "1/1",
+      "qr": "0/1",
+      "y_q": "-1/1"
+    }
+  }
+}

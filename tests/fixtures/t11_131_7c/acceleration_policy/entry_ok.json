@@ -1,0 +1,24 @@
+{
+  "capability": "generic-instruction-effect",
+  "kind": "instruction-effect",
+  "payload": {
+    "effect": {
+      "control_flow": false,
+      "registers": [
+        "x0"
+      ],
+      "writes_flags": false,
+      "writes_memory": false
+    }
+  },
+  "provenance": {
+    "basis": "instruction-bytes-and-arch",
+    "source": "approved-decoder",
+    "tags": []
+  },
+  "scope": {
+    "mode": "sealed",
+    "namespace": "task-task-a",
+    "task_id": "task-a"
+  }
+}

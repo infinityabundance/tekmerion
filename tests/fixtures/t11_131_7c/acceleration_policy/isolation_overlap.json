@@ -1,0 +1,59 @@
+{
+  "jobs": [
+    {
+      "cleanup": true,
+      "cross_worker_channels": [],
+      "environment": {
+        "PATH": "/usr/bin:/bin"
+      },
+      "id": "j0",
+      "inherited_fds": [],
+      "isolation": "/tmp/t11c-accel/j0/isolation.txt",
+      "open_fds": [
+        0,
+        1,
+        2
+      ],
+      "out": "/tmp/t11c-accel/j0/out.txt",
+      "parent_unchanged": true,
+      "pgrp_equal": true,
+      "pid": 101,
+      "plugin_loaded_in": "child",
+      "scratch_purged": true,
+      "setsid": false,
+      "task_id": "task-a",
+      "workdir": "/tmp/t11c-accel/j0/scratch",
+      "workdir_fresh": true,
+      "workdir_mode": "0700",
+      "workdir_owner_ok": true
+    },
+    {
+      "cleanup": true,
+      "cross_worker_channels": [],
+      "environment": {
+        "PATH": "/usr/bin:/bin"
+      },
+      "id": "j1",
+      "inherited_fds": [],
+      "isolation": "/tmp/t11c-accel/j1/isolation.txt",
+      "open_fds": [
+        0,
+        1,
+        2
+      ],
+      "out": "/tmp/t11c-accel/j1/out.txt",
+      "parent_unchanged": true,
+      "pgrp_equal": true,
+      "pid": 102,
+      "plugin_loaded_in": "child",
+      "scratch_purged": true,
+      "setsid": false,
+      "task_id": "task-b",
+      "workdir": "/tmp/t11c-accel/j0/scratch/sub",
+      "workdir_fresh": true,
+      "workdir_mode": "0700",
+      "workdir_owner_ok": true
+    }
+  ],
+  "shared_temp_dirs": []
+}

@@ -1,0 +1,7 @@
+#!/bin/sh
+if [ "$1" = "--tool=cachegrind" ] && [ "$2" = "--version" ]; then
+  echo "valgrind-3.22.0-stub"
+  exit 0
+fi
+echo "stub cachegrind error" >&2
+exit 1

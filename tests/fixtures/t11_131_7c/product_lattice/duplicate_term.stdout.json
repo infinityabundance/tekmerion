@@ -1,0 +1,20 @@
+{
+  "arch": "arm64",
+  "instructions_decoded": 102,
+  "path": null,
+  "refusal": {
+    "code": "DuplicateTerm",
+    "detail": {
+      "duplicate_count": 1,
+      "first": {
+        "count": 2,
+        "pair": [
+          2,
+          2
+        ]
+      }
+    }
+  },
+  "sha256": "4d2c9a1a60b0520ffda718a1d4d528e587cac9a5f0356fad69157eb8bcc02fc1",
+  "status": "refused"
+}

@@ -1,0 +1,15 @@
+{
+  "arch": "arm64",
+  "instructions_decoded": null,
+  "path": null,
+  "refusal": {
+    "code": "MalformedInstruction",
+    "detail": {
+      "index": 9,
+      "mnemonic": "mul",
+      "operands": 2
+    }
+  },
+  "sha256": "a00bce2e95250bc2b3350f1b70e59992e566e7b57a889147de976dd7cb4a40e8",
+  "status": "refused"
+}

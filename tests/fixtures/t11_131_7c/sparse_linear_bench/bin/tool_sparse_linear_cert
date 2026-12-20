@@ -1,0 +1,38 @@
+#!/bin/sh
+cmd="$1"
+dir=$(dirname "$0")
+solver="auto"
+out=""
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "--solver" ]; then solver="$arg"; fi
+  if [ "$prev" = "--out" ]; then out="$arg"; fi
+  prev="$arg"
+done
+case "$cmd" in
+  bench)
+    cat "$dir/bench_response.json"
+    exit 0
+    ;;
+  equiv)
+    echo "equiv solver=$solver ok=yes"
+    exit 0
+    ;;
+  solve)
+    if [ -z "$out" ]; then
+      echo "solve missing --out" >&2
+      exit 1
+    fi
+    printf 'stub-certificate solver=%s\n' "$solver" > "$out"
+    echo "peak_rss_kb=4096" >&2
+    exit 0
+    ;;
+  verify)
+    echo "verified"
+    exit 0
+    ;;
+  *)
+    echo "bad command" >&2
+    exit 2
+    ;;
+esac

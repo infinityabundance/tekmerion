@@ -1,0 +1,159 @@
+{
+  "cases": [
+    {
+      "base": 18446744073709551616,
+      "expect": "ok",
+      "id": "identify_pm127",
+      "modulus": "pm127",
+      "op": "identify_modulus",
+      "radix_bits": 128
+    },
+    {
+      "base": 65536,
+      "expect": "ok",
+      "id": "identify_comp32",
+      "modulus": "comp32",
+      "op": "identify_modulus",
+      "radix_bits": 32
+    },
+    {
+      "expect": "ok",
+      "id": "pm_p_minus_1",
+      "input": "170141183460469231731687303715884105714",
+      "modulus": "pm127",
+      "op": "reduce_pseudo_mersenne",
+      "width": 512
+    },
+    {
+      "expect": {
+        "refused": "InputExceedsDeclaredWidth"
+      },
+      "id": "pm_declared_width_refusal",
+      "input": "340282366920938463463374607431768211457",
+      "modulus": "pm127",
+      "op": "reduce_pseudo_mersenne",
+      "width": 128
+    },
+    {
+      "expect": "ok",
+      "id": "sol_p",
+      "input": "170141183460469231713240559642174554113",
+      "modulus": "sol127",
+      "op": "reduce_solinas",
+      "width": 512
+    },
+    {
+      "expect": {
+        "refused": "SolinasTooDense"
+      },
+      "id": "sol_too_dense_refusal",
+      "input": "1",
+      "max_terms": 1,
+      "modulus": "sol127",
+      "op": "reduce_solinas"
+    },
+    {
+      "base": 8,
+      "expect": "ok",
+      "id": "bar17_error2_2703",
+      "input": "2703",
+      "modulus": "small17",
+      "n": 2,
+      "op": "reduce_barrett"
+    },
+    {
+      "base": 18446744073709551616,
+      "expect": {
+        "refused": "BarrettRadixMismatch"
+      },
+      "id": "bar192_wrong_n_refusal",
+      "input": "1",
+      "modulus": "bar192",
+      "n": 2,
+      "op": "reduce_barrett"
+    },
+    {
+      "base": 8,
+      "expect": "ok",
+      "id": "wide_bar17_4chunks",
+      "input": "16777215",
+      "modulus": "small17",
+      "n": 2,
+      "op": "reduce_wide_barrett"
+    },
+    {
+      "expect": "ok",
+      "id": "mont_zero",
+      "input": "0",
+      "modulus": "bar192",
+      "op": "reduce_montgomery",
+      "radix_bits": 192
+    },
+    {
+      "expect": {
+        "refused": "ModulusNotOdd"
+      },
+      "id": "mont_even_mod_refusal",
+      "input": "1",
+      "modulus": "even_mod",
+      "op": "reduce_montgomery",
+      "radix_bits": 128
+    },
+    {
+      "expect": "ok",
+      "id": "gen_binary_pm_wide",
+      "input": "1606938044258990275541962092341162602522202993782792835301375",
+      "modulus": "pm127",
+      "op": "reduce_generic_binary"
+    },
+    {
+      "expect": "ok",
+      "id": "ext_pm_a2",
+      "input": "2",
+      "modulus": "pm127",
+      "op": "invert_extended_euclid"
+    },
+    {
+      "expect": {
+        "refused": "NotInvertible"
+      },
+      "id": "ext_not_invertible_refusal",
+      "input": "3",
+      "modulus": "comp32",
+      "op": "invert_extended_euclid"
+    },
+    {
+      "expect": "ok",
+      "id": "bin_pm_a2",
+      "input": "2",
+      "modulus": "pm127",
+      "op": "invert_binary_gcd"
+    },
+    {
+      "expect": {
+        "refused": "EvenModulusUnsupported"
+      },
+      "id": "bin_even_mod_refusal",
+      "input": "3",
+      "modulus": "even_mod",
+      "op": "invert_binary_gcd"
+    },
+    {
+      "expect": "ok",
+      "id": "bez_comp_a3",
+      "input": "3",
+      "modulus": "comp32",
+      "op": "bezout_extended"
+    }
+  ],
+  "description": "Synthetic/private modular reduction and inversion fixture for tools/modular_arith.py (T11.116.24 / XCII.745). Moduli are explicit synthetic values; all classes and identities are derived from the numeric modulus value, never from names.",
+  "moduli": {
+    "bar192": "3138550867693340381998224481741700490914015079525922798613",
+    "comp32": "4294967295",
+    "even_mod": "170141183460469231731687303715884105716",
+    "pm127": "170141183460469231731687303715884105715",
+    "small17": "17",
+    "sol127": "170141183460469231713240559642174554113"
+  },
+  "schema": "tekmerion.modular-arithmetic-fixture/v1"
+}

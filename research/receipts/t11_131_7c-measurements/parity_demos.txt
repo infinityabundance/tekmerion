@@ -1,0 +1,475 @@
+### modular_arith --check
+$ target/debug/modular_arith --check
+rc=0 stdout_bytes=62 stdout_sha256=ca7e4022f074075c24e02d93bb3cbf531b9c9119a4407e1d1342449014758ea2 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| modular_arith: OK (cases=90 ok=74 refused=16 ops=11 kinds=10)
+### modular_arith run fixture
+$ target/debug/modular_arith run tests/fixtures/t11_131_7c/modular_arith/cases.json
+rc=0 stdout_bytes=29503 stdout_sha256=255379768e21c726a83504d4a88d269444473c1062d22b9836262a8f34b3b3f8 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {
+  out|  "cases": [
+  out|   {
+  out|    "certificate": {
+  out|     "checks": {
+  out|      "classification_from_value_only": true,
+  out|      "generic_always_applicable": true
+  out|     },
+  out|     "classes": {
+  out|      "barrett": {
+  out|       "base": 18446744073709551616,
+  out|       "mu": "680564733841876926926749214863536422964",
+  out|       "n": 2,
+  out|       "rem_mu": "676",
+  out|       "supported": true
+  out|      },
+  out|      "generic": {
+  out|       "p": "170141183460469231731687303715884105715",
+  out|       "supported": true
+  out|      },
+  out|      "montgomery": {
+  out|       "R": "340282366920938463463374607431768211456",
+  out|       "k": "45807241700895562389300427923507259231",
+  out|       "p_prime": "91614483401791124778600855847014518469",
+  out|       "radix_bits": 128,
+  out|       "supported": true
+  out|      },
+  out|      "pseudo_mersenne": {
+  out|       "d": "13",
+  out|       "k": 127,
+  out|       "offset_bit_limit": 63,
+  out|       "offset_bits": 4,
+  out|       "p": "170141183460469231731687303715884105715",
+  out|       "supported": true,
+  out|       "two_k": "170141183460469231731687303715884105728"
+  out|      },
+  out|      "solinas": {
+  out|       "C": "13",
+  out|       "k": 127,
+  out|       "max_terms": 8,
+  out|       "non_adjacent": true,
+  out|       "p": "170141183460469231731687303715884105715",
+  out|       "sparsity": 3,
+  out|       "sum_verified": true,
+  out|       "supported": true,
+  out|       "terms": [
+  out|        {
+  out|         "coefficient": 1,
+  out|         "shift": 0
+  out|        },
+  out|        {
+  out|         "coefficient": -1,
+  out|         "shift": 2
+  out|        },
+  out|        {
+  out|         "coefficient": 1,
+  out|         "shift": 4
+  out|        }
+  out|       ]
+  out|      }
+  out|     out| ... (truncated, see bytes/sha)
+cmp_expected_run_report_rc=0
+### modular_arith verify report
+$ target/debug/modular_arith verify tests/fixtures/t11_131_7c/modular_arith/expected_run_report.json
+rc=0 stdout_bytes=121 stdout_sha256=470bd89144f6ff24b9bd1ed1e2432d7111e8388db8158c0ff0fa9e880ec2188d stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| modular_arith: verified cases=17 ok=11 refused=6 sha256=1d54e3d2181bff8ed5617bb4d0a86b2d8b664c0c881c776a98ee22d28d0a136d
+### modular_arith identify pm127
+$ target/debug/modular_arith identify 170141183460469231731687303715884105715 --base 18446744073709551616 --radix-bits 128
+rc=0 stdout_bytes=1355 stdout_sha256=4d7fbf63b6712a9b5c18e70bb778ddb2a882aed864f3c7712d58741519ddd8df stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {
+  out|  "checks": {
+  out|   "classification_from_value_only": true,
+  out|   "generic_always_applicable": true
+  out|  },
+  out|  "classes": {
+  out|   "barrett": {
+  out|    "base": 18446744073709551616,
+  out|    "mu": "680564733841876926926749214863536422964",
+  out|    "n": 2,
+  out|    "rem_mu": "676",
+  out|    "supported": true
+  out|   },
+  out|   "generic": {
+  out|    "p": "170141183460469231731687303715884105715",
+  out|    "supported": true
+  out|   },
+  out|   "montgomery": {
+  out|    "R": "340282366920938463463374607431768211456",
+  out|    "k": "45807241700895562389300427923507259231",
+  out|    "p_prime": "91614483401791124778600855847014518469",
+  out|    "radix_bits": 128,
+  out|    "supported": true
+  out|   },
+  out|   "pseudo_mersenne": {
+  out|    "d": "13",
+  out|    "k": 127,
+  out|    "offset_bit_limit": 63,
+  out|    "offset_bits": 4,
+  out|    "p": "170141183460469231731687303715884105715",
+  out|    "supported": true,
+  out|    "two_k": "170141183460469231731687303715884105728"
+  out|   },
+  out|   "solinas": {
+  out|    "C": "13",
+  out|    "k": 127,
+  out|    "max_terms": 8,
+  out|    "non_adjacent": true,
+  out|    "p": "170141183460469231731687303715884105715",
+  out|    "sparsity": 3,
+  out|    "sum_verified": true,
+  out|    "supported": true,
+  out|    "terms": [
+  out|     {
+  out|      "coefficient": 1,
+  out|      "shift": 0
+  out|     },
+  out|     {
+  out|      "coefficient": -1,
+  out|      "shift": 2
+  out|     },
+  out|     {
+  out|      "coefficient": 1,
+  out|      "shift": 4
+  out|     }
+  out|    ]
+  out|   }
+  out|  },
+  out|  "identity": {
+  out|   "base": 18446744073709551616,
+  out|   "p": "170141183460469231731687303715884105715",
+  out|   "radix_bits": 128
+  out|  },
+  out|  "kind": "modulus_identification"
+  out| }
+### modular_arith execute ok
+$ target/debug/modular_arith execute tests/fixtures/t11_131_7c/modular_arith/request_ok.json
+rc=0 stdout_bytes=1039 stdout_sha256=7c87a092a788810094227615015a590e2f9539e970c82e6a183dc0bfda4c2c2f stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {
+  out|  "certificate": {
+  out|   "bound": {
+  out|    "bound_after_folds": "456975",
+  out|    "fold_bound": 5,
+  out|    "input_width": 512,
+  out|    "max_conditional_subtractions": 1,
+  out|    "method": "fold_contraction"
+  out|   },
+  out|   "checks": {
+  out|    "cond_subtractions_le_one": true,
+  out|    "each_fold_identity": true,
+  out|    "final_below_2k": true,
+  out|    "fold_count_within_derived_bound": true,
+  out|    "identity_p_eq_2k_minus_d": true,
+  out|    "offset_nonnegative_below_p": true,
+  out|    "remainder_in_range": true,
+  out|    "telescoped_identity": true
+  out|   },
+  out|   "final": {
+  out|    "conditional_subtractions": 0,
+  out|    "pre_conditional": "170141183460469231731687303715884105714",
+  out|    "quotient": "0",
+  out|    "remainder": "170141183460469231731687303715884105714"
+  out|   },
+  out|   "fold_count": 0,
+  out|   "folds": [],
+  out|   "identity": {
+  out|    "d": "13",
+  out|    "k": 127,
+  out|    "p": "170141183460469231731687303715884105715",
+  out|    "two_k": "170141183460469231731687303715884105728"
+  out|   },
+  out|   "input": {
+  out|    "width": 512,
+  out|    "width_source": "declared",
+  out|    "x": "170141183460469231731687303715884105714"
+  out|   },
+  out|   "kind": "pseudo_mersenne_reduction"
+  out|  },
+  out|  "status": "ok"
+  out| }
+### modular_arith execute refused
+$ target/debug/modular_arith execute tests/fixtures/t11_131_7c/modular_arith/request_refused.json
+rc=3 stdout_bytes=138 stdout_sha256=60258440965c60c37402dc2e3acd5452021dfdb498b7a7ded1bfa200f31ac4a0 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {
+  out|  "refusal": {
+  out|   "code": "InputExceedsDeclaredWidth",
+  out|   "detail": {
+  out|    "input_bits": 129,
+  out|    "width": 128
+  out|   }
+  out|  },
+  out|  "status": "refused"
+  out| }
+### modular_arith execute malformed json
+$ target/debug/modular_arith execute tests/fixtures/t11_131_7c/modular_arith/malformed.json
+rc=1 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_bytes=92 stderr_sha256=488f655c820c18583a0d65826758415d3dbc0fa2bdc8a8b8d56cbc1fe9dbff22
+  err| modular_arith: REFUSED MalformedJson {"reason":"Expecting value: line 1 column 1 (char 0)"}
+### modular_arith path guard
+$ target/debug/modular_arith run tests/fixtures/t11_131_7c/modular_arith/forbidden.ml
+rc=1 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_bytes=153 stderr_sha256=dfcde1b6190b5c1706fecba5b79cc4d8cc31a98706923108e3f13d18b19646f3
+  err| modular_arith: REFUSED ForbiddenInputPath {"path":"/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_7c/modular_arith/forbidden.ml","reason":"ml_file"}
+### product_lattice --check
+$ target/debug/product_lattice --check
+rc=0 stdout_bytes=222 stdout_sha256=c356a1f38fc82f5f08609d912e1dee079ef1cd868674cc6ba09fe34ecf3ebd3d stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| product_lattice: OK (fixtures=30 recognized=16 refused=14 schedules={'comba': 2, 'independent_carry': 1, 'interleaved': 1, 'schoolbook': 12} architectures={'arm64': 15, 'x86_64': 1} kinds={'rectangular': 14, 'square': 2})
+### product_lattice recognize schoolbook_arm_n3
+$ target/debug/product_lattice recognize tests/fixtures/t11_131_7c/product_lattice/recognized/schoolbook_arm_n3.S
+rc=0 stdout_bytes=4986 stdout_sha256=c004f4c0dd33132ccaa721a0002489bef6c924f966bcf104b65e20a83297f28b stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {
+  out|   "arch": "arm64",
+  out|   "equivalence": {
+  out|     "exact_numeric": {
+  out|       "failed": 0,
+  out|       "method": "deterministic splitmix64 limbs; exact Python integers",
+  out|       "passed": 16,
+  out|       "seed": 1858,
+  out|       "vectors": 16
+  out|     },
+  out|     "output_stores": {
+  out|       "families": 1,
+  out|       "words": 6
+  out|     },
+  out|     "structural": {
+  out|       "lattice_complete": true,
+  out|       "output_checked": true,
+  out|       "output_words_checked": 6,
+  out|       "positions_consistent": true,
+  out|       "pure_sink_positions": [
+  out|         0,
+  out|         1,
+  out|         2,
+  out|         3,
+  out|         4,
+  out|         5
+  out|       ]
+  out|     }
+  out|   },
+  out|   "evidence": {
+  out|     "addend_family_count": 0,
+  out|     "loaded_family_limb_counts": [
+  out|       3,
+  out|       3
+  out|     ],
+  out|     "non_lattice_multiplies": 0,
+  out|     "notes": [],
+  out|     "position_conflicts": 0,
+  out|     "product_events": 9
+  out|   },
+  out|   "instructions_decoded": 100,
+  out|   "lattice": {
+  out|     "addends": [],
+  out|     "canonical_terms": [
+  out|       {
+  out|         "exponent": 0,
+  out|         "factors": [
+  out|           0,
+  out|           0
+  out|         ],
+  out|         "kind": "product",
+  out|         "weight": 1
+  out|       },
+  out|       {
+  out|         "exponent": 1,
+  out|         "factors": [
+  out|           0,
+  out|           1
+  out|         ],
+  out|         "kind": "product",
+  out|         "weight": 1
+  out|       },
+  out|       {
+  out|         "exponent": 1,
+  out|         "factors": [
+  out|           1,
+  out|           0
+  out|         ],
+  out|         "kind": "product",
+  out|         "weight": 1
+  out|       },
+  out|       {
+  out|         "exponent": 2,
+  out|         "factors": [
+  out|           0,
+  out|           2
+  out|         ],
+  out|         "kind": "prod  out| ... (truncated, see bytes/sha)
+cmp_schoolbook_arm_n3_stdout_rc=0
+### product_lattice recognize unaligned_load refusal
+$ target/debug/product_lattice recognize tests/fixtures/t11_131_7c/product_lattice/negative/unaligned_load.S
+rc=1 stdout_bytes=283 stdout_sha256=a6e34cf1e4fdcfbbf3701a44661a14254c0d512c44c24cc4bb51f4d30352e4ef stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {
+  out|   "arch": "arm64",
+  out|   "instructions_decoded": 2,
+  out|   "path": null,
+  out|   "refusal": {
+  out|     "code": "UnalignedLimbAccess",
+  out|     "detail": {
+  out|       "index": 7,
+  out|       "offset": 4
+  out|     }
+  out|   },
+  out|   "sha256": "74230a31e020bb8f90c95818fbc39fe3f36c58bd76a37e717e09c2536dc74791",
+  out|   "status": "refused"
+  out| }
+### linear_bound_cert --check
+$ target/debug/linear_bound_cert --check
+rc=0 stdout_bytes=71 stdout_sha256=6d2d265ebb17d76369b6eae20099cba6ea34bb3e48ecc442d9ec99604a16edd0 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| linear_bound_cert: OK (cases=11 certified=6 refused=5 refusal_kinds=3)
+### linear_bound_cert run cases
+$ target/debug/linear_bound_cert run tests/fixtures/t11_131_7c/linear_bound_cert/cases.json
+rc=0 stdout_bytes=13659 stdout_sha256=a46c4f833a57d7a4d469be7c0b539993c5a823bd4b7c3ff99063c9f1a4981582 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {
+  out|   "cases": [
+  out|     {
+  out|       "certificate": "tekmerion-linear-bound-cert/v1\nclaim=linear-inequality-bound\nvars=x y\nwitness x=3/1 y=3/1\nequalities=1\nequality=e0 x=1/1 y=-1/1 = 0/1\ninequalities=1\ninequality=i0 x=1/1 <= 3/1\ntarget y=1/1 <= 3/1\nlambda=e0 -1/1\nmu=i0 1/1\ndigest=sha256:e8cd16d24bbf848a8527cf13712d3d452a6c77b435e23e30137a64f8c06f8238\n",
+  out|       "digest": "sha256:90936e8f7212db30d573e9c26ece85d0fbfbc5acc1630f7b8bdb8259458d6e52",
+  out|       "id": "correlated_equality_transfer",
+  out|       "ops": {
+  out|         "dual": {
+  out|           "cols": 4,
+  out|           "pivots": 3,
+  out|           "rows": 3
+  out|         },
+  out|         "primal": {
+  out|           "cols": 5,
+  out|           "pivots": 2,
+  out|           "rows": 2
+  out|         }
+  out|       },
+  out|       "source": "synthetic-correlated-v1",
+  out|       "status": "certified",
+  out|       "verified": {
+  out|         "derived_bound": "3/1",
+  out|         "digest": "e8cd16d24bbf848a8527cf13712d3d452a6c77b435e23e30137a64f8c06f8238",
+  out|         "equalities": 1,
+  out|         "inequalities": 1,
+  out|         "kind": "linear-inequality-bound",
+  out|         "lambda": [
+  out|           "-1/1"
+  out|         ],
+  out|         "mu": [
+  out|           "1/1"
+  out|         ],
+  out|         "payload_bytes": 221,
+  out|         "target_bound": "3/1",
+  out|         "vars": 2,
+  out|         "witness": {
+  out|           "x": "3/1",
+  out|           "y": "3/1"
+  out|         }
+  out|       }
+  out|     },
+  out|     {
+  out|       "certificate": "tekmerion-linear-bound-cert/v1\nclaim=linear-inequality-bound\nvars=x y\nwitness x=-2/1 y=7/1\nequaliti  out| ... (truncated, see bytes/sha)
+cmp_expected_run_report_rc=0
+### linear_bound_cert solve plain
+$ target/debug/linear_bound_cert solve tests/fixtures/t11_131_7c/linear_bound_cert/folded_correction_quotient.system
+rc=0 stdout_bytes=178 stdout_sha256=a9791b704716fa0f35b2ffb2eccdef6af2de45686b3b6f66bcaed7b9075cf60b stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| CERTIFIED kind=linear-inequality-bound derived_bound=1/1 target_bound=1/1 lambda=2 mu=1 payload_bytes=286 digest=c4289241620943bf59e021d0faa1ff7ccedba41c26df0a00cab67201104732b3
+### linear_bound_cert verify cert
+$ target/debug/linear_bound_cert verify tests/fixtures/t11_131_7c/linear_bound_cert/expected_cert.txt
+rc=0 stdout_bytes=198 stdout_sha256=0d2f9f2e477541e4c37963d10f5bab22db143f7d6e72530a79c035cbc54d381f stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| VERIFIED kind=linear-inequality-bound vars=3 equalities=2 inequalities=1 derived_bound=1/1 target_bound=1/1 payload_bytes=286 digest=c4289241620943bf59e021d0faa1ff7ccedba41c26df0a00cab67201104732b3
+### linear_bound_cert native cert
+$ target/debug/linear_bound_cert native tests/fixtures/t11_131_7c/linear_bound_cert/expected_cert.txt
+rc=0 stdout_bytes=271 stdout_sha256=ee0094a83f85a17b1eca93e3afae6325ce41098d455d2840387c7202894ab029 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| tekmerion-native-arith-cert/v1
+  out| claim=scaled-linear-identity
+  out| scale=1
+  out| target 0/1 q=1/1
+  out| fact=f0 0/1 q=1/1 y_q=1/1
+  out| fact=f1 0/1 qr=1/1 y_q=-1/1
+  out| fact=f2 0/1 qr=-1/1
+  out| coeff=f0 1
+  out| coeff=f1 1
+  out| coeff=f2 1
+  out| digest=sha256:10a2e6bbdac7c124fc6203bb1660cda6a92328653a4455ca7445329390709085
+### linear_bound_cert solve infeasible refusal
+$ target/debug/linear_bound_cert solve tests/fixtures/t11_131_7c/linear_bound_cert/infeasible_inequalities.system
+rc=1 stdout_bytes=185 stdout_sha256=907fecaa49b65b8b0a77c9584412caf00b969d6154b5ec6e7164d3780be458cb stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| REFUSED Infeasible: {"constant":"-1/1","lambda":{},"mu":{"i0":"1/1","i1":"1/1"},"ops":{"farkas":{"cols":3,"pivots":2,"rows":2},"primal":{"cols":4,"pivots":1,"rows":2}},"verified":true}
+### tiered_exact_arith_bench stub parity
+$ env PATH=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_7c/tiered_exact_arith_bench/bin:/usr/bin:/bin TEKMERION_REPO_ROOT=/mnt/1tb_kingston/Tekmerion target/debug/tiered_exact_arith_bench --out /tmp/t11c_demo_bench/tiered.json --iterations 2 --warmup 0
+rc=0 stdout_bytes=3504 stdout_sha256=8fc907cddd59f21612cb1067668d3039d5c59ccccbb2033c681e4c0c47a31014 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| wrote /tmp/t11c_demo_bench/tiered.json bytes=35996
+  out| sparse_fold4: rows=11 cols=26 nnz=43 adaptive=csr int_big=4.000000ms int_tiered=2.000000ms rat_norm=8.000000ms rat_lazy_end=4.000000ms baseline_forms=6.000000ms arena=3.000000ms aos=4.000000ms soa=4.000000ms csr=2.000000ms csc=2.000000ms dense=8.000000ms adaptive=4.000000ms fresh=3.000000ms scratch=1.500000ms rss=2048KiB
+  out| sparse_montmul_n4: rows=11 cols=26 nnz=43 adaptive=csr int_big=4.000000ms int_tiered=2.000000ms rat_norm=8.000000ms rat_lazy_end=4.000000ms baseline_forms=6.000000ms arena=3.000000ms aos=4.000000ms soa=4.000000ms csr=2.000000ms csc=2.000000ms dense=8.000000ms adaptive=4.000000ms fresh=3.000000ms scratch=1.500000ms rss=2048KiB
+  out| incremental_fold4_missing_terminal: rows=11 cols=26 nnz=43 adaptive=csr int_big=4.000000ms int_tiered=2.000000ms rat_norm=8.000000ms rat_lazy_end=4.000000ms baseline_forms=6.000000ms arena=3.000000ms aos=4.000000ms soa=4.000000ms csr=2.000000ms csc=2.000000ms dense=8.000000ms adaptive=4.000000ms fresh=3.000000ms scratch=1.500000ms rss=2048KiB
+  out| incremental_montmul_n4_missing_net_top: rows=11 cols=26 nnz=43 adaptive=csr int_big=4.000000ms int_tiered=2.000000ms rat_norm=8.000000ms rat_lazy_end=4.000000ms baseline_forms=6.000000ms arena=3.000000ms aos=4.000000ms soa=4.000000ms csr=2.000000ms csc=2.000000ms dense=8.000000ms adaptive=4.000000ms fresh=3.000000ms scratch=1.500000ms rss=2048KiB
+  out| incr  out| ... (truncated, see bytes/sha)
+cmp_tiered_report_rc=0
+### sparse_linear_bench stub parity
+$ env PATH=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_7c/sparse_linear_bench/bin:/usr/bin:/bin TEKMERION_REPO_ROOT=/mnt/1tb_kingston/Tekmerion target/debug/sparse_linear_bench --out /tmp/t11c_demo_bench/sparse.json --iterations 2 --warmup 0
+rc=0 stdout_bytes=53 stdout_sha256=f4b5c5082161e636e3432a7189747e4d3ab7d8b44d88d0724a7104b2932dc082 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| wrote /tmp/t11c_demo_bench/sparse.json (12299 bytes)
+cmp_sparse_report_rc=0
+### bounded_parallel_bench stub parity
+$ env PATH=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_7c/bounded_parallel_bench/bin:/usr/bin:/bin TEKMERION_REPO_ROOT=/mnt/1tb_kingston/Tekmerion target/debug/bounded_parallel_bench --out /tmp/t11c_demo_bench/bounded.json --iterations 2 --warmup 0
+rc=0 stdout_bytes=1143 stdout_sha256=64dedff7d1b8d91498065e8ff2580fd67e2cfb2aa463228f7b25cdfd2b5f5777 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| wrote /tmp/t11c_demo_bench/bounded.json bytes=22212
+  out| sparse_modular:
+  out|   sparse_fold4: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'prime_parallel'}
+  out|   sparse_montmul_n4: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'prime_parallel'}
+  out| sparse_blocks:
+  out|   sparse_fold4: {'blocks': 1, 'speedup_4': 4.0, 'kind': 'no_gain_null'}
+  out|   sparse_montmul_n4: {'blocks': 1, 'speedup_4': 4.0, 'kind': 'no_gain_null'}
+  out| incremental_candidates:
+  out|   incremental_fold4_missing_terminal: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'candidate_parallel'}
+  out|   incremental_montmul_n4_missing_net_top: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'candidate_parallel'}
+  out|   incremental_montmul_n4_missing_net_top12: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'candidate_parallel'}
+  out| incremental_strategies:
+  out|   incremental_fold4_missing_terminal: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'strategy_parallel'}
+  out|   incremental_montmul_n4_missing_net_top: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'strategy_parallel'}
+  out|   incremental_montmul_n4_missing_net_top12: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'strategy_parallel'}
+  out| synthetic blocks: {'1': 8.0, '2': 4.0, '4': 2.0} 4.0
+  host|     "available_memory_mb": 71939,
+  host|     "cpu_count": 16
+cmp_bounded_host_normalised_report_rc=0
+### acceleration_policy validate
+$ target/debug/acceleration_policy validate
+rc=0 stdout_bytes=733 stdout_sha256=7b3acc2cc26b3699cf9063fe5d88f01382d004580263fcf9e26cbe4538d0cd9a stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {"capabilities": ["approved-immutable-kernel-image", "content-addressed-lemma", "foundational-build", "generic-instruction-effect", "task-local-interning-factorisation", "task-local-prefix-simulation"], "manifests_verified": 2, "modes": ["development", "production", "sealed"], "ok": true, "permitted_content_classes": ["approved_immutable_kernel_image", "foundational_builds", "generic_decoder_tables", "task_local_interning_factorisation"], "policy": "research/sealed/acceleration-policy.json", "prohibited_content_classes": ["cross_task_learned_relationships", "dev_hints", "mont_help_preloaded_image", "obstructions", "prohibited_theorem_names", "target_certificates", "target_specific_proofs"], "prohibited_theorem_names": 118}
+cmp_validate_stdout_rc=0
+### acceleration_policy check-entry ok
+$ target/debug/acceleration_policy check-entry --entry tests/fixtures/t11_131_7c/acceleration_policy/entry_ok.json --mode sealed --task-id task-a
+rc=0 stdout_bytes=265 stdout_sha256=27f4a10dae253c8be92105da22c0bdf27ff05d67561fa076bc541dcb08c9c480 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {"basis": "instruction-bytes-and-arch", "capability": "generic-instruction-effect", "content_class": "generic_decoder_tables", "mode": "sealed", "ok": true, "scope": {"mode": "sealed", "namespace": "task-task-a", "task_id": "task-a"}, "source": "approved-decoder"}
+### acceleration_policy check-entry prohibited
+$ target/debug/acceleration_policy check-entry --entry tests/fixtures/t11_131_7c/acceleration_policy/entry_prohibited_tag.json --mode sealed --task-id task-a
+rc=3 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_bytes=106 stderr_sha256=e877bf98cb1e1e1f036bac35033951a27d623f354f12d3a41b698c6b2f295ed1
+  err| acceleration_policy: refused reason=prohibited-theorem-name detail=MONT_PIN in entry:$.provenance.tags[0]
+### acceleration_policy check-isolation ok
+$ target/debug/acceleration_policy check-isolation --request tests/fixtures/t11_131_7c/acceleration_policy/isolation_ok.json --mode sealed
+rc=0 stdout_bytes=98 stdout_sha256=2f3ae907b9bcbd88f1eba7bdfdd2df8be14740a4d01c3132ba570ca487138221 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {"inherited_fds_empty": true, "jobs": 2, "mode": "sealed", "ok": true, "private_temp_dirs": true}
+### acceleration_policy check-manifest arm
+$ target/debug/acceleration_policy check-manifest --manifest research/sealed/sealed-clean/manifest.arm.json
+rc=0 stdout_bytes=307 stdout_sha256=df93e1ad88c41f1b559b9e9ddff8bbc7e973e59e5a8adf5fee7e79175469080b stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {"allowlist_sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab", "arch": "arm", "freeze_digest": "3dd9b87d8d715d67ea7e1386ed3a073402ef36b9521e52b0934a571dc32b4d01", "image_files": 16, "manifest_sha256": "6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e", "ok": true}
+### acceleration_policy firing-control
+$ target/debug/acceleration_policy firing-control --workdir /tmp/t11c_demo_bench/firing_wd --out /tmp/t11c_demo_bench/firing.json
+rc=0 stdout_bytes=100 stdout_sha256=7d901f9e7a9b4cf2344900d2704f9f1f24aa09e898e4a78c6576292f803dd202 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| acceleration_policy: firing_control rows=2 matching=2 verdict_identical=True matches_committed=True
+cmp_firing_report_rc=0
+### attempt_budget table --check
+$ target/debug/attempt_budget table --check
+rc=0 stdout_bytes=164 stdout_sha256=db5a8d47308af79d4de6d35dba935f3109814ed8da38cb8ad90fe34b7cf07524 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| attempt_budget_table: check=ok rows=20 attempts=19 closes=5 json=research/axis-a/kernel-attempt-budget-table.json md=research/axis-a/kernel-attempt-budget-table.md
+cmp_table_check_stdout_rc=0
+### attempt_budget validate-protocol
+$ target/debug/attempt_budget validate-protocol --protocol tests/fixtures/t11_131_7c/attempt_budget/protocol.json
+rc=0 stdout_bytes=309 stdout_sha256=a9dbe5f5c1467680e3f043114b6ea01421b0a01af905409e672aaf8d1d336efc stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {"default_attempt_budget":1,"failure_classes":["structural_signature","tactic_exception","adjudicator_rejection","process_failure","other"],"max_message_bytes":4096,"max_message_lines":64,"ok":true,"problems":[],"protocol_id":"kernel-attempt-budget-v1","schema":"tekmerion.kernel-attempt-budget-protocol/v1"}
+### attempt_budget validate-preregistration targets
+$ target/debug/attempt_budget validate-preregistration --preregistration tests/fixtures/t11_131_7c/attempt_budget/prereg_targets.json
+rc=0 stdout_bytes=77 stdout_sha256=d777f026fd79a48ed33f597362c59467b97222fafd8c344c3540f803a8b484f0 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {"budget":2,"ok":true,"problems":[],"sources":["targets[0].attempt_budget"]}
+### attempt_budget validate-preregistration unlimited refusal
+$ target/debug/attempt_budget validate-preregistration --preregistration tests/fixtures/t11_131_7c/attempt_budget/prereg_unlimited.json
+rc=1 stdout_bytes=102 stdout_sha256=55c38d88bd246c0ebbae358ab5371df2ba291a5d71291aaed92832754ae9bd7a stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {"budget":null,"ok":false,"problems":["attempt_budget:unlimited-forbidden:'unlimited'"],"sources":[]}
+### attempt_budget check-ledger ok
+$ target/debug/attempt_budget check-ledger --ledger tests/fixtures/t11_131_7c/attempt_budget/ledgers/ledger_ok.json --budget 1
+rc=0 stdout_bytes=96 stdout_sha256=6f812598a1380a9ae77fca94216c09848e2c0a9ec989c4b449b8fa0ebdb6b52a stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {"attempts":1,"budget":1,"failure_class_counts":{},"ok":true,"outcome":"checked","problems":[]}
+### attempt_budget check-ledger overspend refusal
+$ target/debug/attempt_budget check-ledger --ledger tests/fixtures/t11_131_7c/attempt_budget/ledgers/ledger_overspend.json --budget 1
+rc=1 stdout_bytes=635 stdout_sha256=34db50f40f786fa7acc2a8a8ee54288686845bd8cd72b69491b7f0db4d188bd3 stderr_bytes=0 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  out| {"attempts":2,"budget":1,"failure_class_counts":{"tactic_exception":1},"ok":false,"outcome":"refused","problems":["attempt-budget-overspend:attempts=2:budget=1","attempt[1]:earlier-attempt-marked-passing","attempt[2]:retry-attempt-must-be-classified-as-switch","attempt[2]:failure-information-message-sha256-mismatch:recorded=905f71fb3dc1d51282fd6495446e14b0ea8b1f2585b1541fb238d9091d86fc9e:actual=1810318439c9c158673c8ab20b6bc5c44a86ed0360ad6bc6412260a19dbb0f88","attempt[2]:failure-information-message-bytes-mismatch:recorded=33:actual=12","budget-overspend:attempts=2:budget=1","attempt-after-budget-exhausted:attempt=2:budget=1"]}

@@ -1,0 +1,8 @@
+ research/rust-port-inventory.json           |  98 +++++++-------
+ research/rust-port-inventory.md             |  32 ++---
+ research/rust-port-inventory.overrides.json |  48 +++----
+ src/tools/arith_derive/exact_int.rs         | 196 ++++++++++++++++++++++++++++
+ src/tools/arith_derive/mod.rs               |   2 +-
+ src/tools/mod.rs                            |  12 ++
+ src/tools/port_inventory.rs                 |   4 +
+ 7 files changed, 307 insertions(+), 85 deletions(-)

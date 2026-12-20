@@ -1,0 +1,1 @@
+{"default_attempt_budget":1,"failure_classes":["structural_signature","tactic_exception","adjudicator_rejection","process_failure","other"],"max_message_bytes":4096,"max_message_lines":64,"ok":true,"problems":[],"protocol_id":"kernel-attempt-budget-v1","schema":"tekmerion.kernel-attempt-budget-protocol/v1"}

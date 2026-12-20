@@ -1,0 +1,292 @@
+{
+  "arch": "arm64",
+  "equivalence": {
+    "exact_numeric": {
+      "failed": 0,
+      "method": "deterministic splitmix64 limbs; exact Python integers",
+      "passed": 16,
+      "seed": 1858,
+      "vectors": 16
+    },
+    "output_stores": {
+      "families": 1,
+      "words": 6
+    },
+    "structural": {
+      "lattice_complete": true,
+      "output_checked": true,
+      "output_words_checked": 6,
+      "positions_consistent": true,
+      "pure_sink_positions": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  },
+  "evidence": {
+    "addend_family_count": 0,
+    "loaded_family_limb_counts": [
+      3,
+      3
+    ],
+    "non_lattice_multiplies": 0,
+    "notes": [],
+    "position_conflicts": 0,
+    "product_events": 9
+  },
+  "instructions_decoded": 127,
+  "lattice": {
+    "addends": [],
+    "canonical_terms": [
+      {
+        "exponent": 0,
+        "factors": [
+          0,
+          0
+        ],
+        "kind": "product",
+        "weight": 1
+      },
+      {
+        "exponent": 1,
+        "factors": [
+          0,
+          1
+        ],
+        "kind": "product",
+        "weight": 1
+      },
+      {
+        "exponent": 1,
+        "factors": [
+          1,
+          0
+        ],
+        "kind": "product",
+        "weight": 1
+      },
+      {
+        "exponent": 2,
+        "factors": [
+          0,
+          2
+        ],
+        "kind": "product",
+        "weight": 1
+      },
+      {
+        "exponent": 2,
+        "factors": [
+          1,
+          1
+        ],
+        "kind": "product",
+        "weight": 1
+      },
+      {
+        "exponent": 2,
+        "factors": [
+          2,
+          0
+        ],
+        "kind": "product",
+        "weight": 1
+      },
+      {
+        "exponent": 3,
+        "factors": [
+          1,
+          2
+        ],
+        "kind": "product",
+        "weight": 1
+      },
+      {
+        "exponent": 3,
+        "factors": [
+          2,
+          1
+        ],
+        "kind": "product",
+        "weight": 1
+      },
+      {
+        "exponent": 4,
+        "factors": [
+          2,
+          2
+        ],
+        "kind": "product",
+        "weight": 1
+      }
+    ],
+    "exponents": {
+      "0": 1,
+      "1": 2,
+      "2": 3,
+      "3": 2,
+      "4": 1
+    },
+    "kind": "rectangular",
+    "product_event_count": 9,
+    "sizes": [
+      3,
+      3
+    ],
+    "square_representation": null,
+    "term_count": 9,
+    "weighted_term_count": 9
+  },
+  "ops_decoded": 130,
+  "path": null,
+  "schedule": {
+    "class": "independent_carry",
+    "features": {
+      "diagonal_major": false,
+      "independent_partials": true,
+      "pre_final_merge_components": 3,
+      "product_order_length": 9,
+      "row_major": true,
+      "schedule_groups": 3
+    },
+    "product_order": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        2
+      ]
+    ]
+  },
+  "sha256": "1112a1874872ff6c670187c84fff48e3a5f5ef6d279d25f2762f2b8695b4c6f1",
+  "status": "recognized",
+  "structure_signature": {
+    "payload": {
+      "addends": [],
+      "kind": "rectangular",
+      "schema": "tekmerion.product-lattice/v1",
+      "sizes": [
+        3,
+        3
+      ],
+      "terms": [
+        {
+          "exponent": 0,
+          "factors": [
+            0,
+            0
+          ],
+          "kind": "product",
+          "weight": 1
+        },
+        {
+          "exponent": 1,
+          "factors": [
+            0,
+            1
+          ],
+          "kind": "product",
+          "weight": 1
+        },
+        {
+          "exponent": 1,
+          "factors": [
+            1,
+            0
+          ],
+          "kind": "product",
+          "weight": 1
+        },
+        {
+          "exponent": 2,
+          "factors": [
+            0,
+            2
+          ],
+          "kind": "product",
+          "weight": 1
+        },
+        {
+          "exponent": 2,
+          "factors": [
+            1,
+            1
+          ],
+          "kind": "product",
+          "weight": 1
+        },
+        {
+          "exponent": 2,
+          "factors": [
+            2,
+            0
+          ],
+          "kind": "product",
+          "weight": 1
+        },
+        {
+          "exponent": 3,
+          "factors": [
+            1,
+            2
+          ],
+          "kind": "product",
+          "weight": 1
+        },
+        {
+          "exponent": 3,
+          "factors": [
+            2,
+            1
+          ],
+          "kind": "product",
+          "weight": 1
+        },
+        {
+          "exponent": 4,
+          "factors": [
+            2,
+            2
+          ],
+          "kind": "product",
+          "weight": 1
+        }
+      ]
+    },
+    "sha256": "250a6f98ff31729fdf1347b7126b818a58a5a5ed6cbe0c30cbd3d6d2a38e7883"
+  }
+}

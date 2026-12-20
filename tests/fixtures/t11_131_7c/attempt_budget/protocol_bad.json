@@ -1,0 +1,74 @@
+{
+  "budget": {
+    "ad_hoc_budget_increase_allowed": false,
+    "counts": [
+      "default",
+      "automatic_retry",
+      "manual_switch"
+    ],
+    "default": 0,
+    "exhaustion_outcome": "exhausted",
+    "exhaustion_stops_run": true,
+    "field": "attempt_budget",
+    "increase_after_results_allowed": false,
+    "per_target": true,
+    "positive_integer_only": true,
+    "required_before_runs": true,
+    "retry_counts_toward_budget": true,
+    "unlimited_allowed": true,
+    "zero_or_negative_allowed": false
+  },
+  "compliance_note": "research/sealed/reserve3/attempt2/preregistration.json already records attempt.attempt_budget = 1 and attempt_budget.max_attempts = 1 and stopped after its single capped attempt; it is already compliant with this protocol and is not modified or reinterpreted.",
+  "does_not_change": [
+    "research/sealed/reserve3/preregistration.json (reserve3 attempt 1, voided append-only)",
+    "research/sealed/reserve3/attempt2/preregistration.json (reserve3 attempt 2, spent)"
+  ],
+  "failure_information": {
+    "dump_unbounded_transcript": false,
+    "failure_classes": [
+      "structural_signature",
+      "tactic_exception",
+      "adjudicator_rejection",
+      "process_failure",
+      "other"
+    ],
+    "fields": [
+      "failure_class",
+      "message_sha256",
+      "message_bytes",
+      "message_lines",
+      "message_truncated"
+    ],
+    "max_message_bytes": 4096,
+    "max_message_lines": 64,
+    "required_for_failed_attempts": true,
+    "transcript_digest_retained": true,
+    "transcript_hash_fields": [
+      "transcript_sha256",
+      "transcript_bytes",
+      "transcript_retained"
+    ]
+  },
+  "governs": "future sealed and preregistered kernel runs created after the commit that adds this file",
+  "integration": {
+    "capture_ledger_field": "attempt_budget",
+    "capture_ledger_tool": "tools/attempt_ledger.py record --attempt-budget N",
+    "spend_gate_hook": "tools/sealed_spend_gate.py evaluate_preregistration_gate(..., require_attempt_budget=True) or CLI --require-attempt-budget",
+    "validator_command": "python3 tools/attempt_budget.py check-ledger --ledger LEDGER --preregistration PREREG [--target TASK]"
+  },
+  "notes": "Every future sealed or preregistered kernel run must record a positive-integer per-target attempt_budget before any run (default 1); unlimited budgets are forbidden. Every kernel attempt, including an automatic retry or manual constructor switch, increments the attempt count against that budget. When the budget is exhausted the run records the precise outcome (exhausted or the recorded refusal/cap) and stops; no ad-hoc budget increase, retry loop, or trial-and-error fitting after seeing results is allowed. Failed attempts must carry bounded failure_information: a generic failure_class from the listed classes plus message_sha256, message_bytes, message_lines and message_truncated for a deterministic bounded failure-message excerpt; raw or unbounded transcripts must not be copied into ledgers or reports, while the transcript path/SHA-256/bytes/retention model is retained. Reports and tables show closes/outcomes alongside attempts taken and label historical records without an explicit budget field as budget_not_recorded rather than inventing one. This protocol governs future preregistrations and does not retroactively change anchored reserve3 records.",
+  "protocol_id": "kernel-attempt-budget-v1",
+  "reporting": {
+    "forbid_unlimited_trial_and_error_fitting": true,
+    "label_missing_historical_budget": "budget_not_recorded",
+    "show_attempt_budget_when_recorded": true,
+    "show_closes_alongside_attempts": true,
+    "source_tool": "x",
+    "table_json": "research/axis-a/kernel-attempt-budget-table.json",
+    "table_markdown": "research/axis-a/kernel-attempt-budget-table.md",
+    "table_tool": "tools/attempt_budget.py table"
+  },
+  "retroactive": false,
+  "schema": "tekmerion.kernel-attempt-budget-protocol/v1",
+  "title": "Preregistered per-target kernel attempt budget and bounded failure-information logging"
+}

@@ -1,0 +1,1 @@
+acceleration_policy: refused reason=sealed-cross-task-reuse detail=scope task 'task-a' != 'task-b'

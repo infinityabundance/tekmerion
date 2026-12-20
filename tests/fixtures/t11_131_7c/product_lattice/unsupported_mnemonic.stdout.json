@@ -1,0 +1,14 @@
+{
+  "arch": "arm64",
+  "instructions_decoded": null,
+  "path": null,
+  "refusal": {
+    "code": "UnsupportedMnemonic",
+    "detail": {
+      "index": 8,
+      "mnemonic": "frobnicate"
+    }
+  },
+  "sha256": "ee1956ddcb389ff8998702c24f6b6477129700464d9b918c01dcadbd3b44ab6f",
+  "status": "refused"
+}

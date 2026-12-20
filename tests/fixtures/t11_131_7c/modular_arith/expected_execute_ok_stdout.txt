@@ -1,0 +1,42 @@
+{
+ "certificate": {
+  "bound": {
+   "bound_after_folds": "456975",
+   "fold_bound": 5,
+   "input_width": 512,
+   "max_conditional_subtractions": 1,
+   "method": "fold_contraction"
+  },
+  "checks": {
+   "cond_subtractions_le_one": true,
+   "each_fold_identity": true,
+   "final_below_2k": true,
+   "fold_count_within_derived_bound": true,
+   "identity_p_eq_2k_minus_d": true,
+   "offset_nonnegative_below_p": true,
+   "remainder_in_range": true,
+   "telescoped_identity": true
+  },
+  "final": {
+   "conditional_subtractions": 0,
+   "pre_conditional": "170141183460469231731687303715884105714",
+   "quotient": "0",
+   "remainder": "170141183460469231731687303715884105714"
+  },
+  "fold_count": 0,
+  "folds": [],
+  "identity": {
+   "d": "13",
+   "k": 127,
+   "p": "170141183460469231731687303715884105715",
+   "two_k": "170141183460469231731687303715884105728"
+  },
+  "input": {
+   "width": 512,
+   "width_source": "declared",
+   "x": "170141183460469231731687303715884105714"
+  },
+  "kind": "pseudo_mersenne_reduction"
+ },
+ "status": "ok"
+}

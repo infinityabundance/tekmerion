@@ -1,0 +1,16 @@
+wrote /tmp/t11c_bench_b/bounded.json bytes=22212
+sparse_modular:
+  sparse_fold4: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'prime_parallel'}
+  sparse_montmul_n4: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'prime_parallel'}
+sparse_blocks:
+  sparse_fold4: {'blocks': 1, 'speedup_4': 4.0, 'kind': 'no_gain_null'}
+  sparse_montmul_n4: {'blocks': 1, 'speedup_4': 4.0, 'kind': 'no_gain_null'}
+incremental_candidates:
+  incremental_fold4_missing_terminal: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'candidate_parallel'}
+  incremental_montmul_n4_missing_net_top: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'candidate_parallel'}
+  incremental_montmul_n4_missing_net_top12: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'candidate_parallel'}
+incremental_strategies:
+  incremental_fold4_missing_terminal: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'strategy_parallel'}
+  incremental_montmul_n4_missing_net_top: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'strategy_parallel'}
+  incremental_montmul_n4_missing_net_top12: {'speedup_2': 2.0, 'speedup_4': 4.0, 'kind': 'strategy_parallel'}
+synthetic blocks: {'1': 8.0, '2': 4.0, '4': 2.0} 4.0

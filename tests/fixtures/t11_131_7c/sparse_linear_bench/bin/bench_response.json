@@ -1,0 +1,14 @@
+{
+  "cols": 26,
+  "iterations": 2,
+  "nnz": 43,
+  "process_peak_rss_kb": 4096,
+  "results": [
+    {
+      "solver": "auto",
+      "status": "ok"
+    }
+  ],
+  "rows": 11,
+  "warmup": 1
+}

@@ -1,0 +1,1 @@
+{"basis": "instruction-bytes-and-arch", "capability": "generic-instruction-effect", "content_class": "generic_decoder_tables", "mode": "sealed", "ok": true, "scope": {"mode": "sealed", "namespace": "task-task-a", "task_id": "task-a"}, "source": "approved-decoder"}

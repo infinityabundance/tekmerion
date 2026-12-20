@@ -1,0 +1,20 @@
+#!/bin/sh
+out=""
+src=""
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "-o" ]; then out="$arg"; fi
+  case "$arg" in
+    *sparse_linear_cert.rs) src="tool_sparse_linear_cert" ;;
+    *native_arith_check.rs) src="tool_native_arith_check" ;;
+  esac
+  prev="$arg"
+done
+if [ -z "$out" ] || [ -z "$src" ]; then
+  echo "stub rustc: missing -o or recognized source" >&2
+  exit 1
+fi
+dir=$(dirname "$0")
+printf '#!/bin/sh\nexec "%s/%s" "$@"\n' "$dir" "$src" > "$out"
+chmod +x "$out"
+exit 0

@@ -1,0 +1,8 @@
+{
+  "targets": [
+    {
+      "attempt_budget": 2,
+      "task": "task-b"
+    }
+  ]
+}

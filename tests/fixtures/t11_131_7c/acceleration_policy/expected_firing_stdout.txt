@@ -1,0 +1,1 @@
+acceleration_policy: firing_control rows=2 matching=2 verdict_identical=True matches_committed=True

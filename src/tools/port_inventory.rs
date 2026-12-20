@@ -291,6 +291,10 @@ const CALLER_SCAN_EXCLUDES: &[&str] = &[
     "research/receipts/t11_131_7b-measurements/",
     "tests/t11_131_7b_report_benchmark_tools.rs",
     "tests/fixtures/t11_131_7b/",
+    "research/receipts/t11_131_7c-rust-arithmetic-lattice-policy-tools.md",
+    "research/receipts/t11_131_7c-measurements/",
+    "tests/t11_131_7c_arithmetic_lattice_policy_tools.rs",
+    "tests/fixtures/t11_131_7c/",
 ];
 
 const CALLER_SCAN_EXTENSIONS: &[&str] = &[

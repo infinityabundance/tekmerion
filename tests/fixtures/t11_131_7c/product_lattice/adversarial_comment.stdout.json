@@ -1,0 +1,14 @@
+{
+  "arch": "arm64",
+  "instructions_decoded": 10,
+  "path": null,
+  "refusal": {
+    "code": "IncompleteLattice",
+    "detail": {
+      "kind": "rectangular",
+      "missing_count": 8
+    }
+  },
+  "sha256": "56c5cbd2f334bc279be6254fe7b76fc8918c3bb97ad8ae31217d05105befc8c8",
+  "status": "refused"
+}

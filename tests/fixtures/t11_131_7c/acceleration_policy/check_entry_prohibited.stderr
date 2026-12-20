@@ -1,0 +1,1 @@
+acceleration_policy: refused reason=prohibited-theorem-name detail=MONT_PIN in entry:$.provenance.tags[0]

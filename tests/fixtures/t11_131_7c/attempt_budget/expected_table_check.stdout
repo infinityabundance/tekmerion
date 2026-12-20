@@ -1,0 +1,1 @@
+attempt_budget_table: check=ok rows=20 attempts=19 closes=5 json=research/axis-a/kernel-attempt-budget-table.json md=research/axis-a/kernel-attempt-budget-table.md

@@ -1,0 +1,800 @@
+{
+  "claims_scope": "exact arithmetic/prototype only; no HOL Light, kernel, coverage, reserve, soundness or hardware-independent claim",
+  "fixtures": [
+    {
+      "mode": "modular-parallel",
+      "name": "sparse_fold4",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 8.0,
+          "2": 4.0,
+          "4": 2.0
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 2.0,
+        "speedup_4": 4.0,
+        "work_note": {
+          "kind": "prime_parallel",
+          "parallel_work_unit_kind": "modular prime solves",
+          "parallel_work_units": 3
+        }
+      },
+      "system": "research/fixtures/sparse-linear/fold4.system",
+      "system_sha256": "86df236d691b6d436aefd79af66742a185abedfe6a96a0ecf13babd0cc1636e3",
+      "workers": {
+        "1": {
+          "blocks": 1,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 1
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 8.0
+          }
+        },
+        "2": {
+          "blocks": 1,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 4.0
+          }
+        },
+        "4": {
+          "blocks": 1,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 2.0
+          }
+        }
+      }
+    },
+    {
+      "mode": "blocks-parallel",
+      "name": "sparse_fold4",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 8.0,
+          "2": 4.0,
+          "4": 2.0
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 2.0,
+        "speedup_4": 4.0,
+        "work_note": {
+          "kind": "no_gain_null",
+          "parallel_work_units": 1,
+          "reason": "committed fixture has a single connected block; no independent block work"
+        }
+      },
+      "system": "research/fixtures/sparse-linear/fold4.system",
+      "system_sha256": "86df236d691b6d436aefd79af66742a185abedfe6a96a0ecf13babd0cc1636e3",
+      "workers": {
+        "1": {
+          "blocks": 1,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 1
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 8.0
+          }
+        },
+        "2": {
+          "blocks": 1,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 4.0
+          }
+        },
+        "4": {
+          "blocks": 1,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 2.0
+          }
+        }
+      }
+    },
+    {
+      "mode": "modular-parallel",
+      "name": "sparse_montmul_n4",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 8.0,
+          "2": 4.0,
+          "4": 2.0
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 2.0,
+        "speedup_4": 4.0,
+        "work_note": {
+          "kind": "prime_parallel",
+          "parallel_work_unit_kind": "modular prime solves",
+          "parallel_work_units": 3
+        }
+      },
+      "system": "research/fixtures/sparse-linear/montmul_n4.system",
+      "system_sha256": "3b4b152fd1ad7492912c4e2f72e78abe1f206261e9b2b6a73e52031364e77bf8",
+      "workers": {
+        "1": {
+          "blocks": 1,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 1
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 8.0
+          }
+        },
+        "2": {
+          "blocks": 1,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 4.0
+          }
+        },
+        "4": {
+          "blocks": 1,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 2.0
+          }
+        }
+      }
+    },
+    {
+      "mode": "blocks-parallel",
+      "name": "sparse_montmul_n4",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 8.0,
+          "2": 4.0,
+          "4": 2.0
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 2.0,
+        "speedup_4": 4.0,
+        "work_note": {
+          "kind": "no_gain_null",
+          "parallel_work_units": 1,
+          "reason": "committed fixture has a single connected block; no independent block work"
+        }
+      },
+      "system": "research/fixtures/sparse-linear/montmul_n4.system",
+      "system_sha256": "3b4b152fd1ad7492912c4e2f72e78abe1f206261e9b2b6a73e52031364e77bf8",
+      "workers": {
+        "1": {
+          "blocks": 1,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 1
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 8.0
+          }
+        },
+        "2": {
+          "blocks": 1,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 4.0
+          }
+        },
+        "4": {
+          "blocks": 1,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 2.0
+          }
+        }
+      }
+    },
+    {
+      "candidates": "research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates",
+      "candidates_sha256": "4a98a7707278dd35d402fccc222d656dec35bb76f13ab524367797bfd444eb84",
+      "mode": "candidate-evaluation",
+      "name": "incremental_fold4_missing_terminal",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 8.0,
+          "2": 4.0,
+          "4": 2.0
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 2.0,
+        "speedup_4": 4.0,
+        "work_note": {
+          "kind": "candidate_parallel",
+          "parallel_work_unit_kind": "per-step candidate dot evaluations"
+        }
+      },
+      "system": "research/fixtures/incremental-dsfb/fold4_missing_terminal.system",
+      "system_sha256": "366056b2d3b253d9be9c4d1b4e6b94af47bb601a4e39e7010b44c691d6e93768",
+      "workers": {
+        "1": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 1
+          },
+          "timing": {
+            "median_ms": 8.0
+          }
+        },
+        "2": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2
+          },
+          "timing": {
+            "median_ms": 4.0
+          }
+        },
+        "4": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4
+          },
+          "timing": {
+            "median_ms": 2.0
+          }
+        }
+      }
+    },
+    {
+      "candidates": "research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates",
+      "candidates_sha256": "4a98a7707278dd35d402fccc222d656dec35bb76f13ab524367797bfd444eb84",
+      "mode": "strategy-portfolio",
+      "name": "incremental_fold4_missing_terminal",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 8.0,
+          "2": 4.0,
+          "4": 2.0
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 2.0,
+        "speedup_4": 4.0,
+        "work_note": {
+          "kind": "strategy_parallel",
+          "parallel_work_unit_kind": "independent candidate-strategy full solves",
+          "parallel_work_units": 4
+        }
+      },
+      "system": "research/fixtures/incremental-dsfb/fold4_missing_terminal.system",
+      "system_sha256": "366056b2d3b253d9be9c4d1b4e6b94af47bb601a4e39e7010b44c691d6e93768",
+      "workers": {
+        "1": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 1
+          },
+          "timing": {
+            "median_ms": 8.0
+          }
+        },
+        "2": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2
+          },
+          "timing": {
+            "median_ms": 4.0
+          }
+        },
+        "4": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4
+          },
+          "timing": {
+            "median_ms": 2.0
+          }
+        }
+      }
+    },
+    {
+      "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.candidates",
+      "candidates_sha256": "419405c1cf36888022d8ca61ad3f247da8821cae54e90d2abbed83808c1f77ce",
+      "mode": "candidate-evaluation",
+      "name": "incremental_montmul_n4_missing_net_top",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 8.0,
+          "2": 4.0,
+          "4": 2.0
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 2.0,
+        "speedup_4": 4.0,
+        "work_note": {
+          "kind": "candidate_parallel",
+          "parallel_work_unit_kind": "per-step candidate dot evaluations"
+        }
+      },
+      "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.system",
+      "system_sha256": "08c7340a1823b1b1ff3a2cabd78a2d7f46cfdde504db2beefb423c9d6930e5b5",
+      "workers": {
+        "1": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 1
+          },
+          "timing": {
+            "median_ms": 8.0
+          }
+        },
+        "2": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2
+          },
+          "timing": {
+            "median_ms": 4.0
+          }
+        },
+        "4": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4
+          },
+          "timing": {
+            "median_ms": 2.0
+          }
+        }
+      }
+    },
+    {
+      "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.candidates",
+      "candidates_sha256": "419405c1cf36888022d8ca61ad3f247da8821cae54e90d2abbed83808c1f77ce",
+      "mode": "strategy-portfolio",
+      "name": "incremental_montmul_n4_missing_net_top",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 8.0,
+          "2": 4.0,
+          "4": 2.0
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 2.0,
+        "speedup_4": 4.0,
+        "work_note": {
+          "kind": "strategy_parallel",
+          "parallel_work_unit_kind": "independent candidate-strategy full solves",
+          "parallel_work_units": 4
+        }
+      },
+      "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.system",
+      "system_sha256": "08c7340a1823b1b1ff3a2cabd78a2d7f46cfdde504db2beefb423c9d6930e5b5",
+      "workers": {
+        "1": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 1
+          },
+          "timing": {
+            "median_ms": 8.0
+          }
+        },
+        "2": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2
+          },
+          "timing": {
+            "median_ms": 4.0
+          }
+        },
+        "4": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4
+          },
+          "timing": {
+            "median_ms": 2.0
+          }
+        }
+      }
+    },
+    {
+      "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.candidates",
+      "candidates_sha256": "2b636869ad1f8214be749ce3adf13c06eed7dd59eec84480b0405d90c275f728",
+      "mode": "candidate-evaluation",
+      "name": "incremental_montmul_n4_missing_net_top12",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 8.0,
+          "2": 4.0,
+          "4": 2.0
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 2.0,
+        "speedup_4": 4.0,
+        "work_note": {
+          "kind": "candidate_parallel",
+          "parallel_work_unit_kind": "per-step candidate dot evaluations"
+        }
+      },
+      "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.system",
+      "system_sha256": "becab6c08fab3a73eef05ecc6f7e1340c26d8251a19d6542a391e8aef2997b99",
+      "workers": {
+        "1": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 1
+          },
+          "timing": {
+            "median_ms": 8.0
+          }
+        },
+        "2": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2
+          },
+          "timing": {
+            "median_ms": 4.0
+          }
+        },
+        "4": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4
+          },
+          "timing": {
+            "median_ms": 2.0
+          }
+        }
+      }
+    },
+    {
+      "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.candidates",
+      "candidates_sha256": "2b636869ad1f8214be749ce3adf13c06eed7dd59eec84480b0405d90c275f728",
+      "mode": "strategy-portfolio",
+      "name": "incremental_montmul_n4_missing_net_top12",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 8.0,
+          "2": 4.0,
+          "4": 2.0
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 2.0,
+        "speedup_4": 4.0,
+        "work_note": {
+          "kind": "strategy_parallel",
+          "parallel_work_unit_kind": "independent candidate-strategy full solves",
+          "parallel_work_units": 4
+        }
+      },
+      "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.system",
+      "system_sha256": "becab6c08fab3a73eef05ecc6f7e1340c26d8251a19d6542a391e8aef2997b99",
+      "workers": {
+        "1": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 1
+          },
+          "timing": {
+            "median_ms": 8.0
+          }
+        },
+        "2": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2
+          },
+          "timing": {
+            "median_ms": 4.0
+          }
+        },
+        "4": {
+          "all_equal": true,
+          "pool": {
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4
+          },
+          "timing": {
+            "median_ms": 2.0
+          }
+        }
+      }
+    }
+  ],
+  "host": {
+    "available_memory_mb": 72428,
+    "cpu_count": 16
+  },
+  "limits": {
+    "default_heavy_cap_mb": 4096,
+    "default_memory_budget_mb": 4096,
+    "default_per_worker_memory_mb": 1024,
+    "hard_max_workers": 16,
+    "iterations": 2,
+    "max_heavy_cap_mb": 16384,
+    "warmup": 0,
+    "workers_measured": [
+      1,
+      2,
+      4
+    ]
+  },
+  "plan_probe_workers_4": {
+    "max_active": 4,
+    "memory_budget_mb": 4096,
+    "per_worker_memory_mb": 1024,
+    "reserved_worker_memory_mb": 4096,
+    "spawned_workers": 4,
+    "workers": 4
+  },
+  "schema": "tekmerion.bounded-parallel-benchmark/1",
+  "selftest": {
+    "checks": 12,
+    "ok": true
+  },
+  "summary": {
+    "incremental_candidates": {
+      "incremental_fold4_missing_terminal": {
+        "kind": "candidate_parallel",
+        "speedup_2": 2.0,
+        "speedup_4": 4.0
+      },
+      "incremental_montmul_n4_missing_net_top": {
+        "kind": "candidate_parallel",
+        "speedup_2": 2.0,
+        "speedup_4": 4.0
+      },
+      "incremental_montmul_n4_missing_net_top12": {
+        "kind": "candidate_parallel",
+        "speedup_2": 2.0,
+        "speedup_4": 4.0
+      }
+    },
+    "incremental_strategies": {
+      "incremental_fold4_missing_terminal": {
+        "kind": "strategy_parallel",
+        "speedup_2": 2.0,
+        "speedup_4": 4.0
+      },
+      "incremental_montmul_n4_missing_net_top": {
+        "kind": "strategy_parallel",
+        "speedup_2": 2.0,
+        "speedup_4": 4.0
+      },
+      "incremental_montmul_n4_missing_net_top12": {
+        "kind": "strategy_parallel",
+        "speedup_2": 2.0,
+        "speedup_4": 4.0
+      }
+    },
+    "sparse_blocks": {
+      "sparse_fold4": {
+        "blocks": 1,
+        "kind": "no_gain_null",
+        "speedup_4": 4.0
+      },
+      "sparse_montmul_n4": {
+        "blocks": 1,
+        "kind": "no_gain_null",
+        "speedup_4": 4.0
+      }
+    },
+    "sparse_modular": {
+      "sparse_fold4": {
+        "kind": "prime_parallel",
+        "speedup_2": 2.0,
+        "speedup_4": 4.0
+      },
+      "sparse_montmul_n4": {
+        "kind": "prime_parallel",
+        "speedup_2": 2.0,
+        "speedup_4": 4.0
+      }
+    }
+  },
+  "synthetic": [
+    {
+      "mode": "blocks-parallel",
+      "name": "synthetic_montmul_n4_blocks4",
+      "provenance": "formula-generated block-diagonal concatenation of four copies of the committed research/fixtures/sparse-linear/montmul_n4.system; synthetic scaling control, not a committed fixture",
+      "scaling": {
+        "equivalent_all": true,
+        "median_ms": {
+          "1": 8.0,
+          "2": 4.0,
+          "4": 2.0
+        },
+        "pool_bounds_all": true,
+        "speedup_2": 2.0,
+        "speedup_4": 4.0,
+        "work_note": {
+          "kind": "block_parallel",
+          "parallel_work_unit_kind": "connected blocks",
+          "parallel_work_units": 4
+        }
+      },
+      "system_sha256": "6e495b3f675ca39f4bb3bb74d6d26f76eaa966ff31ea96d50837a37283c785d7",
+      "workers": {
+        "1": {
+          "blocks": 4,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 1,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 1024,
+            "spawned_workers": 1
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 8.0
+          }
+        },
+        "2": {
+          "blocks": 4,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 2,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 2048,
+            "spawned_workers": 2
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 4.0
+          }
+        },
+        "4": {
+          "blocks": 4,
+          "digests_equal": true,
+          "pool": {
+            "max_active": 4,
+            "memory_budget_mb": 4096,
+            "reserved_worker_memory_mb": 4096,
+            "spawned_workers": 4
+          },
+          "primes_evaluated": 3,
+          "timing": {
+            "median_ms": 2.0
+          }
+        }
+      }
+    }
+  ],
+  "task": "T11.116.14",
+  "tool": "tools/bounded_parallel.rs",
+  "tool_sha256": "5b3145ac78367261d58237e693c5ae985702764e8cef8cb68bd24e083960429d"
+}

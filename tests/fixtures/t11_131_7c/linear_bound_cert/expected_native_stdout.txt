@@ -1,0 +1,11 @@
+tekmerion-native-arith-cert/v1
+claim=scaled-linear-identity
+scale=1
+target 0/1 q=1/1
+fact=f0 0/1 q=1/1 y_q=1/1
+fact=f1 0/1 qr=1/1 y_q=-1/1
+fact=f2 0/1 qr=-1/1
+coeff=f0 1
+coeff=f1 1
+coeff=f2 1
+digest=sha256:10a2e6bbdac7c124fc6203bb1660cda6a92328653a4455ca7445329390709085

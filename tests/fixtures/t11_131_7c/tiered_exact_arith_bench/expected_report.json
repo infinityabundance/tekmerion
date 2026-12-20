@@ -1,0 +1,1364 @@
+{
+  "cache_metrics": {
+    "attempts": [
+      {
+        "mode": "layout_csr",
+        "returncode": 1,
+        "stderr_excerpt": "stub cachegrind error"
+      },
+      {
+        "mode": "layout_soa",
+        "returncode": 1,
+        "stderr_excerpt": "stub cachegrind error"
+      },
+      {
+        "mode": "arena",
+        "returncode": 1,
+        "stderr_excerpt": "stub cachegrind error"
+      }
+    ],
+    "available": false,
+    "reason": "cachegrind did not complete on this host; no cache-simulation metric is claimed",
+    "tool": "valgrind-3.22.0-stub"
+  },
+  "fixtures": [
+    {
+      "bench": {
+        "adaptive_choice": "csr",
+        "cols": 26,
+        "modes": {
+          "arena": {
+            "median_ms": 3.0
+          },
+          "baseline_forms": {
+            "median_ms": 6.0
+          },
+          "int_big": {
+            "median_ms": 4.0
+          },
+          "int_tiered": {
+            "median_ms": 2.0
+          },
+          "layout_adaptive": {
+            "median_ms": 4.0
+          },
+          "layout_aos": {
+            "median_ms": 4.0
+          },
+          "layout_csc": {
+            "median_ms": 2.0
+          },
+          "layout_csr": {
+            "median_ms": 2.0
+          },
+          "layout_dense": {
+            "median_ms": 8.0
+          },
+          "layout_soa": {
+            "median_ms": 4.0
+          },
+          "matvec_fresh": {
+            "median_ms": 3.0
+          },
+          "matvec_scratch": {
+            "median_ms": 1.5
+          },
+          "rat_lazy_batch8": {
+            "median_ms": 2.0
+          },
+          "rat_lazy_end": {
+            "median_ms": 4.0
+          },
+          "rat_norm": {
+            "median_ms": 8.0
+          },
+          "rat_tiered": {
+            "median_ms": 4.0
+          }
+        },
+        "nnz": 43,
+        "process_peak_rss_kb": 2048,
+        "rows": 11
+      },
+      "candidates": null,
+      "candidates_sha256": null,
+      "isolated_peak_rss": {
+        "arena": {
+          "mode": {
+            "median_ms": 3.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "baseline_forms": {
+          "mode": {
+            "median_ms": 6.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "int_big": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "int_tiered": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_adaptive": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_aos": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_csc": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_csr": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_dense": {
+          "mode": {
+            "median_ms": 8.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_soa": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "matvec_fresh": {
+          "mode": {
+            "median_ms": 3.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "matvec_scratch": {
+          "mode": {
+            "median_ms": 1.5
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_lazy_batch8": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_lazy_end": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_norm": {
+          "mode": {
+            "median_ms": 8.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_tiered": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        }
+      },
+      "name": "sparse_fold4",
+      "provenance": "committed fold4.system (11x26, 43 structural nonzeros); integral certificate, largest coefficient 2^448",
+      "ratios": {
+        "arena_vs_baseline_forms_speedup": 2.0,
+        "int_tiered_vs_big_speedup": 2.0,
+        "layout_adaptive_vs_dense_speedup": 2.0,
+        "layout_csc_vs_aos_speedup": 2.0,
+        "layout_csc_vs_soa_speedup": 2.0,
+        "layout_csr_vs_aos_speedup": 2.0,
+        "layout_csr_vs_dense_speedup": 4.0,
+        "matvec_scratch_vs_fresh_speedup": 2.0,
+        "rat_lazy_batch8_vs_norm_speedup": 4.0,
+        "rat_lazy_end_vs_norm_speedup": 2.0
+      },
+      "system": "research/fixtures/sparse-linear/fold4.system",
+      "system_sha256": "86df236d691b6d436aefd79af66742a185abedfe6a96a0ecf13babd0cc1636e3",
+      "verify": {
+        "equivalence": {
+          "ok": true
+        },
+        "status": "verified",
+        "stub": true
+      },
+      "verify_stdout_sha256": "083080b15a41b8396a7c6032a4fa29aa1e79f8be10fc29f0f68a8e155ad8b509"
+    },
+    {
+      "bench": {
+        "adaptive_choice": "csr",
+        "cols": 26,
+        "modes": {
+          "arena": {
+            "median_ms": 3.0
+          },
+          "baseline_forms": {
+            "median_ms": 6.0
+          },
+          "int_big": {
+            "median_ms": 4.0
+          },
+          "int_tiered": {
+            "median_ms": 2.0
+          },
+          "layout_adaptive": {
+            "median_ms": 4.0
+          },
+          "layout_aos": {
+            "median_ms": 4.0
+          },
+          "layout_csc": {
+            "median_ms": 2.0
+          },
+          "layout_csr": {
+            "median_ms": 2.0
+          },
+          "layout_dense": {
+            "median_ms": 8.0
+          },
+          "layout_soa": {
+            "median_ms": 4.0
+          },
+          "matvec_fresh": {
+            "median_ms": 3.0
+          },
+          "matvec_scratch": {
+            "median_ms": 1.5
+          },
+          "rat_lazy_batch8": {
+            "median_ms": 2.0
+          },
+          "rat_lazy_end": {
+            "median_ms": 4.0
+          },
+          "rat_norm": {
+            "median_ms": 8.0
+          },
+          "rat_tiered": {
+            "median_ms": 4.0
+          }
+        },
+        "nnz": 43,
+        "process_peak_rss_kb": 2048,
+        "rows": 11
+      },
+      "candidates": null,
+      "candidates_sha256": null,
+      "isolated_peak_rss": {
+        "arena": {
+          "mode": {
+            "median_ms": 3.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "baseline_forms": {
+          "mode": {
+            "median_ms": 6.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "int_big": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "int_tiered": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_adaptive": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_aos": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_csc": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_csr": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_dense": {
+          "mode": {
+            "median_ms": 8.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_soa": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "matvec_fresh": {
+          "mode": {
+            "median_ms": 3.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "matvec_scratch": {
+          "mode": {
+            "median_ms": 1.5
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_lazy_batch8": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_lazy_end": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_norm": {
+          "mode": {
+            "median_ms": 8.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_tiered": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        }
+      },
+      "name": "sparse_montmul_n4",
+      "provenance": "committed montmul_n4.system (124x224, 420 structural nonzeros); integral certificate D=1",
+      "ratios": {
+        "arena_vs_baseline_forms_speedup": 2.0,
+        "int_tiered_vs_big_speedup": 2.0,
+        "layout_adaptive_vs_dense_speedup": 2.0,
+        "layout_csc_vs_aos_speedup": 2.0,
+        "layout_csc_vs_soa_speedup": 2.0,
+        "layout_csr_vs_aos_speedup": 2.0,
+        "layout_csr_vs_dense_speedup": 4.0,
+        "matvec_scratch_vs_fresh_speedup": 2.0,
+        "rat_lazy_batch8_vs_norm_speedup": 4.0,
+        "rat_lazy_end_vs_norm_speedup": 2.0
+      },
+      "system": "research/fixtures/sparse-linear/montmul_n4.system",
+      "system_sha256": "3b4b152fd1ad7492912c4e2f72e78abe1f206261e9b2b6a73e52031364e77bf8",
+      "verify": {
+        "equivalence": {
+          "ok": true
+        },
+        "status": "verified",
+        "stub": true
+      },
+      "verify_stdout_sha256": "083080b15a41b8396a7c6032a4fa29aa1e79f8be10fc29f0f68a8e155ad8b509"
+    },
+    {
+      "bench": {
+        "adaptive_choice": "csr",
+        "cols": 26,
+        "modes": {
+          "arena": {
+            "median_ms": 3.0
+          },
+          "baseline_forms": {
+            "median_ms": 6.0
+          },
+          "int_big": {
+            "median_ms": 4.0
+          },
+          "int_tiered": {
+            "median_ms": 2.0
+          },
+          "layout_adaptive": {
+            "median_ms": 4.0
+          },
+          "layout_aos": {
+            "median_ms": 4.0
+          },
+          "layout_csc": {
+            "median_ms": 2.0
+          },
+          "layout_csr": {
+            "median_ms": 2.0
+          },
+          "layout_dense": {
+            "median_ms": 8.0
+          },
+          "layout_soa": {
+            "median_ms": 4.0
+          },
+          "matvec_fresh": {
+            "median_ms": 3.0
+          },
+          "matvec_scratch": {
+            "median_ms": 1.5
+          },
+          "rat_lazy_batch8": {
+            "median_ms": 2.0
+          },
+          "rat_lazy_end": {
+            "median_ms": 4.0
+          },
+          "rat_norm": {
+            "median_ms": 8.0
+          },
+          "rat_tiered": {
+            "median_ms": 4.0
+          }
+        },
+        "nnz": 43,
+        "process_peak_rss_kb": 2048,
+        "rows": 11
+      },
+      "candidates": "research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates",
+      "candidates_sha256": "4a98a7707278dd35d402fccc222d656dec35bb76f13ab524367797bfd444eb84",
+      "isolated_peak_rss": {
+        "arena": {
+          "mode": {
+            "median_ms": 3.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "baseline_forms": {
+          "mode": {
+            "median_ms": 6.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "int_big": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "int_tiered": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_adaptive": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_aos": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_csc": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_csr": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_dense": {
+          "mode": {
+            "median_ms": 8.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_soa": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "matvec_fresh": {
+          "mode": {
+            "median_ms": 3.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "matvec_scratch": {
+          "mode": {
+            "median_ms": 1.5
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_lazy_batch8": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_lazy_end": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_norm": {
+          "mode": {
+            "median_ms": 8.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_tiered": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        }
+      },
+      "name": "incremental_fold4_missing_terminal",
+      "provenance": "committed incremental fixture: fold4 base (10x26) plus dropped f10 and decoy candidates",
+      "ratios": {
+        "arena_vs_baseline_forms_speedup": 2.0,
+        "int_tiered_vs_big_speedup": 2.0,
+        "layout_adaptive_vs_dense_speedup": 2.0,
+        "layout_csc_vs_aos_speedup": 2.0,
+        "layout_csc_vs_soa_speedup": 2.0,
+        "layout_csr_vs_aos_speedup": 2.0,
+        "layout_csr_vs_dense_speedup": 4.0,
+        "matvec_scratch_vs_fresh_speedup": 2.0,
+        "rat_lazy_batch8_vs_norm_speedup": 4.0,
+        "rat_lazy_end_vs_norm_speedup": 2.0
+      },
+      "system": "research/fixtures/incremental-dsfb/fold4_missing_terminal.system",
+      "system_sha256": "366056b2d3b253d9be9c4d1b4e6b94af47bb601a4e39e7010b44c691d6e93768",
+      "verify": {
+        "equivalence": {
+          "ok": true
+        },
+        "status": "verified",
+        "stub": true
+      },
+      "verify_stdout_sha256": "083080b15a41b8396a7c6032a4fa29aa1e79f8be10fc29f0f68a8e155ad8b509"
+    },
+    {
+      "bench": {
+        "adaptive_choice": "csr",
+        "cols": 26,
+        "modes": {
+          "arena": {
+            "median_ms": 3.0
+          },
+          "baseline_forms": {
+            "median_ms": 6.0
+          },
+          "int_big": {
+            "median_ms": 4.0
+          },
+          "int_tiered": {
+            "median_ms": 2.0
+          },
+          "layout_adaptive": {
+            "median_ms": 4.0
+          },
+          "layout_aos": {
+            "median_ms": 4.0
+          },
+          "layout_csc": {
+            "median_ms": 2.0
+          },
+          "layout_csr": {
+            "median_ms": 2.0
+          },
+          "layout_dense": {
+            "median_ms": 8.0
+          },
+          "layout_soa": {
+            "median_ms": 4.0
+          },
+          "matvec_fresh": {
+            "median_ms": 3.0
+          },
+          "matvec_scratch": {
+            "median_ms": 1.5
+          },
+          "rat_lazy_batch8": {
+            "median_ms": 2.0
+          },
+          "rat_lazy_end": {
+            "median_ms": 4.0
+          },
+          "rat_norm": {
+            "median_ms": 8.0
+          },
+          "rat_tiered": {
+            "median_ms": 4.0
+          }
+        },
+        "nnz": 43,
+        "process_peak_rss_kb": 2048,
+        "rows": 11
+      },
+      "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.candidates",
+      "candidates_sha256": "419405c1cf36888022d8ca61ad3f247da8821cae54e90d2abbed83808c1f77ce",
+      "isolated_peak_rss": {
+        "arena": {
+          "mode": {
+            "median_ms": 3.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "baseline_forms": {
+          "mode": {
+            "median_ms": 6.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "int_big": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "int_tiered": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_adaptive": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_aos": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_csc": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_csr": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_dense": {
+          "mode": {
+            "median_ms": 8.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_soa": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "matvec_fresh": {
+          "mode": {
+            "median_ms": 3.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "matvec_scratch": {
+          "mode": {
+            "median_ms": 1.5
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_lazy_batch8": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_lazy_end": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_norm": {
+          "mode": {
+            "median_ms": 8.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_tiered": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        }
+      },
+      "name": "incremental_montmul_n4_missing_net_top",
+      "provenance": "committed incremental fixture: montmul_n4 base (116x218) plus 11 candidates (including decoys)",
+      "ratios": {
+        "arena_vs_baseline_forms_speedup": 2.0,
+        "int_tiered_vs_big_speedup": 2.0,
+        "layout_adaptive_vs_dense_speedup": 2.0,
+        "layout_csc_vs_aos_speedup": 2.0,
+        "layout_csc_vs_soa_speedup": 2.0,
+        "layout_csr_vs_aos_speedup": 2.0,
+        "layout_csr_vs_dense_speedup": 4.0,
+        "matvec_scratch_vs_fresh_speedup": 2.0,
+        "rat_lazy_batch8_vs_norm_speedup": 4.0,
+        "rat_lazy_end_vs_norm_speedup": 2.0
+      },
+      "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top.system",
+      "system_sha256": "08c7340a1823b1b1ff3a2cabd78a2d7f46cfdde504db2beefb423c9d6930e5b5",
+      "verify": {
+        "equivalence": {
+          "ok": true
+        },
+        "status": "verified",
+        "stub": true
+      },
+      "verify_stdout_sha256": "083080b15a41b8396a7c6032a4fa29aa1e79f8be10fc29f0f68a8e155ad8b509"
+    },
+    {
+      "bench": {
+        "adaptive_choice": "csr",
+        "cols": 26,
+        "modes": {
+          "arena": {
+            "median_ms": 3.0
+          },
+          "baseline_forms": {
+            "median_ms": 6.0
+          },
+          "int_big": {
+            "median_ms": 4.0
+          },
+          "int_tiered": {
+            "median_ms": 2.0
+          },
+          "layout_adaptive": {
+            "median_ms": 4.0
+          },
+          "layout_aos": {
+            "median_ms": 4.0
+          },
+          "layout_csc": {
+            "median_ms": 2.0
+          },
+          "layout_csr": {
+            "median_ms": 2.0
+          },
+          "layout_dense": {
+            "median_ms": 8.0
+          },
+          "layout_soa": {
+            "median_ms": 4.0
+          },
+          "matvec_fresh": {
+            "median_ms": 3.0
+          },
+          "matvec_scratch": {
+            "median_ms": 1.5
+          },
+          "rat_lazy_batch8": {
+            "median_ms": 2.0
+          },
+          "rat_lazy_end": {
+            "median_ms": 4.0
+          },
+          "rat_norm": {
+            "median_ms": 8.0
+          },
+          "rat_tiered": {
+            "median_ms": 4.0
+          }
+        },
+        "nnz": 43,
+        "process_peak_rss_kb": 2048,
+        "rows": 11
+      },
+      "candidates": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.candidates",
+      "candidates_sha256": "2b636869ad1f8214be749ce3adf13c06eed7dd59eec84480b0405d90c275f728",
+      "isolated_peak_rss": {
+        "arena": {
+          "mode": {
+            "median_ms": 3.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "baseline_forms": {
+          "mode": {
+            "median_ms": 6.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "int_big": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "int_tiered": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_adaptive": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_aos": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_csc": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_csr": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_dense": {
+          "mode": {
+            "median_ms": 8.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "layout_soa": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "matvec_fresh": {
+          "mode": {
+            "median_ms": 3.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "matvec_scratch": {
+          "mode": {
+            "median_ms": 1.5
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_lazy_batch8": {
+          "mode": {
+            "median_ms": 2.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_lazy_end": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_norm": {
+          "mode": {
+            "median_ms": 8.0
+          },
+          "process_peak_rss_kb": 2048
+        },
+        "rat_tiered": {
+          "mode": {
+            "median_ms": 4.0
+          },
+          "process_peak_rss_kb": 2048
+        }
+      },
+      "name": "incremental_montmul_n4_missing_net_top12",
+      "provenance": "committed incremental fixture: montmul_n4 base (112x212) plus 12 candidates (including decoys)",
+      "ratios": {
+        "arena_vs_baseline_forms_speedup": 2.0,
+        "int_tiered_vs_big_speedup": 2.0,
+        "layout_adaptive_vs_dense_speedup": 2.0,
+        "layout_csc_vs_aos_speedup": 2.0,
+        "layout_csc_vs_soa_speedup": 2.0,
+        "layout_csr_vs_aos_speedup": 2.0,
+        "layout_csr_vs_dense_speedup": 4.0,
+        "matvec_scratch_vs_fresh_speedup": 2.0,
+        "rat_lazy_batch8_vs_norm_speedup": 4.0,
+        "rat_lazy_end_vs_norm_speedup": 2.0
+      },
+      "system": "research/fixtures/incremental-dsfb/montmul_n4_missing_net_top12.system",
+      "system_sha256": "becab6c08fab3a73eef05ecc6f7e1340c26d8251a19d6542a391e8aef2997b99",
+      "verify": {
+        "equivalence": {
+          "ok": true
+        },
+        "status": "verified",
+        "stub": true
+      },
+      "verify_stdout_sha256": "083080b15a41b8396a7c6032a4fa29aa1e79f8be10fc29f0f68a8e155ad8b509"
+    }
+  ],
+  "harness": "tools/tiered_exact_arith_bench.py",
+  "iterations": 2,
+  "notes": [
+    "All timings are this tool's in-process Instant measurements in milliseconds; isolated_peak_rss_kb is VmHWM from one benchmark subprocess per mode.",
+    "all results are exact and compared against the arbitrary-precision string-keyed baseline; see verify.equivalence and result digests.",
+    "no external crate, trusted code, HOL process, human proof file or kernel/coverage/soundness claim is involved."
+  ],
+  "schema": "tekmerion-tiered-exact-arith-report/1",
+  "small_systems": [
+    {
+      "bench": {
+        "adaptive_choice": "csr",
+        "cols": 26,
+        "modes": {
+          "arena": {
+            "median_ms": 3.0
+          },
+          "baseline_forms": {
+            "median_ms": 6.0
+          },
+          "int_big": {
+            "median_ms": 4.0
+          },
+          "int_tiered": {
+            "median_ms": 2.0
+          },
+          "layout_adaptive": {
+            "median_ms": 4.0
+          },
+          "layout_aos": {
+            "median_ms": 4.0
+          },
+          "layout_csc": {
+            "median_ms": 2.0
+          },
+          "layout_csr": {
+            "median_ms": 2.0
+          },
+          "layout_dense": {
+            "median_ms": 8.0
+          },
+          "layout_soa": {
+            "median_ms": 4.0
+          },
+          "matvec_fresh": {
+            "median_ms": 3.0
+          },
+          "matvec_scratch": {
+            "median_ms": 1.5
+          },
+          "rat_lazy_batch8": {
+            "median_ms": 2.0
+          },
+          "rat_lazy_end": {
+            "median_ms": 4.0
+          },
+          "rat_norm": {
+            "median_ms": 8.0
+          },
+          "rat_tiered": {
+            "median_ms": 4.0
+          }
+        },
+        "nnz": 43,
+        "process_peak_rss_kb": 2048,
+        "rows": 11
+      },
+      "name": "small_dense_int_8",
+      "provenance": "formula-generated deterministic dense integer system (8x8, every cell nonzero, small coefficients)",
+      "ratios": {
+        "arena_vs_baseline_forms_speedup": 2.0,
+        "int_tiered_vs_big_speedup": 2.0,
+        "layout_adaptive_vs_dense_speedup": 2.0,
+        "layout_csc_vs_aos_speedup": 2.0,
+        "layout_csc_vs_soa_speedup": 2.0,
+        "layout_csr_vs_aos_speedup": 2.0,
+        "layout_csr_vs_dense_speedup": 4.0,
+        "matvec_scratch_vs_fresh_speedup": 2.0,
+        "rat_lazy_batch8_vs_norm_speedup": 4.0,
+        "rat_lazy_end_vs_norm_speedup": 2.0
+      },
+      "system_sha256": "e832a9f337670d97aef94ccd60064fc5f8f82b34338478035bbffe06cd0aa15c",
+      "verify": {
+        "equivalence": {
+          "ok": true
+        },
+        "status": "verified",
+        "stub": true
+      },
+      "verify_stdout_sha256": "083080b15a41b8396a7c6032a4fa29aa1e79f8be10fc29f0f68a8e155ad8b509"
+    },
+    {
+      "bench": {
+        "adaptive_choice": "csr",
+        "cols": 26,
+        "modes": {
+          "arena": {
+            "median_ms": 3.0
+          },
+          "baseline_forms": {
+            "median_ms": 6.0
+          },
+          "int_big": {
+            "median_ms": 4.0
+          },
+          "int_tiered": {
+            "median_ms": 2.0
+          },
+          "layout_adaptive": {
+            "median_ms": 4.0
+          },
+          "layout_aos": {
+            "median_ms": 4.0
+          },
+          "layout_csc": {
+            "median_ms": 2.0
+          },
+          "layout_csr": {
+            "median_ms": 2.0
+          },
+          "layout_dense": {
+            "median_ms": 8.0
+          },
+          "layout_soa": {
+            "median_ms": 4.0
+          },
+          "matvec_fresh": {
+            "median_ms": 3.0
+          },
+          "matvec_scratch": {
+            "median_ms": 1.5
+          },
+          "rat_lazy_batch8": {
+            "median_ms": 2.0
+          },
+          "rat_lazy_end": {
+            "median_ms": 4.0
+          },
+          "rat_norm": {
+            "median_ms": 8.0
+          },
+          "rat_tiered": {
+            "median_ms": 4.0
+          }
+        },
+        "nnz": 43,
+        "process_peak_rss_kb": 2048,
+        "rows": 11
+      },
+      "name": "small_wide_int_4",
+      "provenance": "formula-generated deterministic wide integer system (4x4, coefficients about 2^70..2^80, fit i128 not i64)",
+      "ratios": {
+        "arena_vs_baseline_forms_speedup": 2.0,
+        "int_tiered_vs_big_speedup": 2.0,
+        "layout_adaptive_vs_dense_speedup": 2.0,
+        "layout_csc_vs_aos_speedup": 2.0,
+        "layout_csc_vs_soa_speedup": 2.0,
+        "layout_csr_vs_aos_speedup": 2.0,
+        "layout_csr_vs_dense_speedup": 4.0,
+        "matvec_scratch_vs_fresh_speedup": 2.0,
+        "rat_lazy_batch8_vs_norm_speedup": 4.0,
+        "rat_lazy_end_vs_norm_speedup": 2.0
+      },
+      "system_sha256": "f443074b65eaebe0014edb0cff07d6761f9ad10cd96835d0c5fe5cfefd136c92",
+      "verify": {
+        "equivalence": {
+          "ok": true
+        },
+        "status": "verified",
+        "stub": true
+      },
+      "verify_stdout_sha256": "083080b15a41b8396a7c6032a4fa29aa1e79f8be10fc29f0f68a8e155ad8b509"
+    },
+    {
+      "bench": {
+        "adaptive_choice": "csr",
+        "cols": 26,
+        "modes": {
+          "arena": {
+            "median_ms": 3.0
+          },
+          "baseline_forms": {
+            "median_ms": 6.0
+          },
+          "int_big": {
+            "median_ms": 4.0
+          },
+          "int_tiered": {
+            "median_ms": 2.0
+          },
+          "layout_adaptive": {
+            "median_ms": 4.0
+          },
+          "layout_aos": {
+            "median_ms": 4.0
+          },
+          "layout_csc": {
+            "median_ms": 2.0
+          },
+          "layout_csr": {
+            "median_ms": 2.0
+          },
+          "layout_dense": {
+            "median_ms": 8.0
+          },
+          "layout_soa": {
+            "median_ms": 4.0
+          },
+          "matvec_fresh": {
+            "median_ms": 3.0
+          },
+          "matvec_scratch": {
+            "median_ms": 1.5
+          },
+          "rat_lazy_batch8": {
+            "median_ms": 2.0
+          },
+          "rat_lazy_end": {
+            "median_ms": 4.0
+          },
+          "rat_norm": {
+            "median_ms": 8.0
+          },
+          "rat_tiered": {
+            "median_ms": 4.0
+          }
+        },
+        "nnz": 43,
+        "process_peak_rss_kb": 2048,
+        "rows": 11
+      },
+      "name": "small_sparse_int_16",
+      "provenance": "formula-generated deterministic sparse integer system (16x16, banded ~14% density)",
+      "ratios": {
+        "arena_vs_baseline_forms_speedup": 2.0,
+        "int_tiered_vs_big_speedup": 2.0,
+        "layout_adaptive_vs_dense_speedup": 2.0,
+        "layout_csc_vs_aos_speedup": 2.0,
+        "layout_csc_vs_soa_speedup": 2.0,
+        "layout_csr_vs_aos_speedup": 2.0,
+        "layout_csr_vs_dense_speedup": 4.0,
+        "matvec_scratch_vs_fresh_speedup": 2.0,
+        "rat_lazy_batch8_vs_norm_speedup": 4.0,
+        "rat_lazy_end_vs_norm_speedup": 2.0
+      },
+      "system_sha256": "051dec694386164dca51f62cbac13d87ca37eb93e4bcaa84b436bc3a95152c57",
+      "verify": {
+        "equivalence": {
+          "ok": true
+        },
+        "status": "verified",
+        "stub": true
+      },
+      "verify_stdout_sha256": "083080b15a41b8396a7c6032a4fa29aa1e79f8be10fc29f0f68a8e155ad8b509"
+    },
+    {
+      "bench": {
+        "adaptive_choice": "csr",
+        "cols": 26,
+        "modes": {
+          "arena": {
+            "median_ms": 3.0
+          },
+          "baseline_forms": {
+            "median_ms": 6.0
+          },
+          "int_big": {
+            "median_ms": 4.0
+          },
+          "int_tiered": {
+            "median_ms": 2.0
+          },
+          "layout_adaptive": {
+            "median_ms": 4.0
+          },
+          "layout_aos": {
+            "median_ms": 4.0
+          },
+          "layout_csc": {
+            "median_ms": 2.0
+          },
+          "layout_csr": {
+            "median_ms": 2.0
+          },
+          "layout_dense": {
+            "median_ms": 8.0
+          },
+          "layout_soa": {
+            "median_ms": 4.0
+          },
+          "matvec_fresh": {
+            "median_ms": 3.0
+          },
+          "matvec_scratch": {
+            "median_ms": 1.5
+          },
+          "rat_lazy_batch8": {
+            "median_ms": 2.0
+          },
+          "rat_lazy_end": {
+            "median_ms": 4.0
+          },
+          "rat_norm": {
+            "median_ms": 8.0
+          },
+          "rat_tiered": {
+            "median_ms": 4.0
+          }
+        },
+        "nnz": 43,
+        "process_peak_rss_kb": 2048,
+        "rows": 11
+      },
+      "name": "small_rational_8",
+      "provenance": "formula-generated deterministic rational system (8x8, reduced denominators 2..7, dense)",
+      "ratios": {
+        "arena_vs_baseline_forms_speedup": 2.0,
+        "int_tiered_vs_big_speedup": 2.0,
+        "layout_adaptive_vs_dense_speedup": 2.0,
+        "layout_csc_vs_aos_speedup": 2.0,
+        "layout_csc_vs_soa_speedup": 2.0,
+        "layout_csr_vs_aos_speedup": 2.0,
+        "layout_csr_vs_dense_speedup": 4.0,
+        "matvec_scratch_vs_fresh_speedup": 2.0,
+        "rat_lazy_batch8_vs_norm_speedup": 4.0,
+        "rat_lazy_end_vs_norm_speedup": 2.0
+      },
+      "system_sha256": "e4f141f3ec1360c88a628bc2b8ce7e2147a5d69d45705310274f82595d306c5c",
+      "verify": {
+        "equivalence": {
+          "ok": true
+        },
+        "status": "verified",
+        "stub": true
+      },
+      "verify_stdout_sha256": "083080b15a41b8396a7c6032a4fa29aa1e79f8be10fc29f0f68a8e155ad8b509"
+    },
+    {
+      "bench": {
+        "adaptive_choice": "csr",
+        "cols": 26,
+        "modes": {
+          "arena": {
+            "median_ms": 3.0
+          },
+          "baseline_forms": {
+            "median_ms": 6.0
+          },
+          "int_big": {
+            "median_ms": 4.0
+          },
+          "int_tiered": {
+            "median_ms": 2.0
+          },
+          "layout_adaptive": {
+            "median_ms": 4.0
+          },
+          "layout_aos": {
+            "median_ms": 4.0
+          },
+          "layout_csc": {
+            "median_ms": 2.0
+          },
+          "layout_csr": {
+            "median_ms": 2.0
+          },
+          "layout_dense": {
+            "median_ms": 8.0
+          },
+          "layout_soa": {
+            "median_ms": 4.0
+          },
+          "matvec_fresh": {
+            "median_ms": 3.0
+          },
+          "matvec_scratch": {
+            "median_ms": 1.5
+          },
+          "rat_lazy_batch8": {
+            "median_ms": 2.0
+          },
+          "rat_lazy_end": {
+            "median_ms": 4.0
+          },
+          "rat_norm": {
+            "median_ms": 8.0
+          },
+          "rat_tiered": {
+            "median_ms": 4.0
+          }
+        },
+        "nnz": 43,
+        "process_peak_rss_kb": 2048,
+        "rows": 11
+      },
+      "name": "small_large_int_2",
+      "provenance": "formula-generated deterministic large integer system (2x2, coefficients around 2^200)",
+      "ratios": {
+        "arena_vs_baseline_forms_speedup": 2.0,
+        "int_tiered_vs_big_speedup": 2.0,
+        "layout_adaptive_vs_dense_speedup": 2.0,
+        "layout_csc_vs_aos_speedup": 2.0,
+        "layout_csc_vs_soa_speedup": 2.0,
+        "layout_csr_vs_aos_speedup": 2.0,
+        "layout_csr_vs_dense_speedup": 4.0,
+        "matvec_scratch_vs_fresh_speedup": 2.0,
+        "rat_lazy_batch8_vs_norm_speedup": 4.0,
+        "rat_lazy_end_vs_norm_speedup": 2.0
+      },
+      "system_sha256": "eda70d5a4809ca5a0c370e41f32a13e345193452866bf49cad702a8c1a3b270d",
+      "verify": {
+        "equivalence": {
+          "ok": true
+        },
+        "status": "verified",
+        "stub": true
+      },
+      "verify_stdout_sha256": "083080b15a41b8396a7c6032a4fa29aa1e79f8be10fc29f0f68a8e155ad8b509"
+    }
+  ],
+  "tool": "tools/tiered_exact_arith.rs",
+  "tool_sha256": "1f04924b19487ac2bf7fc645ab05c9e90b9b5951e1c9bdc696f4d0a715082af8",
+  "warmup": 0
+}

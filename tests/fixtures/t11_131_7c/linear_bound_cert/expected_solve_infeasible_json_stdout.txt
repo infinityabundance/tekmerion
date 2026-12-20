@@ -1,0 +1,27 @@
+{
+  "refusal": {
+    "code": "Infeasible",
+    "detail": {
+      "constant": "-1/1",
+      "lambda": {},
+      "mu": {
+        "i0": "1/1",
+        "i1": "1/1"
+      },
+      "ops": {
+        "farkas": {
+          "cols": 3,
+          "pivots": 2,
+          "rows": 2
+        },
+        "primal": {
+          "cols": 4,
+          "pivots": 1,
+          "rows": 2
+        }
+      },
+      "verified": true
+    }
+  },
+  "status": "refused"
+}

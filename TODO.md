@@ -1204,18 +1204,23 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   `todo_tracker`, `research_scheduler`, `invariant_placement`,
   `dsfb_discovery`, `e2e_demo`, `failure_store`, demos). *Acceptance:* ported
   modules/tests/parity + receipt; pushed/mirrored.
-  **Progress (XCII.803, parts 1–2):** part 1 ported 11 tools natively
+  **Progress (XCII.803, parts 1–3):** part 1 ported 11 tools natively
   (`carry_mask_replay`, `n25519_reduce_replay`, `proof_dag_build`,
   `go_addmulvvw_freeze_gate`, `go_addmulvvw_dims_check`,
   `conservation_digests`, `scalar_calculus_metrics`,
   `mont_calculus_metrics`, `session_budget`, `hand_choices`,
   `product_lattice_fixtures`) with 9 parity/refusal tests; part 2 ported 4
   more (`rate_stats`, `rate_confidence_report`, `failure_memory`,
-  `incremental_dsfb_bench`) with 5 byte-identical parity tests. Inventory
-  `ported 95`, `pending 227` (`T11.131.7` pending 105, ported 16); remaining
-  named-batch blockers in overrides. Receipts
+  `incremental_dsfb_bench`) with 5 byte-identical parity tests; part 3 ported
+  8 more (`modular_arith`, `product_lattice`, `linear_bound_cert`,
+  `tiered_exact_arith_bench`, `sparse_linear_bench`,
+  `bounded_parallel_bench`, `acceleration_policy`, `attempt_budget`) with 9
+  parity tests and real literature references. Inventory `ported 103`,
+  `pending 219` (`T11.131.7` pending 97, ported 24); remaining named-batch
+  blockers in overrides. Receipts
   `t11_131_7a-rust-arithmetic-experiment-tools.md`,
-  `t11_131_7b-rust-cache-benchmark-report-tools.md`; keep open.
+  `t11_131_7b-rust-cache-benchmark-report-tools.md`,
+  `t11_131_7c-rust-arithmetic-lattice-policy-tools.md`; keep open.
 
 - [ ] **T11.131.8 (P0) Port Python tests and remove Python runtime/tooling.**
   Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or

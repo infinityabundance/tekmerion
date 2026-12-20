@@ -63,7 +63,7 @@ mod defect;
 mod destination;
 mod egraph;
 mod eliminate;
-mod exact_int;
+pub(crate) mod exact_int;
 mod exit_frame;
 mod expr;
 mod flags;

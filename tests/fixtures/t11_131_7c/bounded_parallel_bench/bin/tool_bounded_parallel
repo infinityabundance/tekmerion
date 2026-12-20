@@ -1,0 +1,54 @@
+#!/bin/sh
+cmd="$1"
+mode=""
+workers="1"
+system=""
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "--mode" ]; then mode="$arg"; fi
+  if [ "$prev" = "--workers" ]; then workers="$arg"; fi
+  case "$arg" in
+    *.system) system="$arg" ;;
+  esac
+  prev="$arg"
+done
+case "$cmd" in
+  plan)
+    printf '%s\n' '{"max_active":4,"memory_budget_mb":4096,"per_worker_memory_mb":1024,"reserved_worker_memory_mb":4096,"spawned_workers":4,"workers":4}'
+    exit 0
+    ;;
+  selftest)
+    printf '%s\n' '{"checks":12,"ok":true,"stub":true}'
+    exit 0
+    ;;
+  bench-sparse)
+    case "$workers" in
+      1) med="8.0" ;;
+      2) med="4.0" ;;
+      4) med="2.0" ;;
+      *) echo "bad workers $workers" >&2; exit 1 ;;
+    esac
+    case "$system" in
+      *synthetic_montmul_n4_blocks4*) blocks=4 ;;
+      *) blocks=1 ;;
+    esac
+    reserved=$((1024 * workers))
+    printf '{"blocks":%s,"digests_equal":true,"pool":{"max_active":%s,"memory_budget_mb":4096,"reserved_worker_memory_mb":%s,"spawned_workers":%s},"primes_evaluated":3,"timing":{"median_ms":%s}}\n' "$blocks" "$workers" "$reserved" "$workers" "$med"
+    exit 0
+    ;;
+  bench-incremental|bench-strategies)
+    case "$workers" in
+      1) med="8.0" ;;
+      2) med="4.0" ;;
+      4) med="2.0" ;;
+      *) echo "bad workers $workers" >&2; exit 1 ;;
+    esac
+    reserved=$((1024 * workers))
+    printf '{"all_equal":true,"pool":{"max_active":%s,"memory_budget_mb":4096,"reserved_worker_memory_mb":%s,"spawned_workers":%s},"timing":{"median_ms":%s}}\n' "$workers" "$reserved" "$workers" "$med"
+    exit 0
+    ;;
+  *)
+    echo "bad command" >&2
+    exit 2
+    ;;
+esac

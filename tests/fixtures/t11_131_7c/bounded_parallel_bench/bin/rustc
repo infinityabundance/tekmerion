@@ -1,0 +1,19 @@
+#!/bin/sh
+out=""
+src=""
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "-o" ]; then out="$arg"; fi
+  case "$arg" in
+    *bounded_parallel.rs) src="tool_bounded_parallel" ;;
+  esac
+  prev="$arg"
+done
+if [ -z "$out" ] || [ -z "$src" ]; then
+  echo "stub rustc: missing -o or recognized source" >&2
+  exit 1
+fi
+dir=$(dirname "$0")
+printf '#!/bin/sh\nexec "%s/%s" "$@"\n' "$dir" "$src" > "$out"
+chmod +x "$out"
+exit 0

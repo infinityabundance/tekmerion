@@ -1,0 +1,32 @@
+{
+  "arch": "arm",
+  "attempt_budget": 1,
+  "attempts": [
+    {
+      "adjudicator_rc": 0,
+      "attempt_index": 1,
+      "automatic_retry": false,
+      "constructor": "ARM_MK_EXEC_RULE",
+      "default_constructor": "ARM_MK_EXEC_RULE",
+      "explicit_constructor": false,
+      "hand_choice": false,
+      "kernel_rc": 0,
+      "manual_switch": false,
+      "reason": "adjudicated-checked",
+      "status": "passing",
+      "switch_kind": "default",
+      "switch_reason": "initial",
+      "transcript": "missing.txt",
+      "transcript_bytes": 12,
+      "transcript_retained": true,
+      "transcript_sha256": "1810318439c9c158673c8ab20b6bc5c44a86ed0360ad6bc6412260a19dbb0f88"
+    }
+  ],
+  "default_constructor": "ARM_MK_EXEC_RULE",
+  "final_attempt_index": 1,
+  "hand_choice_count": 0,
+  "hand_choices": [],
+  "outcome": "checked",
+  "schema": "tekmerion.kernel-attempt-ledger/v1",
+  "task": "task-a"
+}

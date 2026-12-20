@@ -1,0 +1,1 @@
+acceleration_policy: refused reason=cross-worker-channel detail=j0:fifo:/tmp/x

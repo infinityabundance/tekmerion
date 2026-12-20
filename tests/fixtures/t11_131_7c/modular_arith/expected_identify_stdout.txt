@@ -1,0 +1,65 @@
+{
+ "checks": {
+  "classification_from_value_only": true,
+  "generic_always_applicable": true
+ },
+ "classes": {
+  "barrett": {
+   "base": 18446744073709551616,
+   "mu": "680564733841876926926749214863536422964",
+   "n": 2,
+   "rem_mu": "676",
+   "supported": true
+  },
+  "generic": {
+   "p": "170141183460469231731687303715884105715",
+   "supported": true
+  },
+  "montgomery": {
+   "R": "340282366920938463463374607431768211456",
+   "k": "45807241700895562389300427923507259231",
+   "p_prime": "91614483401791124778600855847014518469",
+   "radix_bits": 128,
+   "supported": true
+  },
+  "pseudo_mersenne": {
+   "d": "13",
+   "k": 127,
+   "offset_bit_limit": 63,
+   "offset_bits": 4,
+   "p": "170141183460469231731687303715884105715",
+   "supported": true,
+   "two_k": "170141183460469231731687303715884105728"
+  },
+  "solinas": {
+   "C": "13",
+   "k": 127,
+   "max_terms": 8,
+   "non_adjacent": true,
+   "p": "170141183460469231731687303715884105715",
+   "sparsity": 3,
+   "sum_verified": true,
+   "supported": true,
+   "terms": [
+    {
+     "coefficient": 1,
+     "shift": 0
+    },
+    {
+     "coefficient": -1,
+     "shift": 2
+    },
+    {
+     "coefficient": 1,
+     "shift": 4
+    }
+   ]
+  }
+ },
+ "identity": {
+  "base": 18446744073709551616,
+  "p": "170141183460469231731687303715884105715",
+  "radix_bits": 128
+ },
+ "kind": "modulus_identification"
+}

@@ -1,0 +1,32 @@
+{
+  "arch": "arm",
+  "attempt_budget": 1,
+  "attempts": [
+    {
+      "adjudicator_rc": 1,
+      "attempt_index": 1,
+      "automatic_retry": false,
+      "constructor": "ARM_MK_EXEC_RULE",
+      "default_constructor": "ARM_MK_EXEC_RULE",
+      "explicit_constructor": false,
+      "hand_choice": false,
+      "kernel_rc": 1,
+      "manual_switch": false,
+      "reason": "tactic exception",
+      "status": "failed",
+      "switch_kind": "default",
+      "switch_reason": "initial",
+      "transcript": "transcript_failed.txt",
+      "transcript_bytes": 33,
+      "transcript_retained": true,
+      "transcript_sha256": "905f71fb3dc1d51282fd6495446e14b0ea8b1f2585b1541fb238d9091d86fc9e"
+    }
+  ],
+  "default_constructor": "ARM_MK_EXEC_RULE",
+  "final_attempt_index": 1,
+  "hand_choice_count": 0,
+  "hand_choices": [],
+  "outcome": "refused",
+  "schema": "tekmerion.kernel-attempt-ledger/v1",
+  "task": "task-a"
+}
