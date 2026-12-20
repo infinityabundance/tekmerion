@@ -1,0 +1,9 @@
+{
+  "engine_binaries": [
+    {
+      "name": "emit",
+      "path": "target/release/emit",
+      "sha256": "325caf6cbc9a81671441defcb2a921bad3e3cee6e4c6fd969a94207462e3275b"
+    }
+  ]
+}

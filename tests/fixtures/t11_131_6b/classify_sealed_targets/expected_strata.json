@@ -1,0 +1,653 @@
+{
+  "attestation": {
+    "disassembler": "./fake_disasm.sh",
+    "disassembly_flags": [
+      "-d",
+      "--no-show-raw-insn"
+    ],
+    "object_code_only": true,
+    "statement": "Every feature and outcome below was derived from the ELF object code only. The upstream .ml proof/spec files recorded in the manifest were not opened, parsed, or read; only the .o files were disassembled. Object bytes were hashed for identity. The target set was not changed.",
+    "upstream_proofs_opened": false,
+    "upstream_spec_content_read": false
+  },
+  "classification_command": "./fake_disasm.sh -d --no-show-raw-insn <object>",
+  "classification_features": [
+    "instruction_count",
+    "backward_branch_count",
+    "nested_loop_count",
+    "calls",
+    "shape",
+    "large",
+    "loop_bound_register_parameter",
+    "parameter_length_heuristic"
+  ],
+  "decision_rules": {
+    "call_heavy_threshold": 2,
+    "large_instruction_threshold": 100,
+    "shape_precedence": [
+      "call_heavy if calls >= threshold",
+      "nested_loop if nested_loop_count >= 1",
+      "multiple_loops if loop_count >= 2",
+      "single_loop if loop_count == 1",
+      "straight_line otherwise"
+    ],
+    "stratum_assignment": [
+      "S4 if shape == call_heavy",
+      "S3 if shape in {nested_loop, multiple_loops} or large",
+      "S2 if shape == single_loop",
+      "S1 if shape == straight_line and not large"
+    ]
+  },
+  "generated_by": "tools/classify_sealed_targets.py",
+  "manifest_path": "research/sealed/targets.json",
+  "manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+  "note": "The expected_outcome values are pre-registered predictions for the pilot, not claims about the engine or about any theorem.",
+  "preregistration_date": "2026-12-06",
+  "strata": {
+    "S1": {
+      "criterion": "shape == straight_line and not large",
+      "expected_outcome": "Close",
+      "name": "straight-line / small",
+      "prediction": "A straight-line body with no backward branch and fewer than 100 instructions has no loop obligation; closure is plausible if the arithmetic mechanism fits."
+    },
+    "S2": {
+      "criterion": "shape == single_loop and not large",
+      "expected_outcome": "Residual",
+      "name": "single loop",
+      "prediction": "One candidate loop leaves an invariant obligation.  The pass predicts Residual at that obligation; Close is possible only if a matching mechanism is already present."
+    },
+    "S3": {
+      "criterion": "shape in {nested_loop, multiple_loops} or instruction_count >= 100",
+      "expected_outcome": "Residual",
+      "name": "nested loop / large",
+      "prediction": "Nested or multiple loop obligations, or a body at/above the large threshold, are expected to leave residual subgoals (Residual) rather than close in one pass; Refuse is reserved for unsupported composition."
+    },
+    "S4": {
+      "criterion": "calls >= 2",
+      "expected_outcome": "Refuse",
+      "name": "call-heavy",
+      "prediction": "Two or more direct calls require composing callee summaries, which the sealed construction path does not support; Refuse is predicted."
+    }
+  },
+  "stratum_counts": {
+    "S1": 7,
+    "S2": 2,
+    "S3": 1,
+    "S4": 2
+  },
+  "targets": [
+    {
+      "arch": "arm",
+      "disassembly_command": "./fake_disasm.sh -d --no-show-raw-insn .bench/s2n-bignum/arm/generic/bignum_amontredc.o",
+      "expected_outcome": "Close",
+      "family": "",
+      "features": {
+        "backward_branch_count": 0,
+        "call_targets": [],
+        "calls": 0,
+        "function_instruction_counts": {
+          "bignum_amontredc": 3
+        },
+        "instruction_count": 3,
+        "large": false,
+        "loop_bound_register_parameter": "not_applicable",
+        "loop_bounds": [],
+        "loop_count": 0,
+        "max_loop_nesting_depth": 0,
+        "nested_loop_count": 0,
+        "parameter_length_heuristic": {
+          "bound_origins": [],
+          "statement": "No candidate loop, so there is no loop-bound parameter.",
+          "value": "not_applicable"
+        },
+        "shape": "straight_line"
+      },
+      "object": ".bench/s2n-bignum/arm/generic/bignum_amontredc.o",
+      "object_sha256": "604d08e18ead08fea12d78f810e958e6ca930e083160aca6b1c7078f1f0b59f4",
+      "object_sha256_verified": true,
+      "op": "amontredc",
+      "rationale": "3 instructions with no backward branch; a straight-line body has no loop obligation, so Close is plausible if the arithmetic mechanism fits.",
+      "stratum": "S1",
+      "stratum_name": "straight-line / small",
+      "task": "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "disassembly_command": "./fake_disasm.sh -d --no-show-raw-insn .bench/s2n-bignum/arm/generic/bignum_cdiv_exact.o",
+      "expected_outcome": "Residual",
+      "family": "exact",
+      "features": {
+        "backward_branch_count": 1,
+        "call_targets": [],
+        "calls": 0,
+        "function_instruction_counts": {
+          "bignum_cdiv_exact": 4
+        },
+        "instruction_count": 4,
+        "large": false,
+        "loop_bound_register_parameter": "yes",
+        "loop_bounds": [
+          {
+            "back_edge": {
+              "address": "0x8",
+              "mnemonic": "cbnz",
+              "operands": "x0, 0x4"
+            },
+            "bound_kind": "register",
+            "bound_register": "x0",
+            "bound_registers": [
+              "x0"
+            ],
+            "end": "0x8",
+            "evidence": [
+              {
+                "address": "0x4",
+                "mnemonic": "subs",
+                "operands": "x0, x0, #1"
+              },
+              {
+                "address": "0x8",
+                "mnemonic": "cbnz",
+                "operands": "x0, 0x4"
+              }
+            ],
+            "start": "0x4",
+            "why": "the back-edge tests a register counter stepped by an immediate"
+          }
+        ],
+        "loop_count": 1,
+        "max_loop_nesting_depth": 0,
+        "nested_loop_count": 0,
+        "parameter_length_heuristic": {
+          "bound_origins": [
+            {
+              "evidence": [
+                {
+                  "address": "0x0",
+                  "mnemonic": "mov",
+                  "operands": "x0, #0"
+                }
+              ],
+              "loop": [
+                "0x4",
+                "0x8"
+              ],
+              "origin": "computed_locally",
+              "register": "x0"
+            }
+          ],
+          "statement": "A candidate loop bound is a register held outside the loop, but its origin was not traced to an ABI argument register in this pass.",
+          "value": "unknown"
+        },
+        "shape": "single_loop"
+      },
+      "object": ".bench/s2n-bignum/arm/generic/bignum_cdiv_exact.o",
+      "object_sha256": "1e75ed1a72023cce85e7b904b698d25e90a103b69b459520996158e10614a969",
+      "object_sha256_verified": true,
+      "op": "cdiv",
+      "rationale": "one candidate loop [0x4,0x8] with a register bound (x0); the loop invariant obligation remains open after a single-pass attempt, so Residual is pre-registered.",
+      "stratum": "S2",
+      "stratum_name": "single loop",
+      "task": "arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "disassembly_command": "./fake_disasm.sh -d --no-show-raw-insn .bench/s2n-bignum/arm/generic/bignum_divmod10.o",
+      "expected_outcome": "Residual",
+      "family": "",
+      "features": {
+        "backward_branch_count": 2,
+        "call_targets": [],
+        "calls": 0,
+        "function_instruction_counts": {
+          "bignum_divmod10": 9
+        },
+        "instruction_count": 9,
+        "large": false,
+        "loop_bound_register_parameter": "yes",
+        "loop_bounds": [
+          {
+            "back_edge": {
+              "address": "0x18",
+              "mnemonic": "b.ne",
+              "operands": "0x10"
+            },
+            "bound_kind": "register",
+            "bound_register": "x1",
+            "bound_registers": [
+              "x1"
+            ],
+            "end": "0x18",
+            "evidence": [
+              {
+                "address": "0x14",
+                "mnemonic": "cmp",
+                "operands": "x2, x1"
+              }
+            ],
+            "start": "0x10",
+            "why": "a compare inside the loop uses a register not written in the loop"
+          },
+          {
+            "back_edge": {
+              "address": "0x20",
+              "mnemonic": "b.ne",
+              "operands": "0x8"
+            },
+            "bound_kind": "immediate",
+            "bound_register": null,
+            "bound_registers": [],
+            "end": "0x20",
+            "evidence": [
+              {
+                "address": "0x1c",
+                "mnemonic": "cmp",
+                "operands": "x1, #4"
+              }
+            ],
+            "start": "0x8",
+            "why": "only immediate compares were found inside the loop"
+          }
+        ],
+        "loop_count": 2,
+        "max_loop_nesting_depth": 1,
+        "nested_loop_count": 1,
+        "parameter_length_heuristic": {
+          "bound_origins": [
+            {
+              "evidence": [
+                {
+                  "address": "0x0",
+                  "mnemonic": "mov",
+                  "operands": "x1, #0"
+                }
+              ],
+              "loop": [
+                "0x10",
+                "0x18"
+              ],
+              "origin": "computed_locally",
+              "register": "x1"
+            }
+          ],
+          "statement": "A candidate loop bound is a register held outside the loop, but its origin was not traced to an ABI argument register in this pass.",
+          "value": "unknown"
+        },
+        "shape": "nested_loop"
+      },
+      "object": ".bench/s2n-bignum/arm/generic/bignum_divmod10.o",
+      "object_sha256": "ab008a0791d2dfdebaefeab86c35c2f9df03d2d361521373c879e96403c1fd74",
+      "object_sha256_verified": true,
+      "op": "divmod10",
+      "rationale": "2 candidate loops with 1 nested; inner loop [0x10,0x18] lies inside outer [0x8,0x20], so the nested invariant obligations are expected to remain as Residual.",
+      "stratum": "S3",
+      "stratum_name": "nested loop / large",
+      "task": "arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "disassembly_command": "./fake_disasm.sh -d --no-show-raw-insn .bench/s2n-bignum/arm/fastmul/bignum_ksqr_16_32.o",
+      "expected_outcome": "Close",
+      "family": "16_32",
+      "features": {
+        "backward_branch_count": 0,
+        "call_targets": [],
+        "calls": 0,
+        "function_instruction_counts": {
+          "bignum_ksqr_16_32": 3
+        },
+        "instruction_count": 3,
+        "large": false,
+        "loop_bound_register_parameter": "not_applicable",
+        "loop_bounds": [],
+        "loop_count": 0,
+        "max_loop_nesting_depth": 0,
+        "nested_loop_count": 0,
+        "parameter_length_heuristic": {
+          "bound_origins": [],
+          "statement": "No candidate loop, so there is no loop-bound parameter.",
+          "value": "not_applicable"
+        },
+        "shape": "straight_line"
+      },
+      "object": ".bench/s2n-bignum/arm/fastmul/bignum_ksqr_16_32.o",
+      "object_sha256": "8fef09f411a60d31dc336f95e87bccc4db4d6e5bde823f34df6ab14294a26cec",
+      "object_sha256_verified": true,
+      "op": "ksqr",
+      "rationale": "3 instructions with no backward branch; a straight-line body has no loop obligation, so Close is plausible if the arithmetic mechanism fits.",
+      "stratum": "S1",
+      "stratum_name": "straight-line / small",
+      "task": "arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "disassembly_command": "./fake_disasm.sh -d --no-show-raw-insn .bench/s2n-bignum/arm/generic/bignum_montifier.o",
+      "expected_outcome": "Close",
+      "family": "",
+      "features": {
+        "backward_branch_count": 0,
+        "call_targets": [],
+        "calls": 0,
+        "function_instruction_counts": {
+          "bignum_montifier": 3
+        },
+        "instruction_count": 3,
+        "large": false,
+        "loop_bound_register_parameter": "not_applicable",
+        "loop_bounds": [],
+        "loop_count": 0,
+        "max_loop_nesting_depth": 0,
+        "nested_loop_count": 0,
+        "parameter_length_heuristic": {
+          "bound_origins": [],
+          "statement": "No candidate loop, so there is no loop-bound parameter.",
+          "value": "not_applicable"
+        },
+        "shape": "straight_line"
+      },
+      "object": ".bench/s2n-bignum/arm/generic/bignum_montifier.o",
+      "object_sha256": "3d1e23e02b8e9cc78f92eefe0c2a2b542104ca2cd84d7e5fa8731eb96a23fc62",
+      "object_sha256_verified": true,
+      "op": "montifier",
+      "rationale": "3 instructions with no backward branch; a straight-line body has no loop obligation, so Close is plausible if the arithmetic mechanism fits.",
+      "stratum": "S1",
+      "stratum_name": "straight-line / small",
+      "task": "arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "disassembly_command": "./fake_disasm.sh -d --no-show-raw-insn .bench/s2n-bignum/arm/generic/bignum_muladd10.o",
+      "expected_outcome": "Residual",
+      "family": "",
+      "features": {
+        "backward_branch_count": 1,
+        "call_targets": [],
+        "calls": 0,
+        "function_instruction_counts": {
+          "bignum_muladd10": 4
+        },
+        "instruction_count": 4,
+        "large": false,
+        "loop_bound_register_parameter": "yes",
+        "loop_bounds": [
+          {
+            "back_edge": {
+              "address": "0x8",
+              "mnemonic": "cbnz",
+              "operands": "x0, 0x4"
+            },
+            "bound_kind": "register",
+            "bound_register": "x0",
+            "bound_registers": [
+              "x0"
+            ],
+            "end": "0x8",
+            "evidence": [
+              {
+                "address": "0x4",
+                "mnemonic": "subs",
+                "operands": "x0, x0, #1"
+              },
+              {
+                "address": "0x8",
+                "mnemonic": "cbnz",
+                "operands": "x0, 0x4"
+              }
+            ],
+            "start": "0x4",
+            "why": "the back-edge tests a register counter stepped by an immediate"
+          }
+        ],
+        "loop_count": 1,
+        "max_loop_nesting_depth": 0,
+        "nested_loop_count": 0,
+        "parameter_length_heuristic": {
+          "bound_origins": [
+            {
+              "evidence": [
+                {
+                  "address": "0x0",
+                  "mnemonic": "mov",
+                  "operands": "x0, #0"
+                }
+              ],
+              "loop": [
+                "0x4",
+                "0x8"
+              ],
+              "origin": "computed_locally",
+              "register": "x0"
+            }
+          ],
+          "statement": "A candidate loop bound is a register held outside the loop, but its origin was not traced to an ABI argument register in this pass.",
+          "value": "unknown"
+        },
+        "shape": "single_loop"
+      },
+      "object": ".bench/s2n-bignum/arm/generic/bignum_muladd10.o",
+      "object_sha256": "79edccbc94dbd03d7383684e1cfe04fc415fe54c5d301c6616b3229ac15b5574",
+      "object_sha256_verified": true,
+      "op": "muladd10",
+      "rationale": "one candidate loop [0x4,0x8] with a register bound (x0); the loop invariant obligation remains open after a single-pass attempt, so Residual is pre-registered.",
+      "stratum": "S2",
+      "stratum_name": "single loop",
+      "task": "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "disassembly_command": "./fake_disasm.sh -d --no-show-raw-insn .bench/s2n-bignum/x86/generic/bignum_cdiv.o",
+      "expected_outcome": "Close",
+      "family": "",
+      "features": {
+        "backward_branch_count": 0,
+        "call_targets": [],
+        "calls": 0,
+        "function_instruction_counts": {
+          "bignum_cdiv": 9
+        },
+        "instruction_count": 9,
+        "large": false,
+        "loop_bound_register_parameter": "not_applicable",
+        "loop_bounds": [],
+        "loop_count": 0,
+        "max_loop_nesting_depth": 0,
+        "nested_loop_count": 0,
+        "parameter_length_heuristic": {
+          "bound_origins": [],
+          "statement": "No candidate loop, so there is no loop-bound parameter.",
+          "value": "not_applicable"
+        },
+        "shape": "straight_line"
+      },
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cdiv.o",
+      "object_sha256": "3f7e7776b81dd924e347181f1ad0cf4fd7e1234c131d829104884226e4dfa413",
+      "object_sha256_verified": true,
+      "op": "cdiv",
+      "rationale": "9 instructions with no backward branch; a straight-line body has no loop obligation, so Close is plausible if the arithmetic mechanism fits.",
+      "stratum": "S1",
+      "stratum_name": "straight-line / small",
+      "task": "x86.bignum_cdiv.BIGNUM_CDIV_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "disassembly_command": "./fake_disasm.sh -d --no-show-raw-insn .bench/s2n-bignum/x86/generic/bignum_cmnegadd.o",
+      "expected_outcome": "Refuse",
+      "family": "",
+      "features": {
+        "backward_branch_count": 0,
+        "call_targets": [
+          "foo",
+          "bar"
+        ],
+        "calls": 2,
+        "function_instruction_counts": {
+          "bignum_cmnegadd": 3
+        },
+        "instruction_count": 3,
+        "large": false,
+        "loop_bound_register_parameter": "not_applicable",
+        "loop_bounds": [],
+        "loop_count": 0,
+        "max_loop_nesting_depth": 0,
+        "nested_loop_count": 0,
+        "parameter_length_heuristic": {
+          "bound_origins": [],
+          "statement": "No candidate loop, so there is no loop-bound parameter.",
+          "value": "not_applicable"
+        },
+        "shape": "call_heavy"
+      },
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmnegadd.o",
+      "object_sha256": "5984230a08c7fe8494cb762f7412ffa359f5d3ce17d04be133a248d42b6eb896",
+      "object_sha256_verified": true,
+      "op": "cmnegadd",
+      "rationale": "2 direct calls (`foo`, `bar`) require composing callee summaries; the sealed construction path has no composition rule for multiple callees, so Refuse is pre-registered.",
+      "stratum": "S4",
+      "stratum_name": "call-heavy",
+      "task": "x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "disassembly_command": "./fake_disasm.sh -d --no-show-raw-insn .bench/s2n-bignum/x86/generic/bignum_cmod.o",
+      "expected_outcome": "Close",
+      "family": "",
+      "features": {
+        "backward_branch_count": 0,
+        "call_targets": [],
+        "calls": 0,
+        "function_instruction_counts": {
+          "bignum_cmod": 3
+        },
+        "instruction_count": 3,
+        "large": false,
+        "loop_bound_register_parameter": "not_applicable",
+        "loop_bounds": [],
+        "loop_count": 0,
+        "max_loop_nesting_depth": 0,
+        "nested_loop_count": 0,
+        "parameter_length_heuristic": {
+          "bound_origins": [],
+          "statement": "No candidate loop, so there is no loop-bound parameter.",
+          "value": "not_applicable"
+        },
+        "shape": "straight_line"
+      },
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmod.o",
+      "object_sha256": "f0b5188d1b8dcbe3ce6011fd3441b779fcf45d3e683f72f11102f842c2fc011b",
+      "object_sha256_verified": true,
+      "op": "cmod",
+      "rationale": "3 instructions with no backward branch; a straight-line body has no loop obligation, so Close is plausible if the arithmetic mechanism fits.",
+      "stratum": "S1",
+      "stratum_name": "straight-line / small",
+      "task": "x86.bignum_cmod.BIGNUM_CMOD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "disassembly_command": "./fake_disasm.sh -d --no-show-raw-insn .bench/s2n-bignum/x86/fastmul/bignum_kmul_16_32.o",
+      "expected_outcome": "Close",
+      "family": "16_32",
+      "features": {
+        "backward_branch_count": 0,
+        "call_targets": [],
+        "calls": 0,
+        "function_instruction_counts": {
+          "bignum_kmul_16_32": 4
+        },
+        "instruction_count": 4,
+        "large": false,
+        "loop_bound_register_parameter": "not_applicable",
+        "loop_bounds": [],
+        "loop_count": 0,
+        "max_loop_nesting_depth": 0,
+        "nested_loop_count": 0,
+        "parameter_length_heuristic": {
+          "bound_origins": [],
+          "statement": "No candidate loop, so there is no loop-bound parameter.",
+          "value": "not_applicable"
+        },
+        "shape": "straight_line"
+      },
+      "object": ".bench/s2n-bignum/x86/fastmul/bignum_kmul_16_32.o",
+      "object_sha256": "86027ae4181d642a06f41e45ea70d8dca834c03bc53422f83081c518acb5d25d",
+      "object_sha256_verified": true,
+      "op": "kmul",
+      "rationale": "4 instructions with no backward branch; a straight-line body has no loop obligation, so Close is plausible if the arithmetic mechanism fits.",
+      "stratum": "S1",
+      "stratum_name": "straight-line / small",
+      "task": "x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "disassembly_command": "./fake_disasm.sh -d --no-show-raw-insn .bench/s2n-bignum/x86/generic/bignum_modexp.o",
+      "expected_outcome": "Close",
+      "family": "",
+      "features": {
+        "backward_branch_count": 0,
+        "call_targets": [],
+        "calls": 0,
+        "function_instruction_counts": {
+          "bignum_modexp": 9
+        },
+        "instruction_count": 9,
+        "large": false,
+        "loop_bound_register_parameter": "not_applicable",
+        "loop_bounds": [],
+        "loop_count": 0,
+        "max_loop_nesting_depth": 0,
+        "nested_loop_count": 0,
+        "parameter_length_heuristic": {
+          "bound_origins": [],
+          "statement": "No candidate loop, so there is no loop-bound parameter.",
+          "value": "not_applicable"
+        },
+        "shape": "straight_line"
+      },
+      "object": ".bench/s2n-bignum/x86/generic/bignum_modexp.o",
+      "object_sha256": "6707a28b0b0c48c99f0690e5729f8e128fc7d8d536860b9ac5702088db7104d3",
+      "object_sha256_verified": true,
+      "op": "modexp",
+      "rationale": "9 instructions with no backward branch; a straight-line body has no loop obligation, so Close is plausible if the arithmetic mechanism fits.",
+      "stratum": "S1",
+      "stratum_name": "straight-line / small",
+      "task": "x86.bignum_modexp.BIGNUM_MODEXP_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "disassembly_command": "./fake_disasm.sh -d --no-show-raw-insn .bench/s2n-bignum/x86/generic/bignum_montredc.o",
+      "expected_outcome": "Refuse",
+      "family": "",
+      "features": {
+        "backward_branch_count": 0,
+        "call_targets": [
+          "foo",
+          "bar"
+        ],
+        "calls": 2,
+        "function_instruction_counts": {
+          "bignum_montredc": 3
+        },
+        "instruction_count": 3,
+        "large": false,
+        "loop_bound_register_parameter": "not_applicable",
+        "loop_bounds": [],
+        "loop_count": 0,
+        "max_loop_nesting_depth": 0,
+        "nested_loop_count": 0,
+        "parameter_length_heuristic": {
+          "bound_origins": [],
+          "statement": "No candidate loop, so there is no loop-bound parameter.",
+          "value": "not_applicable"
+        },
+        "shape": "call_heavy"
+      },
+      "object": ".bench/s2n-bignum/x86/generic/bignum_montredc.o",
+      "object_sha256": "597617e2d7eb65c9022fe0a588120202e6541fa8173d8ec535b1d2ba80637506",
+      "object_sha256_verified": true,
+      "op": "montredc",
+      "rationale": "2 direct calls (`foo`, `bar`) require composing callee summaries; the sealed construction path has no composition rule for multiple callees, so Refuse is pre-registered.",
+      "stratum": "S4",
+      "stratum_name": "call-heavy",
+      "task": "x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT"
+    }
+  ]
+}

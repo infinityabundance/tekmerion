@@ -1,0 +1,14 @@
+pool=23 groups=12 selected=12 (arm=6, x86=6, ops=6: demont, inv, mldsa, mlkem, montinv, sha3)
+  arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT    op=demont   family=f_demont
+  arm.inv.INV_CORRECT                                  op=inv      family=f_inv
+  arm.inv4.INV4_CORRECT                                op=inv      family=f4
+  arm.inv6.INV6_CORRECT                                op=inv      family=f6
+  arm.mldsa.MLDSA_CORRECT                              op=mldsa    family=f_mldsa
+  arm.montinv.MONTINV_CORRECT                          op=montinv  family=f_montinv
+  x86.inv2.INV2_CORRECT                                op=inv      family=f2
+  x86.inv3.INV3_CORRECT                                op=inv      family=f3
+  x86.inv5.INV5_CORRECT                                op=inv      family=f5
+  x86.inv7.INV7_CORRECT                                op=inv      family=f7
+  x86.mlkem.MLKEM_CORRECT                              op=mlkem    family=f_mlkem
+  x86.sha3.SHA3_CORRECT                                op=sha3     family=f_sha3
+wrote research/sealed/population3/targets.json

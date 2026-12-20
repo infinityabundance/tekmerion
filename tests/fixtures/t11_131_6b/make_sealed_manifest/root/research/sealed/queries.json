@@ -1,0 +1,29 @@
+{
+  "counts": {
+    "absent": 0,
+    "extracted": 2,
+    "targets": 2
+  },
+  "targets": [
+    {
+      "task": "arm.alpha.ALPHA_CORRECT",
+      "arch": "arm",
+      "status": "extracted",
+      "source": ".bench/retrieved/arm.alpha.ALPHA_CORRECT/query.txt",
+      "query": "research/sealed/queries/arm.alpha.ALPHA_CORRECT.txt",
+      "sha256": "8a9480dbd3b4325126177be4c3d07dd3a63a25d8c8638e0b7928830f13779f70",
+      "bytes": 12,
+      "reason": null
+    },
+    {
+      "task": "x86.beta.BETA_CORRECT",
+      "arch": "x86",
+      "status": "extracted",
+      "source": "problems.json#query",
+      "query": "research/sealed/queries/x86.beta.BETA_CORRECT.txt",
+      "sha256": "3a3f3505f1a4d64fdac01ff29e86fea542346141fc01532ef0afa1033ab285d2",
+      "bytes": 11,
+      "reason": null
+    }
+  ]
+}

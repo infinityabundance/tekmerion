@@ -1,0 +1,121 @@
+{
+  "protocol": "tekmerion-sealed-refusal-census",
+  "version": 1,
+  "generated_by": "tools/sealed_refusal_census.py",
+  "manifest": "manifest.json",
+  "cap": "8G",
+  "compiler": "tools/fake_compiler.sh",
+  "stage_order": [
+    "emit",
+    "close",
+    "structure",
+    "parse",
+    "registry",
+    "unknown"
+  ],
+  "tasks": [
+    {
+      "task": "arm.cannot.CANNOT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "cannot derive family for object",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stdout"
+    },
+    {
+      "task": "arm.close.CLOSE",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "close",
+      "reason": "REFUSED at close: needs demo_close",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stdout"
+    },
+    {
+      "task": "arm.emit.EMIT",
+      "arch": "arm",
+      "exit_code": 0,
+      "stage": "emit",
+      "reason": "wrote answer.txt",
+      "route_reasons": [],
+      "answer_bytes": 12,
+      "answer_sha256": "17182f5116386979303c4e0dd32f9f09cfab7a10d8c97d0a15b5de325fd1cb2c",
+      "diagnostic_source": "stdout"
+    },
+    {
+      "task": "arm.registry.REG",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "registry",
+      "reason": "has no registered route for op",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stdout"
+    },
+    {
+      "task": "arm.route.ROUTE",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by branch selection mismatch",
+      "route_reasons": [
+        "ROUTE_REASON family=demo"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stdout"
+    },
+    {
+      "task": "x86.emitroute.EMITR",
+      "arch": "x86",
+      "exit_code": 0,
+      "stage": "emit",
+      "reason": "wrote out",
+      "route_reasons": [
+        "ROUTE_REASON kind=x"
+      ],
+      "answer_bytes": 4,
+      "answer_sha256": "3343d2ce9a43135486bd40e5787d6e4f61c6a0bc34a3f8c977ba6fbad96d4aad",
+      "diagnostic_source": "stdout"
+    },
+    {
+      "task": "x86.parse.PARSE",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "parse",
+      "reason": "statement did not parse",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.structure.STRUCT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED: placeholder",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stdout"
+    },
+    {
+      "task": "x86.unknown.UNK",
+      "arch": "x86",
+      "exit_code": 3,
+      "stage": "unknown",
+      "reason": "boom failure",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    }
+  ]
+}

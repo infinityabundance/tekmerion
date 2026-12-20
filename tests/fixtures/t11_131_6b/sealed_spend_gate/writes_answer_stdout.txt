@@ -1,0 +1,4 @@
+  ROUTE_SELECTION class=forward-mont basis=conclusion
+  PLAN_ONLY task=arm.demo.DEMO_CORRECT arch=arm op=tomont out=unwritten
+PLAN_GATE REFUSED task=arm.demo.DEMO_CORRECT arch=arm op=tomont reason=plan-only-wrote-answer
+PLAN_GATE REFUSED count=1 reason=plan-only-wrote-answer

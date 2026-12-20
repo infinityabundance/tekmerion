@@ -1,0 +1,14 @@
+wrote research/sealed/strata.json
+stratum counts: S1=7, S2=2, S3=1, S4=2
+  S1 Close    arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT (straight_line, n=3, loops=0, nested=0, calls=0)
+  S2 Residual arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT (single_loop, n=4, loops=1, nested=0, calls=0)
+  S3 Residual arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT (nested_loop, n=9, loops=2, nested=1, calls=0)
+  S1 Close    arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT (straight_line, n=3, loops=0, nested=0, calls=0)
+  S1 Close    arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT (straight_line, n=3, loops=0, nested=0, calls=0)
+  S2 Residual arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT (single_loop, n=4, loops=1, nested=0, calls=0)
+  S1 Close    x86.bignum_cdiv.BIGNUM_CDIV_CORRECT (straight_line, n=9, loops=0, nested=0, calls=0)
+  S4 Refuse   x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT (call_heavy, n=3, loops=0, nested=0, calls=2)
+  S1 Close    x86.bignum_cmod.BIGNUM_CMOD_CORRECT (straight_line, n=3, loops=0, nested=0, calls=0)
+  S1 Close    x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT (straight_line, n=4, loops=0, nested=0, calls=0)
+  S1 Close    x86.bignum_modexp.BIGNUM_MODEXP_CORRECT (straight_line, n=9, loops=0, nested=0, calls=0)
+  S4 Refuse   x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT (call_heavy, n=3, loops=0, nested=0, calls=2)

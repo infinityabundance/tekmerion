@@ -1,0 +1,4 @@
+selected_task_ids x86.deamont_p256.X86_DEAMONT
+in_scope_ids_sorted x86.deamont_p256.X86_DEAMONT
+spend_permitted true
+spend_statement 1 witness-backed reserve id(s) selected

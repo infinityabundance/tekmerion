@@ -1,0 +1,22 @@
+{
+  "constant_multiply_mod": {
+    "arches": [],
+    "reason": "no valid kernel-checked witness: [0] verdict_line lacks hyp=0",
+    "valid_witness_count": 0,
+    "witness_present": false
+  },
+  "fixed_width_x86_demont_inverse_mod": {
+    "arches": [
+      "x86"
+    ],
+    "reason": "1 valid kernel-checked witness(es) for fixed_width_x86_demont_inverse_mod",
+    "valid_witness_count": 1,
+    "witness_present": true
+  },
+  "forward_montgomery_conversion": {
+    "arches": [],
+    "reason": "no witness recorded",
+    "valid_witness_count": 0,
+    "witness_present": false
+  }
+}

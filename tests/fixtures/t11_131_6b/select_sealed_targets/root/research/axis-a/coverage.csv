@@ -1,0 +1,10 @@
+task,arch,op,family,status,solver,provenance,construction
+arm.add.ARM_ADD_CORRECT,arm,add,f_add,open,,,
+x86.add.X86_ADD_CORRECT,x86,add,f_add,open,,,
+arm.mul.ARM_MUL_CORRECT,arm,mul,f_mul,open,,,
+x86.mod.X86_MOD_CORRECT,x86,mod,f_mod,open,,,
+arm.sub.ARM_SUB_CORRECT,arm,sub,f_sub,open,,,
+x86.sub.X86_SUB_CORRECT,x86,sub,f_sub,open,,,
+arm.touched.ARM_TOUCHED_CORRECT,arm,touched,f_t,open,solver,,
+arm.blocked.ARM_BLOCKED_CORRECT,arm,blocked,f_b,open,,,
+x86.done.X86_DONE_CORRECT,x86,done,f_d,official_accepted,,,

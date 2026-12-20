@@ -1,0 +1,195 @@
+=== extract_sealed_queries
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/extract /mnt/1tb_kingston/Tekmerion/target/debug/extract_sealed_queries --out research/sealed/queries.json --queries-dir research/sealed/queries
+extract_sealed_queries: wrote research/sealed/queries.json (extracted=1, absent=2, targets=3)
+RC=0
+9f0126ded38b8731189b8337d6484337e3ba8ebc7eac094833a9ed11876e19b8  /tmp/t11_131_6b_demo.LD6zoq/extract/research/sealed/queries.json
+4e003e61d6b9bb67c8d14433acde94282b7e23e7c80e7a5b3d4751cb8a7615ef  /tmp/t11_131_6b_demo.LD6zoq/extract/research/sealed/queries/arm.alpha.ALPHA_CORRECT.txt
+=== make_sealed_manifest
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/make_manifest /mnt/1tb_kingston/Tekmerion/target/debug/make_sealed_manifest
+wrote research/sealed/harness-manifest.json (2 tasks)
+manifest_sha256 4c5e31abc34b3863d7e4befbf0fa7824c8c52994d6e8fdf199cbbccd2785fb98
+RC=0
+4c5e31abc34b3863d7e4befbf0fa7824c8c52994d6e8fdf199cbbccd2785fb98  /tmp/t11_131_6b_demo.LD6zoq/make_manifest/research/sealed/harness-manifest.json
+=== freeze_sealed_engine
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/freeze PATH=/tmp/t11_131_6b_demo.LD6zoq/freeze/bin:/usr/bin:/bin /mnt/1tb_kingston/Tekmerion/target/debug/freeze_sealed_engine --out research/sealed/frozen.json
+freeze_sealed_engine: wrote research/sealed/frozen.json (engine=emit@release, emit_x86@release, dependencies=3, ocaml=4.12.0+fixture)
+RC=0
+547d543d9e3823a25f2c529456023bf537887d1b76c6f0b0133a02e09c41aea0  /tmp/t11_131_6b_demo.LD6zoq/freeze/research/sealed/frozen.json
+=== classify_reserve
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/classify_reserve /mnt/1tb_kingston/Tekmerion/target/debug/xcii678_classify_reserve --reserve research/axis-a/sealed-reserve.json --write --out research/experiments/xcii678/reserve-classification.json
+wrote research/experiments/xcii678/reserve-classification.json
+counts total=10 in_scope=1 out_of_scope=9
+class constant_multiply_mod count=1
+class curve_group_point_scalar count=1
+class fixed_width_x86_demont_inverse_mod count=2
+class forward_montgomery_conversion count=1
+class modular_inverse count=1
+class other_unrecognised count=1
+class post_quantum_mldsa count=1
+class post_quantum_mlkem count=1
+class variable_length_montgomery_reduction count=1
+in_scope_ids_sorted x86.deamont_p256.X86_DEAMONT
+selected_ids x86.deamont_p256.X86_DEAMONT
+classification_sha256 d8a9c9dfbf3083710f72cefe095821d483e731bdd5c38eb708e803149c9ec05d
+RC=0
+d8a9c9dfbf3083710f72cefe095821d483e731bdd5c38eb708e803149c9ec05d  /tmp/t11_131_6b_demo.LD6zoq/classify_reserve/research/experiments/xcii678/reserve-classification.json
+=== reserve_scope_v1
+CMD: reserve_scope --class fixed_width_x86_demont_inverse_mod
+RC=0
+stdout_sha256 e3fff7295813c1c8c1d0199537ad71cf21c8ef49a65d334e805d505a2f04d245
+=== reserve_scope_v4
+CMD: reserve_scope --witnesses witnesses_v4.json --schema-version v4 --class fixed_width_x86_demont_inverse_mod
+RC=0
+stdout_sha256 53e8c01f75e822113353620888617b0f9696a641680e4f0954638216f30ca9b8
+=== select_sealed_targets
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/select /mnt/1tb_kingston/Tekmerion/target/debug/select_sealed_targets --per-arch 2 --min-distinct-ops 2 --out research/sealed/targets.json
+selected 4 targets (2 arm + 2 x86, 4 distinct ops)
+candidates 7 (arm 4, x86 3); touched ops 1
+manifest research/sealed/targets.json
+RC=0
+=== select_sealed_targets_recheck
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/select /mnt/1tb_kingston/Tekmerion/target/debug/select_sealed_targets --recheck --manifest research/sealed/targets.json --receipts research/receipts
+recheck: recorded touched ops 1 (from research/sealed/targets.json)
+recheck: live receipts under research/receipts would add 1 touched op(s), ignored: add
+recheck: selection unchanged: 4 targets (2 arm + 2 x86, 4 distinct ops)
+RC=0
+6f0a089cf1572a48f127869f482382e141e37fc98808209eedff3091a3faf3f6  /tmp/t11_131_6b_demo.LD6zoq/select/research/sealed/targets.json
+=== classify_sealed_targets
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/classify_targets /mnt/1tb_kingston/Tekmerion/target/debug/classify_sealed_targets --out research/sealed/strata.json --disassembler ./fake_disasm.sh
+wrote research/sealed/strata.json
+stratum counts: S1=7, S2=2, S3=1, S4=2
+  S1 Close    arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT (straight_line, n=3, loops=0, nested=0, calls=0)
+  S2 Residual arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT (single_loop, n=4, loops=1, nested=0, calls=0)
+  S3 Residual arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT (nested_loop, n=9, loops=2, nested=1, calls=0)
+  S1 Close    arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT (straight_line, n=3, loops=0, nested=0, calls=0)
+  S1 Close    arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT (straight_line, n=3, loops=0, nested=0, calls=0)
+  S2 Residual arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT (single_loop, n=4, loops=1, nested=0, calls=0)
+  S1 Close    x86.bignum_cdiv.BIGNUM_CDIV_CORRECT (straight_line, n=9, loops=0, nested=0, calls=0)
+  S4 Refuse   x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT (call_heavy, n=3, loops=0, nested=0, calls=2)
+  S1 Close    x86.bignum_cmod.BIGNUM_CMOD_CORRECT (straight_line, n=3, loops=0, nested=0, calls=0)
+  S1 Close    x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT (straight_line, n=4, loops=0, nested=0, calls=0)
+  S1 Close    x86.bignum_modexp.BIGNUM_MODEXP_CORRECT (straight_line, n=9, loops=0, nested=0, calls=0)
+  S4 Refuse   x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT (call_heavy, n=3, loops=0, nested=0, calls=2)
+RC=0
+169d65970846d6a36190d63dd4034dc3febd15a59f7badb67b96c742a5cb1656  /tmp/t11_131_6b_demo.LD6zoq/classify_targets/research/sealed/strata.json
+=== pop3_dry
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/pop3 /mnt/1tb_kingston/Tekmerion/target/debug/sealed_population3_select_population3 --dry-run
+pool=23 groups=12 selected=12 (arm=6, x86=6, ops=6: demont, inv, mldsa, mlkem, montinv, sha3)
+  arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT    op=demont   family=f_demont
+  arm.inv.INV_CORRECT                                  op=inv      family=f_inv
+  arm.inv4.INV4_CORRECT                                op=inv      family=f4
+  arm.inv6.INV6_CORRECT                                op=inv      family=f6
+  arm.mldsa.MLDSA_CORRECT                              op=mldsa    family=f_mldsa
+  arm.montinv.MONTINV_CORRECT                          op=montinv  family=f_montinv
+  x86.inv2.INV2_CORRECT                                op=inv      family=f2
+  x86.inv3.INV3_CORRECT                                op=inv      family=f3
+  x86.inv5.INV5_CORRECT                                op=inv      family=f5
+  x86.inv7.INV7_CORRECT                                op=inv      family=f7
+  x86.mlkem.MLKEM_CORRECT                              op=mlkem    family=f_mlkem
+  x86.sha3.SHA3_CORRECT                                op=sha3     family=f_sha3
+RC=0
+=== pop3_write
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/pop3 /mnt/1tb_kingston/Tekmerion/target/debug/sealed_population3_select_population3 --out research/sealed/population3/targets.json
+pool=23 groups=12 selected=12 (arm=6, x86=6, ops=6: demont, inv, mldsa, mlkem, montinv, sha3)
+  arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT    op=demont   family=f_demont
+  arm.inv.INV_CORRECT                                  op=inv      family=f_inv
+  arm.inv4.INV4_CORRECT                                op=inv      family=f4
+  arm.inv6.INV6_CORRECT                                op=inv      family=f6
+  arm.mldsa.MLDSA_CORRECT                              op=mldsa    family=f_mldsa
+  arm.montinv.MONTINV_CORRECT                          op=montinv  family=f_montinv
+  x86.inv2.INV2_CORRECT                                op=inv      family=f2
+  x86.inv3.INV3_CORRECT                                op=inv      family=f3
+  x86.inv5.INV5_CORRECT                                op=inv      family=f5
+  x86.inv7.INV7_CORRECT                                op=inv      family=f7
+  x86.mlkem.MLKEM_CORRECT                              op=mlkem    family=f_mlkem
+  x86.sha3.SHA3_CORRECT                                op=sha3     family=f_sha3
+wrote research/sealed/population3/targets.json
+RC=0
+825d46af46fbb79ee0102c9cb3caf50c0235a6d021c07f4f98f4f5c284f8787e  /tmp/t11_131_6b_demo.LD6zoq/pop3/research/sealed/population3/targets.json
+=== reserve3_write
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/reserve3 /mnt/1tb_kingston/Tekmerion/target/debug/sealed_reserve3_select_reserve3 --write-targets --out research/sealed/reserve3/targets.json
+selected_task_ids x86.deamont_p256.X86_DEAMONT
+in_scope_ids_sorted x86.deamont_p256.X86_DEAMONT
+spend_permitted true
+spend_statement 1 witness-backed reserve id(s) selected
+wrote research/sealed/reserve3/targets.json
+targets_sha256 c222540082f8435d545219085ae2779772e0ede4f1027e150a969a0d1b3099a6
+RC=0
+c222540082f8435d545219085ae2779772e0ede4f1027e150a969a0d1b3099a6  /tmp/t11_131_6b_demo.LD6zoq/reserve3/research/sealed/reserve3/targets.json
+=== spend_gate_budget
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/spend_gate /mnt/1tb_kingston/Tekmerion/target/debug/sealed_spend_gate --preregistration research/sealed/prereg-budget.json --require-attempt-budget
+  ROUTE_SELECTION class=forward-mont basis=conclusion
+  PLAN_ONLY task=arm.demo.DEMO_CORRECT arch=arm op=tomont out=unwritten
+PLAN_GATE OK task=arm.demo.DEMO_CORRECT arch=arm op=tomont expected_route=forward-mont observed_route=forward-mont rc=0 answer_written=no workdir_entries=0
+PLAN_GATE_ALL_OK count=1
+RC=0
+=== spend_gate_missing
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/spend_gate /mnt/1tb_kingston/Tekmerion/target/debug/sealed_spend_gate --preregistration research/sealed/prereg-missing-budget.json --require-attempt-budget
+PLAN_GATE REFUSED preregistration=research/sealed/prereg-missing-budget.json reason=attempt-budget-refused:attempt-budget:missing-for-target:arm.demo.DEMO_CORRECT
+PLAN_GATE REFUSED count=0
+RC=1
+=== frozen_verify
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/frozen /mnt/1tb_kingston/Tekmerion/target/debug/frozen_artifact verify --manifest research/sealed/frozen.json --store research/sealed/artifacts
+verify: emit ok digest=c0d7e27058a5225343468a8e0049b17b9f2c2850447c6e65dc8c0c9ebf4e0048 bytes=200 stored=92 path=research/sealed/artifacts/sha256/c0d7e27058a5225343468a8e0049b17b9f2c2850447c6e65dc8c0c9ebf4e0048.xz
+verify: emit_x86 ok digest=48421e78b5142c72bcde959e5f4270f2a47c606950ea1a8c5aebe94145c68076 bytes=288 stored=96 path=research/sealed/artifacts/sha256/48421e78b5142c72bcde959e5f4270f2a47c606950ea1a8c5aebe94145c68076.xz
+verify=ok artifacts=2 store=research/sealed/artifacts
+RC=0
+=== frozen_list
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/frozen /mnt/1tb_kingston/Tekmerion/target/debug/frozen_artifact list --manifest research/sealed/frozen.json --store research/sealed/artifacts
+emit	stored	c0d7e27058a5225343468a8e0049b17b9f2c2850447c6e65dc8c0c9ebf4e0048	stored_bytes=92
+emit_x86	stored	48421e78b5142c72bcde959e5f4270f2a47c606950ea1a8c5aebe94145c68076	stored_bytes=96
+store=research/sealed/artifacts total_store_bytes=188
+RC=0
+=== frozen_restore
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/frozen /mnt/1tb_kingston/Tekmerion/target/debug/frozen_artifact restore --manifest research/sealed/frozen.json --store research/sealed/artifacts --name emit_x86 --to restored/emit_x86.bin
+restore=ok name=emit_x86 digest=48421e78b5142c72bcde959e5f4270f2a47c606950ea1a8c5aebe94145c68076 bytes=288 to=restored/emit_x86.bin
+RC=0
+48421e78b5142c72bcde959e5f4270f2a47c606950ea1a8c5aebe94145c68076  /tmp/t11_131_6b_demo.LD6zoq/frozen/restored/emit_x86.bin
+=== refusal_census
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/refusal_census /mnt/1tb_kingston/Tekmerion/target/debug/sealed_refusal_census --manifest manifest.json --out-json out/sealed-refusals.json --out-md out/sealed-refusals.md --compiler tools/fake_compiler.sh
+CENSUS task=arm.cannot.CANNOT arch=arm exit=1 stage=structure source=stdout
+CENSUS task=arm.close.CLOSE arch=arm exit=1 stage=close source=stdout
+CENSUS task=arm.emit.EMIT arch=arm exit=0 stage=emit source=stdout
+CENSUS task=arm.registry.REG arch=arm exit=1 stage=registry source=stdout
+CENSUS task=arm.route.ROUTE arch=arm exit=1 stage=structure source=stdout
+CENSUS task=x86.emitroute.EMITR arch=x86 exit=0 stage=emit source=stdout
+CENSUS task=x86.parse.PARSE arch=x86 exit=1 stage=parse source=stderr
+CENSUS task=x86.structure.STRUCT arch=x86 exit=1 stage=structure source=stdout
+CENSUS task=x86.unknown.UNK arch=x86 exit=3 stage=unknown source=stderr
+CENSUS_STAGE stage=emit count=2
+CENSUS_STAGE stage=close count=1
+CENSUS_STAGE stage=structure count=3
+CENSUS_STAGE stage=parse count=1
+CENSUS_STAGE stage=registry count=1
+CENSUS_STAGE stage=unknown count=1
+CENSUS_WROTE json=out/sealed-refusals.json md=out/sealed-refusals.md tasks=9
+RC=0
+9ff6a9615cecf61e2ee3d43217048c34b40563087876bada52bfb3753afce183  /tmp/t11_131_6b_demo.LD6zoq/refusal_census/out/sealed-refusals.json
+961a984310fa144b6e00ec3243220f21ca59a966e80bee7903be5a72546f3d81  /tmp/t11_131_6b_demo.LD6zoq/refusal_census/out/sealed-refusals.md
+=== self_status_summary
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/self_status /mnt/1tb_kingston/Tekmerion/target/debug/self_containment_status
+self_containment_status: official_accepted=279 self_contained_accepted=246 pending_repair_unbound=33 distinct_unbound_identifiers=5 unbound_identifier_occurrences=96 strict_headline='246 self-contained accepted + 33 pending repair'
+RC=0
+=== self_status_write
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/self_status /mnt/1tb_kingston/Tekmerion/target/debug/self_containment_status --write
+self_containment_status: wrote research/axis-a/self-containment-admission-status.json (126385 bytes), research/axis-a/self-containment-admission-status.md (47246 bytes); official_accepted=279 self_contained_accepted=246 pending_repair_unbound=33 strict_headline='246 self-contained accepted + 33 pending repair'
+RC=0
+=== self_status_check
+CMD: env TEKMERION_REPO_ROOT=/tmp/t11_131_6b_demo.LD6zoq/self_status /mnt/1tb_kingston/Tekmerion/target/debug/self_containment_status --check
+self_containment_status: OK official_accepted=279 self_contained_accepted=246 pending_repair_unbound=33 strict_headline='246 self-contained accepted + 33 pending repair'
+RC=0
+70812815bf5bdef1b262c05a9c98f831257bfbb13d8f9de9d36d5bdcfa739e5e  /tmp/t11_131_6b_demo.LD6zoq/self_status/research/axis-a/self-containment-admission-status.json
+b6d1fa818c02f3a1bb7b840d4ce557fa884845ac80369eef61f91951a1cb4b56  /tmp/t11_131_6b_demo.LD6zoq/self_status/research/axis-a/self-containment-admission-status.md
+=== frozen_selftest
+CMD: /mnt/1tb_kingston/Tekmerion/target/debug/frozen_artifact --self-test
+verify: emit_x86 ok digest=c95e3580b85089569c71f2634dd108451daa95c8b82b2dbf83e395e7141cfdf2 bytes=2304 stored=128 path=/tmp/frozen-artifact-selftest-1542134-0/store/sha256/c95e3580b85089569c71f2634dd108451daa95c8b82b2dbf83e395e7141cfdf2.xz
+frozen_artifact self-test ok valid store verifies
+verify: emit_x86 MISSING digest=c95e3580b85089569c71f2634dd108451daa95c8b82b2dbf83e395e7141cfdf2
+frozen_artifact self-test ok missing artifact fails
+verify: emit_x86 MISMATCH digest=c95e3580b85089569c71f2634dd108451daa95c8b82b2dbf83e395e7141cfdf2 actual=e2247e2d0a18ae64dddde4817edc2667df1a8edc117b95edbe27cd640cd7d64f
+frozen_artifact self-test ok mismatched artifact fails
+restore=ok name=emit_x86 digest=c95e3580b85089569c71f2634dd108451daa95c8b82b2dbf83e395e7141cfdf2 bytes=2304 to=/tmp/frozen-artifact-selftest-1542134-0/restored
+frozen_artifact self-test ok restore reproduces the digest
+frozen_artifact self-test ok (0 failure(s))
+RC=0
+demo_rc=0

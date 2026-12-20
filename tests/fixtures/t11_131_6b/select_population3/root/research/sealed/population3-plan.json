@@ -1,0 +1,9 @@
+{
+  "exclusions": {
+    "excluded_ops": [],
+    "population1_pilot": [],
+    "population2": [
+      "x86.excluded_p2.X"
+    ]
+  }
+}

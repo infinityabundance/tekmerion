@@ -1,0 +1,2 @@
+wrote research/sealed/harness-manifest.json (2 tasks)
+manifest_sha256 4c5e31abc34b3863d7e4befbf0fa7824c8c52994d6e8fdf199cbbccd2785fb98

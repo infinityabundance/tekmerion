@@ -314,14 +314,14 @@
       "notes": "T11.131.6a port: src/tools/validate_barrier_manifest.rs + src/bin/validate_barrier_manifest.rs. All six recorded valid/overlap/unknown/relative/empty/type cases match Python stdout/stderr/exit code in normal and --nul modes."
     },
     "research/sealed/population3/select_population3.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: requires the unported `tools/select_sealed_targets.py` (865 lines: frozen-row/evidence/receipt loaders, object/spec resolution, canonicality and manifest builder) and the 43.8 MB `.bench/problems.json` dataset; the population-3 selection relaxation itself is not ported and has no native parity fixture."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6b-rust-mutation-sealed-tools.md",
+      "notes": "T11.131.6b port: src/tools/sealed_population3_select.rs + src/bin/sealed_population3_select_population3.rs. Reuses native select_sealed_targets helpers; deterministic 6-op seeding + quota fill, manifest relaxation fields and --dry-run match recorded Python output."
     },
     "research/sealed/reserve3/select_reserve3.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: requires the unported `tools/reserve_scope.py` (981 lines: witness loading, class/candidate evaluation, scope filter and witness-gated selection) and `research/experiments/xcii678/classify_reserve.py` (371 lines: proof-open guard and classification); selector not ported."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6b-rust-mutation-sealed-tools.md",
+      "notes": "T11.131.6b port: src/tools/sealed_reserve3_select.rs + src/bin/sealed_reserve3_select_reserve3.rs. Witness-gated selection, --write-targets/--hash-specs and empty-selection refusal (exit 3) match recorded Python fixtures."
     },
     "tools/dev_corpus_cmul.py": {
       "status": "pending",
@@ -341,7 +341,7 @@
     "tools/dev_corpus_mont.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: partial port only — constants and `build_montmul_instructions` are native in src/tools/dev_corpus_mont.rs and match the Python layout fixture, but the 1894-line CLI (render/emit/assemble/selfcheck/query modes) is not ported; do not treat as complete."
+      "notes": "Pending exact blocker: partial port only \u2014 constants and `build_montmul_instructions` are native in src/tools/dev_corpus_mont.rs and match the Python layout fixture, but the 1894-line CLI (render/emit/assemble/selfcheck/query modes) is not ported; do not treat it as complete."
     },
     "tools/dev_corpus_tomont.py": {
       "status": "pending",
@@ -367,6 +367,151 @@
       "status": "pending",
       "receipt": null,
       "notes": "Pending exact blocker: 1440-line XCII.464/XCII.533 bound-target manifest generator/validator with committed-manifest fallbacks and verdict binding; no native port started."
+    },
+    "tools/extract_sealed_queries.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6b-rust-mutation-sealed-tools.md",
+      "notes": "T11.131.6b port: src/tools/sealed_query_extract.rs + src/bin/extract_sealed_queries.rs. Default and --query-from-problems outputs match recorded Python JSON/stdout query fixtures; s2n-bignum-bench tree excluded; bad-arg refusal tested."
+    },
+    "tools/make_sealed_manifest.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6b-rust-mutation-sealed-tools.md",
+      "notes": "T11.131.6b port: src/tools/sealed_manifest_build.rs + src/bin/make_sealed_manifest.rs. Fixture harness-manifest JSON and stdout match recorded Python bytes; tampered-object digest refusal (exit 2, no write) tested."
+    },
+    "tools/freeze_sealed_engine.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6b-rust-mutation-sealed-tools.md",
+      "notes": "T11.131.6b port: src/tools/sealed_engine_freeze.rs + src/bin/freeze_sealed_engine.rs. Fixture frozen.json/stdout match recorded Python output (Cargo.lock closure, kernel scripts, HOL globs, toolchain); missing-engine refusal tested."
+    },
+    "research/experiments/xcii678/classify_reserve.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6b-rust-mutation-sealed-tools.md",
+      "notes": "T11.131.6b port (dependency of reserve3 selector): src/tools/classify_reserve.rs + src/bin/xcii678_classify_reserve.rs. Compact 10-class fixture classification JSON/stdout match Python bytes; proof-path open guard refusal tested; streaming problems.json reader avoids materialising the 43.8 MB dataset."
+    },
+    "tools/reserve_scope.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6b-rust-mutation-sealed-tools.md",
+      "notes": "T11.131.6b port: src/tools/reserve_scope.rs + src/bin/reserve_scope.rs. v1 class/rows/summary and v4 class/rows/summary outputs match recorded Python JSON/stdout/exit codes; invalid-witness and bad-schema refusal paths tested."
+    },
+    "tools/select_sealed_targets.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6b-rust-mutation-sealed-tools.md",
+      "notes": "T11.131.6b port: src/tools/select_sealed_targets.rs + src/bin/select_sealed_targets.rs. Frozen-epoch generation, --live-touched, exclusions/--allow-partial, --recheck (including ignored live-receipt contamination) and quota-failure outputs match recorded Python fixtures."
+    },
+    "tools/classify_sealed_targets.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6b-rust-mutation-sealed-tools.md",
+      "notes": "T11.131.6b port: src/tools/classify_sealed_targets.rs + src/bin/classify_sealed_targets.rs. Disassembly parser/features/strata/rationale implemented natively; S1-S4 fixture outputs match recorded Python JSON/stdout; frozen-prefix and missing-disassembler refusals tested."
+    },
+    "tools/sealed_spend_gate.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6b-rust-mutation-sealed-tools.md",
+      "notes": "T11.131.6b port: src/tools/sealed_spend_gate.rs + src/bin/sealed_spend_gate.rs. Full plan-only gate CLI plus attempt-budget validation (missing/unlimited/conflicting budget refusal classes) ported; fixture gate OK/refusal/write-answer outputs match recorded Python fixtures."
+    },
+    "tools/frozen_artifact.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6b-rust-mutation-sealed-tools.md",
+      "notes": "T11.131.6b port: src/tools/frozen_artifact.rs + src/bin/frozen_artifact.rs. store/verify/list/restore/--self-test and refusal paths implemented; verify/list/restore match Python-recorded fixture store outputs; system xz encoder used (store round-trip verified)."
+    },
+    "tools/sealed_refusal_census.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6b-rust-mutation-sealed-tools.md",
+      "notes": "T11.131.6b port: src/tools/sealed_refusal_census.rs + src/bin/sealed_refusal_census.rs. Stage classifier, route reasons, ranked Markdown and fixed-order JSON match recorded Python fixture (fake cap/compiler); digest-mismatch and missing-manifest refusals tested."
+    },
+    "tools/self_containment_status.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6b-rust-mutation-sealed-tools.md",
+      "notes": "T11.131.6b port: src/tools/self_containment_status.rs (report/CLI) + src/bin/self_containment_status.rs. Strict 279-row fixture summary/write/check outputs match recorded Python JSON/Markdown/stdout; drift and missing-allowlist refusals tested; original strict gate retained."
+    },
+    "tools/attempt_ledger.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1205-line kernel attempt ledger/validator (v1 schema, failure-information accounting, transcript retention/digests, attempt-budget and exhausted-outcome checks) not ported; needs compact ledger fixtures and a native implementation."
+    },
+    "tools/clean_provenance_status.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 640-line third-headline clean-provenance status derivation over the 279 accepted rows (template-provenance rows/map, lock metadata, scanner and strict-status cross-checks) with JSON/Markdown renderers; no native port or compact 279-row fixture recorded yet."
+    },
+    "tools/mutation_harness.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 2063-line mutation harness (corpus loading, bounded mutation campaigns, kernel/adjudicator subprocess execution and JSON reporting) not ported; mutation campaigns must remain bounded/capped and no native parity fixture exists."
+    },
+    "tools/profile_sealed_check.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 735-line profiling-only harness for sealed dev-corpus check (probe OCaml module, timed tactic variant, bash -x trace parsing) depends on heavy kernel capture and .bench HOL assets; not ported."
+    },
+    "tools/redteam_corpus.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1755-line red-team corpus generator (adversarial fixture construction, manifest/query emission and checks) not ported; no compact parity fixture recorded."
+    },
+    "tools/redteam_pipeline.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 2282-line red-team pipeline (corpus/mutation orchestration, verdict capture and reporting) not ported; no bounded native fixture."
+    },
+    "tools/reserve_populations.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 2361-line reserve-populations generator/validator (witness/metadata/eligibility tables across v1-v4, committed fallbacks) depends on unported reserve_v4_metadata/attempt_ledger helpers; not ported."
+    },
+    "tools/reserve_v4_metadata.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 436-line v4 target-contract/witness-metadata writer/checker built on reserve_scope v4 derivation and the 43.8 MB problems dataset; reserve_scope v4 derivation is native but the writer/check CLI and compact fixtures are not ported yet."
+    },
+    "tools/sampled_mutation.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 2172-line sampled mutation driver (deterministic sampling, bounded campaign execution, ledger/report generation) not ported; no bounded parity fixture."
+    },
+    "tools/sealed_bench.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 959-line sealed benchmark harness (manifest digest verification, proof-tree exclusion jail, frozen emitter execution, outcome classification and CSV/summary output) not ported; real runs would execute the frozen engine."
+    },
+    "tools/sealed_clean_batch.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 765-line sealed-clean batch driver over the warm fork server/image; depends on unported sealed_clean_capture/image/fork server tooling; not ported."
+    },
+    "tools/sealed_clean_capture.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1702-line sealed-clean capture driver (image/freeze verification, allowlist, native plugin compile, fork-server protocol and isolation witnesses); depends on OCaml/kernel assets and unported image tooling; not ported."
+    },
+    "tools/sealed_clean_fork_selftest.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 528-line sealed-clean fork-server self-test requiring the warm HOL image/fork server; not ported."
+    },
+    "tools/sealed_clean_image.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 567-line sealed-clean image manifest/freeze auditor and verification helper family; not ported; needs compact image fixtures."
+    },
+    "tools/sealed_clean_parallel_selftest.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 714-line parallel fork-server self-test requiring the warm HOL image/fork server; not ported."
+    },
+    "tools/sealed_perf_gate.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 2020-line coordinator gate compiling incremental_dsfb/native_arith_check, timing cold/warm runs and computing exact sign-test metrics; depends on compiler/bench artefacts; not ported."
+    },
+    "tools/sealed_preflight.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 832-line blocking preflight (blindness relaxation parsing, freeze identity git checks, jail self-test execution, digest pins/stamp) not ported; needs temp-git and bounded jail fixtures."
+    },
+    "tools/self_containment_replay.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1253-line self-containment replay/audit driver over answer/query fixtures and kernel outputs; not ported."
     }
   }
 }

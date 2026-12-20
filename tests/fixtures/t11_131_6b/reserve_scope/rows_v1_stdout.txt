@@ -1,0 +1,39 @@
+{
+  "counts": {
+    "in_scope": 1,
+    "total": 4
+  },
+  "in_scope_ids_sorted": [
+    "x86.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT"
+  ],
+  "rows": [
+    {
+      "in_scope": false,
+      "reason": "valid witnesses exist for arches ['x86'], candidate arch is 'arm'",
+      "shape_class": "fixed_width_x86_demont_inverse_mod",
+      "task": "arm.some.ARM_SOME",
+      "witness_present": true
+    },
+    {
+      "in_scope": true,
+      "reason": "in scope via 1 kernel-checked witness(es)",
+      "shape_class": "fixed_width_x86_demont_inverse_mod",
+      "task": "x86.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+      "witness_present": true
+    },
+    {
+      "in_scope": false,
+      "reason": "no valid kernel-checked witness: [0] verdict_line lacks hyp=0",
+      "shape_class": "constant_multiply_mod",
+      "task": "x86.cmul.X86_CMUL",
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "reason": "no witness recorded",
+      "shape_class": "forward_montgomery_conversion",
+      "task": "x86.none.X86_NONE",
+      "witness_present": false
+    }
+  ]
+}

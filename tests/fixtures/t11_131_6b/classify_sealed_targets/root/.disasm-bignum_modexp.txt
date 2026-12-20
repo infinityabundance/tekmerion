@@ -1,0 +1,10 @@
+0000000000000000 <bignum_modexp>:
+   0: mov x1, #0
+   4: mov x2, #0
+   8: add x2, x2, #1
+   c: cmp x2, x1
+  10: b.ne 8
+  14: add x1, x1, #1
+  18: cmp x1, #4
+  1c: b.ne 8
+  20: ret

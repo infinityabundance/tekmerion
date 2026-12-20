@@ -1,0 +1,6 @@
+selected_task_ids x86.deamont_p256.X86_DEAMONT
+in_scope_ids_sorted x86.deamont_p256.X86_DEAMONT
+spend_permitted true
+spend_statement 1 witness-backed reserve id(s) selected
+wrote research/sealed/reserve3/targets-hashed.json
+targets_sha256 9cbb716b2fd243e3851d884775f592e36f9a7a1d93040d623402cc9945d6c24b

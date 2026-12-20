@@ -1,0 +1,3 @@
+selected 4 targets (2 arm + 2 x86, 4 distinct ops)
+candidates 7 (arm 4, x86 3); touched ops 1
+manifest research/sealed/targets.json

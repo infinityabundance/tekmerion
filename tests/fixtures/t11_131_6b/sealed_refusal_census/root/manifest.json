@@ -1,0 +1,78 @@
+{
+  "protocol": "tekmerion-sealed",
+  "version": 1,
+  "tasks": [
+    {
+      "task": "arm.close.CLOSE",
+      "arch": "arm",
+      "object_path": "obj/close.o",
+      "object_sha256": "75e3a03396d668412da768655e8c35f9c9604c195551f3aa04cdd228e0419344",
+      "statement_path": "query/close.txt",
+      "statement_sha256": "b5fa299908c6e4eaf57ffaf884875cea02807a332e57b3e11ad8f8f53f235cc0"
+    },
+    {
+      "task": "arm.emit.EMIT",
+      "arch": "arm",
+      "object_path": "obj/emit.o",
+      "object_sha256": "3d8ce63e1153f195d793ed331efb1c23a54c856862b186c552a459f21df40e93",
+      "statement_path": "query/emit.txt",
+      "statement_sha256": "4618da1befa897b081395ddc310619b6638c9ba4b9d2d6c25db324b428231efe"
+    },
+    {
+      "task": "x86.unknown.UNK",
+      "arch": "x86",
+      "object_path": "obj/unknown.o",
+      "object_sha256": "47c72800d0cfdc51db6f747fa8f6a40709890637e471cfa5936c728bf9e6252d",
+      "statement_path": "query/unknown.txt",
+      "statement_sha256": "da43852ffadd8b0c8249030aab45bd810b608daf5a991c8cfc0cb50a0f76316d"
+    },
+    {
+      "task": "x86.parse.PARSE",
+      "arch": "x86",
+      "object_path": "obj/parse.o",
+      "object_sha256": "b2581046eb0c9f4da6a67b19dfb0997eedb1be1d407e4adb4d98e79f917d8dfd",
+      "statement_path": "query/parse.txt",
+      "statement_sha256": "bbf74c8a571f3b639e21225631168637dc56633106e31d002bfdd59b19829443"
+    },
+    {
+      "task": "arm.registry.REG",
+      "arch": "arm",
+      "object_path": "obj/registry.o",
+      "object_sha256": "0855cc76d7b5f67282d9f7d6b351ba6d593ae7d31f7fc11f02b86e7e5bdd8cb8",
+      "statement_path": "query/registry.txt",
+      "statement_sha256": "eea29a6008bc31f2fde9da2aed7e02882fe58a85517c6b990773ae0811c70d9b"
+    },
+    {
+      "task": "arm.route.ROUTE",
+      "arch": "arm",
+      "object_path": "obj/route.o",
+      "object_sha256": "8ed731c556649c34f65cd3211ebb2078ab2bc410cb5f0609c57518bdb992ad34",
+      "statement_path": "query/route.txt",
+      "statement_sha256": "62365c905b24293fd2b6554cdeaae0b4b2d86c28e1975c08e0caa07603e147f3"
+    },
+    {
+      "task": "x86.structure.STRUCT",
+      "arch": "x86",
+      "object_path": "obj/structure.o",
+      "object_sha256": "2e03df5bfbb0a307f2485de7c3545e203a1de898abe9b161dd0753a5412fd17b",
+      "statement_path": "query/structure.txt",
+      "statement_sha256": "a9fc865c2578e8614ce8c5fb2c4bdda01374afcd620c0014070b8d4df12d0f33"
+    },
+    {
+      "task": "arm.cannot.CANNOT",
+      "arch": "arm",
+      "object_path": "obj/cannot.o",
+      "object_sha256": "e0ff787bbbbe16dfcc703f533a1cc5706606538a28879eb68b30af61e2fbd72c",
+      "statement_path": "query/cannot.txt",
+      "statement_sha256": "f3717d317133ffeddd81ac29654355c189dc22372de5d3475acd43524861eb30"
+    },
+    {
+      "task": "x86.emitroute.EMITR",
+      "arch": "x86",
+      "object_path": "obj/emitroute.o",
+      "object_sha256": "cae3a1871aa37989cc32699dee8fe138a062f35eac7c0547f3cfc9f7531ac352",
+      "statement_path": "query/emitroute.txt",
+      "statement_sha256": "2e96355a763dfbeb156043da643b13453559bb6d840a89260585ccb71071215a"
+    }
+  ]
+}

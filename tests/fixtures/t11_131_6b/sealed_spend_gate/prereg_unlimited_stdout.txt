@@ -1,0 +1,2 @@
+PLAN_GATE REFUSED preregistration=research/sealed/prereg-unlimited.json reason=attempt-budget-refused:attempt_budget:unlimited-forbidden:'unlimited'
+PLAN_GATE REFUSED count=0

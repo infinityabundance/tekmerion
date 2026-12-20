@@ -1,0 +1,16 @@
+CENSUS task=arm.cannot.CANNOT arch=arm exit=1 stage=structure source=stdout
+CENSUS task=arm.close.CLOSE arch=arm exit=1 stage=close source=stdout
+CENSUS task=arm.emit.EMIT arch=arm exit=0 stage=emit source=stdout
+CENSUS task=arm.registry.REG arch=arm exit=1 stage=registry source=stdout
+CENSUS task=arm.route.ROUTE arch=arm exit=1 stage=structure source=stdout
+CENSUS task=x86.emitroute.EMITR arch=x86 exit=0 stage=emit source=stdout
+CENSUS task=x86.parse.PARSE arch=x86 exit=1 stage=parse source=stderr
+CENSUS task=x86.structure.STRUCT arch=x86 exit=1 stage=structure source=stdout
+CENSUS task=x86.unknown.UNK arch=x86 exit=3 stage=unknown source=stderr
+CENSUS_STAGE stage=emit count=2
+CENSUS_STAGE stage=close count=1
+CENSUS_STAGE stage=structure count=3
+CENSUS_STAGE stage=parse count=1
+CENSUS_STAGE stage=registry count=1
+CENSUS_STAGE stage=unknown count=1
+CENSUS_WROTE json=out/sealed-refusals.json md=out/sealed-refusals.md tasks=9

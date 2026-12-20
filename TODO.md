@@ -1174,14 +1174,17 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   `freeze_sealed_engine.py` and related assurance scripts to Rust; keep sealed
   evidence untouched and parity tests. *Acceptance:* ported modules/tests/
   receipts; pushed/mirrored.
-  **Progress (XCII.802, part 1/2):** ported 26 of the first 37 scoped
-  corpus/sealed/template files with 24 new binaries, shared sealed/corpus
-  modules, 28 new parity tests (20+8) all passing; write-mode tests use temp
-  copies only. Inventory marks those 26 `ported`; exact pending blockers for
-  the 11 remaining: `select_population3`/`select_reserve3` need shared
-  selectors/classifiers, six dev-corpus generators remain partial/unported,
-  and `template_provenance`/`variant_*_manifest` unported. Receipt
-  `t11_131_6a-rust-corpus-sealed-tools.md`; keep open for part 2.
+  **Progress (XCII.802, parts 1–2):** part 1 ported 26 corpus/sealed/template
+  files with 24 binaries, shared modules and 28 parity tests; part 2 ported 13
+  more (sealed selectors/classifiers, reserve scope/classifier, sealed/
+  frozen/manifest builders, refusal census, spend gate, self-containment
+  status) with 13 parity tests. Inventory now `ported 75`, `pending 247`;
+  write-mode tests use temp copies only. Exact pending blockers for the
+  remaining 26 T11.131.6 files (large dev-corpus generators, mutation/red-team
+  pipelines, sealed-clean/HOL-dependent tooling, attempt_ledger,
+  clean_provenance_status, template_provenance, variant manifests) are in
+  overrides/receipts. Receipts `t11_131_6a-rust-corpus-sealed-tools.md`,
+  `t11_131_6b-rust-mutation-sealed-tools.md`; keep open.
 
 - [ ] **T11.131.7 (P1) Port remaining arithmetic/proof/experiment Python
   scripts and dev prototypes.** Port `modular_arith.py`, `product_lattice*.py`,

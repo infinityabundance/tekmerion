@@ -1,0 +1,29 @@
+{
+  "arches": [
+    "x86"
+  ],
+  "invalid_witnesses": [
+    {
+      "index": 1,
+      "reason": "verdict is not kernel-checked: 'residual'"
+    }
+  ],
+  "reason": "1 valid kernel-checked witness(es) for fixed_width_x86_demont_inverse_mod",
+  "shape_class": "fixed_width_x86_demont_inverse_mod",
+  "valid_witness_count": 1,
+  "valid_witnesses": [
+    {
+      "admission_receipt": "research/receipts/admission.md",
+      "admission_receipt_sha256": "e7635c5d652fd35a6f2c259b32694b78d0aaefc90d611609e6401a76fcf31265",
+      "arch": "x86",
+      "source_class": "exposed",
+      "task": "x86.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+      "theorem": "DEAMONT_CORRECT",
+      "verdict": "checked",
+      "verdict_line": "===VERDICT=== status=checked theorem=DEAMONT_CORRECT hyp=0 frees=0 axiom_mask=0x0 object_sha256=abc",
+      "verdict_receipt": "research/receipts/verdict.md",
+      "verdict_receipt_sha256": "8d8f63e7c3fdda1c0142c6b221cf625da6506f7d5c2a730bc4f120b807cac654"
+    }
+  ],
+  "witness_present": true
+}

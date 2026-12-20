@@ -1,0 +1,12 @@
+{
+  "attempt_budget": "unlimited",
+  "targets": [
+    {
+      "arch": "arm",
+      "object": ".bench/obj/tomont.o",
+      "op": "tomont",
+      "query": ".bench/q/tomont.txt",
+      "task": "arm.demo.DEMO_CORRECT"
+    }
+  ]
+}

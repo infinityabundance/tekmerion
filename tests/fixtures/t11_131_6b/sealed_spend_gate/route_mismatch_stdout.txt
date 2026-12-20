@@ -1,0 +1,4 @@
+  ROUTE_SELECTION class=forward-mont basis=conclusion
+  PLAN_ONLY task=arm.demo.DEMO_CORRECT arch=arm op=tomont out=unwritten
+PLAN_GATE REFUSED task=arm.demo.DEMO_CORRECT arch=arm op=cmul reason=route-mismatch: observed=['forward-mont'] expected='const-mul-mod'
+PLAN_GATE REFUSED count=1 reason=route-mismatch: observed=['forward-mont'] expected='const-mul-mod'

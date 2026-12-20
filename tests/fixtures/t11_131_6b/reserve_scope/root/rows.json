@@ -1,0 +1,22 @@
+[
+  {
+    "task": "x86.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+    "arch": "x86",
+    "query_shape_class": "fixed_width_x86_demont_inverse_mod"
+  },
+  {
+    "task": "arm.some.ARM_SOME",
+    "arch": "arm",
+    "query_shape_class": "fixed_width_x86_demont_inverse_mod"
+  },
+  {
+    "task": "x86.none.X86_NONE",
+    "arch": "x86",
+    "query_shape_class": "forward_montgomery_conversion"
+  },
+  {
+    "task": "x86.cmul.X86_CMUL",
+    "arch": "x86",
+    "query_shape_class": "constant_multiply_mod"
+  }
+]

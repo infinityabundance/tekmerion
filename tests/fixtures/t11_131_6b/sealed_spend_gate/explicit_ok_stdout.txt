@@ -1,0 +1,4 @@
+  ROUTE_SELECTION class=forward-mont basis=conclusion
+  PLAN_ONLY task=arm.demo.DEMO_CORRECT arch=arm op=tomont out=unwritten
+PLAN_GATE OK task=arm.demo.DEMO_CORRECT arch=arm op=tomont expected_route=forward-mont observed_route=forward-mont rc=0 answer_written=no workdir_entries=0
+PLAN_GATE_ALL_OK count=1

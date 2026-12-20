@@ -1,0 +1,1 @@
+freeze_sealed_engine: wrote research/sealed/frozen.json (engine=emit@release, emit_x86@release, dependencies=3, ocaml=4.12.0+fixture)

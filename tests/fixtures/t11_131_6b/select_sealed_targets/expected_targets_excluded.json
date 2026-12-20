@@ -1,0 +1,100 @@
+{
+  "candidate_by_arch": {
+    "arm": 3,
+    "x86": 3
+  },
+  "candidate_count": 6,
+  "excluded_ops": [
+    "mul"
+  ],
+  "excluded_tasks": [
+    "arm.mul.ARM_MUL_CORRECT"
+  ],
+  "exclusions": [
+    {
+      "arch": "arm",
+      "excluded_reason": "duplicate_op_family",
+      "family": "f_sub",
+      "op": "sub",
+      "task": "arm.sub.ARM_SUB_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "duplicate_op_family",
+      "family": "f_add",
+      "op": "add",
+      "task": "x86.add.X86_ADD_CORRECT"
+    }
+  ],
+  "generated_by": "tools/select_sealed_targets.py",
+  "selection_rule": {
+    "candidate": "status != 'official_accepted' AND op not in touched_ops AND local object exists",
+    "min_distinct_ops": 2,
+    "object_root": ".bench/s2n-bignum",
+    "ordering": "targets sorted by task id",
+    "per_arch": {
+      "arm": 2,
+      "x86": 2
+    },
+    "preference": "group has a canonical task; then fewer receipt_mentions(op); then op; then family",
+    "receipt_mentions_rule": "number of receipt files naming op as an alphanumeric token (case-insensitive); ordering preference only",
+    "source": "research/axis-a/coverage.csv",
+    "touched_ops_rule": "coverage rows with non-empty solver/provenance/construction, plus ops whose exact task id or object basename appears in research/receipts (excluding research/receipts/xcii218-sealed-targets.md, the selection record itself), plus ops whose token appears in a receipt filename",
+    "unique_op_family": true,
+    "within_group": "first by (not canonical, task id)"
+  },
+  "targets": [
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "f_add",
+      "object": ".bench/s2n-bignum/arm/generic/add.o",
+      "object_sha256": "679c73ddfcfc93081c8fc6f932332d77cb82fbb7b7241890c405da88e839f6a3",
+      "op": "add",
+      "receipt_mentions": 0,
+      "spec": null,
+      "spec_sha256": null,
+      "task": "arm.add.ARM_ADD_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "f_b",
+      "object": ".bench/s2n-bignum/arm/generic/blocked.o",
+      "object_sha256": "e75f01cae5faf2e1cfc2f3c2745a2e902a12180241976a61daae8997601a5288",
+      "op": "blocked",
+      "receipt_mentions": 0,
+      "spec": null,
+      "spec_sha256": null,
+      "task": "arm.blocked.ARM_BLOCKED_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "f_mod",
+      "object": ".bench/s2n-bignum/x86/generic/mod.o",
+      "object_sha256": "2d10d1499b5c4513dac8c23a3c61b8987a9b186fcbca50611fe71506bfb14b46",
+      "op": "mod",
+      "receipt_mentions": 0,
+      "spec": null,
+      "spec_sha256": null,
+      "task": "x86.mod.X86_MOD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "f_sub",
+      "object": ".bench/s2n-bignum/x86/generic/sub.o",
+      "object_sha256": "fc0d2b5ff2435007816a68850c9a8f257e4f3bdeb7efa77be639c4b0bb428908",
+      "op": "sub",
+      "receipt_mentions": 0,
+      "spec": null,
+      "spec_sha256": null,
+      "task": "x86.sub.X86_SUB_CORRECT"
+    }
+  ],
+  "touched_ops": [
+    "mul",
+    "touched"
+  ]
+}

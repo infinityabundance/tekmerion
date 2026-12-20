@@ -1,0 +1,8 @@
+ research/rust-port-inventory.json           | 169 +++----
+ research/rust-port-inventory.md             |  32 +-
+ research/rust-port-inventory.overrides.json | 159 ++++++-
+ src/tools/mod.rs                            |  12 +
+ src/tools/port_inventory.rs                 |   4 +
+ src/tools/sealed_spend_gate.rs              | 664 +++++++++++++++++++++++++-
+ src/tools/self_containment_status.rs        | 697 +++++++++++++++++++++++++++-
+ 7 files changed, 1615 insertions(+), 122 deletions(-)

@@ -578,6 +578,364 @@ pub fn targets_from_preregistration(
     Ok(out)
 }
 
+const UNLIMITED_STRINGS: [&str; 8] = [
+    "unlimited",
+    "infinite",
+    "inf",
+    "infinity",
+    "none",
+    "null",
+    "*",
+    "any",
+];
+const BUDGET_RECORD_INTS: [&str; 3] = [
+    "attempt_budget",
+    "per_target_attempt_budget",
+    "max_attempts",
+];
+const FORBIDDEN_TRUE_FLAGS: [&str; 6] = [
+    "unlimited",
+    "allow_unlimited",
+    "unlimited_allowed",
+    "allow_budget_increase_after_results",
+    "increase_after_results_allowed",
+    "budget_increase_allowed",
+];
+
+fn py_value_repr(value: &PValue) -> String {
+    match value {
+        PValue::Null => "None".into(),
+        PValue::Bool(true) => "True".into(),
+        PValue::Bool(false) => "False".into(),
+        PValue::Int(n) => n.to_string(),
+        PValue::UInt(n) => n.to_string(),
+        PValue::Float(n) => crate::tools::measurement_util::py_float_repr(*n),
+        PValue::Str(s) => gov_util::py_repr(s),
+        PValue::Arr(items) => format!(
+            "[{}]",
+            items
+                .iter()
+                .map(py_value_repr)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        PValue::Obj(members) => format!(
+            "{{{}}}",
+            members
+                .iter()
+                .map(|(k, v)| format!("{}: {}", gov_util::py_repr(k), py_value_repr(v)))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    }
+}
+
+fn py_str_value(value: Option<&PValue>) -> String {
+    match value {
+        None | Some(PValue::Null) => "None".into(),
+        Some(PValue::Bool(true)) => "True".into(),
+        Some(PValue::Bool(false)) => "False".into(),
+        Some(PValue::Str(s)) => s.clone(),
+        Some(PValue::Int(n)) => n.to_string(),
+        Some(PValue::UInt(n)) => n.to_string(),
+        Some(PValue::Float(n)) => crate::tools::measurement_util::py_float_repr(*n),
+        Some(v) => py_value_repr(v),
+    }
+}
+
+fn check_budget_value(value: Option<&PValue>, label: &str) -> (bool, Option<i64>, Vec<String>) {
+    let mut problems = Vec::new();
+    let mut resolved: Option<i64> = None;
+    match value {
+        None | Some(PValue::Null) => problems.push(format!("{label}:missing")),
+        Some(PValue::Str(text)) => {
+            let lowered = text.trim().to_lowercase();
+            if UNLIMITED_STRINGS.contains(&lowered.as_str()) {
+                problems.push(format!(
+                    "{label}:unlimited-forbidden:{}",
+                    gov_util::py_repr(text)
+                ));
+            } else {
+                problems.push(format!(
+                    "{label}:not-an-integer:{}",
+                    gov_util::py_repr(text)
+                ));
+            }
+        }
+        Some(PValue::Bool(b)) => problems.push(format!(
+            "{label}:boolean-not-allowed:{}",
+            if *b { "True" } else { "False" }
+        )),
+        Some(PValue::Int(n)) => {
+            if *n < 1 {
+                problems.push(format!("{label}:must-be-positive:{n}"));
+            } else {
+                resolved = Some(*n);
+            }
+        }
+        Some(PValue::UInt(n)) => {
+            if *n < 1 || *n > i64::MAX as u64 {
+                problems.push(format!("{label}:must-be-positive:{n}"));
+            } else {
+                resolved = Some(*n as i64);
+            }
+        }
+        Some(other) => problems.push(format!("{label}:not-an-integer:{}", py_value_repr(other))),
+    }
+    let ok = problems.is_empty();
+    (ok, if ok { resolved } else { None }, problems)
+}
+
+fn parse_budget_record(record: &PValue, label: &str) -> (Option<i64>, Vec<String>) {
+    let mut problems = Vec::new();
+    for flag in FORBIDDEN_TRUE_FLAGS {
+        if record.get(flag).and_then(PValue::as_bool) == Some(true) {
+            problems.push(format!("{label}:{flag}-forbidden"));
+        }
+    }
+    let mut values: Vec<(String, i64)> = Vec::new();
+    for key in BUDGET_RECORD_INTS {
+        let Some(value) = record.get(key) else {
+            continue;
+        };
+        let (ok, resolved, mut file_problems) =
+            check_budget_value(Some(value), &format!("{label}.{key}"));
+        if ok {
+            values.push((key.to_string(), resolved.unwrap()));
+        } else {
+            problems.append(&mut file_problems);
+        }
+    }
+    if values.is_empty() && problems.is_empty() {
+        problems.push(format!("{label}:missing-positive-integer"));
+    }
+    let unique: BTreeMap<i64, ()> = values.iter().map(|(_, v)| (*v, ())).collect();
+    if unique.len() > 1 {
+        problems.push(format!(
+            "{label}:conflicting-budgets:{}",
+            values
+                .iter()
+                .map(|(k, v)| format!("{k}={v}"))
+                .collect::<Vec<_>>()
+                .join(",")
+        ));
+        return (None, problems);
+    }
+    let result = if !values.is_empty() && problems.is_empty() {
+        Some(values[0].1)
+    } else {
+        None
+    };
+    (result, problems)
+}
+
+fn add_int_candidate(
+    candidates: &mut Vec<(String, i64)>,
+    problems: &mut Vec<String>,
+    value: Option<&PValue>,
+    source: &str,
+) {
+    if let Some(v) = value {
+        if matches!(v, PValue::Obj(_)) {
+            let (parsed, mut record_problems) = parse_budget_record(v, source);
+            problems.append(&mut record_problems);
+            if let Some(budget) = parsed {
+                candidates.push((source.to_string(), budget));
+            }
+            return;
+        }
+    }
+    let (ok, resolved, mut value_problems) = check_budget_value(value, source);
+    if ok {
+        candidates.push((source.to_string(), resolved.unwrap()));
+    } else {
+        problems.append(&mut value_problems);
+    }
+}
+
+fn dedupe(items: Vec<String>) -> Vec<String> {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut out = Vec::new();
+    for item in items {
+        if seen.insert(item.clone()) {
+            out.push(item);
+        }
+    }
+    out
+}
+
+fn budget_value_or_null(value: Option<i64>) -> PValue {
+    value.map(PValue::int).unwrap_or(PValue::Null)
+}
+
+fn extract_preregistered_budget(path: &Path) -> PValue {
+    let doc = match read_json_pv(path) {
+        Ok(doc) => doc,
+        Err(error) => {
+            return PValue::obj(vec![
+                ("ok", PValue::Bool(false)),
+                ("budget", PValue::Null),
+                ("sources", PValue::Arr(Vec::new())),
+                (
+                    "problems",
+                    PValue::Arr(vec![PValue::str(format!(
+                        "preregistration-unreadable:{}:{error}",
+                        path.display()
+                    ))]),
+                ),
+            ])
+        }
+    };
+    if !matches!(doc, PValue::Obj(_)) {
+        return PValue::obj(vec![
+            ("ok", PValue::Bool(false)),
+            ("budget", PValue::Null),
+            ("sources", PValue::Arr(Vec::new())),
+            (
+                "problems",
+                PValue::Arr(vec![PValue::str("preregistration-not-an-object")]),
+            ),
+        ]);
+    }
+    let mut problems: Vec<String> = Vec::new();
+    let mut candidates: Vec<(String, i64)> = Vec::new();
+    let targets = doc.get("targets").and_then(PValue::as_arr);
+    let mut target_missing: Vec<String> = Vec::new();
+    if let Some(targets) = targets {
+        for (index, target) in targets.iter().enumerate() {
+            if !matches!(target, PValue::Obj(_)) {
+                continue;
+            }
+            let label = format!("targets[{index}]");
+            let mut found_target_budget = false;
+            for key in BUDGET_RECORD_INTS {
+                if let Some(value) = target.get(key) {
+                    found_target_budget = true;
+                    add_int_candidate(
+                        &mut candidates,
+                        &mut problems,
+                        Some(value),
+                        &format!("{label}.{key}"),
+                    );
+                }
+            }
+            if !found_target_budget {
+                let task = target.get("task");
+                let truthy = task
+                    .map(|v| match v {
+                        PValue::Null => false,
+                        PValue::Str(s) => !s.is_empty(),
+                        PValue::Bool(b) => *b,
+                        PValue::Int(n) => *n != 0,
+                        PValue::UInt(n) => *n != 0,
+                        PValue::Float(n) => *n != 0.0,
+                        PValue::Arr(a) => !a.is_empty(),
+                        PValue::Obj(o) => !o.is_empty(),
+                    })
+                    .unwrap_or(false);
+                target_missing.push(if truthy {
+                    py_str_value(task)
+                } else {
+                    label.clone()
+                });
+            }
+        }
+    }
+    let mut global_present = false;
+    if let Some(value) = doc.get("per_target_attempt_budget") {
+        global_present = true;
+        add_int_candidate(
+            &mut candidates,
+            &mut problems,
+            Some(value),
+            "per_target_attempt_budget",
+        );
+    }
+    if let Some(value) = doc.get("attempt_budget") {
+        global_present = true;
+        add_int_candidate(
+            &mut candidates,
+            &mut problems,
+            Some(value),
+            "attempt_budget",
+        );
+    }
+    if let Some(attempt) = doc.get("attempt") {
+        if matches!(attempt, PValue::Obj(_)) {
+            if let Some(value) = attempt.get("attempt_budget") {
+                global_present = true;
+                add_int_candidate(
+                    &mut candidates,
+                    &mut problems,
+                    Some(value),
+                    "attempt.attempt_budget",
+                );
+            }
+        }
+    }
+    if !target_missing.is_empty() && !global_present {
+        problems.push(format!(
+            "attempt-budget:missing-for-target:{}",
+            target_missing.join(",")
+        ));
+    }
+
+    if candidates.is_empty() {
+        if problems.is_empty() {
+            problems.push("attempt-budget:missing".to_string());
+        }
+        return PValue::obj(vec![
+            ("ok", PValue::Bool(false)),
+            ("budget", PValue::Null),
+            ("sources", PValue::Arr(Vec::new())),
+            (
+                "problems",
+                PValue::Arr(dedupe(problems).into_iter().map(PValue::str).collect()),
+            ),
+        ]);
+    }
+    let mut budgets: Vec<i64> = candidates.iter().map(|(_, b)| *b).collect();
+    budgets.sort_unstable();
+    budgets.dedup();
+    if budgets.len() != 1 {
+        problems.push(format!(
+            "attempt-budget:conflicting:{}",
+            candidates
+                .iter()
+                .map(|(source, budget)| format!("{source}={budget}"))
+                .collect::<Vec<_>>()
+                .join(",")
+        ));
+    }
+    let ok = problems.is_empty() && budgets.len() == 1;
+    let budget = if budgets.len() == 1 && ok {
+        Some(budgets[0])
+    } else {
+        None
+    };
+    PValue::obj(vec![
+        ("ok", PValue::Bool(ok)),
+        ("budget", budget_value_or_null(budget)),
+        (
+            "sources",
+            PValue::Arr(
+                candidates
+                    .iter()
+                    .map(|(source, _)| PValue::str(source.clone()))
+                    .collect(),
+            ),
+        ),
+        (
+            "problems",
+            PValue::Arr(dedupe(problems).into_iter().map(PValue::str).collect()),
+        ),
+    ])
+}
+
+pub fn check_preregistration_attempt_budget(prereg_path: &Path) -> PValue {
+    extract_preregistered_budget(prereg_path)
+}
+
 pub fn evaluate_preregistration_gate(
     prereg_path: &Path,
     repo: &Path,
@@ -587,24 +945,45 @@ pub fn evaluate_preregistration_gate(
     timeout_secs: u64,
     require_attempt_budget: bool,
 ) -> PValue {
+    let mut attempt_budget_report: Option<PValue> = None;
     if require_attempt_budget {
-        return PValue::obj(vec![
-            ("ok", PValue::Bool(false)),
-            (
-                "reason",
-                PValue::str("attempt-budget-refused:attempt-budget-check-unported"),
-            ),
-            ("results", PValue::Arr(Vec::new())),
-        ]);
+        let report = check_preregistration_attempt_budget(prereg_path);
+        if report.get_bool("ok") != Some(true) {
+            let problems: Vec<String> = report
+                .get("problems")
+                .and_then(PValue::as_arr)
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                        .collect()
+                })
+                .filter(|v: &Vec<String>| !v.is_empty())
+                .unwrap_or_else(|| vec!["invalid-budget".to_string()]);
+            return PValue::obj(vec![
+                ("ok", PValue::Bool(false)),
+                (
+                    "reason",
+                    PValue::str(format!("attempt-budget-refused:{}", problems.join(";"))),
+                ),
+                ("results", PValue::Arr(Vec::new())),
+                ("attempt_budget", report),
+            ]);
+        }
+        attempt_budget_report = Some(report);
     }
     let targets = match targets_from_preregistration(prereg_path, repo) {
         Ok(targets) => targets,
         Err(error) => {
-            return PValue::obj(vec![
-                ("ok", PValue::Bool(false)),
-                ("reason", PValue::str(error.reason)),
-                ("results", PValue::Arr(Vec::new())),
-            ])
+            let mut members = vec![
+                ("ok".to_string(), PValue::Bool(false)),
+                ("reason".to_string(), PValue::str(error.reason)),
+                ("results".to_string(), PValue::Arr(Vec::new())),
+            ];
+            if let Some(report) = attempt_budget_report {
+                members.push(("attempt_budget".to_string(), report));
+            }
+            return PValue::Obj(members);
         }
     };
     let mut results: Vec<PValue> = Vec::new();
@@ -629,11 +1008,15 @@ pub fn evaluate_preregistration_gate(
             .and_then(|result| result.get("reason").cloned())
             .unwrap_or(PValue::Null)
     };
-    PValue::obj(vec![
-        ("ok", PValue::Bool(ok)),
-        ("reason", reason),
-        ("results", PValue::Arr(results)),
-    ])
+    let mut members = vec![
+        ("ok".to_string(), PValue::Bool(ok)),
+        ("reason".to_string(), reason),
+        ("results".to_string(), PValue::Arr(results)),
+    ];
+    if let Some(report) = attempt_budget_report {
+        members.push(("attempt_budget".to_string(), report));
+    }
+    PValue::Obj(members)
 }
 
 pub fn require_preregistration_gate(
@@ -661,4 +1044,249 @@ pub fn require_preregistration_gate(
         return Err(PlanGateRefused::new(reason, report));
     }
     Ok(report)
+}
+
+fn print_result(result: &PValue) {
+    if let Some(stdout_text) = result.get_str("stdout") {
+        for line in gov_util::splitlines_py(stdout_text) {
+            println!("  {line}");
+        }
+    }
+    if let Some(stderr_text) = result.get_str("stderr") {
+        if !stderr_text.is_empty() {
+            for line in gov_util::splitlines_py(stderr_text) {
+                println!("  stderr: {line}");
+            }
+        }
+    }
+    if result.get_bool("ok") == Some(true) {
+        println!(
+            "PLAN_GATE OK task={} arch={} op={} expected_route={} observed_route={} rc={} answer_written=no workdir_entries=0",
+            py_str_value(result.get("task")),
+            py_str_value(result.get("arch")),
+            py_str_value(result.get("op")),
+            py_str_value(result.get("expected_route")),
+            py_str_value(result.get("observed_route")),
+            py_str_value(result.get("returncode")),
+        );
+    } else {
+        println!(
+            "PLAN_GATE REFUSED task={} arch={} op={} reason={}",
+            py_str_value(result.get("task")),
+            py_str_value(result.get("arch")),
+            py_str_value(result.get("op")),
+            py_str_value(result.get("reason")),
+        );
+    }
+}
+
+pub fn run_cli(argv: &[String]) -> i32 {
+    let root = root_abs();
+    let mut preregistration: Option<PathBuf> = None;
+    let mut task: Option<String> = None;
+    let mut arch: Option<String> = None;
+    let mut op: Option<String> = None;
+    let mut object: Option<String> = None;
+    let mut query: Option<String> = None;
+    let mut frozen: Option<PathBuf> = None;
+    let mut sealed_manifest: Option<PathBuf> = None;
+    let mut freeze_attestation: Option<PathBuf> = None;
+    let mut timeout: u64 = 120;
+    let mut require_attempt_budget = false;
+    let mut as_json = false;
+    let mut i = 0usize;
+    let needs_value = |i: usize| -> i32 {
+        let _ = i;
+        2
+    };
+    while i < argv.len() {
+        match argv[i].as_str() {
+            "--preregistration" => {
+                i += 1;
+                if i >= argv.len() {
+                    eprintln!("sealed_spend_gate: error: argument --preregistration: expected one argument");
+                    return needs_value(i);
+                }
+                preregistration = Some(PathBuf::from(&argv[i]));
+            }
+            "--task" => {
+                i += 1;
+                if i >= argv.len() {
+                    return 2;
+                }
+                task = Some(argv[i].clone());
+            }
+            "--arch" => {
+                i += 1;
+                if i >= argv.len() {
+                    return 2;
+                }
+                arch = Some(argv[i].clone());
+            }
+            "--op" => {
+                i += 1;
+                if i >= argv.len() {
+                    return 2;
+                }
+                op = Some(argv[i].clone());
+            }
+            "--object" => {
+                i += 1;
+                if i >= argv.len() {
+                    return 2;
+                }
+                object = Some(argv[i].clone());
+            }
+            "--query" => {
+                i += 1;
+                if i >= argv.len() {
+                    return 2;
+                }
+                query = Some(argv[i].clone());
+            }
+            "--frozen" => {
+                i += 1;
+                if i >= argv.len() {
+                    return 2;
+                }
+                frozen = Some(PathBuf::from(&argv[i]));
+            }
+            "--sealed-manifest" => {
+                i += 1;
+                if i >= argv.len() {
+                    return 2;
+                }
+                sealed_manifest = Some(PathBuf::from(&argv[i]));
+            }
+            "--freeze-attestation" => {
+                i += 1;
+                if i >= argv.len() {
+                    return 2;
+                }
+                freeze_attestation = Some(PathBuf::from(&argv[i]));
+            }
+            "--timeout" => {
+                i += 1;
+                if i >= argv.len() {
+                    return 2;
+                }
+                timeout = match argv[i].parse::<u64>() {
+                    Ok(v) => v,
+                    Err(_) => {
+                        eprintln!(
+                            "sealed_spend_gate: error: argument --timeout: invalid int value: '{}'",
+                            argv[i]
+                        );
+                        return 2;
+                    }
+                };
+            }
+            "--require-attempt-budget" => require_attempt_budget = true,
+            "--json" => as_json = true,
+            "-h" | "--help" => {
+                println!("usage: sealed_spend_gate [-h] [--preregistration PATH] [--task TASK] [--arch ARCH] [--op OP] [--object PATH] [--query PATH] [--frozen PATH] [--sealed-manifest PATH] [--freeze-attestation PATH] [--timeout N] [--require-attempt-budget] [--json]");
+                return 0;
+            }
+            other => {
+                eprintln!("sealed_spend_gate: error: unrecognized arguments: {other}");
+                return 2;
+            }
+        }
+        i += 1;
+    }
+    let explicit_all =
+        task.is_some() && arch.is_some() && op.is_some() && object.is_some() && query.is_some();
+    let any_explicit =
+        task.is_some() || arch.is_some() || op.is_some() || object.is_some() || query.is_some();
+    if preregistration.is_none() && !explicit_all {
+        eprintln!("sealed_spend_gate: error: give --preregistration or all of --task/--arch/--op/--object/--query");
+        return 2;
+    }
+    if preregistration.is_some() && any_explicit {
+        eprintln!("sealed_spend_gate: error: --preregistration and explicit target arguments are mutually exclusive");
+        return 2;
+    }
+    if require_attempt_budget && preregistration.is_none() {
+        eprintln!("sealed_spend_gate: error: --require-attempt-budget requires --preregistration");
+        return 2;
+    }
+    let frozen_ref = frozen.as_deref();
+    let manifest_ref = sealed_manifest.as_deref();
+    let attestation_ref = freeze_attestation.as_deref();
+    let (results, report): (Vec<PValue>, PValue) = if let Some(prereg) = &preregistration {
+        let report = evaluate_preregistration_gate(
+            prereg,
+            &root,
+            frozen_ref,
+            manifest_ref,
+            attestation_ref,
+            timeout,
+            require_attempt_budget,
+        );
+        let results = report
+            .get("results")
+            .and_then(PValue::as_arr)
+            .map(|v| v.to_vec())
+            .unwrap_or_default();
+        if report.get("reason").map(|r| !r.is_null()).unwrap_or(false) && results.is_empty() {
+            println!(
+                "PLAN_GATE REFUSED preregistration={} reason={}",
+                prereg.display(),
+                py_str_value(report.get("reason"))
+            );
+            println!("PLAN_GATE REFUSED count=0");
+            return 1;
+        }
+        (results, report)
+    } else {
+        let target = PValue::obj(vec![
+            ("task", PValue::str(task.clone().unwrap_or_default())),
+            ("arch", PValue::str(arch.clone().unwrap_or_default())),
+            ("op", PValue::str(op.clone().unwrap_or_default())),
+            ("object", PValue::str(object.clone().unwrap_or_default())),
+            ("query", PValue::str(query.clone().unwrap_or_default())),
+        ]);
+        let result = evaluate_plan_only_target(
+            &target,
+            &root,
+            frozen_ref,
+            manifest_ref,
+            attestation_ref,
+            timeout,
+        );
+        let results = vec![result.clone()];
+        let report = PValue::obj(vec![
+            (
+                "ok",
+                result.get("ok").cloned().unwrap_or(PValue::Bool(false)),
+            ),
+            (
+                "reason",
+                result.get("reason").cloned().unwrap_or(PValue::Null),
+            ),
+            ("results", PValue::Arr(results.clone())),
+        ]);
+        (results, report)
+    };
+    if as_json {
+        println!("{}", report.dumps_pretty(2, true, true));
+    } else {
+        for result in &results {
+            print_result(result);
+        }
+        if report.get_bool("ok") == Some(true) {
+            println!("PLAN_GATE_ALL_OK count={}", results.len());
+        } else {
+            println!(
+                "PLAN_GATE REFUSED count={} reason={}",
+                results.len(),
+                py_str_value(report.get("reason"))
+            );
+        }
+    }
+    if report.get_bool("ok") == Some(true) {
+        0
+    } else {
+        1
+    }
 }

@@ -1,0 +1,41 @@
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ git status --porcelain -- TODO.md research/axis-a research/sealed research/decisions research/todo-open research/todo-done
+$ git diff --name-only HEAD -- tools/*.py src/tools/bridge*.ml
+$ git status --porcelain
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+ M src/tools/sealed_spend_gate.rs
+ M src/tools/self_containment_status.rs
+?? research/receipts/t11_131_6b-measurements/
+?? research/receipts/t11_131_6b-rust-mutation-sealed-tools.md
+?? src/bin/classify_sealed_targets.rs
+?? src/bin/extract_sealed_queries.rs
+?? src/bin/freeze_sealed_engine.rs
+?? src/bin/frozen_artifact.rs
+?? src/bin/make_sealed_manifest.rs
+?? src/bin/reserve_scope.rs
+?? src/bin/sealed_population3_select_population3.rs
+?? src/bin/sealed_refusal_census.rs
+?? src/bin/sealed_reserve3_select_reserve3.rs
+?? src/bin/sealed_spend_gate.rs
+?? src/bin/select_sealed_targets.rs
+?? src/bin/self_containment_status.rs
+?? src/bin/xcii678_classify_reserve.rs
+?? src/tools/bigint_util.rs
+?? src/tools/classify_reserve.rs
+?? src/tools/classify_sealed_targets.rs
+?? src/tools/frozen_artifact.rs
+?? src/tools/reserve_scope.rs
+?? src/tools/sealed_engine_freeze.rs
+?? src/tools/sealed_manifest_build.rs
+?? src/tools/sealed_population3_select.rs
+?? src/tools/sealed_query_extract.rs
+?? src/tools/sealed_refusal_census.rs
+?? src/tools/sealed_reserve3_select.rs
+?? src/tools/select_sealed_targets.rs
+?? tests/fixtures/t11_131_6b/
+?? tests/t11_131_6b_mutation_sealed_tools.rs

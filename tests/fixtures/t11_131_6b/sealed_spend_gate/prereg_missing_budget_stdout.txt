@@ -1,0 +1,2 @@
+PLAN_GATE REFUSED preregistration=research/sealed/prereg-missing-budget.json reason=attempt-budget-refused:attempt-budget:missing-for-target:arm.demo.DEMO_CORRECT
+PLAN_GATE REFUSED count=0

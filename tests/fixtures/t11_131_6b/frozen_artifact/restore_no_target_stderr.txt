@@ -1,0 +1,4 @@
+usage: frozen_artifact.py restore [-h] [--manifest MANIFEST] [--store STORE]
+                                  [--name NAME] [--digest DIGEST] --to TO
+                                  [--no-executable]
+frozen_artifact.py restore: error: the following arguments are required: --to

@@ -1,0 +1,5 @@
+0000000000000000 <bignum_cdiv_exact>:
+   0: mov x0, #0
+   4: subs x0, x0, #1
+   8: cbnz x0, 4
+   c: ret

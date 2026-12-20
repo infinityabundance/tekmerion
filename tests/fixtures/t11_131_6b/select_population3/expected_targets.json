@@ -1,0 +1,281 @@
+{
+  "candidate_by_arch": {
+    "arm": 12,
+    "x86": 11
+  },
+  "candidate_count": 23,
+  "candidate_ops": [
+    "demont",
+    "inv",
+    "mldsa",
+    "mlkem",
+    "montinv",
+    "sha3"
+  ],
+  "excluded_tasks": [
+    "x86.excluded_p2.X"
+  ],
+  "exclusions": [
+    {
+      "arch": "arm",
+      "excluded_reason": "duplicate_op_family",
+      "family": "f2",
+      "op": "inv",
+      "task": "arm.inv2.INV2_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "duplicate_op_family",
+      "family": "f3",
+      "op": "inv",
+      "task": "arm.inv3.INV3_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "duplicate_op_family",
+      "family": "f5",
+      "op": "inv",
+      "task": "arm.inv5.INV5_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "duplicate_op_family",
+      "family": "f7",
+      "op": "inv",
+      "task": "arm.inv7.INV7_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "duplicate_op_family",
+      "family": "f_mlkem",
+      "op": "mlkem",
+      "task": "arm.mlkem.MLKEM_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "duplicate_op_family",
+      "family": "f_sha3",
+      "op": "sha3",
+      "task": "arm.sha3.SHA3_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "duplicate_op_family",
+      "family": "f_inv",
+      "op": "inv",
+      "task": "x86.inv.INV_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "duplicate_op_family",
+      "family": "f4",
+      "op": "inv",
+      "task": "x86.inv4.INV4_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "duplicate_op_family",
+      "family": "f6",
+      "op": "inv",
+      "task": "x86.inv6.INV6_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "duplicate_op_family",
+      "family": "f_mldsa",
+      "op": "mldsa",
+      "task": "x86.mldsa.MLDSA_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "duplicate_op_family",
+      "family": "f_montinv",
+      "op": "montinv",
+      "task": "x86.montinv.MONTINV_CORRECT"
+    }
+  ],
+  "generated_by": "research/sealed/population3/select_population3.py",
+  "population": "population3",
+  "relaxation": {
+    "census_only_task_ids": [
+      "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+    ],
+    "kind": "op-level-exclusion",
+    "not_relaxed": "No population-1/2 task id is relaxed; the 8 development-exposed/unknown census montgomery_reduction ids and every montmul/montsqr id named in the XCII.17-20/38 development receipts stay excluded.",
+    "ops": [
+      "demont",
+      "inv",
+      "montinv"
+    ],
+    "reason": "The preregistered rule excludes every op of a population-1/2 task, and the ledger leaves only 5 untouched ops.  To reach the 6-op gate and honour the Montgomery preference, the op-level exclusion is relaxed for three census-only Montgomery ops: demont (admitting only the untouched arm.bignum_demont_p384, whose full id appears in no receipt and whose range is omitted from the XCII.552 \u00a72 calibration set), and inv and montinv (admitting only untouched ids whose full id appears in no receipt and which XCII.546 types as close refusals)."
+  },
+  "relaxed_ops": [
+    "demont",
+    "inv",
+    "montinv"
+  ],
+  "selection_rule": {
+    "candidate": "status != 'official_accepted' AND op not in touched_ops AND local object exists",
+    "min_distinct_ops": 6,
+    "object_root": ".bench/s2n-bignum",
+    "ordering": "targets sorted by task id",
+    "per_arch": {
+      "arm": 6,
+      "x86": 6
+    },
+    "preference": "group has a canonical task; then fewer receipt_mentions(op); then op; then family",
+    "receipt_mentions_rule": "number of receipt files naming op as an alphanumeric token (case-insensitive); ordering preference only",
+    "source": "research/axis-a/coverage.csv",
+    "touched_ops_rule": "coverage rows with non-empty solver/provenance/construction, plus ops whose exact task id or object basename appears in research/receipts (excluding research/receipts/xcii218-sealed-targets.md, the selection record itself), plus ops whose token appears in a receipt filename",
+    "unique_op_family": true,
+    "within_group": "first by (not canonical, task id)"
+  },
+  "targets": [
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "f_demont",
+      "object": ".bench/s2n-bignum/arm/generic/bignum_demont_p384.o",
+      "object_sha256": "9d1f184a50c9e20c49466ed64f50a97ef694a0cd598db5f859940f060a45fa3c",
+      "op": "demont",
+      "receipt_mentions": 0,
+      "spec": ".bench/s2n-bignum/arm/proofs/bignum_demont_p384.ml",
+      "spec_sha256": "81741e0e4812a3a47de78a23b4b9259bac85f79b91facbcecb8befcb50a51f36",
+      "task": "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "f_inv",
+      "object": ".bench/s2n-bignum/arm/generic/inv.o",
+      "object_sha256": "bd1f49081c5c108ceb33b8376e1783502c86cc8c62eb4ac61b04f3333fc37f73",
+      "op": "inv",
+      "receipt_mentions": 0,
+      "spec": ".bench/s2n-bignum/arm/proofs/inv.ml",
+      "spec_sha256": "f972a590a5149239708fac66884cb34f67bf424731b60bd6c0a28f3c6f2e0f95",
+      "task": "arm.inv.INV_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "f4",
+      "object": ".bench/s2n-bignum/arm/generic/inv4.o",
+      "object_sha256": "a78c2d76c64cf840e95f295de5b49c26c7d8bf6021257740965fcfdf278d049c",
+      "op": "inv",
+      "receipt_mentions": 0,
+      "spec": ".bench/s2n-bignum/arm/proofs/inv4.ml",
+      "spec_sha256": "844d75f6bac7e176a7f912ad68d004e76483f6c5330036150c494337222cc5fb",
+      "task": "arm.inv4.INV4_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "f6",
+      "object": ".bench/s2n-bignum/arm/generic/inv6.o",
+      "object_sha256": "81262287ada22e0621ba8d8dffbe7309d1ee596c7446de0f79a05d489f307ed9",
+      "op": "inv",
+      "receipt_mentions": 0,
+      "spec": ".bench/s2n-bignum/arm/proofs/inv6.ml",
+      "spec_sha256": "785660f1f130fc75936e4452f43e31b9f7a6d4ec7740921e4407d38133e8706a",
+      "task": "arm.inv6.INV6_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "f_mldsa",
+      "object": ".bench/s2n-bignum/arm/generic/mldsa.o",
+      "object_sha256": "be35980b5fad6e5f268a977495b4ac31848cd848032bad310a38453c9a931fc2",
+      "op": "mldsa",
+      "receipt_mentions": 0,
+      "spec": ".bench/s2n-bignum/arm/proofs/mldsa.ml",
+      "spec_sha256": "961b5ee81ffdab15b18f00de9533733cad7763a4e48191496ac44ee1920a507e",
+      "task": "arm.mldsa.MLDSA_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "f_montinv",
+      "object": ".bench/s2n-bignum/arm/generic/montinv.o",
+      "object_sha256": "eb13a280d603ed8b923786fc2a1231f3561dbec43070e560b99fabad59611846",
+      "op": "montinv",
+      "receipt_mentions": 0,
+      "spec": ".bench/s2n-bignum/arm/proofs/montinv.ml",
+      "spec_sha256": "9b8ee7cf2865d660f8d35ce7f12931269c9608ca3974a8252853a17667507376",
+      "task": "arm.montinv.MONTINV_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "f2",
+      "object": ".bench/s2n-bignum/x86/generic/inv2.o",
+      "object_sha256": "f866a3b52c82d14479775045eba64c2c9a439275c6257c136fb0870f17acdece",
+      "op": "inv",
+      "receipt_mentions": 0,
+      "spec": ".bench/s2n-bignum/x86/proofs/inv2.ml",
+      "spec_sha256": "9aa18eeadca76abe9e29177a5677afb8f292cac1dc47def561ccaec67515242a",
+      "task": "x86.inv2.INV2_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "f3",
+      "object": ".bench/s2n-bignum/x86/generic/inv3.o",
+      "object_sha256": "61fa1ac3762c53db3635afd9d198b12fa3a44f4559483618001a1c08bebe297c",
+      "op": "inv",
+      "receipt_mentions": 0,
+      "spec": ".bench/s2n-bignum/x86/proofs/inv3.ml",
+      "spec_sha256": "7ae930d6d5fd33e08457596684aad222fac01a80ffc5fe7f7c6fca2529cf9bba",
+      "task": "x86.inv3.INV3_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "f5",
+      "object": ".bench/s2n-bignum/x86/generic/inv5.o",
+      "object_sha256": "5f0c352e8c385b713a45052dc8d3c3253f18c58bac51886fe06b3c8563082c42",
+      "op": "inv",
+      "receipt_mentions": 0,
+      "spec": ".bench/s2n-bignum/x86/proofs/inv5.ml",
+      "spec_sha256": "fb87694efcac7cd988be77606e60a67c86ec833860909662a6e33995ed977f39",
+      "task": "x86.inv5.INV5_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "f7",
+      "object": ".bench/s2n-bignum/x86/generic/inv7.o",
+      "object_sha256": "9a17e4b697bb90e5a1c7c12f0e831030a6bb0f91f673d91eebdb8b0593654ac1",
+      "op": "inv",
+      "receipt_mentions": 0,
+      "spec": ".bench/s2n-bignum/x86/proofs/inv7.ml",
+      "spec_sha256": "227276183dfffcede5baf4671f20f389e908db1700fd12b91860c6a4c8eb71aa",
+      "task": "x86.inv7.INV7_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "f_mlkem",
+      "object": ".bench/s2n-bignum/x86/generic/mlkem.o",
+      "object_sha256": "073fab83faefaeecde0d5d20859ed9e47fcb8a120c655389086f44fe30483c15",
+      "op": "mlkem",
+      "receipt_mentions": 0,
+      "spec": ".bench/s2n-bignum/x86/proofs/mlkem.ml",
+      "spec_sha256": "61f7c051782bb2253f1a702af1bb7370b0b3402a5e14c8f57037c33eeafc66ef",
+      "task": "x86.mlkem.MLKEM_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "f_sha3",
+      "object": ".bench/s2n-bignum/x86/generic/sha3.o",
+      "object_sha256": "953ba5937470df303f0fa9be2bded4b83dea464ceb6a2bd2adb2f7e4a6c6357d",
+      "op": "sha3",
+      "receipt_mentions": 0,
+      "spec": ".bench/s2n-bignum/x86/proofs/sha3.ml",
+      "spec_sha256": "ec5e0954b7172e040088c7f38f1d01565318d58ab75329f1133b06f203662be5",
+      "task": "x86.sha3.SHA3_CORRECT"
+    }
+  ],
+  "touched_ops": [],
+  "touched_source": "freeze-epoch"
+}

@@ -1,0 +1,4 @@
+0000000000000000 <bignum_amontredc>:
+   0: mov %rdi, %rax
+   3: add $0x1, %rax
+   7: ret

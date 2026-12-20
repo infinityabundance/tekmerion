@@ -1,0 +1,1 @@
+self_containment_status: wrote research/axis-a/self-containment-admission-status.json (126385 bytes), research/axis-a/self-containment-admission-status.md (47246 bytes); official_accepted=279 self_contained_accepted=246 pending_repair_unbound=33 strict_headline='246 self-contained accepted + 33 pending repair'

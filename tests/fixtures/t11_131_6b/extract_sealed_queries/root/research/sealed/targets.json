@@ -1,0 +1,16 @@
+{
+  "targets": [
+    {
+      "arch": "arm",
+      "task": "arm.alpha.ALPHA_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "task": "x86.beta.BETA_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "task": "x86.gamma.GAMMA_CORRECT"
+    }
+  ]
+}

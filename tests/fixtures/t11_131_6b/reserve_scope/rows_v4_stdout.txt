@@ -1,0 +1,94 @@
+{
+  "counts": {
+    "in_scope": 1,
+    "total": 4
+  },
+  "in_scope_ids_sorted": [
+    "x86.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT"
+  ],
+  "rows": [
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "no v4 target contract for task: 'arm.some.ARM_SOME' (fail closed)",
+      "shape_class": "fixed_width_x86_demont_inverse_mod",
+      "task": "arm.some.ARM_SOME",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": true,
+      "invalid_witnesses": [
+        {
+          "index": 1,
+          "reason": "verdict is not kernel-checked: 'residual'",
+          "task": "arm.bad.BAD_CORRECT"
+        }
+      ],
+      "reason": "1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for fixed_width_x86_demont_inverse_mod",
+      "shape_class": "fixed_width_x86_demont_inverse_mod",
+      "task": "x86.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+      "valid_witness_count": 1,
+      "valid_witnesses": [
+        {
+          "admission_receipt": "research/receipts/admission.md",
+          "admission_receipt_sha256": "e7635c5d652fd35a6f2c259b32694b78d0aaefc90d611609e6401a76fcf31265",
+          "arch": "x86",
+          "source_class": "exposed",
+          "task": "x86.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+          "theorem": "DEAMONT_CORRECT",
+          "v4_metadata": {
+            "modulus_class": {
+              "modulus_bits": 255,
+              "modulus_symbol": "p_256",
+              "residue_2exp_exp_mod_p": "38",
+              "residue_bit_length": 6,
+              "residue_class": "single_small_limb",
+              "word_boundary_mersenne": false
+            },
+            "operation_class": "fixed_width_x86_demont_inverse_mod",
+            "preconditions": {
+              "guard_bound_bits": null,
+              "guard_expression": null,
+              "guard_shape": "unguarded",
+              "limb_count": 4,
+              "reduction_requirement": "montgomery_reduction"
+            },
+            "rule_version": "v4",
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "source": {
+              "kind": "fixture"
+            }
+          },
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=DEAMONT_CORRECT hyp=0 frees=0 axiom_mask=0x0 object_sha256=abc",
+          "verdict_receipt": "research/receipts/verdict.md",
+          "verdict_receipt_sha256": "8d8f63e7c3fdda1c0142c6b221cf625da6506f7d5c2a730bc4f120b807cac654"
+        }
+      ],
+      "witness_present": true
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "no v4 target contract for task: 'x86.cmul.X86_CMUL' (fail closed)",
+      "shape_class": "constant_multiply_mod",
+      "task": "x86.cmul.X86_CMUL",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "no v4 target contract for task: 'x86.none.X86_NONE' (fail closed)",
+      "shape_class": "forward_montgomery_conversion",
+      "task": "x86.none.X86_NONE",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    }
+  ],
+  "schema_version": "v4"
+}

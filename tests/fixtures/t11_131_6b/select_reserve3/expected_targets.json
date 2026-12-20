@@ -1,0 +1,39 @@
+{
+  "generated_by": "research/sealed/reserve3/select_reserve3.py",
+  "in_scope_ids_sorted": [
+    "x86.deamont_p256.X86_DEAMONT"
+  ],
+  "population": "reserve3",
+  "reserve_file_sha256": "5361a42fddcafbf389cc2b963acaa48d4879affcc7165404895fccb86d2f805a",
+  "reserve_path": "research/axis-a/sealed-reserve.json",
+  "reserve_size": 10,
+  "reserve_task_list_sha256": "feedfacefeedfacefeedfacefeedfacefeedfacefeedfacefeedfacefeedface",
+  "schema": "tekmerion.xcii684.reserve3-selection/v1",
+  "scope_module": "tools/reserve_scope.py",
+  "scope_module_sha256": "8c362b6762c0fce40b01b4ee99302db7778a74ae2d74e82fcb664a3a9e336006",
+  "selected_task_ids": [
+    "x86.deamont_p256.X86_DEAMONT"
+  ],
+  "selection_rule": {
+    "max_targets": 4,
+    "ordering": "selected ids sorted by task id",
+    "requires_kernel_checked_witness": true,
+    "rule": "Take sorted active reserve ids whose typed query shape has a valid kernel-checked witness (exposed target or private/dev-corpus routine of the same typed query shape), up to 4 targets; if none, do not spend.",
+    "selector": "research/sealed/reserve3/select_reserve3.py"
+  },
+  "spend_permitted": true,
+  "spend_statement": "1 witness-backed reserve id(s) selected",
+  "targets": [
+    {
+      "arch": "x86",
+      "object": ".bench/s2n-bignum/x86/generic/deamont_p256.o",
+      "object_sha256": "718be020b39ad8ffbf48e8a10ea3e4ef9335f593d18537f032714b646a7ca5a9",
+      "spec": ".bench/s2n-bignum/x86/proofs/deamont_p256.ml",
+      "spec_hash_note": "not hashed (proof access is locked; run under tools/proof_access.py unlock-run with a logged record if required)",
+      "spec_sha256": null,
+      "task": "x86.deamont_p256.X86_DEAMONT"
+    }
+  ],
+  "witness_path": "research/axis-a/reserve-shape-witnesses.json",
+  "witness_sha256": "ed1a1b64fb13582adb327af47b3a40742e40c996849425ee8101c16a3416acbb"
+}

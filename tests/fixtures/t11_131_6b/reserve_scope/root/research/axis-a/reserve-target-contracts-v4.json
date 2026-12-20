@@ -1,0 +1,29 @@
+{
+  "rows": [
+    {
+      "arch": "x86",
+      "derivation_reason": "fixture",
+      "modulus_class": {
+        "modulus_bits": 255,
+        "modulus_symbol": "p_256",
+        "residue_2exp_exp_mod_p": "38",
+        "residue_bit_length": 6,
+        "residue_class": "single_small_limb",
+        "word_boundary_mersenne": false
+      },
+      "operation_class": "fixed_width_x86_demont_inverse_mod",
+      "preconditions": {
+        "guard_bound_bits": null,
+        "guard_expression": null,
+        "guard_shape": "unguarded",
+        "limb_count": 4,
+        "reduction_requirement": "montgomery_reduction"
+      },
+      "query_shape_class": "fixed_width_x86_demont_inverse_mod",
+      "task": "x86.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+      "v4_supported": true
+    }
+  ],
+  "rule_version": "v4",
+  "schema": "tekmerion.reserve-target-contracts/v4"
+}

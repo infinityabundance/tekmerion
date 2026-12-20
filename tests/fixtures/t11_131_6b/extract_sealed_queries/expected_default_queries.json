@@ -1,0 +1,44 @@
+{
+  "counts": {
+    "absent": 2,
+    "extracted": 1,
+    "targets": 3
+  },
+  "generated_by": "tools/extract_sealed_queries.py",
+  "manifest_sha256": "9358a838e5c8ba31cbb44ea0387e64f07c494b68e095f5bd5650e0bd1a73b1e0",
+  "manifest_sha256_prefix": "9358a838",
+  "rule": "The query is never taken from the proof. A query is recorded only from an already-retrieved benchmark artefact under .bench/*/<task>/query.txt; the upstream .ml proof is not opened, parsed, or reconstructed from. When no retrieved query exists the status is 'absent'.",
+  "schema": "sealed-query-separation/v1",
+  "targets": [
+    {
+      "arch": "arm",
+      "bytes": 16,
+      "query": "research/sealed/queries/arm.alpha.ALPHA_CORRECT.txt",
+      "reason": null,
+      "sha256": "4e003e61d6b9bb67c8d14433acde94282b7e23e7c80e7a5b3d4751cb8a7615ef",
+      "source": ".bench/retrieved/arm.alpha.ALPHA_CORRECT/query.txt",
+      "status": "extracted",
+      "task": "arm.alpha.ALPHA_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "x86.beta.BETA_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": null,
+      "query": null,
+      "reason": "not retrieved locally; requires the benchmark retrieval step, not the upstream .ml",
+      "sha256": null,
+      "source": null,
+      "status": "absent",
+      "task": "x86.gamma.GAMMA_CORRECT"
+    }
+  ]
+}

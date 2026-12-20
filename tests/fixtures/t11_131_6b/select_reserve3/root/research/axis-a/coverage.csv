@@ -1,0 +1,11 @@
+task,arch,op,family,status,solver,provenance,construction
+arm.deamont_p256.ARM_DEAMONT,arm,deamont,p256,reserved,,,
+arm.tomont_p256.ARM_TOMONT,arm,tomont,p256,reserved,,,
+x86.cmul_p256.X86_CMUL,x86,cmul,p256,reserved,,,
+x86.curve_op.X86_CURVE,x86,curve,curve,reserved,,,
+x86.deamont_p256.X86_DEAMONT,x86,deamont,p256,reserved,,,
+x86.emontredc.X86_EMONTREDC,x86,emontredc,var,reserved,,,
+x86.mldsa.X86_MLDSA,x86,mldsa,pq,reserved,,,
+x86.mlkem.X86_MLKEM,x86,mlkem,pq,reserved,,,
+x86.modinv.X86_MODINV,x86,modinv,inv,reserved,,,
+x86.unknown.X86_UNKNOWN,x86,unknown,other,reserved,,,

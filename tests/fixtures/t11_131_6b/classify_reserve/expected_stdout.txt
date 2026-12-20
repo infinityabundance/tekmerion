@@ -1,0 +1,14 @@
+wrote research/experiments/xcii678/reserve-classification.json
+counts total=10 in_scope=1 out_of_scope=9
+class constant_multiply_mod count=1
+class curve_group_point_scalar count=1
+class fixed_width_x86_demont_inverse_mod count=2
+class forward_montgomery_conversion count=1
+class modular_inverse count=1
+class other_unrecognised count=1
+class post_quantum_mldsa count=1
+class post_quantum_mlkem count=1
+class variable_length_montgomery_reduction count=1
+in_scope_ids_sorted x86.deamont_p256.X86_DEAMONT
+selected_ids x86.deamont_p256.X86_DEAMONT
+classification_sha256 d8a9c9dfbf3083710f72cefe095821d483e731bdd5c38eb708e803149c9ec05d

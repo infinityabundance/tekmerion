@@ -1,0 +1,32 @@
+{
+  "protocol": "tekmerion-sealed",
+  "version": 1,
+  "synthetic": false,
+  "generated_by": "tools/make_sealed_manifest.py",
+  "source_targets": "research/sealed/targets.json",
+  "source_queries": "research/sealed/queries.json",
+  "tasks": [
+    {
+      "task": "arm.alpha.ALPHA_CORRECT",
+      "arch": "arm",
+      "object_path": "../../.bench/obj/alpha.o",
+      "object_sha256": "cc6d014c693141cf0c5f3d05e6a404285d31d93ac36f28460df30d8819e6b7ff",
+      "statement_path": "queries/arm.alpha.ALPHA_CORRECT.txt",
+      "statement_sha256": "8a9480dbd3b4325126177be4c3d07dd3a63a25d8c8638e0b7928830f13779f70",
+      "status": "valid",
+      "validation_proof_path": "../../.bench/specs/alpha.txt",
+      "validation_proof_sha256": "a339f02b99bee03623c4b0a29b510675d340a94a2d92b6c40f6bdafb077aa2a9"
+    },
+    {
+      "task": "x86.beta.BETA_CORRECT",
+      "arch": "x86",
+      "object_path": "../../.bench/obj/beta.o",
+      "object_sha256": "c146fef74c75a733606b888ac7bab73193984b81873032c642c1b1c1402c171f",
+      "statement_path": "queries/x86.beta.BETA_CORRECT.txt",
+      "statement_sha256": "3a3f3505f1a4d64fdac01ff29e86fea542346141fc01532ef0afa1033ab285d2",
+      "status": "valid",
+      "validation_proof_path": "../../.bench/specs/beta.txt",
+      "validation_proof_sha256": "e25c7e6aa36ebba31c21672bf9aa0b0bfbd97403db343e7fbe922943e3610550"
+    }
+  ]
+}

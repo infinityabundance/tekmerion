@@ -1,0 +1,137 @@
+{
+  "cargo_lock": {
+    "bytes": 149,
+    "path": "Cargo.lock",
+    "present": true,
+    "sha256": "546f458b102d8ec5163e18d1fa5cd6e5cf4aa41aaf9585214773979e2eac48e5"
+  },
+  "dependency_closure": [
+    {
+      "name": "alpha",
+      "version": "0.0.9"
+    },
+    {
+      "name": "alpha",
+      "version": "0.1.0"
+    },
+    {
+      "name": "zeta",
+      "version": "0.2.0"
+    }
+  ],
+  "dependency_count": 3,
+  "egress": "unverified",
+  "engine_binaries": [
+    {
+      "bytes": 12,
+      "name": "emit",
+      "path": "target/release/emit",
+      "present": true,
+      "profile": "release",
+      "sha256": "b6c893f373ded885233f10783fd84cf43737c68b3ce2015e0e4244de8d6e9bea"
+    },
+    {
+      "bytes": 16,
+      "name": "emit_x86",
+      "path": "target/release/emit_x86",
+      "present": true,
+      "profile": "release",
+      "sha256": "b2df0ed21c8b9b51c4818ab1523611cb03749f1af72a1d5c3ef22a74bb155790"
+    }
+  ],
+  "engine_profile": "release",
+  "generated_by": "tools/freeze_sealed_engine.py",
+  "hol": {
+    "entry_point": {
+      "bytes": 10,
+      "path": ".bench/hol-light-stamp3/hol.sh",
+      "present": true,
+      "sha256": "a8076d3d28d21e02012b20eaf7dbf75409a6277134439025f282e368e3305abf"
+    },
+    "library": [
+      {
+        "bytes": 8,
+        "path": ".bench/hol-light-stamp3/hol_lib.cmxa",
+        "present": true,
+        "sha256": "36ba0c5374950e6e829b3225722914b0f69ef34640d7cc8a75a04c5e85d0bc83"
+      },
+      {
+        "bytes": 19,
+        "path": ".bench/xcii34/gen/x25_defs.cmx",
+        "present": true,
+        "sha256": "7211ce9489ca42afb50eccb5c9cb099ac7e36a9481e34140bb8c7e9d70ac8af6"
+      },
+      {
+        "bytes": 26,
+        "path": ".bench/xcii34/gen/x25_prelude_arm.cmi",
+        "present": true,
+        "sha256": "fb3ad27110c0f0df879443603caa7b1fb08ab0bbfe0ea6fde852b9f2602a69c3"
+      },
+      {
+        "bytes": 26,
+        "path": ".bench/xcii34/gen/x25_prelude_arm.cmx",
+        "present": true,
+        "sha256": "397be73ba1ca365ae95ec0137a027291c98c37e9ad99e4005ccd25be39b9fb88"
+      },
+      {
+        "bytes": 24,
+        "path": ".bench/xcii34/gen/x25_prelude_arm.o",
+        "present": true,
+        "sha256": "8721437080b634c52fcd65366b8f9cc1decd931e744c765646239f5f13bd7cc2"
+      },
+      {
+        "bytes": 26,
+        "path": ".bench/xcii34/gen/x25_prelude_x86.cmx",
+        "present": true,
+        "sha256": "1abac2731a031097d11b06c7c489e135879d46d1d464f1218b63a3e8aeb830dc"
+      }
+    ]
+  },
+  "kernel_library": [
+    {
+      "bytes": 15,
+      "path": "tools/madd_prelude_check.ml",
+      "present": true,
+      "sha256": "e0eaf8f5f0b8c73e368e4856a4ebdb9246b365f180c8e27f2cd4613d832ec9f6"
+    },
+    {
+      "bytes": 15,
+      "path": "tools/madd_prelude_x86_check.ml",
+      "present": true,
+      "sha256": "e0eaf8f5f0b8c73e368e4856a4ebdb9246b365f180c8e27f2cd4613d832ec9f6"
+    },
+    {
+      "bytes": 15,
+      "path": "tools/montredc_check.ml",
+      "present": true,
+      "sha256": "e0eaf8f5f0b8c73e368e4856a4ebdb9246b365f180c8e27f2cd4613d832ec9f6"
+    },
+    {
+      "bytes": 15,
+      "path": "tools/mul_forms_check.ml",
+      "present": true,
+      "sha256": "e0eaf8f5f0b8c73e368e4856a4ebdb9246b365f180c8e27f2cd4613d832ec9f6"
+    },
+    {
+      "bytes": 15,
+      "path": "tools/muladd_check.ml",
+      "present": true,
+      "sha256": "e0eaf8f5f0b8c73e368e4856a4ebdb9246b365f180c8e27f2cd4613d832ec9f6"
+    },
+    {
+      "bytes": 15,
+      "path": "tools/telescope_check.ml",
+      "present": true,
+      "sha256": "e0eaf8f5f0b8c73e368e4856a4ebdb9246b365f180c8e27f2cd4613d832ec9f6"
+    }
+  ],
+  "manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+  "manifest_sha256_prefix": "4437f90f",
+  "note": "This file pins the permitted engine, library, kernel scripts and dependency closure. Egress of these bytes off the host is not verified here.",
+  "schema": "sealed-engine-freeze/v1",
+  "toolchain": {
+    "ocaml": "4.12.0+fixture",
+    "ocaml_source": ".bench/hol-light-stamp3/_opam/bin/ocamlc",
+    "rustc": "rustc 1.98.0 (fixture)"
+  }
+}

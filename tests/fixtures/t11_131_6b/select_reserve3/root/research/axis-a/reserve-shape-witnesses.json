@@ -1,0 +1,19 @@
+{
+  "classes": {
+    "fixed_width_x86_demont_inverse_mod": {
+      "witnesses": [
+        {
+          "arch": "x86",
+          "source_class": "exposed",
+          "task": "x86.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+          "theorem": "DEAMONT_CORRECT",
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=DEAMONT_CORRECT hyp=0 frees=0 axiom_mask=0x0 object_sha256=abc",
+          "verdict_receipt": "research/receipts/verdict.md",
+          "verdict_receipt_sha256": "8df7a5d35732082263deb9382f013b294b8be83408b1bb32f2ffd5e34847ffbf"
+        }
+      ]
+    }
+  },
+  "schema": "tekmerion.reserve-shape-witnesses/v1"
+}

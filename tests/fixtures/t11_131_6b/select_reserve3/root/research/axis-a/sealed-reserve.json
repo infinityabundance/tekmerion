@@ -1,0 +1,16 @@
+{
+  "tasks": [
+    "arm.deamont_p256.ARM_DEAMONT",
+    "arm.tomont_p256.ARM_TOMONT",
+    "x86.cmul_p256.X86_CMUL",
+    "x86.curve_op.X86_CURVE",
+    "x86.deamont_p256.X86_DEAMONT",
+    "x86.emontredc.X86_EMONTREDC",
+    "x86.mldsa.X86_MLDSA",
+    "x86.mlkem.X86_MLKEM",
+    "x86.modinv.X86_MODINV",
+    "x86.unknown.X86_UNKNOWN"
+  ],
+  "size": 10,
+  "sha256": "feedfacefeedfacefeedfacefeedfacefeedfacefeedfacefeedfacefeedface"
+}

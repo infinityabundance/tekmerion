@@ -1,0 +1,9 @@
+{
+  "arches": [],
+  "invalid_witnesses": [],
+  "reason": "shape class absent from witness document: nonexistent",
+  "shape_class": "nonexistent",
+  "valid_witness_count": 0,
+  "valid_witnesses": [],
+  "witness_present": false
+}

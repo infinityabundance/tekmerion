@@ -1,0 +1,189 @@
+{
+  "classes": [
+    "fixed_width_x86_demont_inverse_mod",
+    "forward_montgomery_conversion",
+    "constant_multiply_mod",
+    "variable_length_montgomery_reduction",
+    "modular_inverse",
+    "curve_group_point_scalar",
+    "post_quantum_mlkem",
+    "post_quantum_mldsa",
+    "other_unrecognised"
+  ],
+  "counts": {
+    "by_class": {
+      "constant_multiply_mod": 1,
+      "curve_group_point_scalar": 1,
+      "fixed_width_x86_demont_inverse_mod": 2,
+      "forward_montgomery_conversion": 1,
+      "modular_inverse": 1,
+      "other_unrecognised": 1,
+      "post_quantum_mldsa": 1,
+      "post_quantum_mlkem": 1,
+      "variable_length_montgomery_reduction": 1
+    },
+    "in_scope": 1,
+    "out_of_scope": 9,
+    "total": 10
+  },
+  "coverage": {
+    "file_sha256": "5785d85eb239aef65645be0dd22aa2f262b660896b954aabdb44fcf433dfdbfd",
+    "path": "research/axis-a/coverage.csv"
+  },
+  "generated_by": "research/experiments/xcii678/classify_reserve.py",
+  "in_scope_classes": [
+    "fixed_width_x86_demont_inverse_mod"
+  ],
+  "in_scope_ids_sorted": [
+    "x86.deamont_p256.X86_DEAMONT"
+  ],
+  "max_targets": 4,
+  "method": "Static classification from public query shape alone: active reserve ids from research/axis-a/sealed-reserve.json, metadata (arch, op, family) from research/axis-a/coverage.csv, and public statements from the 'query' field of .bench/problems.json. No human proof file was opened or read; no emission/guard/emit tool was invoked.",
+  "problems": {
+    "file_sha256": "27b69ddf8385c7657b07d94e76e764cc7b687bd49eb90adccca7ab236473784a",
+    "path": ".bench/problems.json"
+  },
+  "reserve": {
+    "file_sha256": "5361a42fddcafbf389cc2b963acaa48d4879affcc7165404895fccb86d2f805a",
+    "path": "research/axis-a/sealed-reserve.json",
+    "size": 10,
+    "task_list_sha256": "feedfacefeedfacefeedfacefeedfacefeedfacefeedfacefeedfacefeedface"
+  },
+  "rows": [
+    {
+      "arch": "arm",
+      "family": "p256",
+      "in_scope": false,
+      "op": "deamont",
+      "query_bytes": 74,
+      "query_excerpt": "bignum_from_memory (z,4) s = (inverse_mod p_256 (2 EXP 256) * a) MOD p_256",
+      "query_excerpt_sha256": "ad5270c6002f3c10ebd0c3cdf3680fa2d347ff23b82ea537a8be05aa03713c7f",
+      "query_sha256": "ad5270c6002f3c10ebd0c3cdf3680fa2d347ff23b82ea537a8be05aa03713c7f",
+      "query_shape_class": "fixed_width_x86_demont_inverse_mod",
+      "reason": "de-Montgomery inverse_mod shape but arch is not x86; the registered fixed-width constructor is x86-only, so out of scope",
+      "task": "arm.deamont_p256.ARM_DEAMONT"
+    },
+    {
+      "arch": "arm",
+      "family": "p256",
+      "in_scope": false,
+      "op": "tomont",
+      "query_bytes": 59,
+      "query_excerpt": "bignum_from_memory (z,4) result = (2 EXP 256 * a) MOD p_256",
+      "query_excerpt_sha256": "45c99d7515cd65fc5f255cffdb76cdf99130abd5f259011a5b360192c0102c5e",
+      "query_sha256": "45c99d7515cd65fc5f255cffdb76cdf99130abd5f259011a5b360192c0102c5e",
+      "query_shape_class": "forward_montgomery_conversion",
+      "reason": "forward Montgomery conversion shape (2 EXP N * a) MOD p; no frozen tomont constructor \u2014 out of scope",
+      "task": "arm.tomont_p256.ARM_TOMONT"
+    },
+    {
+      "arch": "x86",
+      "family": "p256",
+      "in_scope": false,
+      "op": "cmul",
+      "query_bytes": 55,
+      "query_excerpt": "bignum_from_memory (z,4) result = (val c * a) MOD p_256",
+      "query_excerpt_sha256": "80ce62dd5165689cd2055294bd9b6134bc26680a57c6631d25a730f240fe539d",
+      "query_sha256": "80ce62dd5165689cd2055294bd9b6134bc26680a57c6631d25a730f240fe539d",
+      "query_shape_class": "constant_multiply_mod",
+      "reason": "constant multiply-mod shape (val c * a) MOD p; the cmul route is not a frozen fixed-width de-Montgomery constructor \u2014 out of scope",
+      "task": "x86.cmul_p256.X86_CMUL"
+    },
+    {
+      "arch": "x86",
+      "family": "curve",
+      "in_scope": false,
+      "op": "curve",
+      "query_bytes": 36,
+      "query_excerpt": "group_mul g h = affinepoint_p256 res",
+      "query_excerpt_sha256": "2d2c2349cadbaf3a0d149cfaaab3dd09e981d3a64e9bb97d385342328d511d08",
+      "query_sha256": "2d2c2349cadbaf3a0d149cfaaab3dd09e981d3a64e9bb97d385342328d511d08",
+      "query_shape_class": "curve_group_point_scalar",
+      "reason": "curve group/point/scalar operation shape (group_mul/group_pow/represents_pN); no frozen curve constructor \u2014 out of scope",
+      "task": "x86.curve_op.X86_CURVE"
+    },
+    {
+      "arch": "x86",
+      "family": "p256",
+      "in_scope": true,
+      "op": "deamont",
+      "query_bytes": 74,
+      "query_excerpt": "bignum_from_memory (z,4) s = (inverse_mod p_256 (2 EXP 256) * a) MOD p_256",
+      "query_excerpt_sha256": "ad5270c6002f3c10ebd0c3cdf3680fa2d347ff23b82ea537a8be05aa03713c7f",
+      "query_sha256": "ad5270c6002f3c10ebd0c3cdf3680fa2d347ff23b82ea537a8be05aa03713c7f",
+      "query_shape_class": "fixed_width_x86_demont_inverse_mod",
+      "reason": "x86 fixed-width de-Montgomery shape (inverse_mod p_256 (2 EXP 256) * a) MOD p_256 at word count L=4, exponent 64*L=256; matches the registered fixed-width MontgomeryReduction constructor",
+      "task": "x86.deamont_p256.X86_DEAMONT"
+    },
+    {
+      "arch": "x86",
+      "family": "var",
+      "in_scope": false,
+      "op": "emontredc",
+      "query_bytes": 75,
+      "query_excerpt": "bignum_from_memory (z,4) r = EMONTREDC ... 2 EXP (64 * val k) ... MOD p_256",
+      "query_excerpt_sha256": "084fa900161661aef6d6930bf3917ec1581bc93e615ab0b579e057e8912cb821",
+      "query_sha256": "084fa900161661aef6d6930bf3917ec1581bc93e615ab0b579e057e8912cb821",
+      "query_shape_class": "variable_length_montgomery_reduction",
+      "reason": "variable-length Montgomery reduction shape (val k / 2 EXP (64 * val k)); no frozen variable-length constructor \u2014 out of scope",
+      "task": "x86.emontredc.X86_EMONTREDC"
+    },
+    {
+      "arch": "x86",
+      "family": "pq",
+      "in_scope": false,
+      "op": "mldsa",
+      "query_bytes": 16,
+      "query_excerpt": "",
+      "query_excerpt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "query_sha256": "f03fab3c107b7bf5bd1b699cd8381fa9a73673875341bbb6fcbcf30c25506dce",
+      "query_shape_class": "post_quantum_mldsa",
+      "reason": "post-quantum ML-DSA shape (NTT/reduce/pointwise-accumulate); no frozen lattice constructor \u2014 out of scope",
+      "task": "x86.mldsa.X86_MLDSA"
+    },
+    {
+      "arch": "x86",
+      "family": "pq",
+      "in_scope": false,
+      "op": "mlkem",
+      "query_bytes": 17,
+      "query_excerpt": "",
+      "query_excerpt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "query_sha256": "8642d801f166536b7949f1ad9c47e94c0d86d9e9e41b3f62665c8181eb66d0ac",
+      "query_shape_class": "post_quantum_mlkem",
+      "reason": "post-quantum ML-KEM shape (NTT/basemul/tobytes/unpack/wordlist); no frozen lattice constructor \u2014 out of scope",
+      "task": "x86.mlkem.X86_MLKEM"
+    },
+    {
+      "arch": "x86",
+      "family": "inv",
+      "in_scope": false,
+      "op": "modinv",
+      "query_bytes": 33,
+      "query_excerpt": "coprime(a,b) ==> a * z == 1 MOD b",
+      "query_excerpt_sha256": "392542aee850804713b49e54a61deb06e17f29f23d62a4e4d146504530480334",
+      "query_sha256": "392542aee850804713b49e54a61deb06e17f29f23d62a4e4d146504530480334",
+      "query_shape_class": "modular_inverse",
+      "reason": "modular inverse shape (coprime(a,b) and a*z == 1 mod b); no frozen modular-inverse constructor \u2014 out of scope",
+      "task": "x86.modinv.X86_MODINV"
+    },
+    {
+      "arch": "x86",
+      "family": "other",
+      "in_scope": false,
+      "op": "unknown",
+      "query_bytes": 37,
+      "query_excerpt": "",
+      "query_excerpt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "query_sha256": "884f689e932de982101788d8f15c026e738ae2478151b629f0ddc8d73a77f1fb",
+      "query_shape_class": "other_unrecognised",
+      "reason": "public query shape not recognised by any registered frozen constructor",
+      "task": "x86.unknown.X86_UNKNOWN"
+    }
+  ],
+  "schema": "tekmerion.xcii678.reserve-classification/v1",
+  "selected_ids": [
+    "x86.deamont_p256.X86_DEAMONT"
+  ],
+  "selection_rule": "Among active reserve ids classified in-scope for a frozen constructor by public query shape alone, take all sorted by task id, up to 4 targets; if none, do not spend."
+}

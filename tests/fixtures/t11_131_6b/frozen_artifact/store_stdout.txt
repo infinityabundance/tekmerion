@@ -1,0 +1,3 @@
+store: emit digest=c0d7e27058a5225343468a8e0049b17b9f2c2850447c6e65dc8c0c9ebf4e0048 uncompressed=200 stored=92 path=research/sealed/artifacts/sha256/c0d7e27058a5225343468a8e0049b17b9f2c2850447c6e65dc8c0c9ebf4e0048.xz
+store: emit_x86 digest=48421e78b5142c72bcde959e5f4270f2a47c606950ea1a8c5aebe94145c68076 uncompressed=288 stored=96 path=research/sealed/artifacts/sha256/48421e78b5142c72bcde959e5f4270f2a47c606950ea1a8c5aebe94145c68076.xz
+store=ok stored=2 total_store_bytes=188 budget_bytes=20971520

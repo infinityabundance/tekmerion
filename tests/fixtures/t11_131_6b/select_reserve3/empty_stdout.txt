@@ -1,0 +1,4 @@
+selected_task_ids 
+in_scope_ids_sorted 
+spend_permitted false
+spend_statement no reserve spend is permitted until a frozen constructor has a kernel-checked witness for a remaining typed query shape; no spend is made
