@@ -1,0 +1,6 @@
+{
+  "detail": "missing_carry needs width >= 2",
+  "reason": "bad-variant",
+  "refused": true,
+  "schema": "tekmerion.concrete-counterexample-search/v1"
+}

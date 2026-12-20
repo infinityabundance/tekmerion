@@ -1,0 +1,114 @@
+=== sealed_report ===
+$ target/debug/sealed_report --root tests/fixtures/t11_131_7d/sealed_report_repo --json-out /tmp/td7d_parity/sr.json --md-out /tmp/td7d_parity/sr.md
+sealed_report: populations=2 targets=47 emitted=0 refused=47 crashed=0 expectation_correct=0
+sealed_report: generated_from=668340c731d36ac2e96c0e4967c8e05414dfaec90a207a76beb32dc8a00f7478
+sealed_report: wrote /tmp/td7d_parity/sr.json
+sealed_report: wrote /tmp/td7d_parity/sr.md
+rc=0
+cmp expected json: identical
+cmp expected md: identical
+$ sha256sum /tmp/td7d_parity/sr.json /tmp/td7d_parity/sr.md
+de549d07b6d24fc900ba22301f49cbc5725e59e7eb036e35ab779ec9c541cf09  /tmp/td7d_parity/sr.json
+4340999625804be27f16366e3f75823aa242716a3d0422c2f2c53e436115211b  /tmp/td7d_parity/sr.md
+
+=== engine_prediction ===
+$ target/debug/engine_prediction --root tests/fixtures/t11_131_7d/engine_prediction validate --log log.json
+rc=0
+engine_prediction: OK records=7 predictions=4 outcomes=3 head_sha256=6765df92abe9e2e25d00c71267a397b4168bbee00e1e95dbd86ddf8e8234a265
+validate stdout identical
+$ target/debug/engine_prediction --root /tmp/td7d_parity/ep_root report --log log.json --write --out-json calibration.json --out-md calibration.md
+engine_prediction: wrote calibration.json (14961 bytes) and calibration.md (3074 bytes) prospective_scored=2 retrospective_scored=1 outcome_correct=1/2
+rc=0
+written json identical
+written md identical
+$ target/debug/engine_prediction --root tests/fixtures/t11_131_7d/engine_prediction report --log log.json --check --out-json expected_calibration.json --out-md expected_calibration.md
+engine_prediction: OK prospective_scored=2 retrospective_scored=1 outcome_correct=1/2 json=expected_calibration.json md=expected_calibration.md
+rc=0
+
+=== concrete_counterexample (exact refusal + deterministic timing-normalized cases covered by cargo test) ===
+$ target/debug/concrete_counterexample search --width 1 --variant missing_carry
+rc=2
+refusal stdout identical
+refusal stderr identical
+$ target/debug/concrete_counterexample search --random-cases 4
+rc=0
+raw timing keys differ by design; timings normalised and compared in cargo test: concrete_counterexample_parity (11 cases)
+"elapsed_ms": 4.9405
+"elapsed_ms": 4.5445
+
+=== instruction_sim_cache ===
+$ target/debug/instruction_sim_cache --root <repo> context
+rc=0
+context stdout identical
+$ target/debug/instruction_sim_cache --root <repo> measure --objects tests/fixtures/bench/s2n-bignum/arm/generic/bignum_add.o tests/fixtures/bench/s2n-bignum/x86/generic/bignum_add.o --workdir /tmp/td7d_parity/isc_dev --mode development --task-id t1111165-test --passes 2
+rc=0
+measure_dev stdout identical
+$ target/debug/instruction_sim_cache measure --objects tests/fixtures/bench/s2n-bignum/arm/generic/does_not_exist.o --workdir /tmp/td7d_parity/isc_miss
+rc=3
+instruction_sim_cache: refused/error: object not found: /mnt/1tb_kingston/Tekmerion/tests/fixtures/bench/s2n-bignum/arm/generic/does_not_exist.o
+
+=== lemma_cache ===
+$ target/debug/lemma_cache context
+rc=0
+context stdout identical
+$ target/debug/lemma_cache recheck --graph tests/fixtures/t11_131_7d/lemma_cache/graph.json --workdir /tmp/td7d_parity/lc_work --task-id cli-test
+rc=0
+recheck_cold stdout identical
+$ target/debug/lemma_cache recheck --graph ...graph.json --workdir /tmp/td7d_parity/lc_work --task-id cli-test  (warm)
+rc=0
+recheck_warm stdout identical
+$ target/debug/lemma_cache demo --workdir /tmp/td7d_parity/lc_demo --task-id cli-demo
+rc=0
+demo elapsed_s timing fields normalised and compared in cargo test: lemma_cache_parity
+"elapsed_s": 0.080378537
+"elapsed_s": 0.072555535
+"elapsed_s": 0.072697179
+"elapsed_s": 0.072361623
+
+=== current_evidence ===
+$ target/debug/current_evidence --self-test
+rc=0
+self_test stdout identical (76 lines)
+$ target/debug/current_evidence
+rc=0
+BASE_ROWS 279
+EVENTS_APPLIED 165
+REJECTIONS 0
+ACCEPTED_TASKS 279
+RESOLVED_IDENTITIES 279
+MISSING 0
+default stdout identical
+$ target/debug/current_evidence --out /tmp/td7d_parity/ce_out.json
+rc=0
+out stdout identical
+audit json identical
+
+=== math_state_snapshot ===
+$ target/debug/math_state_snapshot validate-policy
+rc=0
+math_state_snapshot: OK layers=9 tiers=admitted,development,production,reserve,sealed prohibited_theorem_names=118 arm_manifest=6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e arm_freeze=3dd9b87d8d715d67ea7e1386ed3a073402ef36b9521e52b0934a571dc32b4d01
+validate-policy stdout identical
+$ target/debug/math_state_snapshot bench --workdir /tmp/td7d_parity/mss_bench --iterations 2 --entries 2 --out /tmp/td7d_parity/mss_report.json
+rc=0
+math_state_snapshot bench: snapshot=d4b9fbf40365fc77a25e6af20fa6468f727bfd9542390ed960f4d21d5f5c55b9 restore_median_ms=3.247371 startup_pin_verify_median_ms=4.036143 cold_rebuild_median_ms=6.115039 speedup_multiplier=1.8831 restore_over_cold_ratio=0.531 branch_median_ms=4.068328 diff_median_ms=6.859824 merge_median_ms=22.887985 replay_median_ms=1.992895 verify_median_ms=2.249649 firing_match=True state_digest=4f5293d5eadd399f032fd35b85d3c68338c3758f5d238e0a03d936391d0079cb
+bench timing fields normalised and compared in cargo test: math_state_snapshot_cli_parity; fixture snapshot/state digests:
+snapshot=d4b9fbf40365fc77a25e6af20fa6468f727bfd9542390ed960f4d21d5f5c55b9
+state_digest=4f5293d5eadd399f032fd35b85d3c68338c3758f5d238e0a03d936391d0079cb
+snapshot=d4b9fbf40365fc77a25e6af20fa6468f727bfd9542390ed960f4d21d5f5c55b9
+state_digest=4f5293d5eadd399f032fd35b85d3c68338c3758f5d238e0a03d936391d0079cb
+
+=== pending_repair_ledger ===
+$ target/debug/pending_repair_ledger
+rc=0
+pending_repair_ledger: pending_repair_rows=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37 official_coverage=279/898 strict_eligible=0
+default stdout identical
+$ target/debug/pending_repair_ledger --check
+rc=0
+pending_repair_ledger: OK pending_repair_rows=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37 official_coverage=279/898 dry_run_unchanged=true
+check stdout identical
+$ target/debug/pending_repair_ledger --root /tmp/td7d_parity/prl_root --write
+rc=0
+pending_repair_ledger: wrote research/axis-a/self-containment-pending-repair.json (248930 bytes), research/axis-a/self-containment-pending-repair.md (52135 bytes); pending_repair_rows=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37 official_coverage=279/898
+write stdout identical
+written json identical to Python fixture (248930 bytes)
+written md identical to Python fixture (52135 bytes)

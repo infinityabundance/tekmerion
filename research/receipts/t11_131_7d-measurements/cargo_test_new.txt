@@ -1,0 +1,17 @@
+$ tools/cap.sh --timeout 900 8G -- env CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --test t11_131_7d_cache_prediction_snapshot_report_tools -- --test-threads=1
+rc=0
+running 10 tests
+test concrete_counterexample_parity ... ok
+test current_evidence_parity ... ok
+test engine_prediction_cli_parity_and_refusals ... ok
+test fixtures_are_compact_and_contain_no_python ... ok
+test instruction_sim_cache_parity ... ok
+test lemma_cache_parity ... ok
+test math_state_snapshot_cli_parity ... ok
+test math_state_snapshot_library_lifecycle_and_refusals ... ok
+test pending_repair_ledger_cli_api_parity ... ok
+test sealed_report_parity_and_data_error ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.02s
+
+cap.sh: group=3943493 rc=0 sampled_group_peak_rss_kb=54252 max_process_vmhwm_kb=31968 elapsed_s=7.050

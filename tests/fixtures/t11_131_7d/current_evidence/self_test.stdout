@@ -1,0 +1,76 @@
+self-test ok clean fold applies replacement
+self-test ok clean fold keeps untouched row
+self-test ok clean fold records one event
+self-test ok clean fold has no rejection
+self-test ok stale previous refused
+self-test ok missing predecessor refused
+self-test ok invalid evidence refused
+self-test ok invalid base evidence refused
+self-test ok clean doc admitted
+self-test ok rejection not admitted
+self-test ok missing task not admitted
+self-test ok unknown task refused
+self-test ok duplicate in one extension refused
+self-test ok malformed hash refused
+self-test ok rebinding-row mismatch refused
+self-test ok missing accepted task reported
+self-test ok target manifest identity is the descriptor digest
+self-test ok target manifest is not the kernel identity
+self-test ok engine is not the kernel identity
+self-test ok engine is not the target manifest
+self-test ok freeze identities are 64-hex
+self-test ok kernel identity changes with a kernel-library hash
+self-test ok kernel change leaves the engine identity fixed
+self-test ok engine identity changes with an engine-binary hash
+self-test ok engine change leaves the kernel identity fixed
+self-test ok observation is a 64-hex structured verdict
+self-test ok observation differs across tasks
+self-test ok observation differs from the ledger digest
+self-test ok a row without a capture has no transcript
+self-test ok a recorded transcript is carried verbatim
+self-test ok a transcript path is re-hashed from its bytes
+self-test ok a missing transcript path is unavailable
+self-test ok observation and transcript are distinct outputs
+self-test ok verdict digest is structured and task-independent
+self-test ok row without an engine record has no engine identity
+self-test ok row without a kernel record has no kernel identity
+self-test ok empty descriptor has no target manifest
+self-test ok empty descriptor has no engine identity
+self-test ok empty descriptor has no kernel identity
+self-test ok malformed target manifest rejected
+self-test ok empty engine-binaries list rejected
+self-test ok malformed kernel library rejected
+self-test ok malformed observation row rejected
+self-test ok kernel identity equal to the target manifest is refused
+self-test ok colliding identities are refused as a freeze
+self-test ok descriptor without schema refused
+self-test ok descriptor without engine_binaries refused
+self-test ok descriptor without kernel_library refused
+self-test ok descriptor without hol.library refused
+self-test ok artifact record without present refused
+self-test ok artifact record declared absent refused
+self-test ok artifact record with malformed bytes refused
+self-test ok descriptor without dependency_closure refused
+self-test ok matching artifact bytes derive identities
+self-test ok mismatched artifact bytes refused
+self-test ok missing artifact bytes refused
+self-test ok matching frozen bytes authenticate
+self-test ok mismatched frozen bytes do not authenticate
+self-test ok loader returns three distinct identities
+self-test ok loader refuses a descriptor with no identities
+self-test ok audit records the target manifest
+self-test ok audit records the engine identity
+self-test ok audit records the kernel identity
+self-test ok audit keeps engine_manifest_sha256 as the target alias
+self-test ok matching engine identity accepted
+self-test ok engine check refuses the target manifest
+self-test ok matching kernel identity accepted
+self-test ok matching target manifest accepted
+self-test ok matching ledger accepted
+self-test ok missing engine identity refused
+self-test ok malformed engine identity refused
+self-test ok stale engine identity refused
+self-test ok legacy accessor returns the target manifest
+self-test ok legacy accessor rejects a malformed manifest
+self-test ok loader refuses descriptor with no target manifest
+self-test ok: 75 cases

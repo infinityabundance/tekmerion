@@ -1,0 +1,10 @@
+usage: instruction_sim_cache.py measure [-h] --objects OBJECTS [OBJECTS ...]
+                                        --workdir WORKDIR
+                                        [--mode {development,production,sealed}]
+                                        [--task-id TASK_ID] [--passes PASSES]
+                                        [--objdump OBJDUMP] [--out OUT]
+                                        [--semantics-digest SEMANTICS_DIGEST]
+                                        [--decoder-digest DECODER_DIGEST]
+                                        [--environment-digest ENVIRONMENT_DIGEST]
+                                        [--algorithm-digest ALGORITHM_DIGEST]
+instruction_sim_cache.py measure: error: argument --mode: invalid choice: 'bogus' (choose from 'development', 'production', 'sealed')

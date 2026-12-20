@@ -579,24 +579,24 @@
       "notes": "T11.131.7c port: src/tools/product_lattice.rs + src/bin/product_lattice.rs. ARM64/x86 decode, symbolic pass, product lattice/schedule/signature, deterministic splitmix64 exact-number equivalence, Karatsuba and report/CLI are native; 12 selected recognized/refused fixtures and --check match Python byte-for-byte, and the full committed report was verified byte-identical during the port."
     },
     "tools/instruction_sim_cache.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "T11.131.7b pending blocker: 2,013-line task-local instruction-effect/prefix-simulation cache with execution protocol, serialization and self-test; unported; next step is native decoder/effect fixtures over committed .o fixtures."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
+      "notes": "T11.131.7d port: src/tools/instruction_sim_cache.rs + src/bin/instruction_sim_cache.rs, built on the existing native instruction_sim_core.rs (Effect::new exposed pub(crate)). Context/manifest measurement over committed ELF fixtures, sealed/dev cache entries, missing-object refusal and pass/arch validation are native; recorded Python context/measure outputs match stdout/stderr/exit codes byte-for-byte (usage-text variation on one bad-argument case is documented in the receipt). No Python runtime."
     },
     "tools/lemma_cache.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "T11.131.7b pending blocker: 1,580-line content-addressed lemma cache with validation, serialization and refusal policy; unported; next step is native identity/recheck graph fixtures."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
+      "notes": "T11.131.7d port: src/tools/lemma_cache.rs + src/bin/lemma_cache.rs. Content-addressed lemma identities, context inspection, cold/warm recheck, changed-layer L1/L3 invalidation, cycle/unknown-change refusals and demo mode are native; 8 recorded Python scenarios match stdout/stderr/exit codes after explicitly normalising elapsed_s timing fields. No Python runtime."
     },
     "tools/engine_prediction.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "T11.131.7b pending blocker: 1,508-line engine-result prediction/calibration model and CLI; unported; next step is log validation/append/report fixtures."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
+      "notes": "T11.131.7d port: src/tools/engine_prediction.rs + src/bin/engine_prediction.rs. Prediction log validation/append, calibration report JSON/Markdown rendering, --check, stdout mode and duplicate/timestamp/secret/missing-evidence refusals are native; recorded Python outputs match byte-for-byte and a fresh CLI predict+outcome log matches Python bytes."
     },
     "tools/concrete_counterexample.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "T11.131.7b pending blocker: 1,399-line concrete counterexample search harness integrating mutation/experiment data; unported; next step is ARM/x86 emulator and refusal fixtures."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
+      "notes": "T11.131.7d port: src/tools/concrete_counterexample.rs + src/bin/concrete_counterexample.rs (includes Python-compatible MT19937 init_by_array for deterministic random cases). Search modes over committed/constructed fixtures, minimisation, alias/width/variant refusals, demo and benchmark are native; 11 recorded Python scenarios match stdout/stderr/exit codes after explicitly normalising elapsed_ms/detection_ms/minimization_ms/total_ms/min_ms/median_ms/mean_ms/p95_ms/max_ms timing fields. No Python runtime."
     },
     "tools/linear_bound_cert.py": {
       "status": "ported",
@@ -604,9 +604,9 @@
       "notes": "T11.131.7c port: src/tools/linear_bound_cert.rs + src/bin/linear_bound_cert.rs (shared big_math.rs exact rationals). Exact rational simplex/Farkas witness, bounds/rays, certificate generation, independent verifier, native equality certificate, report and CLI are native; compact fixture solve/verify/native/run/verify-report and refusal paths (infeasible, missing certificate, tampered digest) match Python byte-for-byte; --check passes and the full committed report matches."
     },
     "tools/math_state_snapshot.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "T11.131.7b pending blocker: 2,634-line mathematical-state snapshot/trust-fence/restore tool; unported; next step is native snapshot/fence fixtures."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
+      "notes": "T11.131.7d port: src/tools/math_state_snapshot.rs + src/bin/math_state_snapshot.rs. Policy/prohibited-table/image-pin validation, canonical content-addressed objects, nine-layer snapshots, create/branch/rollback/merge with transition replay, diff, restore trust fence/isolation/scratch/firing control, cold-replay verdicts, demo fixtures, validate-policy and bench CLI are native. validate-policy matches Python byte-for-byte; bench report matches Python structurally with live timing fields normalised and identical snapshot/state/firing digests. No Python runtime."
     },
     "tools/tiered_exact_arith_bench.py": {
       "status": "ported",
@@ -654,19 +654,19 @@
       "notes": "T11.131.7b port: src/tools/failure_memory.rs + src/bin/failure_memory.rs, using native failure_store. Protected-target/prohibited-term leakage filter, deterministic export/prompt/query/check commands, synthetic drop-in-full refusal and store verification are native; committed export/check/query/prompt and synthetic fixture outputs match Python byte-for-byte without a Python store module."
     },
     "tools/current_evidence.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "T11.131.7b pending blocker: 1,520-line replay/audit/self-test CLI; the evidence-bound subset used by evidence_dimensions exists natively in src/tools/current_evidence.rs (T11.131.2b); remaining next step is native CLI audit/evidence-bundle loaders and the 76-case self-test."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
+      "notes": "T11.131.7d port: extended existing src/tools/current_evidence.rs + existing src/bin/current_evidence.rs. Replay folding/extension resolution, coverage loading, frozen manifest/engine/kernel identities, evidence-bundle certificate joins, atomic --out audit JSON audit, --check, --self-test (75 cases) and rejection/missing/refusal exit codes are native; recorded Python self-test (76 lines), default, --out (identical 69,831-byte JSON), missing-task and missing-file refusal outputs match exactly. The T11.131.2b evidence-bound subset API remains unchanged."
     },
     "tools/pending_repair_ledger.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "T11.131.7b pending blocker: 1,871-line self-containment pending-repair ledger generator/validator/CLI; unported; depends on the pending native answer_self_containment scanner surface; next step is ledger/origin/strategy fixtures."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
+      "notes": "T11.131.7d port: src/tools/pending_repair_ledger.rs + src/bin/pending_repair_ledger.rs, reusing native answer_self_containment.rs (allowlist glob hidden-entry handling aligned with Python glob). Ledger derivation (33 rows/12 names/37 occurrences), emitter/dynamic source provenance, template/name groups, repair strategies, dry-run raw-mutation guard, sanctioned-repair guard, JSON/Markdown rendering and --write/--check/refusal CLI are native; --write output matches the committed/Python JSON and Markdown byte-for-byte, and --check/default/refusal outputs match recorded Python fixtures exactly. No Python runtime."
     },
     "tools/sealed_report.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "T11.131.7b pending blocker: 1,137-line sealed population report/CSV/census/plan validator and JSON/Markdown writer; unported; next step is native CSV/census/plan validation and byte-identical committed report fixtures."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
+      "notes": "T11.131.7d port: src/tools/sealed_report.rs + src/bin/sealed_report.rs. Population/CSV/census/plan validation and JSON/Markdown report writer are native; --root fixture output matches the committed Python JSON/Markdown and stdout byte-for-byte, and mutated DATA_ERROR input refuses with Python parities exit code 2 and writes no outputs. No Python runtime."
     }
   }
 }

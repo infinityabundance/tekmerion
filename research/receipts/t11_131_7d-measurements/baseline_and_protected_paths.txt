@@ -1,0 +1,35 @@
+$ git rev-parse --short HEAD
+8dcecae9
+$ git branch --show-current
+staging
+$ git status --short -- TODO.md research/todo-* research/axis-a research/decisions tools/*.py tools/bridge*.ml
+protected_status_bytes=0
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ git status --short
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/answer_self_containment.rs
+ M src/tools/current_evidence.rs
+ M src/tools/instruction_sim_core.rs
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_7d-measurements/
+?? src/bin/concrete_counterexample.rs
+?? src/bin/current_evidence.rs
+?? src/bin/engine_prediction.rs
+?? src/bin/instruction_sim_cache.rs
+?? src/bin/lemma_cache.rs
+?? src/bin/math_state_snapshot.rs
+?? src/bin/pending_repair_ledger.rs
+?? src/bin/sealed_report.rs
+?? src/tools/concrete_counterexample.rs
+?? src/tools/engine_prediction.rs
+?? src/tools/instruction_sim_cache.rs
+?? src/tools/lemma_cache.rs
+?? src/tools/math_state_snapshot.rs
+?? src/tools/pending_repair_ledger.rs
+?? src/tools/sealed_report.rs
+?? tests/fixtures/t11_131_7d/
+?? tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs

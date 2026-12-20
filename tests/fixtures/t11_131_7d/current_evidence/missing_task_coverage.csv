@@ -1,0 +1,4 @@
+"task","arch","op","family","status","solver","provenance","construction"
+"arm.bignum_add.BIGNUM_ADD_CORRECT","arm","add","","official_accepted","solver-free","structural","generated:research/receipts/xcii85-add-close.md"
+"arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT","arm","add","p25519","official_accepted","solver-free","structural","generated:research/receipts/xcii1-official-eval-48.md"
+"x86.bignum_fake.BIGNUM_FAKE_CORRECT","x86","fake","","official_accepted","solver-free","structural","generated:fixture"

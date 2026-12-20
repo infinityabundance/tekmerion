@@ -1,0 +1,59 @@
+{
+  "arch": "arm",
+  "bounded": true,
+  "budget_exhausted": false,
+  "cases_planned": 217,
+  "cases_run": 217,
+  "counterexample": null,
+  "coverage": {
+    "alias_modes": [
+      "disjoint",
+      "exact_a",
+      "exact_b",
+      "forward_a",
+      "forward_b",
+      "backward_a",
+      "backward_b"
+    ],
+    "boundary_cases_per_alias_mode": 22,
+    "by_alias_mode": {
+      "backward_a": 31,
+      "backward_b": 31,
+      "disjoint": 31,
+      "exact_a": 31,
+      "exact_b": 31,
+      "forward_a": 31,
+      "forward_b": 31
+    },
+    "by_input_kind": {
+      "boundary": 154,
+      "carry": 35,
+      "random": 28
+    },
+    "carry_cases_per_alias_mode": 5,
+    "instructions_executed": 5208,
+    "max_cases": null,
+    "non_disjoint_alias_cases": 186,
+    "random_cases_per_alias_mode": 4
+  },
+  "coverage_limited": true,
+  "detection_ms": null,
+  "elapsed_ms": 4.9405,
+  "family": "add_mod_mersenne",
+  "instruction_count": 24,
+  "limits": [
+    "bounded concrete search only; proves_correct is always false",
+    "supported instruction set is a straight-line ARM64 subset (no branches)",
+    "random cases are deterministic from the recorded seed; no coverage guarantee",
+    "minimisation is a bounded greedy reduction, not a global minimum"
+  ],
+  "minimization_ms": null,
+  "proves_correct": false,
+  "rejected": false,
+  "routine_sha256": "e5912139ecdbe026b77cc1c9a6c0caa1354c1926a5cc3d59caeb41a6c53a6971",
+  "schema": "tekmerion.concrete-counterexample-search/v1",
+  "seed": 11609,
+  "status": "no_counterexample_found",
+  "task": "add_mod_mersenne_n2_correct_true",
+  "total_ms": 4.9495
+}

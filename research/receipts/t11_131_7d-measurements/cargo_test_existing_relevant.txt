@@ -1,0 +1,23 @@
+$ tools/cap.sh --timeout 900 8G -- env CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --test t11_131_7a_arithmetic_experiment_tools --test t11_131_7b_report_benchmark_tools --test t11_131_7c_arithmetic_lattice_policy_tools --test t11_131_0_1_inventory_foundation --test t11_131_2b_evidence_dimensions -- --test-threads=1
+rc=0
+     Running tests/t11_131_0_1_inventory_foundation.rs (target/debug/deps/t11_131_0_1_inventory_foundation-fa4ded7fc465ee12)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/t11_131_2b_evidence_dimensions.rs (target/debug/deps/t11_131_2b_evidence_dimensions-89844afe95a345ae)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.19s
+     Running tests/t11_131_7a_arithmetic_experiment_tools.rs (target/debug/deps/t11_131_7a_arithmetic_experiment_tools-6c45daa0b7636ece)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.57s
+     Running tests/t11_131_7b_report_benchmark_tools.rs (target/debug/deps/t11_131_7b_report_benchmark_tools-abade028154b71ff)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+     Running tests/t11_131_7c_arithmetic_lattice_policy_tools.rs (target/debug/deps/t11_131_7c_arithmetic_lattice_policy_tools-a44f3b962eb57d7b)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.82s
+
+$ tools/cap.sh --timeout 900 8G -- env CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --test t11_131_6a_corpus_sealed_tools --test t11_131_6b_mutation_sealed_tools --test t11_131_6c_remaining_tools --test t11_131_0_1_inventory_foundation -- --test-threads=1
+rc=0
+     Running tests/t11_131_0_1_inventory_foundation.rs (target/debug/deps/t11_131_0_1_inventory_foundation-fa4ded7fc465ee12)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/t11_131_6a_corpus_sealed_tools.rs (target/debug/deps/t11_131_6a_corpus_sealed_tools-cdfeaf787fbc0b68)
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.62s
+     Running tests/t11_131_6b_mutation_sealed_tools.rs (target/debug/deps/t11_131_6b_mutation_sealed_tools-cc17a9de302887d9)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+     Running tests/t11_131_6c_remaining_tools.rs (target/debug/deps/t11_131_6c_remaining_tools-f118b5445674fc89)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s

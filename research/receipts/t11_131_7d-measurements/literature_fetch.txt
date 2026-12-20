@@ -1,0 +1,17 @@
+Retrieved 2026-12-20 via the agent `fetch` tool (network available):
+
+1. https://en.wikipedia.org/wiki/Content-addressable_storage
+   Content-addressable storage: content hashed to a unique key; identical content
+   maps to the same key and any byte change yields a new key (background for
+   content-addressed snapshot objects/snapshots/transitions and digest binding).
+   Page revision shown by fetch: oldid=1389040001.
+
+2. https://en.wikipedia.org/wiki/Wilson_score_interval (redirects to
+   https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval)
+   Wilson score interval (E. B. Wilson, 1927): binomial proportion confidence
+   interval used in the prediction/calibration scoring tooling; the article
+   summarises its asymmetry and small-sample behaviour versus the normal
+   approximation. Page revision shown by fetch: oldid=1388356742.
+
+These are background references only; no benchmark, proof or coverage claim in
+this task depends on them. No external artifact was downloaded to the repository.

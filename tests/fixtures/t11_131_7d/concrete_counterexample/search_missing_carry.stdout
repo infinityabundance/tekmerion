@@ -1,0 +1,198 @@
+{
+  "arch": "arm",
+  "bounded": true,
+  "budget_exhausted": false,
+  "cases_planned": 217,
+  "cases_run": 7,
+  "counterexample": {
+    "alias_mode": "disjoint",
+    "expected_hex": [
+      "0x0000000000000000",
+      "0x0000000000000001"
+    ],
+    "expected_u64": [
+      0,
+      1
+    ],
+    "input_kind": "boundary",
+    "minimization": {
+      "budget": 512,
+      "budget_exhausted": false,
+      "global_minimum_claimed": false,
+      "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+      "trials": 72
+    },
+    "minimized": true,
+    "minimized_case": {
+      "alias_mode": "disjoint",
+      "expected_hex": [
+        "0x0000000000000000",
+        "0x0000000000000001"
+      ],
+      "expected_u64": [
+        0,
+        1
+      ],
+      "input_kind": "boundary",
+      "observed_hex": [
+        "0x0000000000000000",
+        "0x0000000000000000"
+      ],
+      "observed_u64": [
+        0,
+        0
+      ],
+      "spec": {
+        "a_limbs": [
+          1,
+          0
+        ],
+        "b_limbs": [
+          18446744073709551615,
+          0
+        ],
+        "modulus": "2^128 - 1",
+        "reference_kind": "true"
+      },
+      "values_hex": [
+        "0x0000000000000001",
+        "0x0000000000000000",
+        "0xffffffffffffffff",
+        "0x0000000000000000"
+      ],
+      "values_u64": [
+        1,
+        0,
+        18446744073709551615,
+        0
+      ]
+    },
+    "observed_hex": [
+      "0x0000000000000000",
+      "0x0000000000000000"
+    ],
+    "observed_u64": [
+      0,
+      0
+    ],
+    "original": {
+      "alias_mode": "disjoint",
+      "expected_hex": [
+        "0x0000000000000000",
+        "0x0000000000000000"
+      ],
+      "expected_u64": [
+        0,
+        0
+      ],
+      "input_kind": "boundary",
+      "observed_hex": [
+        "0xffffffffffffffff",
+        "0xfffffffffffffffe"
+      ],
+      "observed_u64": [
+        18446744073709551615,
+        18446744073709551614
+      ],
+      "spec": {
+        "a_limbs": [
+          18446744073709551615,
+          18446744073709551615
+        ],
+        "b_limbs": [
+          18446744073709551615,
+          18446744073709551615
+        ],
+        "modulus": "2^128 - 1",
+        "reference_kind": "true"
+      },
+      "values_hex": [
+        "0xffffffffffffffff",
+        "0xffffffffffffffff",
+        "0xffffffffffffffff",
+        "0xffffffffffffffff"
+      ],
+      "values_u64": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615
+      ]
+    },
+    "spec": {
+      "a_limbs": [
+        1,
+        0
+      ],
+      "b_limbs": [
+        18446744073709551615,
+        0
+      ],
+      "modulus": "2^128 - 1",
+      "reference_kind": "true"
+    },
+    "values_hex": [
+      "0x0000000000000001",
+      "0x0000000000000000",
+      "0xffffffffffffffff",
+      "0x0000000000000000"
+    ],
+    "values_u64": [
+      1,
+      0,
+      18446744073709551615,
+      0
+    ]
+  },
+  "coverage": {
+    "alias_modes": [
+      "disjoint",
+      "exact_a",
+      "exact_b",
+      "forward_a",
+      "forward_b",
+      "backward_a",
+      "backward_b"
+    ],
+    "boundary_cases_per_alias_mode": 22,
+    "by_alias_mode": {
+      "backward_a": 0,
+      "backward_b": 0,
+      "disjoint": 7,
+      "exact_a": 0,
+      "exact_b": 0,
+      "forward_a": 0,
+      "forward_b": 0
+    },
+    "by_input_kind": {
+      "boundary": 7,
+      "carry": 0,
+      "random": 0
+    },
+    "carry_cases_per_alias_mode": 5,
+    "instructions_executed": 168,
+    "max_cases": null,
+    "non_disjoint_alias_cases": 0,
+    "random_cases_per_alias_mode": 4
+  },
+  "coverage_limited": true,
+  "detection_ms": 0.3028,
+  "elapsed_ms": 0.3032,
+  "family": "add_mod_mersenne",
+  "instruction_count": 24,
+  "limits": [
+    "bounded concrete search only; proves_correct is always false",
+    "supported instruction set is a straight-line ARM64 subset (no branches)",
+    "random cases are deterministic from the recorded seed; no coverage guarantee",
+    "minimisation is a bounded greedy reduction, not a global minimum"
+  ],
+  "minimization_ms": 1.6514,
+  "proves_correct": false,
+  "rejected": true,
+  "routine_sha256": "e750a8eec8cc209d8f585d1054ec82f0fc8f377891d35c1ee1221ae49b761dd6",
+  "schema": "tekmerion.concrete-counterexample-search/v1",
+  "seed": 11609,
+  "status": "counterexample",
+  "task": "add_mod_mersenne_n2_missing_carry_true",
+  "total_ms": 2.0077
+}

@@ -1,0 +1,6 @@
+{
+  "detail": "width must be an integer in 1..4",
+  "reason": "bad-width",
+  "refused": true,
+  "schema": "tekmerion.concrete-counterexample-search/v1"
+}

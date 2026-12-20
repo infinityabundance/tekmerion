@@ -1,0 +1,198 @@
+{
+  "arch": "arm",
+  "bounded": true,
+  "budget_exhausted": false,
+  "cases_planned": 245,
+  "cases_run": 68,
+  "counterexample": {
+    "alias_mode": "forward_a",
+    "expected_hex": [
+      "0x0000000000000001",
+      "0x0000000000000000"
+    ],
+    "expected_u64": [
+      1,
+      0
+    ],
+    "input_kind": "boundary",
+    "minimization": {
+      "budget": 512,
+      "budget_exhausted": false,
+      "global_minimum_claimed": false,
+      "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+      "trials": 7
+    },
+    "minimized": true,
+    "minimized_case": {
+      "alias_mode": "forward_a",
+      "expected_hex": [
+        "0x0000000000000001",
+        "0x0000000000000000"
+      ],
+      "expected_u64": [
+        1,
+        0
+      ],
+      "input_kind": "boundary",
+      "observed_hex": [
+        "0x0000000000000001",
+        "0x0000000000000001"
+      ],
+      "observed_u64": [
+        1,
+        1
+      ],
+      "spec": {
+        "a_limbs": [
+          1,
+          0
+        ],
+        "b_limbs": [
+          0,
+          0
+        ],
+        "modulus": "2^128 - 1",
+        "reference_kind": "true"
+      },
+      "values_hex": [
+        "0x0000000000000001",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000"
+      ],
+      "values_u64": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "observed_hex": [
+      "0x0000000000000001",
+      "0x0000000000000001"
+    ],
+    "observed_u64": [
+      1,
+      1
+    ],
+    "original": {
+      "alias_mode": "forward_a",
+      "expected_hex": [
+        "0x0000000000000001",
+        "0x0000000000000000"
+      ],
+      "expected_u64": [
+        1,
+        0
+      ],
+      "input_kind": "boundary",
+      "observed_hex": [
+        "0x0000000000000001",
+        "0x0000000000000001"
+      ],
+      "observed_u64": [
+        1,
+        1
+      ],
+      "spec": {
+        "a_limbs": [
+          1,
+          0
+        ],
+        "b_limbs": [
+          0,
+          0
+        ],
+        "modulus": "2^128 - 1",
+        "reference_kind": "true"
+      },
+      "values_hex": [
+        "0x0000000000000001",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000"
+      ],
+      "values_u64": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "spec": {
+      "a_limbs": [
+        1,
+        0
+      ],
+      "b_limbs": [
+        0,
+        0
+      ],
+      "modulus": "2^128 - 1",
+      "reference_kind": "true"
+    },
+    "values_hex": [
+      "0x0000000000000001",
+      "0x0000000000000000",
+      "0x0000000000000000",
+      "0x0000000000000000"
+    ],
+    "values_u64": [
+      1,
+      0,
+      0,
+      0
+    ]
+  },
+  "coverage": {
+    "alias_modes": [
+      "disjoint",
+      "exact_a",
+      "exact_b",
+      "forward_a",
+      "forward_b",
+      "backward_a",
+      "backward_b"
+    ],
+    "boundary_cases_per_alias_mode": 22,
+    "by_alias_mode": {
+      "backward_a": 0,
+      "backward_b": 0,
+      "disjoint": 22,
+      "exact_a": 22,
+      "exact_b": 22,
+      "forward_a": 2,
+      "forward_b": 0
+    },
+    "by_input_kind": {
+      "boundary": 68,
+      "carry": 0,
+      "random": 0
+    },
+    "carry_cases_per_alias_mode": 5,
+    "instructions_executed": 1768,
+    "max_cases": null,
+    "non_disjoint_alias_cases": 46,
+    "random_cases_per_alias_mode": 8
+  },
+  "coverage_limited": true,
+  "detection_ms": 1.82,
+  "elapsed_ms": 1.8204,
+  "family": "add_mod_mersenne",
+  "instruction_count": 26,
+  "limits": [
+    "bounded concrete search only; proves_correct is always false",
+    "supported instruction set is a straight-line ARM64 subset (no branches)",
+    "random cases are deterministic from the recorded seed; no coverage guarantee",
+    "minimisation is a bounded greedy reduction, not a global minimum"
+  ],
+  "minimization_ms": 0.1819,
+  "proves_correct": false,
+  "rejected": true,
+  "routine_sha256": "95e14b39eedfb14efea3c875666dc839f11959af261e7fb69bba9e2d687e1a97",
+  "schema": "tekmerion.concrete-counterexample-search/v1",
+  "seed": 11609,
+  "status": "counterexample",
+  "task": "add_mod_mersenne_n2_interleaved_true",
+  "total_ms": 2.048
+}

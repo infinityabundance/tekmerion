@@ -1,0 +1,68 @@
+{
+  "context": {
+    "algorithm_digest": "da39ee3afbbd84d2f0814c2a2f428a351875cb7f796c7b75bf02fe78f136902f",
+    "decoder_digest": "ff755f440a085debe39cb4d241d7d6202afb9a1b22a59f0094503f256c542f5d",
+    "environment_digest": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
+    "semantics_digest": "2c5269652437d5e6abd52c124c8d156804964e34fdf368d54a6d2539a6dcf99e"
+  },
+  "equivalence_ok": true,
+  "mode": "sealed",
+  "objects": [
+    {
+      "arch": "arm",
+      "cached_state_sha256": "fdb75c1e1a7291905996f5377d8ef1d90130a28b7c46548bae26c0784f46418d",
+      "equal_to_uncached": true,
+      "instruction_bytes_sha256": "2a36d3f703ca0f4ab2dc55e552efbbac4bd6bcd9edfc7624d49370ea87d5c31b",
+      "instruction_count": 56,
+      "path": "tests/fixtures/bench/s2n-bignum/arm/generic/bignum_add.o",
+      "sha256": "69c1adeec1824d01f50298217c074efc6084dbb8d50bacabdb7d399ebfb1a1a1",
+      "uncached_state_sha256": "fdb75c1e1a7291905996f5377d8ef1d90130a28b7c46548bae26c0784f46418d"
+    }
+  ],
+  "passes": [
+    {
+      "pass": 1,
+      "rates": {
+        "effect_hit_rate": 0.321429,
+        "prefix_routine_hit_rate": 0.0,
+        "prefix_step_reuse_rate": 0.0
+      },
+      "stats": {
+        "effect_decoder_calls": 38,
+        "effect_hits": 18,
+        "effect_lookups": 56,
+        "effect_misses": 38,
+        "prefix_bytes_reused": 0,
+        "prefix_entries_written": 56,
+        "prefix_routine_hits": 0,
+        "prefix_routine_lookups": 1,
+        "prefix_steps_reused": 0,
+        "routines": 1,
+        "simulated_steps": 56
+      }
+    }
+  ],
+  "protocol": "tekmerion-instruction-sim-cache/v1",
+  "schema_version": 1,
+  "task_id": "t1111165-sealed",
+  "totals": {
+    "rates": {
+      "effect_hit_rate": 0.321429,
+      "prefix_routine_hit_rate": 0.0,
+      "prefix_step_reuse_rate": 0.0
+    },
+    "stats": {
+      "effect_decoder_calls": 38,
+      "effect_hits": 18,
+      "effect_lookups": 56,
+      "effect_misses": 38,
+      "prefix_bytes_reused": 0,
+      "prefix_entries_written": 56,
+      "prefix_routine_hits": 0,
+      "prefix_routine_lookups": 1,
+      "prefix_steps_reused": 0,
+      "routines": 1,
+      "simulated_steps": 56
+    }
+  }
+}

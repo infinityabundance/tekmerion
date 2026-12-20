@@ -1,0 +1,115 @@
+{
+  "repeats": 2,
+  "scenarios": [
+    {
+      "first_failure_or_full_search": {
+        "max_ms": 4.9439,
+        "mean_ms": 4.8761,
+        "median_ms": 4.8083,
+        "min_ms": 4.8083,
+        "n": 2,
+        "p95_ms": 4.9439
+      },
+      "random_cases": 4,
+      "reference": "true",
+      "seed": 11609,
+      "statuses": [
+        "no_counterexample_found"
+      ],
+      "timer": "time.perf_counter_ns (python, wall clock in-process)",
+      "total_including_minimisation": {
+        "max_ms": 4.9531,
+        "mean_ms": 4.8836,
+        "median_ms": 4.8141,
+        "min_ms": 4.8141,
+        "n": 2,
+        "p95_ms": 4.9531
+      },
+      "variant": "correct",
+      "width": 2
+    },
+    {
+      "first_failure_or_full_search": {
+        "max_ms": 0.2219,
+        "mean_ms": 0.2152,
+        "median_ms": 0.2084,
+        "min_ms": 0.2084,
+        "n": 2,
+        "p95_ms": 0.2219
+      },
+      "random_cases": 4,
+      "reference": "true",
+      "seed": 11609,
+      "statuses": [
+        "counterexample"
+      ],
+      "timer": "time.perf_counter_ns (python, wall clock in-process)",
+      "total_including_minimisation": {
+        "max_ms": 1.892,
+        "mean_ms": 1.8508,
+        "median_ms": 1.8096,
+        "min_ms": 1.8096,
+        "n": 2,
+        "p95_ms": 1.892
+      },
+      "variant": "missing_carry",
+      "width": 2
+    },
+    {
+      "first_failure_or_full_search": {
+        "max_ms": 1.6662,
+        "mean_ms": 1.6561,
+        "median_ms": 1.646,
+        "min_ms": 1.646,
+        "n": 2,
+        "p95_ms": 1.6662
+      },
+      "random_cases": 4,
+      "reference": "true",
+      "seed": 11609,
+      "statuses": [
+        "counterexample"
+      ],
+      "timer": "time.perf_counter_ns (python, wall clock in-process)",
+      "total_including_minimisation": {
+        "max_ms": 1.8755,
+        "mean_ms": 1.8628,
+        "median_ms": 1.8501,
+        "min_ms": 1.8501,
+        "n": 2,
+        "p95_ms": 1.8755
+      },
+      "variant": "interleaved",
+      "width": 2
+    },
+    {
+      "first_failure_or_full_search": {
+        "max_ms": 0.1638,
+        "mean_ms": 0.1613,
+        "median_ms": 0.1588,
+        "min_ms": 0.1588,
+        "n": 2,
+        "p95_ms": 0.1638
+      },
+      "random_cases": 4,
+      "reference": "no_reduction",
+      "seed": 11609,
+      "statuses": [
+        "counterexample"
+      ],
+      "timer": "time.perf_counter_ns (python, wall clock in-process)",
+      "total_including_minimisation": {
+        "max_ms": 3.1246,
+        "mean_ms": 3.0899,
+        "median_ms": 3.0551,
+        "min_ms": 3.0551,
+        "n": 2,
+        "p95_ms": 3.1246
+      },
+      "variant": "correct",
+      "width": 2
+    }
+  ],
+  "schema": "tekmerion.concrete-counterexample-search/v1",
+  "tool": "tools/concrete_counterexample.py"
+}

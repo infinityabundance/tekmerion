@@ -1,0 +1,1 @@
+math_state_snapshot: REFUSED reason=bad-argument detail=iterations and entries must be >= 1

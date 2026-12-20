@@ -575,6 +575,15 @@ fn walk_files(dir: &Path, out: &mut Vec<PathBuf>) {
         .collect();
     names.sort();
     for path in names {
+        // Python `glob` with default `include_hidden=False` skips dot-prefixed
+        // entries while expanding `**` (e.g. fixture trees under `.bench`).
+        if path
+            .file_name()
+            .map(|name| name.to_string_lossy().starts_with('.'))
+            .unwrap_or(false)
+        {
+            continue;
+        }
         if path.is_dir() {
             walk_files(&path, out);
         } else if path.is_file() {

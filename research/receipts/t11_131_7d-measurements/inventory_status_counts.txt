@@ -1,0 +1,12 @@
+files 322
+status_counts {'pending': 211, 'ported': 111}
+status_counts_top {'pending': 211, 'ported': 111}
+t11_131_7d_entries:
+  tools/concrete_counterexample.py ported research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md
+  tools/current_evidence.py ported research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md
+  tools/engine_prediction.py ported research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md
+  tools/instruction_sim_cache.py ported research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md
+  tools/lemma_cache.py ported research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md
+  tools/math_state_snapshot.py ported research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md
+  tools/pending_repair_ledger.py ported research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md
+  tools/sealed_report.py ported research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md

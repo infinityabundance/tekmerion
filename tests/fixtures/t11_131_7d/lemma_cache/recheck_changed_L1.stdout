@@ -1,0 +1,126 @@
+{
+  "admission_ok": true,
+  "affected_artifacts": [],
+  "affected_lemmas": [
+    "L1",
+    "L2"
+  ],
+  "affected_obligations": [
+    "O1"
+  ],
+  "algorithm_version": "lemma-cache-incremental-v1",
+  "changed_nodes": [
+    "L1"
+  ],
+  "context": {
+    "algorithm_digest": "118ee6cd51b86b75f766eb53ce69f64750da82ec19046296e1ac89677f945941",
+    "algorithm_version": "lemma-cache-incremental-v1",
+    "axiom_policy": [
+      "ETA_AX",
+      "INFINITY_AX",
+      "SELECT_AX"
+    ],
+    "checker_digest": "f05d6fd31eb574c87daf4a64d415682a8049292b684db22d15e1b188381a66f5",
+    "checker_id": "verdict-checker-contract",
+    "definition_context_digest": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
+    "semantics_digest": "2c5269652437d5e6abd52c124c8d156804964e34fdf368d54a6d2539a6dcf99e",
+    "type_context_digest": "de543bcba912542091c6833ea1903b2a996c2f42c225b2aec264500276f49bef"
+  },
+  "counts": {
+    "cache_hits": 2,
+    "cache_lookups": 2,
+    "cache_misses": 0,
+    "forced_revalidations": 3,
+    "rechecker_calls": 3,
+    "reused": 2,
+    "revalidated": 3
+  },
+  "mode": "development",
+  "nodes": [
+    {
+      "action": "artifact",
+      "affected": false,
+      "id": "A0",
+      "identity": "fd1aed2ccf90a445e4f23b454242b700ef6e6192a6a0f9a5dfc87471903b4c2a",
+      "kind": "artifact",
+      "reused": false
+    },
+    {
+      "action": "artifact",
+      "affected": false,
+      "id": "A1",
+      "identity": "cfdebe2b1b8cad073e373753e659415363740a17d690a09bb0edd7c3f0621e75",
+      "kind": "artifact",
+      "reused": false
+    },
+    {
+      "action": "revalidated",
+      "affected": true,
+      "id": "L1",
+      "identity": "c00875196a2fb5ee7000dfe967bcb18fe2f34a6535b10044bdc504f7eeb16108",
+      "kind": "lemma",
+      "proof_digest": "e4c9125cf5db7dee4e38dad8e1a7d0001b87465116b1cd21c9d97d4c58e3c0d6",
+      "reused": false
+    },
+    {
+      "action": "revalidated",
+      "affected": true,
+      "id": "L2",
+      "identity": "fa32e91ac7d94166a28b583749b2e2a14db282ff2f8195899f45ae7b5e6a91aa",
+      "kind": "lemma",
+      "proof_digest": "6faa7e81ebe1d2e10db8f54c13cf07c306c17f0c32cb451d6eb6693dfd458540",
+      "reused": false
+    },
+    {
+      "action": "reused",
+      "affected": false,
+      "id": "L3",
+      "identity": "280aeb5ceb5ca3b4d28d3b099c3ef683cf472fc7dd64269b1ad9557919f6feff",
+      "kind": "lemma",
+      "proof_digest": "0c5b9bb808b4c80937ac838cade5913e17dabaf0f34985b6d4d6f88d3efc7d35",
+      "reused": true
+    },
+    {
+      "action": "revalidated",
+      "affected": true,
+      "id": "O1",
+      "identity": "27d8fe5e1c8a5653ae7b421d01734cf98a158efdb44c499ac101d8f64e9cea2c",
+      "kind": "obligation",
+      "proof_digest": "34d1603a14cd4f3a4a47c061bca0a9d8f0fc5978e7fb43dec0b5b3792a6ec6b3",
+      "reused": false
+    },
+    {
+      "action": "reused",
+      "affected": false,
+      "id": "O2",
+      "identity": "0c92bf32233260e4b6a01fb929e3d5faa068344d9f482b9e0e08ab6bc29e93d4",
+      "kind": "obligation",
+      "proof_digest": "806202c41eed1217a10e7badfdfc93b913a2b00887dfc2d4bc67218f243b26c2",
+      "reused": true
+    }
+  ],
+  "protocol": "tekmerion-lemma-cache/v1",
+  "report_digest": "69c01f4d7ed42ebda836c0020ad39461a38d851d0f0ea6616a8317620511f152",
+  "reused": [
+    "L3",
+    "O2"
+  ],
+  "revalidated": [
+    "L1",
+    "L2",
+    "O1"
+  ],
+  "schema": "tekmerion.lemma-recheck-report/v1",
+  "schema_version": 1,
+  "task_id": "cli-test",
+  "unaffected_artifacts": [
+    "A0",
+    "A1"
+  ],
+  "unaffected_lemmas": [
+    "L3"
+  ],
+  "unaffected_obligations": [
+    "O2"
+  ]
+}

@@ -1,0 +1,7 @@
+$ ./target/debug/port_inventory --write
+rc=0
+PORT_INVENTORY_WRITE_OK files=322 bytes=9163054 lines=222794 json_bytes=414961 markdown_bytes=51001
+wrote ./research/rust-port-inventory.json and ./research/rust-port-inventory.md
+$ ./target/debug/port_inventory --check
+rc=0
+PORT_INVENTORY_CHECK_OK files=322 bytes=9163054 lines=222794 json_bytes=414961 markdown_bytes=51001

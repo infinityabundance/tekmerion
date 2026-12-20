@@ -393,7 +393,7 @@ pub struct Effect {
 }
 
 impl Effect {
-    fn new(
+    pub(crate) fn new(
         registers: Vec<String>,
         writes_flags: bool,
         writes_memory: bool,

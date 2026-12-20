@@ -1,0 +1,6 @@
+{
+ "new_answer_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+ "raw_mutation": false,
+ "task": "arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT",
+ "transition": "pending_repair -> sanctioned_repair_evidence_complete"
+}

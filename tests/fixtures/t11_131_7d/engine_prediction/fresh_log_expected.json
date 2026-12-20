@@ -1,0 +1,45 @@
+{
+  "append_only": true,
+  "head_sha256": "2365ecfa9988931537c532a86bb80f66bd0eb4e51bd281828c87dced0ab4a741",
+  "record_count": 2,
+  "records": [
+    {
+      "author": "tester",
+      "backfill_source": null,
+      "created_utc": "2026-12-19T11:00:00Z",
+      "expected_close": true,
+      "expected_failing_step": null,
+      "expected_goal": null,
+      "expected_outcome": "close",
+      "identity": null,
+      "kind": "prediction",
+      "mode": "prospective",
+      "model": "unit-test",
+      "prediction_id": "f1",
+      "prev_sha256": null,
+      "probability": 0.5,
+      "rationale": "fresh fixture",
+      "record_sha256": "53839db910e1888a899264e0c35dfdc0c412859c358296338c34d98cfa944086",
+      "scope": "scope-y",
+      "target": "target-x"
+    },
+    {
+      "actual_failing_step": null,
+      "actual_goal": null,
+      "actual_outcome": "close",
+      "evidence": {
+        "bytes": 20,
+        "path": "evidence/out.txt",
+        "sha256": "33552c53f80b6d27089d4aded7bb844dd0323b8c7f29913a3a11670e5e9b605b"
+      },
+      "kind": "outcome",
+      "notes": null,
+      "observed_utc": "2026-12-19T11:01:00Z",
+      "prediction_id": "f1",
+      "prev_sha256": "53839db910e1888a899264e0c35dfdc0c412859c358296338c34d98cfa944086",
+      "record_sha256": "2365ecfa9988931537c532a86bb80f66bd0eb4e51bd281828c87dced0ab4a741"
+    }
+  ],
+  "schema": "tekmerion.engine-prediction-log.v1",
+  "task": "T11.117.9"
+}
