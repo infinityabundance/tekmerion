@@ -2069,10 +2069,10 @@
   ],
   "provenance": [
     {
-      "bytes": 55988,
+      "bytes": 55206,
       "path": "TODO.md",
       "role": "targets-and-task-definition",
-      "sha256": "d4842795754283e9da6c61d0a6d340bccd380344086a4205c0b2006a7ee01e62"
+      "sha256": "17c30b41933c60d83d2754086ae55d464c77879ab84b2798c8d6cc63dd10e60c"
     },
     {
       "bytes": 47675,
@@ -2174,7 +2174,7 @@
       "bytes": 83605,
       "path": "research/axis-a/lifecycle-perf-receipt.json",
       "role": "lifecycle-perf-receipt",
-      "sha256": "cde35551f4a4aaa5a70e9ff2706ce5b2592e1a8f2a38c366adcf03b9623a010c"
+      "sha256": "1027bf7d41e541623f4d72e330282aa40747661e1636526699999114ede26908"
     },
     {
       "bytes": 0,
@@ -2311,7 +2311,7 @@
   "schema": "tekmerion.performance-ambitions/1",
   "targets_source": {
     "path": "TODO.md",
-    "sha256": "602f3cc6bd02781b9fb63dfc98ec9a562c3b0a0080a4207e83f5573ff2fa2e5e",
+    "sha256": "5a3a9dcdc56889195795ca0181abe945074438e418128b2e448c6b5ce1943cdd",
     "targets": {
       "end_to_end_sealed": {
         "initial": 5.0,

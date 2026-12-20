@@ -848,18 +848,6 @@ with generic exact equations the linear system can use so the final identity
 holds symbolically for every input. Carry case splitting is at most a bounded
 last resort (2–4 splits) and refused beyond.
 
-- [ ] **T11.126.8 (P1) Adopt the architectural doctrine and keep 898/898 as
-  the objective.** Never compute twice what can be snapshotted; never solve
-  twice what can be canonicalised; never prove individually what can be
-  generalised; never reconstruct what can be incrementally extended; never
-  expand what can be represented compactly; never retain what is mathematically
-  dead; never search blindly where an exact obstruction can guide discovery.
-  Fail cheaply, discover efficiently, remember selectively, verify rigorously;
-  integrate memory efficiency with DSFB/transactions/snapshots/canonicalisation/
-  provenance/adjudication and translate into strict admissions toward 898/898.
-  *Acceptance:* tracked progress/integrated measurements/receipt; pushed/
-  mirrored.
-
 - [ ] **T11.126.11 (P0) Close the 19th forward-Montgomery outer branch and
   reach a development kernel-checked verdict.** The proof now closes 18 of 19
   encountered outer branches and stops on the 19th with

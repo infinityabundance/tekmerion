@@ -1,0 +1,10 @@
+test_check_detects_stale_missing_and_invalid_reports (tests.test_doctrine_progress.DoctrineProgressTests.test_check_detects_stale_missing_and_invalid_reports) ... ok
+test_fixture_write_values_and_read_only_inputs (tests.test_doctrine_progress.DoctrineProgressTests.test_fixture_write_values_and_read_only_inputs) ... ok
+test_missing_input_and_nonzero_proof_log_fail_closed (tests.test_doctrine_progress.DoctrineProgressTests.test_missing_input_and_nonzero_proof_log_fail_closed) ... ok
+test_real_repo_check_is_green_and_compact (tests.test_doctrine_progress.DoctrineProgressTests.test_real_repo_check_is_green_and_compact) ... ok
+test_validate_rejects_missing_fields_and_tampered_ladder (tests.test_doctrine_progress.DoctrineProgressTests.test_validate_rejects_missing_fields_and_tampered_ladder) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.451s
+
+OK

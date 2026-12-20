@@ -1,0 +1,27 @@
+coverage total/accepted/unsupported/failure/superseded = 898 279 619 0 0
+strict self_contained/pending/unbound_distinct/unbound_occ = 246 33 12 37
+clean_provenance count/excluded_post_lock = 1 2
+pinned baseline peak_cgroup_bytes/sha = 404275200 bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a
+t12 current checked/cgroup/runtime = True 333594624 271958016
+t14 checked/cgroup/runtime = True 348102656 328368128
+t13 overall gate/mode/policy = fail matched_policy_pair matched
+t13 runtime gate/mode/policy = pass matched_policy_pair matched
+t13 overall peak_cgroup = 268271616 333594624 1.243496 fail
+t13 runtime stage = 267190272 271958016 1.017844 pass
+failed construction gate/errors/fp unchanged = True 0 1
+failed construction slope live_delta = {'intercept': 64.0, 'n': 5, 'r2': 1.0, 'slope': 0.0}
+failed construction mixed_drop_control max_delta = 96
+failed construction restore verified/total = {'case': 'restore_100', 'total': 100, 'verified': 100}
+failed construction restore max_abs_delta = 352
+transaction rollback slopes = 0.0 0.0
+transaction obstruction occurrences/ledger_bytes/max = 11111 733 733
+transaction restore verified/final_delta/max_abs = 100 0 0
+transaction commit rejection rejected/expected/unchanged = 5 5 True
+transaction cache entries/max/bytes/max/evictions/live_after_clear = 64 64 5440 65536 1936 0
+ingest cases/committed/rejected/failure_events/max_abandoned/restore = 14 9 0 22321 336 100
+evidence receipts input/stored_total/overall/compression/dedup/within = 50524301 2405024 21.007815722421064 23.761471035294914 1966080 True
+evidence huge input/stored_total/overall/within = 192182696 4183070 45.94297872136971 True
+target900 bridge entry/done/checked/rc/peak/maxlive = 19 18 False 5 1233027072 779881472
+proof_consultations lines = 0
+artifact research/doctrine-progress.json 45525 af085ff55cd4417131f08d48ef75bdc4a7699c88c6783e54cb8749769e4ad263
+artifact research/doctrine-progress.md 22157 682cedad458a207f92474157dee67fa376f7a9ec0ebfbaa40e8094867226a7d8

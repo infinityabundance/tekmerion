@@ -1073,18 +1073,6 @@
         "title": "Production integration and coverage acceleration. Integrate bounded certificates with snapshots, canonicalisation, generalisation, liveness, DSFB, dependency invalidation and memory-aware planning; avoid standalone prototypes; translate memory efficiency into new strict admissions toward 898/898; prioritise production measurements over roadmap expansion. Focus on asymptotic memory efficiency (a 10× constant win that retains exponential growth eventually fails)"
       },
       {
-        "acceptance": "tracked progress/integrated measurements/receipt; pushed/ mirrored.",
-        "id": "T11.126.8",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Adopt the architectural doctrine and keep 898/898 as the objective. Never compute twice what can be snapshotted; never solve twice what can be canonicalised; never prove individually what can be generalised; never reconstruct what can be incrementally extended; never expand what can be represented compactly; never retain what is mathematically dead; never search blindly where an exact obstruction can guide discovery. Fail cheaply, discover efficiently, remember selectively, verify rigorously; integrate memory efficiency with DSFB/transactions/snapshots/canonicalisation/ provenance/adjudication and translate into strict admissions toward 898/898"
-      },
-      {
         "acceptance": "implementation/tests + completed dev verdict or exact next blocker + measurement/gate/receipt; pushed/mirrored.",
         "id": "T11.126.11",
         "latest_progress": null,
@@ -1163,13 +1151,13 @@
         "blocked": 0,
         "heading": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
         "in_progress": 0,
-        "open": 2,
+        "open": 1,
         "p0": 1,
-        "p1": 1,
-        "todo": 2
+        "p1": 0,
+        "todo": 1
       }
     ],
-    "open_items_in_review_intakes": 174,
+    "open_items_in_review_intakes": 173,
     "priority_ordering": {
       "items": [
         {
@@ -1274,6 +1262,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3516,
-    "total_open_items": 2024
+    "total_open_items": 2023
   }
 }

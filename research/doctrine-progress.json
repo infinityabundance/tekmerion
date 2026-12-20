@@ -1,0 +1,1201 @@
+{
+  "compact_evidence": {
+    "huge": {
+      "chunk_dedup_fraction": 0.0,
+      "chunk_refs_total": 1517,
+      "compression_ratio": 47.216203347689465,
+      "dedup_saved_raw_bytes": 0,
+      "entries": 1,
+      "index_bytes": 0,
+      "input_bytes": 192182696,
+      "largest_stored_file_bytes": 112800,
+      "manifest_bytes": 112800,
+      "max_store_file_bytes": 8388608,
+      "orphan_bytes": 0,
+      "orphan_objects": 0,
+      "overall_ratio": 45.94297872136971,
+      "saved_bytes": 187999626,
+      "shared_chunks": 0,
+      "source": "research/receipts/t11_126_7-measurements/stats_huge.json",
+      "stored_object_bytes": 4070270,
+      "stored_total_bytes": 4183070,
+      "unique_chunks": 1517,
+      "within_commit_limit": true
+    },
+    "receipts": {
+      "chunk_dedup_fraction": 0.03891355171840972,
+      "chunk_refs_total": 510,
+      "compression_ratio": 23.761471035294914,
+      "dedup_saved_raw_bytes": 1966080,
+      "entries": 32,
+      "index_bytes": 225280,
+      "input_bytes": 50524301,
+      "largest_stored_file_bytes": 225280,
+      "manifest_bytes": 53432,
+      "max_store_file_bytes": 8388608,
+      "orphan_bytes": 0,
+      "orphan_objects": 0,
+      "overall_ratio": 21.007815722421064,
+      "saved_bytes": 48119277,
+      "shared_chunks": 3,
+      "source": "research/receipts/t11_126_7-measurements/stats_receipts.json",
+      "stored_object_bytes": 2126312,
+      "stored_total_bytes": 2405024,
+      "unique_chunks": 495,
+      "within_commit_limit": true
+    }
+  },
+  "coverage": {
+    "accepted_fraction_percent": 31.069042,
+    "by_arch": {
+      "arm": {
+        "accepted": 128,
+        "official_failure": 0,
+        "superseded": 0,
+        "unsupported": 335
+      },
+      "x86": {
+        "accepted": 151,
+        "official_failure": 0,
+        "superseded": 0,
+        "unsupported": 284
+      }
+    },
+    "clean_provenance": {
+      "count": 1,
+      "excluded_post_lock_rows": 2,
+      "goal_metric": true,
+      "headline": "1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)",
+      "independently_constructed_claim": false,
+      "post_lock_rows_exact_boundary": 3,
+      "rule_id": null,
+      "separate_from_official_coverage": true,
+      "separate_from_strict_self_containment": true,
+      "tasks": [
+        "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT"
+      ]
+    },
+    "construction": {
+      "generated": 235,
+      "transplanted": 44
+    },
+    "corpus": "s2n-bignum-bench v1.1 functional_correctness",
+    "official_accepted": 279,
+    "official_failure": 0,
+    "proof_consultation_log_lines": 0,
+    "provenance": {
+      "mixed": 72,
+      "ported": 78,
+      "structural": 129
+    },
+    "strict_admission": {
+      "distinct_unbound_identifiers": 12,
+      "headline": "246 self-contained accepted + 33 pending repair",
+      "pending_repair_unbound": 33,
+      "self_contained_accepted": 246,
+      "strict_admission_eligible_rows": 246,
+      "strict_admission_ineligible_rows": 33,
+      "unbound_identifier_occurrences": 37
+    },
+    "superseded": 0,
+    "total": 898,
+    "unsupported": 619
+  },
+  "failed_construction": {
+    "abandoned_vs_legitimate_last": {
+      "abandoned_bytes_per_step": 0.0096,
+      "abandoned_delta_bytes": 96,
+      "legit_bytes_per_retained_theorem": 2159.9936,
+      "legit_growth_bytes": 10799968,
+      "n": 10000
+    },
+    "errors": 0,
+    "gate_failures": [],
+    "gate_passed": true,
+    "kernel_fp": "c=303,a=3,d=263,cd=b5a43f0376c5593c5f77e17f4aad0d5a,dd=cd7cea3e18fd46bd1afdf8e107cc48a0",
+    "kernel_fp_unchanged": true,
+    "mixed_drop_control": {
+      "max_delta_bytes": 96,
+      "slope_bytes_per_step": {
+        "intercept": 96.0,
+        "n": 4,
+        "r2": 1.0,
+        "slope": 0.0
+      }
+    },
+    "mixed_retain_last": {
+      "legit_bytes_per_retained_theorem": 2160.0128,
+      "live_delta_bytes": 10800064,
+      "n": 10000,
+      "retained_thms": 5000,
+      "retained_tree_nodes": 425000
+    },
+    "restore": {
+      "case": "restore_100",
+      "final_delta_bytes": 352,
+      "live_delta_bytes": 336,
+      "max_abs_delta_bytes": 352,
+      "max_restore_elapsed_s": 0.098066,
+      "mean_restore_elapsed_s": 0.09479513,
+      "restore_count": 100,
+      "snapshot_verified": 1,
+      "total": 100,
+      "verified": 100
+    },
+    "scaling": {
+      "elapsed_slope": {
+        "intercept": 0.4547376063941302,
+        "n": 5,
+        "r2": 0.9997375317043653,
+        "slope": 0.002897152998652628
+      },
+      "max_live_delta_bytes": 64,
+      "max_rss_kb_slope": {
+        "intercept": 132439.6823899371,
+        "n": 5,
+        "r2": 0.9908080743543285,
+        "slope": 0.0012229367576694636
+      },
+      "min_live_delta_bytes": 64,
+      "peak_live_slope": {
+        "intercept": 52821664.97064989,
+        "n": 5,
+        "r2": 0.9999877089454251,
+        "slope": 1717.446417671724
+      },
+      "points": [
+        {
+          "case": "fail_1",
+          "case_alloc_bytes": 2168784,
+          "elapsed_s": 0.106061,
+          "live_delta_bytes": 64,
+          "max_rss_kb": 132440,
+          "n": 1,
+          "peak_live_bytes": 52816400
+        },
+        {
+          "case": "fail_10",
+          "case_alloc_bytes": 21192408,
+          "elapsed_s": 0.604119,
+          "live_delta_bytes": 64,
+          "max_rss_kb": 132440,
+          "n": 10,
+          "peak_live_bytes": 52816400
+        },
+        {
+          "case": "fail_100",
+          "case_alloc_bytes": 211410720,
+          "elapsed_s": 0.869043,
+          "live_delta_bytes": 64,
+          "max_rss_kb": 132440,
+          "n": 100,
+          "peak_live_bytes": 52981832
+        },
+        {
+          "case": "fail_1000",
+          "case_alloc_bytes": 2113664408,
+          "elapsed_s": 3.471785,
+          "live_delta_bytes": 64,
+          "max_rss_kb": 132440,
+          "n": 1000,
+          "peak_live_bytes": 54584512
+        },
+        {
+          "case": "fail_10000",
+          "case_alloc_bytes": 21136216256,
+          "elapsed_s": 29.412947,
+          "live_delta_bytes": 64,
+          "max_rss_kb": 132452,
+          "n": 10000,
+          "peak_live_bytes": 69991728
+        }
+      ],
+      "slope_bytes_per_failure": {
+        "intercept": 64.0,
+        "n": 5,
+        "r2": 1.0,
+        "slope": 0.0
+      }
+    },
+    "source": "research/receipts/t11_126_6-measurements/failed_construction_benchmark.json"
+  },
+  "gates_and_decisions": {
+    "compile_policy": {
+      "matched_pair_current": "_,linscan=1,nodynlink=1,compact=1",
+      "matched_pair_old": "_,linscan=1,nodynlink=1,compact=1",
+      "t11_126_14_current": "_,linscan=1,nodynlink=1,compact=1"
+    },
+    "decisions": [
+      {
+        "path": "research/decisions/0027-memory-accounting-model-and-exclusive-host-mode.md",
+        "status": "Proposed for repository-owner acceptance (T11.122.1 implementation; pending orchestrator verification and publication)"
+      },
+      {
+        "path": "research/decisions/0029-runtime-stage-cgroup-gate.md",
+        "status": "Accepted (T11.126.13 implementation decision under the repository-owner review brief, 2026-12-20)"
+      }
+    ],
+    "gates": {
+      "gate_old_fix_vs_current_witness_fix_overall": {
+        "comparable": true,
+        "comparison_mode": "matched_policy_pair",
+        "compile_policy_classification": "matched",
+        "gate_scope": "overall",
+        "matched_instrumentation": true,
+        "matched_workload": true,
+        "metrics": {
+          "peak_cgroup_bytes": {
+            "baseline": 268271616,
+            "candidate": 333594624,
+            "pass": false,
+            "ratio": 1.243496,
+            "scope": "whole_capture_including_compile_stage",
+            "status": "fail"
+          },
+          "peak_live_bytes": {
+            "baseline": 105262344,
+            "candidate": 105298712,
+            "pass": true,
+            "ratio": null,
+            "scope": null,
+            "status": "pass"
+          },
+          "peak_rss_kb": {
+            "baseline": 237200,
+            "candidate": 240864,
+            "pass": true,
+            "ratio": null,
+            "scope": null,
+            "status": "pass"
+          },
+          "peak_sharing_ratio": {
+            "baseline": 3.816796,
+            "candidate": 3.815704,
+            "pass": true,
+            "ratio": null,
+            "scope": null,
+            "status": "pass"
+          }
+        },
+        "overall": "fail",
+        "permanent_pin_verified": true,
+        "sha256": "7c658511339e76a38d164d2b1a6f3a83a85beaff20cbeab085f28824f74f52fb"
+      },
+      "gate_old_fix_vs_current_witness_fix_runtime_stage": {
+        "comparable": true,
+        "comparison_mode": "matched_policy_pair",
+        "compile_policy_classification": "matched",
+        "gate_scope": "runtime_stage",
+        "matched_instrumentation": true,
+        "matched_workload": true,
+        "metrics": {
+          "peak_live_bytes": {
+            "baseline": 105262344,
+            "candidate": 105298712,
+            "pass": true,
+            "ratio": null,
+            "scope": null,
+            "status": "pass"
+          },
+          "peak_rss_kb": {
+            "baseline": 237200,
+            "candidate": 240864,
+            "pass": true,
+            "ratio": null,
+            "scope": null,
+            "status": "pass"
+          },
+          "peak_sharing_ratio": {
+            "baseline": 3.816796,
+            "candidate": 3.815704,
+            "pass": true,
+            "ratio": null,
+            "scope": null,
+            "status": "pass"
+          },
+          "runtime_stage_cgroup_peak_bytes": {
+            "baseline": 267190272,
+            "candidate": 271958016,
+            "pass": true,
+            "ratio": 1.017844,
+            "scope": "runtime_stage_sampled_max_current_after_build_boundary",
+            "status": "pass"
+          }
+        },
+        "overall": "pass",
+        "permanent_pin_verified": true,
+        "sha256": "b8dc57d40e7da9f61a38f16e503b311c414035386e0cb57184140a71803b4f68"
+      },
+      "gate_old_linscan_vs_current_linscan_runtime_stage_missing": {
+        "comparable": false,
+        "comparison_mode": "matched_policy_pair",
+        "compile_policy_classification": "matched",
+        "gate_scope": "runtime_stage",
+        "matched_instrumentation": true,
+        "matched_workload": true,
+        "metrics": {
+          "peak_live_bytes": {
+            "baseline": 105262344,
+            "candidate": 105298680,
+            "pass": null,
+            "ratio": null,
+            "scope": null,
+            "status": "not_comparable"
+          },
+          "peak_rss_kb": {
+            "baseline": 238788,
+            "candidate": 239992,
+            "pass": null,
+            "ratio": null,
+            "scope": null,
+            "status": "not_comparable"
+          },
+          "peak_sharing_ratio": {
+            "baseline": 3.816796,
+            "candidate": 3.815704,
+            "pass": null,
+            "ratio": null,
+            "scope": null,
+            "status": "not_comparable"
+          },
+          "runtime_stage_cgroup_peak_bytes": {
+            "baseline": null,
+            "candidate": null,
+            "pass": null,
+            "ratio": null,
+            "scope": "runtime_stage_sampled_max_current_after_build_boundary",
+            "status": "not_comparable"
+          }
+        },
+        "overall": "not_comparable",
+        "permanent_pin_verified": true,
+        "sha256": "c2a3691b9eba770155978f78c2a830b74f23a237688842699c6c9ed779800251"
+      },
+      "gate_pinned_vs_current_witness_fix": {
+        "comparable": false,
+        "comparison_mode": "permanent_pin",
+        "compile_policy_classification": "mismatch_recorded_vs_unrecorded",
+        "gate_scope": "overall",
+        "matched_instrumentation": false,
+        "matched_workload": true,
+        "metrics": {
+          "peak_cgroup_bytes": {
+            "baseline": 404275200,
+            "candidate": 333594624,
+            "pass": null,
+            "ratio": 0.825167,
+            "scope": "whole_capture_including_compile_stage",
+            "status": "not_comparable"
+          },
+          "peak_live_bytes": {
+            "baseline": 105262376,
+            "candidate": 105298712,
+            "pass": null,
+            "ratio": null,
+            "scope": null,
+            "status": "not_comparable"
+          },
+          "peak_rss_kb": {
+            "baseline": 237560,
+            "candidate": 240864,
+            "pass": null,
+            "ratio": null,
+            "scope": null,
+            "status": "not_comparable"
+          },
+          "peak_sharing_ratio": {
+            "baseline": 3.816796,
+            "candidate": 3.815704,
+            "pass": null,
+            "ratio": null,
+            "scope": null,
+            "status": "not_comparable"
+          }
+        },
+        "overall": "not_comparable",
+        "permanent_pin_verified": true,
+        "sha256": "0c5a262d1fec66c6e72dce0dfff9563ec78168da6a5b0b40112d79e38dc08613"
+      },
+      "gate_pinned_vs_current_witness_fix_runtime_stage": {
+        "comparable": false,
+        "comparison_mode": "permanent_pin",
+        "compile_policy_classification": "mismatch_recorded_vs_unrecorded",
+        "gate_scope": "runtime_stage",
+        "matched_instrumentation": false,
+        "matched_workload": true,
+        "metrics": {
+          "peak_live_bytes": {
+            "baseline": 105262376,
+            "candidate": 105298712,
+            "pass": null,
+            "ratio": null,
+            "scope": null,
+            "status": "not_comparable"
+          },
+          "peak_rss_kb": {
+            "baseline": 237560,
+            "candidate": 240864,
+            "pass": null,
+            "ratio": null,
+            "scope": null,
+            "status": "not_comparable"
+          },
+          "peak_sharing_ratio": {
+            "baseline": 3.816796,
+            "candidate": 3.815704,
+            "pass": null,
+            "ratio": null,
+            "scope": null,
+            "status": "not_comparable"
+          },
+          "runtime_stage_cgroup_peak_bytes": {
+            "baseline": null,
+            "candidate": 271958016,
+            "pass": null,
+            "ratio": null,
+            "scope": "runtime_stage_sampled_max_current_after_build_boundary",
+            "status": "not_comparable"
+          }
+        },
+        "overall": "not_comparable",
+        "permanent_pin_verified": true,
+        "sha256": "04bda712a6829de30feac732b92114c4cbd83fb76a4a33f3db790c4b2352cb21"
+      }
+    },
+    "pinned_baseline": {
+      "actual_sha256": "bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a",
+      "expected_metrics": {
+        "allocated_in_run_bytes": 23175948472,
+        "peak_cgroup_bytes": 404275200,
+        "peak_live_bytes": 105262376,
+        "peak_rss_kb": 237560,
+        "peak_sharing_ratio": 3.816796
+      },
+      "path": "research/receipts/t11_124_3-measurements/dev_real_p384_old_matched.json",
+      "peak_cgroup_bytes": 404275200,
+      "pinned_sha256": "bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a",
+      "sha256_verified": true,
+      "source": "research/receipts/t11_126_5-measurements/t11_126_5_summary.json",
+      "workload": "dev_real_p384"
+    },
+    "runtime_stage_gate_scope": "the runtime-stage scope is supplemental and the overall permanent-pin gate remains authoritative"
+  },
+  "generated_by": "tools/doctrine_progress.py",
+  "invariants": [
+    {
+      "admission_translation": "Reuse certified intermediate state only through the trust fence; a snapshot never substitutes for a kernel verdict, provenance check, or official admission.",
+      "evidence": [
+        "research/decisions/0017-full-mathematical-state-snapshots-with-trust-fence.md",
+        "research/receipts/t11_126_4-mathematical-transactions.md",
+        "research/receipts/t11_126_6-failed-construction-scaling.md",
+        "tests/test_math_state_snapshot.py",
+        "tests/test_mathematical_transaction.py"
+      ],
+      "id": "I1",
+      "mechanisms": [
+        "tools/math_state_snapshot.py",
+        "tools/mathematical_transaction.py",
+        "tools/failed_construction_benchmark.py"
+      ],
+      "next_action": "Wire layered snapshots/restore into the production construction path with the decision-0017 trust fence (no theorem-value marshaling) and matched-policy measurements.",
+      "statement": "Never compute twice what can be snapshotted.",
+      "status": "prototype",
+      "tracked_metric": "transactions.snapshot_isolation, transactions.restore, failed_construction.restore"
+    },
+    {
+      "admission_translation": "A canonical form is an indexing/reuse device; admission still requires exact certificate replay, statement binding, and provenance.",
+      "evidence": [
+        "research/receipts/xcii756-linear-bound-cert.md",
+        "research/receipts/xcii733-adaptive-sparse-linear-certificate.md",
+        "research/receipts/t11_126_4-mathematical-transactions.md",
+        "research/receipts/t11_126_7-compact-evidence-infrastructure.md"
+      ],
+      "id": "I2",
+      "mechanisms": [
+        "tools/linear_bound_cert.py",
+        "tools/sparse_linear_cert.rs",
+        "tools/incremental_dsfb.rs",
+        "tools/mathematical_transaction.py",
+        "tools/evidence_store.py"
+      ],
+      "next_action": "Complete T11.118.11 certified proof-preserving canonicalisation/equivalence recognition and measure correspondence-checking cost; keep canonical identity distinct from semantic equality.",
+      "statement": "Never solve twice what can be canonicalised.",
+      "status": "prototype",
+      "tracked_metric": "compact_evidence.receipts, compact_evidence.huge, transactions.snapshot_isolation"
+    },
+    {
+      "admission_translation": "Generalised kernel rules can close multiple obligations only after official evaluator OK, independent admission, provenance, and zero-proof-consultation checks.",
+      "evidence": [
+        "research/receipts/t11_126_10-fwd-integrality-aggregate.md",
+        "research/receipts/xcii729-width-generic-instantiation.md",
+        "research/receipts/xcii756-linear-bound-cert.md",
+        "research/axis-a/coverage-frontier.md"
+      ],
+      "id": "I3",
+      "mechanisms": [
+        "tools/bridge_fwd_mont.ml",
+        "tools/bridge.ml",
+        "tools/coverage_frontier.py"
+      ],
+      "next_action": "Capture the 19th-branch state and extend the bounded generic binary-force/carry/CG-rounding closure within explicit caps; generalise by certified primitives rather than routine-specific text.",
+      "statement": "Never prove individually what can be generalised.",
+      "status": "prototype",
+      "tracked_metric": "open_blockers.fwd_mont_branch_19, coverage.unsupported"
+    },
+    {
+      "admission_translation": "Incremental extension may reuse verified state, but every newly admitted answer still needs full independent replay and binding.",
+      "evidence": [
+        "research/receipts/xcii734-incremental-dsfb.md",
+        "research/receipts/xcii734-incremental-dsfb-benchmark.json",
+        "research/receipts/t11_126_4-mathematical-transactions.md"
+      ],
+      "id": "I4",
+      "mechanisms": [
+        "tools/incremental_dsfb.rs",
+        "tools/incremental_dsfb_bench.py",
+        "tools/mathematical_transaction.py",
+        "tools/lemma_cache.py"
+      ],
+      "next_action": "Port incremental exact RREF/nullspace/residual propagation from the prototype into the production arithmetic-derive path and measure matched sealed captures.",
+      "statement": "Never reconstruct what can be incrementally extended.",
+      "status": "prototype",
+      "tracked_metric": "failed_construction.scaling, transactions.verified_commit"
+    },
+    {
+      "admission_translation": "Compression and compact representation are transport/storage optimizations; they do not weaken exact arithmetic, certificate checking, or evidence integrity.",
+      "evidence": [
+        "research/receipts/t11_126_7-compact-evidence-infrastructure.md",
+        "research/receipts/t11_123_9-fwd-linear-certificate.md",
+        "research/receipts/t11_126_4-mathematical-transactions.md"
+      ],
+      "id": "I5",
+      "mechanisms": [
+        "tools/evidence_store.py",
+        "tools/linear_bound_cert.py",
+        "tools/bridge_fwd_mont.ml",
+        "tools/mathematical_transaction.py"
+      ],
+      "next_action": "Move compact bounded certificates/obstruction records and content-addressed evidence into production use; keep every committed blob below the 8 MiB limit.",
+      "statement": "Never expand what can be represented compactly.",
+      "status": "prototype",
+      "tracked_metric": "compact_evidence.receipts.overall_ratio, compact_evidence.huge.overall_ratio, transactions.failure_rollback.uniform_obstruction"
+    },
+    {
+      "admission_translation": "Discarded construction state never counts as knowledge; only bounded obstruction records feed scheduling, and they have no exclusion or verdict authority.",
+      "evidence": [
+        "research/receipts/t11_126_4-mathematical-transactions.md",
+        "research/receipts/t11_126_6-failed-construction-scaling.md",
+        "research/receipts/t11_126_14-bridge-cache-retention.md"
+      ],
+      "id": "I6",
+      "mechanisms": [
+        "tools/mathematical_transaction.py",
+        "tools/failed_construction_benchmark.py",
+        "tools/bridge.ml",
+        "tools/bridge_fwd_mont.ml"
+      ],
+      "next_action": "Extend the implemented attempt-scoped bridge cache clearing and measured abandoned-state drop to emitter liveness/dead-fact elimination (T11.123.4/.9) under matched measurements.",
+      "statement": "Never retain what is mathematically dead.",
+      "status": "prototype",
+      "tracked_metric": "failed_construction.scaling.slope_bytes_per_failure, transactions.failure_rollback, failed_construction.restore"
+    },
+    {
+      "admission_translation": "Obstruction-guided discovery proposes; only a kernel-checked verdict with exact provenance and independent admission may add a row.",
+      "evidence": [
+        "research/receipts/xcii734-incremental-dsfb.md",
+        "research/receipts/t11_126_4-mathematical-transactions.md",
+        "research/16-DSFB-FRONTIER-2026-12.md",
+        "dev/failure_store/store.py"
+      ],
+      "id": "I7",
+      "mechanisms": [
+        "tools/incremental_dsfb.rs",
+        "tools/linear_bound_cert.py",
+        "tools/failure_memory.py",
+        "tools/coverage_frontier.py"
+      ],
+      "next_action": "Use exact obstruction witnesses to reject irrelevant candidate rows and guide the 19th-branch closure; keep fail-closed caps and zero human-proof consultation.",
+      "statement": "Never search blindly where an exact obstruction can guide discovery.",
+      "status": "prototype",
+      "tracked_metric": "open_blockers.fwd_mont_branch_19, strict_admissions.proof_consultation_log_lines"
+    }
+  ],
+  "memory_ladder": {
+    "anchor": {
+      "actual_sha256": "bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a",
+      "expected_metrics": {
+        "allocated_in_run_bytes": 23175948472,
+        "peak_cgroup_bytes": 404275200,
+        "peak_live_bytes": 105262376,
+        "peak_rss_kb": 237560,
+        "peak_sharing_ratio": 3.816796
+      },
+      "path": "research/receipts/t11_124_3-measurements/dev_real_p384_old_matched.json",
+      "peak_cgroup_bytes": 404275200,
+      "pinned_sha256": "bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a",
+      "sha256_verified": true,
+      "source": "research/receipts/t11_126_5-measurements/t11_126_5_summary.json",
+      "workload": "dev_real_p384"
+    },
+    "any_rung_met": false,
+    "best_completed_raw_ratio_to_pinned": 1.211876,
+    "best_completed_raw_reduction_fraction": 0.174833,
+    "best_completed_run": "t11_126_12_current_witness_fix",
+    "best_completed_runtime_stage_bytes": 271958016,
+    "best_completed_runtime_stage_raw_ratio_to_pinned": 1.486535,
+    "best_completed_whole_capture_bytes": 333594624,
+    "completed_runs": [
+      {
+        "answer_bytes": 545724,
+        "answer_sha256": "2c7dabd00b15de8e68b2593b2ad5af0625e5a090976a9466389464f46be45e01",
+        "checked": true,
+        "compile_memory_policy": "_,linscan=1,nodynlink=1,compact=1",
+        "id": "t11_126_12_current_witness_fix",
+        "raw_ratio_to_pinned": 1.211876,
+        "raw_reduction_fraction": 0.174833,
+        "runtime_stage_cgroup_bytes": 271958016,
+        "source": "research/receipts/t11_126_12-measurements/t11_126_12_summary.json#after_fix_matched_pair.current_witness",
+        "verdict_present": true,
+        "whole_capture_cgroup_bytes": 333594624
+      },
+      {
+        "answer_bytes": 555064,
+        "answer_sha256": "efab4ed03faa33c8e34dec3f21b2b98e1d0b5be7499d5ff4d8554c08ef1b9d74",
+        "checked": true,
+        "compile_memory_policy": "_,linscan=1,nodynlink=1,compact=1",
+        "id": "t11_126_14_dev_real_p384",
+        "raw_ratio_to_pinned": 1.161368,
+        "raw_reduction_fraction": 0.138946,
+        "runtime_stage_cgroup_bytes": 328368128,
+        "source": "research/receipts/t11_126_14-measurements/dev_real_p384_summary.json",
+        "verdict_present": true,
+        "whole_capture_cgroup_bytes": 348102656
+      }
+    ],
+    "gate_verified_pinned_reduction": false,
+    "honest_limits": [
+      "Raw whole-capture ratios compare completed kernel-checked runs to the pinned baseline, which carries no recorded compile policy; the permanent-pin gate is not_comparable on compile policy, so these are not gate-verified reductions.",
+      "The runtime-stage value is the supplemental sampled memory.current maximum after the build boundary; it is not a whole-capture or permanent-pin pass.",
+      "No ladder rung (5x/10x/25x/50x/100x) is met by the completed checked witness runs."
+    ],
+    "ladder": [
+      {
+        "best_completed_whole_capture_bytes": 333594624,
+        "budget_bytes": 80855040,
+        "gap_bytes": 252739584,
+        "met": false,
+        "multiple": 5
+      },
+      {
+        "best_completed_whole_capture_bytes": 333594624,
+        "budget_bytes": 40427520,
+        "gap_bytes": 293167104,
+        "met": false,
+        "multiple": 10
+      },
+      {
+        "best_completed_whole_capture_bytes": 333594624,
+        "budget_bytes": 16171008,
+        "gap_bytes": 317423616,
+        "met": false,
+        "multiple": 25
+      },
+      {
+        "best_completed_whole_capture_bytes": 333594624,
+        "budget_bytes": 8085504,
+        "gap_bytes": 325509120,
+        "met": false,
+        "multiple": 50
+      },
+      {
+        "best_completed_whole_capture_bytes": 333594624,
+        "budget_bytes": 4042752,
+        "gap_bytes": 329551872,
+        "met": false,
+        "multiple": 100
+      }
+    ]
+  },
+  "multipliers": [
+    {
+      "evidence": [
+        "research/decisions/0017-full-mathematical-state-snapshots-with-trust-fence.md",
+        "research/receipts/t11_126_6-failed-construction-scaling.md",
+        "research/receipts/t11_126_4-mathematical-transactions.md"
+      ],
+      "id": "M1",
+      "mechanisms": [
+        "tools/math_state_snapshot.py",
+        "tools/mathematical_transaction.py",
+        "tools/failed_construction_benchmark.py"
+      ],
+      "name": "snapshots",
+      "next_action": "Production-wire layered snapshots/restore with trust-fence verification before obligations.",
+      "observed_in": "transactions.restore, transactions.snapshot_isolation, failed_construction.restore",
+      "status": "prototype"
+    },
+    {
+      "evidence": [
+        "research/receipts/xcii756-linear-bound-cert.md",
+        "research/receipts/xcii733-adaptive-sparse-linear-certificate.md",
+        "research/receipts/xcii734-incremental-dsfb.md",
+        "research/receipts/t11_126_7-compact-evidence-infrastructure.md"
+      ],
+      "id": "M2",
+      "mechanisms": [
+        "tools/linear_bound_cert.py",
+        "tools/sparse_linear_cert.rs",
+        "tools/incremental_dsfb.rs",
+        "tools/evidence_store.py"
+      ],
+      "name": "canonicalisation",
+      "next_action": "Complete T11.118.11 certified canonicalisation and proof-preserving equivalence recognition with correspondence-cost metrics.",
+      "observed_in": "compact_evidence, transactions.snapshot_isolation",
+      "status": "prototype"
+    },
+    {
+      "evidence": [
+        "research/receipts/t11_126_10-fwd-integrality-aggregate.md",
+        "research/receipts/xcii729-width-generic-instantiation.md",
+        "research/axis-a/coverage-frontier.md"
+      ],
+      "id": "M3",
+      "mechanisms": [
+        "tools/bridge_fwd_mont.ml",
+        "tools/bridge.ml",
+        "tools/coverage_frontier.py"
+      ],
+      "name": "generalisation",
+      "next_action": "Generalise the bounded certificate/carry closure to the 19th branch and width-parametric constructors (T11.118.13).",
+      "observed_in": "open_blockers.fwd_mont_branch_19, coverage",
+      "status": "prototype"
+    },
+    {
+      "evidence": [
+        "research/receipts/t11_126_4-mathematical-transactions.md",
+        "research/receipts/t11_126_7-compact-evidence-infrastructure.md",
+        "research/decisions/0017-full-mathematical-state-snapshots-with-trust-fence.md"
+      ],
+      "id": "M4",
+      "mechanisms": [
+        "tools/mathematical_transaction.py",
+        "tools/evidence_store.py",
+        "tools/math_state_snapshot.py"
+      ],
+      "name": "hash-consing",
+      "next_action": "Carry weak interning/content addressing into the shared construction representation without assuming hash identity implies semantic equivalence.",
+      "observed_in": "transactions.bounded_cache, compact_evidence.receipts",
+      "status": "prototype"
+    },
+    {
+      "evidence": [
+        "research/receipts/t11_126_6-failed-construction-scaling.md",
+        "research/receipts/t11_126_14-bridge-cache-retention.md",
+        "research/receipts/t11_126_4-mathematical-transactions.md"
+      ],
+      "id": "M5",
+      "mechanisms": [
+        "tools/mathematical_transaction.py",
+        "tools/failed_construction_benchmark.py",
+        "tools/bridge.ml",
+        "tools/bridge_fwd_mont.ml",
+        "tools/memory_ledger.py"
+      ],
+      "name": "liveness",
+      "next_action": "Implement emitter last-use dead-fact dropping and pebbling-aware scheduling (T11.123.4/.11); the bridge attempt-scoped cleanup is already source-wired.",
+      "observed_in": "failed_construction.scaling, transactions.failure_rollback, gates",
+      "status": "prototype"
+    },
+    {
+      "evidence": [
+        "research/receipts/xcii734-incremental-dsfb.md",
+        "research/receipts/t11_126_4-mathematical-transactions.md"
+      ],
+      "id": "M6",
+      "mechanisms": [
+        "tools/incremental_dsfb.rs",
+        "tools/incremental_dsfb_bench.py",
+        "tools/mathematical_transaction.py",
+        "tools/lemma_cache.py"
+      ],
+      "name": "incremental computation",
+      "next_action": "Integrate the incremental exact engine into production construction and measure matched end-to-end runs.",
+      "observed_in": "failed_construction, transactions.verified_commit",
+      "status": "prototype"
+    },
+    {
+      "evidence": [
+        "research/receipts/xcii734-incremental-dsfb.md",
+        "research/receipts/t11_126_4-mathematical-transactions.md",
+        "research/16-DSFB-FRONTIER-2026-12.md"
+      ],
+      "id": "M7",
+      "mechanisms": [
+        "tools/incremental_dsfb.rs",
+        "tools/linear_bound_cert.py",
+        "tools/failure_memory.py",
+        "tools/coverage_frontier.py"
+      ],
+      "name": "DSFB",
+      "next_action": "Advance obstruction-indexed discovery toward a kernel-checked development close with a measured causal ablation; do not claim autonomy.",
+      "observed_in": "transactions.failure_rollback.uniform_obstruction, strict_admissions.proof_consultation_log_lines",
+      "status": "prototype"
+    },
+    {
+      "evidence": [
+        "research/receipts/t11_126_4-mathematical-transactions.md",
+        "research/receipts/xcii734-incremental-dsfb.md"
+      ],
+      "id": "M8",
+      "mechanisms": [
+        "tools/mathematical_transaction.py",
+        "tools/incremental_dsfb.rs",
+        "tools/lemma_cache.py",
+        "dev/failure_store/store.py"
+      ],
+      "name": "dependency-directed invalidation",
+      "next_action": "Wire dependency-directed invalidation into the shared construction context and proof/certificate replay (T11.118.16, T11.124.9).",
+      "observed_in": "transactions.failure_rollback, transactions.snapshot_isolation, failed_construction.scaling",
+      "status": "prototype"
+    },
+    {
+      "evidence": [
+        "research/decisions/0027-memory-accounting-model-and-exclusive-host-mode.md",
+        "research/decisions/0029-runtime-stage-cgroup-gate.md",
+        "research/receipts/t11_126_5-measurement-taxonomy.md",
+        "research/receipts/t11_126_13-runtime-stage-cgroup-gate.md",
+        "research/receipts/t11_126_4-mathematical-transactions.md"
+      ],
+      "id": "M9",
+      "mechanisms": [
+        "tools/memory_ledger.py",
+        "tools/cap.sh",
+        "tools/cap_rss.sh",
+        "tools/mem_policy.py",
+        "tools/mathematical_transaction.py",
+        "tools/tomont_memory_diagnosis.py"
+      ],
+      "name": "memory-aware planning",
+      "next_action": "Turn the implemented measurement taxonomy/gates into a predictive planner J(d)=alpha*T+beta*M_peak+gamma*A+delta*S subject to identical assurance.",
+      "observed_in": "memory_ladder, gates_and_decisions, transactions.admission",
+      "status": "prototype"
+    }
+  ],
+  "open_blockers": [
+    {
+      "bridge_done": 18,
+      "bridge_entry": 19,
+      "checked": false,
+      "id": "fwd_mont_branch_19_residual_binary_atoms",
+      "max_marker_gc_live_bytes": 779881472,
+      "peak_cgroup_bytes": 1233027072,
+      "refusal_line": "74696:ANSWER_EXCEPTION: Failure(\"FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms (limit 4)\")",
+      "residual_binary_atoms": 12,
+      "run_rc": 5,
+      "source": [
+        "research/receipts/t11_126_10-measurements/target_900_summary.json",
+        "research/receipts/t11_126_10-measurements/target_900_refusal_lines.txt"
+      ],
+      "split_limit": 4,
+      "status": "open"
+    },
+    {
+      "completed_kernel_verdict": false,
+      "id": "sub_gigabyte_completed_proof_target",
+      "met": false,
+      "observed_peak_cgroup_bytes": 1233027072,
+      "source": [
+        "research/receipts/t11_126_10-measurements/target_900_summary.json",
+        "research/receipts/t11_126_10-measurements/target_900_refusal_lines.txt"
+      ],
+      "status": "not_met",
+      "threshold_bytes": 1073741824
+    },
+    {
+      "id": "unsupported_coverage_rows",
+      "remaining": 619,
+      "source": [
+        "research/axis-a/coverage-summary.json"
+      ],
+      "status": "open",
+      "total": 898
+    },
+    {
+      "id": "strict_admission_pending_repair",
+      "pending_repair_unbound": 33,
+      "self_contained_accepted": 246,
+      "source": [
+        "research/axis-a/self-containment-admission-status.json"
+      ],
+      "status": "open"
+    }
+  ],
+  "schema": "tekmerion.doctrine-progress/v1",
+  "scope": "Read-only deterministic derivation from committed reports and measurement receipts; no coverage, reserve, admission, kernel, soundness or memory-gate verdict is changed; no generated axis-a file or historical receipt is modified.",
+  "sources": [
+    {
+      "bytes": 24584,
+      "path": "research/axis-a/clean-provenance-status.json",
+      "sha256": "79cd0d0bdbf6c040504acbc23bc8ed64d2ddca740ac255b5c90d29fd9787801e"
+    },
+    {
+      "bytes": 4099,
+      "path": "research/axis-a/coverage-summary.json",
+      "sha256": "f09628d9894a4347da937249f6d1f572feabb48b77f12a30bf8d8accd85092c7"
+    },
+    {
+      "bytes": 0,
+      "path": "research/axis-a/proof-consultations.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 165427,
+      "path": "research/axis-a/self-containment-admission-status.json",
+      "sha256": "98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0"
+    },
+    {
+      "bytes": 18806,
+      "path": "research/decisions/0027-memory-accounting-model-and-exclusive-host-mode.md",
+      "sha256": "19c6a2a5fb6af5198d2f56b731f465f9a6d5b816acecd54b997faf00289634cc"
+    },
+    {
+      "bytes": 8627,
+      "path": "research/decisions/0029-runtime-stage-cgroup-gate.md",
+      "sha256": "5b370f81115304d25d6e026308d051d2fa44e88c19d742d85ad72f97271ee211"
+    },
+    {
+      "bytes": 2111016,
+      "path": "research/receipts/t11_124_3-measurements/dev_real_p384_old_matched.json",
+      "sha256": "bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a"
+    },
+    {
+      "bytes": 192,
+      "path": "research/receipts/t11_126_10-measurements/target_900_refusal_lines.txt",
+      "sha256": "bfb1ba1c0936de4055884f3e90efaacd13c3630357a3d402c5aecd304340368d"
+    },
+    {
+      "bytes": 4572,
+      "path": "research/receipts/t11_126_10-measurements/target_900_summary.json",
+      "sha256": "364aa46b7f01a909f320579afd87277b50909c841152b162ab22059ca9c46eb1"
+    },
+    {
+      "bytes": 20373,
+      "path": "research/receipts/t11_126_12-measurements/t11_126_12_summary.json",
+      "sha256": "9efc4bfe535b0ea678f6852a1b5d40d73e44e6f96a0755e6ad030594e22d4ca5"
+    },
+    {
+      "bytes": 20002,
+      "path": "research/receipts/t11_126_13-measurements/t11_126_13_gate_summary.json",
+      "sha256": "f060bf6d733edfd9d62b5e80e56770d0a276c70bd669e16252755a724362ca58"
+    },
+    {
+      "bytes": 4124,
+      "path": "research/receipts/t11_126_14-measurements/dev_real_p384_summary.json",
+      "sha256": "34d454e45c045bd9e165278b8365c59b249853e958ded5770142e230b86c7770"
+    },
+    {
+      "bytes": 6511,
+      "path": "research/receipts/t11_126_4-measurements/bench.json",
+      "sha256": "f5fb8647253131ff12aa5164b7dcf3a643aa4a0c94265b47597d64f5b5f34960"
+    },
+    {
+      "bytes": 1399,
+      "path": "research/receipts/t11_126_4-measurements/ingest.json",
+      "sha256": "6f27cfc91c458fa09655dc744eec6adbe6fa746dbf075a12517e777455c9bad4"
+    },
+    {
+      "bytes": 21894,
+      "path": "research/receipts/t11_126_5-measurements/t11_126_5_summary.json",
+      "sha256": "97d935ece7c5f6dcfa344419f3eba79e06d3f9237080bbec584c798cb7ace50f"
+    },
+    {
+      "bytes": 73687,
+      "path": "research/receipts/t11_126_6-measurements/failed_construction_benchmark.json",
+      "sha256": "ee4f8995463281a442ac35d09f6696d07a2a967b25e501f551ea4b7b9b7c71bd"
+    },
+    {
+      "bytes": 830,
+      "path": "research/receipts/t11_126_7-measurements/stats_huge.json",
+      "sha256": "429b9720a41b270005ed68eb0ee531650e7e620b9f552860b532a69c546567c6"
+    },
+    {
+      "bytes": 1385,
+      "path": "research/receipts/t11_126_7-measurements/stats_receipts.json",
+      "sha256": "fcdc6bde0ccf0e46727c9352a9eefdab22b1137c691e472c481c3fca1edd865d"
+    }
+  ],
+  "strict_admissions": {
+    "accepted_fraction_percent": 31.069042,
+    "clean_provenance_self_contained_accepted": 1,
+    "independently_constructed_claim": false,
+    "next_actions": [
+      {
+        "action": "Close the open forward-Montgomery branch with a generic bounded certificate and evaluate only through the official/kernel path; no coverage credit before a checked verdict and admission.",
+        "admission_effect": "Potential constructor capability; strict admission requires official evaluator OK plus provenance/self-containment.",
+        "id": "N1",
+        "tracks": [
+          "open_blockers.fwd_mont_branch_19_residual_binary_atoms"
+        ]
+      },
+      {
+        "action": "Promote incremental, transaction/snapshot, canonical-certificate and compact-evidence prototypes into the production construction path and report matched-policy measurements.",
+        "admission_effect": "Improves construction cost/memory per obligation; can accelerate future admissions but adds zero accepted rows by itself.",
+        "id": "N2",
+        "tracks": [
+          "memory_ladder",
+          "transactions",
+          "compact_evidence"
+        ]
+      },
+      {
+        "action": "Repair the pending strict self-containment gaps through a sanctioned repair path without editing the 279-row historical ledger.",
+        "admission_effect": "Can increase strict self-contained admission within the existing accepted count; no coverage cell is mutated.",
+        "id": "N3",
+        "tracks": [
+          "coverage.strict_admission.pending_repair_unbound"
+        ]
+      },
+      {
+        "action": "Grow the separate post-lock clean-provenance self-contained headline via clean constructions; keep it separate from historical acceptance and make no independent-construction claim.",
+        "admission_effect": "Strengthens provenance assurance for future rows; never substituted for the 279/898 historical headline.",
+        "id": "N4",
+        "tracks": [
+          "coverage.clean_provenance"
+        ]
+      },
+      {
+        "action": "Meet the sub-gigabyte completed-proof target with a checked development verdict and matched-policy evidence before any sealed/reserve planning.",
+        "admission_effect": "Memory frontier progress only; admission still requires the full assurance path.",
+        "id": "N5",
+        "tracks": [
+          "open_blockers.sub_gigabyte_completed_proof_target",
+          "memory_ladder"
+        ]
+      }
+    ],
+    "non_negotiable_constraints": [
+      "Coverage changes only through official-evaluator acceptance and the committed admission path.",
+      "Every admitted answer remains bound to statement, artifact, dependency closure and provenance.",
+      "Human proof consultation remains zero (proof-consultations log must stay 0 lines).",
+      "Memory efficiency is not a substitute for a kernel-checked verdict and never weakens sealed noninterference.",
+      "Generated coverage/admission ledgers and historical receipts are not edited by optimisation work."
+    ],
+    "official_accepted": 279,
+    "pending_repair_unbound": 33,
+    "proof_consultation_log_lines": 0,
+    "strict_self_contained_accepted": 246,
+    "target_total": 898,
+    "unsupported": 619
+  },
+  "task": "T11.126.8",
+  "transactions": {
+    "admission": {
+      "budget_bytes": 1000000,
+      "live_cap_4g_legacy": {
+        "available_bytes": 12591357952,
+        "cap_bytes": 4294967296,
+        "fail_closed": true,
+        "policy": "legacy_3x",
+        "reason": "insufficient-available-memory",
+        "required_bytes": 12884901888,
+        "reserve_bytes": null,
+        "schema": "tekmerion.math-transaction-host-gate/v1",
+        "verdict": "refuse"
+      },
+      "live_cap_4g_reserve": {
+        "available_bytes": 12591357952,
+        "cap_bytes": 4294967296,
+        "fail_closed": true,
+        "policy": "reserve",
+        "reason": "insufficient-available-memory",
+        "required_bytes": 12884901888,
+        "reserve_bytes": 8589934592,
+        "schema": "tekmerion.math-transaction-host-gate/v1",
+        "verdict": "refuse"
+      },
+      "peak_reserved_bytes": 800000,
+      "refused_admissions": 1,
+      "reservations": 3,
+      "scheduler_refusals": 1
+    },
+    "bounded_cache": {
+      "cache_bytes": 5440,
+      "cache_entries": 64,
+      "cache_max_bytes": 65536,
+      "cache_max_entries": 64,
+      "evictions": 1936,
+      "insertions": 2000,
+      "interner_live_after_cache_clear": 0,
+      "interner_live_with_cache": 64,
+      "too_large_refused": true
+    },
+    "commit_rejection": {
+      "committed_unchanged": true,
+      "expected_rejections": 5,
+      "rejected_attempts": 5
+    },
+    "failure_rollback": {
+      "live_byte_slope": 0.0,
+      "live_node_slope": 0.0,
+      "uniform_obstruction": {
+        "ledger_bytes": 733,
+        "ledger_max_bytes_bound": 1048576,
+        "ledger_records": 1,
+        "max_obstruction_bytes": 733,
+        "occurrences": 11111
+      }
+    },
+    "gc": {
+      "collections_delta": 0,
+      "disabled_during_measurement": true,
+      "forced_gc_calls": 0
+    },
+    "real_report_ingest": {
+      "cases_processed": 14,
+      "committed_cases": 9,
+      "committed_entries": 10,
+      "committed_reachable_nodes": 19,
+      "failure_events_represented": 22321,
+      "max_abandoned_live_delta_bytes": 336,
+      "max_legitimate_live_delta_bytes": 10800064,
+      "max_measured_fail_message_bytes": 77,
+      "obstruction_cases": 14,
+      "obstruction_ledger_bytes": 12978,
+      "obstruction_max_bytes": 942,
+      "rejected_cases": 0,
+      "report_gate_passed": true,
+      "restore_cycles": 100,
+      "restore_verified": 100
+    },
+    "restore": {
+      "committed_entries_after_restore": 1,
+      "delta_nodes_slope": 0.0,
+      "final_delta_nodes": 0,
+      "iterations": 100,
+      "max_abs_delta_nodes": 0,
+      "snapshot_restore_verified": true,
+      "verified": 100
+    },
+    "snapshot_isolation": {
+      "committed_digest_unchanged": true,
+      "shared_base_nodes_snap0_tx1_snapshot": 49,
+      "shared_base_nodes_snap0_tx2": 49,
+      "snapshot_survived_rollback": true,
+      "tx1_sees_tx2": false,
+      "tx1_snapshot_reachable_nodes": 50,
+      "tx2_reachable_nodes": 50,
+      "tx2_sees_tx1": false
+    },
+    "sources": [
+      "research/receipts/t11_126_4-measurements/bench.json",
+      "research/receipts/t11_126_4-measurements/ingest.json"
+    ],
+    "verified_commit": {
+      "commits": 101,
+      "committed_entries": 2,
+      "committed_reachable_nodes": 58,
+      "interner_live_nodes": 58,
+      "retained_node_growth": 9
+    }
+  }
+}
