@@ -1158,6 +1158,12 @@ six-operation contract (`reason`/`check`/`discover`/`generalize`/`retrieve`/
 
 ## T11.130 — CLI experience and execution observability (review intake 2026-12-20)
 
+**Implementation language: Rust only.** The Python reference prototype is not
+to be extended for this programme. Build native Rust modules/binaries (using
+existing Rust authority binaries and repo evidence data); no new Python and no
+runtime dependency on Python. Port any Python API logic needed for the CLI
+into Rust as part of the porting programme T11.131.
+
 - [ ] **T11.130.1 (P0) Live execution interface bound to real engine events.**
   Display only authoritative engine events (no artificial progress bars or
   fabricated percentages): phases (load semantics, resolve dependencies,
@@ -1268,5 +1274,106 @@ six-operation contract (`reason`/`check`/`discover`/`generalize`/`retrieve`/
   coverage/regression; VI hardening benchmarks/pseudo-terminal tests/replay/
   cross-platform/semantic equivalence. *Acceptance:* phase-by-phase progress/
   tests/measurements/receipt; pushed/mirrored.
+
+## T11.131 — Rust port of all Python tooling (review intake 2026-12-20)
+
+The user directive is explicit: Python was prototyping only and everything in
+Python must be ported to Rust. No new Python is permitted; T11.130 must be
+implemented in Rust. Port in dependency order, preserve behaviour/exit codes/
+schemas, add Rust tests, and remove Python only after its callers are ported.
+
+- [ ] **T11.131.0 (P0) Complete Python inventory and porting ledger.** Enumerate
+  every Python file in the repository (tools/, dev/, tests/, root scripts),
+  classify by subsystem, callers, tests, CLI/API contracts and target Rust
+  module/binary; generate a compact machine-readable inventory and progress
+  tracker that fails if an unclassified Python file exists. Record migration
+  order and no-new-Python rule. *Acceptance:* inventory/ledger/check + tests +
+  receipt; pushed/mirrored.
+
+- [ ] **T11.131.1 (P0) Rust shared tooling foundation.** Extend the Rust tooling
+  layer (JSON number/object helpers, canonical/sorted JSON, CSV, SHA-256,
+  argv/CLI parsing, error/exit-code model, subprocess helper, path-confine/
+  refusal rules, deterministic time/state) enough to replace Python stdlib
+  patterns used by the reference API/CLI without external crates (or only
+  already-vendored/cached crates subject to dependency policy). *Acceptance:*
+  shared modules/tests + offline build; pushed/mirrored.
+
+- [ ] **T11.131.2 (P0) Port the reference API and CLI surface to Rust.** Port
+  `tools/tekmerion_api.py` operations/schemas/exit codes/canonical envelope and
+  its developer dependencies (`tools/claim_assessment.py`,
+  `tools/evidence_dimensions.py`, `dev/failure_store/store.py`,
+  `tools/supersession.py`, coverage lookup, failure/obstruction analysis) to a
+  Rust binary/library with behavioral parity tests against recorded Python
+  outputs (generated before removal), including stable errors and path
+  confinement. No Python at runtime. *Acceptance:* parity tests + binary/CLI +
+  receipt; pushed/mirrored.
+
+- [ ] **T11.131.3 (P0) Port measurement, memory ledger and gate tooling.** Port
+  `memory_ledger.py`, `tomont_memory_diagnosis.py`, `rss_sampler.py` (where
+  used), `mem_policy.py`, `lifecycle_perf_receipt.py`,
+  `performance_ambitions_report.py`, `marginal_cost.py`, `research_dashboard.py`,
+  `doctrine_progress.py`, `coverage_frontier*.py`, `ots_status.py` and their
+  check/report modes to Rust with parity and check tests; remove Python after
+  callers migrate. *Acceptance:* ported binaries + parity/check tests + receipt;
+  pushed/mirrored.
+
+- [ ] **T11.131.4 (P0) Port evidence store, transaction and benchmark tooling.**
+  Port `evidence_store.py`, `mathematical_transaction.py`,
+  `failed_construction_benchmark.py` and related evidence/benchmark utilities to
+  Rust; preserve lossless compressed content-addressed round-trip (using
+  available codecs or reviewed dependency/system codec), integrity/corruption
+  tests, bounded state and scaling measurements. *Acceptance:* Rust
+  implementation/parity/codec tests + measurements/receipt; pushed/mirrored.
+
+- [ ] **T11.131.5 (P0) Port TODO/commit/receipt and governance tooling.** Port
+  `todo_split.py`, `todo_index.py`, `todo_lint.py`, `receipt_lint.py`,
+  `commit_subject_check.py`, `commit_attribution.py`, `hf_mirror_map.py`,
+  `hf_direct_sync.py` and remaining repository governance scripts to Rust;
+  preserve CI/git-hook usage and update hooks/docs. *Acceptance:* ported
+  binaries + tests + hooks/receipt; pushed/mirrored.
+
+- [ ] **T11.131.6 (P0) Port corpus, mutation, red-team and sealed-evaluation
+  tooling.** Port `dev_corpus_*.py`, `template_provenance.py`, `redteam_*.py`,
+  `mutation_*.py`, `sampled_mutation.py`, `sealed_*.py`, `reserve_populations.py`,
+  `reserve_scope.py`, `reserve_v4_metadata.py`, `attempt_*.py`,
+  `answer_*.py`, `clean_provenance_status.py`, `self_containment_*.py`,
+  `frozen_artifact.py`, `emission_census.py`, `variant_*_manifest.py`,
+  `classify_sealed_targets.py`, `select_sealed_targets.py`,
+  `extract_sealed_queries.py`, `make_sealed_manifest.py`,
+  `freeze_sealed_engine.py` and related assurance scripts to Rust; keep sealed
+  evidence untouched and parity tests. *Acceptance:* ported modules/tests/
+  receipts; pushed/mirrored.
+
+- [ ] **T11.131.7 (P1) Port remaining arithmetic/proof/experiment Python
+  scripts and dev prototypes.** Port `modular_arith.py`, `product_lattice*.py`,
+  `instruction_sim_cache.py`, `lemma_cache.py`, `engine_prediction.py`,
+  `concrete_counterexample.py`, `linear_bound_cert.py`, `math_state_snapshot.py`,
+  `tiered_exact_arith_bench.py`, `sparse_linear_bench.py`,
+  `incremental_dsfb_bench.py`, `bounded_parallel_bench.py`,
+  `mont_calculus_metrics.py`, `scalar_calculus_metrics.py`, `carry_mask_replay.py`,
+  `n25519_reduce_replay.py`, `proof_dag_build.py`, `conservation_digests.py`,
+  `go_addmulvvw_*.py`, `acceleration_policy.py`, `attempt_budget.py`,
+  `session_budget.py`, `rate_*.py`, `failure_memory.py`, `hand_choices.py`,
+  `current_evidence.py`, `pending_repair_ledger.py`, `sealed_report.py`, and
+  remaining Python tools under `dev/` (`assurance_lifecycle`,
+  `todo_tracker`, `research_scheduler`, `invariant_placement`,
+  `dsfb_discovery`, `e2e_demo`, `failure_store`, demos). *Acceptance:* ported
+  modules/tests/parity + receipt; pushed/mirrored.
+
+- [ ] **T11.131.8 (P0) Port Python tests and remove Python runtime/tooling.**
+  Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or
+  retired where superseded by Rust parity tests; convert shell hooks/scripts
+  that invoke Python to Rust binaries; then delete Python modules only after a
+  dependency scan proves no live callers; add a lint/CI gate refusing new
+  `.py` files and Python invocations in production scripts. *Acceptance:* zero
+  production Python runtime dependencies + passing Rust tests + deletion
+  ledger/receipt; pushed/mirrored.
+
+- [ ] **T11.131.9 (P0) Port verification and regression gates.** For each
+  ported subsystem compare Rust vs Python outputs byte-for-byte on fixtures
+  (generated while Python still exists), preserve deterministic ordering,
+  refusal classes and exit codes; benchmark parity; run full Rust test suite
+  with `tools/cap.sh` and offline cargo settings. *Acceptance:* parity matrix/
+  benchmarks/tests/receipt; pushed/mirrored.
 
 ---
