@@ -16,9 +16,9 @@ Python was prototyping only. New scripts, tests, hooks and tooling must be Rust;
 - Total bytes: 9163054
 - Total lines: 222794
 - Status counts:
-  - `pending`: 317
-  - `ported`: 0
-  - `blocking`: 5
+  - `pending`: 314
+  - `ported`: 8
+  - `blocking`: 0
   - `retired`: 0
 
 ### Subsystem counts
@@ -92,7 +92,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `dev/dsfb_discovery/test_discovery.py` | 409 | 16624 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/dev_dsfb_discovery_test_discovery.rs` |
 | `dev/e2e_demo/demo.py` | 997 | 35529 | `dev-prototypes` | T11.131.7 | P1 | pending | 13 | `src/tools/dev_e2e_demo_demo.rs` |
 | `dev/e2e_demo/test_demo.py` | 238 | 9374 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/dev_e2e_demo_test_demo.rs` |
-| `dev/failure_store/store.py` | 2792 | 108534 | `reference-api` | T11.131.2 | P0 | blocking | 40 | `src/tools/failure_store.rs` |
+| `dev/failure_store/store.py` | 2792 | 108534 | `reference-api` | T11.131.2 | P0 | ported | 59 | `src/tools/failure_store.rs` |
 | `dev/invariant_placement/demo.py` | 246 | 7838 | `dev-prototypes` | T11.131.7 | P1 | pending | 12 | `src/tools/dev_invariant_placement_demo.rs` |
 | `dev/invariant_placement/placement.py` | 732 | 26379 | `dev-prototypes` | T11.131.7 | P1 | pending | 2 | `src/tools/dev_invariant_placement_placement.rs` |
 | `dev/invariant_placement/test_placement.py` | 220 | 8351 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/dev_invariant_placement_test_placement.rs` |
@@ -297,22 +297,22 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/arm_registry_coverage.py` | 332 | 12429 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 5 | `src/bin/arm_registry_coverage.rs` |
 | `tools/attempt_budget.py` | 1277 | 51030 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 23 | `src/bin/attempt_budget.rs` |
 | `tools/attempt_ledger.py` | 1205 | 49863 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 16 | `src/bin/attempt_ledger.rs` |
-| `tools/bound_observation_from_capture.py` | 654 | 26699 | `reference-api` | T11.131.2 | P0 | pending | 21 | `src/tools/bound_observation.rs` |
+| `tools/bound_observation_from_capture.py` | 654 | 26699 | `reference-api` | T11.131.2 | P0 | ported | 23 | `src/tools/bound_observation.rs` |
 | `tools/bounded_parallel_bench.py` | 539 | 20261 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 4 | `src/bin/bounded_parallel_bench.rs` |
 | `tools/carry_mask_replay.py` | 92 | 3272 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 5 | `src/bin/carry_mask_replay.rs` |
-| `tools/claim_assessment.py` | 1045 | 39884 | `reference-api` | T11.131.2 | P0 | blocking | 24 | `src/tools/claim_assessment.rs` |
-| `tools/claim_range_check.py` | 265 | 8718 | `reference-api` | T11.131.2 | P0 | pending | 5 | `src/tools/claim_range_check.rs` |
+| `tools/claim_assessment.py` | 1045 | 39884 | `reference-api` | T11.131.2 | P0 | ported | 43 | `src/tools/claim_assessment.rs` |
+| `tools/claim_range_check.py` | 265 | 8718 | `reference-api` | T11.131.2 | P0 | ported | 7 | `src/tools/claim_range_check.rs` |
 | `tools/classify_sealed_targets.py` | 987 | 35980 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 7 | `src/bin/classify_sealed_targets.rs` |
 | `tools/clean_provenance_status.py` | 640 | 28595 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 6 | `src/bin/clean_provenance_status.rs` |
 | `tools/commit_attribution.py` | 278 | 10446 | `governance` | T11.131.5 | P0 | pending | 5 | `src/bin/commit_attribution.rs` |
-| `tools/commit_subject_check.py` | 1771 | 58378 | `governance` | T11.131.5 | P0 | pending | 16 | `src/bin/commit_subject_check.rs` |
+| `tools/commit_subject_check.py` | 1771 | 58378 | `governance` | T11.131.5 | P0 | pending | 17 | `src/bin/commit_subject_check.rs` |
 | `tools/concrete_counterexample.py` | 1399 | 54519 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 13 | `src/bin/concrete_counterexample.rs` |
 | `tools/conservation_digests.py` | 209 | 8399 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 6 | `src/bin/conservation_digests.rs` |
 | `tools/coverage_frontier.py` | 3254 | 153360 | `measurement` | T11.131.3 | P0 | pending | 27 | `src/bin/coverage_frontier.rs` |
 | `tools/coverage_frontier_metamorphic.py` | 416 | 19964 | `measurement` | T11.131.3 | P0 | pending | 8 | `src/bin/coverage_frontier_metamorphic.rs` |
-| `tools/coverage_lattice.py` | 842 | 30724 | `reference-api` | T11.131.2 | P0 | pending | 11 | `src/tools/coverage_lattice.rs` |
-| `tools/current_evidence.py` | 1520 | 60841 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 94 | `src/bin/current_evidence.rs` |
-| `tools/dependency_closure.py` | 1375 | 53867 | `reference-api` | T11.131.2 | P0 | pending | 32 | `src/tools/dependency_closure.rs` |
+| `tools/coverage_lattice.py` | 842 | 30724 | `reference-api` | T11.131.2 | P0 | ported | 13 | `src/tools/coverage_lattice.rs` |
+| `tools/current_evidence.py` | 1520 | 60841 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 95 | `src/bin/current_evidence.rs` |
+| `tools/dependency_closure.py` | 1375 | 53867 | `reference-api` | T11.131.2 | P0 | ported | 34 | `src/tools/dependency_closure.rs` |
 | `tools/dev_corpus_cmul.py` | 797 | 29796 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 8 | `src/bin/dev_corpus_cmul.rs` |
 | `tools/dev_corpus_cmul_real.py` | 681 | 27192 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 2 | `src/bin/dev_corpus_cmul_real.rs` |
 | `tools/dev_corpus_mod.py` | 4346 | 186308 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 9 | `src/bin/dev_corpus_mod.rs` |
@@ -322,7 +322,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/doctrine_progress.py` | 1597 | 76450 | `measurement` | T11.131.3 | P0 | pending | 10 | `src/bin/doctrine_progress.rs` |
 | `tools/emission_census.py` | 399 | 15271 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 64 | `src/bin/emission_census.rs` |
 | `tools/engine_prediction.py` | 1508 | 60912 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 10 | `src/bin/engine_prediction.rs` |
-| `tools/evidence_dimensions.py` | 9533 | 407616 | `reference-api` | T11.131.2 | P0 | blocking | 220 | `src/tools/evidence_dimensions.rs` |
+| `tools/evidence_dimensions.py` | 9533 | 407616 | `reference-api` | T11.131.2 | P0 | pending | 242 | `src/tools/evidence_dimensions.rs` |
 | `tools/evidence_store.py` | 2307 | 92918 | `evidence-benchmark` | T11.131.4 | P0 | pending | 14 | `src/bin/evidence_store.rs` |
 | `tools/extract_sealed_queries.py` | 268 | 9774 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 18 | `src/bin/extract_sealed_queries.rs` |
 | `tools/failed_construction_benchmark.py` | 1031 | 43293 | `evidence-benchmark` | T11.131.4 | P0 | pending | 18 | `src/bin/failed_construction_benchmark.rs` |
@@ -361,7 +361,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/proof_dag_build.py` | 81 | 2847 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 5 | `src/bin/proof_dag_build.rs` |
 | `tools/rate_confidence_report.py` | 932 | 41959 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 8 | `src/bin/rate_confidence_report.rs` |
 | `tools/rate_stats.py` | 979 | 40383 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 12 | `src/bin/rate_stats.rs` |
-| `tools/re_adjudicate.py` | 1234 | 48982 | `governance` | T11.131.5 | P0 | pending | 29 | `src/bin/re_adjudicate.rs` |
+| `tools/re_adjudicate.py` | 1234 | 48982 | `governance` | T11.131.5 | P0 | pending | 30 | `src/bin/re_adjudicate.rs` |
 | `tools/receipt_lint.py` | 662 | 23490 | `governance` | T11.131.5 | P0 | pending | 134 | `src/bin/receipt_lint.rs` |
 | `tools/redteam_corpus.py` | 1755 | 70640 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 5 | `src/bin/redteam_corpus.rs` |
 | `tools/redteam_pipeline.py` | 2282 | 93634 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 8 | `src/bin/redteam_pipeline.rs` |
@@ -389,8 +389,8 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/session_budget.py` | 303 | 10304 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 52 | `src/bin/session_budget.rs` |
 | `tools/sparse_linear_bench.py` | 451 | 16070 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 5 | `src/bin/sparse_linear_bench.rs` |
 | `tools/strict_endpoint.py` | 265 | 10269 | `governance` | T11.131.5 | P0 | pending | 15 | `src/bin/strict_endpoint.rs` |
-| `tools/supersession.py` | 399 | 14496 | `reference-api` | T11.131.2 | P0 | blocking | 9 | `src/tools/supersession.rs` |
-| `tools/tekmerion_api.py` | 3724 | 133156 | `reference-api` | T11.131.2 | P0 | blocking | 27 | `src/bin/tekmerion_api.rs (+ src/tools/reference_api.rs)` |
+| `tools/supersession.py` | 399 | 14496 | `reference-api` | T11.131.2 | P0 | ported | 11 | `src/tools/supersession.rs` |
+| `tools/tekmerion_api.py` | 3724 | 133156 | `reference-api` | T11.131.2 | P0 | ported | 28 | `src/bin/tekmerion_api.rs (+ src/tools/reference_api.rs)` |
 | `tools/template_provenance.py` | 3340 | 149640 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 15 | `src/bin/template_provenance.rs` |
 | `tools/test_hf_mirror_map.py` | 206 | 7334 | `tests` | T11.131.8 | P0 | pending | 5 | `tests/test_hf_mirror_map.rs` |
 | `tools/test_research_dashboard.py` | 366 | 16666 | `tests` | T11.131.8 | P0 | pending | 20 | `tests/test_research_dashboard.rs` |

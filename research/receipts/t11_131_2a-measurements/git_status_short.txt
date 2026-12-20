@@ -1,0 +1,26 @@
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_2a-measurements/
+?? research/receipts/t11_131_2a-reference-api-core.md
+?? src/bin/bound_observation.rs
+?? src/bin/claim_assessment.rs
+?? src/bin/claim_range_check.rs
+?? src/bin/coverage_lattice.rs
+?? src/bin/dependency_closure.rs
+?? src/bin/failure_store.rs
+?? src/bin/supersession.rs
+?? src/bin/tekmerion_api.rs
+?? src/tools/bound_observation.rs
+?? src/tools/claim_assessment.rs
+?? src/tools/claim_range_check.rs
+?? src/tools/coverage_lattice.rs
+?? src/tools/dependency_closure.rs
+?? src/tools/evidence_keys.rs
+?? src/tools/failure_store.rs
+?? src/tools/reference_api.rs
+?? src/tools/supersession.rs
+?? tests/fixtures/t11_131_2a/
+?? tests/t11_131_2a_reference_api_core.rs

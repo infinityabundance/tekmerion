@@ -1,0 +1,4 @@
+events=10 diagnoses=11 links=7 negative=3 certified_impossibilities=0 logical_refutations=0
+PROVENANCE_DRIFT event c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068 src/tools/emit.rs recorded 9b61a4092bf2b24d479dd8582c1f39b1a2c20be964caf0dd775053e19dfe4468 current 9e16007d82b73220b89f70271a27684eaf95ca355d81e4e8e41a991371db5b43
+provenance_drift=1 (non-fatal: recorded source changed; event preserved, not rewritten)
+ok

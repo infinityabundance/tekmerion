@@ -1,0 +1,10 @@
+05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc  policy_refusal         policy-refusal             strict admission of a sealed observation for x86.bignum_madd.BIGNUM_MADD_CORRECT
+0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256  residual               typed-residual             sequential assembly of the principal transition with the stored-limb tail
+2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83  unsupported_semantics  unsupported-functionality  carry recurrence over a memory destination in the x86 typed lift
+317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6  backend_exception      implementation-fault       sealed adjudication of the renamed variant-A bignum_madd answer
+5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973  residual               typed-residual             compose the scheduled (reordered) bignum_madd outer loop
+742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e  residual               typed-residual             kernel instantiation of the assembled cmadd phase recurrences
+90ad1a7542b5945615b037707bbd3544c135fa9aaae92fb98eb56fe49710f24d  residual               typed-residual             structural close of NatMulAddMod (a*b+c) MOD n_25519
+b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a  resource_exhausted     exhausted-resources        sealed adjudication after the invariant-window order fix
+c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068  backend_exception      implementation-fault       kernel-check the emitted schedule-reordered madd candidate
+fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69  residual               typed-residual             per-round conditional modular-reduction lemma REDUCE_STEP_ARITH

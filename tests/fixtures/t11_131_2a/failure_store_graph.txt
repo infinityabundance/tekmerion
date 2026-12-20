@@ -1,0 +1,9 @@
+0de24003b469 --resolved_by[established]--> 742c3fc71843  (from is resolved by to)
+2f147c56a505 --resolved_by[established]--> 0de24003b469  (from is resolved by to)
+317fe20b63c4 --resolved_by[hypothesis]--> b893cbf384ff  (from is resolved by to)
+5020694644ce --refines[established]--> c39def44e61a  (from is refined to to (to is the smaller residual or record))
+742c3fc71843 --depends_on[established]--> 0de24003b469  (from depends on to)
+90ad1a7542b5 --refines[established]--> fec891158671  (from is refined to to (to is the smaller residual or record))
+b893cbf384ff --caused_by[hypothesis]--> 317fe20b63c4  (from was caused by to)
+
+links=7 established=5 hypothesis=2

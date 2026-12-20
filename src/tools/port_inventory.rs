@@ -249,6 +249,8 @@ const CALLER_SCAN_EXCLUDES: &[&str] = &[
     OVERRIDES_PATH,
     "research/receipts/t11_131_0_1-rust-port-inventory-foundation.md",
     "research/receipts/t11_131_0_1-measurements/",
+    "research/receipts/t11_131_2a-reference-api-core.md",
+    "research/receipts/t11_131_2a-measurements/",
     "src/tools/port_inventory.rs",
     "src/bin/port_inventory.rs",
     "tests/t11_131_0_1_inventory_foundation.rs",
@@ -1369,8 +1371,14 @@ pub fn analyze(root: &Path, overrides: &Overrides) -> Result<Inventory, Vec<Inve
                 if classification.status == STATUS_BLOCKING && notes.is_empty() {
                     notes = BLOCKING_NOTE.to_string();
                 }
+                let explicitly_pending = overrides
+                    .files
+                    .get(&file.path)
+                    .and_then(|over| over.status.as_deref())
+                    == Some(STATUS_PENDING);
                 if classification.status == STATUS_PENDING
                     && BLOCKING_PATHS.contains(&file.path.as_str())
+                    && !explicitly_pending
                 {
                     classification.status = STATUS_BLOCKING.to_string();
                     if notes.is_empty() {

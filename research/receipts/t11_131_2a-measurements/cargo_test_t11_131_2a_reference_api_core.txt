@@ -1,0 +1,22 @@
+cap.sh: preflight memory available_gb=61 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+    Finished `test` profile [unoptimized] target(s) in 7.05s
+     Running tests/t11_131_2a_reference_api_core.rs (target/debug/deps/t11_131_2a_reference_api_core-cbe42eb86536fa9a)
+
+running 12 tests
+test claim_assessment_refuses_deferred_kinds_and_accepts_native_kinds ... ok
+test bound_observation_cli_reports_structured_blocker ... ok
+test schemas_are_present_and_match_embedded_canonical_copies ... ok
+test api_proof_check_matches_recorded_fixture_except_wall_timings ... ok
+test deferred_evidence_dimensions_surface_is_a_structured_blocker ... ok
+test api_errors_exit_codes_and_path_confinement ... ok
+test coverage_lattice_matches_committed_outputs ... ok
+test failure_store_core_append_only_and_index_reproduction ... ok
+test tool_cli_parity_fixtures ... ok
+test claim_range_check_git_logic_and_python_checker_refusal ... ok
+test api_parity_fixtures_match_byte_for_byte ... ok
+test dependency_closure_audit_matches_committed_outputs_and_blocks_substitution ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+cap.sh: group=2355191 rc=0 sampled_group_peak_rss_kb=3407000 max_process_vmhwm_kb=1917220 elapsed_s=7.544

@@ -1172,6 +1172,16 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   outputs (generated before removal), including stable errors and path
   confinement. No Python at runtime. *Acceptance:* parity tests + binary/CLI +
   receipt; pushed/mirrored.
+  **Progress (XCII.797, part 1/2):** ported `dev/failure_store/store.py`,
+  `tools/supersession.py`, `tools/claim_assessment.py`,
+  `tools/claim_range_check.py`, `tools/bound_observation_from_capture.py`,
+  `tools/coverage_lattice.py`, `tools/dependency_closure.py` and
+  `tools/tekmerion_api.py` to Rust modules/binaries with 12 byte-identical
+  parity fixture tests; 13 native API operations work; evidence-bundle xz
+  digest, `withholding.status`, admission/construction full validators and
+  bound-observation build remain explicit structured blockers deferring to
+  `tools/evidence_dimensions.py` (part 2) and governance checker port. Receipt
+  `t11_131_2a-reference-api-core.md`; keep open for T11.131.2b.
 
 - [ ] **T11.131.3 (P0) Port measurement, memory ledger and gate tooling.** Port
   `memory_ledger.py`, `tomont_memory_diagnosis.py`, `rss_sampler.py` (where

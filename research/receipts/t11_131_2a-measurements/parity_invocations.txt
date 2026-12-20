@@ -1,0 +1,60 @@
+# T11.131.2a representative CLI/API parity invocations (Rust vs recorded Python fixtures)
+## tool versions
+rust api binary: target/debug/tekmerion_api
+## API parity (byte comparison)
+api_capabilities rc=0 MATCH rust_sha256=d06789ecf4017fcdbdef2aa42fbb4a7b37fa58660923c93fb6f430ee12a1c2da fixture_sha256=d06789ecf4017fcdbdef2aa42fbb4a7b37fa58660923c93fb6f430ee12a1c2da
+api_claim_assess_variant rc=1 MATCH rust_sha256=353b0f92fa2cc4d5198382981e9ba153d64a3d4be3471b15ce784d3c2c5360ab fixture_sha256=353b0f92fa2cc4d5198382981e9ba153d64a3d4be3471b15ce784d3c2c5360ab
+api_failure_list rc=0 MATCH rust_sha256=cfc4d94b927e9cade9b245995fd886a8e9e9a022731c628673808feb04459b26 fixture_sha256=cfc4d94b927e9cade9b245995fd886a8e9e9a022731c628673808feb04459b26
+api_failure_graph rc=0 MATCH rust_sha256=2b56e4d94e225d9383364cae5d4195fd053cbd91f29809599dbdb725d271710c fixture_sha256=2b56e4d94e225d9383364cae5d4195fd053cbd91f29809599dbdb725d271710c
+api_failure_negative rc=0 MATCH rust_sha256=1437c97417686ee733691dcdfac0638581aeb05fdd0f04fccc283df27e619973 fixture_sha256=1437c97417686ee733691dcdfac0638581aeb05fdd0f04fccc283df27e619973
+api_failure_show_variant rc=0 MATCH rust_sha256=f15f67bd693dba56887ff1664746ab964d78472a7a8cc8e45ba670d63a15436d fixture_sha256=f15f67bd693dba56887ff1664746ab964d78472a7a8cc8e45ba670d63a15436d
+api_coverage_summary rc=0 MATCH rust_sha256=2939788ba3897bc8c6b775d49fe0d8c6f171d8c2d0602e90cd3123b363f0af6e fixture_sha256=2939788ba3897bc8c6b775d49fe0d8c6f171d8c2d0602e90cd3123b363f0af6e
+api_obstruction_claim_variant rc=0 MATCH rust_sha256=eb3da5316b8b139cf09b273adea6b616a9b1520d17e6179260ff17fba01b22b1 fixture_sha256=eb3da5316b8b139cf09b273adea6b616a9b1520d17e6179260ff17fba01b22b1
+api_obstruction_task_arm rc=0 MATCH rust_sha256=59cdf1d99485c8cea416b0236badedc04114e21553e9c782f1a10304bd180ddc fixture_sha256=59cdf1d99485c8cea416b0236badedc04114e21553e9c782f1a10304bd180ddc
+api_proof_adjudicate_add rc=0 MATCH rust_sha256=1f524ec501ea6d768dbf4fa6a258e3ccdd8ff3b8b449a1d1b81e4ffce0add825 fixture_sha256=1f524ec501ea6d768dbf4fa6a258e3ccdd8ff3b8b449a1d1b81e4ffce0add825
+api_certificate_synthesize rc=0 MATCH rust_sha256=b4e8bb48b5d3ff1c050319b4e3a4ff6f74125178a047e88afbbb7502c29d948f fixture_sha256=b4e8bb48b5d3ff1c050319b4e3a4ff6f74125178a047e88afbbb7502c29d948f
+api_verification_diagnostics rc=0 MATCH rust_sha256=6d116737de756e0e863d89d716832bf6571b264c7198e360c524eba28ca8174a fixture_sha256=6d116737de756e0e863d89d716832bf6571b264c7198e360c524eba28ca8174a
+## proof.check (wall timings excluded from byte comparison; schema/verdict checked by Rust test)
+proof_check rc=0 bytes=5828 fixture_bytes=5830
+## deferred structured blockers
+withholding.status rc=5 sha256=4109153a7450028c749788b3b724b843d0d890961bea1cfb19d042c48658ed05 bytes=1557
+{"api_version":"1.2.0","error":{"code":"refused","detail":{"blocker":"deferred-evidence-dimensions","declared_status":"defined-with-pilot-records","missing":["evidence_dimensions.validate_withholding_record","evidence_dimensions --check-withholding"],"operation":"withholding.status","protocol":"target-proof-withholding","protocol_path":"research/protocols/withholding.json","record_count":12,"sha256":"ae2d401ba5c7ad8bdbecb73f2ed4da4d791315b8f07d1666cc3b366b462ddef0","version":2},"message":"BLOCKED deferred-evidence-dimensions: withholding.status requires tools/evidence_dimensions.py --check-withholding parity (deferred to T11.131.2b); the Rust port does not invoke Python and does not accept unvalidated records","retryable":false},"ok":false,"operation":"withholding.status","result":null,"schema":"tekmerion.api-response/1","status":"refused","trust_boundary":{"authority":"existing-tools-only","kind":"reference-cli","live_reasoning_service":false,"mutates_repository":false,"network":false,"note":"Read-only local reference CLI. It reuses tools/claim_assessment.py, tools/evidence_dimensions.py, dev/failure_store/store.py and the shipped target/debug binaries refcheck, adjudicate, cegis and obligations as thin structured wrappers. A suggestion returned by this API is never admitted or checked evidence, and this is not a live mathematical reasoning service.","production_service":false,"promotion":"none","suggestions_are_evidence":false,"synthesis_scope":"existing N2 CEGIS pilot over fixed submitted goals; not arbitrary theorem proving"}}
+claim.assess x86 rc=1 sha256=02f334520bd24bc643f12cd21edaa71cd4d942781d2dbbb3a9c492d2c0b08d1b bytes=5649
+evidence.status x86 rc=0 sha256=ded12bd70b4b6b5855026512d5d7dfc11539d07dcef119d1454ed24d18820085 bytes=8662
+## tool CLI parity
+supersession --validate rc=0 MATCH
+supersession --status rc=0 MATCH
+claim_assessment variant rc=1 MATCH
+failure_store list rc=0 MATCH
+failure_store graph rc=0 MATCH
+failure_store negative rc=0 MATCH
+failure_store verify rc=0 MATCH
+failure_store show rc=0 MATCH
+failure_store seed-real rc=2 stderr=BLOCKED seed-real: historical receipt ingestion is deferred to T11.131.2b; the committed records in research/failures are immutable and no record was written
+## coverage lattice parity
+coverage_lattice rc=0 csv=MATCH md=MATCH
+LATTICE_ROWS 619
+PER_OP
+  edwards25519	54
+  mod	50
+  p521	48
+## dependency closure parity
+dependency_closure --audit rc=0 csv=MATCH md=MATCH json=MATCH
+wrote .bench/t11_131_2a/completeness.csv
+wrote .bench/t11_131_2a/completeness.md
+wrote .bench/t11_131_2a/completeness.json
+rows 279
+components 17
+evidence_record_complete 246/279
+gaps 246
+gap_rows 33
+class recoverable-from-stored-bytes 0
+class permanently-unrecorded 231
+class policy-superseded 15
+self_test ok rows=279 evidence_record_complete=246/279 gaps=246 gap_rows=33 recoverable-from-stored-bytes=0 permanently-unrecorded=231 policy-superseded=15
+dependency_closure --self-test rc=0
+refusing: BLOCKED deferred-admission: --substitution-control requires tools/evidence_dimensions.py recompute_bound_observation and --admit-observation (deferred to T11.131.2b); no tampered copy was written and acceptance was not tested
+dependency_closure --substitution-control rc=2
+## claim_range_check deferred checker
+claim_range_check rc=2
+claim_range_check: BLOCKED deferred-checker: refusing to invoke a Python checker (tools/commit_subject_check.py); the native commit_subject_check port is deferred to T11.131.5. Pass --checker PATH with a native executable (same --repo/--commit interface).

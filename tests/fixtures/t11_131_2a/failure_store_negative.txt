@@ -1,0 +1,8 @@
+262769c80dee  empirical_strategy_failure   may_exclude=false weight=1  x86 typed lift: memory destination without a typed stored-limb address
+             a memory destination without a typed stored-limb address cannot be lifted into the carry recurrence
+921527240234  empirical_strategy_failure   may_exclude=false weight=1  x86 madd answer path: nested-only phase assembly
+             requiring a nested phase pair leaves disjoint sequential phases unassembled in the madd answer path
+9e95b3d62d76  empirical_strategy_failure   may_exclude=false weight=2  positional invariant renderer: register-token iteration order
+             register-token order is not significance order for a renamed accumulator window
+
+certified_impossibilities=0 empirical_strategy_failures=3

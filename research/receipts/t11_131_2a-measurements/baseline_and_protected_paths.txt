@@ -1,0 +1,8 @@
+# Pre-existing baseline failure in cargo test --lib
+$ git --no-pager grep -n TEKMERION_ASCII HEAD -- src/tools/observability.rs
+HEAD:src/tools/observability.rs:252:            || std::env::var("TEKMERION_ASCII")
+$ git --no-pager grep -n TEKMERION_ASCII HEAD -- src/tools/config.rs
+(no match at HEAD)
+$ git --no-pager status --short -- '*.py'
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl

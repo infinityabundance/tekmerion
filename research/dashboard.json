@@ -1061,9 +1061,11 @@
       {
         "acceptance": "parity tests + binary/CLI + receipt; pushed/mirrored.",
         "id": "T11.131.2",
-        "latest_progress": null,
+        "latest_progress": "**Progress (XCII.797, part 1/2):** ported `dev/failure_store/store.py`, `tools/supersession.py`, `tools/claim_assessment.py`, `tools/claim_range_check.py`, `tools/bound_observation_from_capture.py`, `tools/coverage_lattice.py`, `tools/dependency_closure.py` and `tools/tekmerion_api.py` to Rust modules/binaries with 12 byte-identical parity fixture tests; 13 native API operations work; evidence-bundle xz digest, `withholding.status`, admission/construction full validators and bound-observation build remain explicit structured blockers deferring to `tools/evidence_dimensions.py` (part 2) and governance checker port. Receipt `t11_131_2a-reference-api-core.md`; keep open for T11.131.2b.",
         "priority": "P0",
-        "progress_notes": [],
+        "progress_notes": [
+          "**Progress (XCII.797, part 1/2):** ported `dev/failure_store/store.py`, `tools/supersession.py`, `tools/claim_assessment.py`, `tools/claim_range_check.py`, `tools/bound_observation_from_capture.py`, `tools/coverage_lattice.py`, `tools/dependency_closure.py` and `tools/tekmerion_api.py` to Rust modules/binaries with 12 byte-identical parity fixture tests; 13 native API operations work; evidence-bundle xz digest, `withholding.status`, admission/construction full validators and bound-observation build remain explicit structured blockers deferring to `tools/evidence_dimensions.py` (part 2) and governance checker port. Receipt `t11_131_2a-reference-api-core.md`; keep open for T11.131.2b."
+        ],
         "references": [],
         "section": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
         "status": "todo",

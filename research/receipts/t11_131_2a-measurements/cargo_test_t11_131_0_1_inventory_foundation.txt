@@ -1,0 +1,11 @@
+cap.sh: preflight memory available_gb=56 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+    Finished `test` profile [unoptimized] target(s) in 5.24s
+     Running tests/t11_131_0_1_inventory_foundation.rs (target/debug/deps/t11_131_0_1_inventory_foundation-d0b6b35476af015a)
+
+running 1 test
+test t11_131_0_inventory_cli_write_check_and_fail_closed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cap.sh: group=2334602 rc=0 sampled_group_peak_rss_kb=2996400 max_process_vmhwm_kb=1925932 elapsed_s=5.262
