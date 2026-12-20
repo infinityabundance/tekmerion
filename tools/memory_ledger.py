@@ -48,6 +48,12 @@ Usage:
     python3 tools/memory_ledger.py adjudicate --ledger ... --measurement ...
     python3 tools/memory_ledger.py gate --baseline-measurement A --candidate-measurement B \\
         --out-json gate.json
+
+    For workloads with a pinned pre-programme matched baseline in
+    ``PINNED_BASELINES`` (currently ``dev_real_p384``), ``--baseline-measurement``
+    may be omitted to resolve the pinned receipt, and any explicit baseline
+    whose content or measured metrics do not match the pin is refused.  The
+    pin is permanent: a later measurement must not re-baseline the gate.
 """
 
 from __future__ import annotations
@@ -66,6 +72,29 @@ GATE_SCHEMA = "tekmerion.memory-regression-gate/v1"
 TASK = "T11.123.2"
 GENERATED_BY = "tools/memory_ledger.py"
 DEFAULT_LIFECYCLE_RECEIPT = "research/axis-a/lifecycle-perf-receipt.json"
+
+# T11.126.3: permanent pre-programme matched baselines.  The witness gate must
+# compare every candidate against the honest pre-change baseline, never against
+# a post-programme measurement (such as the 454,541,312 B / 458,412,032 B
+# witnesses that were taken after the memory programme started).  The pin
+# records both the receipt identity (path + sha256) and the measured baseline
+# metrics, so a receipt change or metric drift fails closed.
+PINNED_BASELINES = {
+    "dev_real_p384": {
+        "workload": "dev_real_p384",
+        "task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+        "path": "research/receipts/t11_124_3-measurements/dev_real_p384_old_matched.json",
+        "sha256": "bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a",
+        "source": "pre-programme matched baseline (old code, same probe and marker patch; T11.124.3)",
+        "expected_metrics": {
+            "peak_live_bytes": 105262376,
+            "peak_rss_kb": 237560,
+            "allocated_in_run_bytes": 23175948472,
+            "peak_cgroup_bytes": 404275200,
+            "peak_sharing_ratio": 3.816796,
+        },
+    },
+}
 
 PHASE_ORDER = [
     "setup_rewrite",
@@ -156,6 +185,77 @@ def rel_or_str(path: Path, root: Path) -> str:
         return str(path.resolve().relative_to(root.resolve()))
     except ValueError:
         return str(path)
+
+
+class PinnedBaselineError(ValueError):
+    """A candidate workload's baseline differs from its pinned pre-programme receipt."""
+
+
+def pinned_baseline(workload) -> dict | None:
+    if not workload:
+        return None
+    return PINNED_BASELINES.get(str(workload))
+
+
+def pinned_baseline_path(entry: dict, root: Path) -> Path:
+    path = Path(entry["path"])
+    return path if path.is_absolute() else root / path
+
+
+def baseline_metric_value(analysis: dict, metric: str):
+    if metric in analysis.get("bytes_accounting", {}):
+        return analysis["bytes_accounting"].get(metric)
+    return analysis.get("scaling_hooks", {}).get(metric)
+
+
+def verify_pinned_baseline(
+    workload,
+    baseline_path: Path,
+    root: Path,
+    *,
+    document: dict | None = None,
+    analysis: dict | None = None,
+) -> dict | None:
+    """Fail closed unless *baseline_path* is the pinned baseline for *workload*.
+
+    Returns the pin entry when the workload is pinned, or ``None`` for an
+    unpinned workload (whose explicit baseline is left untouched for backward
+    compatibility).
+    """
+    entry = pinned_baseline(workload)
+    if entry is None:
+        return None
+    expected_path = pinned_baseline_path(entry, root)
+    if not baseline_path.is_file():
+        raise PinnedBaselineError(
+            f"workload {workload!r}: missing pinned baseline {expected_path} "
+            f"(candidate baseline path was {baseline_path})"
+        )
+    problems = []
+    actual_sha = sha256_file(baseline_path)
+    if actual_sha != entry["sha256"]:
+        problems.append(f"sha256={actual_sha} != pinned {entry['sha256']}")
+    if analysis is None:
+        if document is None:
+            document = load_measurement(baseline_path, root)["document"]
+        analysis = analyze_measurement(document, rel_or_str(baseline_path, root))
+    if analysis.get("workload") != entry.get("workload"):
+        problems.append(
+            f"workload={analysis.get('workload')!r} != pinned {entry.get('workload')!r}"
+        )
+    if entry.get("task") and analysis.get("task") != entry["task"]:
+        problems.append(f"task={analysis.get('task')!r} != pinned {entry['task']!r}")
+    for metric, expected in sorted(entry.get("expected_metrics", {}).items()):
+        actual = baseline_metric_value(analysis, metric)
+        if actual != expected:
+            problems.append(f"{metric}={actual} != pinned {expected}")
+    if problems:
+        raise PinnedBaselineError(
+            f"workload {workload!r}: baseline {rel_or_str(baseline_path, root)} "
+            f"is not the pinned pre-programme baseline {entry['path']}: "
+            + "; ".join(problems)
+        )
+    return entry
 
 
 def num(value, default=0):
@@ -1140,8 +1240,17 @@ def gate_measurements(
     peak_cgroup_factor: float = 1.10,
     allow_cross_workload: bool = False,
 ) -> dict:
-    baseline = analyze_measurement(load_measurement(baseline_path, root)["document"], rel_or_str(baseline_path, root))
-    candidate = analyze_measurement(load_measurement(candidate_path, root)["document"], rel_or_str(candidate_path, root))
+    baseline_doc = load_measurement(baseline_path, root)["document"]
+    baseline = analyze_measurement(baseline_doc, rel_or_str(baseline_path, root))
+    candidate_doc = load_measurement(candidate_path, root)["document"]
+    candidate = analyze_measurement(candidate_doc, rel_or_str(candidate_path, root))
+    pin_entry = verify_pinned_baseline(
+        candidate.get("workload"),
+        baseline_path,
+        root,
+        document=baseline_doc,
+        analysis=baseline,
+    )
 
     def compare_key(w):
         return (
@@ -1247,6 +1356,13 @@ def gate_measurements(
         "matched_instrumentation": matched_instrumentation,
         "comparable": comparable,
         "allow_cross_workload": allow_cross_workload,
+        "baseline_pin": {
+            "workload": pin_entry["workload"],
+            "path": pin_entry["path"],
+            "sha256": pin_entry["sha256"],
+            "source": pin_entry["source"],
+            "expected_metrics": pin_entry["expected_metrics"],
+        } if pin_entry is not None else None,
         "instrumentation": {
             "baseline": sig_b,
             "candidate": sig_c,
@@ -1484,7 +1600,12 @@ def main(argv=None) -> int:
     p_adj.add_argument("--root", type=Path, default=ROOT_DEFAULT)
 
     p_gate = sub.add_parser("gate", help="independently adjudicated regression gate between two raw measurements")
-    p_gate.add_argument("--baseline-measurement", type=Path, required=True)
+    p_gate.add_argument(
+        "--baseline-measurement",
+        type=Path,
+        default=None,
+        help="baseline measurement; optional for pinned workloads (uses PINNED_BASELINES)",
+    )
     p_gate.add_argument("--candidate-measurement", type=Path, required=True)
     p_gate.add_argument("--out-json", type=Path, required=True)
     p_gate.add_argument("--peak-rss-factor", type=float, default=1.10)
@@ -1614,15 +1735,19 @@ def main(argv=None) -> int:
             if not bpath.is_file() or not cpath.is_file():
                 print("memory_ledger: adjudicate=FAIL missing gate input measurement", file=sys.stderr)
                 return 1
-            fresh_gate = gate_measurements(
-                bpath, cpath, root,
-                peak_rss_factor=float(gate_doc.get("thresholds", {}).get("peak_rss_factor", 1.10)),
-                peak_live_factor=float(gate_doc.get("thresholds", {}).get("peak_live_factor", 1.10)),
-                alloc_factor=float(gate_doc.get("thresholds", {}).get("alloc_factor", 1.10)),
-                min_sharing_factor=float(gate_doc.get("thresholds", {}).get("min_sharing_factor", 0.90)),
-                peak_cgroup_factor=float(gate_doc.get("thresholds", {}).get("peak_cgroup_factor", 1.10)),
-                allow_cross_workload=bool(gate_doc.get("allow_cross_workload", False)),
-            )
+            try:
+                fresh_gate = gate_measurements(
+                    bpath, cpath, root,
+                    peak_rss_factor=float(gate_doc.get("thresholds", {}).get("peak_rss_factor", 1.10)),
+                    peak_live_factor=float(gate_doc.get("thresholds", {}).get("peak_live_factor", 1.10)),
+                    alloc_factor=float(gate_doc.get("thresholds", {}).get("alloc_factor", 1.10)),
+                    min_sharing_factor=float(gate_doc.get("thresholds", {}).get("min_sharing_factor", 0.90)),
+                    peak_cgroup_factor=float(gate_doc.get("thresholds", {}).get("peak_cgroup_factor", 1.10)),
+                    allow_cross_workload=bool(gate_doc.get("allow_cross_workload", False)),
+                )
+            except PinnedBaselineError as exc:
+                print(f"memory_ledger: adjudicate=FAIL pinned baseline: {exc}", file=sys.stderr)
+                return 1
             if canonical_bytes(fresh_gate) != canonical_bytes(gate_doc):
                 print("memory_ledger: adjudicate=FAIL gate mismatch after recomputation", file=sys.stderr)
                 return 1
@@ -1637,17 +1762,39 @@ def main(argv=None) -> int:
         return 0
 
     if args.cmd == "gate":
-        gate_doc = gate_measurements(
-            args.baseline_measurement,
-            args.candidate_measurement,
-            root,
-            peak_rss_factor=args.peak_rss_factor,
-            peak_live_factor=args.peak_live_factor,
-            alloc_factor=args.alloc_factor,
-            min_sharing_factor=args.min_sharing_factor,
-            peak_cgroup_factor=args.peak_cgroup_factor,
-            allow_cross_workload=args.allow_cross_workload,
-        )
+        baseline_path = args.baseline_measurement
+        if baseline_path is None:
+            try:
+                candidate_doc = load_measurement(args.candidate_measurement, root)["document"]
+            except (OSError, ValueError, json.JSONDecodeError) as exc:
+                print(f"memory_ledger: REFUSED {exc}", file=sys.stderr)
+                return 2
+            workload = candidate_doc.get("meta", {}).get("workload") \
+                if isinstance(candidate_doc, dict) else None
+            entry = pinned_baseline(workload)
+            if entry is None:
+                print(
+                    "memory_ledger: REFUSED --baseline-measurement is required for "
+                    f"unpinned workload {workload!r}",
+                    file=sys.stderr,
+                )
+                return 2
+            baseline_path = pinned_baseline_path(entry, root)
+        try:
+            gate_doc = gate_measurements(
+                baseline_path,
+                args.candidate_measurement,
+                root,
+                peak_rss_factor=args.peak_rss_factor,
+                peak_live_factor=args.peak_live_factor,
+                alloc_factor=args.alloc_factor,
+                min_sharing_factor=args.min_sharing_factor,
+                peak_cgroup_factor=args.peak_cgroup_factor,
+                allow_cross_workload=args.allow_cross_workload,
+            )
+        except PinnedBaselineError as exc:
+            print(f"memory_ledger: REFUSED pinned baseline: {exc}", file=sys.stderr)
+            return 2
         data = canonical_bytes(gate_doc)
         args.out_json.parent.mkdir(parents=True, exist_ok=True)
         args.out_json.write_bytes(data)

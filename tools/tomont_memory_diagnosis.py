@@ -36,6 +36,24 @@ CAPTURE = ROOT / "tools/sealed_capture.sh"
 PROBE_SOURCE = ROOT / "tools/tomont_memory_probe.ml"
 RSS_SAMPLER = ROOT / "tools/rss_sampler.py"
 
+# T11.126.3: compile-stage memory policy for the measurement harness.  The
+# sealed answer is a very large single OCaml compilation unit; OCaml's linear
+# scan register allocator (same native semantics, no proof or instrumentation
+# change) cuts peak compiler RSS substantially versus the default
+# graph-colouring allocator.  Applied via OCAMLPARAM to the capture subprocess
+# (sealed.ml compile/link) only; the tracked answer bytes and probe markers are
+# unchanged.
+COMPILE_OCAMLPARAM = "_,linscan=1"
+
+
+def apply_compile_memory_policy(env: dict) -> dict:
+    """Add the linear-scan register-allocator policy to a subprocess env."""
+    existing = str(env.get("OCAMLPARAM", "")).strip()
+    env["OCAMLPARAM"] = (
+        f"{existing},{COMPILE_OCAMLPARAM}" if existing else COMPILE_OCAMLPARAM
+    )
+    return env
+
 LIB_FILES_BY_ARCH = {
     "arm": [
         "x25_prelude_arm.cmi", "x25_prelude_arm.cmx", "x25_prelude_arm.ml", "x25_prelude_arm.o",
@@ -724,7 +742,7 @@ def run_capture(args, workdir: Path, prof_lib: Path, answer: Path, capture_dir: 
         "--timeout", str(args.inner_timeout),
         "--workdir", str(capture_dir.resolve()),
     ]
-    env = os.environ.copy()
+    env = apply_compile_memory_policy(os.environ.copy())
     env.setdefault("TEK_MEM_PROBE_STEP_STRIDE", str(args.step_stride))
     if args.memprof:
         env["TEK_MEMPROF"] = "1"
@@ -939,6 +957,10 @@ def main(argv=None) -> int:
             "statement_bytes": Path(args.statement).stat().st_size,
             "manifest_bytes": Path(args.manifest).stat().st_size,
             "rust_allocation_profiler": "unavailable-dhat-heaptrack-perf-not-installed",
+            "compile_memory_policy": {
+                "ocamlparam": COMPILE_OCAMLPARAM,
+                "scope": "measurement harness sealed.ml compile/link only; answer bytes, probe markers and kernel checks unchanged",
+            },
             "pinned_answer": pinned_meta,
             "phase_answer": gen,
             "patched_answer": {

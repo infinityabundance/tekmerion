@@ -485,6 +485,76 @@ class MemoryLedgerTest(unittest.TestCase):
         self.assertFalse(gpt["matched_instrumentation"])
         self.assertEqual(gpt["overall"], "not_comparable")
 
+    def test_pinned_pre_programme_dev_real_p384_baseline(self):
+        entry = ML.PINNED_BASELINES["dev_real_p384"]
+        pinned = ML.pinned_baseline_path(entry, ROOT)
+        self.assertTrue(pinned.is_file())
+        self.assertEqual(entry["expected_metrics"]["peak_cgroup_bytes"], 404_275_200)
+        self.assertEqual(ML.sha256_file(pinned), entry["sha256"])
+        pinned_doc = json.loads(pinned.read_text(encoding="utf-8"))
+        pinned_analysis = ML.analyze_measurement(pinned_doc, "pinned")
+        self.assertEqual(pinned_analysis["bytes_accounting"]["cgroup_peak_bytes"], 404_275_200)
+        self.assertEqual(pinned_analysis["bytes_accounting"]["peak_live_bytes"], 105_262_376)
+        self.assertIs(
+            ML.verify_pinned_baseline("dev_real_p384", pinned, ROOT, analysis=pinned_analysis),
+            entry,
+        )
+        # Post-programme witnesses must not re-baseline the gate.
+        post = ROOT / "research/receipts/t11_123_9-measurements/dev_real_p384_final.json"
+        post_analysis = ML.analyze_measurement(json.loads(post.read_text(encoding="utf-8")), "post")
+        self.assertEqual(post_analysis["bytes_accounting"]["cgroup_peak_bytes"], 454_541_312)
+        with self.assertRaises(ML.PinnedBaselineError):
+            ML.verify_pinned_baseline("dev_real_p384", post, ROOT, analysis=post_analysis)
+        # A copy of the pinned receipt whose measured peak drifts to 454 MB fails too.
+        drifted_doc = json.loads(pinned.read_text(encoding="utf-8"))
+        drifted_doc["parsed"]["rss_summary"]["max_peak_bytes"] = 454_541_312
+        drifted = self.write("drifted_pinned.json", drifted_doc)
+        with self.assertRaises(ML.PinnedBaselineError):
+            ML.verify_pinned_baseline("dev_real_p384", drifted, ROOT)
+
+    def test_gate_pins_dev_real_p384_baseline(self):
+        entry = ML.PINNED_BASELINES["dev_real_p384"]
+        pinned = ML.pinned_baseline_path(entry, ROOT)
+        candidate = self.write("dev_real_p384_candidate.json", json.loads(pinned.read_text(encoding="utf-8")))
+        out = self.dir / "gate_pinned.json"
+        r = self.run_cli(["gate", "--candidate-measurement", candidate, "--out-json", out])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        gate = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(gate["overall"], "pass")
+        self.assertEqual(gate["inputs"]["baseline"]["path"], entry["path"])
+        self.assertEqual(gate["inputs"]["baseline"]["sha256"], entry["sha256"])
+        self.assertEqual(gate["baseline_pin"]["workload"], "dev_real_p384")
+        self.assertEqual(
+            gate["baseline_pin"]["expected_metrics"]["peak_cgroup_bytes"], 404_275_200
+        )
+        cgroup = [m for m in gate["metrics"] if m["metric"] == "peak_cgroup_bytes"][0]
+        self.assertEqual(cgroup["baseline"], 404_275_200)
+        self.assertNotEqual(cgroup["baseline"], 454_541_312)
+        # An explicit matching pinned baseline keeps backward compatibility.
+        out_explicit = self.dir / "gate_pinned_explicit.json"
+        r_exp = self.run_cli([
+            "gate", "--baseline-measurement", pinned,
+            "--candidate-measurement", candidate, "--out-json", out_explicit,
+        ])
+        self.assertEqual(r_exp.returncode, 0, r_exp.stderr)
+        # Passing a post-programme receipt as the baseline is refused at the root.
+        post = ROOT / "research/receipts/t11_123_9-measurements/dev_real_p384_final.json"
+        out_post = self.dir / "gate_post.json"
+        r_post = self.run_cli([
+            "gate", "--baseline-measurement", post,
+            "--candidate-measurement", candidate, "--out-json", out_post,
+        ])
+        self.assertEqual(r_post.returncode, 2)
+        self.assertIn("pinned baseline", r_post.stderr)
+        self.assertFalse(out_post.exists())
+        # Adjudication re-runs the pin check and refuses a gate built with it.
+        gate["inputs"]["baseline"]["path"] = ML.rel_or_str(post, ROOT)
+        gate["inputs"]["baseline"]["sha256"] = ML.sha256_file(post)
+        bad_gate = self.write("gate_post_input.json", gate)
+        r_adj = self.run_cli(["adjudicate", "--gate", bad_gate])
+        self.assertNotEqual(r_adj.returncode, 0)
+        self.assertIn("pinned baseline", r_adj.stderr)
+
     def test_probe_patch_is_measurement_only_and_handles_all_anchors(self):
         parts = [
             TMD.CSAT_MARK_OLD,
@@ -555,6 +625,14 @@ class MemoryLedgerTest(unittest.TestCase):
         # rewritten to the new bounded dispatcher.
         self.assertIn("let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in", patched)
         self.assertNotIn("fwd_prove_imps \"fwd_try_force_atom\"", patched)
+
+    def test_compile_memory_policy_adds_linscan_without_clobbering_ocamlparam(self):
+        self.assertEqual(TMD.COMPILE_OCAMLPARAM, "_,linscan=1")
+        env = {}
+        self.assertEqual(TMD.apply_compile_memory_policy(env)["OCAMLPARAM"], "_,linscan=1")
+        existing = {"OCAMLPARAM": "_,verbose=1"}
+        merged = TMD.apply_compile_memory_policy(existing)["OCAMLPARAM"]
+        self.assertEqual(merged, "_,verbose=1,_,linscan=1")
 
     def test_parse_objects_and_rss_summary(self):
         transcript = self.dir / "verdict.transcript"

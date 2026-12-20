@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19); T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19); T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19); T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2029 open items in `TODO.md` (179 in review-intake sections; 39 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2028 open items in `TODO.md` (178 in review-intake sections; 38 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -76,7 +76,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19) | 15 | 15 | 0 | 0 | 0 | 15 |
 | T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19) | 11 | 9 | 2 | 0 | 0 | 11 |
 | T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19) | 6 | 6 | 0 | 0 | 0 | 6 |
-| T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) | 7 | 5 | 2 | 0 | 0 | 7 |
+| T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) | 6 | 4 | 2 | 0 | 0 | 6 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -216,15 +216,11 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 #### T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)
 
-- **T11.126.3 (P0; [ ] todo)** Pin memory gate to the pre-programme baseline and find the extra ~54 MB. Use the honest matched pre-change baseline 404,275,200 B, not the post-programme 454 MB value; do not re-baseline after each change. Current witness 458,412,032 B / ratio 1.133911 / gate fail is the real comparison. Answer grew only ~16 KB, so investigate loading/ compiling the larger bridge and reclaim the extra ~54 MB or report exact cause. Keep the gate pinned and permanent
-  - **Acceptance:** pinned baseline, measured fix or exact blocker, gate/tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
 - **T11.126.4 (P0; [ ] todo)** Mathematical transactions as a core architectural primitive. Every speculative construction behaves as a transaction: rollback discards expensive intermediate state while retaining compact admissible obstruction/knowledge for DSFB and defeater ledger. Establish failure isolation, snapshot isolation, structural sharing, explicit lifetimes, compact failure evidence, bounded caches, resource-aware scheduling and verified commit; investigate persistent DAGs, transaction-scoped arenas, weak interning and dependency-directed reclamation. For the OCaml path first remove retaining references at source (forced GC is not a substitute for correct object lifetimes)
   - **Acceptance:** design/invariant + prototype/tests/ measurements or exact blockers; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
-- **T11.126.5 (P0; [ ] todo)** Measurement taxonomy and matched methodology as permanent acceptance requirements. Track separately peak RSS, peak PSS, cgroup memory peak, live OCaml heap, reserved heap, cumulative allocations, post-failure live heap, post-failure RSS and mathematical node count; do not infer math complexity from RSS or OS return from GC reclaim. All performance claims use matched baselines/configurations
+- **T11.126.5 (P0; [ ] todo)** Measurement taxonomy and matched methodology as permanent acceptance requirements. Track separately peak RSS, peak PSS, cgroup memory peak, live OCaml heap, reserved heap, cumulative allocations, post-failure live heap, post-failure RSS and mathematical node count; do not infer math complexity from RSS or OS return from GC reclaim. All performance claims use matched baselines/configurations. Include the compile-memory policy (`OCAMLPARAM` register allocator / flags) in the instrumentation signature and plan a matched comparison of the pinned old answer under the same compile policy (keeping the permanent 404,275,200 B pin unchanged and recording any decision record if the trusted measurement configuration changes)
   - **Acceptance:** schema/report/tests + permanent gate; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 

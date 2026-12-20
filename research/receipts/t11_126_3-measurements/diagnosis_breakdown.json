@@ -1,0 +1,193 @@
+{
+  "actual_compile_stage_default_vs_linscan": {
+    "default_T11_126_9": {
+      "cgroup_peak_bytes": 548773888,
+      "compile_cap": "cap.sh: group=2617979 rc=0 sampled_group_peak_rss_kb=478140 max_process_vmhwm_kb=478140 elapsed_s=14.495 rlimit_as=disabled"
+    },
+    "linscan_full_witness": {
+      "cgroup_peak_bytes": 349376512,
+      "compile_cap": "cap.sh: group=2676577 rc=0 sampled_group_peak_rss_kb=261796 max_process_vmhwm_kb=261796 elapsed_s=7.054 rlimit_as=disabled"
+    },
+    "linscan_short_probe": {
+      "compile_cap": "cap.sh: group=2674802 rc=0 sampled_group_peak_rss_kb=283484 max_process_vmhwm_kb=283484 elapsed_s=7.001 rlimit_as=disabled",
+      "note": "inner-timeout 1 probe; cgroup peak not used"
+    }
+  },
+  "bridge_fwd_mont_size_progression": {
+    "02e85e78_old_phase_answer_source_bytes": 47997,
+    "1bfe91d5_bytes": 147126,
+    "85ec012b_bytes": 84153,
+    "8f9115ac_bytes": 86390,
+    "HEAD_bytes": 158332,
+    "current_phase_answer_bytes": 541059,
+    "old_phase_answer_bytes": 430669,
+    "old_to_current_delta": 110335,
+    "phase_answer_delta": 110390
+  },
+  "compile_probe_synthetic": {
+    "method": "prologue + Cadical dimacs/cnf/ldrup + csat_lib.ml + bridge.ml + bridge_fwd_mont.ml compiled with the sealed compile command under tools/cap.sh 4G (synthetic, no answer text)",
+    "results": {
+      "d_cur_505083B": {
+        "elapsed_s": 5.804,
+        "max_process_kb": 243992,
+        "rss_kb": 243992
+      },
+      "d_cur_linscan_compact_flag_505083B": {
+        "elapsed_s": 5.334,
+        "max_process_kb": 225048,
+        "rss_kb": 225048
+      },
+      "d_cur_linscan_flag_505083B": {
+        "elapsed_s": 5.306,
+        "max_process_kb": 225972,
+        "rss_kb": 225972
+      },
+      "d_cur_nocomments_491727B": {
+        "elapsed_s": 5.708,
+        "max_process_kb": 244216,
+        "rss_kb": 262656
+      },
+      "d_old_85ec_430904B": {
+        "elapsed_s": 4.696,
+        "max_process_kb": 204528,
+        "rss_kb": 216444
+      },
+      "d_only_bridge_no_fwd_346750B": {
+        "elapsed_s": 3.65,
+        "max_process_kb": 166256,
+        "rss_kb": 179368
+      },
+      "d_rev_1bfe_493877B": {
+        "elapsed_s": 5.635,
+        "max_process_kb": 210256,
+        "rss_kb": 210256
+      }
+    }
+  },
+  "compile_process_poll_synthetic_d_cur": {
+    "group_peak_rss_kb": 268936,
+    "max_camlp5_kb": 31628,
+    "max_ocamlopt_kb": 243968,
+    "max_process_vmhwm_kb": 243968,
+    "method": "synthetic d_cur compile under tools/cap.sh 4G with 0.2s ps polling"
+  },
+  "current_linscan": {
+    "allocated_in_run_bytes": 24415643376,
+    "bytes": 2111907,
+    "cgroup_memory_peak_bytes": 349376512,
+    "checked": true,
+    "compile_cap": "cap.sh: group=2676577 rc=0 sampled_group_peak_rss_kb=261796 max_process_vmhwm_kb=261796 elapsed_s=7.054 rlimit_as=disabled",
+    "compile_memory_policy": {
+      "ocamlparam": "_,linscan=1",
+      "scope": "measurement harness sealed.ml compile/link only; answer bytes, probe markers and kernel checks unchanged"
+    },
+    "markers": 320,
+    "max_marker_gc_alloc_bytes": 121269766960,
+    "max_marker_gc_live_bytes": 162279120,
+    "max_marker_rss_kb": 239992,
+    "patched_answer_bytes": 545724,
+    "path": "research/receipts/t11_126_3-measurements/dev_real_p384.json",
+    "peak_cgroup_bytes": 349376512,
+    "peak_live_bytes": 105298680,
+    "peak_rss_kb": 239992,
+    "peak_sharing_ratio": 3.815704,
+    "phase_answer_bytes": 541059,
+    "phase_answer_sha256": "8f2fd00aece56444688d894f7b22b3f2a4d7553cb5dae0ac9998cadbdeb2bd6a",
+    "rss_summary_max_bytes": 298561536,
+    "rss_summary_max_peak_bytes": 349376512,
+    "sha256": "e190692686d2039589602cea9e89cbb72e2f8c9534b2ecc3fec1f2a47050f488",
+    "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338"
+  },
+  "old_pinned_baseline": {
+    "allocated_in_run_bytes": 23175948472,
+    "bytes": 2111016,
+    "cgroup_memory_peak_bytes": 404275200,
+    "checked": true,
+    "compile_cap": "cap.sh: group=1333844 rc=0 sampled_group_peak_rss_kb=343424 max_process_vmhwm_kb=343488 elapsed_s=9.227 rlimit_as=disabled",
+    "compile_memory_policy": null,
+    "markers": 320,
+    "max_marker_gc_alloc_bytes": 119872467544,
+    "max_marker_gc_live_bytes": 162339944,
+    "max_marker_rss_kb": 237560,
+    "patched_answer_bytes": 435334,
+    "path": "research/receipts/t11_124_3-measurements/dev_real_p384_old_matched.json",
+    "peak_cgroup_bytes": 404275200,
+    "peak_live_bytes": 105262376,
+    "peak_rss_kb": 237560,
+    "peak_sharing_ratio": 3.816796,
+    "phase_answer_bytes": 430669,
+    "phase_answer_sha256": "860fbac5c2541b411bcef6c3400ca8784455726a90841f64037969e327356d39",
+    "rss_summary_max_bytes": 355246080,
+    "rss_summary_max_peak_bytes": 404275200,
+    "sha256": "bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a",
+    "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338"
+  },
+  "post_programme_default_compile": {
+    "allocated_in_run_bytes": 24415643448,
+    "bytes": 2111878,
+    "cgroup_memory_peak_bytes": 548773888,
+    "checked": true,
+    "compile_cap": "cap.sh: group=2617979 rc=0 sampled_group_peak_rss_kb=478140 max_process_vmhwm_kb=478140 elapsed_s=14.495 rlimit_as=disabled",
+    "compile_memory_policy": null,
+    "markers": 320,
+    "max_marker_gc_alloc_bytes": 121269767024,
+    "max_marker_gc_live_bytes": 162279152,
+    "max_marker_rss_kb": 239444,
+    "patched_answer_bytes": 545724,
+    "path": ".bench/t11_126_9/final_dev_real_p384.json",
+    "peak_cgroup_bytes": 548773888,
+    "peak_live_bytes": 105298712,
+    "peak_rss_kb": 239444,
+    "peak_sharing_ratio": 3.815704,
+    "phase_answer_bytes": 541059,
+    "phase_answer_sha256": "8f2fd00aece56444688d894f7b22b3f2a4d7553cb5dae0ac9998cadbdeb2bd6a",
+    "rss_summary_max_bytes": 494084096,
+    "rss_summary_max_peak_bytes": 548773888,
+    "sha256": "eb5cb919ca405a880b66c7e7030abc94db0f24871c1360dfa35e93567608f2ba",
+    "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338"
+  },
+  "programme_458_default_compile": {
+    "allocated_in_run_bytes": 23176142560,
+    "bytes": 2111848,
+    "cgroup_memory_peak_bytes": 458412032,
+    "compile_cap": "cap.sh: group=1348970 rc=0 sampled_group_peak_rss_kb=379188 max_process_vmhwm_kb=379188 elapsed_s=10.117 rlimit_as=disabled",
+    "compile_memory_policy": null,
+    "label": "T11.124.3 current (458,412,032)",
+    "markers": 320,
+    "max_marker_gc_alloc_bytes": 119875704376,
+    "max_marker_gc_live_bytes": 160586368,
+    "max_marker_rss_kb": 237588,
+    "patched_answer_bytes": 473734,
+    "path": "research/receipts/t11_124_3-measurements/dev_real_p384_current.json",
+    "peak_cgroup_bytes": 458412032,
+    "peak_live_bytes": 105265376,
+    "peak_rss_kb": 237588,
+    "peak_sharing_ratio": 3.816796,
+    "phase_answer_bytes": 469069,
+    "rss_summary_max_bytes": 411181056,
+    "rss_summary_max_peak_bytes": 458412032,
+    "sha256": "1ac0d181ce9df78ee3134495395703ba8bdefafe4a91c330a612138d3f7b03c5"
+  },
+  "programme_540_default_compile": {
+    "allocated_in_run_bytes": 24415652344,
+    "bytes": 2111796,
+    "cgroup_memory_peak_bytes": 540438528,
+    "compile_cap": "cap.sh: group=2318470 rc=0 sampled_group_peak_rss_kb=471412 max_process_vmhwm_kb=471412 elapsed_s=14.073 rlimit_as=disabled",
+    "compile_memory_policy": null,
+    "label": "T11.126.1 current (540,438,528)",
+    "markers": 320,
+    "max_marker_gc_alloc_bytes": 121269775696,
+    "max_marker_gc_live_bytes": 164036272,
+    "max_marker_rss_kb": 241116,
+    "patched_answer_bytes": 534514,
+    "path": "research/receipts/t11_126_1-measurements/dev_real_p384.json",
+    "peak_cgroup_bytes": 540438528,
+    "peak_live_bytes": 105298392,
+    "peak_rss_kb": 241116,
+    "peak_sharing_ratio": 3.815704,
+    "phase_answer_bytes": 529849,
+    "rss_summary_max_bytes": 489803776,
+    "rss_summary_max_peak_bytes": 540438528,
+    "sha256": "ea51d17aab8f55e42cda5575bed47310348e549deeaf3f1b5af2efa77e17fb9b"
+  }
+}

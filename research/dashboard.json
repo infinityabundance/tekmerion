@@ -1073,18 +1073,6 @@
         "title": "Production integration and coverage acceleration. Integrate bounded certificates with snapshots, canonicalisation, generalisation, liveness, DSFB, dependency invalidation and memory-aware planning; avoid standalone prototypes; translate memory efficiency into new strict admissions toward 898/898; prioritise production measurements over roadmap expansion. Focus on asymptotic memory efficiency (a 10× constant win that retains exponential growth eventually fails)"
       },
       {
-        "acceptance": "pinned baseline, measured fix or exact blocker, gate/tests/receipt; pushed/mirrored.",
-        "id": "T11.126.3",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Pin memory gate to the pre-programme baseline and find the extra ~54 MB. Use the honest matched pre-change baseline 404,275,200 B, not the post-programme 454 MB value; do not re-baseline after each change. Current witness 458,412,032 B / ratio 1.133911 / gate fail is the real comparison. Answer grew only ~16 KB, so investigate loading/ compiling the larger bridge and reclaim the extra ~54 MB or report exact cause. Keep the gate pinned and permanent"
-      },
-      {
         "acceptance": "design/invariant + prototype/tests/ measurements or exact blockers; pushed/mirrored.",
         "id": "T11.126.4",
         "latest_progress": null,
@@ -1106,7 +1094,7 @@
         "section": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
         "status": "todo",
         "status_marker": "[ ]",
-        "title": "Measurement taxonomy and matched methodology as permanent acceptance requirements. Track separately peak RSS, peak PSS, cgroup memory peak, live OCaml heap, reserved heap, cumulative allocations, post-failure live heap, post-failure RSS and mathematical node count; do not infer math complexity from RSS or OS return from GC reclaim. All performance claims use matched baselines/configurations"
+        "title": "Measurement taxonomy and matched methodology as permanent acceptance requirements. Track separately peak RSS, peak PSS, cgroup memory peak, live OCaml heap, reserved heap, cumulative allocations, post-failure live heap, post-failure RSS and mathematical node count; do not infer math complexity from RSS or OS return from GC reclaim. All performance claims use matched baselines/configurations. Include the compile-memory policy (`OCAMLPARAM` register allocator / flags) in the instrumentation signature and plan a matched comparison of the pinned old answer under the same compile policy (keeping the permanent 404,275,200 B pin unchanged and recording any decision record if the trusted measurement configuration changes)"
       },
       {
         "acceptance": "benchmark harness + matched measurements/scaling curve/ tests/receipt; pushed/mirrored.",
@@ -1223,13 +1211,13 @@
         "blocked": 0,
         "heading": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
         "in_progress": 0,
-        "open": 7,
-        "p0": 5,
+        "open": 6,
+        "p0": 4,
         "p1": 2,
-        "todo": 7
+        "todo": 6
       }
     ],
-    "open_items_in_review_intakes": 179,
+    "open_items_in_review_intakes": 178,
     "priority_ordering": {
       "items": [
         {
@@ -1334,6 +1322,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3512,
-    "total_open_items": 2029
+    "total_open_items": 2028
   }
 }

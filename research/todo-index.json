@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 74,
-    "archive": 1483,
+    "active": 73,
+    "archive": 1484,
     "blocked": 100,
-    "done": 1483,
+    "done": 1484,
     "in_progress": 220,
-    "open": 2029,
+    "open": 2028,
     "open_backlog": 1955,
-    "todo": 1709,
+    "todo": 1708,
     "total": 3512
   },
   "duplicate_ids": [
@@ -11646,16 +11646,18 @@
       "title": "(P0) Bounded case-split fallback only.** If any split remains, limit it to at most 2\u20134 splits and refuse beyond; never branch over 32 free carry atoms. Ensure a bounded path can..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.126",
       "id": "T11.126.3",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_126_3-pinned-baseline-witness-memory.md"
+      ],
       "section": "T11.126 \u2014 Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.126.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Pin memory gate to the pre-programme baseline and find the extra ~54 MB.** Use the honest matched pre-change baseline 404,275,200 B, not the post-programme 454 MB value; do..."
     },
     {

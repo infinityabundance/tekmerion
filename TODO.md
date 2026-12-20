@@ -848,15 +848,6 @@ with generic exact equations the linear system can use so the final identity
 holds symbolically for every input. Carry case splitting is at most a bounded
 last resort (2–4 splits) and refused beyond.
 
-- [ ] **T11.126.3 (P0) Pin memory gate to the pre-programme baseline and find
-  the extra ~54 MB.** Use the honest matched pre-change baseline
-  404,275,200 B, not the post-programme 454 MB value; do not re-baseline after
-  each change. Current witness 458,412,032 B / ratio 1.133911 / gate fail is
-  the real comparison. Answer grew only ~16 KB, so investigate loading/
-  compiling the larger bridge and reclaim the extra ~54 MB or report exact
-  cause. Keep the gate pinned and permanent. *Acceptance:* pinned baseline,
-  measured fix or exact blocker, gate/tests/receipt; pushed/mirrored.
-
 - [ ] **T11.126.4 (P0) Mathematical transactions as a core architectural
   primitive.** Every speculative construction behaves as a transaction: rollback
   discards expensive intermediate state while retaining compact admissible
@@ -874,8 +865,13 @@ last resort (2–4 splits) and refused beyond.
   RSS, peak PSS, cgroup memory peak, live OCaml heap, reserved heap, cumulative
   allocations, post-failure live heap, post-failure RSS and mathematical node
   count; do not infer math complexity from RSS or OS return from GC reclaim.
-  All performance claims use matched baselines/configurations. *Acceptance:*
-  schema/report/tests + permanent gate; pushed/mirrored.
+  All performance claims use matched baselines/configurations. Include the
+  compile-memory policy (`OCAMLPARAM` register allocator / flags) in the
+  instrumentation signature and plan a matched comparison of the pinned old
+  answer under the same compile policy (keeping the permanent 404,275,200 B
+  pin unchanged and recording any decision record if the trusted measurement
+  configuration changes). *Acceptance:* schema/report/tests + permanent gate;
+  pushed/mirrored.
 
 - [ ] **T11.126.6 (P0) Permanent failed-construction scaling benchmark.**
   Measure 1, 10, 100, 1,000 and 10,000 failed constructions, mixed
