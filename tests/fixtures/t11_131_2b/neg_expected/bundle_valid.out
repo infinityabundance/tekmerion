@@ -1,0 +1,4 @@
+evidence_bundle tests/fixtures/t11_131_2b/bundle
+  manifest MANIFEST.json sha256 29a094562c691207e323e51d7cebe6c813c317a19c4c5517e3dada8a0c7021ea
+  files 5
+admitted 1

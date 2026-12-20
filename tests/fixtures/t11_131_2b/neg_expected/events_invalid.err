@@ -1,0 +1,26 @@
+Traceback (most recent call last):
+  File "/mnt/1tb_kingston/Tekmerion/tools/evidence_dimensions.py", line 9533, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ~~~~^^^^^^^^^^^^^^
+  File "/mnt/1tb_kingston/Tekmerion/tools/evidence_dimensions.py", line 8736, in main
+    return check_lifecycle(opts["replay_events"], opts["artifacts"])
+  File "/mnt/1tb_kingston/Tekmerion/tools/evidence_dimensions.py", line 4178, in check_lifecycle
+    document = load_json(path)
+  File "/mnt/1tb_kingston/Tekmerion/tools/evidence_dimensions.py", line 840, in load_json
+    return json.load(handle)
+           ~~~~~~~~~^^^^^^^^
+  File "/usr/lib/python3.14/json/__init__.py", line 298, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
+  File "/usr/lib/python3.14/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib/python3.14/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/json/decoder.py", line 361, in raw_decode
+    obj, end = self.scan_once(s, idx)
+               ~~~~~~~~~~~~~~^^^^^^^^
+json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)

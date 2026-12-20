@@ -5,18 +5,20 @@
 //! actually validated for a claim, and what is missing. Prose is never
 //! authority; the residual is derived from files on disk.
 //!
-//! **Deferred (T11.131.2b):** the three role kinds that delegate to
-//! `tools/evidence_dimensions.py` — `admission_record`, `construction_record`
-//! and `evidence_bundle` — are not accepted in this increment. They are
-//! reported as an explicit `MissingCapability` residual with a
-//! `deferred-authority:evidence_dimensions` capability, never as validated.
-//! `checked_verdict`, `dependency_closure`, `refusal` and `sibling_transfer`
-//! are full native ports with recorded parity fixtures.
+//! All seven role kinds are native ports: `admission_record`,
+//! `construction_record` and `evidence_bundle` delegate to the native
+//! `evidence_bound`, `evidence_construction` and `evidence_bundle` validators
+//! (T11.131.2b); `checked_verdict`, `dependency_closure`, `refusal` and
+//! `sibling_transfer` are native with recorded parity fixtures.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::tools::evidence_bound;
+use crate::tools::evidence_bundle;
+use crate::tools::evidence_construction;
+use crate::tools::evidence_util;
 use crate::tools::json::{self, Json};
 use crate::tools::sha256;
 
@@ -35,7 +37,9 @@ pub const KINDS: &[&str] = &[
 pub const TRANSITIONS: &[&str] = &["checked", "admitted", "generalises", "refuted", "stale"];
 pub const STATUSES: &[&str] = &["ESTABLISHED", "UNRESOLVED", "REFUTED", "STALE"];
 
-pub const DEFERRED_KINDS: &[&str] = &["admission_record", "construction_record", "evidence_bundle"];
+/// Legacy deferred-capability vocabulary kept for diagnostic compatibility;
+/// no role kind is deferred since T11.131.2b.
+pub const DEFERRED_KINDS: &[&str] = &[];
 pub const DEFERRED_CAPABILITY_PREFIX: &str = "deferred-authority:evidence_dimensions:";
 
 pub const EXIT_ESTABLISHED: i32 = 0;
@@ -895,25 +899,17 @@ pub fn validate_required_role(role: &Json, claim_target: &Json, repo_root: &Path
             return result;
         }
     };
-    if DEFERRED_KINDS.contains(&kind.as_str()) {
-        // Explicit structured blocker: the full `tools/evidence_dimensions.py`
-        // parity is deferred to T11.131.2b. Never accept, never call Python.
-        result.state = "unsupported_capability".into();
-        result.capability = format!("{DEFERRED_CAPABILITY_PREFIX}{kind}");
-        result.detail = format!(
-            "deferred-authority: tools/evidence_dimensions.py --{} validation is deferred to T11.131.2b; \
-             the Rust port refuses this role instead of accepting it",
-            match kind.as_str() {
-                "admission_record" => "admit-observation",
-                "construction_record" => "check-construction-record",
-                "evidence_bundle" => "check-bundle",
-                _ => kind.as_str(),
-            }
-        );
-        return result;
-    }
     match kind.as_str() {
         "checked_verdict" => validate_checked_verdict(result, role, &text, &tokens),
+        "construction_record" => {
+            validate_construction_record_native(result, role, &path, &text, repo_root, &tokens)
+        }
+        "evidence_bundle" => {
+            validate_evidence_bundle_native(result, role, &path, &text, repo_root, &tokens)
+        }
+        "admission_record" => {
+            validate_admission_record_native(result, role, &path, &text, repo_root, &tokens)
+        }
         "dependency_closure" => validate_dependency_closure(result, role, &text, &tokens),
         "refusal" => validate_refusal(result, role, &text, &tokens),
         "sibling_transfer" => validate_sibling_transfer(result, role, &text, &tokens),
@@ -923,6 +919,213 @@ pub fn validate_required_role(role: &Json, claim_target: &Json, repo_root: &Path
             result
         }
     }
+}
+
+fn first_refusal_lines(lines: &[String]) -> String {
+    for line in lines {
+        let stripped = line.trim();
+        if let Some(rest) = stripped.strip_prefix("refuse ") {
+            return rest.trim().to_string();
+        }
+    }
+    "authority-refused".to_string()
+}
+
+fn validate_construction_record_native(
+    result: RoleResult,
+    _role: &Json,
+    path: &Path,
+    text: &str,
+    repo_root: &Path,
+    tokens: &[String],
+) -> RoleResult {
+    let record = match json::parse_exact(text.as_bytes()) {
+        Ok(value) => value,
+        Err(error) => return result.invalid("unreadable-record", &error),
+    };
+    if !matches!(record, Json::Obj(_)) {
+        return result.invalid("record-not-an-object", "");
+    }
+    if !tokens.is_empty() {
+        let theorem = record
+            .get("sealed_verdict")
+            .filter(|v| matches!(v, Json::Obj(_)))
+            .and_then(|s| s.get("theorem"));
+        if !(field_names_target(record.get("task"), tokens) || field_names_target(theorem, tokens))
+        {
+            return result.invalid("target-mismatch", &py_value_string(record.get("task")));
+        }
+    }
+    let ctx = evidence_util::EvidenceContext::new(repo_root.to_path_buf());
+    let issues = evidence_construction::validate_construction_record(&ctx, &record, path);
+    if !issues.is_empty() {
+        return result.invalid("construction-record-refused", &issues[0]);
+    }
+    let status = normalized_value(
+        record
+            .get("sealed_verdict")
+            .filter(|v| matches!(v, Json::Obj(_)))
+            .and_then(|v| v.get("status")),
+    );
+    let transitions: &[&str] = if status == "checked" {
+        &["checked"]
+    } else if status == "admitted" || status == "admission" {
+        &["admitted"]
+    } else {
+        &[]
+    };
+    let mut result = result;
+    result
+        .extra
+        .insert("sealed_status".into(), Json::Str(status.clone()));
+    result.validated(
+        transitions,
+        format!(
+            "construction record validated (sealed status {})",
+            if status.is_empty() { "?" } else { &status }
+        ),
+    )
+}
+
+fn validate_evidence_bundle_native(
+    result: RoleResult,
+    role: &Json,
+    path: &Path,
+    text: &str,
+    repo_root: &Path,
+    tokens: &[String],
+) -> RoleResult {
+    let role_bundle_root = role.get_str("bundle_root").unwrap_or("");
+    let bundle_root = if !role_bundle_root.is_empty() {
+        resolve_path(role_bundle_root, repo_root)
+    } else {
+        path.parent()
+            .unwrap_or_else(|| Path::new("."))
+            .to_path_buf()
+    };
+    let manifest = match json::parse_exact(text.as_bytes()) {
+        Ok(value) => value,
+        Err(error) => return result.invalid("unreadable-manifest", &error),
+    };
+    if !matches!(manifest, Json::Obj(_)) {
+        return result.invalid("manifest-not-an-object", "");
+    }
+    if !tokens.is_empty() && !field_names_target(manifest.get("task"), tokens) {
+        return result.invalid("target-mismatch", &py_value_string(manifest.get("task")));
+    }
+    let ctx = evidence_util::EvidenceContext::new(repo_root.to_path_buf());
+    let (rc, lines) = evidence_bundle::check_bundle_lines(
+        &ctx,
+        &bundle_root.to_string_lossy(),
+        &path.to_string_lossy(),
+    );
+    if rc != 0 {
+        return result.invalid("evidence-bundle-refused", &first_refusal_lines(&lines));
+    }
+    let verdict = manifest
+        .get("verdict")
+        .filter(|v| matches!(v, Json::Obj(_)))
+        .cloned()
+        .unwrap_or_else(|| Json::object(Vec::<(String, Json)>::new()));
+    let status = normalized_value(verdict.get("status"));
+    let transitions: &[&str] = if status == "checked" {
+        &["checked"]
+    } else if status == "admitted" || verdict.get("admitted").and_then(Json::as_bool) == Some(true)
+    {
+        &["admitted"]
+    } else {
+        &[]
+    };
+    let mut result = result;
+    result.extra.insert(
+        "verdict".into(),
+        Json::object([
+            ("status", Json::Str(status.clone())),
+            (
+                "admitted",
+                Json::Bool(evidence_util::py_truthy(verdict.get("admitted"))),
+            ),
+        ]),
+    );
+    result.validated(
+        transitions,
+        format!(
+            "evidence bundle validated (verdict status {})",
+            if status.is_empty() { "?" } else { &status }
+        ),
+    )
+}
+
+fn validate_admission_record_native(
+    result: RoleResult,
+    _role: &Json,
+    _path: &Path,
+    text: &str,
+    repo_root: &Path,
+    tokens: &[String],
+) -> RoleResult {
+    let record = match json::parse_exact(text.as_bytes()) {
+        Ok(value) => value,
+        Err(error) => return result.invalid("unreadable-record", &error),
+    };
+    if !matches!(record, Json::Obj(_)) {
+        return result.invalid("record-not-an-object", "");
+    }
+    if !tokens.is_empty() {
+        let theorem = record
+            .get("verdict")
+            .filter(|v| matches!(v, Json::Obj(_)))
+            .and_then(|v| v.get("theorem"));
+        if !(field_names_target(record.get("task"), tokens) || field_names_target(theorem, tokens))
+        {
+            return result.invalid("target-mismatch", &py_value_string(record.get("task")));
+        }
+    }
+    let ctx = evidence_util::EvidenceContext::new(repo_root.to_path_buf());
+    let recomputed = evidence_bound::recompute_bound_observation(&ctx, &record, true, None);
+    if !recomputed.problems.is_empty() {
+        let task_display = match record.get("task") {
+            Some(value) => evidence_util::py_str(value),
+            None => "?".to_string(),
+        };
+        return result.invalid(
+            "admission-record-refused",
+            &format!("{task_display}: {}", recomputed.problems[0]),
+        );
+    }
+    let verdict_status = normalized_value(
+        record
+            .get("verdict")
+            .filter(|v| matches!(v, Json::Obj(_)))
+            .and_then(|v| v.get("status")),
+    );
+    let observation_status = normalized_value(
+        record
+            .get("observation")
+            .filter(|v| matches!(v, Json::Obj(_)))
+            .and_then(|v| v.get("status")),
+    );
+    let status = if !verdict_status.is_empty() {
+        verdict_status
+    } else {
+        observation_status
+    };
+    let transitions: &[&str] = if status.is_empty() || status == "admitted" || status == "checked" {
+        &["admitted"]
+    } else {
+        &[]
+    };
+    let mut result = result;
+    result
+        .extra
+        .insert("status".into(), Json::Str(status.clone()));
+    result.validated(
+        transitions,
+        format!(
+            "bound observation admitted (status {})",
+            if status.is_empty() { "?" } else { &status }
+        ),
+    )
 }
 
 pub fn assess_claim(claim: &Json, repo_root: &Path) -> Json {

@@ -5,12 +5,14 @@
 //! reachable commits when no tag exists) by invoking a commit-subject checker
 //! with `--repo <root> --commit <rev>`. Shallow clones are refused.
 //!
-//! **Deferred (T11.131.5):** the native `commit_subject_check` is a governance
-//! tool not yet ported. The Rust port never invokes `tools/commit_subject_check.py`
-//! (no Python at runtime): the default Python checker is refused with an
-//! explicit structured blocker, and `--checker PATH` accepts a native
-//! executable with the same `--repo/--commit` interface.
+//! Without `--checker`, the audit calls the native `commit_subject_check`
+//! in-process (`run_cli_captured`), equivalent to the Python tool's default
+//! sibling checker. The Rust port never invokes `tools/commit_subject_check.py`
+//! (no Python at runtime): an explicit Python checker is refused, and
+//! `--checker PATH` accepts a native executable with the same
+//! `--repo/--commit` interface.
 
+use crate::tools::commit_subject_check;
 use crate::tools::subprocess::{self, SubprocessOptions};
 
 pub const DEFAULT_CHECKER: &str = "tools/commit_subject_check.py";
@@ -146,6 +148,24 @@ pub struct Options {
     pub head: String,
     pub since_tag: bool,
     pub checker: String,
+    pub checker_explicit: bool,
+}
+
+/// Refusal reason for an explicitly requested checker, or `None` when the
+/// default native checker or an existing native executable may run.
+pub fn checker_refusal(checker: &str, explicit: bool) -> Option<String> {
+    if !explicit {
+        return None;
+    }
+    if checker.ends_with(".py") {
+        return Some(format!(
+            "refusing to invoke a Python checker ({checker}): the native commit_subject_check is used by default; pass --checker PATH with a native executable (same --repo/--commit interface)"
+        ));
+    }
+    if !std::path::Path::new(checker).is_file() {
+        return Some(format!("checker not found: {checker}"));
+    }
+    None
 }
 
 fn parse_args(argv: &[String]) -> Result<Options, String> {
@@ -155,6 +175,7 @@ fn parse_args(argv: &[String]) -> Result<Options, String> {
         head: "HEAD".into(),
         since_tag: false,
         checker: DEFAULT_CHECKER.into(),
+        checker_explicit: false,
     };
     let mut index = 0;
     while index < argv.len() {
@@ -172,7 +193,10 @@ fn parse_args(argv: &[String]) -> Result<Options, String> {
             "--base" => options.base = Some(take(&mut index, "--base")?),
             "--head" => options.head = take(&mut index, "--head")?,
             "--since-tag" => options.since_tag = true,
-            "--checker" => options.checker = take(&mut index, "--checker")?,
+            "--checker" => {
+                options.checker = take(&mut index, "--checker")?;
+                options.checker_explicit = true;
+            }
             other => return Err(format!("unrecognized argument {other}")),
         }
         index += 1;
@@ -202,17 +226,8 @@ pub fn run_cli(argv: &[String]) -> i32 {
         );
         return 2;
     }
-    if options.checker == DEFAULT_CHECKER || options.checker.ends_with(".py") {
-        eprintln!(
-            "claim_range_check: BLOCKED deferred-checker: refusing to invoke a Python checker \
-             ({}); the native commit_subject_check port is deferred to T11.131.5. \
-             Pass --checker PATH with a native executable (same --repo/--commit interface).",
-            options.checker
-        );
-        return 2;
-    }
-    if !std::path::Path::new(&options.checker).is_file() {
-        eprintln!("claim_range_check: checker not found: {}", options.checker);
+    if let Some(reason) = checker_refusal(&options.checker, options.checker_explicit) {
+        eprintln!("claim_range_check: {reason}");
         return 2;
     }
     let Some(head_sha) = resolve_rev(&root, &options.head) else {
@@ -260,12 +275,21 @@ pub fn run_cli(argv: &[String]) -> i32 {
     let mut failures: Vec<String> = Vec::new();
     for rev in &commits {
         let subject = commit_subject(&root, rev);
-        let (rc, combined) = match run_checker(&options.checker, &root, rev) {
-            Ok(result) => result,
-            Err(error) => {
-                eprintln!("claim_range_check: checker could not run: {error}");
-                return 2;
+        let (rc, combined) = if options.checker_explicit {
+            match run_checker(&options.checker, &root, rev) {
+                Ok(result) => result,
+                Err(error) => {
+                    eprintln!("claim_range_check: checker could not run: {error}");
+                    return 2;
+                }
             }
+        } else {
+            commit_subject_check::run_cli_captured(&[
+                "--repo".to_string(),
+                root.clone(),
+                "--commit".to_string(),
+                rev.clone(),
+            ])
         };
         if rc == 0 {
             println!("ok   {}  {subject}", short(rev));
@@ -327,9 +351,13 @@ mod tests {
     }
 
     #[test]
-    fn py_checker_default_is_refused_structurally() {
-        let dir = std::env::temp_dir();
-        let _ = dir;
+    fn default_checker_is_native_and_explicit_py_checker_is_refused() {
         assert!(DEFAULT_CHECKER.ends_with(".py"));
+        assert!(checker_refusal(DEFAULT_CHECKER, false).is_none());
+        let refused = checker_refusal("tools/commit_subject_check.py", true).unwrap();
+        assert!(refused.contains("refusing to invoke a Python checker"));
+        assert!(checker_refusal("/nonexistent/checker", true)
+            .unwrap()
+            .contains("checker not found"));
     }
 }

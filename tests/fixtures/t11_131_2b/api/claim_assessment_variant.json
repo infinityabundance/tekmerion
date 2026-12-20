@@ -1,0 +1,85 @@
+{
+  "chain": [
+    "variant_a_transfer",
+    "variant_a_kernel_verdict"
+  ],
+  "chain_status": "incomplete",
+  "id": "variant-a-generalises",
+  "mechanism": {
+    "supported": false,
+    "supported_transitions": [
+      "transferred"
+    ],
+    "transition": "generalises"
+  },
+  "refutation": null,
+  "required": [
+    {
+      "capability": "",
+      "declared_transition": "generalises",
+      "detail": "variant answer emitted; no sealed-kernel verdict for object 5270f8bd55a5234b6d26ce337e840c876dbe6bf381e49a7cb7dc11ebcde2a820",
+      "expected_sha256": "2ddbba34f4a7094a961ca4efa1f9e0be51f283c9084177f68afd5aa5626c33a9",
+      "extra": {
+        "kernel_verdict": null
+      },
+      "kind": "sibling_transfer",
+      "observed_sha256": "2ddbba34f4a7094a961ca4efa1f9e0be51f283c9084177f68afd5aa5626c33a9",
+      "path": "research/receipts/xcii460-sibling-transfer.md",
+      "refutes": false,
+      "role": "variant_a_transfer",
+      "state": "validated",
+      "supported_transitions": [
+        "transferred"
+      ]
+    },
+    {
+      "capability": "",
+      "declared_transition": "generalises",
+      "detail": "no-checked-verdict: object_sha256=5270f8bd55a5234b6d26ce337e840c876dbe6bf381e49a7cb7dc11ebcde2a820",
+      "expected_sha256": "2ddbba34f4a7094a961ca4efa1f9e0be51f283c9084177f68afd5aa5626c33a9",
+      "extra": {},
+      "kind": "checked_verdict",
+      "observed_sha256": "2ddbba34f4a7094a961ca4efa1f9e0be51f283c9084177f68afd5aa5626c33a9",
+      "path": "research/receipts/xcii460-sibling-transfer.md",
+      "refutes": false,
+      "role": "variant_a_kernel_verdict",
+      "state": "invalid",
+      "supported_transitions": []
+    }
+  ],
+  "residual": [
+    {
+      "capability": "",
+      "class": "MissingEvidence",
+      "detail": "no-checked-verdict: object_sha256=5270f8bd55a5234b6d26ce337e840c876dbe6bf381e49a7cb7dc11ebcde2a820",
+      "kind": "checked_verdict",
+      "path": "research/receipts/xcii460-sibling-transfer.md",
+      "reason": "no-checked-verdict",
+      "role": "variant_a_kernel_verdict",
+      "transition": ""
+    },
+    {
+      "capability": "",
+      "class": "MissingMechanism",
+      "detail": "roles declaring this transition: variant_a_transfer, variant_a_kernel_verdict; validated transitions: transferred",
+      "kind": "",
+      "path": "",
+      "reason": "",
+      "role": "",
+      "transition": "generalises"
+    }
+  ],
+  "schema": "tekmerion.claim-assessment/1",
+  "statement": "The x86 madd close generalises to variant A (all eight internal roles renamed).",
+  "statement_is_authority": false,
+  "status": "UNRESOLVED",
+  "target": {
+    "kind": "theorem",
+    "name": "BIGNUM_MADD_CORRECT",
+    "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+  },
+  "transition": "generalises",
+  "validated_roles": [
+    "variant_a_transfer"
+  ]
+}

@@ -1367,11 +1367,48 @@ fn decide(subject: &str, receipts: &[(String, String)], reader: Reader<'_>) -> D
     decision
 }
 
-fn report(subject: &str, decision: &Decision) -> i32 {
+/// Output sink so the checker can run in-process with captured output.
+pub trait Emit {
+    fn out(&mut self, line: &str);
+    fn err(&mut self, line: &str);
+}
+
+pub struct StdEmit;
+
+impl Emit for StdEmit {
+    fn out(&mut self, line: &str) {
+        println!("{line}");
+    }
+    fn err(&mut self, line: &str) {
+        eprintln!("{line}");
+    }
+}
+
+#[derive(Default)]
+pub struct BufEmit {
+    pub out: String,
+    pub err: String,
+}
+
+impl Emit for BufEmit {
+    fn out(&mut self, line: &str) {
+        self.out.push_str(line);
+        self.out.push('\n');
+    }
+    fn err(&mut self, line: &str) {
+        self.err.push_str(line);
+        self.err.push('\n');
+    }
+}
+
+fn report_emit<E: Emit>(subject: &str, decision: &Decision, emit: &mut E) -> i32 {
     let quote = |text: &str| json::quote_string(text);
     if decision.status == "pass" {
         if decision.reason == "no-claim-word" {
-            println!("PASS subject={} reason=no-claim-word", quote(subject));
+            emit.out(&format!(
+                "PASS subject={} reason=no-claim-word",
+                quote(subject)
+            ));
             return 0;
         }
         let mut parts = vec![format!("PASS subject={}", quote(subject))];
@@ -1411,7 +1448,7 @@ fn report(subject: &str, decision: &Decision) -> i32 {
                 quote(&evidence.line)
             ));
         }
-        println!("{}", parts.join(" "));
+        emit.out(&parts.join(" "));
         return 0;
     }
     let mut parts = vec![format!("REFUSED {}", decision.reason)];
@@ -1436,7 +1473,7 @@ fn report(subject: &str, decision: &Decision) -> i32 {
         ));
     }
     parts.push(format!("subject={}", quote(subject)));
-    println!("{}", parts.join(" "));
+    emit.out(&parts.join(" "));
 
     let hint = match decision.reason.as_str() {
         "subject-claim-without-verdict" => Some("a closure claim needs a receipt block: claim_evidence=<path> claim_evidence_sha256=<64 hex> transition=checked [target=...]"),
@@ -1452,7 +1489,7 @@ fn report(subject: &str, decision: &Decision) -> i32 {
         _ => None,
     };
     if let Some(hint) = hint {
-        eprintln!("  {hint}");
+        emit.err(&format!("  {hint}"));
     } else if decision.reason == "subject-verdict-theorem-mismatch" {
         if !decision.targets.is_empty() {
             let missing: Vec<&str> = decision
@@ -1460,13 +1497,13 @@ fn report(subject: &str, decision: &Decision) -> i32 {
                 .iter()
                 .map(|(_, text)| text.as_str())
                 .collect();
-            eprintln!(
+            emit.err(&format!(
                 "  the qualifying line/block does not name: {}",
                 missing.join(", ")
-            );
+            ));
         }
         for evidence in &decision.evidence_lines {
-            eprintln!("  evidence: {}", evidence.line);
+            emit.err(&format!("  evidence: {}", evidence.line));
         }
     }
     1
@@ -2417,6 +2454,20 @@ fn parse_cli(args: &[String]) -> Result<CliArgs, i32> {
 }
 
 pub fn run_cli(args: &[String]) -> i32 {
+    let mut emit = StdEmit;
+    run_cli_emit(args, &mut emit)
+}
+
+/// Run the checker in-process and return `(rc, stdout + stderr)`.
+pub fn run_cli_captured(args: &[String]) -> (i32, String) {
+    let mut emit = BufEmit::default();
+    let rc = run_cli_emit(args, &mut emit);
+    let mut combined = emit.out;
+    combined.push_str(&emit.err);
+    (rc, combined)
+}
+
+fn run_cli_emit<E: Emit>(args: &[String], emit: &mut E) -> i32 {
     let parsed = match parse_cli(args) {
         Ok(values) => values,
         Err(code) => return code,
@@ -2432,23 +2483,23 @@ pub fn run_cli(args: &[String]) -> i32 {
             || parsed.message_file.is_some()
             || parsed.message_text.is_some()
         {
-            eprintln!("commit_subject_check: give either --commit or a subject/message, not both");
+            emit.err("commit_subject_check: give either --commit or a subject/message, not both");
             return 2;
         }
         let Some(root_ref) = root.as_deref() else {
-            eprintln!(
+            emit.err(&format!(
                 "commit_subject_check: not a git repository: {}",
                 parsed.repo
-            );
+            ));
             return 2;
         };
         let subject_out = git_capture(root_ref, &["log", "-1", "--format=%s", commit]);
         let Some(subject_out) = subject_out else {
-            eprintln!("commit_subject_check: no such commit: {commit}");
+            emit.err(&format!("commit_subject_check: no such commit: {commit}"));
             return 2;
         };
         if !subject_out.success {
-            eprintln!("commit_subject_check: no such commit: {commit}");
+            emit.err(&format!("commit_subject_check: no such commit: {commit}"));
             return 2;
         }
         subject = subject_out.stdout_lossy().trim().to_string();
@@ -2462,10 +2513,10 @@ pub fn run_cli(args: &[String]) -> i32 {
             subject = subject_from_message(&read_text(file));
         } else if parsed.staged {
             let Some(root_ref) = root.as_deref() else {
-                eprintln!(
+                emit.err(&format!(
                     "commit_subject_check: not a git repository: {}",
                     parsed.repo
-                );
+                ));
                 return 2;
             };
             let mut text = stdin_text();
@@ -2474,18 +2525,18 @@ pub fn run_cli(args: &[String]) -> i32 {
             }
             subject = subject_from_message(&text);
         } else {
-            eprintln!(
-                "commit_subject_check: give a subject, or use --staged/--commit/--message-file"
+            emit.err(
+                "commit_subject_check: give a subject, or use --staged/--commit/--message-file",
             );
             return 2;
         }
         receipts = Vec::new();
         if parsed.staged {
             let Some(root_ref) = root.as_deref() else {
-                eprintln!(
+                emit.err(&format!(
                     "commit_subject_check: not a git repository: {}",
                     parsed.repo
-                );
+                ));
                 return 2;
             };
             receipts.extend(staged_receipts(root_ref));
@@ -2494,17 +2545,17 @@ pub fn run_cli(args: &[String]) -> i32 {
     match explicit_receipts(&parsed.receipts, &parsed.receipt_dirs) {
         Ok(extra) => receipts.extend(extra),
         Err(ExplicitError::NotFound(path)) => {
-            eprintln!("commit_subject_check: no such receipt: {path}");
+            emit.err(&format!("commit_subject_check: no such receipt: {path}"));
             return 2;
         }
         Err(ExplicitError::NotADirectory(dir)) => {
-            eprintln!("commit_subject_check: not a directory: {dir}");
+            emit.err(&format!("commit_subject_check: not a directory: {dir}"));
             return 2;
         }
     }
     if subject.is_empty() {
-        eprintln!(
-            "commit_subject_check: no commit subject found (give one, or use --staged/--message-file/--commit)"
+        emit.err(
+            "commit_subject_check: no commit subject found (give one, or use --staged/--message-file/--commit)",
         );
         return 2;
     }
@@ -2534,7 +2585,7 @@ pub fn run_cli(args: &[String]) -> i32 {
         None => None,
     };
     let decision = decide(&subject, &dedupe(receipts), reader);
-    report(&subject, &decision)
+    report_emit(&subject, &decision, emit)
 }
 
 #[cfg(test)]

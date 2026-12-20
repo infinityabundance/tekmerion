@@ -1,0 +1,3 @@
+evidence_bundle target/t11_131_2b/neg/bundle_badjson
+refused 1
+  refuse evidence-bundle-manifest-invalid-json:Expecting property name enclosed in double quotes: line 1 column 2 (char 1)

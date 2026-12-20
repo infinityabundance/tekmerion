@@ -1,0 +1,179 @@
+{
+ "events": [
+  {
+   "event": "unknown-event",
+   "historical_rows_retained": [
+    "research/receipts/xcii22-provenance-audit.json",
+    "research/receipts/xcii25-dependency-closed-replay.json"
+   ],
+   "historical_status": "OK",
+   "historical_verdict": "research/receipts/xcii58-official-eval-madd-shifts.csv",
+   "reason": "the current tree cannot re-emit it",
+   "receipt": "research/receipts/xcii81-superseded-madd.md",
+   "recorded_commit": "18126ff",
+   "superseded_on": "4 December 2026",
+   "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+  }
+ ],
+ "identity_events": [
+  {
+   "event": "identity_rebinding",
+   "new_answer_bytes": 376129,
+   "new_answer_sha256": "fec6d538c58359c00c3204ad2da107c5435b64830e4b6869fb3efb8ec9ef51e5",
+   "previous_answer_bytes": 376716,
+   "previous_answer_sha256": "2dcf0d3a90bc5764be63cc7504b8d66eb2df4b59c05407b484bc17fb81c39227",
+   "reason": "shared arithmetic close refactor (arith_close_arm); the emission is semantically the same mechanism, re-evaluated OK and replayed in the genuine session",
+   "rebound_on": "4 December 2026",
+   "receipts": [
+    "research/receipts/xcii22-provenance-audit.json",
+    "research/receipts/xcii25-dependency-closed-replay.json",
+    "research/receipts/xcii86-replay-add.md",
+    "research/receipts/xcii88-arm-sub-close.md",
+    "research/receipts/xcii89-verification-sub.md"
+   ],
+   "recorded_commit": "7ce5f70",
+   "task": "arm.bignum_add.BIGNUM_ADD_CORRECT"
+  },
+  {
+   "event": "identity_rebinding",
+   "new_answer_bytes": 470313,
+   "new_answer_sha256": "9b72b5a0d89dcb6ae3fdaf7f3811eaa166ff7da48d6a63a915600c4d56c5f2d0",
+   "previous_answer_sha256": "18c6be8def702de657314d11d9d9b278b0799563802fa386751550edfea5be48",
+   "reason": "XCII.245 re-emitted the madd answer (goal 1 zero-trip close)",
+   "receipts": [
+    "research/receipts/xcii245-zero-trip.md"
+   ],
+   "task": "arm.bignum_madd.BIGNUM_MADD_CORRECT"
+  },
+  {
+   "emitter_sha256": {
+    "arm": "05508ee5f266234f0da08a92f754e2a72e44ddd6e064c4abe0f93e3d41ac4e5b",
+    "x86": "c5b2a213c73d49598f41b466f7471d37b8b76a0cf5c57415e040d312468346b4"
+   },
+   "event": "identity_rebinding",
+   "historical_record": "research/receipts/xcii22-provenance-audit.json is unchanged and remains the historical record of the pre-XCII.304 identity.",
+   "new_answer_bytes": 29473,
+   "new_answer_sha256": "8daa51554c10c44e30190c843f7ca3ff025ad74533439699f50b0465cdea7d14",
+   "previous_answer_bytes": 376129,
+   "previous_answer_sha256": "fec6d538c58359c00c3204ad2da107c5435b64830e4b6869fb3efb8ec9ef51e5",
+   "reason": "XCII.304 replaced the default assembly with the reduced dependency-addressed answer; the evidence-dimension table and its emission census were still bound to the pre-XCII.304 identity. XCII.329 rebinds the evidence table to the current emission. The XCII.25 dependency-closure ledger already recorded the new identity (xcii314_extension).",
+   "rebound_on": "7 December 2026",
+   "receipts": [
+    "research/receipts/xcii22-provenance-audit.json",
+    "research/receipts/xcii25-dependency-closed-replay.json",
+    "research/receipts/xcii314-dependency-closure-reconcile.md",
+    "research/receipts/xcii329-current-identity-audit.json",
+    "research/receipts/xcii329-evidence-rebind.md"
+   ],
+   "recorded_commit": "286d560",
+   "task": "arm.bignum_add.BIGNUM_ADD_CORRECT"
+  },
+  {
+   "emitter_sha256": {
+    "arm": "05508ee5f266234f0da08a92f754e2a72e44ddd6e064c4abe0f93e3d41ac4e5b",
+    "x86": "c5b2a213c73d49598f41b466f7471d37b8b76a0cf5c57415e040d312468346b4"
+   },
+   "event": "identity_rebinding",
+   "historical_record": "research/receipts/xcii22-provenance-audit.json is unchanged and remains the historical record of the XCII.245 identity.",
+   "new_answer_bytes": 123653,
+   "new_answer_sha256": "f6397ed4224164151ddd6a1ad2e3a7cd338369a8360453904cafa16603551c05",
+   "previous_answer_bytes": 470313,
+   "previous_answer_sha256": "9b72b5a0d89dcb6ae3fdaf7f3811eaa166ff7da48d6a63a915600c4d56c5f2d0",
+   "reason": "XCII.304 reduced the madd default; the evidence table and emission census still named the XCII.245 audit identity. XCII.329 rebinds the table to the current emission, which the XCII.25 ledger already records (xcii314_extension).",
+   "rebound_on": "7 December 2026",
+   "receipts": [
+    "research/receipts/xcii22-provenance-audit.json",
+    "research/receipts/xcii25-dependency-closed-replay.json",
+    "research/receipts/xcii314-dependency-closure-reconcile.md",
+    "research/receipts/xcii329-current-identity-audit.json",
+    "research/receipts/xcii329-evidence-rebind.md"
+   ],
+   "recorded_commit": "286d560",
+   "task": "arm.bignum_madd.BIGNUM_MADD_CORRECT"
+  },
+  {
+   "emitter_sha256": {
+    "arm": "05508ee5f266234f0da08a92f754e2a72e44ddd6e064c4abe0f93e3d41ac4e5b",
+    "x86": "c5b2a213c73d49598f41b466f7471d37b8b76a0cf5c57415e040d312468346b4"
+   },
+   "event": "evidence_rebinding",
+   "historical_record": "research/receipts/xcii22-provenance-audit.json is unchanged and remains the historical record.",
+   "new_answer_bytes": 5760,
+   "new_answer_sha256": "9c605873b86f462201373c4a5914325294245f44cecfb6f3e75938f19dbed3f8",
+   "previous_answer_sha256": "9c605873b86f462201373c4a5914325294245f44cecfb6f3e75938f19dbed3f8",
+   "reason": "The current emission already equalled the XCII.22 audit identity (9c605873; XCII.321 closed it), but the evidence-dimension table had no current-emission row. XCII.329 adds the census row; the identity itself does not change.",
+   "rebound_on": "7 December 2026",
+   "receipts": [
+    "research/receipts/xcii22-provenance-audit.json",
+    "research/receipts/xcii25-dependency-closed-replay.json",
+    "research/receipts/xcii314-dependency-closure-reconcile.md",
+    "research/receipts/xcii329-current-identity-audit.json",
+    "research/receipts/xcii329-evidence-rebind.md"
+   ],
+   "recorded_commit": "286d560",
+   "task": "x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT"
+  }
+ ],
+ "lifecycle_events": [
+  {
+   "artifact": ".bench/s2n-bignum/x86/generic/bignum_madd.o",
+   "artifact_sha256": "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80",
+   "event": "accept",
+   "new_state": "accepted",
+   "policy": "frozen-official-eval-v1",
+   "previous_state": "proposed",
+   "reason": "the frozen official-eval receipt carries an OK verdict for this task (historical acceptance)",
+   "receipt": "research/receipts/xcii58-official-eval-madd-shifts.csv",
+   "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+  },
+  {
+   "artifact": ".bench/s2n-bignum/x86/generic/bignum_madd.o",
+   "artifact_sha256": "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80",
+   "event": "supersede",
+   "new_state": "superseded",
+   "on": "4 December 2026",
+   "policy": "supersession-on-reemission-failure-v1",
+   "previous_state": "accepted",
+   "reason": "the current tree cannot re-emit it",
+   "receipt": "research/receipts/xcii81-superseded-madd.md",
+   "recorded_commit": "18126ff",
+   "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+  },
+  {
+   "artifact": ".bench/s2n-bignum/x86/generic/bignum_madd.o",
+   "artifact_sha256": "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80",
+   "event": "reinstate",
+   "new_state": "accepted",
+   "on": "9 December 2026",
+   "policy": "sealed-checked-verdict-reinstatement-v1",
+   "previous_state": "superseded",
+   "reason": "the zero-trip outer body closed in the committed harness tools/x86_madd_exit.capture.ml and the sealed adjudication of the same statement and object returned a CheckedVerdict with hyp=0, frees=0 and axiom_mask=[1,2,3]; the ledger row was admitted in XCII.406",
+   "receipt": "research/receipts/xcii403-madd-closure.md",
+   "recorded_commit": "cd9c0ec",
+   "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+  }
+ ],
+ "note": "Current ledger state is derived as `historical evidence + events`. The historical receipts (xcii22, xcii25 and the frozen verdict CSVs) keep their rows unchanged; this file records the events that change how those historical rows count. `events` names tasks that are historical evidence and must never be counted as currently accepted, unless a later `reinstatement_events` entry lifts the supersession: current status is derived as `events` minus `reinstatement_events`, and the historical event is kept rather than deleted. `identity_events` records answer-identity rebindings: the same task, a new answer_sha256, under a recorded commit and receipt; the historical answer stays named here as `previous_answer_sha256`. XCII.89 extended the schema to /2 to add `identity_events`; XCII.407 extends it to /3 to add `reinstatement_events` (x86.bignum_madd, superseded in XCII.81 and reinstated by the sealed acceptance of XCII.403). XCII.410 extends it to /4 to add `lifecycle_events`, an append-only ordered stream replayed as `S_{k+1}=Apply(S_k,E_k)`: current status is the replayed state, not `events` minus `reinstatement_events`, because that subtraction reports a task as current when a supersede follows a reinstate. The ordered stream records the same historical XCII.81 supersession and XCII.403 reinstatement; the `events` and `reinstatement_events` arrays are unchanged.",
+ "reinstatement_events": [
+  {
+   "event": "reinstated",
+   "historical_rows_retained": [
+    "research/receipts/xcii22-provenance-audit.json",
+    "research/receipts/xcii25-dependency-closed-replay.json"
+   ],
+   "historical_status": "OK",
+   "historical_verdict": "research/receipts/xcii58-official-eval-madd-shifts.csv",
+   "ledger_receipt": "research/receipts/xcii406-ledger-256.md",
+   "receipt": "research/receipts/xcii403-madd-closure.md",
+   "recorded_commit": "cd9c0ec",
+   "reinstated_on": "9 December 2026",
+   "reinstated_reason": "the zero-trip outer body closed in the committed harness tools/x86_madd_exit.capture.ml and the sealed adjudication of the same statement and object returned a CheckedVerdict with hyp=0, frees=0 and axiom_mask=[1,2,3]; the ledger row was admitted in XCII.406",
+   "superseded_on": "4 December 2026",
+   "superseded_reason": "the current tree cannot re-emit it",
+   "superseded_receipt": "research/receipts/xcii81-superseded-madd.md",
+   "superseded_recorded_commit": "18126ff",
+   "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+  }
+ ],
+ "schema": "tekmerion.supersession-events/4"
+}

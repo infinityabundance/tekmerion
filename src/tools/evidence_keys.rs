@@ -6,10 +6,9 @@
 //! (`is_hex64`, `canonical_json_sha256`, `K_proof`/`K_construction`/
 //! `K_observation`, the foundational dependency-closure digest, and the
 //! structured engine/kernel/observation/verdict identities). The full
-//! `tools/evidence_dimensions.py` module (admission, bundle/construction-record
-//! checks, withholding validation) is **not** ported in this increment; it is
-//! deferred to T11.131.2b and every dependent operation returns an explicit
-//! structured blocker rather than accepting.
+//! `tools/evidence_dimensions.py` module is ported natively in the
+//! `evidence_*.rs` modules (T11.131.2b); these primitives remain shared by the
+//! reference-API operations.
 
 use crate::tools::json::{self, Json};
 use crate::tools::sha256;
@@ -325,12 +324,9 @@ pub fn verdict_identity(row: &Json) -> Option<String> {
     ])))
 }
 
-/// `configuration_identity` (T11.131.2a minimal shared primitive).
-///
-/// The complete `tools/evidence_dimensions.py` configuration identity is a pure
-/// function over the same fields; this implementation matches its recorded
-/// canonical shape for the flat capture/observation sources used by the
-/// reference API. The full admission integration stays deferred to T11.131.2b.
+/// `configuration_identity`: canonical digest of the recorded construction
+/// recipe (arch, emission path, capture driver, exec constructor), matching
+/// `tools/evidence_dimensions.py::configuration_identity`.
 pub fn configuration_identity(source: &Json) -> Option<String> {
     if !matches!(source, Json::Obj(_)) {
         return None;

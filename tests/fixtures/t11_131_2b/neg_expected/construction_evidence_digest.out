@@ -1,0 +1,5 @@
+construction_record x86.bignum_cmadd.BIGNUM_CMADD_CORRECT
+  path target/t11_131_2b/neg/construction_evidence_digest.json
+  sha256 d08f5140fc3598338d10278bfef992a081d4561ea7f2254b049c100ba49e355e
+refused 1
+  refuse evidence[0]-sha256-mismatch:research/receipts/xcii635-cmadd-emitter.md:claimed=0000000000000000000000000000000000000000000000000000000000000000:actual=bc38742c038c4b08f74b78ffd19c3918aaca107e014285e4838d2ef979081c9a

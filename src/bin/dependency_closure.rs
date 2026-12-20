@@ -1,8 +1,8 @@
 //! `dependency_closure` — native evidence-record completeness audit
 //! (T11.131.2a port of `tools/dependency_closure.py`).
 //!
-//! `--substitution-control` returns an explicit structured blocker until the
-//! admission path is ported in T11.131.2b.
+//! `--substitution-control` is native and runs the tampered copy through the
+//! native admission recomputation (T11.131.2b).
 
 use std::process::ExitCode;
 

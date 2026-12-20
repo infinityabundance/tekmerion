@@ -3,8 +3,8 @@
 //! Read-only, local, model-agnostic wrapper over the shipped assurance tools.
 //! Every response is one canonical JSON envelope (`tekmerion.api-response/1`)
 //! with the stable exit codes `0/1/2/3/4/5/70`. See
-//! `src/tools/reference_api.rs` for the operation implementations and the
-//! explicit structured blocker for `withholding.status` (T11.131.2b).
+//! `src/tools/reference_api.rs` for the operation implementations; all
+//! operations including `withholding.status` are native (T11.131.2b).
 
 use std::process::ExitCode;
 

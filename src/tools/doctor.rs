@@ -582,7 +582,7 @@ pub fn doctor_json(repo_root: &Path, state_dir: &Path) -> Json {
         name: "claim_kinds",
         status: "ok",
         detail: format!(
-            "claim kinds: {} native full, {} partial (explicit blockers), {} porting-blocked; no Python invoked",
+            "claim kinds: {} native full, {} partial, {} porting-blocked; no Python invoked",
             NATIVE_FULL_KINDS.len(),
             NATIVE_PARTIAL_KINDS.len(),
             PORTING_BLOCKED_KINDS.len()

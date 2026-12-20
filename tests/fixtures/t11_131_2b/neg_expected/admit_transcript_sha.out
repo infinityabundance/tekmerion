@@ -1,0 +1,3 @@
+bound_observation arm.bignum_add.BIGNUM_ADD_CORRECT
+refused 1
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: transcript:sha256-mismatch:recorded=0000000000000000000000000000000000000000000000000000000000000000:actual=aae01f73497915fd5bb8b7ce41fa4e6041ca94042d99e913891a0a12809e930f

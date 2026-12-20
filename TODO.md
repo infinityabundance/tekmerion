@@ -1163,26 +1163,6 @@ Python must be ported to Rust. No new Python is permitted; T11.130 must be
 implemented in Rust. Port in dependency order, preserve behaviour/exit codes/
 schemas, add Rust tests, and remove Python only after its callers are ported.
 
-- [ ] **T11.131.2 (P0) Port the reference API and CLI surface to Rust.** Port
-  `tools/tekmerion_api.py` operations/schemas/exit codes/canonical envelope and
-  its developer dependencies (`tools/claim_assessment.py`,
-  `tools/evidence_dimensions.py`, `dev/failure_store/store.py`,
-  `tools/supersession.py`, coverage lookup, failure/obstruction analysis) to a
-  Rust binary/library with behavioral parity tests against recorded Python
-  outputs (generated before removal), including stable errors and path
-  confinement. No Python at runtime. *Acceptance:* parity tests + binary/CLI +
-  receipt; pushed/mirrored.
-  **Progress (XCII.797, part 1/2):** ported `dev/failure_store/store.py`,
-  `tools/supersession.py`, `tools/claim_assessment.py`,
-  `tools/claim_range_check.py`, `tools/bound_observation_from_capture.py`,
-  `tools/coverage_lattice.py`, `tools/dependency_closure.py` and
-  `tools/tekmerion_api.py` to Rust modules/binaries with 12 byte-identical
-  parity fixture tests; 13 native API operations work; evidence-bundle xz
-  digest, `withholding.status`, admission/construction full validators and
-  bound-observation build remain explicit structured blockers deferring to
-  `tools/evidence_dimensions.py` (part 2) and governance checker port. Receipt
-  `t11_131_2a-reference-api-core.md`; keep open for T11.131.2b.
-
 - [ ] **T11.131.6 (P0) Port corpus, mutation, red-team and sealed-evaluation
   tooling.** Port `dev_corpus_*.py`, `template_provenance.py`, `redteam_*.py`,
   `mutation_*.py`, `sampled_mutation.py`, `sealed_*.py`, `reserve_populations.py`,

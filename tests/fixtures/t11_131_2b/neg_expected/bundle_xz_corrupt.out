@@ -1,0 +1,7 @@
+evidence_bundle target/t11_131_2b/neg/bundle_xz_corrupt
+  manifest MANIFEST.json sha256 29a094562c691207e323e51d7cebe6c813c317a19c4c5517e3dada8a0c7021ea
+  files 5
+refused 1
+  refuse evidence-bundle-transcript-not-xz:sealed.transcript.xz:Input format not supported by decoder
+  refuse evidence-bundle-file-sha256-mismatch:sealed.transcript.xz:manifest=330261e137c81416b3eb681fa47ff45c19095db78ede97bceb641b17c72c5f1b:actual=5c2c0682bff86a34b8948face4ce1e482c68a385e5a13bfbd18914b2a0cf997d
+  refuse evidence-bundle-file-bytes-mismatch:sealed.transcript.xz:manifest=88:actual=12

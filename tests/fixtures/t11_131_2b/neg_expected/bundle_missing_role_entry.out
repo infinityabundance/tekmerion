@@ -1,0 +1,5 @@
+evidence_bundle target/t11_131_2b/neg/bundle_missing_role_entry
+  manifest MANIFEST.json sha256 1e69f9f7a0bc8b4d1b819e0c195f0d1efa45dd33e35986c70ecbd9e72416479e
+  files 4
+refused 1
+  refuse evidence-bundle-required-role-missing:object.o

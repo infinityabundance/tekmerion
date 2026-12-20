@@ -1,0 +1,6 @@
+  x86.bignum_madd.BIGNUM_MADD_CORRECT: accepted
+schema tekmerion.supersession-events/4
+events 3
+accepted_states 1
+superseded_states 0
+refused 0

@@ -1,0 +1,7 @@
+bound_observation arm.bignum_add.BIGNUM_ADD_CORRECT
+refused 1
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: certificate:sha256-mismatch:recorded=0000000000000000000000000000000000000000000000000000000000000000:actual=8daa51554c10c44e30190c843f7ca3ff025ad74533439699f50b0465cdea7d14
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: adjudication:answer_sha256-mismatch:event='8daa51554c10c44e30190c843f7ca3ff025ad74533439699f50b0465cdea7d14':record=None
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: adjudication:answer_fed_sha256-mismatch:event='8daa51554c10c44e30190c843f7ca3ff025ad74533439699f50b0465cdea7d14':record=None
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: K_proof:unavailable:unavailable-components:certificate=unavailable
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: K_observation:unavailable:unavailable-inputs:proof_key=unavailable

@@ -1,0 +1,96 @@
+self-test ok target manifest is a 64-hex digest
+self-test ok engine is a 64-hex digest
+self-test ok kernel is a 64-hex digest
+self-test ok target manifest differs from the kernel
+self-test ok engine differs from the kernel
+self-test ok engine differs from the target manifest
+self-test ok kernel identity changes with a kernel-library hash
+self-test ok kernel change leaves the engine fixed
+self-test ok engine identity changes with an engine-binary hash
+self-test ok engine change leaves the kernel fixed
+self-test ok target manifest component is carried
+self-test ok ledger component is carried
+self-test ok observation is the row's structured verdict digest
+self-test ok observation differs across tasks
+self-test ok observation differs from the ledger
+self-test ok transcript is unavailable without a capture
+self-test ok engine is unavailable without an adjudication-time record
+self-test ok kernel is unavailable without an adjudication-time record
+self-test ok engine is not silently bound to the current freeze
+self-test ok kernel is not silently bound to the current freeze
+self-test ok key is unavailable when the kernel is unbound
+self-test ok key reason names the unbound kernel
+self-test ok a recorded engine digest binds the engine component
+self-test ok a recorded kernel digest binds the kernel component
+self-test FAIL K_proof is available when every proof component is bound
+self-test ok the engine is not a K_proof component
+self-test ok identical proof bytes under two engine versions share K_proof
+self-test ok two engine versions differ in K_construction
+self-test ok two engine versions differ in K_observation
+self-test ok a kernel change changes K_proof
+self-test ok a kernel change leaves K_construction fixed
+self-test ok K_proof does not depend on the ledger digest
+self-test ok K_proof does not depend on the transcript
+self-test ok a recorded transcript binds the transcript component
+self-test FAIL K_observation is available with a transcript
+self-test ok K_observation is unavailable without a transcript
+self-test ok appending an unrelated observation leaves K_proof unchanged
+self-test FAIL appending an unrelated observation changes only K_collection
+self-test ok odd-node duplication makes the bare Merkle root collide
+self-test ok (A,B,C) and (A,B,C,C) have different collection identities
+self-test ok the collection is an ordered log, not a set
+self-test ok a key without components is refused
+self-test ok matching components are admitted
+self-test ok a supplied key that disagrees with its components is refused
+self-test ok an empty table is refused in consistency mode
+self-test ok an empty table is refused in strict mode
+self-test ok a partial component set passes consistency (historical/partial schemas allowed)
+self-test ok a partial identity is refused in strict mode
+self-test ok a complete, byte-verified observation is strictly admitted
+self-test ok strict refuses a transcript digest its bytes do not match
+self-test ok strict refuses a recorded transcript digest with no captured bytes
+self-test ok a bound record builds from the adjudication event
+self-test ok a record whose adjudication event binds its certificate is admitted
+self-test ok the ADMITTED sealed verdict line parses its exit codes
+self-test ok the CHECKED sealed verdict line parses its exit codes
+self-test ok a bound observation without exposure is refused
+self-test ok an invalid exposure value is refused
+self-test ok a sealed identity with a development-exposed target is refused
+self-test ok a qualified dev-exposed identity passes the exposure rule
+self-test ok a clean-object target may keep the sealed identity
+self-test ok a current-engine observation reports engine_freeze_match yes
+self-test ok a 0.4.1 observation stays historically valid under a 0.5.1 freeze
+self-test ok a historical observation reports engine_freeze_match no
+self-test ok a version-only freeze change keeps K_construction
+self-test ok a version-only freeze change keeps K_observation
+self-test ok a version-only freeze change keeps K_proof
+self-test ok a mismatched internal engine identity is refused despite the freeze split
+self-test ok a missing engine document is refused
+self-test ok a missing engine identity_sha256 is refused
+self-test ok a substituted certificate with recomputed record hashes is refused
+self-test ok strict admission refuses the substituted certificate
+self-test ok strict admission admits the unmodified record
+self-test ok a substituted compiled object with recomputed hashes is refused
+self-test ok a valid historical-binary manifest validates
+self-test ok the manifest validator reports no problems for valid rows
+self-test ok a changed preserved binary fails the manifest
+self-test ok a claimed preservation with missing bytes fails
+self-test ok a row that is unavailable but claims retrievable bytes fails
+self-test ok a malformed identity fails the manifest
+self-test ok a superseded refusal beside an observation is not a current refusal
+self-test ok the denominator splits benchmark rows from extra observations
+self-test ok matching artifact bytes authenticate
+self-test ok mismatched artifact bytes do not authenticate
+self-test ok unavailable bytes are unknown, never yes
+self-test ok kernel loader returns the kernel identity, not the target manifest
+self-test ok loader refuses a descriptor with no identities
+self-test ok a missing component makes the key unavailable
+self-test ok a malformed component makes the key unavailable
+self-test ok the recorded-inventory policy is declared
+self-test ok an undeclared or unsupported inventory policy is refused
+self-test ok an absent pre-proved theorem with a reason is accepted
+self-test ok an absent human proof is refused (it must be present)
+self-test ok a digest plus absent is refused
+self-test ok a forged (malformed) proof digest is still refused
+self-test ok a forged receipt digest is still refused
+self-test FAILED: 3 case(s)

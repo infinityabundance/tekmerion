@@ -1,0 +1,4 @@
+ok   61bbf8ab82cd  T11.131.3: port measurement and ledger tooling to Rust
+ok   51ba8d2214bd  T11.131.4: port evidence store and transaction tooling to Rust
+checked 2 commit(s) since 62e77b6afbf58e64d300dcdb570d1b87438ca67e
+PASS

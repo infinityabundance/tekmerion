@@ -1,0 +1,44 @@
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/bin/bound_observation.rs
+ M src/bin/claim_range_check.rs
+ M src/bin/dependency_closure.rs
+ M src/bin/failure_store.rs
+ M src/bin/tekmerion_api.rs
+ M src/tools/bound_observation.rs
+ M src/tools/claim.rs
+ M src/tools/claim_assessment.rs
+ M src/tools/claim_range_check.rs
+ M src/tools/commit_subject_check.rs
+ M src/tools/dependency_closure.rs
+ M src/tools/doctor.rs
+ M src/tools/evidence_keys.rs
+ M src/tools/failure_store.rs
+ M src/tools/json.rs
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+ M src/tools/re_adjudicate.rs
+ M src/tools/reference_api.rs
+ M tests/t11_131_2a_reference_api_core.rs
+?? research/receipts/t11_131_2b-evidence-dimensions.md
+?? research/receipts/t11_131_2b-measurements/
+?? src/bin/evidence_dimensions.rs
+?? src/tools/answer_self_containment.rs
+?? src/tools/current_evidence.rs
+?? src/tools/evidence_adjudication.rs
+?? src/tools/evidence_bound.rs
+?? src/tools/evidence_bundle.rs
+?? src/tools/evidence_construction.rs
+?? src/tools/evidence_dimensions.rs
+?? src/tools/evidence_lifecycle.rs
+?? src/tools/evidence_metrics.rs
+?? src/tools/evidence_policy.rs
+?? src/tools/evidence_recompute.rs
+?? src/tools/evidence_selftest.rs
+?? src/tools/evidence_util.rs
+?? src/tools/evidence_withholding.rs
+?? src/tools/failure_store_seed.rs
+?? src/tools/self_containment_status.rs
+?? tests/fixtures/t11_131_2b/
+?? tests/t11_131_2b_evidence_dimensions.rs

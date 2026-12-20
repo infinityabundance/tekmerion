@@ -1,0 +1,5 @@
+evidence_bundle target/t11_131_2b/neg/bundle_bytes_mismatch
+  manifest MANIFEST.json sha256 58afd6f31889dec584cf6728289d60868116c72ff5c31107e9be1416d6a340f3
+  files 5
+refused 1
+  refuse evidence-bundle-file-bytes-mismatch:object.o:manifest=22:actual=21

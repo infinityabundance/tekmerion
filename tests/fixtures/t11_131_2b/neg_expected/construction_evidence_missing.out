@@ -1,0 +1,5 @@
+construction_record x86.bignum_cmadd.BIGNUM_CMADD_CORRECT
+  path target/t11_131_2b/neg/construction_evidence_missing.json
+  sha256 f0c9e74a955d30addd4bf8906b6746e62e37b60e43c30099dd1c847f7f8cdf3b
+refused 1
+  refuse evidence[0]-missing:research/receipts/does-not-exist.md

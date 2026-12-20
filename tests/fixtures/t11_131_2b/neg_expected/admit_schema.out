@@ -1,0 +1,3 @@
+bound_observation arm.bignum_add.BIGNUM_ADD_CORRECT
+refused 1
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: schema:'bound-observation/v0'

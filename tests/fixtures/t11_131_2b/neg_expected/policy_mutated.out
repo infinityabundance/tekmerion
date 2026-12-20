@@ -1,0 +1,6 @@
+rows 279
+dimensions_checked 2511
+policy_differences_recorded 0
+allowed_transitions 0
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT:currently_admissible:yes->no:no-policy-difference
+policy_regressions 1

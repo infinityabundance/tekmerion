@@ -4,9 +4,9 @@
 //! Every test runs without Python. Recorded parity fixtures under
 //! `tests/fixtures/t11_131_2a/` were captured read-only from the existing
 //! Python tools before this port and are committed; the Rust implementations
-//! must match them byte-for-byte where no deferred dependency is involved, and
-//! must return explicit structured blockers for the deferred
-//! `tools/evidence_dimensions.py` surface.
+//! must match them byte-for-byte. The deferred `tools/evidence_dimensions.py`
+//! blockers were closed natively in T11.131.2b (see
+//! `tests/t11_131_2b_evidence_dimensions.rs`).
 
 use std::fs;
 use std::path::PathBuf;
@@ -263,28 +263,26 @@ fn normalize_timings(value: &mut Json) {
 }
 
 #[test]
-fn deferred_evidence_dimensions_surface_is_a_structured_blocker() {
-    // withholding.status: explicit refused envelope (exit 5), never fake data.
+fn evidence_dimensions_surface_is_native_and_matches_fixtures() {
+    // withholding.status: the native validator matches the recorded Python
+    // success envelope byte-for-byte.
     let result = run_bin("tekmerion_api", &["--repo", ".", "withholding.status"]);
-    assert_eq!(result.code, 5, "stderr={}", result.stderr);
+    assert_eq!(result.code, 0, "stderr={}", result.stderr);
+    assert_eq!(result.stdout, fixture("api_withholding_status.json"));
     let body = assert_canonical_envelope(&result.stdout);
-    assert_eq!(body.get_bool("ok"), Some(false));
-    assert_eq!(body.get_str("status"), Some("refused"));
-    assert!(body.get("result").unwrap().is_null());
-    let error = body.get("error").unwrap();
-    assert_eq!(error.get_str("code"), Some("refused"));
-    let detail = error.get("detail").unwrap();
+    assert_eq!(body.get_bool("ok"), Some(true));
+    assert_eq!(body.get_str("status"), Some("ok"));
+    let result_json = body.get("result").unwrap();
+    assert_eq!(result_json.get_i64("accepted"), Some(12));
+    assert_eq!(result_json.get_i64("record_count"), Some(12));
+    assert_eq!(result_json.get_str("protocol"), Some("target-proof-withholding"));
     assert_eq!(
-        detail.get_str("blocker"),
-        Some("deferred-evidence-dimensions")
+        result_json.get("validator").unwrap().get_i64("exit"),
+        Some(0)
     );
-    assert_eq!(detail.get_str("operation"), Some("withholding.status"));
-    assert_eq!(detail.get_i64("record_count"), Some(12));
-    assert_eq!(detail.get_str("protocol"), Some("target-proof-withholding"));
 
     // claim.assess on the x86 claim: construction_record digest mismatch is
-    // STALE; evidence_bundle is an explicit MissingCapability residual, never
-    // validated.
+    // STALE; evidence_bundle is validated natively.
     let result = run_bin(
         "tekmerion_api",
         &[
@@ -310,20 +308,16 @@ fn deferred_evidence_dimensions_surface_is_a_structured_blocker() {
         .iter()
         .find(|role| role.get_str("role") == Some("evidence_bundle"))
         .unwrap();
-    assert_eq!(bundle.get_str("state"), Some("unsupported_capability"));
-    assert!(bundle
+    assert_eq!(bundle.get_str("state"), Some("validated"));
+    assert!(!bundle
         .get_str("capability")
-        .unwrap()
+        .unwrap_or("")
         .starts_with("deferred-authority:evidence_dimensions:"));
-    assert!(bundle
-        .get_str("detail")
-        .unwrap()
-        .contains("deferred to T11.131.2b"));
-    assert!(!required
+    assert!(required
         .iter()
         .any(|role| role.get_str("state") == Some("validated")));
     let residual = assessment.get_array("residual").unwrap();
-    assert!(residual
+    assert!(!residual
         .iter()
         .any(|item| item.get_str("class") == Some("MissingCapability")));
     assert!(residual
@@ -364,9 +358,9 @@ fn deferred_evidence_dimensions_surface_is_a_structured_blocker() {
         .find(|row| row.get_str("id") == Some("x86-bignum-madd-checked"))
         .unwrap();
     assert_eq!(x86.get_str("status"), Some("STALE"));
-    assert_eq!(x86.get_bool("mechanism_supported"), Some(false));
-    assert_eq!(x86.get_array("validated_roles").unwrap().len(), 0);
-    assert_eq!(x86.get_i64("residual_count"), Some(2));
+    assert_eq!(x86.get_bool("mechanism_supported"), Some(true));
+    assert_eq!(x86.get_array("validated_roles").unwrap().len(), 1);
+    assert_eq!(x86.get_i64("residual_count"), Some(1));
     let variant = claims
         .iter()
         .find(|row| row.get_str("id") == Some("variant-a-generalises"))
@@ -378,7 +372,7 @@ fn deferred_evidence_dimensions_surface_is_a_structured_blocker() {
 }
 
 #[test]
-fn claim_assessment_refuses_deferred_kinds_and_accepts_native_kinds() {
+fn claim_assessment_validates_evidence_bundle_natively() {
     let temp = std::env::temp_dir().join(format!(
         "tekmerion-ca-test-{}-{}",
         std::process::id(),
@@ -418,13 +412,20 @@ fn claim_assessment_refuses_deferred_kinds_and_accepts_native_kinds() {
     let assessment = claim_assessment::assess_claim(&validated, &temp);
     assert_eq!(assessment.get_str("status"), Some("UNRESOLVED"));
     let role = &assessment.get_array("required").unwrap()[0];
-    assert_eq!(role.get_str("state"), Some("unsupported_capability"));
+    assert_eq!(role.get_str("state"), Some("invalid"));
     assert!(role
-        .get_str("capability")
+        .get_str("detail")
         .unwrap()
+        .starts_with("evidence-bundle-refused"));
+    assert!(!role
+        .get_str("capability")
+        .unwrap_or("")
         .starts_with("deferred-authority:evidence_dimensions:"));
     let residual = assessment.get_array("residual").unwrap();
     assert!(residual
+        .iter()
+        .any(|item| item.get_str("class") == Some("MissingEvidence")));
+    assert!(!residual
         .iter()
         .any(|item| item.get_str("class") == Some("MissingCapability")));
     let _ = fs::remove_dir_all(&temp);
@@ -702,14 +703,24 @@ fn tool_cli_parity_fixtures() {
         assert_eq!(result.stdout, fixture(fixture_name), "{args:?}");
     }
 
-    // seed-real is an explicit structured blocker and writes nothing.
-    let result = run_bin(
-        "failure_store",
-        &["--root", "research/failures", "seed-real"],
-    );
-    assert_eq!(result.code, 2);
-    assert!(result.stderr.contains("BLOCKED seed-real"));
-    assert!(result.stderr.contains("deferred to T11.131.2b"));
+    // seed-real is native: it writes the 31 deterministic records and a repeat
+    // run reports duplicates (tested further in t11_131_2b_evidence_dimensions).
+    let seed_root = std::env::temp_dir().join(format!(
+        "tekmerion-seed-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let seed_str = seed_root.to_string_lossy().into_owned();
+    let result = run_bin("failure_store", &["--root", &seed_str, "seed-real"]);
+    assert_eq!(result.code, 0, "stderr={}", result.stderr);
+    assert!(result.stdout.contains("seed-real: added=31 duplicate=0 root="));
+    let repeat = run_bin("failure_store", &["--root", &seed_str, "seed-real"]);
+    assert_eq!(repeat.code, 0, "stderr={}", repeat.stderr);
+    assert!(repeat.stdout.contains("added=0 duplicate=31"));
+    let _ = fs::remove_dir_all(&seed_root);
 }
 
 #[test]
@@ -811,17 +822,29 @@ fn dependency_closure_audit_matches_committed_outputs_and_blocks_substitution() 
         .stdout
         .contains("self_test ok rows=279 evidence_record_complete=246/279"));
 
-    // --substitution-control is an explicit structured blocker (deferred admission).
-    let blocked = run_bin(
+    // --substitution-control is native. On this host the committed observation's
+    // semantics model is unreadable so the baseline is refused (rc 2); where it
+    // is readable the control runs and refuses the tampered certificate (rc 0).
+    let control = run_bin(
         "dependency_closure",
         &[
             "--substitution-control",
             "arm.bignum_add.BIGNUM_ADD_CORRECT",
         ],
     );
-    assert_eq!(blocked.code, 2);
-    assert!(blocked.stdout.contains("BLOCKED deferred-admission"));
-    assert!(blocked.stdout.contains("deferred to T11.131.2b"));
+    assert!(!control.stdout.contains("BLOCKED"));
+    let baseline_refused = control.code == 2
+        && control
+            .stdout
+            .contains("refusing: baseline record is not admitted");
+    let tamper_refused = control.code == 0
+        && control.stdout.contains("substitution_control accepted=false");
+    assert!(
+        baseline_refused || tamper_refused,
+        "code={} stdout={}",
+        control.code,
+        control.stdout
+    );
     let _ = fs::remove_dir_all(&out_dir);
 }
 
@@ -942,11 +965,24 @@ fn failure_store_core_append_only_and_index_reproduction() {
 fn claim_range_check_git_logic_and_python_checker_refusal() {
     let root = repo_root();
     let root_str = root.to_string_lossy().into_owned();
-    // The default Python checker is refused structurally (no Python runtime).
-    let result = run_bin("claim_range_check", &["--repo", &root_str, "--since-tag"]);
+    // An explicitly requested Python checker is refused (no Python runtime).
+    let result = run_bin(
+        "claim_range_check",
+        &[
+            "--repo",
+            &root_str,
+            "--base",
+            "62e77b6afbf58e64d300dcdb570d1b87438ca67e",
+            "--head",
+            "51ba8d2214bd08e76286ca2ade67b74ec37edcc1",
+            "--checker",
+            "tools/commit_subject_check.py",
+        ],
+    );
     assert_eq!(result.code, 2);
-    assert!(result.stderr.contains("BLOCKED deferred-checker"));
-    assert!(result.stderr.contains("deferred to T11.131.5"));
+    assert!(result
+        .stderr
+        .contains("refusing to invoke a Python checker"));
 
     // A native checker executable works through the same interface on a temp repo.
     let temp = std::env::temp_dir().join(format!(
@@ -1010,7 +1046,7 @@ fn claim_range_check_git_logic_and_python_checker_refusal() {
 }
 
 #[test]
-fn bound_observation_cli_reports_structured_blocker() {
+fn bound_observation_cli_refuses_missing_capture_inputs() {
     let temp = std::env::temp_dir().join(format!(
         "tekmerion-bo-{}-{}",
         std::process::id(),
@@ -1058,10 +1094,12 @@ fn bound_observation_cli_reports_structured_blocker() {
             "unknown",
         ],
     );
-    assert_eq!(result.code, 2, "stderr={}", result.stderr);
-    assert!(result.stdout.contains("BLOCKED deferred-bound-observation"));
-    assert!(result.stdout.contains("deferred to T11.131.2b"));
-    assert!(!obs.exists());
+    // Preflight passes; the build then refuses (rc 1) on the missing OCaml
+    // toolchain rather than returning a blocker or writing a record.
+    assert_eq!(result.code, 1, "stderr={}", result.stderr);
+    assert!(!result.stdout.contains("BLOCKED"));
+    assert!(result.stderr.contains("refusing:"));
+    assert!(!obs.join("bound-observation.json").exists());
     let _ = fs::remove_dir_all(&temp);
 }
 

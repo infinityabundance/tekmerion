@@ -1,0 +1,31 @@
+== evidence_lifecycle regenerated_dimensions_reproduce_the_hand_guided_row (pre-existing source-identity freshness failure, identical under Python) ==
+$ cargo test --offline --test evidence_lifecycle regenerated_dimensions_reproduce_the_hand_guided_row
+thread 'regenerated_dimensions_reproduce_the_hand_guided_row' (401435) panicked at tests/evidence_lifecycle.rs:247:5:
+currently_reproducible: yes=0 no=46 unknown=233
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.21s
+
+Python generator at the same worktree state produced the same census:
+currently_reproducible: yes=0 no=46 unknown=233
+committed current-emission.csv recorded emitter_source_sha256:
+877fc9b869d2150c9ac3c7345fe33a4891e90617997dfff2bf52003e052a7dde
+
+== t11_131_3 stale TODO.md fixture failures (pre-existing) ==
+$ cargo test --offline --test t11_131_3_measurement_tools
+test tomont_memory_diagnosis_parse_parity ... ok
+test rss_sampler_summarize_parity ... ok
+test mem_policy_fixture_cases ... ok
+test ots_status_parity ... ok
+test performance_ambitions_report_parity ... FAILED
+test lifecycle_perf_receipt_parity ... FAILED
+test memory_ledger_parity ... ok
+test doctrine_progress_check_parity ... ok
+test memory_ledger_pinned_gate_and_refusal ... ok
+test coverage_frontier_check_parity ... ok
+test coverage_frontier_metamorphic_check_parity ... ok
+test research_dashboard_check_parity ... ok
+test marginal_cost_parity ... ok
+test result: FAILED. 11 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.94s
+TODO.md sizes: committed/working=
+80095
+fixture expectation (performance_ambitions_report/out.json provenance[0].bytes)=
+81162

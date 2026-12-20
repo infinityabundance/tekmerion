@@ -1,0 +1,5 @@
+construction_record ?
+  path target/t11_131_2b/neg/construction_task_missing.json
+  sha256 b8e320676cff2c6022cb5d2e582226c63c6e175899b47ddbed7ffeae188b58e4
+refused 1
+  refuse task-missing

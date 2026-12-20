@@ -9,12 +9,10 @@
 //! limit, backend exception, missing premise or policy refusal into a refuted
 //! proposition.
 //!
-//! **Deferred (T11.131.2b):** `seed-real` historical ingestion is not ported in
-//! this increment; it is a one-time 1,340-line receipt-parsing corpus whose
-//! records are already committed and immutable. The command returns an explicit
-//! structured blocker and never writes records. All read/verify/view/index
-//! operations and all validators are native and parity-tested against the
-//! committed store.
+//! `seed-real` ingests the committed refusal and receipts natively through
+//! `failure_store_seed::seed_real` (same deterministic records as the Python
+//! tool); all read/verify/view/index operations and all validators are native
+//! and parity-tested against the committed store.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -1572,11 +1570,14 @@ fn run_command(
 ) -> Result<i32, StoreError> {
     match command {
         "seed-real" => {
-            eprintln!(
-                "BLOCKED seed-real: historical receipt ingestion is deferred to T11.131.2b; \
-                 the committed records in research/failures are immutable and no record was written"
+            let repo_root = store.repo_root.clone().unwrap_or_else(default_repo_root);
+            let (added, duplicate) =
+                crate::tools::failure_store_seed::seed_real(store, &repo_root)?;
+            println!(
+                "seed-real: added={added} duplicate={duplicate} root={}",
+                store.root.display()
             );
-            Ok(2)
+            Ok(0)
         }
         "index" => {
             let path = store.write_index()?;

@@ -1,0 +1,15 @@
+  refuse arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT: protocol-version-mismatch:99
+  accept arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT
+  accept arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT
+  accept arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT
+  accept arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT
+  accept arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT
+  accept x86.bignum_cdiv.BIGNUM_CDIV_CORRECT
+  accept x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT
+  accept x86.bignum_cmod.BIGNUM_CMOD_CORRECT
+  accept x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT
+  accept x86.bignum_modexp.BIGNUM_MODEXP_CORRECT
+  accept x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT
+records 12
+accepted 11
+refused arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT:protocol-version-mismatch:99

@@ -1,0 +1,27 @@
+construction_record x86.bignum_cmadd.BIGNUM_CMADD_CORRECT
+  path target/t11_131_2b/neg/construction_sealed_status.json
+  sha256 8116c4e9ad9969c99b1514f14611297d826c2e4c0d0de39f2a7126d15fad3151
+  method templated
+  object_sha256 88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1
+  statement_frozen_sha256 662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8
+  expected_conclusion_sha256 ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e
+  answer_sha256 316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4
+  conclusion_sha256 ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e
+  answer_binding differs=false binds=sealed_verdict_answer_sha256
+  emitter_reproduces yes
+  independently_constructed no construction-record:target/t11_131_2b/neg/construction_sealed_status.json:method=templated:not-independently-constructed
+  currently_reproducible unknown construction-record:target/t11_131_2b/neg/construction_sealed_status.json:emitter_reproduces=true;no-current-emission-row
+  hand_choices_count 2
+  hand_choices_items 4 derived=4 no_longer_needed=0 still_hand_supplied=0
+  hand_authored_texts 8 routine_specific=2
+    hand_authored_text CMADD_TACTIC_TEMPLATE kind=text source=tools/cmadd_tactic_template.ml lines=3567 keyed_on=x86 sequential two-phase cmadd route (cmadd-principal-answer) routine_specific=true
+    hand_authored_text CMADD_LIBRARY_CHECK kind=text source=tools/cmadd_library_check.ml lines=539 keyed_on=x86 sequential two-phase cmadd route (shared x86state lemmas, bytes/bytes64 bridge, frame/store rules, carry bounds) routine_specific=true
+    hand_authored_text CMADD_M1_LIBRARY_CHECK kind=text source=src/tools/arith_derive/cmadd_primitives.rs lines=508 keyed_on=reusable typed construction primitives (MIN p n = 1 arithmetic helpers, labeled helpers, parameterized capture operator; single-source macros) routine_specific=false
+    hand_authored_text CMADD_ANSWER_ASSEMBLY kind=text source=src/tools/arith_derive/structured_answer.rs lines=333 keyed_on=typed construction operators (role-bound register lists, span-bound selection, bridge binding, exception handler, structured composition) routine_specific=false
+    hand_authored_text CMADD_EXIT_SPLIT kind=decision source=tools/cmadd_tactic_template.ml lines=1 keyed_on=x86 sequential two-phase cmadd route routine_specific=true
+    hand_authored_text CMADD_INVARIANT_A_BOUND kind=decision source=tools/cmadd_tactic_template.ml lines=1 keyed_on=x86 sequential two-phase cmadd route routine_specific=true
+    hand_authored_text CMADD_INVARIANT_CARRY_BOUND kind=decision source=tools/cmadd_tactic_template.ml lines=1 keyed_on=x86 sequential two-phase cmadd route routine_specific=true
+    hand_authored_text CMADD_N1_CAPTURE kind=decision source=src/tools/arith_derive/cmadd_primitives.rs lines=86 keyed_on=x86 sequential two-phase cmadd route (MIN p n = 1 branch, parameterized capture operator) routine_specific=true
+  hand_premises 3
+  hand_terminal_stitch_facts 1
+admitted 1

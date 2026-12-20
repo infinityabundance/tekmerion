@@ -6,7 +6,7 @@
     "dev/failure_store/store.py": {
       "status": "ported",
       "receipt": "research/receipts/t11_131_2a-reference-api-core.md",
-      "notes": "T11.131.2a port: src/tools/failure_store.rs + src/bin/failure_store.rs. Canonical addressing, classification, validators, append-only put, read/annotate, index, may_exclude, scheduling_weight, verify, provenance_drift and CLI list/show/graph/negative/verify match recorded fixtures. seed-real historical ingestion returns an explicit structured blocker (records are immutable/committed); deferred to T11.131.2b."
+      "notes": "T11.131.2a/b port: src/tools/failure_store.rs + src/tools/failure_store_seed.rs + src/bin/failure_store.rs. Canonical addressing, classification, validators, append-only put, read/annotate, index, may_exclude, scheduling_weight, verify, provenance_drift, seed-real (all 31 records + index) and CLI list/show/graph/negative/verify are native; seed-real output matches the committed store byte-for-byte."
     },
     "tools/supersession.py": {
       "status": "ported",
@@ -16,17 +16,17 @@
     "tools/claim_assessment.py": {
       "status": "ported",
       "receipt": "research/receipts/t11_131_2a-reference-api-core.md",
-      "notes": "T11.131.2a port: src/tools/claim_assessment.rs + src/bin/claim_assessment.rs. checked_verdict, dependency_closure, refusal and sibling_transfer are native and parity-tested; admission_record, construction_record and evidence_bundle return an explicit MissingCapability structured blocker because tools/evidence_dimensions.py is deferred to T11.131.2b."
+      "notes": "T11.131.2a port: src/tools/claim_assessment.rs + src/bin/claim_assessment.rs. All seven role kinds are native: checked_verdict, dependency_closure, refusal and sibling_transfer are self-contained; admission_record, construction_record and evidence_bundle delegate to the native evidence_bound/evidence_construction/evidence_bundle validators (T11.131.2b closed the deferred MissingCapability blockers). Recorded parity fixtures."
     },
     "tools/claim_range_check.py": {
       "status": "ported",
       "receipt": "research/receipts/t11_131_2a-reference-api-core.md",
-      "notes": "T11.131.2a port: src/tools/claim_range_check.rs + src/bin/claim_range_check.rs. Git range/shallow/tag logic and checker protocol are native; the default Python commit_subject_check.py is refused explicitly (no Python runtime) and a native executable can be supplied via --checker. Native commit_subject_check port deferred to T11.131.5."
+      "notes": "T11.131.2a/b port: src/tools/claim_range_check.rs + src/bin/claim_range_check.rs. Git range/shallow/tag logic and checker protocol are native; the default checker runs the native commit_subject_check in-process (T11.131.5 port), an explicit Python checker is refused (no Python runtime), and a native executable can be supplied via --checker."
     },
     "tools/bound_observation_from_capture.py": {
       "status": "ported",
       "receipt": "research/receipts/t11_131_2a-reference-api-core.md",
-      "notes": "T11.131.2a port: src/tools/bound_observation.rs + src/bin/bound_observation.rs. Manifest parsing, sha256 extraction/cross-checks, exposure identity mapping, peak-line parsing and preflight are native; the full record build returns an explicit structured blocker pending T11.131.2b (evidence_dimensions adjudication/identity code and gzip parity; no record written)."
+      "notes": "T11.131.2a/b port: src/tools/bound_observation.rs + src/bin/bound_observation.rs. The complete forensic build is native: manifest/digest cross-checks, durable copies, gzip capture-log compression/round-trip, engine/kernel identity documents, configuration and K_proof/K_construction/K_observation keys, adjudication-event binding, verdict-line and peak parsing, record + observation.json writing. A synthetic capture fixture matches the recorded Python stdout and record byte-for-byte (timestamps normalized); Python was prototype-only."
     },
     "tools/coverage_lattice.py": {
       "status": "ported",
@@ -36,16 +36,17 @@
     "tools/dependency_closure.py": {
       "status": "ported",
       "receipt": "research/receipts/t11_131_2a-reference-api-core.md",
-      "notes": "T11.131.2a port: src/tools/dependency_closure.rs + src/bin/dependency_closure.rs. --audit reproduces the committed evidence-record-completeness.{csv,md,json} byte-for-byte and --self-test passes using shared key primitives in src/tools/evidence_keys.rs; --substitution-control returns an explicit structured blocker pending T11.131.2b admission parity."
+      "notes": "T11.131.2a/b port: src/tools/dependency_closure.rs + src/bin/dependency_closure.rs. --audit reproduces the committed evidence-record-completeness.{csv,md,json} byte-for-byte and --self-test passes using shared key primitives in src/tools/evidence_keys.rs; --substitution-control is native (tampered copy under /tmp/tekmerion-substitution-control/ admits/refuses through the native evidence_bound recomputation, passing only on refusal)."
     },
     "tools/tekmerion_api.py": {
       "status": "ported",
       "receipt": "research/receipts/t11_131_2a-reference-api-core.md",
-      "notes": "T11.131.2a port: src/tools/reference_api.rs + src/bin/tekmerion_api.rs. 13 operations are native with schema validation and recorded parity fixtures; withholding.status returns an explicit refused structured blocker because tools/evidence_dimensions.py --check-withholding is deferred to T11.131.2b. No Python at runtime."
+      "notes": "T11.131.2a/b port: src/tools/reference_api.rs + src/bin/tekmerion_api.rs. All operations are native with schema validation and recorded parity fixtures; withholding.status runs the native evidence_withholding validator and matches the recorded Python envelope; claim.assess validates construction_record/evidence_bundle/admission_record natively. No Python at runtime."
     },
     "tools/evidence_dimensions.py": {
-      "status": "pending",
-      "notes": "NOT ported in T11.131.2a (9,533 lines). Deferred to T11.131.2b: admission/bound-observation recomputation, construction-record and evidence-bundle checks, withholding validator, and the full identity/adjudication helpers. Every dependent operation in this increment returns an explicit structured blocker/refusal instead of accepting or invoking Python."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_2b-evidence-dimensions.md",
+      "notes": "T11.131.2b port: src/tools/evidence_dimensions.rs + src/bin/evidence_dimensions.rs with cohesive evidence_*.rs/current_evidence.rs/answer_self_containment.rs/self_containment_status.rs modules. Full CLI surface (all flags/modes), admission/bound-observation recomputation, construction-record and evidence-bundle checks (xz transcript digest), withholding validator, dimensions/emission/authenticity/lifecycle replay, construction-record recomputation, historical generation and the 96-line self-test are native with recorded parity fixtures; gzip/xz via system gzip/xz binaries; no Python at runtime."
     },
     "tools/todo_split.py": {
       "status": "ported",
@@ -100,7 +101,7 @@
     "tools/re_adjudicate.py": {
       "status": "ported",
       "receipt": "research/receipts/t11_131_5-rust-governance-tools.md",
-      "notes": "T11.131.5 port: src/tools/re_adjudicate.rs + src/bin/re_adjudicate.rs. Input loading/replay resolution, refusal wiring, attempt-ledger validation, evidence/adjudication binding, key derivation, gzip parity and record writing are native; recorded refusal fixture and gzip bytes match. Production admission (`evidence_dimensions.py --admit-observation`) remains an explicit structured blocker deferred to T11.131.2b (no Python invocation)."
+      "notes": "T11.131.5/b port: src/tools/re_adjudicate.rs + src/bin/re_adjudicate.rs. Input loading/replay resolution, refusal wiring, attempt-ledger validation, evidence/adjudication binding, key derivation, gzip parity and record writing are native; production admission (--admit-observation / --admit-only) calls the native evidence_bound recomputation (T11.131.2b), matching recorded refusal and admit-only outputs. No Python invocation."
     },
     "tools/strict_endpoint.py": {
       "status": "ported",

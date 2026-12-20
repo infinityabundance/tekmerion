@@ -1,0 +1,6 @@
+evidence_bundle target/t11_131_2b/neg/bundle_path_escape
+  manifest MANIFEST.json sha256 f990bd67c773019d85d0d8b93d1cc414feec1949163d9729095e4ebb21afc329
+  files 4
+refused 1
+  refuse evidence-bundle-manifest-files[0]-evidence-bundle-file-name:'../escape.txt'
+  refuse evidence-bundle-required-role-missing:answer.answer

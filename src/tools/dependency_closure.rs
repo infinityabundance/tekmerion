@@ -7,18 +7,22 @@
 //! small shared key primitives (`K_proof`, `K_construction`, `K_observation`,
 //! canonical dependency digest) are native in `evidence_keys.rs`.
 //!
-//! **Deferred (T11.131.2b):** `--substitution-control` runs the tampered copy
-//! through `tools/evidence_dimensions.py --admit-observation` and recomputes the
-//! bound observation. Those admission functions are not ported in this
-//! increment; the mode performs its prerequisite checks and then returns an
-//! explicit structured blocker, never a false acceptance.
+//! `--substitution-control` writes a structurally self-consistent tampered
+//! copy under `/tmp/tekmerion-substitution-control/` and runs it through the
+//! native admission path (`evidence_bound::check_bound_observation_lines`,
+//! equivalent to `--admit-observation`); the control passes only when the
+//! admission path refuses on the adjudication-event binding.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::tools::csv;
+use crate::tools::current_evidence;
+use crate::tools::evidence_bound;
 use crate::tools::evidence_keys;
+use crate::tools::evidence_util as eu;
+use crate::tools::gov_util;
 use crate::tools::json::{self, Json};
 use crate::tools::sha256;
 
@@ -1484,18 +1488,278 @@ pub fn substitution_control(
         println!("refusing: cannot read {}", rel(root, &observation_path));
         return 2;
     };
-    if json::parse_exact(&bytes).is_err() {
-        println!("refusing: cannot read {}", rel(root, &observation_path));
+    let record = match json::parse_exact(&bytes) {
+        Ok(record) => record,
+        Err(_) => {
+            println!(
+                "refusing: cannot read {}: invalid json",
+                rel(root, &observation_path)
+            );
+            return 2;
+        }
+    };
+
+    let ctx = eu::EvidenceContext::new(root.to_path_buf());
+    let baseline = evidence_bound::recompute_bound_observation(&ctx, &record, true, None);
+    if !baseline.problems.is_empty() {
+        println!(
+            "refusing: baseline record is not admitted: {}",
+            baseline
+                .problems
+                .iter()
+                .take(3)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("; ")
+        );
         return 2;
     }
-    // T11.131.2a structured blocker: the negative control requires the
-    // evidence_dimensions admission path and recompute_bound_observation.
-    println!(
-        "refusing: BLOCKED deferred-admission: --substitution-control requires \
-         tools/evidence_dimensions.py recompute_bound_observation and --admit-observation \
-         (deferred to T11.131.2b); no tampered copy was written and acceptance was not tested"
+
+    let substitution_root = Path::new("/tmp/tekmerion-substitution-control");
+    if fs::create_dir_all(substitution_root).is_err() {
+        println!("refusing: cannot create the substitution-control directory");
+        return 2;
+    }
+    let target = match make_temp_dir(substitution_root, &safe_name(task)) {
+        Ok(path) => path,
+        Err(error) => {
+            println!("refusing: cannot create the tampered copy directory: {error}");
+            return 2;
+        }
+    };
+    let new_bytes = format!("tekmerion-substitution-control/v1\n{task}\n").into_bytes();
+    let new_sha = sha256::hex(&new_bytes);
+    let answer_path = target.join("answer.fed");
+    let emitted_path = target.join("emitted.answer");
+    if fs::write(&answer_path, &new_bytes).is_err() || fs::write(&emitted_path, &new_bytes).is_err()
+    {
+        println!("refusing: cannot write the tampered certificate copy");
+        return 2;
+    }
+
+    let original_certificate = record
+        .get("certificate")
+        .and_then(|c| c.get("sha256"))
+        .and_then(Json::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
+    let mut tampered = record.clone();
+    let certificate = ensure_object(&mut tampered, "certificate");
+    certificate.insert(
+        "path".into(),
+        Json::Str(answer_path.to_string_lossy().into_owned()),
     );
-    2
+    certificate.insert("sha256".into(), Json::Str(new_sha.clone()));
+    certificate.insert("bytes".into(), Json::Int(new_bytes.len() as i64));
+    certificate.insert("present".into(), Json::Bool(true));
+    let emitted = ensure_child_object(certificate, "emitted");
+    emitted.insert(
+        "path".into(),
+        Json::Str(emitted_path.to_string_lossy().into_owned()),
+    );
+    emitted.insert("sha256".into(), Json::Str(new_sha.clone()));
+    emitted.insert("bytes".into(), Json::Int(new_bytes.len() as i64));
+    emitted.insert("present".into(), Json::Bool(true));
+    let observation = ensure_object(&mut tampered, "observation");
+    observation.insert("answer_sha256".into(), Json::Str(new_sha.clone()));
+    let observation_sha = current_evidence::observation_identity(&Json::Obj(observation.clone()))
+        .map(Json::Str)
+        .unwrap_or(Json::Null);
+    observation.insert("sha256".into(), observation_sha);
+    let adjudication = ensure_object(&mut tampered, "adjudication");
+    adjudication.insert("answer_sha256".into(), Json::Str(new_sha.clone()));
+
+    let recomputed_result =
+        evidence_bound::recompute_bound_observation(&ctx, &tampered, false, None);
+    let recomputed = &recomputed_result.recomputed;
+    let keys = Json::object([
+        (
+            "K_proof",
+            recomputed.get("K_proof").cloned().unwrap_or(Json::Null),
+        ),
+        (
+            "K_construction",
+            recomputed
+                .get("K_construction")
+                .cloned()
+                .unwrap_or(Json::Null),
+        ),
+        (
+            "K_observation",
+            recomputed
+                .get("K_observation")
+                .cloned()
+                .unwrap_or(Json::Null),
+        ),
+    ]);
+    if let Some(map) = tampered.as_obj_mut() {
+        map.insert("keys".into(), keys);
+    }
+    let tampered_path = target.join("observation.json");
+    let tampered_text = format!("{}\n", gov_util::encode_pretty_sorted(&tampered, 1, true));
+    if fs::write(&tampered_path, &tampered_text).is_err() {
+        println!("refusing: cannot write the tampered copy");
+        return 2;
+    }
+
+    let native_binary = std::env::current_exe()
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| "evidence_dimensions".to_string());
+    let admission_command = vec![
+        native_binary,
+        "--admit-observation".to_string(),
+        tampered_path.to_string_lossy().into_owned(),
+    ];
+    let (admission_exit, lines) =
+        evidence_bound::check_bound_observation_lines(&ctx, &tampered_path.to_string_lossy());
+    let mut stdout = lines.join("\n");
+    if !stdout.is_empty() {
+        stdout.push('\n');
+    }
+    let stderr = String::new();
+    let admitted = stdout.contains("admitted 1");
+    let refused = stdout.contains("refused 1");
+    if !admitted && !refused {
+        println!("refusing: the admission path returned no verdict");
+        print!("{stdout}");
+        return 2;
+    }
+    if admission_exit == 2 && stdout.contains("unreadable") {
+        println!("refusing: the admission path could not read the tampered copy");
+        print!("{stdout}");
+        return 2;
+    }
+    let accepted = admitted && !refused && admission_exit == 0;
+    let refusal_lines: Vec<String> = stdout
+        .lines()
+        .filter(|line| line.starts_with("  refuse "))
+        .map(str::to_string)
+        .collect();
+    let result = Json::object([
+        (
+            "schema",
+            Json::Str("tekmerion.dependency-closure-substitution/1".into()),
+        ),
+        ("task", Json::Str(task.to_string())),
+        (
+            "original_certificate_sha256",
+            Json::Str(original_certificate.clone()),
+        ),
+        ("substituted_certificate_sha256", Json::Str(new_sha.clone())),
+        (
+            "tampered_copy",
+            Json::Str(tampered_path.to_string_lossy().into_owned()),
+        ),
+        (
+            "admission_command",
+            Json::Arr(
+                admission_command
+                    .iter()
+                    .map(|s| Json::Str(s.clone()))
+                    .collect::<Vec<Json>>(),
+            ),
+        ),
+        ("admission_exit", Json::Int(admission_exit as i64)),
+        ("accepted", Json::Bool(accepted)),
+        (
+            "refusal",
+            Json::Arr(
+                refusal_lines
+                    .iter()
+                    .map(|s| Json::Str(s.clone()))
+                    .collect::<Vec<Json>>(),
+            ),
+        ),
+        ("stdout", Json::Str(stdout.clone())),
+        ("stderr", Json::Str(stderr.clone())),
+    ]);
+    let result_text = format!("{}\n", gov_util::encode_pretty_sorted(&result, 1, true));
+    let _ = fs::write(target.join("result.json"), result_text);
+
+    println!("substitution_control task={task}");
+    println!("baseline admitted 1");
+    println!("tampered_copy {}", tampered_path.display());
+    println!("original_certificate_sha256 {original_certificate}");
+    println!("substituted_certificate_sha256 {new_sha}");
+    println!("admission_exit {admission_exit}");
+    println!(
+        "substitution_control accepted={}",
+        if accepted { "true" } else { "false" }
+    );
+    if accepted {
+        println!(
+            "missing_binding: the existing admission path accepted a substituted certificate; the adjudication event's certificate binding was not enforced."
+        );
+    } else {
+        println!("refusal:");
+        for line in &refusal_lines {
+            println!("{line}");
+        }
+    }
+    if accepted {
+        1
+    } else {
+        0
+    }
+}
+
+fn safe_name(task: &str) -> String {
+    let mut out = String::new();
+    for ch in task.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' || ch == '.' || ch == '-' {
+            out.push(ch);
+        } else if !out.ends_with('_') {
+            out.push('_');
+        }
+    }
+    out
+}
+
+fn make_temp_dir(root: &Path, prefix: &str) -> Result<PathBuf, String> {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    for attempt in 0..100u32 {
+        let candidate = root.join(format!(
+            "{prefix}{:x}{:x}{attempt}",
+            std::process::id(),
+            nanos
+        ));
+        match fs::create_dir(&candidate) {
+            Ok(()) => return Ok(candidate),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error.to_string()),
+        }
+    }
+    Err("could not create a unique temporary directory".into())
+}
+
+fn ensure_object<'a>(value: &'a mut Json, key: &str) -> &'a mut BTreeMap<String, Json> {
+    let needs_insert = !matches!(value.get(key), Some(Json::Obj(_)));
+    if needs_insert {
+        if let Some(map) = value.as_obj_mut() {
+            map.insert(key.to_string(), Json::Obj(BTreeMap::new()));
+        }
+    }
+    value
+        .get_mut(key)
+        .and_then(Json::as_obj_mut)
+        .expect("object inserted")
+}
+
+fn ensure_child_object<'a>(
+    value: &'a mut BTreeMap<String, Json>,
+    key: &str,
+) -> &'a mut BTreeMap<String, Json> {
+    if !matches!(value.get(key), Some(Json::Obj(_))) {
+        value.insert(key.to_string(), Json::Obj(BTreeMap::new()));
+    }
+    value
+        .get_mut(key)
+        .and_then(Json::as_obj_mut)
+        .expect("object inserted")
 }
 
 pub fn run_cli(argv: &[String], root: &Path) -> i32 {

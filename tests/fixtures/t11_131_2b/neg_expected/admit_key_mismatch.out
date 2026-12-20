@@ -1,0 +1,3 @@
+bound_observation arm.bignum_add.BIGNUM_ADD_CORRECT
+refused 1
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: K_proof:mismatch:recorded=0000000000000000000000000000000000000000000000000000000000000000:recomputed=f00859e1825e6266582b63ae297042b49fb4f0e17b294a54acd57ed1afbaf1fd

@@ -1,0 +1,24 @@
+ research/rust-port-inventory.json           |   72 +-
+ research/rust-port-inventory.md             |   26 +-
+ research/rust-port-inventory.overrides.json |   19 +-
+ src/bin/bound_observation.rs                |    5 +-
+ src/bin/claim_range_check.rs                |    5 +-
+ src/bin/dependency_closure.rs               |    4 +-
+ src/bin/failure_store.rs                    |    2 +-
+ src/bin/tekmerion_api.rs                    |    4 +-
+ src/tools/bound_observation.rs              | 1334 +++++++++++++++++++++++----
+ src/tools/claim.rs                          |  403 ++++----
+ src/tools/claim_assessment.rs               |  253 ++++-
+ src/tools/claim_range_check.rs              |   78 +-
+ src/tools/commit_subject_check.rs           |   99 +-
+ src/tools/dependency_closure.rs             |  290 +++++-
+ src/tools/doctor.rs                         |    2 +-
+ src/tools/evidence_keys.rs                  |   16 +-
+ src/tools/failure_store.rs                  |   21 +-
+ src/tools/json.rs                           |    7 +
+ src/tools/mod.rs                            |   16 +
+ src/tools/port_inventory.rs                 |    4 +
+ src/tools/re_adjudicate.rs                  |   43 +-
+ src/tools/reference_api.rs                  |  122 ++-
+ tests/t11_131_2a_reference_api_core.rs      |  150 +--
+ 23 files changed, 2277 insertions(+), 698 deletions(-)

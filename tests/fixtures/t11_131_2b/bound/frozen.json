@@ -1,0 +1,9 @@
+{
+ "cargo_lock": {
+  "path": "Cargo.lock",
+  "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
+ },
+ "dependency_closure": [],
+ "manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+ "schema": "fixture-bound-parity/1"
+}

@@ -1,0 +1,4 @@
+evidence_bundle research/evidence/x86.bignum_madd
+  manifest MANIFEST.json sha256 c5b9db4c17de2ed18aab92a27effbd38d5b44b091c399a370799a8d689aa88c3
+  files 6
+admitted 1

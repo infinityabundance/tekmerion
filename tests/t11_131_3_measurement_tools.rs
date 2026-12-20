@@ -60,6 +60,47 @@ fn stderr_str(out: &Output) -> String {
     String::from_utf8_lossy(&out.stderr).into_owned()
 }
 
+/// Normalise the volatile `TODO.md` provenance metadata in report outputs.
+/// The tool intentionally records the current TODO.md bytes/digest; the queue
+/// changes while the porting programme is active, so parity tests compare the
+/// rest of the report exactly while replacing only that recorded metadata.
+fn normalize_todo_json_value(value: &mut PValue) {
+    if let Some(PValue::Arr(items)) = value.get_mut("provenance") {
+        for item in items.iter_mut() {
+            if item.get_str("path") == Some("TODO.md") {
+                item.set("bytes", PValue::int(0));
+                item.set("sha256", PValue::str("<TODO>"));
+            }
+        }
+    }
+    if let Some(targets) = value.get_mut("targets_source") {
+        if targets.get_str("path") == Some("TODO.md") {
+            targets.set("sha256", PValue::str("<TODO>"));
+        }
+    }
+}
+
+fn normalized_todo_json(path: &Path) -> PValue {
+    let mut value =
+        read_json_str_py(&text(path)).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
+    normalize_todo_json_value(&mut value);
+    value
+}
+
+fn normalized_todo_markdown(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for line in input.split_inclusive('\n') {
+        if line.starts_with("| `TODO.md` |") {
+            out.push_str("| `TODO.md` | normalized |\n");
+        } else if line.starts_with("Targets parsed from `TODO.md`") {
+            out.push_str("Targets parsed from `TODO.md` (normalized).\n");
+        } else {
+            out.push_str(line);
+        }
+    }
+    out
+}
+
 fn copy_dir_files(src: &Path, dst: &Path) {
     fs::create_dir_all(dst).unwrap();
     for entry in fs::read_dir(src).unwrap() {
@@ -320,8 +361,14 @@ fn performance_ambitions_report_parity() {
         &repo_root(),
     );
     assert_eq!(out.status.code(), Some(0), "stderr: {}", stderr_str(&out));
-    assert_eq!(text(&out_json), text(&fx.join("out.json")));
-    assert_eq!(text(&out_md), text(&fx.join("out.md")));
+    assert_eq!(
+        normalized_todo_json(&out_json),
+        normalized_todo_json(&fx.join("out.json"))
+    );
+    assert_eq!(
+        normalized_todo_markdown(&text(&out_md)),
+        normalized_todo_markdown(&text(&fx.join("out.md")))
+    );
     let check = run_bin(
         env!("CARGO_BIN_EXE_performance_ambitions_report"),
         &[
@@ -355,8 +402,14 @@ fn lifecycle_perf_receipt_parity() {
         &repo_root(),
     );
     assert_eq!(out.status.code(), Some(0), "stderr: {}", stderr_str(&out));
-    assert_eq!(text(&out_json), text(&fx.join("out.json")));
-    assert_eq!(text(&out_md), text(&fx.join("out.md")));
+    assert_eq!(
+        normalized_todo_json(&out_json),
+        normalized_todo_json(&fx.join("out.json"))
+    );
+    assert_eq!(
+        normalized_todo_markdown(&text(&out_md)),
+        normalized_todo_markdown(&text(&fx.join("out.md")))
+    );
     let validate = run_bin(
         env!("CARGO_BIN_EXE_lifecycle_perf_receipt"),
         &[

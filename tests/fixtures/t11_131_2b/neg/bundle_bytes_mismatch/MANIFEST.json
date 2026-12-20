@@ -1,0 +1,47 @@
+{
+ "created_utc": "2026-12-10T00:00:00Z",
+ "digests": {
+  "answer_sha256": "fe028be5ef7570e9e50e7e3077af6d5d5a807dd0caac632944a03a44c2861837",
+  "conclusion_sha256": "4c03f00f968fe83840f2e05fba99a2a60dca0c240f956d64d03fd5db14084e9d",
+  "object_sha256": "69efaeed0e371a6143c1120b3636d249ea3b40c502eec47f86477b57cadec927",
+  "statement_file_sha256": "6e4446d60770d9f578f56d526891dc16f52bf548b404584e9c6f3c5a6581810f"
+ },
+ "files": [
+  {
+   "bytes": 21,
+   "name": "answer.answer",
+   "sha256": "fe028be5ef7570e9e50e7e3077af6d5d5a807dd0caac632944a03a44c2861837"
+  },
+  {
+   "bytes": 22,
+   "name": "object.o",
+   "sha256": "69efaeed0e371a6143c1120b3636d249ea3b40c502eec47f86477b57cadec927"
+  },
+  {
+   "bytes": 88,
+   "name": "sealed.transcript.xz",
+   "sha256": "330261e137c81416b3eb681fa47ff45c19095db78ede97bceb641b17c72c5f1b"
+  },
+  {
+   "bytes": 24,
+   "name": "statement.query.txt",
+   "sha256": "6e4446d60770d9f578f56d526891dc16f52bf548b404584e9c6f3c5a6581810f"
+  },
+  {
+   "bytes": 322,
+   "name": "verdict.txt",
+   "sha256": "2d1267cb965481b727ebe042af5cf6d3ebd4a3d9aa449df53b5d8d1e624a1241"
+  }
+ ],
+ "schema": "tekmerion.evidence-bundle/1",
+ "task": "x86.fixture.F",
+ "transcript": {
+  "compression": "xz -9",
+  "raw_bytes": 32,
+  "raw_sha256": "6e3435974172ad80058f04caeab5f0a206b1704d737cce18876a8e9abe718453"
+ },
+ "verdict": {
+  "admitted": false,
+  "status": "checked"
+ }
+}

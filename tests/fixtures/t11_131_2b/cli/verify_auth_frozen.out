@@ -1,0 +1,4 @@
+  cargo_lock Cargo.lock: no digest-mismatch:recorded=781ef65a3df82b5a15f9ab612714d844a743b6d22474e208afc698923a5e8859:actual=9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0
+frozen_authenticity yes=20 no=1 unknown=0 overall=no
+inventory_policy relative-to-recorded-inventory
+inventory_scope validating every artifact in the recorded inventory authenticates those artifacts; it is not proof that every required artifact was listed. The result is relative to the recorded inventory, not exhaustive closure.

@@ -8,13 +8,12 @@
 //! envelope (`tekmerion.api-response/1`) with stable exit codes and errors; a
 //! suggestion is explicitly non-evidential and never `admitted` or `checked`.
 //!
-//! Native in this increment: `capabilities`, `claim.assess`, `evidence.status`,
+//! All operations are native: `capabilities`, `claim.assess`, `evidence.status`,
 //! `failure.list`, `failure.show`, `failure.graph`, `failure.negative`,
 //! `coverage.summary`, `proof.check`, `proof.adjudicate`,
-//! `certificate.synthesize`, `obstruction.analyze`, `verification.diagnostics`.
-//! Deferred structured blocker: `withholding.status` (requires
-//! `tools/evidence_dimensions.py --check-withholding`, T11.131.2b). The API
-//! never invokes Python and never accepts unvalidated deferred evidence.
+//! `certificate.synthesize`, `obstruction.analyze`, `verification.diagnostics`
+//! and `withholding.status` (native validator, T11.131.2b). The API never
+//! invokes Python and never accepts unvalidated evidence.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -1592,7 +1591,6 @@ fn op_claim_assess(repo: &Path, claim: &str) -> Result<Outcome, ApiError> {
     })
 }
 
-
 fn read_coverage_row(repo: &Path, task: &str) -> (Option<Json>, bool) {
     let path = repo.join("research").join("axis-a").join("coverage.csv");
     if !path.is_file() {
@@ -2478,34 +2476,98 @@ fn op_withholding_status(repo: &Path) -> Result<Outcome, ApiError> {
         .and_then(Json::as_obj)
         .map(|map| map.len() as i64)
         .unwrap_or(0);
-    let version = protocol.get_i64("version").unwrap_or(0);
-    let digest = sha256::hex(&bytes);
-    // Structured blocker: the withholding validator is deferred to T11.131.2b.
-    Err(ApiError::new(
-        "refused",
-        "BLOCKED deferred-evidence-dimensions: withholding.status requires tools/evidence_dimensions.py --check-withholding parity (deferred to T11.131.2b); the Rust port does not invoke Python and does not accept unvalidated records",
-    )
-    .with_status("refused")
-    .with_detail(Json::object([
-        ("blocker", Json::Str("deferred-evidence-dimensions".into())),
-        ("operation", Json::Str("withholding.status".into())),
-        ("protocol_path", Json::Str(relative.into())),
-        ("sha256", Json::Str(digest)),
-        ("protocol", Json::Str(py_or_empty(protocol.get("protocol")))),
-        ("version", Json::Int(version)),
+    let version = match protocol.get("version") {
+        Some(Json::Int(value)) => *value,
+        Some(Json::UInt(value)) => i64::try_from(*value).unwrap_or(0),
+        _ => 0,
+    };
+    let context = crate::tools::evidence_util::EvidenceContext::new(repo.to_path_buf());
+    let (rc, lines) = crate::tools::evidence_withholding::check_withholding_lines(
+        &context,
+        &path.to_string_lossy(),
+    );
+    let accepted = lines.iter().find_map(|line| {
+        let trimmed = line.trim();
+        let mut parts = trimmed.split_whitespace();
+        let label = parts.next()?;
+        if label != "accepted" {
+            return None;
+        }
+        let value = parts.next()?;
+        if parts.next().is_some() {
+            return None;
+        }
+        value.parse::<i64>().ok()
+    });
+    let validator = Json::object([
         (
-            "declared_status",
-            Json::Str(py_or_empty(protocol.get("status"))),
+            "command",
+            Json::Str(format!(
+                "python3 tools/evidence_dimensions.py --check-withholding {relative}"
+            )),
         ),
-        ("record_count", Json::Int(record_count)),
+        ("exit", Json::Int(rc as i64)),
+        ("ok", Json::Bool(rc == 0)),
         (
-            "missing",
-            Json::array([
-                Json::Str("evidence_dimensions.validate_withholding_record".into()),
-                Json::Str("evidence_dimensions --check-withholding".into()),
-            ]),
+            "output",
+            Json::Arr(lines.iter().cloned().map(Json::Str).collect()),
         ),
-    ])))
+    ]);
+    let detail_base = |interpretation: &str| {
+        Json::object([
+            ("protocol_path", Json::Str(relative.into())),
+            ("sha256", Json::Str(sha256::hex(&bytes))),
+            ("protocol", Json::Str(py_or_empty(protocol.get("protocol")))),
+            ("version", Json::Int(version)),
+            (
+                "declared_status",
+                Json::Str(py_or_empty(protocol.get("status"))),
+            ),
+            ("record_count", Json::Int(record_count)),
+            ("accepted", accepted.map(Json::Int).unwrap_or(Json::Null)),
+            ("validator", validator.clone()),
+            ("interpretation", Json::Str(interpretation.to_string())),
+        ])
+    };
+    if rc != 0 {
+        let detail = detail_base("the validator refused the withholding protocol");
+        let error = Json::object([
+            ("code", Json::Str("refused".into())),
+            (
+                "message",
+                Json::Str("the withholding validator refused the protocol".into()),
+            ),
+            (
+                "detail",
+                validator.get("output").cloned().unwrap_or(Json::Null),
+            ),
+            ("retryable", Json::Bool(false)),
+        ]);
+        return Ok(Outcome {
+            result: Some(detail),
+            status: "refused".into(),
+            ok: false,
+            schema_key: Some("withholding-status-result"),
+            exit_code: EXIT_REFUSED,
+            error: Some(error),
+        });
+    }
+    let interpretation = if record_count == 0 {
+        "the protocol is defined but has no runs; independent construction is unknown, not established"
+    } else if accepted == Some(record_count) {
+        "every withholding record was accepted by the validator"
+    } else {
+        "one or more withholding records were not accepted"
+    };
+    let detail = detail_base(interpretation);
+    Ok(Outcome {
+        result: Some(detail),
+        status: "ok".into(),
+        ok: true,
+        schema_key: Some("withholding-status-result"),
+        exit_code: EXIT_OK,
+        error: None,
+    })
 }
 
 fn op_coverage_summary(repo: &Path) -> Result<Outcome, ApiError> {

@@ -1,0 +1,5 @@
+evidence_bundle target/t11_131_2b/neg/bundle_xz_digest
+  manifest MANIFEST.json sha256 0dced3e0a5ffa3a792f752ace0608c951b7c0dd802e41483472c541fd84c445a
+  files 5
+refused 1
+  refuse evidence-bundle-transcript-digest-mismatch:sealed.transcript.xz:manifest=0000000000000000000000000000000000000000000000000000000000000000:actual=6e3435974172ad80058f04caeab5f0a206b1704d737cce18876a8e9abe718453

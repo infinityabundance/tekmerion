@@ -1,0 +1,5 @@
+construction_record x86.bignum_cmadd.BIGNUM_CMADD_CORRECT
+  path target/t11_131_2b/neg/construction_schema.json
+  sha256 5334ab9beede735e365dabda405819720649490dd9e58d632bc439577033012a
+refused 1
+  refuse schema:'tekmerion.construction-record/0'

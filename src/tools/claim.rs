@@ -1,17 +1,19 @@
 //! Native Rust assessment of `tekmerion.claim/1` documents.
 //!
-//! This ports the documented semantics of `tools/claim_assessment.py` for the
-//! self-contained kinds (`checked_verdict`, `sibling_transfer`, `refusal`,
-//! `dependency_closure`) and implements the verifiable parts of
-//! `evidence_bundle` natively. Kinds whose full validator lives in the
-//! not-yet-ported `tools/evidence_dimensions.py` are reported as explicit
-//! `MissingCapability` residuals with the exact porting blocker (T11.131);
+//! This ports the documented semantics of `tools/claim_assessment.py` for all
+//! seven role kinds. `admission_record`, `construction_record` and
+//! `evidence_bundle` delegate to the native `evidence_bound`,
+//! `evidence_construction` and `evidence_bundle` validators (T11.131.2b);
 //! Python is never invoked. **Not on the native verdict path.**
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
+use crate::tools::evidence_bound;
+use crate::tools::evidence_bundle;
+use crate::tools::evidence_construction;
+use crate::tools::evidence_util;
 use crate::tools::json::{self, Json};
 use crate::tools::sha256;
 
@@ -33,14 +35,17 @@ pub const STATUSES: &[&str] = &["ESTABLISHED", "UNRESOLVED", "REFUTED", "STALE"]
 /// Kinds whose full documented validator is implemented natively here.
 pub const NATIVE_FULL_KINDS: &[&str] = &[
     "checked_verdict",
+    "admission_record",
+    "construction_record",
+    "evidence_bundle",
     "dependency_closure",
     "refusal",
     "sibling_transfer",
 ];
-/// Kinds with a native partial pre-check and an explicit porting blocker.
-pub const NATIVE_PARTIAL_KINDS: &[&str] = &["evidence_bundle", "construction_record"];
-/// Kinds deferred to T11.131 (their validator is in tools/evidence_dimensions.py).
-pub const PORTING_BLOCKED_KINDS: &[&str] = &["admission_record"];
+/// Kinds with a native partial pre-check (none: all kinds are full native).
+pub const NATIVE_PARTIAL_KINDS: &[&str] = &[];
+/// Kinds still blocked on a porting dependency (none since T11.131.2b).
+pub const PORTING_BLOCKED_KINDS: &[&str] = &[];
 
 pub const IMPLEMENTED_CAPABILITIES: &[&str] = &[
     "checked_verdict",
@@ -657,13 +662,6 @@ fn invalid(mut result: RoleResult, reason: &str, detail: &str) -> RoleResult {
     result
 }
 
-fn unsupported(mut result: RoleResult, capability: &str, detail: String) -> RoleResult {
-    result.state = "unsupported_capability".to_string();
-    result.capability = capability.to_string();
-    result.detail = detail;
-    result
-}
-
 /// Confine an embedded evidence path to the repository root. Absolute paths and
 /// any `..` component are refused; a symlink leaving the canonical root is
 /// also refused.
@@ -933,15 +931,13 @@ fn validate_required_role(role: &ClaimRole, target: &ClaimTarget, repo_root: &Pa
         "dependency_closure" => validate_dependency_closure(result, &text, &tokens),
         "refusal" => validate_refusal(result, &text, &tokens),
         "sibling_transfer" => validate_sibling_transfer(result, role, &text, &tokens),
-        "evidence_bundle" => validate_evidence_bundle(result, role, &path, repo_root, &tokens),
-        "construction_record" => validate_construction_record(result, &path, &text, &tokens),
-        "admission_record" => unsupported(
-            result,
-            "admission-record-validator",
-            "porting blocker: admission_record validation lives in tools/evidence_dimensions.py \
-             (--admit-observation) and is not yet ported natively (T11.131); no Python is invoked"
-                .to_string(),
-        ),
+        "evidence_bundle" => {
+            validate_evidence_bundle(result, role, &path, &text, repo_root, &tokens)
+        }
+        "construction_record" => {
+            validate_construction_record(result, &path, &text, repo_root, &tokens)
+        }
+        "admission_record" => validate_admission_record(result, &text, repo_root, &tokens),
         other => invalid(result, "unhandled kind", other),
     }
 }
@@ -1004,23 +1000,31 @@ fn validate_checked_verdict(
     )
 }
 
+fn first_refusal_line(lines: &[String]) -> String {
+    for line in lines {
+        let stripped = line.trim();
+        if let Some(rest) = stripped.strip_prefix("refuse ") {
+            return rest.trim().to_string();
+        }
+    }
+    "authority-refused".to_string()
+}
+
 fn validate_construction_record(
-    mut result: RoleResult,
+    result: RoleResult,
     path: &Path,
     text: &str,
+    repo_root: &Path,
     tokens: &[String],
 ) -> RoleResult {
-    // Native structural pre-check. The full validator lives in
-    // tools/evidence_dimensions.py (--check-construction-record); until it is
-    // ported (T11.131) a clean pre-check is reported as an explicit porting
-    // blocker instead of claiming full validation.
-    let Ok(value) = json::parse(text.as_bytes()) else {
-        return invalid(result, "invalid-json", "construction record is not JSON");
+    let record = match json::parse_exact(text.as_bytes()) {
+        Ok(value) => value,
+        Err(_) => return invalid(result, "unreadable-record", "invalid json"),
     };
-    let Some(record) = value.as_obj() else {
+    if !matches!(record, Json::Obj(_)) {
         return invalid(result, "record-not-an-object", "");
-    };
-    if tokens.len() > 0 {
+    }
+    if !tokens.is_empty() {
         let task = record.get("task").and_then(Json::as_str).unwrap_or("");
         let theorem = record
             .get("sealed_verdict")
@@ -1029,67 +1033,17 @@ fn validate_construction_record(
             .and_then(Json::as_str)
             .unwrap_or("");
         if !(field_names_target(task, tokens) || field_names_target(theorem, tokens)) {
-            return invalid(result, "target-mismatch", task);
+            return invalid(
+                result,
+                "target-mismatch",
+                &raw_string(record.get("task")),
+            );
         }
     }
-    let mut problems = Vec::new();
-    if raw_string(record.get("schema")) != "tekmerion.construction-record/1" {
-        problems.push("schema-mismatch".to_string());
-    }
-    if raw_string(record.get("task")).is_empty() {
-        problems.push("task-missing".to_string());
-    }
-    for field in ["independently_constructed", "emitter_reproduces"] {
-        if !matches!(record.get(field), Some(Json::Bool(_))) {
-            problems.push(format!("{field}-not-a-boolean"));
-        }
-    }
-    if let Some(Json::Obj(object)) = record.get("object") {
-        let digest = object.get("sha256").and_then(Json::as_str).unwrap_or("");
-        if !is_hex64(&digest.to_ascii_lowercase()) {
-            problems.push("object-sha256-malformed".to_string());
-        }
-    } else {
-        problems.push("object-missing".to_string());
-    }
-    if let Some(Json::Obj(certificate)) = record.get("certificate") {
-        for field in ["answer_sha256", "conclusion_sha256"] {
-            let digest = certificate.get(field).and_then(Json::as_str).unwrap_or("");
-            if !is_hex64(&digest.to_ascii_lowercase()) {
-                problems.push(format!("certificate-{field}-malformed"));
-            }
-        }
-    } else {
-        problems.push("certificate-missing".to_string());
-    }
-    if let Some(Json::Arr(evidence_items)) = record.get("evidence") {
-        let base = path.parent().unwrap_or_else(|| Path::new("."));
-        for (index, item) in evidence_items.iter().enumerate() {
-            let Some(obj) = item.as_obj() else {
-                problems.push(format!("evidence[{index}]-not-an-object"));
-                continue;
-            };
-            let item_path = raw_string(obj.get("path"));
-            let claimed = raw_string(obj.get("sha256")).to_ascii_lowercase();
-            if item_path.is_empty() || !is_hex64(&claimed) {
-                problems.push(format!("evidence[{index}]-malformed"));
-                continue;
-            }
-            let resolved = base.join(&item_path);
-            match fs::read(&resolved) {
-                Ok(bytes) => {
-                    if sha256::hex(&bytes) != claimed {
-                        problems.push(format!("evidence[{index}]-sha256-mismatch:{item_path}"));
-                    }
-                }
-                Err(_) => problems.push(format!("evidence[{index}]-missing:{item_path}")),
-            }
-        }
-    } else {
-        problems.push("evidence-missing".to_string());
-    }
-    if !problems.is_empty() {
-        return invalid(result, "construction-record-refused", &problems[0]);
+    let ctx = evidence_util::EvidenceContext::new(repo_root.to_path_buf());
+    let issues = evidence_construction::validate_construction_record(&ctx, &record, path);
+    if !issues.is_empty() {
+        return invalid(result, "construction-record-refused", &issues[0]);
     }
     let sealed_status = record
         .get("sealed_verdict")
@@ -1101,20 +1055,27 @@ fn validate_construction_record(
                 .unwrap_or_default()
         })
         .unwrap_or_default();
+    let transitions: &[&str] = if sealed_status == "checked" {
+        &["checked"]
+    } else if sealed_status == "admitted" || sealed_status == "admission" {
+        &["admitted"]
+    } else {
+        &[]
+    };
+    let mut result = result;
     result
         .extra
         .insert("sealed_status".into(), Json::Str(sealed_status.clone()));
-    result.extra.insert(
-        "native_precheck".into(),
-        Json::Str("structural checks passed".to_string()),
-    );
-    unsupported(
+    validated(
         result,
-        "construction-record-validator",
+        transitions,
         format!(
-            "porting blocker: files/digests/structure pre-check passed (sealed status {sealed_status:?}); \
-             full construction-record validation lives in tools/evidence_dimensions.py \
-             (--check-construction-record) and is not yet ported natively (T11.131); no Python is invoked"
+            "construction record validated (sealed status {})",
+            if sealed_status.is_empty() {
+                "?"
+            } else {
+                sealed_status.as_str()
+            }
         ),
     )
 }
@@ -1123,98 +1084,48 @@ fn validate_evidence_bundle(
     mut result: RoleResult,
     role: &ClaimRole,
     path: &Path,
+    text: &str,
     repo_root: &Path,
     tokens: &[String],
 ) -> RoleResult {
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(error) => return invalid(result, "unreadable-manifest", &error.to_string()),
-    };
-    let Ok(value) = json::parse(&bytes) else {
-        return invalid(result, "invalid-json", "manifest is not JSON");
-    };
-    let Some(manifest) = value.as_obj() else {
-        return invalid(result, "manifest-not-an-object", "");
-    };
-    if !role.bundle_root.is_empty() {
-        if let Err(reason) = resolve_confined(repo_root, &role.bundle_root) {
-            return invalid(result, "manifest-root-refused", &reason);
-        }
-    }
-    if !tokens.is_empty() {
-        let task = manifest.get("task").and_then(Json::as_str).unwrap_or("");
-        if !field_names_target(task, tokens) {
-            return invalid(result, "target-mismatch", task);
-        }
-    }
     let bundle_root = if !role.bundle_root.is_empty() {
-        repo_root.join(&role.bundle_root)
+        resolve_confined(repo_root, &role.bundle_root)
+            .unwrap_or_else(|_| repo_root.join(&role.bundle_root))
     } else {
         path.parent()
             .unwrap_or_else(|| Path::new("."))
             .to_path_buf()
     };
-    let Some(Json::Arr(files)) = manifest.get("files") else {
-        return invalid(result, "evidence-bundle-files-missing", "");
+    let manifest = match json::parse_exact(text.as_bytes()) {
+        Ok(value) => value,
+        Err(_) => return invalid(result, "unreadable-manifest", "invalid json"),
     };
-    let mut problems: Vec<String> = Vec::new();
-    let root_canonical = fs::canonicalize(&bundle_root).unwrap_or_else(|_| bundle_root.clone());
-    for item in files {
-        let Some(obj) = item.as_obj() else {
-            problems.push("evidence-bundle-file-entry-not-an-object".to_string());
-            continue;
-        };
-        let name = raw_string(obj.get("name"));
-        if name.is_empty() {
-            problems.push("evidence-bundle-file-name-missing".to_string());
-            continue;
-        }
-        let expected_sha = raw_string(obj.get("sha256")).to_ascii_lowercase();
-        let expected_bytes = match obj.get("bytes") {
-            Some(Json::Num(n)) => *n as u64,
-            _ => {
-                problems.push(format!("evidence-bundle-file-bytes-missing:{name}"));
-                continue;
-            }
-        };
-        let candidate_path = Path::new(&name);
-        if candidate_path.is_absolute()
-            || candidate_path
-                .components()
-                .any(|component| matches!(component, Component::ParentDir))
-        {
-            problems.push(format!("evidence-bundle-path-escape:{name}"));
-            continue;
-        }
-        let candidate = bundle_root.join(candidate_path);
-        let canonical =
-            fs::canonicalize(&candidate).unwrap_or_else(|_| root_canonical.join(candidate_path));
-        if !canonical.starts_with(&root_canonical) {
-            problems.push(format!("evidence-bundle-path-escape:{name}"));
-            continue;
-        }
-        match fs::read(&candidate) {
-            Ok(payload) => {
-                let actual_sha = sha256::hex(&payload);
-                if actual_sha != expected_sha {
-                    problems.push(format!(
-                        "evidence-bundle-file-sha256-mismatch:{name}:manifest={expected_sha}:actual={actual_sha}"
-                    ));
-                }
-                if payload.len() as u64 != expected_bytes {
-                    problems.push(format!(
-                        "evidence-bundle-file-bytes-mismatch:{name}:manifest={expected_bytes}:actual={}",
-                        payload.len()
-                    ));
-                }
-            }
-            Err(_) => problems.push(format!("evidence-bundle-file-missing:{name}")),
+    if !matches!(manifest, Json::Obj(_)) {
+        return invalid(result, "manifest-not-an-object", "");
+    }
+    if !tokens.is_empty() {
+        let task = manifest.get("task").and_then(Json::as_str).unwrap_or("");
+        if !field_names_target(task, tokens) {
+            return invalid(
+                result,
+                "target-mismatch",
+                &raw_string(manifest.get("task")),
+            );
         }
     }
-    if !problems.is_empty() {
-        return invalid(result, "evidence-bundle-refused", &problems[0]);
+    let ctx = evidence_util::EvidenceContext::new(repo_root.to_path_buf());
+    let (rc, lines) = evidence_bundle::check_bundle_lines(
+        &ctx,
+        &bundle_root.to_string_lossy(),
+        &path.to_string_lossy(),
+    );
+    if rc != 0 {
+        return invalid(
+            result,
+            "evidence-bundle-refused",
+            &first_refusal_line(&lines),
+        );
     }
-
     let raw_verdict = manifest.get("verdict").and_then(Json::as_obj);
     let status = raw_verdict
         .and_then(|map| map.get("status"))
@@ -1232,45 +1143,105 @@ fn validate_evidence_bundle(
     } else {
         Vec::new()
     };
-
-    // The Python authority decompresses `sealed.transcript.xz` and checks
-    // `transcript.raw_sha256`. There is no xz decoder in the Rust tree yet;
-    // refuse to claim full validation and report the exact blocker.
-    let transcript_raw = manifest
-        .get("transcript")
-        .and_then(Json::as_obj)
-        .and_then(|map| map.get("raw_sha256"))
-        .and_then(Json::as_str)
-        .unwrap_or("");
-    if !transcript_raw.is_empty() {
-        result
-            .extra
-            .insert("verdict".into(), verdict_extra(&status, admitted));
-        return unsupported(
-            result,
-            "xz-transcript-decompression",
-            "porting blocker: manifest files/digests/sizes verified natively, but \
-             sealed.transcript.xz raw_sha256 verification needs an xz decoder that is not \
-             in the Rust tree (tools/evidence_dimensions.py check_bundle does this; T11.131); \
-             no Python is invoked"
-                .to_string(),
-        );
-    }
-    result
-        .extra
-        .insert("verdict".into(), verdict_extra(&status, admitted));
-    let detail = format!(
-        "evidence bundle validated natively (verdict status {})",
-        if status.is_empty() { "?" } else { &status }
+    result.extra.insert(
+        "verdict".into(),
+        Json::object([
+            ("status", Json::Str(status.clone())),
+            (
+                "admitted",
+                Json::Bool(
+                    raw_verdict
+                        .and_then(|map| map.get("admitted"))
+                        .map(|v| evidence_util::py_truthy(Some(v)))
+                        .unwrap_or(false),
+                ),
+            ),
+        ]),
     );
-    validated(result, &transitions, detail)
+    validated(
+        result,
+        &transitions,
+        format!(
+            "evidence bundle validated (verdict status {})",
+            if status.is_empty() { "?" } else { &status }
+        ),
+    )
 }
 
-fn verdict_extra(status: &str, admitted: bool) -> Json {
-    let mut map = BTreeMap::new();
-    map.insert("status".into(), Json::Str(status.to_string()));
-    map.insert("admitted".into(), Json::Bool(admitted));
-    Json::Obj(map)
+fn validate_admission_record(
+    result: RoleResult,
+    text: &str,
+    repo_root: &Path,
+    tokens: &[String],
+) -> RoleResult {
+    let record = match json::parse_exact(text.as_bytes()) {
+        Ok(value) => value,
+        Err(_) => return invalid(result, "unreadable-record", "invalid json"),
+    };
+    if !matches!(record, Json::Obj(_)) {
+        return invalid(result, "record-not-an-object", "");
+    }
+    if !tokens.is_empty() {
+        let task = record.get("task").and_then(Json::as_str).unwrap_or("");
+        let theorem = record
+            .get("verdict")
+            .and_then(Json::as_obj)
+            .and_then(|map| map.get("theorem"))
+            .and_then(Json::as_str)
+            .unwrap_or("");
+        if !(field_names_target(task, tokens) || field_names_target(theorem, tokens)) {
+            return invalid(
+                result,
+                "target-mismatch",
+                &raw_string(record.get("task")),
+            );
+        }
+    }
+    let ctx = evidence_util::EvidenceContext::new(repo_root.to_path_buf());
+    let recomputed = evidence_bound::recompute_bound_observation(&ctx, &record, true, None);
+    if !recomputed.problems.is_empty() {
+        let task_display = match record.get("task") {
+            Some(value) => evidence_util::py_str(value),
+            None => "?".to_string(),
+        };
+        return invalid(
+            result,
+            "admission-record-refused",
+            &format!("{task_display}: {}", recomputed.problems[0]),
+        );
+    }
+    let status_of = |key: &str| -> String {
+        record
+            .get(key)
+            .and_then(Json::as_obj)
+            .and_then(|map| map.get("status"))
+            .and_then(Json::as_str)
+            .map(|value| value.trim().to_ascii_lowercase())
+            .unwrap_or_default()
+    };
+    let verdict_status = status_of("verdict");
+    let status = if verdict_status.is_empty() {
+        status_of("observation")
+    } else {
+        verdict_status
+    };
+    let transitions: &[&str] = if status.is_empty() || status == "admitted" || status == "checked" {
+        &["admitted"]
+    } else {
+        &[]
+    };
+    let mut result = result;
+    result
+        .extra
+        .insert("status".into(), Json::Str(status.clone()));
+    validated(
+        result,
+        transitions,
+        format!(
+            "bound observation admitted (status {})",
+            if status.is_empty() { "?" } else { &status }
+        ),
+    )
 }
 
 fn validate_dependency_closure(

@@ -1,0 +1,1 @@
+CheckedVerdict theorem=FIXTURE conclusion_sha256=4c03f00f968fe83840f2e05fba99a2a60dca0c240f956d64d03fd5db14084e9d answer_sha256=fe028be5ef7570e9e50e7e3077af6d5d5a807dd0caac632944a03a44c2861837 object_sha256=69efaeed0e371a6143c1120b3636d249ea3b40c502eec47f86477b57cadec927 hyp=0 frees=0 mask=[1, 2, 3] source=x86.fixture.F

@@ -1,0 +1,15 @@
+  refuse arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT: protocol-mismatch:'target-proof-withholding'
+  refuse arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT: protocol-mismatch:'target-proof-withholding'
+  refuse arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT: protocol-mismatch:'target-proof-withholding'
+  refuse arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT: protocol-mismatch:'target-proof-withholding'
+  refuse arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT: protocol-mismatch:'target-proof-withholding'
+  refuse arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT: protocol-mismatch:'target-proof-withholding'
+  refuse x86.bignum_cdiv.BIGNUM_CDIV_CORRECT: protocol-mismatch:'target-proof-withholding'
+  refuse x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT: protocol-mismatch:'target-proof-withholding'
+  refuse x86.bignum_cmod.BIGNUM_CMOD_CORRECT: protocol-mismatch:'target-proof-withholding'
+  refuse x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT: protocol-mismatch:'target-proof-withholding'
+  refuse x86.bignum_modexp.BIGNUM_MODEXP_CORRECT: protocol-mismatch:'target-proof-withholding'
+  refuse x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT: protocol-mismatch:'target-proof-withholding'
+records 12
+accepted 0
+refused arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT:protocol-mismatch:'target-proof-withholding'; arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT:protocol-mismatch:'target-proof-withholding'; arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT:protocol-mismatch:'target-proof-withholding'; arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT:protocol-mismatch:'target-proof-withholding'; arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT:protocol-mismatch:'target-proof-withholding'; arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT:protocol-mismatch:'target-proof-withholding'; x86.bignum_cdiv.BIGNUM_CDIV_CORRECT:protocol-mismatch:'target-proof-withholding'; x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT:protocol-mismatch:'target-proof-withholding'; x86.bignum_cmod.BIGNUM_CMOD_CORRECT:protocol-mismatch:'target-proof-withholding'; x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT:protocol-mismatch:'target-proof-withholding'; x86.bignum_modexp.BIGNUM_MODEXP_CORRECT:protocol-mismatch:'target-proof-withholding'; x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT:protocol-mismatch:'target-proof-withholding'

@@ -1,7 +1,7 @@
 //! `failure_store` — native CLI for the content-addressed failure store
 //! (T11.131.2a port of `dev/failure_store/store.py`).
 //!
-//! `seed-real` is an explicit structured blocker (T11.131.2b).
+//! `seed-real` is native (`src/tools/failure_store_seed.rs`, T11.131.2b).
 
 use std::process::ExitCode;
 

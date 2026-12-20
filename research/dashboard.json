@@ -1059,20 +1059,6 @@
         "title": "Six-operation contract integration and latency targets. Map the extensions onto reason/check/discover/generalize/retrieve/inspect and measure actual against aspirational targets: retrieve known fact <50 ms, cached evidence applicability <50 ms, simple exact arithmetic verification <100 ms, small derivation <500 ms, common counterexample <1 s, context checkpoint retrieval <100 ms, default compact response <500 tokens, zero invalid proof acceptance"
       },
       {
-        "acceptance": "parity tests + binary/CLI + receipt; pushed/mirrored.",
-        "id": "T11.131.2",
-        "latest_progress": "**Progress (XCII.797, part 1/2):** ported `dev/failure_store/store.py`, `tools/supersession.py`, `tools/claim_assessment.py`, `tools/claim_range_check.py`, `tools/bound_observation_from_capture.py`, `tools/coverage_lattice.py`, `tools/dependency_closure.py` and `tools/tekmerion_api.py` to Rust modules/binaries with 12 byte-identical parity fixture tests; 13 native API operations work; evidence-bundle xz digest, `withholding.status`, admission/construction full validators and bound-observation build remain explicit structured blockers deferring to `tools/evidence_dimensions.py` (part 2) and governance checker port. Receipt `t11_131_2a-reference-api-core.md`; keep open for T11.131.2b.",
-        "priority": "P0",
-        "progress_notes": [
-          "**Progress (XCII.797, part 1/2):** ported `dev/failure_store/store.py`, `tools/supersession.py`, `tools/claim_assessment.py`, `tools/claim_range_check.py`, `tools/bound_observation_from_capture.py`, `tools/coverage_lattice.py`, `tools/dependency_closure.py` and `tools/tekmerion_api.py` to Rust modules/binaries with 12 byte-identical parity fixture tests; 13 native API operations work; evidence-bundle xz digest, `withholding.status`, admission/construction full validators and bound-observation build remain explicit structured blockers deferring to `tools/evidence_dimensions.py` (part 2) and governance checker port. Receipt `t11_131_2a-reference-api-core.md`; keep open for T11.131.2b."
-        ],
-        "references": [],
-        "section": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Port the reference API and CLI surface to Rust. Port `tools/tekmerion_api.py` operations/schemas/exit codes/canonical envelope and its developer dependencies (`tools/claim_assessment.py`, `tools/evidence_dimensions.py`, `dev/failure_store/store.py`, `tools/supersession.py`, coverage lookup, failure/obstruction analysis) to a Rust binary/library with behavioral parity tests against recorded Python outputs (generated before removal), including stable errors and path confinement. No Python at runtime"
-      },
-      {
         "acceptance": "ported modules/tests/ receipts; pushed/mirrored.",
         "id": "T11.131.6",
         "latest_progress": null,
@@ -1223,13 +1209,13 @@
         "blocked": 0,
         "heading": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
         "in_progress": 0,
-        "open": 5,
-        "p0": 4,
+        "open": 4,
+        "p0": 3,
         "p1": 1,
-        "todo": 5
+        "todo": 4
       }
     ],
-    "open_items_in_review_intakes": 208,
+    "open_items_in_review_intakes": 207,
     "priority_ordering": {
       "items": [
         {
@@ -1334,6 +1320,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3573,
-    "total_open_items": 2062
+    "total_open_items": 2061
   }
 }

@@ -1,0 +1,1 @@
+(* fixture isa semantics model; never parsed *)

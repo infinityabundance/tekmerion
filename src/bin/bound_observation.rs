@@ -1,9 +1,8 @@
 //! `bound_observation` — native forensic bound-observation rebuild
 //! (T11.131.2a port of `tools/bound_observation_from_capture.py`).
 //!
-//! The full rebuild returns an explicit structured blocker until the deferred
-//! evidence_dimensions admission/identity code and gzip parity are ported
-//! (T11.131.2b).
+//! The full rebuild is native (T11.131.2b): no structured blocker and no
+//! Python runtime dependency.
 
 use std::process::ExitCode;
 

@@ -1,0 +1,36 @@
+{
+ "criterion": "independent_construction(e) = yes iff a preregistered run in `records` (1) names this protocol id and version, (2) lists every withheld artifact, each bound to its 64-hex SHA-256 including the human target proof and any pre-proved equivalent theorem, except that protocol v2 may record a genuinely absent pre-proved equivalent theorem as {artifact, absent: true, reason} with no digest, (3) names the verifier and the run id, (4) names a receipt whose SHA-256 is recomputed from the receipt file and matches the recorded `receipt_sha256`, (5) is marked verified = true, and (6) passes `tools/evidence_dimensions.py --check-withholding`. The human target proof may never be absent: withholding means the proof exists and its digest is bound, not that it is missing. With no such record the value is `unknown`; an invalid record is `no`. A coverage row whose construction is `transplanted:<receipt>` is `no` by definition: the human target proof body was used, not withheld. A Boolean `verified = true` alone is never accepted.",
+ "protocol": "target-proof-withholding",
+ "purpose": "Define independent construction as a verified withholding protocol. An identical answer SHA-256 is deterministic reproducibility, not independence; `construction = generated` records who ran the emitter, not what the constructor was allowed to see.",
+ "record_schema": {
+  "protocol": "must equal this file's `protocol`",
+  "protocol_version": "must equal this file's `version`",
+  "receipt": "path to the verifying receipt; a relative path resolves against this file's directory, then the repository root",
+  "receipt_sha256": "64 lowercase hex, recomputed from the receipt file and compared; a mismatch is refused",
+  "run_id": "non-empty string identifying the preregistered run",
+  "sealed_at": "ISO-8601 timestamp",
+  "task": "non-empty string; must equal the key under `records`",
+  "verified": "must be true; the validator still recomputes the receipt digest",
+  "verifier": "non-empty string identifying who verified the withholding",
+  "withheld": "non-empty list covering every artifact in `withheld_artifacts`. Each item is either {artifact, sha256} with a 64 lowercase hex digest, or (protocol v2) {artifact, absent: true, reason} where `reason` is a non-empty string and there is NO `sha256`. The human target proof (`human_target_proof`) may never be absent. An item that carries both `sha256` and `absent: true` is refused."
+ },
+ "required_record_fields": [
+  "task",
+  "protocol",
+  "protocol_version",
+  "withheld",
+  "verifier",
+  "run_id",
+  "receipt",
+  "receipt_sha256",
+  "sealed_at",
+  "verified"
+ ],
+ "status": "defined-with-pilot-records",
+ "validator": "tools/evidence_dimensions.py --check-withholding <protocol.json>",
+ "version": 2,
+ "withheld_artifacts": [
+  "human_target_proof",
+  "preproved_equivalent_theorem"
+ ]
+}

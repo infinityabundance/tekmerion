@@ -3,8 +3,8 @@
 //!
 //! All orchestration, refusal, attempt-ledger validation, identity/key binding
 //! and record writing is native. The production admission step
-//! (`tools/evidence_dimensions.py --admit-observation`) is deferred to
-//! T11.131.2b and returns an explicit structured blocker; Python is never
+//! (`tools/evidence_dimensions.py --admit-observation`) runs the native
+//! `evidence_bound::check_bound_observation` recomputation; Python is never
 //! invoked. **Not on the verdict path.**
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -16,7 +16,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::tools::bound_observation::BOUND_OBSERVATION_SCHEMA;
 use crate::tools::csv;
+use crate::tools::evidence_bound;
 use crate::tools::evidence_keys;
+use crate::tools::evidence_util;
 use crate::tools::gov_util::{self, splitlines_py};
 use crate::tools::json::{self, Json};
 use crate::tools::sha256;
@@ -34,11 +36,11 @@ const PEAK_RE_PREFIX: &str = "cap.sh: group=";
 const ADMITTED_LINE: &str = "sealed: ADMITTED:";
 const CHECKED_LINE: &str = "sealed: CHECKED:";
 
-fn root_dir() -> PathBuf {
+pub(crate) fn root_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-fn tools_dir() -> PathBuf {
+pub(crate) fn tools_dir() -> PathBuf {
     root_dir().join("tools")
 }
 
@@ -46,11 +48,11 @@ fn problems_path() -> PathBuf {
     root_dir().join(".bench/problems.json")
 }
 
-fn library_dir() -> PathBuf {
+pub(crate) fn library_dir() -> PathBuf {
     root_dir().join(".bench/xcii34/gen")
 }
 
-fn hol_dir() -> PathBuf {
+pub(crate) fn hol_dir() -> PathBuf {
     root_dir().join(".bench/hol-light-stamp3")
 }
 
@@ -62,7 +64,7 @@ fn capture_work() -> PathBuf {
     root_dir().join(".bench/x364/capture")
 }
 
-fn capture_path() -> PathBuf {
+pub(crate) fn capture_path() -> PathBuf {
     tools_dir().join("sealed_capture.sh")
 }
 
@@ -70,13 +72,13 @@ fn adjudicator_path() -> PathBuf {
     root_dir().join("target/debug/adjudicate")
 }
 
-fn rel(path: &Path) -> String {
+pub(crate) fn rel(path: &Path) -> String {
     gov_util::relpath(path, &root_dir())
         .to_string_lossy()
         .into_owned()
 }
 
-fn sha256_file(path: &Path) -> String {
+pub(crate) fn sha256_file(path: &Path) -> String {
     sha256::hex_file(path).unwrap_or_default()
 }
 
@@ -1209,7 +1211,7 @@ fn load_inputs() -> Result<Inputs, String> {
 // Helpers: entries, refusal, statement, emitter, admission, evidence
 // ---------------------------------------------------------------------------
 
-fn entry(path: &Path, extra: &[(&str, Json)]) -> Result<Json, String> {
+pub(crate) fn entry(path: &Path, extra: &[(&str, Json)]) -> Result<Json, String> {
     let bytes = fs::metadata(path)
         .map_err(|error| format!("cannot stat {}: {error}", path.display()))?
         .len() as i64;
@@ -1423,13 +1425,14 @@ fn copy_statement(task: &str, out_path: &Path) -> Result<(), String> {
 }
 
 fn admit(path: &Path) -> (i32, String) {
-    (
-        2,
-        format!(
-            "BLOCKED deferred-evidence-dimensions: --admit-observation {} requires tools/evidence_dimensions.py parity (T11.131.2b); the Rust port does not invoke Python",
-            path.display()
-        ),
-    )
+    let ctx = evidence_util::EvidenceContext::new(root_dir());
+    let path_text = path.to_string_lossy().into_owned();
+    let (rc, lines) = evidence_bound::check_bound_observation_lines(&ctx, &path_text);
+    let mut out = lines.join("\n");
+    if !out.is_empty() {
+        out.push('\n');
+    }
+    (rc, out)
 }
 
 fn persist_attempt_evidence(
@@ -2090,7 +2093,11 @@ fn csv_get<'a>(
         .map(String::as_str)
 }
 
-fn load_exec_ctor(workdir: &Path, capture_log: &str, require_ledger: bool) -> Result<Json, String> {
+pub(crate) fn load_exec_ctor(
+    workdir: &Path,
+    capture_log: &str,
+    require_ledger: bool,
+) -> Result<Json, String> {
     let ledger_path = workdir.join("attempt-ledger.json");
     if ledger_path.is_file() {
         let (ledger, problems) =

@@ -1,0 +1,5 @@
+bound_observation x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT
+refused 1
+  refuse x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT: semantics:bytes-unavailable:'.bench/s2n-bignum/x86/proofs/base.ml'
+  refuse x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT: K_proof:unavailable:unavailable-components:semantics=unavailable
+  refuse x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT: K_observation:unavailable:unavailable-inputs:proof_key=unavailable

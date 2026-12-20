@@ -1,9 +1,8 @@
 //! `claim_range_check` — native commit-range claim audit
 //! (T11.131.2a port of `tools/claim_range_check.py`).
 //!
-//! The default Python checker is refused with a structured blocker; pass a
-//! native `--checker PATH` (the native `commit_subject_check` port is deferred
-//! to T11.131.5).
+//! The default checker runs the native `commit_subject_check` in-process; an
+//! explicit Python checker is refused and a native `--checker PATH` is accepted.
 
 use std::process::ExitCode;
 

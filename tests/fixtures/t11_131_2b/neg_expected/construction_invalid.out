@@ -1,0 +1,3 @@
+construction_record target/t11_131_2b/neg/construction_invalid.json
+refused 1
+  refuse invalid-json: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)

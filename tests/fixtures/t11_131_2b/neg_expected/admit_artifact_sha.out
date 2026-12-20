@@ -1,0 +1,8 @@
+bound_observation arm.bignum_add.BIGNUM_ADD_CORRECT
+refused 1
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: artifact:sha256-mismatch:recorded=0000000000000000000000000000000000000000000000000000000000000000:actual=409345c8a6311351b42c0b393197ec72f4d4a4fcfade22619215557aa652321f
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: transcript:verdict-object_sha256-mismatch:line='409345c8a6311351b42c0b393197ec72f4d4a4fcfade22619215557aa652321f':recorded=None
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: adjudication:object_sha256-mismatch:event='409345c8a6311351b42c0b393197ec72f4d4a4fcfade22619215557aa652321f':record=None
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: adjudication:expected_object_sha256-mismatch:event='409345c8a6311351b42c0b393197ec72f4d4a4fcfade22619215557aa652321f':record=None
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: K_proof:unavailable:unavailable-components:artifact=unavailable
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: K_observation:unavailable:unavailable-inputs:proof_key=unavailable

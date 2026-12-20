@@ -1,0 +1,6 @@
+ok   77812f844f33  T11.2: verify proof for BIGNUM_ADD_CORRECT
+FAIL 976cb2254d04  T11.3: BIGNUM_ADD_CORRECT proved
+     REFUSED subject-claim-without-verdict words=proved targets=BIGNUM_ADD_CORRECT,bignum subject="T11.3: BIGNUM_ADD_CORRECT proved"
+     a closure claim needs a receipt block: claim_evidence=<path> claim_evidence_sha256=<64 hex> transition=checked [target=...]
+checked 2 commit(s) since 8ccb2f8d48d212a8868241ee674240e4ee6bb44f
+FAIL: 1 commit(s) refused: 976cb2254d04
