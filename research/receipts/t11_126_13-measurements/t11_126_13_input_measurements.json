@@ -1,0 +1,22 @@
+{
+  ".bench/t11_126_12/current_witness_fix.json": {
+    "bytes": 2112497,
+    "sha256": "b56e3dd7f8bf0b38e8179227e586d63c62d6f121cbb9a5bcce2069973b800c65"
+  },
+  ".bench/t11_126_12/old_fix.json": {
+    "bytes": 2112306,
+    "sha256": "6deb406b4fe719d6f9d7bbdb0cf90421d6aa912747b22ea6a32aef962bd35d86"
+  },
+  "research/receipts/t11_124_3-measurements/dev_real_p384_old_matched.json": {
+    "bytes": 2111016,
+    "sha256": "bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a"
+  },
+  "research/receipts/t11_126_3-measurements/dev_real_p384.json": {
+    "bytes": 2111907,
+    "sha256": "e190692686d2039589602cea9e89cbb72e2f8c9534b2ecc3fec1f2a47050f488"
+  },
+  "research/receipts/t11_126_5-measurements/dev_real_p384_old_linscan_matched.json": {
+    "bytes": 2111180,
+    "sha256": "c23acd5f7b8b4d50f033148fd527f6a381565e1073cd5a21c5f12788dbecb067"
+  }
+}

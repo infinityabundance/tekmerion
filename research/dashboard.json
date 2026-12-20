@@ -1131,23 +1131,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Close the 19th forward-Montgomery outer branch and reach a development kernel-checked verdict. The proof now closes 18 of 19 encountered outer branches and stops on the 19th with `FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms (limit 4)` after ~720 s; cgroup peak 1,233,027,072 B, max live 779,881,472 B, so the sub-gigabyte completed-proof target is not yet met. Capture the 19th-branch state, then extend the bounded generic binary-force/carry closure or CG-rounding proof (or derive a compact carry-chain aggregate) within explicit new caps for its 12 residual binary atoms; also investigate the remaining runtime/memory growth so a completed development verdict fits bounded time and sub-gigabyte memory. Keep generic (no target branch/modulus/literal), derived kernel rules only, fail-closed refusal on caps; keep the pre-programme baseline gate pinned and report memory honestly"
-      },
-      {
-        "acceptance": "decision record + updated gate/tests/receipt; pushed/mirrored.",
-        "id": "T11.126.13",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [
-          {
-            "to": "T11.126.12",
-            "to_status": "done"
-          }
-        ],
-        "section": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Decision record and gate scope for runtime-stage cgroup memory. T11.126.12 attributed the residual matched-policy witness gap to intrinsic compile-stage growth of the larger proof answer: after `_,linscan=1,nodynlink=1,compact=1`, runtime stage is matched while overall matched-policy cgroup is 268,271,616 B -> 333,594,624 B (1.243496x fail; peak live/RSS/allocations/sharing pass). Write a decision record for whether the permanent regression gate should compare the runtime-stage cgroup high-water mark (now exposed by `rss_stage_attribution`) or consistently exclude harness compile setup from the measured runtime cgroup, without moving the 404,275,200 B pin or thresholds silently; implement the chosen gate/tests and report all metrics honestly"
       }
     ],
     "current_window": [
@@ -1156,13 +1139,7 @@
       "T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19)",
       "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)"
     ],
-    "dependency_edges": [
-      {
-        "from": "T11.126.13",
-        "to": "T11.126.12",
-        "to_status": "done"
-      }
-    ],
+    "dependency_edges": [],
     "intake_summaries": [
       {
         "blocked": 0,
@@ -1222,13 +1199,13 @@
         "blocked": 0,
         "heading": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
         "in_progress": 0,
-        "open": 6,
+        "open": 5,
         "p0": 3,
-        "p1": 3,
-        "todo": 6
+        "p1": 2,
+        "todo": 5
       }
     ],
-    "open_items_in_review_intakes": 178,
+    "open_items_in_review_intakes": 177,
     "priority_ordering": {
       "items": [
         {
@@ -1333,6 +1310,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3515,
-    "total_open_items": 2028
+    "total_open_items": 2027
   }
 }

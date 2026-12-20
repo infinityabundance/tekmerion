@@ -905,17 +905,4 @@ last resort (2–4 splits) and refused beyond.
   honestly. *Acceptance:* implementation/tests + completed dev verdict or
   exact next blocker + measurement/gate/receipt; pushed/mirrored.
 
-- [ ] **T11.126.13 (P1) Decision record and gate scope for runtime-stage
-  cgroup memory.** T11.126.12 attributed the residual matched-policy witness
-  gap to intrinsic compile-stage growth of the larger proof answer: after
-  `_,linscan=1,nodynlink=1,compact=1`, runtime stage is matched while overall
-  matched-policy cgroup is 268,271,616 B -> 333,594,624 B (1.243496x fail;
-  peak live/RSS/allocations/sharing pass). Write a decision record for whether
-  the permanent regression gate should compare the runtime-stage cgroup
-  high-water mark (now exposed by `rss_stage_attribution`) or consistently
-  exclude harness compile setup from the measured runtime cgroup, without
-  moving the 404,275,200 B pin or thresholds silently; implement the chosen
-  gate/tests and report all metrics honestly. *Acceptance:* decision record +
-  updated gate/tests/receipt; pushed/mirrored.
-
 ---

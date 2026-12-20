@@ -1,0 +1,1 @@
+memory_ledger: gate=pass comparable=True matched_workload=True matched_instrumentation=True comparison_mode=matched_policy_pair gate_scope=runtime_stage compile_policy=matched sha256=b8dc57d40e7da9f61a38f16e503b311c414035386e0cb57184140a71803b4f68

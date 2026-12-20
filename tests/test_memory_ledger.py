@@ -21,6 +21,7 @@ LEDGER = ROOT / "tools" / "memory_ledger.py"
 DIAGNOSIS = ROOT / "tools" / "tomont_memory_diagnosis.py"
 PROBE = ROOT / "tools" / "tomont_memory_probe.ml"
 DECISION_0028 = ROOT / "research" / "decisions" / "0028-development-tomont-p384-memory-diagnosis-cap.md"
+DECISION_0029 = ROOT / "research" / "decisions" / "0029-runtime-stage-cgroup-gate.md"
 LIFECYCLE = ROOT / "research" / "axis-a" / "lifecycle-perf-receipt.json"
 
 
@@ -199,6 +200,42 @@ def mk_measurement(
             "transcript_sha256": "1" * 64,
         },
     }
+
+
+def add_rss_stage(
+    doc,
+    *,
+    runtime_stage_max_current_bytes,
+    compile_stage_samples=2,
+    runtime_stage_samples=8,
+    boundary_epoch_s=1000.0,
+    stage_input="/tmp/rss-samples.jsonl",
+    **overrides,
+):
+    overall = doc["parsed"].get("rss_summary", {}).get("max_peak_bytes") or 0
+    stage = {
+        "schema": ML.RUNTIME_STAGE_ATTRIBUTION_SCHEMA,
+        "input": stage_input,
+        "boundary_epoch_s": boundary_epoch_s,
+        "boundary_source": "capture/sealed.exe mtime (link completion, before kernel launch)",
+        "compile_stage_samples": compile_stage_samples,
+        "compile_stage_max_current_bytes": 50_000_000,
+        "compile_stage_peak_bytes": 50_000_000,
+        "runtime_stage_samples": runtime_stage_samples,
+        "runtime_stage_max_current_bytes": runtime_stage_max_current_bytes,
+        "runtime_stage_cumulative_peak_bytes": overall,
+        "first_runtime_sample_peak_bytes": overall,
+        "peak_through_first_runtime_sample_bytes": overall,
+        "peak_stage": "compile",
+        "note": "test fixture",
+    }
+    stage.update(overrides)
+    doc["parsed"]["rss_stage_attribution"] = stage
+    rs = doc["parsed"].setdefault("rss_summary", {})
+    rs["n_samples"] = stage["compile_stage_samples"] + stage["runtime_stage_samples"]
+    rs["path"] = stage_input
+    rs["input"] = stage_input
+    return doc
 
 
 class MemoryLedgerTest(unittest.TestCase):
@@ -643,6 +680,7 @@ class MemoryLedgerTest(unittest.TestCase):
     def test_measurement_taxonomy_report_and_honest_unavailable(self):
         required = {
             "peak_rss_kb", "peak_pss_kb", "cgroup_memory_peak_bytes",
+            "runtime_stage_cgroup_peak_bytes",
             "live_ocaml_heap_bytes", "reserved_ocaml_heap_bytes",
             "cumulative_allocations_bytes", "post_failure_live_heap_bytes",
             "post_failure_rss_kb", "mathematical_node_count",
@@ -677,6 +715,12 @@ class MemoryLedgerTest(unittest.TestCase):
         self.assertEqual(fields["peak_pss_kb"]["value"], 954)
         self.assertEqual(fields["cgroup_memory_peak_bytes"]["value"], 1_000_000)
         self.assertEqual(fields["cgroup_memory_peak_bytes"]["source_kind"], "cgroup")
+        rt = fields["runtime_stage_cgroup_peak_bytes"]
+        self.assertFalse(rt["available"])
+        self.assertEqual(rt["status"], "unavailable")
+        self.assertIsNone(rt["value"])
+        self.assertIn("rss_stage_attribution", rt["reason"])
+        self.assertEqual(rt["source_kind"], "cgroup")
         self.assertEqual(fields["live_ocaml_heap_bytes"]["value"], 2_800_000)
         self.assertEqual(fields["live_ocaml_heap_bytes"]["details"]["preferred_live_source"], "full_gc")
         self.assertEqual(fields["reserved_ocaml_heap_bytes"]["value"], 23_200)
@@ -747,6 +791,22 @@ class MemoryLedgerTest(unittest.TestCase):
         self.assertEqual(pf_tax["fields"]["post_failure_rss_kb"]["value"], 4321)
         self.assertEqual(pf_tax["fields"]["post_failure_rss_kb"]["unit"], "kB")
         self.assertEqual(pf_tax["validation"]["problems"], [])
+
+        # Valid stage attribution exposes the sampled runtime-stage cgroup metric
+        # with explicit provenance, separate from the whole-run cgroup peak.
+        staged_doc = mk_measurement()
+        staged_doc["parsed"]["rss_summary"]["max_peak_bytes"] = 500_000_000
+        staged_doc["parsed"]["rss_summary"]["max_bytes"] = 100_000_000
+        add_rss_stage(staged_doc, runtime_stage_max_current_bytes=100_000_000)
+        staged_tax = ML.extract_measurement_taxonomy(staged_doc)
+        sf = staged_tax["fields"]["runtime_stage_cgroup_peak_bytes"]
+        self.assertTrue(sf["available"])
+        self.assertEqual(sf["status"], "measured")
+        self.assertEqual(sf["value"], 100_000_000)
+        self.assertEqual(sf["source_kind"], "cgroup")
+        self.assertEqual(sf["provenance"]["source_field"], ML.RUNTIME_STAGE_SOURCE_FIELD)
+        self.assertTrue(sf["details"]["excludes_compile_stage"])
+        self.assertEqual(staged_tax["validation"]["problems"], [])
 
     def test_gate_compile_policy_and_taxonomy_classification(self):
         base_doc = mk_measurement(workload="toy_cfg")
@@ -887,6 +947,258 @@ class MemoryLedgerTest(unittest.TestCase):
         self.assertIn("requires an explicit --baseline-measurement", rnb.stderr)
         self.assertFalse(out_nb.exists())
 
+    def test_gate_runtime_stage_scope_supplemental_and_overall_honest(self):
+        entry = ML.PINNED_BASELINES["dev_real_p384"]
+        pinned = ML.pinned_baseline_path(entry, ROOT)
+        self.assertEqual(entry["expected_metrics"]["peak_cgroup_bytes"], 404_275_200)
+        self.assertEqual(ML.sha256_file(pinned), entry["sha256"])
+
+        policy = "_,linscan=1,nodynlink=1,compact=1"
+        base_doc = mk_measurement(workload="toy_stage")
+        base_doc["meta"]["compile_memory_policy"] = {"ocamlparam": policy}
+        base_doc["parsed"]["rss_summary"]["max_peak_bytes"] = 500_000_000
+        base_doc["parsed"]["rss_summary"]["max_bytes"] = 100_000_000
+        add_rss_stage(base_doc, runtime_stage_max_current_bytes=100_000_000)
+        base = self.write("stage_base.json", base_doc)
+
+        cand_doc = mk_measurement(workload="toy_stage")
+        cand_doc["meta"]["compile_memory_policy"] = {"ocamlparam": policy}
+        cand_doc["parsed"]["rss_summary"]["max_peak_bytes"] = 600_000_000
+        cand_doc["parsed"]["rss_summary"]["max_bytes"] = 101_000_000
+        add_rss_stage(cand_doc, runtime_stage_max_current_bytes=101_000_000)
+        cand = self.write("stage_cand.json", cand_doc)
+
+        out_overall = self.dir / "gate_overall.json"
+        r = self.run_cli([
+            "gate", "--baseline-measurement", base, "--candidate-measurement", cand,
+            "--matched-policy-comparison", "--out-json", out_overall,
+        ])
+        self.assertEqual(r.returncode, 1, r.stderr)
+        go = json.loads(out_overall.read_text(encoding="utf-8"))
+        self.assertEqual(go["gate_scope"], "overall")
+        self.assertFalse(go["gate_scope_info"]["supplemental"])
+        self.assertEqual(go["overall"], "fail")
+        cg = [m for m in go["metrics"] if m["metric"] == "peak_cgroup_bytes"][0]
+        self.assertEqual(cg["baseline"], 500_000_000)
+        self.assertEqual(cg["candidate"], 600_000_000)
+        self.assertEqual(cg["status"], "fail")
+        self.assertEqual(go["thresholds"]["peak_cgroup_factor"], 1.10)
+
+        out_stage = self.dir / "gate_runtime_stage.json"
+        rs = self.run_cli([
+            "gate", "--baseline-measurement", base, "--candidate-measurement", cand,
+            "--matched-policy-comparison", "--gate-scope", "runtime_stage",
+            "--out-json", out_stage,
+        ])
+        self.assertEqual(rs.returncode, 0, rs.stderr)
+        gs = json.loads(out_stage.read_text(encoding="utf-8"))
+        self.assertEqual(gs["gate_scope"], "runtime_stage")
+        self.assertTrue(gs["gate_scope_info"]["supplemental"])
+        self.assertEqual(gs["gate_scope_info"]["cgroup_metric"], ML.RUNTIME_STAGE_METRIC)
+        self.assertEqual(gs["comparison_mode"], "matched_policy_pair")
+        self.assertEqual(gs["overall"], "pass")
+        stage_metric = [m for m in gs["metrics"] if m["metric"] == ML.RUNTIME_STAGE_METRIC][0]
+        self.assertEqual(stage_metric["baseline"], 100_000_000)
+        self.assertEqual(stage_metric["candidate"], 101_000_000)
+        self.assertEqual(stage_metric["status"], "pass")
+        self.assertEqual(stage_metric["ratio"], 1.01)
+        self.assertFalse(any(m["metric"] == "peak_cgroup_bytes" for m in gs["metrics"]))
+        self.assertTrue(gs["cgroup_stage_attribution"]["baseline"]["available"])
+        self.assertTrue(gs["cgroup_stage_attribution"]["candidate"]["available"])
+        ref = gs["reference_metrics"][0]
+        self.assertEqual(ref["metric"], "peak_cgroup_bytes")
+        self.assertFalse(ref["gating"])
+        self.assertEqual(ref["baseline"], 500_000_000)
+        self.assertEqual(ref["candidate"], 600_000_000)
+        self.assertEqual(ref["ratio"], 1.2)
+        self.assertEqual(ref["status"], "informational_excluded_from_runtime_stage_scope")
+
+        # Runtime-stage scope fails when its own metric exceeds the unchanged 1.10 factor.
+        worse_doc = json.loads(json.dumps(cand_doc))
+        worse_doc["parsed"]["rss_stage_attribution"]["runtime_stage_max_current_bytes"] = 111_000_000
+        worse_doc["parsed"]["rss_summary"]["max_bytes"] = 111_000_000
+        worse = self.write("stage_worse.json", worse_doc)
+        out_worse = self.dir / "gate_runtime_stage_worse.json"
+        rw = self.run_cli([
+            "gate", "--baseline-measurement", base, "--candidate-measurement", worse,
+            "--matched-policy-comparison", "--gate-scope", "runtime_stage",
+            "--out-json", out_worse,
+        ])
+        self.assertEqual(rw.returncode, 1, rw.stderr)
+        gw = json.loads(out_worse.read_text(encoding="utf-8"))
+        self.assertEqual(gw["overall"], "fail")
+        wm = [m for m in gw["metrics"] if m["metric"] == ML.RUNTIME_STAGE_METRIC][0]
+        self.assertEqual(wm["status"], "fail")
+
+        for gate_path in (out_overall, out_stage, out_worse):
+            ra = self.run_cli(["adjudicate", "--gate", gate_path])
+            self.assertEqual(ra.returncode, 0, ra.stderr)
+            self.assertIn("adjudicate=ok", ra.stdout)
+
+    def test_gate_runtime_stage_missing_or_stale_fails_closed(self):
+        policy = "_,linscan=1"
+        base_doc = mk_measurement(workload="toy_stage_missing")
+        base_doc["meta"]["compile_memory_policy"] = {"ocamlparam": policy}
+        # Historical-style baseline deliberately lacks rss_stage_attribution.
+        cand_doc = mk_measurement(workload="toy_stage_missing")
+        cand_doc["meta"]["compile_memory_policy"] = {"ocamlparam": policy}
+        cand_doc["parsed"]["rss_summary"]["max_peak_bytes"] = 500_000_000
+        cand_doc["parsed"]["rss_summary"]["max_bytes"] = 100_000_000
+        add_rss_stage(cand_doc, runtime_stage_max_current_bytes=100_000_000)
+        base = self.write("missing_stage_base.json", base_doc)
+        cand = self.write("missing_stage_cand.json", cand_doc)
+        out = self.dir / "gate_missing_stage.json"
+        r = self.run_cli([
+            "gate", "--baseline-measurement", base, "--candidate-measurement", cand,
+            "--matched-policy-comparison", "--gate-scope", "runtime_stage",
+            "--out-json", out,
+        ])
+        self.assertEqual(r.returncode, 3, r.stderr)
+        g = json.loads(out.read_text(encoding="utf-8"))
+        self.assertFalse(g["comparable"])
+        self.assertEqual(g["overall"], "not_comparable")
+        self.assertTrue(any(
+            "runtime_stage_attribution_unavailable: baseline" in x
+            for x in g["comparability_reasons"]
+        ))
+        m = [x for x in g["metrics"] if x["metric"] == ML.RUNTIME_STAGE_METRIC][0]
+        self.assertEqual(m["status"], "not_comparable")
+        self.assertIsNone(m["pass"])
+        self.assertIsNone(m["baseline"])
+        self.assertFalse(g["cgroup_stage_attribution"]["baseline"]["available"])
+        self.assertIn(
+            "missing parsed.rss_stage_attribution",
+            g["cgroup_stage_attribution"]["baseline"]["reasons"],
+        )
+        ra = self.run_cli(["adjudicate", "--gate", out])
+        self.assertEqual(ra.returncode, 0, ra.stderr)
+        self.assertIn("adjudicate=ok", ra.stdout)
+
+        valid_base_doc = mk_measurement(workload="toy_stage_stale")
+        valid_base_doc["meta"]["compile_memory_policy"] = {"ocamlparam": policy}
+        valid_base_doc["parsed"]["rss_summary"]["max_peak_bytes"] = 500_000_000
+        valid_base_doc["parsed"]["rss_summary"]["max_bytes"] = 100_000_000
+        add_rss_stage(valid_base_doc, runtime_stage_max_current_bytes=100_000_000)
+        valid_base = self.write("stale_base.json", valid_base_doc)
+        valid_cand_doc = mk_measurement(workload="toy_stage_stale")
+        valid_cand_doc["meta"]["compile_memory_policy"] = {"ocamlparam": policy}
+        valid_cand_doc["parsed"]["rss_summary"]["max_peak_bytes"] = 600_000_000
+        valid_cand_doc["parsed"]["rss_summary"]["max_bytes"] = 101_000_000
+        add_rss_stage(valid_cand_doc, runtime_stage_max_current_bytes=101_000_000)
+        variants = [
+            ("wrong_schema", {"schema": "tekmerion.rss-stage-summary/v0"}, "schema"),
+            ("stage_error", {"error": "OSError: unreadable rss log"}, "rss_stage_attribution error"),
+            ("zero_runtime_samples", {"runtime_stage_samples": 0}, "runtime_stage_samples"),
+            ("sample_count_mismatch", {"compile_stage_samples": 99}, "stage sample count"),
+            ("exceeds_overall", {"runtime_stage_max_current_bytes": 700_000_000}, "exceeds overall cgroup_peak_bytes"),
+            ("missing_metric", {"runtime_stage_max_current_bytes": None}, "runtime_stage_max_current_bytes"),
+            ("bad_boundary", {"boundary_epoch_s": -1}, "boundary_epoch_s"),
+        ]
+        for name, mutation, expected_reason in variants:
+            vdoc = json.loads(json.dumps(valid_cand_doc))
+            vdoc["parsed"]["rss_stage_attribution"].update(mutation)
+            if name == "exceeds_overall":
+                vdoc["parsed"]["rss_summary"]["max_bytes"] = 700_000_000
+            vpath = self.write(f"stale_{name}.json", vdoc)
+            vout = self.dir / f"gate_stale_{name}.json"
+            rv = self.run_cli([
+                "gate", "--baseline-measurement", valid_base, "--candidate-measurement", vpath,
+                "--matched-policy-comparison", "--gate-scope", "runtime_stage",
+                "--out-json", vout,
+            ])
+            self.assertEqual(rv.returncode, 3, f"{name}: {rv.stderr}")
+            gv = json.loads(vout.read_text(encoding="utf-8"))
+            self.assertFalse(gv["comparable"], name)
+            self.assertEqual(gv["overall"], "not_comparable", name)
+            self.assertFalse(gv["cgroup_stage_attribution"]["candidate"]["available"], name)
+            self.assertTrue(
+                any(
+                    expected_reason in x
+                    for x in gv["cgroup_stage_attribution"]["candidate"]["reasons"]
+                ),
+                f"{name}: {gv['cgroup_stage_attribution']['candidate']['reasons']}",
+            )
+            vm = [x for x in gv["metrics"] if x["metric"] == ML.RUNTIME_STAGE_METRIC][0]
+            self.assertEqual(vm["status"], "not_comparable", name)
+            self.assertIsNone(vm["pass"], name)
+
+        # Mismatched compile policy remains a refusal in matched-policy mode.
+        mismatch_doc = json.loads(json.dumps(valid_cand_doc))
+        mismatch_doc["meta"]["compile_memory_policy"] = {"ocamlparam": "_,compact=1"}
+        mismatch = self.write("stage_mismatch_policy.json", mismatch_doc)
+        out_mismatch = self.dir / "gate_stage_mismatch_policy.json"
+        rm = self.run_cli([
+            "gate", "--baseline-measurement", valid_base, "--candidate-measurement", mismatch,
+            "--matched-policy-comparison", "--gate-scope", "runtime_stage",
+            "--out-json", out_mismatch,
+        ])
+        self.assertEqual(rm.returncode, 2, rm.stderr)
+        self.assertIn("matched policy comparison", rm.stderr)
+        self.assertFalse(out_mismatch.exists())
+
+    def test_runtime_stage_scope_historical_pin_missing_stage_not_comparable(self):
+        entry = ML.PINNED_BASELINES["dev_real_p384"]
+        pinned = ML.pinned_baseline_path(entry, ROOT)
+        pinned_doc = json.loads(pinned.read_text(encoding="utf-8"))
+        self.assertNotIn("rss_stage_attribution", pinned_doc.get("parsed", {}))
+        cand_doc = json.loads(json.dumps(pinned_doc))
+        cand_doc["meta"]["compile_memory_policy"] = {
+            "ocamlparam": "_,linscan=1,nodynlink=1,compact=1"
+        }
+        add_rss_stage(
+            cand_doc,
+            runtime_stage_max_current_bytes=355_246_080,
+            compile_stage_samples=4,
+            runtime_stage_samples=168,
+            stage_input=pinned_doc["parsed"]["rss_summary"].get("path") or "/tmp/rss-samples.jsonl",
+        )
+        cand = self.write("pinned_with_stage_candidate.json", cand_doc)
+        out = self.dir / "gate_pin_runtime_stage.json"
+        r = self.run_cli([
+            "gate", "--candidate-measurement", cand,
+            "--gate-scope", "runtime_stage", "--out-json", out,
+        ])
+        self.assertEqual(r.returncode, 3, r.stderr)
+        g = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(g["comparison_mode"], "permanent_pin")
+        self.assertEqual(g["gate_scope"], "runtime_stage")
+        self.assertEqual(g["overall"], "not_comparable")
+        self.assertFalse(g["matched_instrumentation"])
+        self.assertEqual(
+            g["instrumentation"]["compile_memory_policy"]["classification"],
+            "mismatch_recorded_vs_unrecorded",
+        )
+        reasons = " ".join(g["comparability_reasons"])
+        self.assertIn("compile_memory_policy_mismatch", reasons)
+        self.assertIn("runtime_stage_attribution_unavailable: baseline", reasons)
+        self.assertIn("missing parsed.rss_stage_attribution", reasons)
+        self.assertEqual(
+            g["permanent_pin"]["expected_metrics"]["peak_cgroup_bytes"], 404_275_200
+        )
+        self.assertTrue(g["permanent_pin_verified"])
+        self.assertEqual(g["thresholds"]["peak_cgroup_factor"], 1.10)
+        self.assertFalse(g["cgroup_stage_attribution"]["baseline"]["available"])
+        self.assertTrue(g["cgroup_stage_attribution"]["candidate"]["available"])
+        self.assertEqual(
+            ML.PINNED_BASELINES["dev_real_p384"]["expected_metrics"]["peak_cgroup_bytes"],
+            404_275_200,
+        )
+        self.assertEqual(ML.sha256_file(pinned), entry["sha256"])
+
+        # The default overall gate stays honest and keeps the permanent pin.
+        out_overall = self.dir / "gate_pin_overall.json"
+        ro = self.run_cli([
+            "gate", "--candidate-measurement", cand, "--out-json", out_overall,
+        ])
+        self.assertEqual(ro.returncode, 3, ro.stderr)
+        go = json.loads(out_overall.read_text(encoding="utf-8"))
+        self.assertEqual(go["gate_scope"], "overall")
+        self.assertEqual(go["overall"], "not_comparable")
+        self.assertTrue(go["permanent_pin_verified"])
+        self.assertEqual(
+            go["permanent_pin"]["expected_metrics"]["peak_cgroup_bytes"], 404_275_200
+        )
+
     def test_parse_objects_and_rss_summary(self):
         transcript = self.dir / "verdict.transcript"
         transcript.write_text(
@@ -938,6 +1250,21 @@ class MemoryLedgerTest(unittest.TestCase):
             "swap",
             "competitor",
             "never bypassed",
+        ):
+            self.assertIn(phrase, normalized)
+
+    def test_decision_0029_runtime_stage_gate_scope(self):
+        text = DECISION_0029.read_text(encoding="utf-8")
+        normalized = " ".join(text.lower().split())
+        for phrase in (
+            "404,275,200",
+            "supplemental",
+            "runtime_stage",
+            "not_comparable",
+            "fail closed",
+            "never inferred",
+            "unchanged",
+            "waiver",
         ):
             self.assertIn(phrase, normalized)
 

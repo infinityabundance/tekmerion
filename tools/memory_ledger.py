@@ -55,6 +55,16 @@ Usage:
     whose content or measured metrics do not match the pin is refused.  The
     pin is permanent: a later measurement must not re-baseline the gate.
 
+    Gate cgroup scope (decision 0029):
+    ``--gate-scope overall`` (default) compares the whole-capture cgroup
+    high-water mark (``peak_cgroup_bytes``, including harness compile setup)
+    against the permanent pin.  ``--gate-scope runtime_stage`` is an explicit
+    supplemental scope that compares only the sampled runtime-stage cgroup
+    maximum (``runtime_stage_cgroup_peak_bytes``) after the capture build
+    boundary; it fails closed as ``not_comparable`` when either measurement
+    lacks valid ``rss_stage_attribution``.  It never replaces or waives the
+    permanent overall-cgroup pin.
+
     Measurement taxonomy (T11.126.5):
     python3 tools/memory_ledger.py taxonomy --measurement A --out-json TAX.json
         [--out-md TAX.md] [--failure-probe PROBE.out]
@@ -100,6 +110,7 @@ TAXONOMY_PRINCIPLES = [
     "All performance claims require matched workload (task, arch, op, limb width, instruction count), matched instrumentation (probe source, marker patch profile, options) and matched compile-memory policy (effective OCAMLPARAM register-allocator/flags).",
     "Unavailable fields are represented as value=null with status=unavailable and a reason; they are never fabricated, zero-filled or silently substituted from another metric.",
     "OS/cgroup high-water marks include compile-stage and wrapper processes as well as the measured runtime; phase attribution requires the compile/runtime logs and is not inferred from a single total.",
+    "Runtime-stage cgroup memory is a separate sampled metric (maximum memory.current after the capture build/link boundary), is never inferred from the whole-run cgroup peak, and is compared only through the explicit supplemental runtime-stage gate scope; missing or stale stage attribution fails closed as not_comparable.",
 ]
 
 # Ordered field specifications.  ``source_kind`` classifies the measurement
@@ -143,6 +154,20 @@ TAXONOMY_FIELDS = {
         "cautions": [
             "OS/cgroup memory return is separate from GC reclaim; a GC live-heap drop does not imply cgroup or RSS return.",
             "Compile-stage memory of the measurement harness is included in the high-water mark.",
+        ],
+    },
+    "runtime_stage_cgroup_peak_bytes": {
+        "unit": "bytes",
+        "definition": "Maximum sampled cgroup v2 memory.current strictly after the capture build/link boundary (runtime stage).",
+        "semantics": "Maximum of rss_sampler cgroup memory.current samples whose epoch_s is greater than the capture/sealed.exe link-completion mtime, as recorded in parsed.rss_stage_attribution.runtime_stage_max_current_bytes. It excludes the harness compile stage by construction but is sampled at the 1 s interval and can miss sub-second peaks; it is not the cumulative whole-run memory.peak_bytes high-water mark. It is unavailable for measurements that do not carry valid stage attribution; no value is inferred from the overall cgroup peak or marker data.",
+        "source_kind": "cgroup",
+        "source_detail": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes (max sampled cgroup memory.current after build boundary)",
+        "comparable_across_runs": True,
+        "comparability_requirements": "same cgroup cap/scope/policy, same compile-memory policy, matched workload/instrumentation and valid rss_stage_attribution on both sides",
+        "cautions": [
+            "Sampled at 1 s; sub-second runtime peaks between samples are not captured.",
+            "Excludes the harness compile stage; it is not a whole-capture cgroup peak and does not replace the permanent overall-cgroup pin or gate.",
+            "Missing, malformed or stale stage attribution is unavailable and fails closed as not_comparable; it is never fabricated or inferred.",
         ],
     },
     "live_ocaml_heap_bytes": {
@@ -437,6 +462,149 @@ def ratio(a, b):
     if b == 0 or (isinstance(b, float) and not math.isfinite(b)):
         return None
     return round(float(a) / float(b), 6)
+
+
+RUNTIME_STAGE_ATTRIBUTION_SCHEMA = "tekmerion.rss-stage-summary/v1"
+RUNTIME_STAGE_METRIC = "runtime_stage_cgroup_peak_bytes"
+RUNTIME_STAGE_SOURCE_FIELD = "parsed.rss_stage_attribution.runtime_stage_max_current_bytes"
+GATE_SCOPES = ("overall", "runtime_stage")
+GATE_SCOPE_DECISION = "research/decisions/0029-runtime-stage-cgroup-gate.md"
+
+
+def runtime_stage_attribution_info(doc: dict, analysis: dict | None = None) -> dict:
+    """Validate and expose the runtime-stage sampled cgroup maximum.
+
+    Decision 0029: this is a supplemental, sampled metric from
+    ``parsed.rss_stage_attribution.runtime_stage_max_current_bytes``.  It is
+    fail-closed: missing, malformed, stale or inconsistent stage attribution is
+    reported unavailable with explicit reasons and no value is inferred from
+    the overall cgroup peak or marker data.
+    """
+    parsed = doc.get("parsed", {}) if isinstance(doc, dict) else {}
+    stage = parsed.get("rss_stage_attribution") if isinstance(parsed, dict) else None
+    rss_summary = parsed.get("rss_summary") if isinstance(parsed, dict) else None
+    reasons: list[str] = []
+    caveats = [
+        "Sampled at the 1 s rss_sampler interval; can miss sub-second peaks.",
+        "Maximum sampled cgroup memory.current strictly after the capture/sealed.exe link-completion boundary; excludes the harness compile stage by construction.",
+        "Not the cumulative whole-run memory.peak_bytes high-water mark and never inferred from it.",
+    ]
+    if not isinstance(stage, dict):
+        reasons.append("missing parsed.rss_stage_attribution")
+        stage = {}
+    else:
+        if stage.get("error"):
+            reasons.append(f"rss_stage_attribution error: {stage.get('error')}")
+        schema = stage.get("schema")
+        if schema != RUNTIME_STAGE_ATTRIBUTION_SCHEMA:
+            reasons.append(
+                f"rss_stage_attribution schema {schema!r} != {RUNTIME_STAGE_ATTRIBUTION_SCHEMA!r}"
+            )
+        boundary = stage.get("boundary_epoch_s")
+        if (
+            isinstance(boundary, bool)
+            or not isinstance(boundary, (int, float))
+            or not math.isfinite(float(boundary))
+            or float(boundary) <= 0
+        ):
+            reasons.append("boundary_epoch_s missing or invalid")
+        boundary_source = stage.get("boundary_source")
+        if not isinstance(boundary_source, str) or not boundary_source.strip():
+            reasons.append("boundary_source missing or empty")
+        compile_samples = stage.get("compile_stage_samples")
+        runtime_samples = stage.get("runtime_stage_samples")
+        compile_ok = (
+            isinstance(compile_samples, int)
+            and not isinstance(compile_samples, bool)
+            and compile_samples >= 0
+        )
+        runtime_ok = (
+            isinstance(runtime_samples, int)
+            and not isinstance(runtime_samples, bool)
+            and runtime_samples > 0
+        )
+        if not compile_ok:
+            reasons.append("compile_stage_samples missing or invalid")
+        if not runtime_ok:
+            reasons.append("runtime_stage_samples missing or non-positive")
+        value = stage.get("runtime_stage_max_current_bytes")
+        value_ok = (
+            isinstance(value, int)
+            and not isinstance(value, bool)
+            and value > 0
+        )
+        if not value_ok:
+            reasons.append("runtime_stage_max_current_bytes missing or non-positive")
+        if isinstance(rss_summary, dict):
+            n_samples = rss_summary.get("n_samples")
+            if (
+                isinstance(n_samples, int)
+                and not isinstance(n_samples, bool)
+                and compile_ok
+                and runtime_ok
+                and compile_samples + runtime_samples != n_samples
+            ):
+                reasons.append(
+                    f"stage sample count {compile_samples}+{runtime_samples} != "
+                    f"rss_summary.n_samples={n_samples}"
+                )
+            stage_input = stage.get("input")
+            summary_path = rss_summary.get("path") or rss_summary.get("input")
+            if (
+                isinstance(stage_input, str)
+                and stage_input
+                and isinstance(summary_path, str)
+                and summary_path
+                and stage_input != summary_path
+            ):
+                reasons.append(
+                    f"stage attribution input {stage_input!r} != "
+                    f"rss_summary path {summary_path!r}"
+                )
+        overall_peak = None
+        if isinstance(analysis, dict):
+            overall_peak = analysis.get("bytes_accounting", {}).get("cgroup_peak_bytes")
+        if (
+            value_ok
+            and isinstance(overall_peak, (int, float))
+            and not isinstance(overall_peak, bool)
+            and value > int(overall_peak)
+        ):
+            reasons.append(
+                f"runtime_stage_max_current_bytes {value} exceeds "
+                f"overall cgroup_peak_bytes {overall_peak}"
+            )
+    available = not reasons
+    value = stage.get("runtime_stage_max_current_bytes") if available else None
+    overall_peak_value = (
+        analysis.get("bytes_accounting", {}).get("cgroup_peak_bytes")
+        if isinstance(analysis, dict) else None
+    )
+    provenance = {
+        "schema": stage.get("schema"),
+        "source_field": RUNTIME_STAGE_SOURCE_FIELD,
+        "boundary_epoch_s": stage.get("boundary_epoch_s"),
+        "boundary_source": stage.get("boundary_source"),
+        "compile_stage_samples": stage.get("compile_stage_samples"),
+        "runtime_stage_samples": stage.get("runtime_stage_samples"),
+        "compile_stage_peak_bytes": stage.get("compile_stage_peak_bytes"),
+        "compile_stage_max_current_bytes": stage.get("compile_stage_max_current_bytes"),
+        "first_runtime_sample_peak_bytes": stage.get("first_runtime_sample_peak_bytes"),
+        "runtime_stage_cumulative_peak_bytes": stage.get("runtime_stage_cumulative_peak_bytes"),
+        "peak_stage": stage.get("peak_stage"),
+        "stage_attribution_input": stage.get("input"),
+        "overall_cgroup_peak_bytes": overall_peak_value,
+    }
+    return {
+        "metric": RUNTIME_STAGE_METRIC,
+        "value": value if available else None,
+        "available": available,
+        "status": "measured" if available else "unavailable",
+        "source_field": RUNTIME_STAGE_SOURCE_FIELD,
+        "reasons": reasons,
+        "provenance": provenance,
+        "caveats": caveats,
+    }
 
 
 def classify_phase(label: str) -> str:
@@ -1396,6 +1564,37 @@ def extract_measurement_taxonomy(
             reason="no cgroup memory.peak_bytes or rss_summary.max_peak_bytes recorded",
         )
 
+    stage_info = runtime_stage_attribution_info(doc, analysis)
+    if stage_info["available"]:
+        fields["runtime_stage_cgroup_peak_bytes"] = _taxonomy_entry(
+            "runtime_stage_cgroup_peak_bytes",
+            int(stage_info["value"]),
+            available=True,
+            status="measured",
+            source="max sampled cgroup memory.current after capture/sealed.exe link boundary (rss_stage_attribution.runtime_stage_max_current_bytes)",
+            phase="runtime_stage_after_compile_boundary",
+            provenance=stage_info["provenance"],
+            details={
+                "metric": stage_info["metric"],
+                "source_field": stage_info["source_field"],
+                "excludes_compile_stage": True,
+                "sampled_interval_note": stage_info["caveats"][0],
+                "not_whole_run_peak": True,
+            },
+        )
+    else:
+        fields["runtime_stage_cgroup_peak_bytes"] = _taxonomy_entry(
+            "runtime_stage_cgroup_peak_bytes",
+            None,
+            available=False,
+            status="unavailable",
+            source="parsed.rss_stage_attribution.runtime_stage_max_current_bytes not available",
+            phase="runtime_stage_after_compile_boundary",
+            provenance=stage_info["provenance"],
+            reason="; ".join(stage_info["reasons"])
+            or "runtime-stage cgroup attribution unavailable",
+        )
+
     quick_live = ba.get("peak_live_bytes_quick")
     full_live = ba.get("peak_live_bytes_full_gc")
     effective_live = ba.get("peak_live_bytes")
@@ -2142,9 +2341,12 @@ def gate_measurements(
     peak_cgroup_factor: float = 1.10,
     allow_cross_workload: bool = False,
     comparison_mode: str = "permanent_pin",
+    gate_scope: str = "overall",
 ) -> dict:
     if comparison_mode not in ("permanent_pin", "matched_policy_pair"):
         raise ComparisonRefusalError(f"unknown comparison_mode {comparison_mode!r}")
+    if gate_scope not in GATE_SCOPES:
+        raise ComparisonRefusalError(f"unknown gate_scope {gate_scope!r}")
     baseline_doc = load_measurement(baseline_path, root)["document"]
     baseline = analyze_measurement(baseline_doc, rel_or_str(baseline_path, root))
     candidate_doc = load_measurement(candidate_path, root)["document"]
@@ -2218,6 +2420,9 @@ def gate_measurements(
     )
     methodology = taxonomy_comparability(tax_b, tax_c)
     taxonomy_ok = bool(methodology.get("schema_ok"))
+    stage_b = runtime_stage_attribution_info(baseline_doc, baseline)
+    stage_c = runtime_stage_attribution_info(candidate_doc, candidate)
+    stage_ok = stage_b["available"] and stage_c["available"]
 
     comparability_reasons: list[str] = []
     if not matched:
@@ -2236,12 +2441,22 @@ def gate_measurements(
             comparability_reasons.append("instrumentation_options_mismatch")
     if not taxonomy_ok:
         comparability_reasons.append("taxonomy_schema_invalid")
-    comparable = (matched and matched_instrumentation and taxonomy_ok) or (
-        allow_cross_workload and taxonomy_ok
+    if gate_scope == "runtime_stage":
+        if not stage_b["available"]:
+            comparability_reasons.append(
+                "runtime_stage_attribution_unavailable: baseline: "
+                + ("; ".join(stage_b["reasons"]) or "unavailable")
+            )
+        if not stage_c["available"]:
+            comparability_reasons.append(
+                "runtime_stage_attribution_unavailable: candidate: "
+                + ("; ".join(stage_c["reasons"]) or "unavailable")
+            )
+    base_comparable = matched and matched_instrumentation and taxonomy_ok
+    comparable = (base_comparable or (allow_cross_workload and taxonomy_ok)) and (
+        stage_ok if gate_scope == "runtime_stage" else True
     )
-    if comparison_mode == "matched_policy_pair" and not (
-        matched and matched_instrumentation and taxonomy_ok
-    ):
+    if comparison_mode == "matched_policy_pair" and not base_comparable:
         raise ComparisonRefusalError(
             "matched_policy_pair requires matched workload, instrumentation and taxonomy; "
             + ("; ".join(comparability_reasons) or "not matched")
@@ -2270,6 +2485,44 @@ def gate_measurements(
             "pass": ok,
         }
 
+    if gate_scope == "runtime_stage":
+        stage_b_val = stage_b["value"] if stage_b["available"] else None
+        stage_c_val = stage_c["value"] if stage_c["available"] else None
+        cgroup_metric = metric_pair(
+            RUNTIME_STAGE_METRIC,
+            stage_b_val,
+            stage_c_val,
+            "le",
+            f"candidate <= {peak_cgroup_factor:.4f} * baseline (supplemental runtime-stage sampled cgroup; excludes harness compile stage)",
+        )
+        cgroup_metric["source_field"] = RUNTIME_STAGE_SOURCE_FIELD
+        cgroup_metric["scope"] = "runtime_stage_sampled_max_current_after_build_boundary"
+        cgroup_metric["baseline_available"] = stage_b["available"]
+        cgroup_metric["candidate_available"] = stage_c["available"]
+        cgroup_metric["baseline_status"] = stage_b["status"]
+        cgroup_metric["candidate_status"] = stage_c["status"]
+        if stage_b["available"] and stage_c["available"]:
+            cgroup_metric["ratio"] = ratio(stage_c_val, stage_b_val)
+        else:
+            cgroup_metric["status"] = "not_comparable"
+            cgroup_metric["pass"] = None
+            cgroup_metric["reason"] = "; ".join(
+                [f"baseline: {r}" for r in stage_b["reasons"]]
+                + [f"candidate: {r}" for r in stage_c["reasons"]]
+            ) or "runtime-stage cgroup attribution unavailable"
+    else:
+        cgroup_metric = metric_pair(
+            "peak_cgroup_bytes",
+            baseline["bytes_accounting"].get("cgroup_peak_bytes"),
+            candidate["bytes_accounting"].get("cgroup_peak_bytes"),
+            "le",
+            f"candidate <= {peak_cgroup_factor:.4f} * baseline",
+        )
+        cgroup_metric["scope"] = "whole_capture_including_compile_stage"
+        cgroup_metric["ratio"] = ratio(
+            candidate["bytes_accounting"].get("cgroup_peak_bytes"),
+            baseline["bytes_accounting"].get("cgroup_peak_bytes"),
+        )
     metrics = [
         metric_pair(
             "peak_live_bytes",
@@ -2292,13 +2545,7 @@ def gate_measurements(
             "le",
             f"candidate <= {alloc_factor:.4f} * baseline",
         ),
-        metric_pair(
-            "peak_cgroup_bytes",
-            baseline["bytes_accounting"].get("cgroup_peak_bytes"),
-            candidate["bytes_accounting"].get("cgroup_peak_bytes"),
-            "le",
-            f"candidate <= {peak_cgroup_factor:.4f} * baseline",
-        ),
+        cgroup_metric,
         metric_pair(
             "peak_sharing_ratio",
             baseline["scaling_hooks"].get("peak_sharing_ratio"),
@@ -2312,6 +2559,34 @@ def gate_measurements(
             m["status"] = "not_comparable"
             m["pass"] = None
     overall = "not_comparable" if not comparable else ("pass" if all(m["pass"] for m in metrics) else "fail")
+    reference_metrics = []
+    if gate_scope == "runtime_stage":
+        overall_b = baseline["bytes_accounting"].get("cgroup_peak_bytes")
+        overall_c = candidate["bytes_accounting"].get("cgroup_peak_bytes")
+        reference_metrics.append({
+            "metric": "peak_cgroup_bytes",
+            "baseline": overall_b,
+            "candidate": overall_c,
+            "ratio": ratio(overall_c, overall_b),
+            "scope": "whole_capture_including_compile_stage",
+            "status": "informational_excluded_from_runtime_stage_scope",
+            "pass": None,
+            "gating": False,
+            "threshold": "not applied in runtime_stage scope; overall gate scope remains authoritative",
+        })
+    gate_scope_info = {
+        "gate_scope": gate_scope,
+        "supplemental": gate_scope == "runtime_stage",
+        "cgroup_metric": RUNTIME_STAGE_METRIC if gate_scope == "runtime_stage" else "peak_cgroup_bytes",
+        "cgroup_scope": (
+            "runtime_stage_sampled_max_current_after_build_boundary_excluding_compile_stage"
+            if gate_scope == "runtime_stage"
+            else "whole_capture_including_compile_stage"
+        ),
+        "permanent_pin_scope": "overall",
+        "decision_record": GATE_SCOPE_DECISION,
+        "fail_closed_policy": "runtime-stage metric is not_comparable when stage attribution is missing, malformed, stale or inconsistent; never inferred",
+    }
     pin_summary = {
         "workload": pin_entry["workload"],
         "path": pin_entry["path"],
@@ -2324,6 +2599,8 @@ def gate_measurements(
         "generated_by": GENERATED_BY,
         "task": TASK,
         "comparison_mode": comparison_mode,
+        "gate_scope": gate_scope,
+        "gate_scope_info": gate_scope_info,
         "inputs": {
             "baseline": {
                 "path": rel_or_str(baseline_path, root),
@@ -2358,6 +2635,13 @@ def gate_measurements(
             },
         },
         "taxonomy": methodology,
+        "cgroup_stage_attribution": {
+            "baseline": stage_b,
+            "candidate": stage_c,
+            "metric": RUNTIME_STAGE_METRIC,
+            "source_field": RUNTIME_STAGE_SOURCE_FIELD,
+            "fail_closed": True,
+        },
         "thresholds": {
             "peak_rss_factor": peak_rss_factor,
             "peak_live_factor": peak_live_factor,
@@ -2366,6 +2650,7 @@ def gate_measurements(
             "peak_cgroup_factor": peak_cgroup_factor,
         },
         "metrics": metrics,
+        "reference_metrics": reference_metrics,
         "overall": overall,
         "adjudication": {
             "method": "recomputed from raw measurement files by tools/memory_ledger.py gate; no stored ledger trusted",
@@ -2706,6 +2991,17 @@ def main(argv=None) -> int:
             "compile_memory_policy; never replaces the permanent PINNED_BASELINES pin"
         ),
     )
+    p_gate.add_argument(
+        "--gate-scope",
+        choices=list(GATE_SCOPES),
+        default="overall",
+        help=(
+            "cgroup gate scope: 'overall' (default; whole-capture cgroup peak including "
+            "harness compile setup, used by the permanent pin) or 'runtime_stage' "
+            "(explicit supplemental sampled runtime-stage cgroup maximum after the build "
+            "boundary; fails closed as not_comparable when stage attribution is missing/stale)"
+        ),
+    )
     p_gate.add_argument("--root", type=Path, default=ROOT_DEFAULT)
 
     p_tax = sub.add_parser(
@@ -2870,6 +3166,7 @@ def main(argv=None) -> int:
                     peak_cgroup_factor=float(gate_doc.get("thresholds", {}).get("peak_cgroup_factor", 1.10)),
                     allow_cross_workload=bool(gate_doc.get("allow_cross_workload", False)),
                     comparison_mode=str(gate_doc.get("comparison_mode", "permanent_pin")),
+                    gate_scope=str(gate_doc.get("gate_scope", "overall")),
                 )
             except PinnedBaselineError as exc:
                 print(f"memory_ledger: adjudicate=FAIL pinned baseline: {exc}", file=sys.stderr)
@@ -2929,6 +3226,7 @@ def main(argv=None) -> int:
                 peak_cgroup_factor=args.peak_cgroup_factor,
                 allow_cross_workload=args.allow_cross_workload,
                 comparison_mode=comparison_mode,
+                gate_scope=args.gate_scope,
             )
         except PinnedBaselineError as exc:
             print(f"memory_ledger: REFUSED pinned baseline: {exc}", file=sys.stderr)
@@ -2944,7 +3242,8 @@ def main(argv=None) -> int:
             f"memory_ledger: gate={gate_doc['overall']} comparable={gate_doc['comparable']} "
             f"matched_workload={gate_doc['matched_workload']} "
             f"matched_instrumentation={gate_doc['matched_instrumentation']} "
-            f"comparison_mode={gate_doc['comparison_mode']} compile_policy={compile_class} "
+            f"comparison_mode={gate_doc['comparison_mode']} "
+            f"gate_scope={gate_doc['gate_scope']} compile_policy={compile_class} "
             f"sha256={sha256_bytes(data)}"
         )
         if gate_doc["overall"] == "pass":

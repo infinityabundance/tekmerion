@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 73,
-    "archive": 1487,
+    "active": 72,
+    "archive": 1488,
     "blocked": 100,
-    "done": 1487,
+    "done": 1488,
     "in_progress": 220,
-    "open": 2028,
+    "open": 2027,
     "open_backlog": 1955,
-    "todo": 1708,
+    "todo": 1707,
     "total": 3515
   },
   "duplicate_ids": [
@@ -11661,16 +11661,19 @@
       "title": "(P0) Attribute and reclaim the matched-policy witness cgroup gap.** Under the same `OCAMLPARAM=_,linscan=1` policy, the historical pre-programme answer and the current witness c..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.126",
       "id": "T11.126.13",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/decisions/0029-runtime-stage-cgroup-gate.md",
+        "research/receipts/t11_126_13-runtime-stage-cgroup-gate.md"
+      ],
       "section": "T11.126 \u2014 Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.126.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Decision record and gate scope for runtime-stage cgroup memory.** T11.126.12 attributed the residual matched-policy witness gap to intrinsic compile-stage growth of the lar..."
     },
     {

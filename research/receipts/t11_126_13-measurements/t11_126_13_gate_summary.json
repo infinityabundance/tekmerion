@@ -1,0 +1,584 @@
+{
+  "gate_old_fix_vs_current_witness_fix_overall": {
+    "bytes": 12873,
+    "cgroup_stage_attribution": {
+      "baseline": {
+        "available": true,
+        "reasons": [],
+        "source_field": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes",
+        "status": "measured",
+        "value": 267190272
+      },
+      "candidate": {
+        "available": true,
+        "reasons": [],
+        "source_field": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes",
+        "status": "measured",
+        "value": 271958016
+      }
+    },
+    "comparability_reasons": [],
+    "comparable": true,
+    "comparison_mode": "matched_policy_pair",
+    "compile_policy_classification": "matched",
+    "gate_scope": "overall",
+    "gate_scope_info": {
+      "cgroup_metric": "peak_cgroup_bytes",
+      "cgroup_scope": "whole_capture_including_compile_stage",
+      "decision_record": "research/decisions/0029-runtime-stage-cgroup-gate.md",
+      "fail_closed_policy": "runtime-stage metric is not_comparable when stage attribution is missing, malformed, stale or inconsistent; never inferred",
+      "gate_scope": "overall",
+      "permanent_pin_scope": "overall",
+      "supplemental": false
+    },
+    "matched_instrumentation": true,
+    "matched_workload": true,
+    "metrics": [
+      {
+        "baseline": 105262344,
+        "candidate": 105298712,
+        "direction": "le",
+        "metric": "peak_live_bytes",
+        "pass": true,
+        "status": "pass",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 237200,
+        "candidate": 240864,
+        "direction": "le",
+        "metric": "peak_rss_kb",
+        "pass": true,
+        "status": "pass",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 23175948568,
+        "candidate": 24415652328,
+        "direction": "le",
+        "metric": "allocated_in_run_bytes",
+        "pass": true,
+        "status": "pass",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 268271616,
+        "candidate": 333594624,
+        "direction": "le",
+        "metric": "peak_cgroup_bytes",
+        "pass": false,
+        "ratio": 1.243496,
+        "scope": "whole_capture_including_compile_stage",
+        "status": "fail",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 3.816796,
+        "candidate": 3.815704,
+        "direction": "ge",
+        "metric": "peak_sharing_ratio",
+        "pass": true,
+        "status": "pass",
+        "threshold": "candidate >= 0.9000 * baseline"
+      }
+    ],
+    "overall": "fail",
+    "permanent_pin_expected_metrics": {
+      "allocated_in_run_bytes": 23175948472,
+      "peak_cgroup_bytes": 404275200,
+      "peak_live_bytes": 105262376,
+      "peak_rss_kb": 237560,
+      "peak_sharing_ratio": 3.816796
+    },
+    "permanent_pin_verified": true,
+    "reference_metrics": [],
+    "schema": "tekmerion.memory-regression-gate/v1",
+    "sha256": "7c658511339e76a38d164d2b1a6f3a83a85beaff20cbeab085f28824f74f52fb",
+    "thresholds": {
+      "alloc_factor": 1.1,
+      "min_sharing_factor": 0.9,
+      "peak_cgroup_factor": 1.1,
+      "peak_live_factor": 1.1,
+      "peak_rss_factor": 1.1
+    }
+  },
+  "gate_old_fix_vs_current_witness_fix_runtime_stage": {
+    "bytes": 13550,
+    "cgroup_stage_attribution": {
+      "baseline": {
+        "available": true,
+        "reasons": [],
+        "source_field": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes",
+        "status": "measured",
+        "value": 267190272
+      },
+      "candidate": {
+        "available": true,
+        "reasons": [],
+        "source_field": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes",
+        "status": "measured",
+        "value": 271958016
+      }
+    },
+    "comparability_reasons": [],
+    "comparable": true,
+    "comparison_mode": "matched_policy_pair",
+    "compile_policy_classification": "matched",
+    "gate_scope": "runtime_stage",
+    "gate_scope_info": {
+      "cgroup_metric": "runtime_stage_cgroup_peak_bytes",
+      "cgroup_scope": "runtime_stage_sampled_max_current_after_build_boundary_excluding_compile_stage",
+      "decision_record": "research/decisions/0029-runtime-stage-cgroup-gate.md",
+      "fail_closed_policy": "runtime-stage metric is not_comparable when stage attribution is missing, malformed, stale or inconsistent; never inferred",
+      "gate_scope": "runtime_stage",
+      "permanent_pin_scope": "overall",
+      "supplemental": true
+    },
+    "matched_instrumentation": true,
+    "matched_workload": true,
+    "metrics": [
+      {
+        "baseline": 105262344,
+        "candidate": 105298712,
+        "direction": "le",
+        "metric": "peak_live_bytes",
+        "pass": true,
+        "status": "pass",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 237200,
+        "candidate": 240864,
+        "direction": "le",
+        "metric": "peak_rss_kb",
+        "pass": true,
+        "status": "pass",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 23175948568,
+        "candidate": 24415652328,
+        "direction": "le",
+        "metric": "allocated_in_run_bytes",
+        "pass": true,
+        "status": "pass",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 267190272,
+        "baseline_available": true,
+        "baseline_status": "measured",
+        "candidate": 271958016,
+        "candidate_available": true,
+        "candidate_status": "measured",
+        "direction": "le",
+        "metric": "runtime_stage_cgroup_peak_bytes",
+        "pass": true,
+        "ratio": 1.017844,
+        "scope": "runtime_stage_sampled_max_current_after_build_boundary",
+        "source_field": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes",
+        "status": "pass",
+        "threshold": "candidate <= 1.1000 * baseline (supplemental runtime-stage sampled cgroup; excludes harness compile stage)"
+      },
+      {
+        "baseline": 3.816796,
+        "candidate": 3.815704,
+        "direction": "ge",
+        "metric": "peak_sharing_ratio",
+        "pass": true,
+        "status": "pass",
+        "threshold": "candidate >= 0.9000 * baseline"
+      }
+    ],
+    "overall": "pass",
+    "permanent_pin_expected_metrics": {
+      "allocated_in_run_bytes": 23175948472,
+      "peak_cgroup_bytes": 404275200,
+      "peak_live_bytes": 105262376,
+      "peak_rss_kb": 237560,
+      "peak_sharing_ratio": 3.816796
+    },
+    "permanent_pin_verified": true,
+    "reference_metrics": [
+      {
+        "baseline": 268271616,
+        "candidate": 333594624,
+        "gating": false,
+        "metric": "peak_cgroup_bytes",
+        "pass": null,
+        "ratio": 1.243496,
+        "scope": "whole_capture_including_compile_stage",
+        "status": "informational_excluded_from_runtime_stage_scope",
+        "threshold": "not applied in runtime_stage scope; overall gate scope remains authoritative"
+      }
+    ],
+    "schema": "tekmerion.memory-regression-gate/v1",
+    "sha256": "b8dc57d40e7da9f61a38f16e503b311c414035386e0cb57184140a71803b4f68",
+    "thresholds": {
+      "alloc_factor": 1.1,
+      "min_sharing_factor": 0.9,
+      "peak_cgroup_factor": 1.1,
+      "peak_live_factor": 1.1,
+      "peak_rss_factor": 1.1
+    }
+  },
+  "gate_old_linscan_vs_current_linscan_runtime_stage_missing": {
+    "bytes": 13342,
+    "cgroup_stage_attribution": {
+      "baseline": {
+        "available": false,
+        "reasons": [
+          "missing parsed.rss_stage_attribution"
+        ],
+        "source_field": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes",
+        "status": "unavailable",
+        "value": null
+      },
+      "candidate": {
+        "available": false,
+        "reasons": [
+          "missing parsed.rss_stage_attribution"
+        ],
+        "source_field": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes",
+        "status": "unavailable",
+        "value": null
+      }
+    },
+    "comparability_reasons": [
+      "runtime_stage_attribution_unavailable: baseline: missing parsed.rss_stage_attribution",
+      "runtime_stage_attribution_unavailable: candidate: missing parsed.rss_stage_attribution"
+    ],
+    "comparable": false,
+    "comparison_mode": "matched_policy_pair",
+    "compile_policy_classification": "matched",
+    "gate_scope": "runtime_stage",
+    "gate_scope_info": {
+      "cgroup_metric": "runtime_stage_cgroup_peak_bytes",
+      "cgroup_scope": "runtime_stage_sampled_max_current_after_build_boundary_excluding_compile_stage",
+      "decision_record": "research/decisions/0029-runtime-stage-cgroup-gate.md",
+      "fail_closed_policy": "runtime-stage metric is not_comparable when stage attribution is missing, malformed, stale or inconsistent; never inferred",
+      "gate_scope": "runtime_stage",
+      "permanent_pin_scope": "overall",
+      "supplemental": true
+    },
+    "matched_instrumentation": true,
+    "matched_workload": true,
+    "metrics": [
+      {
+        "baseline": 105262344,
+        "candidate": 105298680,
+        "direction": "le",
+        "metric": "peak_live_bytes",
+        "pass": null,
+        "status": "not_comparable",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 238788,
+        "candidate": 239992,
+        "direction": "le",
+        "metric": "peak_rss_kb",
+        "pass": null,
+        "status": "not_comparable",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 23175939600,
+        "candidate": 24415643376,
+        "direction": "le",
+        "metric": "allocated_in_run_bytes",
+        "pass": null,
+        "status": "not_comparable",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": null,
+        "baseline_available": false,
+        "baseline_status": "unavailable",
+        "candidate": null,
+        "candidate_available": false,
+        "candidate_status": "unavailable",
+        "direction": "le",
+        "metric": "runtime_stage_cgroup_peak_bytes",
+        "pass": null,
+        "reason": "baseline: missing parsed.rss_stage_attribution; candidate: missing parsed.rss_stage_attribution",
+        "scope": "runtime_stage_sampled_max_current_after_build_boundary",
+        "source_field": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes",
+        "status": "not_comparable",
+        "threshold": "candidate <= 1.1000 * baseline (supplemental runtime-stage sampled cgroup; excludes harness compile stage)"
+      },
+      {
+        "baseline": 3.816796,
+        "candidate": 3.815704,
+        "direction": "ge",
+        "metric": "peak_sharing_ratio",
+        "pass": null,
+        "status": "not_comparable",
+        "threshold": "candidate >= 0.9000 * baseline"
+      }
+    ],
+    "overall": "not_comparable",
+    "permanent_pin_expected_metrics": {
+      "allocated_in_run_bytes": 23175948472,
+      "peak_cgroup_bytes": 404275200,
+      "peak_live_bytes": 105262376,
+      "peak_rss_kb": 237560,
+      "peak_sharing_ratio": 3.816796
+    },
+    "permanent_pin_verified": true,
+    "reference_metrics": [
+      {
+        "baseline": 269930496,
+        "candidate": 349376512,
+        "gating": false,
+        "metric": "peak_cgroup_bytes",
+        "pass": null,
+        "ratio": 1.29432,
+        "scope": "whole_capture_including_compile_stage",
+        "status": "informational_excluded_from_runtime_stage_scope",
+        "threshold": "not applied in runtime_stage scope; overall gate scope remains authoritative"
+      }
+    ],
+    "schema": "tekmerion.memory-regression-gate/v1",
+    "sha256": "c2a3691b9eba770155978f78c2a830b74f23a237688842699c6c9ed779800251",
+    "thresholds": {
+      "alloc_factor": 1.1,
+      "min_sharing_factor": 0.9,
+      "peak_cgroup_factor": 1.1,
+      "peak_live_factor": 1.1,
+      "peak_rss_factor": 1.1
+    }
+  },
+  "gate_pinned_vs_current_witness_fix": {
+    "bytes": 13054,
+    "cgroup_stage_attribution": {
+      "baseline": {
+        "available": false,
+        "reasons": [
+          "missing parsed.rss_stage_attribution"
+        ],
+        "source_field": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes",
+        "status": "unavailable",
+        "value": null
+      },
+      "candidate": {
+        "available": true,
+        "reasons": [],
+        "source_field": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes",
+        "status": "measured",
+        "value": 271958016
+      }
+    },
+    "comparability_reasons": [
+      "compile_memory_policy_mismatch: baseline=unrecorded_legacy_default_flags candidate=explicit_ocamlparam:_,linscan=1,nodynlink=1,compact=1"
+    ],
+    "comparable": false,
+    "comparison_mode": "permanent_pin",
+    "compile_policy_classification": "mismatch_recorded_vs_unrecorded",
+    "gate_scope": "overall",
+    "gate_scope_info": {
+      "cgroup_metric": "peak_cgroup_bytes",
+      "cgroup_scope": "whole_capture_including_compile_stage",
+      "decision_record": "research/decisions/0029-runtime-stage-cgroup-gate.md",
+      "fail_closed_policy": "runtime-stage metric is not_comparable when stage attribution is missing, malformed, stale or inconsistent; never inferred",
+      "gate_scope": "overall",
+      "permanent_pin_scope": "overall",
+      "supplemental": false
+    },
+    "matched_instrumentation": false,
+    "matched_workload": true,
+    "metrics": [
+      {
+        "baseline": 105262376,
+        "candidate": 105298712,
+        "direction": "le",
+        "metric": "peak_live_bytes",
+        "pass": null,
+        "status": "not_comparable",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 237560,
+        "candidate": 240864,
+        "direction": "le",
+        "metric": "peak_rss_kb",
+        "pass": null,
+        "status": "not_comparable",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 23175948472,
+        "candidate": 24415652328,
+        "direction": "le",
+        "metric": "allocated_in_run_bytes",
+        "pass": null,
+        "status": "not_comparable",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 404275200,
+        "candidate": 333594624,
+        "direction": "le",
+        "metric": "peak_cgroup_bytes",
+        "pass": null,
+        "ratio": 0.825167,
+        "scope": "whole_capture_including_compile_stage",
+        "status": "not_comparable",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 3.816796,
+        "candidate": 3.815704,
+        "direction": "ge",
+        "metric": "peak_sharing_ratio",
+        "pass": null,
+        "status": "not_comparable",
+        "threshold": "candidate >= 0.9000 * baseline"
+      }
+    ],
+    "overall": "not_comparable",
+    "permanent_pin_expected_metrics": {
+      "allocated_in_run_bytes": 23175948472,
+      "peak_cgroup_bytes": 404275200,
+      "peak_live_bytes": 105262376,
+      "peak_rss_kb": 237560,
+      "peak_sharing_ratio": 3.816796
+    },
+    "permanent_pin_verified": true,
+    "reference_metrics": [],
+    "schema": "tekmerion.memory-regression-gate/v1",
+    "sha256": "0c5a262d1fec66c6e72dce0dfff9563ec78168da6a5b0b40112d79e38dc08613",
+    "thresholds": {
+      "alloc_factor": 1.1,
+      "min_sharing_factor": 0.9,
+      "peak_cgroup_factor": 1.1,
+      "peak_live_factor": 1.1,
+      "peak_rss_factor": 1.1
+    }
+  },
+  "gate_pinned_vs_current_witness_fix_runtime_stage": {
+    "bytes": 13860,
+    "cgroup_stage_attribution": {
+      "baseline": {
+        "available": false,
+        "reasons": [
+          "missing parsed.rss_stage_attribution"
+        ],
+        "source_field": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes",
+        "status": "unavailable",
+        "value": null
+      },
+      "candidate": {
+        "available": true,
+        "reasons": [],
+        "source_field": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes",
+        "status": "measured",
+        "value": 271958016
+      }
+    },
+    "comparability_reasons": [
+      "compile_memory_policy_mismatch: baseline=unrecorded_legacy_default_flags candidate=explicit_ocamlparam:_,linscan=1,nodynlink=1,compact=1",
+      "runtime_stage_attribution_unavailable: baseline: missing parsed.rss_stage_attribution"
+    ],
+    "comparable": false,
+    "comparison_mode": "permanent_pin",
+    "compile_policy_classification": "mismatch_recorded_vs_unrecorded",
+    "gate_scope": "runtime_stage",
+    "gate_scope_info": {
+      "cgroup_metric": "runtime_stage_cgroup_peak_bytes",
+      "cgroup_scope": "runtime_stage_sampled_max_current_after_build_boundary_excluding_compile_stage",
+      "decision_record": "research/decisions/0029-runtime-stage-cgroup-gate.md",
+      "fail_closed_policy": "runtime-stage metric is not_comparable when stage attribution is missing, malformed, stale or inconsistent; never inferred",
+      "gate_scope": "runtime_stage",
+      "permanent_pin_scope": "overall",
+      "supplemental": true
+    },
+    "matched_instrumentation": false,
+    "matched_workload": true,
+    "metrics": [
+      {
+        "baseline": 105262376,
+        "candidate": 105298712,
+        "direction": "le",
+        "metric": "peak_live_bytes",
+        "pass": null,
+        "status": "not_comparable",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 237560,
+        "candidate": 240864,
+        "direction": "le",
+        "metric": "peak_rss_kb",
+        "pass": null,
+        "status": "not_comparable",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": 23175948472,
+        "candidate": 24415652328,
+        "direction": "le",
+        "metric": "allocated_in_run_bytes",
+        "pass": null,
+        "status": "not_comparable",
+        "threshold": "candidate <= 1.1000 * baseline"
+      },
+      {
+        "baseline": null,
+        "baseline_available": false,
+        "baseline_status": "unavailable",
+        "candidate": 271958016,
+        "candidate_available": true,
+        "candidate_status": "measured",
+        "direction": "le",
+        "metric": "runtime_stage_cgroup_peak_bytes",
+        "pass": null,
+        "reason": "baseline: missing parsed.rss_stage_attribution",
+        "scope": "runtime_stage_sampled_max_current_after_build_boundary",
+        "source_field": "parsed.rss_stage_attribution.runtime_stage_max_current_bytes",
+        "status": "not_comparable",
+        "threshold": "candidate <= 1.1000 * baseline (supplemental runtime-stage sampled cgroup; excludes harness compile stage)"
+      },
+      {
+        "baseline": 3.816796,
+        "candidate": 3.815704,
+        "direction": "ge",
+        "metric": "peak_sharing_ratio",
+        "pass": null,
+        "status": "not_comparable",
+        "threshold": "candidate >= 0.9000 * baseline"
+      }
+    ],
+    "overall": "not_comparable",
+    "permanent_pin_expected_metrics": {
+      "allocated_in_run_bytes": 23175948472,
+      "peak_cgroup_bytes": 404275200,
+      "peak_live_bytes": 105262376,
+      "peak_rss_kb": 237560,
+      "peak_sharing_ratio": 3.816796
+    },
+    "permanent_pin_verified": true,
+    "reference_metrics": [
+      {
+        "baseline": 404275200,
+        "candidate": 333594624,
+        "gating": false,
+        "metric": "peak_cgroup_bytes",
+        "pass": null,
+        "ratio": 0.825167,
+        "scope": "whole_capture_including_compile_stage",
+        "status": "informational_excluded_from_runtime_stage_scope",
+        "threshold": "not applied in runtime_stage scope; overall gate scope remains authoritative"
+      }
+    ],
+    "schema": "tekmerion.memory-regression-gate/v1",
+    "sha256": "04bda712a6829de30feac732b92114c4cbd83fb76a4a33f3db790c4b2352cb21",
+    "thresholds": {
+      "alloc_factor": 1.1,
+      "min_sharing_factor": 0.9,
+      "peak_cgroup_factor": 1.1,
+      "peak_live_factor": 1.1,
+      "peak_rss_factor": 1.1
+    }
+  }
+}
