@@ -1,0 +1,8 @@
+{
+  "arm.demo.T1_CORRECT": {
+    "query": "`q_arm`"
+  },
+  "x86.demo.T2_CORRECT": {
+    "query": "`q_x86`"
+  }
+}

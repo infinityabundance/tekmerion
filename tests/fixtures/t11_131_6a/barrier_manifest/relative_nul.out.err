@@ -1,0 +1,1 @@
+validate_barrier_manifest: refused: allow[0] = 'relative/path' is not an absolute path (must start with '/')

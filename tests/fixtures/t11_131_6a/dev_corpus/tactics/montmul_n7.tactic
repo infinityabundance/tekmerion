@@ -1,0 +1,1115 @@
+(
+fun g ->
+  let p1 = prove(`(&2:real) pow 64 = &18446744073709551616`,
+      REWRITE_TAC[REAL_OF_NUM_POW; ARITH_RULE `2 EXP 64 = 18446744073709551616`]) in
+  let p2 = prove(`(&2:real) pow 128 = &340282366920938463463374607431768211456`,
+      REWRITE_TAC[REAL_OF_NUM_POW; ARITH_RULE `2 EXP 128 = 340282366920938463463374607431768211456`]) in
+  let p3 = prove(`(&2:real) pow 192 = &6277101735386680763835789423207666416102355444464034512896`,
+      REWRITE_TAC[REAL_OF_NUM_POW; ARITH_RULE `2 EXP 192 = 6277101735386680763835789423207666416102355444464034512896`]) in
+  let p4 = prove(`(&2:real) pow 256 = &115792089237316195423570985008687907853269984665640564039457584007913129639936`,
+      REWRITE_TAC[REAL_OF_NUM_POW; ARITH_RULE `2 EXP 256 = 115792089237316195423570985008687907853269984665640564039457584007913129639936`]) in
+  let p5 = prove(`(&2:real) pow 320 = &2135987035920910082395021706169552114602704522356652769947041607822219725780640550022962086936576`,
+      REWRITE_TAC[REAL_OF_NUM_POW; ARITH_RULE `2 EXP 320 = 2135987035920910082395021706169552114602704522356652769947041607822219725780640550022962086936576`]) in
+  let p6 = prove(`(&2:real) pow 384 = &39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816`,
+      REWRITE_TAC[REAL_OF_NUM_POW; ARITH_RULE `2 EXP 384 = 39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816`]) in
+  let p7 = prove(`(&2:real) pow 448 = &726838724295606890549323807888004534353641360687318060281490199180639288113397923326191050713763565560762521606266177933534601628614656`,
+      REWRITE_TAC[REAL_OF_NUM_POW; ARITH_RULE `2 EXP 448 = 726838724295606890549323807888004534353641360687318060281490199180639288113397923326191050713763565560762521606266177933534601628614656`]) in
+  let digit7 = prove(
+    `!x0:real x1:real x2:real x3:real x4:real x5:real x6:real.
+       (x0 + &18446744073709551616*x1 + &340282366920938463463374607431768211456*x2 + &6277101735386680763835789423207666416102355444464034512896*x3 + &115792089237316195423570985008687907853269984665640564039457584007913129639936*x4 + &2135987035920910082395021706169552114602704522356652769947041607822219725780640550022962086936576*x5 + &39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816*x6) =
+       sum (0..6) (\i. (&18446744073709551616:real) pow i *
+          (if i = 0 then x0 else if i = 1 then x1 else if i = 2 then x2 else if i = 3 then x3 else if i = 4 then x4 else if i = 5 then x5 else x6))`,
+    REPEAT GEN_TAC THEN
+    CONV_TAC (RAND_CONV (DEPTH_CONV (EXPAND_SUM_CONV THENC TRY_CONV BETA_CONV))) THEN
+    CONV_TAC NUM_REDUCE_CONV THEN
+    SIMP_TAC[COND_CLAUSES] THEN
+    REWRITE_TAC[real_pow] THEN
+    CONV_TAC REAL_RING) in
+  let prod7 = prove(
+    `!x0:real x1:real x2:real x3:real x4:real x5:real x6:real y0:real y1:real y2:real y3:real y4:real y5:real y6:real.
+       (x0 + &18446744073709551616*x1 + &340282366920938463463374607431768211456*x2 + &6277101735386680763835789423207666416102355444464034512896*x3 + &115792089237316195423570985008687907853269984665640564039457584007913129639936*x4 + &2135987035920910082395021706169552114602704522356652769947041607822219725780640550022962086936576*x5 + &39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816*x6) *
+       (y0 + &18446744073709551616*y1 + &340282366920938463463374607431768211456*y2 + &6277101735386680763835789423207666416102355444464034512896*y3 + &115792089237316195423570985008687907853269984665640564039457584007913129639936*y4 + &2135987035920910082395021706169552114602704522356652769947041607822219725780640550022962086936576*y5 + &39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816*y6) =
+       x0*y0 +
+       &18446744073709551616*(x0*y1 + x1*y0) +
+       &340282366920938463463374607431768211456*(x0*y2 + x1*y1 + x2*y0) +
+       &6277101735386680763835789423207666416102355444464034512896*(x0*y3 + x1*y2 + x2*y1 + x3*y0) +
+       &115792089237316195423570985008687907853269984665640564039457584007913129639936*(x0*y4 + x1*y3 + x2*y2 + x3*y1 + x4*y0) +
+       &2135987035920910082395021706169552114602704522356652769947041607822219725780640550022962086936576*(x0*y5 + x1*y4 + x2*y3 + x3*y2 + x4*y1 + x5*y0) +
+       &39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816*(x0*y6 + x1*y5 + x2*y4 + x3*y3 + x4*y2 + x5*y1 + x6*y0) +
+       &726838724295606890549323807888004534353641360687318060281490199180639288113397923326191050713763565560762521606266177933534601628614656*(x1*y6 + x2*y5 + x3*y4 + x4*y3 + x5*y2 + x6*y1) +
+       &13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084096*(x2*y6 + x3*y5 + x4*y4 + x5*y3 + x6*y2) +
+       &247330401473104534060502521019647190035131349101211839914063056092897225106531867170316401061243044989597671426016139339351365034306751209967546155101893167916606772148699136*(x3*y6 + x4*y5 + x5*y4 + x6*y3) +
+       &4562440617622195218641171605700291324893228507248559930579192517899275167208677386505912811317371399778642309573594407310688704721375437998252661319722214188251994674360264950082874192246603776*(x4*y6 + x5*y5 + x6*y4) +
+       &84162174424773976115855838126082058648805436845170781751972494449099714468753293153818664580441415219631727501698851483408310916002940861810045036330430093599283578738055113571066620126149163476340692027772502016*(x5*y6 + x6*y5) +
+       &1552518092300708935148979488462502555256886017116696611139052038026050952686376886330878408828646477950487730697131073206171580044114814391444287275041181139204454976020849905550265285631598444825262999193716468750892846853816057856*(x6*y6)`,
+    REPEAT GEN_TAC THEN
+    REWRITE_TAC[digit7] THEN
+    REWRITE_TAC[SUM_MUL_SUM_WEIGHTED] THEN
+    CONV_TAC (DEPTH_CONV (EXPAND_SUM_CONV THENC TRY_CONV BETA_CONV)) THEN
+    CONV_TAC NUM_REDUCE_CONV THEN
+    SIMP_TAC[COND_CLAUSES] THEN
+    REWRITE_TAC[real_pow] THEN
+    CONV_TAC REAL_RING) in
+  let VW_M = prove(`val (word 7460683158681218799:int64) = 7460683158681218799`,
+      REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN ARITH_TAC) in
+  let VW_C = prove(`val (word 4294967311:int64) = 4294967311`,
+      REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN ARITH_TAC) in
+  let m_word_tm = `word 7460683158681218799:int64` in
+  let c_word_tm = `word 4294967311:int64` in
+  let m_num_tm = mk_numeral (num_of_string "7460683158681218799") in
+  let c_num_tm = mk_numeral (num_of_string "4294967311") in
+  let PINMOD_W = prove(`(7460683158681218799 * 4294967311) MOD 2 EXP 64 = 1`,
+      CONV_TAC NUM_REDUCE_CONV) in
+  let attempt name tac =
+    fun g ->
+      try
+        let r = tac g in
+        print_string ("===TACTIC_OK " ^ name ^ "===\n"); r
+      with e ->
+        print_string ("===TACTIC_FAIL " ^ name ^ "===\n");
+        print_goal g;
+        print_string "\n===TACTIC_FAIL_END===\n";
+        raise e in
+  let r_add_tm = `(+):real->real->real` in
+  let r_mul_tm = `(*):real->real->real` in
+  let r_of_num_tm = rator `(&2:real)` in
+  let val_tm = rator `val (wzero:int64)` in
+  let bitval_tm = rator `bitval (bfalse:bool)` in
+  let mk_val w = mk_comb(r_of_num_tm, mk_comb(val_tm, w)) in
+  let mk_bit b = mk_comb(r_of_num_tm, mk_comb(bitval_tm, b)) in
+  let b_conc = `&18446744073709551616` in
+  let sq_conc = `&340282366920938463426481119284349108225` in
+  let bmax_conc = `&18446744073709551615` in
+  let zero_real = `(&0:real)` in
+  let rec flat_add t =
+    try let (a,b) = dest_binop r_add_tm t in flat_add a @ flat_add b
+    with _ -> [t] in
+  let ilookup v (_,l,_) = rev_assoc v l in
+  let m_val t =
+    try let i = term_match [] `&(val (w:int64))` t in Some (ilookup `w:int64` i)
+    with _ -> None in
+  let m_bit t =
+    try let i = term_match [] `&(bitval (b:bool))` t in Some (ilookup `b:bool` i)
+    with _ -> None in
+  let m_bound t =
+    try let i = term_match [] `&(bitval (2 EXP 64 <= val (w:int64) + 0))` t in
+        Some (ilookup `w:int64` i)
+    with _ -> None in
+  let num_mul_tm = `(*):num->num->num` in
+  let m_nval t =
+    try let i = term_match [] `val (w:int64)` t in Some (ilookup `w:int64` i)
+    with _ -> None in
+  let contains s sub =
+    let ls = String.length s and lsub = String.length sub in
+    let rec go i = i + lsub <= ls && (String.sub s i lsub = sub || go (i+1)) in
+    go 0 in
+  let m_wordvar t =
+    try ignore(dest_var t);
+        if type_of t = `:int64` then Some t else None
+    with _ -> None in
+  let m_word_app t =
+    try let f,a = dest_comb t in
+        if fst(dest_const f) = "word" then Some a else None
+    with _ -> None in
+  let suffix_of w =
+    let nm = fst(dest_var w) in
+    try let i = String.rindex nm '_' in
+        int_of_string (String.sub nm (i+1) (String.length nm - i - 1))
+    with _ -> 0 in
+  let saved_corr = ref None in
+  let derive_tac ths =
+    let nths = map (REWRITE_RULE[DEV_B64_EQ]) ths in
+    let prod_of th =
+      try
+        let (l,r) = dest_eq(concl th) in
+        let (bterm,lo_t) = dest_binop r_add_tm l in
+        let (bb,hi_t) = dest_binop r_mul_tm bterm in
+        if not (aconv bb b_conc) then None else
+        match (m_val hi_t, m_val lo_t) with
+        | (Some hi, Some lo) ->
+            (try let (x_t,y_t) = dest_binop r_mul_tm r in
+                 match (m_val x_t, m_val y_t) with
+                 | (Some x, Some y) -> Some (th,hi,lo,x,y,r)
+                 | _ -> None
+             with _ -> None)
+        | _ -> None
+      with _ -> None in
+    let pos_of th =
+      try
+        let (l,r) = dest_eq(concl th) in
+        let (bterm,s_t) = dest_binop r_add_tm l in
+        let (bb,c_t) = dest_binop r_mul_tm bterm in
+        if not (aconv bb b_conc) then None else
+        match (m_bit c_t, m_val s_t) with
+        | (Some b, Some s) -> Some (th,b,s,flat_add r)
+        | _ -> None
+      with _ -> None in
+    let splits = List.filter_map prod_of nths in
+    let pos = List.filter_map pos_of nths in
+    print_string ("SPLITS " ^ string_of_int (List.length splits) ^
+                  " POS " ^ string_of_int (List.length pos) ^ "\n");
+    let find_unique pred what =
+      let cs = List.filter pred pos in
+      match cs with
+      | [x] -> x
+      | [] -> failwith ("no match: " ^ what)
+      | _ -> (try List.hd(List.sort (fun (_,_,s1,_) (_,_,s2,_) ->
+                    compare (suffix_of s1) (suffix_of s2)) cs)
+              with _ -> failwith ("ambiguous: " ^ what)) in
+    let derive_cell (spl_th,hi,lo,x,y,pt) =
+      let (_,b2,h1w,rhs1) = find_unique
+        (fun (_,_,_,rhs) -> List.length rhs = 2 && aconv (List.hd rhs) (mk_val hi))
+        "adcs1" in
+      let c1_r = List.nth rhs1 1 in
+      let adds1 =
+        match m_bound c1_r with
+        | Some w when aconv w lo ->
+            let hz = SPEC lo BOUNDARY_ZERO in
+            let fe = MP (SPECL [mk_val lo; c1_r] MONT_FOLD_EQ) hz in
+            (lo, zero_real, fe)
+        | _ ->
+            let b1 = match m_bit c1_r with Some b -> b | None -> failwith "c1_r" in
+            let (th1,_,v1,rhs) = find_unique
+              (fun (_,bb,_,rhs) -> aconv bb b1 && List.length rhs = 2 &&
+                                   aconv (List.hd rhs) (mk_val lo)) "adds1" in
+            (v1, List.nth rhs 1, th1) in
+      let (v1w, prev_r, c1eq) = adds1 in
+      let adcs2c =
+        List.filter (fun (_,_,_,rhs) -> List.length rhs = 2 &&
+                     aconv (List.hd rhs) (mk_val h1w)) pos in
+      let (adcs2_th,b4,h2w,rhs2) =
+        try List.hd(List.sort (fun (_,_,s1,_) (_,_,s2,_) ->
+              compare (suffix_of s1) (suffix_of s2)) adcs2c)
+        with _ -> failwith "adcs2" in
+      let c3_r = List.nth rhs2 1 in
+      let adds2 =
+        match m_bound c3_r with
+        | Some w when aconv w v1w ->
+            let hz = SPEC v1w BOUNDARY_ZERO in
+            let fe = MP (SPECL [mk_val v1w; c3_r] MONT_FOLD_EQ) hz in
+            (v1w, zero_real, fe)
+        | _ ->
+            let b3 = match m_bit c3_r with Some b -> b | None -> failwith "c3_r" in
+            let (th3,_,v2,rhs) = find_unique
+              (fun (_,bb,_,rhs) -> aconv bb b3 && List.length rhs = 2 &&
+                                   aconv (List.hd rhs) (mk_val v1w)) "adds2" in
+            (v2, List.nth rhs 1, th3) in
+      let (v2w, told_r, c3eq) = adds2 in
+      let hi_r = mk_val hi and lo_r = mk_val lo in
+      let v1_r = mk_val v1w and h1_r = mk_val h1w in
+      let v2_r = mk_val v2w and h2_r = mk_val h2w in
+      let prev_pos, prev_le =
+        match m_val prev_r with
+        | Some w -> (SPEC w VAL_POS_REAL, SPEC w VAL_LE_REAL)
+        | None -> if aconv prev_r zero_real then
+                    (CONJUNCT1 MONT_ZERO_BOUND, CONJUNCT2 MONT_ZERO_BOUND)
+                  else failwith "prev_r" in
+      let told_pos, told_le =
+        match m_val told_r with
+        | Some w -> (SPEC w VAL_POS_REAL, SPEC w VAL_LE_REAL)
+        | None -> if aconv told_r zero_real then
+                    (CONJUNCT1 MONT_ZERO_BOUND, CONJUNCT2 MONT_ZERO_BOUND)
+                  else failwith "told_r" in
+      let premises =
+        [ SPEC hi VAL_POS_REAL;
+          SPEC lo VAL_POS_REAL;
+          SPEC v1w VAL_POS_REAL;
+          SPEC h1w VAL_POS_REAL;
+          SPEC v2w VAL_POS_REAL;
+          SPEC h2w VAL_POS_REAL;
+          prev_pos; prev_le;
+          told_pos; told_le;
+          SPECL [x;y] VAL_PROD_LE_REAL;
+          spl_th;
+          c1eq;
+          (* adcs1 theorem *)
+          (List.find (fun (th,b,s,rhs) -> aconv b b2 && aconv (mk_val s) h1_r &&
+                       List.length rhs = 2 && aconv (List.hd rhs) hi_r) pos |> (fun (t,_,_,_) -> t));
+          c3eq;
+          adcs2_th ] in
+      ignore premises;
+      let inst = SPECL [pt; hi_r; lo_r; v1_r; h1_r; v2_r; h2_r; prev_r; told_r; c1_r; b2; c3_r; b4]
+                   MONT_CELL_CARRY_ZERO in
+      let mkprem = end_itlist (fun a b -> CONJ a b) premises in
+      let ant = fst(dest_imp(concl inst)) in
+      let mkprem =
+        if aconv (concl mkprem) ant then mkprem
+        else CONV_RULE (REWRITE_CONV[CONJ_ASSOC]) mkprem in
+      let res = MP inst mkprem in
+      [CONJUNCT1 res; CONJUNCT2 res] in
+    let cell_derived = List.concat (List.map derive_cell splits) in
+    print_string ("CELL_DERIVED " ^ string_of_int (List.length cell_derived) ^ "\n");
+    (* pins *)
+    let m_val_tm = mk_comb(val_tm, m_word_tm) in
+    let c_val_tm = mk_comb(val_tm, c_word_tm) in
+    let word_factor_num k_t =
+      if aconv k_t m_val_tm then Some (1, true)
+      else if aconv k_t c_val_tm then Some (2, true)
+      else Some (0, false) in
+    let find_pin_fact kind tname lname qname =
+      let cands = List.filter_map (fun th ->
+        try
+          let (le,re) = dest_eq(concl th) in
+          match m_word_app le with
+          | Some arg ->
+              let (a_t,k_t) = dest_binop num_mul_tm arg in
+              (match (word_factor_num k_t, m_nval a_t, m_wordvar re) with
+               | (Some (kw,needrw), Some w1, Some w2) ->
+                   if (kind = 1 && kw = 1 &&
+                       fst(dest_var w1) = tname && fst(dest_var w2) = lname) ||
+                      (kind = 2 && kw = 2 &&
+                       fst(dest_var w1) = lname && fst(dest_var w2) = qname)
+                   then
+                     let rw = if kind = 1 then VW_M else VW_C in
+                     let th' = if needrw then REWRITE_RULE[rw] th else th in
+                     Some (th',w1,w2)
+                   else None
+               | _ -> None)
+          | None -> None
+        with _ -> None) ths in
+      match cands with
+      | x::_ -> x
+      | [] -> failwith ("no pin fact " ^ tname ^ " " ^ lname) in
+    let pin_specs =
+      [("mullo_s24","mullo_s484","mullo_s485");
+       ("sum_s488","mullo_s512","mullo_s513");
+       ("sum_s516","mullo_s538","mullo_s539");
+       ("sum_s542","mullo_s562","mullo_s563");
+       ("sum_s566","mullo_s584","mullo_s585");
+       ("sum_s588","mullo_s604","mullo_s605");
+       ("sum_s608","mullo_s622","mullo_s623")] in
+    let pins =
+      List.map (fun (tn,ln,qn) ->
+        let (th1,t,l) = find_pin_fact 1 tn ln qn in
+        let (th2,_,q) = find_pin_fact 2 tn ln qn in
+        let inst = SPECL [m_num_tm; c_num_tm; t; l; q] MONT_PIN in
+        let prem = end_itlist CONJ [th1; th2; PINMOD_W] in
+        MP inst prem) pin_specs in
+    print_string ("PINS " ^ string_of_int (List.length pins) ^ "\n");
+    (* low zeros *)
+    let low_pat = `--(&18446744073709551616) * &(bitval (c:bool)) + &(val (s:int64)) = &(val (a:int64)) - &(val (b:int64))` in
+    let borrows =
+      List.filter_map (fun th ->
+        try let i = term_match [] low_pat (concl th) in
+            Some (th, ilookup `c:bool` i, ilookup `s:int64` i,
+                  ilookup `a:int64` i, ilookup `b:int64` i)
+        with _ -> None) nths in
+    let low_specs =
+      [("sum_s487","mullo_s24","mullo_s485");
+       ("sum_s515","sum_s488","mullo_s513");
+       ("sum_s541","sum_s516","mullo_s539");
+       ("sum_s565","sum_s542","mullo_s563");
+       ("sum_s587","sum_s566","mullo_s585");
+       ("sum_s607","sum_s588","mullo_s605");
+       ("sum_s625","sum_s608","mullo_s623")] in
+    let lows =
+      List.concat (List.map (fun (sn,an,bn) ->
+        let (bth,c,s,a,b) =
+          try List.find (fun (_,_,ss,_,_) -> fst(dest_var ss) = sn) borrows
+          with Not_found -> failwith ("borrow " ^ sn) in
+        ignore an; ignore bn;
+        let pin = List.find (fun p ->
+          match (m_val (fst(dest_eq(concl p))), m_val (snd(dest_eq(concl p)))) with
+          | (Some wa, Some wb) ->
+              (fst(dest_var wa) = fst(dest_var a) && fst(dest_var wb) = fst(dest_var b)) ||
+              (fst(dest_var wa) = fst(dest_var b) && fst(dest_var wb) = fst(dest_var a))
+          | _ -> false) pins in
+        let eq_ab =
+          match (m_val (fst(dest_eq(concl pin))), m_val (snd(dest_eq(concl pin)))) with
+          | (Some wa, Some wb) ->
+              if (aconv wa a && aconv wb b) then pin else SYM pin
+          | _ -> failwith "pin eq" in
+        let bound = SPEC s VAL_LT_B_REAL in
+        let inst = SPECL [s;c;a;b] MONT_SUB_ZERO2 in
+        let prem = end_itlist CONJ [bth; eq_ab; bound] in
+        let res = MP inst prem in
+        [CONJUNCT1 res; CONJUNCT2 res]) low_specs) in
+    print_string ("LOWS " ^ string_of_int (List.length lows) ^ "\n");
+    (* boundary / complement / word-bitval *)
+    let all_terms = List.concat (List.map (fun th ->
+        find_terms (fun _ -> true) (concl th)) ths) in
+    let uniq_add acc th =
+      if exists (fun h -> aconv (concl h) (concl th)) acc then acc else acc @ [th] in
+    let bd_pat = `&(bitval (2 EXP 64 <= val (w:int64) + 0))` in
+    let bnds = List.fold_left (fun acc t ->
+      try let i = term_match [] bd_pat t in
+          let w = ilookup `w:int64` i in
+          uniq_add acc (SPEC w BOUNDARY_ZERO)
+      with _ -> acc) [] all_terms in
+    let comp_pat = `&(bitval (~ (b:bool)))` in
+    let comps = List.fold_left (fun acc t ->
+      try let i = term_match [] comp_pat t in
+          let b = ilookup `b:bool` i in
+          uniq_add acc (SPEC b BITVAL_NOT_REAL)
+      with _ -> acc) [] all_terms in
+    let wv1 = `&(val (word (bitval (b:bool))))` in
+    let wv2 = `&(val (word (0 + bitval (b:bool))))` in
+    let wvbs = List.fold_left (fun acc t ->
+      try let i = term_match [] wv1 t in
+          let b = ilookup `b:bool` i in
+          uniq_add acc (SPEC b WORD_VAL_BITVAL)
+      with _ ->
+      try let i = term_match [] wv2 t in
+          let b = ilookup `b:bool` i in
+          uniq_add acc (SPEC b WORD_VAL_BITVAL0)
+      with _ -> acc) [] all_terms in
+    print_string ("BNDS " ^ string_of_int (List.length bnds) ^
+                  " COMPS " ^ string_of_int (List.length comps) ^
+                  " WVBS " ^ string_of_int (List.length wvbs) ^ "\n");
+    (* ================= T11.105.5 top-carry derivation ================= *)
+    let nl = 7 in
+    let nl2 = 2 * nl in
+    let r_sub_tm = rator (rator `(&1:real) - (&2:real)`) in
+    let r_neg_tm = `(--):real->real` in
+    let r_lt_tm = rator (rator `(&1:real) < (&2:real)`) in
+    let r_le_tm = rator (rator `(&1:real) <= (&2:real)`) in
+    let one_real = `(&1:real)` in
+    let mk_radd = mk_binop r_add_tm in
+    let mk_rmul = mk_binop r_mul_tm in
+    let mk_rsub = mk_binop r_sub_tm in
+    let mk_rneg t = mk_comb(r_neg_tm,t) in
+    let mkeq a b = mk_eq (a,b) in
+    let mkrlt a b = mk_binop r_lt_tm a b in
+    let mkrle a b = mk_binop r_le_tm a b in
+    let mkconj a b = mk_conj (a,b) in
+    let bnum = num_of_string "18446744073709551616" in
+    let rec npow n k = if k = 0 then num_1 else n */ (npow n (k-1)) in
+    let tbpow k = mk_comb(r_of_num_tm, mk_numeral (npow bnum k)) in
+    let tC = mk_comb(r_of_num_tm, mk_numeral (num_of_string "4294967311")) in
+    let pnum = npow bnum nl -/ num_of_string "4294967311" in
+    let tP = mk_comb(r_of_num_tm, mk_numeral pnum) in
+    let rint_of_int i = mk_comb(r_of_num_tm, mk_numeral (num_of_string (string_of_int i))) in
+    let tR = tbpow nl2 in
+    let m_valvar t =
+      match m_val t with
+      | Some w -> (try (ignore(dest_var w); Some w) with _ -> None)
+      | None -> None in
+    let m_bitvar t =
+      match m_bit t with
+      | Some b -> (try (ignore(dest_var b); Some b) with _ -> None)
+      | None -> None in
+    let tsuffix w =
+      let nm = fst(dest_var w) in
+      let n = String.length nm in
+      let rec go i =
+        if i >= 0 && nm.[i] >= '0' && nm.[i] <= '9' then go (i-1) else i in
+      let k = go (n-1) in
+      if k = n-1 then 0
+      else (try int_of_string (String.sub nm (k+1) (n-k-1)) with _ -> 0) in
+    let wvb64 = prove(`!b:bool. &(val (word (bitval b):int64)) = &(bitval b)`,
+      GEN_TAC THEN REWRITE_TAC[VAL_WORD_BITVAL]) in
+    let has_subterm pat t =
+      let ts = find_terms (fun x -> try (ignore(term_match [] pat x); true) with _ -> false) t in
+      ts <> [] in
+    let comp_bit_of tm =
+      let pat = `&(bitval (~ (b:bool)))` in
+      let bvar = mk_var("b",`:bool`) in
+      let ts = find_terms (fun x -> try (ignore(term_match [] pat x); true) with _ -> false) tm in
+      match ts with
+      | [] -> None
+      | t::_ -> (try Some (ilookup bvar (term_match [] pat t)) with _ -> None) in
+    let split_recs = List.filter_map (fun th ->
+      try
+        let (l,r) = dest_eq(concl th) in
+        let (a,lo_t) = dest_binop r_add_tm l in
+        let (coef,hi_t) = dest_binop r_mul_tm a in
+        if not (aconv coef b_conc) then None else
+        match m_valvar hi_t, m_valvar lo_t with
+        | Some hi, Some lo ->
+            (try (let (qt,ct) = dest_binop r_mul_tm r in
+                 if aconv ct tC then
+                   (match m_valvar qt with Some q -> Some (th,q,lo,hi) | None -> None)
+                 else if aconv qt tC then
+                   (match m_valvar ct with Some q -> Some (th,q,lo,hi) | None -> None)
+                 else None)
+             with _ -> None)
+        | _ -> None
+      with _ -> None) nths in
+    let first_recs = ref [] and mid_recs = ref [] and topsub_recs = ref [] in
+    List.iter (fun th ->
+      try
+        let (l,r) = dest_eq(concl th) in
+        let (a,s_t) = dest_binop r_add_tm l in
+        let (coef,c_t) = dest_binop r_mul_tm a in
+        if aconv coef (mk_rneg b_conc) then
+          (match m_bitvar c_t, m_valvar s_t with
+          | Some c, Some s ->
+              (try
+                 let (r0,last_t) = dest_binop r_sub_tm r in
+                 (match m_bitvar last_t with
+                  | Some pb ->
+                      let (old_t,sub_t) = dest_binop r_sub_tm r0 in
+                      (match m_valvar old_t with
+                       | Some oldw ->
+                           (match m_valvar sub_t with
+                            | Some sw -> mid_recs := (th,c,s,oldw,Some sw,pb) :: !mid_recs
+                            | None -> if aconv sub_t zero_real then
+                                mid_recs := (th,c,s,oldw,None,pb) :: !mid_recs else ())
+                       | None -> ())
+                  | None ->
+                      (match m_valvar r0, m_valvar last_t with
+                       | Some oldw, Some sw ->
+                           first_recs := (th,c,s,oldw,sw) :: !first_recs
+                       | Some oldw, None ->
+                           if aconv last_t one_real then
+                             topsub_recs := (th,c,s,oldw) :: !topsub_recs
+                       | _ -> ()))
+               with _ -> ())
+          | _ -> ())
+      with _ -> ()) nths;
+    let addfirst_recs = ref [] and addnext_recs = ref [] in
+    List.iter (fun th ->
+      try
+        let (l,r) = dest_eq(concl th) in
+        let (a,s_t) = dest_binop r_add_tm l in
+        let (coef,c_t) = dest_binop r_mul_tm a in
+        if aconv coef b_conc then
+          (match m_bitvar c_t, m_valvar s_t with
+          | Some c, Some s ->
+              if has_subterm `&(bitval (~ (b:bool)))` r then () else
+              (try
+                 let (x_t,y_t) = dest_binop r_add_tm r in
+                 (match m_valvar x_t, m_valvar y_t with
+                  | Some x, Some y ->
+                      addfirst_recs := (th,c,s,x,y) :: !addfirst_recs
+                  | _ ->
+                      (match m_valvar x_t, m_bitvar y_t with
+                       | Some x, Some pb ->
+                           addnext_recs := (th,c,s,x,pb) :: !addnext_recs
+                       | _ -> ()))
+               with _ -> ())
+          | _ -> ())
+      with _ -> ()) nths;
+    let comb_recs = List.filter_map (fun th ->
+      try
+        let (l,r) = dest_eq(concl th) in
+        if not (has_subterm `&(bitval (~ (b:bool)))` r) then None else
+        let (a,s_t) = dest_binop r_add_tm l in
+        let (coef,c_t) = dest_binop r_mul_tm a in
+        if not (aconv coef b_conc) then None else
+        match m_bitvar c_t, m_valvar s_t with
+        | Some c, Some s ->
+            (match comp_bit_of r with
+             | Some beta -> Some (th,c,s,beta)
+             | None -> None)
+        | _ -> None
+      with _ -> None) nths in
+    let split_recs = List.sort (fun (_,q1,_,_) (_,q2,_,_) ->
+      compare (tsuffix q1) (tsuffix q2)) split_recs in
+    print_string ("TOP_SPLITS " ^ string_of_int (List.length split_recs) ^
+                  " FIRST " ^ string_of_int (List.length !first_recs) ^
+                  " MID " ^ string_of_int (List.length !mid_recs) ^
+                  " TOPSUB " ^ string_of_int (List.length !topsub_recs) ^
+                  " ADDFIRST " ^ string_of_int (List.length !addfirst_recs) ^
+                  " ADDNEXT " ^ string_of_int (List.length !addnext_recs) ^
+                  " COMB " ^ string_of_int (List.length comb_recs) ^ "\n");
+    let choose_min name cands getw =
+      let sorted = List.sort (fun a b ->
+        let sa = try tsuffix (getw a) with _ -> 0 in
+        let sb = try tsuffix (getw b) with _ -> 0 in
+        compare sa sb) cands in
+      match sorted with
+      | x::_ -> x
+      | [] -> failwith ("top-carry extraction: no candidate for " ^ name) in
+    let dummy_word = mk_var("__top_dummy",`:int64`) in
+    let prev_new = ref (Array.make nl2 dummy_word) in
+    let ext_prev_top = ref None in
+    let round_data = ref [] in
+    List.iteri (fun i (split_th,q,lo,hi) ->
+      let fcands = List.filter (fun (_,_,_,_,sw) -> aconv sw lo) !first_recs in
+      let (fth,fc0,fs0,fold_i,_) = choose_min ("sub first " ^ string_of_int i) fcands
+          (fun (_,_,s,_,_) -> s) in
+      let sub_res = Array.make nl2 q in
+      let sub_old = Array.make nl2 q in
+      sub_res.(i) <- fs0; sub_old.(i) <- fold_i;
+      let sub_thms = ref [fth] in
+      let cur_borrow = ref fc0 in
+      for k = i+1 to nl2-1 do
+        let cands = List.filter (fun (_,_,_,_,subopt,prevb) ->
+          aconv prevb !cur_borrow &&
+          (if k = i+1 then (match subopt with Some sw -> aconv sw hi | None -> false)
+           else (match subopt with None -> true | Some _ -> false))) !mid_recs in
+        if cands = [] then
+          failwith ("no sub mid cand i=" ^ string_of_int i ^ " k=" ^ string_of_int k ^
+                    " cur=" ^ string_of_term !cur_borrow);
+        let (mth,mc,ms,mold,_,_) = choose_min ("sub mid " ^ string_of_int i ^
+            " k " ^ string_of_int k) cands (fun (_,_,s,_,_,_) -> s) in
+        sub_res.(k) <- ms; sub_old.(k) <- mold;
+        cur_borrow := mc; sub_thms := mth :: !sub_thms
+      done;
+      let beta = !cur_borrow in
+      let old_words = if i = 0 then sub_old else Array.copy !prev_new in
+      let k0 = nl + i in
+      let afcands = List.filter (fun (_,_,_,x,y) ->
+        aconv x sub_res.(k0) && aconv y q) !addfirst_recs in
+      let (afth,afc,afs,_,_) = choose_min ("add first " ^ string_of_int i) afcands
+          (fun (_,_,s,_,_) -> s) in
+      let add_res = Array.make nl2 q in
+      add_res.(k0) <- afs;
+      let add_thms = ref [afth] in
+      let cur_carry = ref afc in
+      for k = k0+1 to nl2-1 do
+        let cands = List.filter (fun (_,_,_,x,pb) ->
+          aconv x sub_res.(k) && aconv pb !cur_carry) !addnext_recs in
+        let (anth,anc,ans,_,_) = choose_min ("add next " ^ string_of_int i ^
+            " k " ^ string_of_int k) cands (fun (_,_,s,_,_) -> s) in
+        add_res.(k) <- ans; cur_carry := anc;
+        add_thms := anth :: !add_thms
+      done;
+      let alpha = !cur_carry in
+      let new_words = Array.make nl2 q in
+      for k = 0 to nl2-1 do
+        if k < i then new_words.(k) <- old_words.(k)
+        else if k < nl + i then new_words.(k) <- sub_res.(k)
+        else new_words.(k) <- add_res.(k)
+      done;
+      let ccands = List.filter (fun (_,_,_,b) -> aconv b beta) comb_recs in
+      let (comb_th,comb_c,comb_s,_) = match ccands with
+        | x::_ -> x | [] -> failwith ("no combine fact for beta round " ^ string_of_int i) in
+      let tcands = List.filter (fun (_,_,_,cw) -> aconv cw comb_s) !topsub_recs in
+      let (sub1_th,c_final,s_final,_) = match tcands with
+        | x::_ -> x | [] -> failwith ("no top sub1 fact for round " ^ string_of_int i) in
+      let first_top = if i = 0 then None else
+        (match !ext_prev_top with
+         | None -> failwith "prev top missing"
+         | Some pt ->
+             let cands = List.filter (fun (_,_,_,x,pb) ->
+               aconv x pt && aconv pb alpha) !addnext_recs in
+             (match cands with
+              | (ftth,ftc,fts,_,_)::_ -> Some (ftc,fts,ftth)
+              | [] -> failwith ("no first top fact round " ^ string_of_int i))) in
+      round_data := (i,q,old_words,new_words,alpha,beta,!sub_thms,!add_thms,
+                     split_th,comb_th,comb_c,comb_s,sub1_th,c_final,s_final,
+                     first_top) :: !round_data;
+      prev_new := new_words;
+      ext_prev_top := Some s_final
+    ) split_recs;
+    let rounds = List.rev !round_data in
+    let sum_terms ts = match ts with
+      | [] -> zero_real
+      | _ -> end_itlist (fun a b -> mk_radd a b) ts in
+    let weighted_words words =
+      sum_terms (List.mapi (fun k w -> mk_rmul (tbpow k) (mk_val w))
+                  (Array.to_list words)) in
+    let tval_pos w = SPEC w VAL_POS_REAL in
+    let tval_le w = SPEC w VAL_LE_REAL in
+    let tbit_pos b = SPEC b BITVAL_POS_REAL in
+    let tbit_le b = SPEC b BITVAL_LE1_REAL in
+    let bgt1 = prove(mkrlt one_real b_conc, REAL_ARITH_TAC) in
+    let two_lt_B = prove(mkrlt (rint_of_int 2) b_conc, REAL_ARITH_TAC) in
+    let three_lt_B = prove(mkrlt (rint_of_int 3) b_conc, REAL_ARITH_TAC) in
+    let four_lt_B = prove(mkrlt (rint_of_int 4) b_conc, REAL_ARITH_TAC) in
+    let linear_prove name hyps goal =
+      let hth = match hyps with
+        | [] -> TRUTH
+        | [h] -> h
+        | _ -> end_itlist (fun a b -> CONJ a b) hyps in
+      let hyp_tm = concl hth in
+      let body = mk_imp (hyp_tm, goal) in
+      let vars = frees body in
+      let form = list_mk_forall (vars, body) in
+      let th = prove(form, REPEAT GEN_TAC THEN
+          DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+          ASM_REAL_ARITH_TAC) in
+      let ith = SPECL vars th in
+      (try MP ith hth with _ ->
+        failwith ("linear_prove MP failed: " ^ name)) in
+    let x0_words = match rounds with
+      | (_,_,ow,_,_,_,_,_,_,_,_,_,_,_,_,_)::_ -> ow
+      | [] -> failwith "no rounds" in
+    let x0_term = weighted_words x0_words in
+    let x_bound words =
+      let xt = weighted_words words in
+      let maxb = mk_rsub tR one_real in
+      let goal = mkconj (mkrle zero_real xt) (mkrle xt maxb) in
+      let ws = Array.to_list words in
+      let hyps = List.concat (List.map (fun w -> [tval_pos w; tval_le w]) ws) in
+      linear_prove "x_bound" hyps goal in
+    let x0_bnd = x_bound x0_words in
+    let qlist = ref [] in
+    let qterm = ref zero_real in
+    let sterm = ref zero_real in
+    let cprev = ref None in
+    let top_eq = ref None in
+    let top_bound = ref None in
+    let proof_prev_top = ref None in
+    let top_zeros = ref [] in
+    let add_zero th = top_zeros := !top_zeros @ [th] in
+    let apply_carry_zero name cbit sword rhs kint eqth leqth =
+      let inst = SPECL [cbit; mk_val sword; rhs; rint_of_int kint] MONT_CARRY_ZERO_LT in
+      let premises = [bgt1; tval_pos sword; leqth;
+                      (if kint = 2 then two_lt_B else
+                       if kint = 3 then three_lt_B else four_lt_B); eqth] in
+      let mkprem = end_itlist (fun a b -> CONJ a b) premises in
+      let ant = fst(dest_imp(concl inst)) in
+      let mkprem = if aconv (concl mkprem) ant then mkprem
+        else CONV_RULE (REWRITE_CONV[CONJ_ASSOC]) mkprem in
+      (try MP inst mkprem with _ ->
+        failwith ("apply_carry_zero failed: " ^ name)) in
+    let apply_borrow_zero name sfinal cfin tterm rel_th sbound_th =
+      let inst = SPECL [mk_val sfinal; cfin; tterm] MONT_TOP_BORROW_ZERO in
+      let premises = [tval_pos sfinal; tval_le sfinal; SYM rel_th; CONJUNCT1 sbound_th] in
+      let mkprem = end_itlist (fun a b -> CONJ a b) premises in
+      let ant = fst(dest_imp(concl inst)) in
+      let mkprem = if aconv (concl mkprem) ant then mkprem
+        else CONV_RULE (REWRITE_CONV[CONJ_ASSOC]) mkprem in
+      (try MP inst mkprem with _ ->
+        failwith ("apply_borrow_zero failed: " ^ name)) in
+    List.iter (fun (i,q,old_words,new_words,alpha,beta,sub_thms,add_thms,
+                    split_th,comb_th,comb_c,comb_s,sub1_th,c_final,s_final,
+                    first_top) ->
+      let old_term = weighted_words old_words in
+      let new_term = weighted_words new_words in
+      let qreal = mk_val q in
+      let qcontrib = mk_rmul (mk_rmul qreal tP) (tbpow i) in
+      let id_goal = mkeq new_term
+        (mk_rsub (mk_radd old_term qcontrib)
+           (mk_rmul (mk_rsub (mk_bit alpha) (mk_bit beta)) tR)) in
+      let id_th = linear_prove ("id " ^ string_of_int i)
+          (split_th :: (sub_thms @ add_thms)) id_goal in
+      let snew = mk_rsub (mk_radd !sterm (mk_bit alpha)) (mk_bit beta) in
+      let qterm_new = mk_radd !qterm qcontrib in
+      let c_goal = mkeq new_term
+        (mk_rsub (mk_radd x0_term qterm_new) (mk_rmul snew tR)) in
+      let c_hyps = match !cprev with None -> [id_th] | Some th -> [th; id_th] in
+      let c_th = linear_prove ("cum " ^ string_of_int i) c_hyps c_goal in
+      qlist := !qlist @ [q];
+      let new_bnd = x_bound new_words in
+      let sbound_goal = mkconj (mkrlt (mk_rneg one_real) snew)
+                               (mkrlt snew (rint_of_int 2)) in
+      let q_hyps = List.concat (List.map (fun w -> [tval_pos w; tval_le w]) !qlist) in
+      let sbound_th = linear_prove ("sbound " ^ string_of_int i)
+          ([c_th; x0_bnd; new_bnd] @ q_hyps) sbound_goal in
+      let comp_th = SPEC beta BITVAL_NOT_REAL in
+      let s_first_rel = ref None in
+      let s_first_le = ref None in
+      (* first intermediate carry, for i >= 1 *)
+      (match first_top with
+       | None -> ()
+       | Some (c_first, s_first, ft_th) ->
+          let pt = match !proof_prev_top with Some w -> w | None -> failwith "prev_top" in
+          let topth = match !top_eq with Some th -> th | None -> failwith "top_eq" in
+          let topb = match !top_bound with Some th -> th | None -> failwith "top_bound" in
+          let rhs_first = mk_radd (mk_val pt) (mk_bit alpha) in
+          let ft_eq_goal = mkeq (mk_radd (mk_rmul b_conc (mk_bit c_first)) (mk_val s_first)) rhs_first in
+          let ft_norm = linear_prove ("ftnorm " ^ string_of_int i) [ft_th] ft_eq_goal in
+          let ft_le = linear_prove ("ftle " ^ string_of_int i)
+              [topb; tbit_le alpha] (mkrle rhs_first (rint_of_int 3)) in
+          let cz = apply_carry_zero ("cfirst " ^ string_of_int i) c_first s_first rhs_first 3 ft_norm ft_le in
+          add_zero cz;
+          let srel_goal = mkeq (mk_val s_first) rhs_first in
+          let srel = linear_prove ("sfrel " ^ string_of_int i) [ft_norm; cz] srel_goal in
+          s_first_rel := Some srel;
+          let sle = linear_prove ("sfle " ^ string_of_int i)
+              [srel; topb; tbit_le alpha] (mkrlt (mk_val s_first) (rint_of_int 3)) in
+          s_first_le := Some sle);
+      (* combine carry *)
+      let rhs_comb = match first_top with
+        | None -> mk_radd (mk_bit alpha) (mk_rsub one_real (mk_bit beta))
+        | Some (_, s_first, _) ->
+            mk_radd (mk_val s_first) (mk_rsub one_real (mk_bit beta)) in
+      let comb_hyps = match i with
+        | 0 -> [comb_th; SPEC alpha wvb64; comp_th]
+        | _ -> [comb_th; comp_th] in
+      let comb_norm_goal = mkeq
+          (mk_radd (mk_rmul b_conc (mk_bit comb_c)) (mk_val comb_s)) rhs_comb in
+      let comb_norm = linear_prove ("combnorm " ^ string_of_int i) comb_hyps comb_norm_goal in
+      let comb_le_hyps = match first_top with
+        | None -> [tbit_le alpha; tbit_pos beta]
+        | Some _ -> [(match !s_first_le with Some th -> th | None -> failwith "sfle");
+                     tbit_pos beta] in
+      let comb_le = linear_prove ("comble " ^ string_of_int i)
+          comb_le_hyps (mkrle rhs_comb (rint_of_int 4)) in
+      let ccomb_zero = apply_carry_zero ("ccomb " ^ string_of_int i)
+          comb_c comb_s rhs_comb 4 comb_norm comb_le in
+      add_zero ccomb_zero;
+      let scomb_rel = linear_prove ("scombrel " ^ string_of_int i)
+          [comb_norm; ccomb_zero] (mkeq (mk_val comb_s) rhs_comb) in
+      (* final borrow and top word *)
+      let top_rel_hyps = ref [sub1_th; scomb_rel] in
+      (match first_top with
+       | None -> ()
+       | Some _ ->
+          let topp = match !top_eq with Some th -> th | None -> failwith "top_eq" in
+          top_rel_hyps := [sub1_th; scomb_rel; (match !s_first_rel with Some th -> th | None -> failwith "sfrel"); topp] );
+      let top_rel_goal = mkeq
+          (mk_rsub (mk_val s_final) (mk_rmul b_conc (mk_bit c_final))) snew in
+      let top_rel = linear_prove ("toprel " ^ string_of_int i) !top_rel_hyps top_rel_goal in
+      let cfinal_zero = apply_borrow_zero ("cfinal " ^ string_of_int i)
+          s_final c_final snew top_rel sbound_th in
+      add_zero cfinal_zero;
+      let topword_eq = linear_prove ("topwordeq " ^ string_of_int i)
+          [top_rel; cfinal_zero] (mkeq (mk_val s_final) snew) in
+      let topbound_next = linear_prove ("topbound " ^ string_of_int i)
+          [topword_eq; CONJUNCT2 sbound_th] (mkrlt (mk_val s_final) (rint_of_int 2)) in
+      print_string ("ROUND_DERIVED " ^ string_of_int i ^
+                    " ccomb=" ^ string_of_int (tsuffix comb_c) ^
+                    " cfinal=" ^ string_of_int (tsuffix c_final) ^ "\n");
+      qterm := qterm_new; sterm := snew; cprev := Some c_th;
+      top_eq := Some topword_eq; top_bound := Some topbound_next;
+      proof_prev_top := Some s_final
+    ) rounds;
+    print_string ("TOP_ZEROS " ^ string_of_int (List.length !top_zeros) ^ "\n");
+    let top_derived = !top_zeros in
+    let base_derived = cell_derived @ pins @ lows @ bnds @ comps @ wvbs @ top_derived in
+    print_string ("DERIVED_TOTAL " ^ string_of_int (List.length base_derived) ^ "\n");
+    let term_bounds t =
+      match m_valvar t with
+      | Some w -> (tval_pos w, tval_le w)
+      | None ->
+          if aconv t zero_real then
+            (CONJUNCT1 MONT_ZERO_BOUND, CONJUNCT2 MONT_ZERO_BOUND)
+          else failwith ("term_bounds " ^ string_of_term t) in
+    let cell_zeros x y hi lo v1 h1w v2 h2w prev told c1_r b2 c3_r b4
+        spl_th eq1 ath eq3 a2th =
+      let (ppos,ple) = term_bounds prev in
+      let (tpos,tle) = term_bounds told in
+      let inst = SPECL [mk_rmul (mk_val x) (mk_val y);
+                        mk_val hi; mk_val lo; mk_val v1; mk_val h1w;
+                        mk_val v2; mk_val h2w; prev; told;
+                        c1_r; b2; c3_r; b4] MONT_CELL_CARRY_ZERO in
+      let premises =
+        [SPEC hi VAL_POS_REAL; SPEC lo VAL_POS_REAL;
+         SPEC v1 VAL_POS_REAL; SPEC h1w VAL_POS_REAL;
+         SPEC v2 VAL_POS_REAL; SPEC h2w VAL_POS_REAL;
+         ppos; ple; tpos; tle;
+         SPECL [x;y] VAL_PROD_LE_REAL;
+         spl_th; eq1; ath; eq3; a2th] in
+      let mkprem = end_itlist (fun a b -> CONJ a b) premises in
+      let ant = fst(dest_imp(concl inst)) in
+      let mkprem = if aconv (concl mkprem) ant then mkprem
+        else CONV_RULE (REWRITE_CONV[CONJ_ASSOC]) mkprem in
+      let res = try MP inst mkprem with _ -> failwith "cell_zeros MP failed" in
+      (CONJUNCT1 res, CONJUNCT2 res) in
+    let ppos_pick name cands =
+      let sorted = List.sort (fun (_,_,s1,_) (_,_,s2,_) ->
+        compare (tsuffix s1) (tsuffix s2)) cands in
+      match sorted with
+      | x::_ -> x
+      | [] -> failwith ("product cell: no candidate " ^ name) in
+    let pcells = List.map (fun (spl_th,hi,lo,x,y,pt) ->
+      let ci = tsuffix y and cj = tsuffix x in
+      let adcs1c = List.filter (fun (_,_,_,rhs) ->
+        List.length rhs = 2 && aconv (List.hd rhs) (mk_val hi)) pos in
+      let (ath,b2,h1w,rhs1) =
+        ppos_pick ("adcs1 " ^ string_of_int ci ^ "," ^ string_of_int cj) adcs1c in
+      let c1_r = List.nth rhs1 1 in
+      let (v1,prev,eq1) =
+        match m_bound c1_r with
+        | Some w when aconv w lo ->
+            let hz = SPEC lo BOUNDARY_ZERO in
+            let fe = MP (SPECL [mk_val lo; c1_r] MONT_FOLD_EQ) hz in
+            (lo, zero_real, fe)
+        | _ ->
+            let b1 = match m_bitvar c1_r with Some b -> b
+              | None -> failwith ("c1_r " ^ string_of_int ci ^ "," ^ string_of_int cj) in
+            let cs = List.filter (fun (_,bb,_,rhs) ->
+              aconv bb b1 && List.length rhs = 2 &&
+              aconv (List.hd rhs) (mk_val lo)) pos in
+            let (th1,_,v1w,rhs) = ppos_pick "adds1" cs in
+            (v1w, List.nth rhs 1, th1) in
+      let adcs2c = List.filter (fun (_,_,_,rhs) ->
+        List.length rhs = 2 && aconv (List.hd rhs) (mk_val h1w)) pos in
+      let (a2th,b4,h2w,rhs2) =
+        ppos_pick ("adcs2 " ^ string_of_int ci ^ "," ^ string_of_int cj) adcs2c in
+      let c3_r = List.nth rhs2 1 in
+      let (v2,told,eq3) =
+        match m_bound c3_r with
+        | Some w when aconv w v1 ->
+            let hz = SPEC v1 BOUNDARY_ZERO in
+            let fe = MP (SPECL [mk_val v1; c3_r] MONT_FOLD_EQ) hz in
+            (v1, zero_real, fe)
+        | _ ->
+            let b3 = match m_bitvar c3_r with Some b -> b
+              | None -> failwith ("c3_r " ^ string_of_int ci ^ "," ^ string_of_int cj) in
+            let cs = List.filter (fun (_,bb,_,rhs) ->
+              aconv bb b3 && List.length rhs = 2 &&
+              aconv (List.hd rhs) (mk_val v1)) pos in
+            let (th3,_,v2w,rhs) = ppos_pick "adds2" cs in
+            (v2w, List.nth rhs 1, th3) in
+      let (z2,z4) = cell_zeros x y hi lo v1 h1w v2 h2w prev told c1_r b2 c3_r b4
+          spl_th eq1 ath eq3 a2th in
+      let cell_goal = mkeq
+        (mk_radd (mk_val v2) (mk_rmul b_conc (mk_val h2w)))
+        (mk_radd (mk_radd told prev) pt) in
+      let cell_th = linear_prove ("cell " ^ string_of_int ci ^ "_" ^ string_of_int cj)
+        [spl_th; eq1; ath; eq3; a2th; z2; z4] cell_goal in
+      (ci,cj,v2,h2w,told,prev,pt,cell_th)) splits in
+    let find_cell ci cj =
+      try List.find (fun (ii,jj,_,_,_,_,_,_) -> ii = ci && jj = cj) pcells
+      with Not_found -> failwith ("no product cell " ^ string_of_int ci ^ "," ^ string_of_int cj) in
+    let states = Array.make (nl + 1) (Array.make nl2 zero_real) in
+    states.(0) <- Array.make nl2 zero_real;
+    for i = 0 to nl-1 do
+      let before = Array.copy states.(i) in
+      let after = Array.copy before in
+      for j = 0 to nl-1 do
+        let (_,_,v2,h2w,_,_,_,_) = find_cell i j in
+        after.(i+j) <- mk_val v2
+      done;
+      let (_,_,_,h2last,_,_,_,_) = find_cell i (nl-1) in
+      after.(i+nl) <- mk_val h2last;
+      states.(i+1) <- after
+    done;
+    let xstate arr =
+      sum_terms (List.mapi (fun k t -> mk_rmul (tbpow k) t) (Array.to_list arr)) in
+    let psum_row i =
+      sum_terms (List.init nl (fun j ->
+        let (_,_,_,_,_,_,pt,_) = find_cell i j in
+        mk_rmul (tbpow (i+j)) pt)) in
+    let row_ths = List.init nl (fun i ->
+      let hyps = List.init nl (fun j ->
+        let (_,_,_,_,_,_,_,cth) = find_cell i j in cth) in
+      let goal = mkeq (xstate states.(i+1))
+        (mk_radd (xstate states.(i)) (psum_row i)) in
+      linear_prove ("row " ^ string_of_int i) hyps goal) in
+    let match_state = ref true in
+    for k = 0 to nl2 - 1 do
+      if not (aconv states.(nl).(k) (mk_val x0_words.(k))) then match_state := false
+    done;
+    print_string ("PROD_STATE_MATCH " ^ (if !match_state then "yes" else "no") ^ "\n");
+    if not !match_state then failwith "product final state does not match round0 old limbs";
+    let psum_total = sum_terms (List.init nl psum_row) in
+    let prod_th = linear_prove "prod" row_ths (mkeq x0_term psum_total) in
+    let cth = match !cprev with Some th -> th | None -> failwith "no cumulative thm" in
+    let teth = match !top_eq with Some th -> th | None -> failwith "no top word eq" in
+    let split_ths = List.map (fun (_,_,_,_,_,_,_,_,spl,_,_,_,_,_,_,_) -> spl) rounds in
+    let final_hyps = [prod_th; cth; teth] @ lows @ split_ths in
+    print_string ("FINAL_HYPS " ^ string_of_int (List.length final_hyps) ^ "\n");
+    let top_bound_th = match !top_bound with
+      | Some th -> th
+      | None -> failwith "top_bound missing at derive end" in
+    saved_corr := Some (ths, top_bound_th);
+    fun (asl,w) -> ACCEPT_TAC (linear_prove "final" final_hyps w) (asl,w)
+    in
+  let correction_tac rec_tm =
+    fun (asl,w) ->
+      let (ths, top_bound_th) = match !saved_corr with
+        | Some x -> x
+        | None -> failwith "saved_corr missing" in
+      let wv s = mk_var(s,`:int64`) in
+      let bv s = mk_var(s,`:bool`) in
+      let nv s = mk_comb(val_tm, wv s) in
+      let nb s = mk_comb(bitval_tm, bv s) in
+      let nadd_tm = `(+):num->num->num` in
+      let nmul_tm = `(*):num->num->num` in
+      let nadd a b = mk_binop nadd_tm a b in
+      let nmul a b = mk_binop nmul_tm a b in
+      let nB1 = mk_numeral (num_of_string "18446744073709551616") in
+      let nB2 = mk_numeral (num_of_string "340282366920938463463374607431768211456") in
+      let nB3 = mk_numeral (num_of_string "6277101735386680763835789423207666416102355444464034512896") in
+      let nB4 = mk_numeral (num_of_string "115792089237316195423570985008687907853269984665640564039457584007913129639936") in
+      let nB5 = mk_numeral (num_of_string "2135987035920910082395021706169552114602704522356652769947041607822219725780640550022962086936576") in
+      let nB6 = mk_numeral (num_of_string "39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816") in
+      let nR = mk_numeral (num_of_string "726838724295606890549323807888004534353641360687318060281490199180639288113397923326191050713763565560762521606266177933534601628614656") in
+      let nC = mk_numeral (num_of_string "4294967311") in
+      let wsumN a0 a1 a2 a3 a4 a5 a6 =
+        nadd a0 (nadd (nmul nB1 a1) (nadd (nmul nB2 a2) (nadd (nmul nB3 a3) (nadd (nmul nB4 a4) (nadd (nmul nB5 a5) ((nmul nB6 a6))))))) in
+      let mp_hyps th hyps =
+        let hth = match hyps with
+          | [] -> TRUTH
+          | [h] -> h
+          | _ -> end_itlist (fun a b -> CONJ a b) hyps in
+        let ant = fst(dest_imp(concl th)) in
+        let hth = if aconv (concl hth) ant then hth
+          else CONV_RULE (REWRITE_CONV[CONJ_ASSOC]) hth in
+        (try MP th hth with _ -> failwith "correction: mp_hyps failed") in
+      let bpow = `(&2:real) pow 64` in
+      let c_real = `(&4294967311:real)` in
+      let has_name nm tm =
+        List.exists (fun v -> fst(dest_var v) = nm) (frees tm) in
+      let cell_entries = List.filter_map (fun th ->
+        try
+          let (l,r) = dest_eq(concl th) in
+          let (a,b) = dest_binop r_add_tm l in
+          let (coef,hv) = dest_binop r_mul_tm a in
+          if not (aconv coef bpow) then None else
+          match m_val hv, m_val b with
+          | Some h, Some lw ->
+              (try
+                 let (qv,cv) = dest_binop r_mul_tm r in
+                 if not (aconv cv c_real) then None else
+                 (match m_val qv with
+                  | Some q -> Some (th,q,h,lw)
+                  | None -> None)
+               with _ -> None)
+          | _ -> None
+        with _ -> None) ths in
+      let find_cell qn =
+        try List.find (fun (_,q,_,_) -> fst(dest_var q) = qn) cell_entries
+        with Not_found -> failwith ("correction: cell fact missing " ^ qn) in
+      let cell_num qn =
+        let (th,_,_,_) = find_cell qn in
+        (try MATCH_MP MONT_CELL_REAL_NUM_GEN th
+         with _ -> failwith ("correction: cell convert failed " ^ qn)) in
+      let add_entries = List.filter_map (fun th ->
+        try
+          let (l,r) = dest_eq(concl th) in
+          let (a,sv) = dest_binop r_add_tm l in
+          let (coef,cv) = dest_binop r_mul_tm a in
+          if not (aconv coef bpow) then None else
+          match m_bit cv, m_val sv with
+          | Some c, Some s ->
+              (try
+                 let (rv,last) = dest_binop r_add_tm r in
+                 match m_val rv with
+                 | Some rw ->
+                     if aconv last c_real then Some (th,c,s,rw,true)
+                     else (match m_bit last with
+                           | Some _ -> Some (th,c,s,rw,false)
+                           | None -> None)
+                 | None -> None
+               with _ -> None)
+          | _ -> None
+        with _ -> None) ths in
+      let find_add sn =
+        try List.find (fun (_,_,s,_,_) -> fst(dest_var s) = sn) add_entries
+        with Not_found -> failwith ("correction: add fact missing " ^ sn) in
+      let add_num sn =
+        let (th,_,_,_,isc) = find_add sn in
+        (try if isc then MATCH_MP MONT_ADD_C_REAL_NUM_GEN th
+             else MATCH_MP MONT_ADD_B_REAL_NUM th
+         with _ -> failwith ("correction: add convert failed " ^ sn)) in
+      let rnames = ["sum_s626";"sum_s627";"sum_s628";"sum_s629";"sum_s630";"sum_s631";"sum_s634"] in
+      let snames = ["sum_s638";"sum_s639";"sum_s640";"sum_s641";"sum_s642";"sum_s643";"sum_s644"] in
+      let cnames = ["carry_s638";"carry_s639";"carry_s640";"carry_s641";"carry_s642";"carry_s643";"carry_s644"] in
+      let add_eqs = List.map add_num snames in
+      let tel_add_inst = SPECL (List.map nv rnames @ List.map nv snames @ List.map nb cnames) MONT_TEL_ADD_N7 in
+      let tel_add_th = (try mp_hyps tel_add_inst add_eqs
+                        with _ -> failwith "correction: tel_add apply") in
+      let qnames = ["mullo_s484";"mullo_s512";"mullo_s538";"mullo_s562";"mullo_s584";"mullo_s604";"mullo_s622"] in
+      let hnames = ["mulhi_s485";"mulhi_s513";"mulhi_s539";"mulhi_s563";"mulhi_s585";"mulhi_s605";"mulhi_s623"] in
+      let lnames = ["mullo_s485";"mullo_s513";"mullo_s539";"mullo_s563";"mullo_s585";"mullo_s605";"mullo_s623"] in
+      let cell_eqs = List.map cell_num qnames in
+      let tel_prod_inst = SPECL (List.map nv qnames @ List.map nv hnames @ List.map nv lnames) MONT_TEL_PROD_N7 in
+      let tel_prod_th = (try mp_hyps tel_prod_inst cell_eqs
+                         with _ -> failwith "correction: tel_prod apply") in
+      let rec_real = ASSUME rec_tm in
+      let rec_num0 = REWRITE_RULE[REAL_OF_NUM_EQ] rec_real in
+      let pw1 = ARITH_RULE `2 EXP 64 = 18446744073709551616` in
+      let pw2 = ARITH_RULE `2 EXP 128 = 340282366920938463463374607431768211456` in
+      let pw3 = ARITH_RULE `2 EXP 192 = 6277101735386680763835789423207666416102355444464034512896` in
+      let pw4 = ARITH_RULE `2 EXP 256 = 115792089237316195423570985008687907853269984665640564039457584007913129639936` in
+      let pw5 = ARITH_RULE `2 EXP 320 = 2135987035920910082395021706169552114602704522356652769947041607822219725780640550022962086936576` in
+      let pw6 = ARITH_RULE `2 EXP 384 = 39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816` in
+      let pw7 = ARITH_RULE `2 EXP 448 = 726838724295606890549323807888004534353641360687318060281490199180639288113397923326191050713763565560762521606266177933534601628614656` in
+      let rec_num = REWRITE_RULE[pw1;pw2;pw3;pw4;pw5;pw6;pw7; GSYM WEIGHTED_WORDLIST_N7] rec_num0 in
+      let q_t = wsumN (nv "mullo_s484") (nv "mullo_s512") (nv "mullo_s538") (nv "mullo_s562") (nv "mullo_s584") (nv "mullo_s604") (nv "mullo_s622") in
+      let h_t = wsumN (nv "mulhi_s485") (nv "mulhi_s513") (nv "mulhi_s539") (nv "mulhi_s563") (nv "mulhi_s585") (nv "mulhi_s605") (nv "mulhi_s623") in
+      let l_t = wsumN (nv "mullo_s485") (nv "mullo_s513") (nv "mullo_s539") (nv "mullo_s563") (nv "mullo_s585") (nv "mullo_s605") (nv "mullo_s623") in
+      let rlow_t = wsumN (nv "sum_s626") (nv "sum_s627") (nv "sum_s628") (nv "sum_s629") (nv "sum_s630") (nv "sum_s631") (nv "sum_s634") in
+      let sval_t = wsumN (nv "sum_s638") (nv "sum_s639") (nv "sum_s640") (nv "sum_s641") (nv "sum_s642") (nv "sum_s643") (nv "sum_s644") in
+      let s_t = nv "sum_s637" in
+      let tv_t = (nadd (nv "sum_s626") (nadd (nmul nB1 (nv "sum_s627")) (nadd (nmul nB2 (nv "sum_s628")) (nadd (nmul nB3 (nv "sum_s629")) (nadd (nmul nB4 (nv "sum_s630")) (nadd (nmul nB5 (nv "sum_s631")) (nadd (nmul nB6 (nv "sum_s634")) (nmul nR s_t)))))))) in
+      let ab_t = nmul (mk_var("a",`:num`)) (mk_var("b",`:num`)) in
+      let eq_inst = SPECL [ab_t; q_t; tv_t; h_t; l_t] MONT_EQ_TO_MONT_N7 in
+      let mont_eq = (try mp_hyps eq_inst [rec_num; tel_prod_th]
+                     with _ -> failwith "correction: mont_eq apply") in
+      let sum4_lt_l ns = SPECL (List.map wv ns) SUM_WORD_LT_R_N7 in
+      let q_lt = sum4_lt_l qnames in
+      let rlow_lt = sum4_lt_l rnames in
+      let sval_lt = sum4_lt_l snames in
+      let f277 = List.find (fun th ->
+        find_terms (fun x -> aconv x `p_dev_n7`) (concl th) <> []) ths in
+      let ab_le = REWRITE_RULE[p_dev_n7; pw7] f277 in
+      let tv_eq = SPECL (List.map nv rnames @ [s_t]) MONT_TV_REASSOC_N7 in
+      let c_t = nb "carry_s644" in
+      let c_le1 = SPEC (bv "carry_s644") BITVAL_BOUND in
+      let top_bound_num = REWRITE_RULE[REAL_OF_NUM_LT] top_bound_th in
+      let s_le1 = MATCH_MP (ARITH_RULE `!n:num. n < 2 ==> n <= 1`) top_bound_num in
+      let s01_num = MATCH_MP (ARITH_RULE `!n:num. n <= 1 ==> n = 0 \/ n = 1`) s_le1 in
+      let s01_word = REWRITE_RULE[VAL_EQ_0; VAL_EQ_1] s01_num in
+      let f222 = List.find (fun th ->
+        let tm = concl th in
+        has_name "carry_s647" tm && has_name "sum_s647" tm && has_name "carry_s644" tm) ths in
+      let f222b = REWRITE_RULE[DEV_B64_EQ] f222 in
+      let r_sub_tm = rator (rator `(&1:real) - (&2:real)`) in
+      let (ffl,ffr) = dest_eq(concl f222b) in
+      let (_,cvalterm) = dest_binop r_sub_tm ffr in
+      let cond_w = (match m_val cvalterm with Some x -> x
+                    | None -> failwith "correction: cond term not found") in
+      let mask_w = wv "sum_s647" in
+      let cond_inst = SPECL [wv "sum_s637"; bv "carry_s644"; cond_w] MONT_COND_SPEC in
+      let cond_prem = CONJ s01_word (REFL cond_w) in
+      let cond_spec = (try MP cond_inst cond_prem
+                       with _ -> failwith "correction: cond_spec apply") in
+      let cond01_word = CONJUNCT1 cond_spec in
+      let cond_rest = CONJUNCT2 cond_spec in
+      let cond_le1 = CONJUNCT1 cond_rest in
+      let cond_iff = CONJUNCT2 cond_rest in
+      let mask_inst = SPECL [mask_w; cond_w; bv "carry_s647"] MONT_MASK_EQ in
+      let mask_eq = (try MP mask_inst (CONJ f222b cond01_word)
+                     with _ -> failwith "correction: mask_eq apply") in
+      let sel_inst = SPECL
+        [wv "sum_s638";
+         wv "sum_s639";
+         wv "sum_s640";
+         wv "sum_s641";
+         wv "sum_s642";
+         wv "sum_s643";
+         wv "sum_s644";
+         wv "sum_s626";
+         wv "sum_s627";
+         wv "sum_s628";
+         wv "sum_s629";
+         wv "sum_s630";
+         wv "sum_s631";
+         wv "sum_s634";
+         cond_w; mask_w] MONT_SELECT_SUM_N7 in
+      let sel_eq = (try MP sel_inst (CONJ cond01_word mask_eq)
+                    with _ -> failwith "correction: select_sum apply") in
+      let (lhs_w, rhs_w) = dest_eq w in
+      let sel_imps_inst = SPECL [lhs_w; sval_t; rlow_t; cond_w] MONT_SELECT_COND_IMP in
+      let sel_imps = (try MP sel_imps_inst (CONJ sel_eq cond01_word)
+                      with _ -> failwith ("correction: select_imps apply\nIMP=" ^
+                        string_of_term (concl sel_imps_inst) ^ "\nSEL=" ^
+                        string_of_term (concl sel_eq) ^ "\nCOND=" ^
+                        string_of_term (concl cond01_word) ^ "\nLHSW=" ^
+                        string_of_term lhs_w)) in
+      let sel_imp1 = CONJUNCT1 sel_imps in
+      let sel_imp2 = CONJUNCT2 sel_imps in
+      let cond_num_t = mk_comb(val_tm, cond_w) in
+      let corr_inst = SPECL [ab_t; q_t; tv_t; rlow_t; s_t; sval_t; c_t; cond_num_t; lhs_w] MONT_CORRECTION_N7 in
+      let hyps = [q_lt; ab_le; mont_eq; rlow_lt; s_le1; tv_eq; sval_lt; c_le1;
+                  tel_add_th; cond_le1; cond_iff; sel_imp1; sel_imp2] in
+      let corr_th = (try mp_hyps corr_inst hyps
+                     with _ -> failwith "correction: final apply") in
+      if not (aconv (concl corr_th) w) then
+        failwith ("correction: conclusion mismatch: " ^ string_of_term (concl corr_th) ^
+                  " vs " ^ string_of_term w);
+      ACCEPT_TAC corr_th (asl,w)
+  in
+  print_string "GENERIC_PROD_OK\n";
+  (MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `y:int64`; `a:num`; `b:num`; `pc:num`] THEN
+   REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
+   DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+   ENSURES_INIT_TAC "s0" THEN
+   BIGNUM_DIGITIZE_TAC "x_" `bignum_from_memory (x,7) s0` THEN
+   BIGNUM_DIGITIZE_TAC "y_" `bignum_from_memory (y,7) s0` THEN
+   ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_DEV_N7_EXEC (1--672) (1--672) THEN
+   ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+   CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN
+   (let rec_eq_tm = `&(a * b + 2 EXP 448 * bignum_of_wordlist[mullo_s484;mullo_s512;mullo_s538;mullo_s562;mullo_s584;mullo_s604;mullo_s622]) =
+      &(2 EXP 448 *
+        (val(sum_s626:int64) + 2 EXP 64 * val(sum_s627:int64) + 2 EXP 128 * val(sum_s628:int64) + 2 EXP 192 * val(sum_s629:int64) + 2 EXP 256 * val(sum_s630:int64) + 2 EXP 320 * val(sum_s631:int64) + 2 EXP 384 * val(sum_s634:int64) + 2 EXP 448 * val(sum_s637:int64)) +
+        (2 EXP 64 * (val(mulhi_s485:int64) + 2 EXP 64 * val(mulhi_s513:int64) + 2 EXP 128 * val(mulhi_s539:int64) + 2 EXP 192 * val(mulhi_s563:int64) + 2 EXP 256 * val(mulhi_s585:int64) + 2 EXP 320 * val(mulhi_s605:int64) + 2 EXP 384 * val(mulhi_s623:int64)) + (val(mullo_s485:int64) + 2 EXP 64 * val(mullo_s513:int64) + 2 EXP 128 * val(mullo_s539:int64) + 2 EXP 192 * val(mullo_s563:int64) + 2 EXP 256 * val(mullo_s585:int64) + 2 EXP 320 * val(mullo_s605:int64) + 2 EXP 384 * val(mullo_s623:int64))))` in
+    SUBGOAL_THEN rec_eq_tm ASSUME_TAC THENL
+    [attempt "recurrence"
+       (REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
+        EXPAND_TAC "a" THEN EXPAND_TAC "b" THEN
+        REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES; p_dev_n7] THEN
+        REWRITE_TAC[p1;p2;p3;p4;p5;p6;p7] THEN
+        REWRITE_TAC[prod7] THEN
+        ASSUM_LIST derive_tac);
+     attempt "correction"
+       (REWRITE_TAC[p_dev_n7;
+          ARITH_RULE `2 EXP 64 = 18446744073709551616`;
+          ARITH_RULE `2 EXP 128 = 340282366920938463463374607431768211456`;
+          ARITH_RULE `2 EXP 192 = 6277101735386680763835789423207666416102355444464034512896`;
+          ARITH_RULE `2 EXP 256 = 115792089237316195423570985008687907853269984665640564039457584007913129639936`;
+          ARITH_RULE `2 EXP 320 = 2135987035920910082395021706169552114602704522356652769947041607822219725780640550022962086936576`;
+          ARITH_RULE `2 EXP 384 = 39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816`;
+          ARITH_RULE `2 EXP 448 = 726838724295606890549323807888004534353641360687318060281490199180639288113397923326191050713763565560762521606266177933534601628614656`;
+          GSYM MULT_ASSOC] THEN
+        correction_tac rec_eq_tm)])) g
+)

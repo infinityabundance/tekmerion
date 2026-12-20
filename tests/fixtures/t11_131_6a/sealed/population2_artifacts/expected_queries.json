@@ -1,0 +1,25 @@
+{
+  "counts": {
+    "absent": 0,
+    "extracted": 1,
+    "targets": 1
+  },
+  "generated_by": "tools/extract_sealed_queries.py",
+  "manifest_sha256": "03eaaf9df07ff855e03e41258ce1bd63035056a31fa769e48a9d48c7e94f8999",
+  "manifest_sha256_prefix": "03eaaf9d",
+  "problems_sha256": "bae2a929e882185c4bdc4a87d9405a68482b42db270991c80f84b1d9d9d5029b",
+  "rule": "The query is never taken from the proof. A query is recorded from an already-retrieved benchmark artefact under .bench/*/<task>/query.txt when one exists. With --query-from-problems, and only when no retrieved artefact exists, it is taken verbatim from the 'query' field of the benchmark dataset .bench/problems.json (a benchmark artefact, not the human proof script) and recorded as source 'problems.json#query' with the SHA-256 of the exact bytes taken. The upstream .ml proof is only hashed, never opened, parsed, or reconstructed from. When neither source exists the status is 'absent'.",
+  "schema": "sealed-query-separation/v1",
+  "targets": [
+    {
+      "arch": "arm",
+      "bytes": 28,
+      "query": "research/sealed/population2/queries/arm.demo.DEMO_CORRECT.txt",
+      "reason": null,
+      "sha256": "6307739b37daf03e8797d7cd0319b8e836199bfd95708ba8072485eeb08d5d28",
+      "source": ".bench/corpus/arm.demo.DEMO_CORRECT/query.txt",
+      "status": "extracted",
+      "task": "arm.demo.DEMO_CORRECT"
+    }
+  ]
+}

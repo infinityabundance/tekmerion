@@ -1,0 +1,17 @@
+`?f_events. !e pc (z:int64) (x:int64) a.
+        nonoverlapping (word pc,0x30) (z,56) /\
+        nonoverlapping (word pc,0x30) (x,112) /\
+        nonoverlapping (z,56) (x,112)
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) bignum_loop_select_dev_n7_mc /\
+                  read PC s = word pc /\
+                  C_ARGUMENTS [z; x] s /\
+                  bignum_from_memory (x,14) s = a /\
+                  read events s = e)
+             (\s. read PC s = word (pc + 0x2c) /\
+                  ?e2. read events s = APPEND e2 e /\
+                       e2 = f_events pc z x /\
+                       memaccess_inbounds e2 [(x,112)] [(z,56)])
+             (MAYCHANGE [PC; X2; X3; X4; X5; X6; X7] ,,
+              MAYCHANGE [memory :> bytes(z,56)] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`

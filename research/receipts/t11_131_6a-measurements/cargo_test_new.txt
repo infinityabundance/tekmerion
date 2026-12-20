@@ -1,0 +1,409 @@
+$ tools/cap.sh --timeout 1200 8G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --test dev_corpus_mont_test_constructor --test t11_131_6a_corpus_sealed_tools
+cap.sh: preflight memory available_gb=67 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+warning: unused import: `RegexOptions`
+  --> src/tools/coverage_frontier.rs:12:46
+   |
+12 | use crate::tools::measurement_regex::{Regex, RegexOptions};
+   |                                              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `BTreeMap`
+ --> src/tools/coverage_frontier_metamorphic.rs:8:24
+  |
+8 | use std::collections::{BTreeMap, BTreeSet};
+  |                        ^^^^^^^^
+
+warning: unused import: `Instant`
+  --> src/tools/failed_construction_benchmark.rs:12:17
+   |
+12 | use std::time::{Instant, SystemTime, UNIX_EPOCH};
+   |                 ^^^^^^^
+
+warning: unused import: `py_round`
+  --> src/tools/failed_construction_benchmark.rs:15:59
+   |
+15 | use crate::tools::measurement_util::{self, py_float_repr, py_round, PValue};
+   |                                                           ^^^^^^^^
+
+warning: unused import: `std::fs`
+ --> src/tools/marginal_cost.rs:7:5
+  |
+7 | use std::fs;
+  |     ^^^^^^^
+
+warning: unused import: `PathBuf`
+  --> src/tools/sealed_manifests.rs:13:23
+   |
+13 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `crate::tools::evidence_util as eu`
+  --> src/tools/sealed_manifests.rs:16:5
+   |
+16 | use crate::tools::evidence_util as eu;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `PathBuf`
+  --> src/tools/sealed_prereg.rs:10:23
+   |
+10 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused variable: `code`
+   --> src/tools/answer_self_containment.rs:798:23
+    |
+798 |                 .map(|code| {
+    |                       ^^^^ help: if this is intentional, prefix it with an underscore: `_code`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> src/tools/coverage_frontier.rs:2183:9
+     |
+2183 |     let mut by_cap: Vec<(String, PValue)> = capability_order().iter().map(|cap| {
+     |         ----^^^^^^
+     |         |
+     |         help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src/tools/evidence_bound.rs:521:9
+    |
+521 |     let mut engine_doc = if engine_doc_readable {
+    |         ----^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `ctx`
+   --> src/tools/evidence_dimensions.rs:474:24
+    |
+474 | pub fn check_admission(ctx: &eu::EvidenceContext, path: &str) -> i32 {
+    |                        ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> src/tools/evidence_policy.rs:158:5
+    |
+158 |     ctx: &eu::EvidenceContext,
+    |     ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> src/tools/evidence_recompute.rs:544:5
+    |
+544 |     ctx: &eu::EvidenceContext,
+    |     ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: variable does not need to be mutable
+   --> src/tools/evidence_recompute.rs:854:9
+    |
+854 |     let mut record = match json::parse_exact(&raw) {
+    |         ----^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/evidence_store.rs:4136:9
+     |
+4136 |     let mut process_line = |line: &[u8], acc: &mut SummaryAccumulator| -> EsResult<()> {
+     |         ----^^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/failed_construction_benchmark.rs:2021:13
+     |
+2021 |         let mut take_value = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `ok`
+   --> src/tools/measurement_regex.rs:747:21
+    |
+747 |                 let ok = self.match_node(body, text, pos, &mut trial, &mut |_end, c| {
+    |                     ^^ help: if this is intentional, prefix it with an underscore: `_ok`
+
+warning: unused variable: `retained_growth`
+    --> src/tools/memory_ledger.rs:1841:9
+     |
+1841 |     let retained_growth = accounting
+     |         ^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_retained_growth`
+
+warning: unused variable: `released_sum`
+    --> src/tools/memory_ledger.rs:1845:9
+     |
+1845 |     let released_sum = accounting
+     |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_released_sum`
+
+warning: variable does not need to be mutable
+    --> src/tools/memory_ledger.rs:6032:13
+     |
+6032 |         let mut take_value = |i: &mut usize| -> Result<String, i32> {
+     |             ----^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `x735_samples_opt`
+    --> src/tools/performance_ambitions_report.rs:1041:9
+     |
+1041 |     let x735_samples_opt = get_path(
+     |         ^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_x735_samples_opt`
+
+warning: unused variable: `x735_samples_base`
+    --> src/tools/performance_ambitions_report.rs:1049:9
+     |
+1049 |     let x735_samples_base = get_path(
+     |         ^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_x735_samples_base`
+
+warning: unused variable: `frozen_map`
+   --> src/tools/sealed_prereg.rs:644:10
+    |
+644 |     let (frozen_map, frozen_engines_pv) = frozen_engine_map(&frozen)?;
+    |          ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_frozen_map`
+
+warning: unused variable: `here`
+   --> src/tools/sealed_select.rs:433:9
+    |
+433 |     let here = root.join("research/sealed/reserve2");
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_here`
+
+warning: unused variable: `spent_raw`
+   --> src/tools/sealed_spend.rs:172:9
+    |
+172 |     let spent_raw = read_bytes_checked(&spent_path).map_err(SpendError::fail)?;
+    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_spent_raw`
+
+warning: function `word_boundary_before` is never used
+   --> src/tools/answer_self_containment.rs:149:4
+    |
+149 | fn word_boundary_before(chars: &[char], index: usize) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `word_boundary_after` is never used
+   --> src/tools/answer_self_containment.rs:158:4
+    |
+158 | fn word_boundary_after(chars: &[char], index_after: usize) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^
+
+warning: function `q6_dec` is never used
+   --> src/tools/coverage_frontier.rs:270:4
+    |
+270 | fn q6_dec(f: Frac) -> PValue {
+    |    ^^^^^^
+
+warning: function `frac_from_pv_num` is never used
+   --> src/tools/coverage_frontier.rs:276:4
+    |
+276 | fn frac_from_pv_num(v: &PValue) -> Option<Frac> {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: fields `label` and `max_session` are never read
+   --> src/tools/coverage_frontier.rs:957:5
+    |
+955 | struct ReceiptBlock {
+    |        ------------ fields in this struct
+956 |     line: i64,
+957 |     label: Option<String>,
+    |     ^^^^^
+...
+960 |     max_session: Frac,
+    |     ^^^^^^^^^^^
+
+warning: function `is_ident_start_c` is never used
+   --> src/tools/dev_corpus_generators.rs:778:4
+    |
+778 | fn is_ident_start_c(ch: u8) -> bool {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: function `is_ident_char_c` is never used
+   --> src/tools/dev_corpus_generators.rs:781:4
+    |
+781 | fn is_ident_char_c(ch: u8) -> bool {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `hex_option` is never used
+   --> src/tools/evidence_bound.rs:251:4
+    |
+251 | fn hex_option(value: Option<&String>) -> bool {
+    |    ^^^^^^^^^^
+
+warning: function `option_string_eq_opt_str` is never used
+   --> src/tools/evidence_bound.rs:275:4
+    |
+275 | fn option_string_eq_opt_str(a: Option<&String>, b: Option<&str>) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `option_string_repr` is never used
+   --> src/tools/evidence_bound.rs:283:4
+    |
+283 | fn option_string_repr(a: Option<&String>) -> String {
+    |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `read_csv_map_json` is never used
+   --> src/tools/evidence_dimensions.rs:441:4
+    |
+441 | fn read_csv_map_json(path: &Path) -> BTreeMap<String, Json> {
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: function `component_reasons_ok` is never used
+  --> src/tools/evidence_selftest.rs:98:4
+   |
+98 | fn component_reasons_ok(value: Option<&Json>) -> bool {
+   |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: field `avg_bits` is never read
+   --> src/tools/evidence_store.rs:437:5
+    |
+435 | pub struct GearChunker {
+    |            ----------- field in this struct
+436 |     min_bytes: usize,
+437 |     avg_bits: u32,
+    |     ^^^^^^^^
+
+warning: function `iter_file_chunks` is never used
+   --> src/tools/evidence_store.rs:513:4
+    |
+513 | fn iter_file_chunks(
+    |    ^^^^^^^^^^^^^^^^
+
+warning: type alias `BlockProvider` is never used
+    --> src/tools/evidence_store.rs:2846:6
+     |
+2846 | type BlockProvider<'a> = &'a mut dyn FnMut() -> EsResult<Option<Vec<u8>>>;
+     |      ^^^^^^^^^^^^^
+
+warning: field `0` is never read
+    --> src/tools/evidence_store.rs:3874:10
+     |
+3874 |     Bool(bool),
+     |     ---- ^^^^
+     |     |
+     |     field in this variant
+     |
+     = note: `JVal` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+3874 -     Bool(bool),
+3874 +     Bool(()),
+     |
+
+warning: field `0` is never read
+    --> src/tools/evidence_store.rs:3876:9
+     |
+3876 |     Str(String),
+     |     --- ^^^^^^
+     |     |
+     |     field in this variant
+     |
+     = note: `JVal` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+3876 -     Str(String),
+3876 +     Str(()),
+     |
+
+warning: function `require` is never used
+   --> src/tools/lifecycle_perf_receipt.rs:128:4
+    |
+128 | fn require(condition: bool, message: &str) -> Result<(), String> {
+    |    ^^^^^^^
+
+warning: function `file_entry` is never used
+   --> src/tools/lifecycle_perf_receipt.rs:318:4
+    |
+318 | fn file_entry(root: &Path, rel: &str) -> Result<PValue, String> {
+    |    ^^^^^^^^^^
+
+warning: function `count_of` is never used
+   --> src/tools/marginal_cost.rs:330:4
+    |
+330 | fn count_of(entries: &[(String, i64)], key: &str) -> i64 {
+    |    ^^^^^^^^
+
+warning: method `to_i_pv` is never used
+   --> src/tools/memory_ledger.rs:411:8
+    |
+371 | impl Num {
+    | -------- method in this implementation
+...
+411 |     fn to_i_pv(self) -> PValue {
+    |        ^^^^^^^
+
+warning: function `get_num_default` is never used
+   --> src/tools/memory_ledger.rs:460:4
+    |
+460 | fn get_num_default(value: &PValue, key: &str, default: i64) -> Num {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `bool_lower` is never used
+   --> src/tools/performance_ambitions_report.rs:445:4
+    |
+445 | fn bool_lower(value: &PValue) -> String {
+    |    ^^^^^^^^^^
+
+warning: struct `DocData` is never constructed
+   --> src/tools/performance_ambitions_report.rs:478:8
+    |
+478 | struct DocData {
+    |        ^^^^^^^
+
+warning: function `count_map` is never used
+   --> src/tools/research_dashboard.rs:116:4
+    |
+116 | fn count_map(counter: &[(String, i64)]) -> BTreeMap<String, i64> {
+    |    ^^^^^^^^^
+
+warning: function `require_file` is never used
+  --> src/tools/sealed_prereg.rs:20:4
+   |
+20 | fn require_file(path: &Path) -> Result<(), String> {
+   |    ^^^^^^^^^^^^
+
+warning: `tekmerion` (lib) generated 52 warnings (run `cargo fix --lib -p tekmerion` to apply 26 suggestions)
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+    Finished `test` profile [unoptimized] target(s) in 0.17s
+     Running tests/dev_corpus_mont_test_constructor.rs (target/debug/deps/dev_corpus_mont_test_constructor-473dfa3f1d226bc5)
+
+running 8 tests
+test base_template_is_exact_committed_n4_answer ... ok
+test layout_matches_python_recorded_fixture ... ok
+test widths_outside_range_rejected ... ok
+test widths_4_to_9_match_kernel_checked_sha256s ... ok
+test cli_writes_identical_bytes ... ok
+test generation_is_deterministic_across_runs ... ok
+test generation_does_not_reference_scratch_or_proof_paths ... ok
+test opt_and_profile_variants_are_deterministic_and_match_fixtures ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/t11_131_6a_corpus_sealed_tools.rs (target/debug/deps/t11_131_6a_corpus_sealed_tools-6fc2c38b4ba4611b)
+
+running 20 tests
+test make_exposure_taxonomy_fixture_parity_and_usage_refusal ... ok
+test population2_build_artifacts_fixture_parity_and_refusal ... ok
+test reserve2_apply_spend_fixture_parity_and_refusal ... ok
+test build_run_result_fixture_parity_and_refusal ... ok
+test dev_corpus_loop_select_widths_check_and_refusals ... ok
+test answer_version_dry_run_write_and_duplicate_refusal ... ok
+test answer_self_containment_check_write_and_refusal ... ok
+test select_reserve2_fixture_success_and_real_refusal ... ok
+test dev_corpus_mont_help_image_modes_and_refusals ... ok
+test validate_barrier_manifest_matches_recorded_cases ... ok
+test dev_corpus_mont_help_widths_generate_check_and_drift ... ok
+test void_attempt1_write_apply_and_missing_ots_refusal ... ok
+test reserve3_apply_spend_check_only_and_write_fixture_parity ... ok
+test emission_census_fixture_write_and_refusals ... ok
+test attempt2_build_preregistration_fixture_parity_and_real_refusal ... ok
+test attempt2_apply_spend_fixture_parity_and_check_only ... ok
+test arm_registry_coverage_json_markdown_and_stdout_parity ... ok
+test select_reserve1_dry_run_parity_and_argument_refusal ... ok
+test sealed_manifest_builders_parity_and_refusals ... ok
+test build_preregistration_reserve2_reserve3_hash_parity_and_refusal ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+cap.sh: group=1070631 rc=0 sampled_group_peak_rss_kb=254612 max_process_vmhwm_kb=157476 elapsed_s=1.507
+rc=0

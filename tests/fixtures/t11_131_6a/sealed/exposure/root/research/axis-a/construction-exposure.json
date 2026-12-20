@@ -1,0 +1,25 @@
+{
+  "targets": [
+    {
+      "task": "arm.alpha.ALPHA_CORRECT",
+      "arch": "arm",
+      "exposure_class": "consulted",
+      "human_proof_consulted": "yes",
+      "kernel_checked_by_constructor": true,
+      "evidence": [
+        {"section": "S1", "reading": "proof opened"}
+      ]
+    },
+    {
+      "task": "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT",
+      "arch": "arm",
+      "exposure_class": "development-exposed",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "evidence": [
+        {"section": "S2", "reading": "emitted during diagnosis"}
+      ],
+      "diagnosis_emissions": {"count": 2}
+    }
+  ]
+}

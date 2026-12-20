@@ -1,0 +1,1 @@
+validate_barrier_manifest: refused: key 'allow' must not be empty (a run must allow at least one path)

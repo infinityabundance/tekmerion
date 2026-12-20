@@ -1,0 +1,1 @@
+{"spent": {"a": "x", "b": "x", "c": "x", "d": "x", "e": "x", "f": "x", "g": "x"}, "attempts": [{"attempt": 1, "status": "voided"}, {"attempt": 2, "status": "spent"}], "archived_v5_sha256": "aa", "pre_reserve3_attempt2_spent_snapshot_sha256": "bb"}

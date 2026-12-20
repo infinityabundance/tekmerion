@@ -1,0 +1,344 @@
+{
+  "attempt_budget": {
+    "max_attempts": 1,
+    "one_target_only": true,
+    "spent_targets_planned": [
+      "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    ],
+    "stopping_rule": "Exactly one emission attempt with the frozen engine inside the sealed jail; only if an answer is emitted, exactly one cold kernel replay of that same target under the sealed-clean image. No retry, no second target, no modified target-specific constructor; any refusal, residual, crash or cap is the recorded result and stops."
+  },
+  "blindness_check": {
+    "corpus": "git:51675cfb03ef28d45825d73363c6eae39f44be3e:research/receipts",
+    "finding": "Not blind. The reserve is publicly enumerated in research/axis-a/sealed-reserve.json and research/receipts/, which name the selected id and the op token 'tomont'.",
+    "needles": "the single selected task id and the op token 'tomont'",
+    "selected_ops_named": [
+      "tomont"
+    ],
+    "selected_task_ids_named": [
+      "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    ],
+    "selected_task_ids_relaxed": [
+      "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    ],
+    "selected_task_ids_unrelaxed": []
+  },
+  "claim_class": "templated",
+  "claim_class_detail": "templated, not discovered: the constructor route is the templated forward-Montgomery route witnessed on private routines; no algorithmic discovery claim is made and no coverage claim is made unless admitted.",
+  "digests": {
+    "active_reserve_file_sha256_at_preregistration": "656c65d939f2285dfcbba7e9a5c725376daa4358d5454fbed3d936149dd5105b",
+    "active_reserve_size_at_preregistration": 33,
+    "active_reserve_task_list_sha256_at_preregistration": "a75e896a59444f12fd27d9e76e78db370a78d8b9e8a44b8cb753b4276173a77a",
+    "freeze_attestation_sha256": "5661abf7bbb81972f9eb489e5dd360ec4ceadcfe620072aa4bf87aa8a0962c4c",
+    "frozen_json_sha256": "72e6efc58412a0ca3656b6257546c01d6a1961cb4a1a2a4a2bc59e0f87ea0578",
+    "guard_manifest_sha256": "dca41c2c2b29b8f529a4ec70f43c46392d6825684ed0c685ab413500361847c0",
+    "harness_manifest_jail_sha256": "8dd671d8fa339d05b61ef33e0ab2320bd58eb1e868ec8c8e5b004307f0613881",
+    "harness_manifest_sha256": "1a4805213fc3593bf56ffb5d74b3231cc849ea78d2f2c4c93b693e88848dcec4",
+    "problems_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+    "queries_sha256": "8b7e1dda7c8eb86fe699fed84c975651976f37afee172d43452bd30c9a2b1f2d",
+    "spent_record_sha256_at_preregistration": "7cd706d5fec353156ee2b76dba6f8b56a8c9c58ca37d938cb82162ad18fadfe3",
+    "targets_sha256": "55234a8fdd7a2077de82b3d8ffb25cd20d66a2660f984209bdaa4cd3d7e7cd67",
+    "v4_eligibility_sha256": "5522c803da6527130a4c66ab45e113ef4361611dc71f1c86ba75c44a5a9a1ec9",
+    "v4_registry_sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164",
+    "v4_target_contracts_sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47",
+    "v4_witness_snapshot_sha256": "49312af13c84ae8eba4200ad3b4950ff2104b15ce69027a37414d07fb491d119",
+    "witness_table_sha256": "1211877c672d18046856fad5052affdef2ab9dee57b3740015bf937c6936a9a6"
+  },
+  "exact_commands": {
+    "adjudication": "internal to tools/sealed_clean_capture.py --mode cold using target/release/adjudicate with the transcript, answer and object digests",
+    "cold_capture": "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t1111715/sessions.jsonl tools/cap.sh --timeout 1200 16G -- python3 tools/sealed_clean_capture.py --mode cold --task arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT --arch arm --statement research/sealed/reserve3/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt --object .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o --answer .bench/t1111715/emission/answer.txt --image-dir .bench/sealed-clean/arm/image --sealed-manifest research/sealed/reserve3/harness-manifest-jail.json --workdir .bench/t1111715/cold --mc-name bignum_tomont_p384_mc --exec-name BIGNUM_TOMONT_P384_EXEC --cap 16G --timeout 900",
+    "emission": "mkdir -p .bench/t1111715/emission && TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t1111715/sessions.jsonl TEKMERION_JAIL_SEALED_MANIFEST=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/guard-manifest.json TEKMERION_JAIL_FREEZE_ATTESTATION=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/freeze-attestation.json tools/cap.sh --timeout 900 16G -- tools/sealed_jail.sh arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT arm .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o research/sealed/reserve3/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt .bench/t1111715/emission/answer.txt .bench/t1111715/emission",
+    "preflight": "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t1111715/sessions.jsonl tools/cap.sh --timeout 600 8G -- python3 tools/sealed_preflight.py --preregistration research/sealed/reserve3/preregistration.json --manifest research/sealed/reserve3/harness-manifest-jail.json --guards research/sealed/reserve3/guard-manifest.json --freeze research/sealed/reserve3/frozen.json --receipts-at 51675cfb03ef28d45825d73363c6eae39f44be3e --stamp research/sealed/reserve3/preflight-stamp.json --spent-manifest research/axis-a/sealed-reserve-spent.json"
+  },
+  "execution_mode": {
+    "capture_mode": "cold",
+    "extra_modules": [],
+    "fork_server_used": false,
+    "memory_cap": "16G",
+    "mode": "cold",
+    "one_heavy_process_at_a_time": true,
+    "preloaded_mont_help": false
+  },
+  "freeze_identity": {
+    "attestation": {
+      "emitters": {
+        "arm": {
+          "path": "target/release/emit",
+          "sha256": "0bdff6fbebb542eae060d216069e9d1161430303013222ea79dc56431b72a142"
+        },
+        "x86": {
+          "path": "target/release/emit_x86",
+          "sha256": "f44546607867d408656c82e4bcfbf5736afe12dbe32b7f8d993abd1cb630a7c2"
+        }
+      },
+      "path": "research/sealed/reserve3/freeze-attestation.json",
+      "sha256": "5661abf7bbb81972f9eb489e5dd360ec4ceadcfe620072aa4bf87aa8a0962c4c",
+      "tools_tree_digest": "f471a5bb12c288397dfe1ba472b9f027bab1571a512ab161bb06c5e3e2295a80"
+    },
+    "commit": "51675cfb03ef28d45825d73363c6eae39f44be3e",
+    "freeze_tag": "51675cfb03ef28d45825d73363c6eae39f44be3e",
+    "kind": "commit-sha"
+  },
+  "frozen_engine": {
+    "adjudicator_binary": {
+      "path": "target/release/adjudicate",
+      "sha256": "36228f0bc2bf0b0510c11fe58bd63d845c29200c95665a21b449ba3f68d43a4d"
+    },
+    "engine_binaries": {
+      "emit": {
+        "path": "target/release/emit",
+        "profile": "release",
+        "sha256": "0bdff6fbebb542eae060d216069e9d1161430303013222ea79dc56431b72a142"
+      },
+      "emit_x86": {
+        "path": "target/release/emit_x86",
+        "profile": "release",
+        "sha256": "f44546607867d408656c82e4bcfbf5736afe12dbe32b7f8d993abd1cb630a7c2"
+      }
+    },
+    "frozen_json_path": "research/sealed/reserve3/frozen.json",
+    "frozen_json_sha256": "72e6efc58412a0ca3656b6257546c01d6a1961cb4a1a2a4a2bc59e0f87ea0578",
+    "guard_binary": {
+      "path": "target/release/guard",
+      "sha256": "6c5b9d746052384f2ff7d88424ca4441b9cf13f850ac77b2741a3ccc7a1777cc"
+    }
+  },
+  "generated_by": "research/sealed/reserve3/build_preregistration.py",
+  "generated_for": "T11.117.15 (XCII.728) first cold protected single-target reserve spend",
+  "generator_exposure": {
+    "disassembled_upstream_object": false,
+    "independently_constructed": false,
+    "private_routines": [
+      "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+      "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT",
+      "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT"
+    ],
+    "read_upstream_source": false,
+    "statement": "The generator/constructor was written without reading or disassembling the upstream tomont_p384 source or objects; it uses the private tomont development-corpus routines (arm.bignum_tomont_real_p384 and the private tomont family) of the same public query shape. The upstream proof tree was never read, listed or hashed; the public object bytes are hashed only for manifest integrity, as in the existing reserve protocols."
+  },
+  "harness_repo_root": "/mnt/1tb_kingston/Tekmerion",
+  "max_targets": 1,
+  "modulus": {
+    "like_modulus": false,
+    "note": "real public NIST P-384 modulus p_384; no '-like' surrogate",
+    "real_public_modulus": true,
+    "symbol": "p_384"
+  },
+  "no_target_specific_constructor_modification": {
+    "allowed": false,
+    "statement": "No target-specific constructor modification is allowed before, during or after this single attempt; the frozen engine bytes are pinned below and a failure is recorded, never retried with an edit."
+  },
+  "outcome_policy": {
+    "attempt_count_must_be_recorded": true,
+    "closed": "closed only when the cold kernel replay yields a CheckedVerdict (status=checked, hyp=0, frees=0, axiom_mask=1,2,3) accepted by the independent adjudicator; then the existing sanctioned record path (admission/ledger) may be followed only if every gate passed.",
+    "otherwise": "record the actual verdict/residual/outcome, attempt count 1, fingerprints and commands honestly in the spent ledger/receipt; no coverage claim.",
+    "outcomes": [
+      "accepted",
+      "refused",
+      "residual",
+      "exhausted"
+    ]
+  },
+  "population_status": {
+    "protocol_basis": "T11.117.15 single-target preregistered cold protected spend under decision 0004's separate preregistration path; the frozen v4 assignment snapshot is not edited or silently migrated.",
+    "v4_eligibility_report_v4_eligible": true,
+    "v4_matching_witnesses": [
+      "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT"
+    ],
+    "v4_registry_assigned_population": "B",
+    "v4_registry_not_migrated": true
+  },
+  "preflight_expectations": {
+    "active_reserve_after_spend_size": 32,
+    "active_reserve_before_spend_size": 33,
+    "active_reserve_disjoint_from_selected_after_spend": true,
+    "blindness_relaxations_required": {
+      "op_relaxation": [
+        "tomont"
+      ],
+      "task_id_relaxation_kind": "publicly-enumerated-reserve",
+      "task_ids": [
+        "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+      ]
+    },
+    "freeze_commit_is_immutable_sha": "51675cfb03ef28d45825d73363c6eae39f44be3e",
+    "leaks_expected": 0,
+    "preflight_gates_expected_ok": [
+      "blindness",
+      "freeze_identity",
+      "jail_selftest",
+      "digest_pins",
+      "reserve"
+    ],
+    "selected_count": 1,
+    "spent_count_after_spend": 8
+  },
+  "record_rule": {
+    "preregistration_bytes_fixed_before_preflight": true,
+    "preregistration_hashed_and_ots_anchored_before_preflight": true,
+    "receipt_written_after_run": true,
+    "spend_applied_after_preregistration_anchor_before_preflight": true
+  },
+  "relaxations": [
+    {
+      "kind": "public-reserve-enumeration-op-relaxation",
+      "ops": [
+        "tomont"
+      ],
+      "reason": "The selected op token 'tomont' is already named in research/receipts/** because the reserve is publicly enumerated by design. No blindness claim is made."
+    },
+    {
+      "kind": "publicly-enumerated-reserve",
+      "reason": "The protected reserve ids are publicly enumerated in research/receipts/xcii599-reserve.md and research/axis-a/sealed-reserve.json, so the single selected task id is already named under research/receipts/**. This relaxation covers exactly that preregistered id. This is a protected, development-excluded reserve run, NOT a blind/independent-synthesis claim.",
+      "tasks": [
+        "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+      ]
+    }
+  ],
+  "reserve": {
+    "active_file_sha256": "656c65d939f2285dfcbba7e9a5c725376daa4358d5454fbed3d936149dd5105b",
+    "active_path": "research/axis-a/sealed-reserve.json",
+    "active_size": 33,
+    "active_task_list_sha256": "a75e896a59444f12fd27d9e76e78db370a78d8b9e8a44b8cb753b4276173a77a",
+    "pre_spend_spent_count": 7,
+    "schema": "tekmerion.sealed-reserve.v1",
+    "seed": "T11.101 reserve v1",
+    "seed_sha256": "6802ea90bf98d40fb5f7d1da42d06128de8b26c37483e6311942d3d6edef3bb2"
+  },
+  "reserve_spend": {
+    "applied_after_preregistration_fixed_and_anchored": true,
+    "applied_before_preflight": true,
+    "archive": "research/axis-a/sealed-reserve-v3.json",
+    "archive_ots": "research/axis-a/sealed-reserve-v3.json.ots",
+    "planned_active_size": 32,
+    "planned_spent_ids": [
+      "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    ],
+    "run_label": "reserve3 (T11.117.15 / XCII.728)",
+    "spent_record": "research/axis-a/sealed-reserve-spent.json"
+  },
+  "schema": "tekmerion-sealed-reserve3-preregistration/v1",
+  "sealed_clean_image": {
+    "allowlist_path": "research/sealed/sealed-clean/allowlist.json",
+    "allowlist_sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
+    "arch": "arm",
+    "capture_driver": {
+      "path": "tools/sealed_clean_capture.py",
+      "sha256": "bce374334440deee50cf19a04f084079ad30e5190c9d4cc06c64a9d6f2a48daa"
+    },
+    "cold_loader_source": {
+      "path": "tools/sealed_clean_cold_main.ml",
+      "sha256": "447969e2a0ad870c678729194f858ccbd3652b181f544fa7685c8c702d20d2dc"
+    },
+    "freeze_digest": "3dd9b87d8d715d67ea7e1386ed3a073402ef36b9521e52b0934a571dc32b4d01",
+    "helper_library_files": [
+      {
+        "path": "lib/x25_bignum_defs.cmi",
+        "sha256": "275294a18910ddc011153383abaa41606a4907bba9ba3a23049e86a4294a31ed"
+      },
+      {
+        "path": "lib/x25_bignum_defs.cmx",
+        "sha256": "c73a4ce306ba398501fbe206b787b0ef7ffa15c836e493a0c848a9da496e23e4"
+      },
+      {
+        "path": "lib/x25_bignum_defs.ml",
+        "sha256": "05e24a4151903a56b7eb75eb1b25c9a1a6640a8e20472f0f97a48ad2a2260f75"
+      },
+      {
+        "path": "lib/x25_bignum_defs.o",
+        "sha256": "02a316651537b27d4999eec03ee9ff1c11cb34d662d000d2376b69e703acc5a0"
+      },
+      {
+        "path": "lib/x25_defs.cmi",
+        "sha256": "8002e8e6d68d4eabb4d5fee37d698e072ddbf81004c99c1b75fc68656e8e8e62"
+      },
+      {
+        "path": "lib/x25_defs.cmx",
+        "sha256": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405"
+      },
+      {
+        "path": "lib/x25_defs.ml",
+        "sha256": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8"
+      },
+      {
+        "path": "lib/x25_defs.o",
+        "sha256": "fbb49e2d4412645f1733a66e3ff72afe173153b630890684f56f86b374910436"
+      },
+      {
+        "path": "lib/x25_prelude_arm.cmi",
+        "sha256": "85a3bee8dad0afe29252cfec18fbbe68e3d7549e03556ee0f76c6cc1f259734b"
+      },
+      {
+        "path": "lib/x25_prelude_arm.cmx",
+        "sha256": "77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f"
+      },
+      {
+        "path": "lib/x25_prelude_arm.ml",
+        "sha256": "1dee0a1cce5c76ee50e99cee0ec1b90700cded16880069342f81ea0ef30aa92e"
+      },
+      {
+        "path": "lib/x25_prelude_arm.o",
+        "sha256": "47cd1bd25526b592b4b6b10cce78ea25f0c1e5886ffc5ab878671ad84f9e6853"
+      }
+    ],
+    "image_dir": ".bench/sealed-clean/arm/image",
+    "jail_wrapper": {
+      "path": "tools/sealed_jail.sh",
+      "sha256": "fd9e88eba721e75b19ebb0c7db6cc670ebfa44d221c12b8fcb95a82e6f3ba0ab"
+    },
+    "library_trust_guard": {
+      "path": "tools/library_trust_guard.py",
+      "sha256": "8bd6e8c990236b9efb099ecec703dfe793959c4a4df0e4d9dc6d5dfa79545230"
+    },
+    "manifest_path": "research/sealed/sealed-clean/manifest.arm.json",
+    "manifest_sha256": "6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e",
+    "meta_path": "research/sealed/sealed-clean/meta.arm.ml",
+    "meta_sha256": "93357596d377e8bd7eadef12fe7a0135aa92b94d456a634d7f554642fc4152d7",
+    "verdict_producer": {
+      "path": "tools/w1_hol_capture.ml",
+      "sha256": "0844cba27688038947dcf78bc6bd148b2641220f3e95a97865c51d20fe0bd6f1"
+    }
+  },
+  "selected_count": 1,
+  "selected_task_ids": [
+    "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+  ],
+  "status": "preregistered-before-spend-and-preflight",
+  "targets": [
+    {
+      "arch": "arm",
+      "family": "p384",
+      "like_modulus": false,
+      "modulus_symbol": "p_384",
+      "object": ".bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+      "object_sha256": "ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da",
+      "op": "tomont",
+      "query": "research/sealed/reserve3/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+      "query_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+      "query_shape_class": "forward_montgomery_conversion",
+      "real_public_modulus": true,
+      "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    }
+  ],
+  "v4_artifacts": {
+    "eligibility": {
+      "path": "research/sealed/reserve-populations-v4-eligibility.json",
+      "sha256": "5522c803da6527130a4c66ab45e113ef4361611dc71f1c86ba75c44a5a9a1ec9"
+    },
+    "registry": {
+      "path": "research/sealed/reserve-populations-v4.json",
+      "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+    },
+    "target_contracts": {
+      "path": "research/axis-a/reserve-target-contracts-v4.json",
+      "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+    },
+    "witness_snapshot": {
+      "path": "research/sealed/reserve-populations-v4-witnesses.json",
+      "sha256": "49312af13c84ae8eba4200ad3b4950ff2104b15ce69027a37414d07fb491d119"
+    },
+    "witness_table": {
+      "path": "research/axis-a/reserve-shape-witnesses.json",
+      "sha256": "1211877c672d18046856fad5052affdef2ab9dee57b3740015bf937c6936a9a6"
+    }
+  }
+}

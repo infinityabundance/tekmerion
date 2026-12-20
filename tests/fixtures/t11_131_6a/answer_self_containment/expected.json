@@ -1,0 +1,82 @@
+{
+ "allowlist_path": "tools/answer_self_containment_allowlist.json",
+ "allowlist_sha256": "1623371db93244dde4e9009d65c7b785253f0ba2195fac38c11dc07e7d4be5d6",
+ "coverage_path": "research/axis-a/coverage.csv",
+ "coverage_sha256": "c073a9b70ee16459c0c905003418e35ec6b9ebfda1881921b03ccaec908056d1",
+ "rows": [
+  {
+   "answer_bytes": 51,
+   "answer_path": "research/axis-a/observations/arm__foo__THEOREM_CORRECT/answer.fed",
+   "answer_sha256": "f5d6080087985a8c12b24c9f2ecd2fc9bc025bbef2ea4276d85f281774221467",
+   "defined_in_answer_count": 3,
+   "query_path": "research/axis-a/observations/arm__foo__THEOREM_CORRECT/statement.txt",
+   "query_sha256": "45b74d50338c1b68d7254959b8b09eea91e7d81d01773491801e092d093c93a1",
+   "query_symbol_count": 4,
+   "status": "self_contained",
+   "task": "arm.foo.THEOREM_CORRECT",
+   "unbound_count": 0,
+   "unbound_identifiers": [],
+   "used_identifier_count": 6
+  },
+  {
+   "answer_bytes": 54,
+   "answer_path": "research/axis-a/observations/x86__bar__BAR_CORRECT/answer.fed",
+   "answer_sha256": "c4118cc9a4d37c43016c8c29a1e2898fe988e9e71857f51a058d5023160e5496",
+   "defined_in_answer_count": 2,
+   "prohibited_constructs": [
+    "Marshal"
+   ],
+   "prohibited_count": 1,
+   "query_path": "research/axis-a/observations/x86__bar__BAR_CORRECT/statement.txt",
+   "query_sha256": "bcb6a013b363dc0f5bdb94107dda7112131761ab753f865f25fa1f6ecb7d725c",
+   "query_symbol_count": 4,
+   "status": "unbound",
+   "task": "x86.bar.BAR_CORRECT",
+   "unbound_count": 3,
+   "unbound_identifiers": [
+    {
+     "class": "unbound-proof-local",
+     "first_line": 1,
+     "name": "MYSTERY",
+     "occurrences": 1
+    },
+    {
+     "class": "unbound-proof-local",
+     "first_line": 2,
+     "name": "Marshal",
+     "occurrences": 1
+    },
+    {
+     "class": "unbound-proof-local",
+     "first_line": 2,
+     "name": "to_string",
+     "occurrences": 1
+    }
+   ],
+   "used_identifier_count": 6
+  }
+ ],
+ "schema": "tekmerion.answer-self-containment.v1",
+ "summary": {
+  "accepted_rows": 2,
+  "distinct_unbound_identifiers": 3,
+  "scanned_rows": 2,
+  "self_contained_rows": 1,
+  "unbound_identifier_occurrences": 3,
+  "unbound_names": {
+   "MYSTERY": {
+    "occurrences": 1,
+    "rows": 1
+   },
+   "Marshal": {
+    "occurrences": 1,
+    "rows": 1
+   },
+   "to_string": {
+    "occurrences": 1,
+    "rows": 1
+   }
+  },
+  "unbound_rows": 1
+ }
+}

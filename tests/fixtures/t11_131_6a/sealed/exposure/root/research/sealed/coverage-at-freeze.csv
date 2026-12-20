@@ -1,0 +1,5 @@
+task,arch,op,family,status
+arm.alpha.ALPHA_CORRECT,arm,alpha,p256,unsupported
+arm.beta.BETA_CORRECT,arm,beta,p384,unsupported
+arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT,arm,demont,p384,unsupported
+arm.gamma.GAMMA_CORRECT,arm,inv,p521,unsupported

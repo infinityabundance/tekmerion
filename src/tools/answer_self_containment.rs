@@ -6,7 +6,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
+use crate::tools::csv;
 use crate::tools::evidence_util as eu;
+use crate::tools::gov_util;
 use crate::tools::json::{self, Json};
 
 pub const ALLOWLIST_REL: &str = "tools/answer_self_containment_allowlist.json";
@@ -853,4 +855,430 @@ pub fn check_answer_files(
         problems.push("self_containment:unbound:unknown".to_string());
     }
     Ok((problems, scanned))
+}
+
+pub const COVERAGE_REL: &str = "research/axis-a/coverage.csv";
+pub const OBSERVATIONS_REL: &str = "research/axis-a/observations";
+pub const REPORT_JSON_REL: &str = "research/axis-a/answer-self-containment.json";
+pub const REPORT_MD_REL: &str = "research/axis-a/answer-self-containment.md";
+pub const SCHEMA: &str = "tekmerion.answer-self-containment.v1";
+
+pub fn observation_dir(task: &str) -> Result<String, String> {
+    let parts: Vec<&str> = task.splitn(3, '.').collect();
+    if parts.len() != 3 {
+        return Err(format!("malformed task id: {task}"));
+    }
+    Ok(format!("{}__{}__{}", parts[0], parts[1], parts[2]))
+}
+
+pub fn scan_repository(root: &Path) -> Result<Json, String> {
+    let (library_symbols, _cfg) = load_allowlist(root)?;
+    let coverage_path = root.join(COVERAGE_REL);
+    if !coverage_path.is_file() {
+        return Err(format!("coverage ledger missing: {COVERAGE_REL}"));
+    }
+    let coverage_text = fs::read_to_string(&coverage_path)
+        .map_err(|error| format!("coverage ledger unreadable: {error}"))?;
+    let rows = csv::parse_dicts(&coverage_text)?;
+    let mut accepted: Vec<String> = Vec::new();
+    for row in &rows {
+        if row.get("status").map(String::as_str) == Some("official_accepted") {
+            let task = row
+                .get("task")
+                .cloned()
+                .ok_or_else(|| "coverage ledger row missing task".to_string())?;
+            accepted.push(task);
+        }
+    }
+    let mut unique = BTreeSet::new();
+    for task in &accepted {
+        if !unique.insert(task.clone()) {
+            return Err("duplicate accepted task in coverage ledger".to_string());
+        }
+    }
+    accepted.sort();
+
+    let mut results: Vec<Json> = Vec::new();
+    let mut missing: Vec<String> = Vec::new();
+    for task in &accepted {
+        let dir = observation_dir(task)?;
+        let answer_path = root.join(OBSERVATIONS_REL).join(&dir).join("answer.fed");
+        let query_path = root.join(OBSERVATIONS_REL).join(&dir).join("statement.txt");
+        if !answer_path.is_file() || !query_path.is_file() {
+            missing.push(task.clone());
+            continue;
+        }
+        let answer_raw = fs::read(&answer_path)
+            .map_err(|error| format!("cannot read {}: {error}", answer_path.display()))?;
+        let query_raw = fs::read(&query_path)
+            .map_err(|error| format!("cannot read {}: {error}", query_path.display()))?;
+        let answer_text = String::from_utf8_lossy(&answer_raw);
+        let query_text = String::from_utf8_lossy(&query_raw);
+        let scanned = scan_answer(task, &answer_text, &query_text, &library_symbols);
+        let answer_sha = crate::tools::sha256::hex(&answer_raw);
+        let query_sha = crate::tools::sha256::hex(&query_raw);
+        let mut map = BTreeMap::new();
+        map.insert("task".to_string(), Json::Str(task.clone()));
+        map.insert(
+            "answer_path".to_string(),
+            Json::Str(eu::repo_relative(root, &answer_path)),
+        );
+        map.insert(
+            "answer_bytes".to_string(),
+            Json::UInt(answer_raw.len() as u64),
+        );
+        map.insert("answer_sha256".to_string(), Json::Str(answer_sha));
+        map.insert(
+            "query_path".to_string(),
+            Json::Str(eu::repo_relative(root, &query_path)),
+        );
+        map.insert("query_sha256".to_string(), Json::Str(query_sha));
+        if let Json::Obj(extra) = scanned {
+            for (key, value) in extra {
+                map.insert(key, value);
+            }
+        }
+        results.push(Json::Obj(map));
+    }
+    if !missing.is_empty() {
+        let shown: Vec<String> = missing.iter().take(10).cloned().collect();
+        let suffix = if missing.len() > 10 {
+            format!(" (+{} more)", missing.len() - 10)
+        } else {
+            String::new()
+        };
+        return Err(format!(
+            "accepted rows missing committed answer/query artefacts: {}{}",
+            shown.join(", "),
+            suffix
+        ));
+    }
+
+    let mut name_rows: BTreeMap<String, i64> = BTreeMap::new();
+    let mut name_occ: BTreeMap<String, i64> = BTreeMap::new();
+    let mut total_unbound_occ = 0i64;
+    let mut self_contained_rows = 0i64;
+    let mut unbound_rows = 0i64;
+    for row in &results {
+        if row.get_str("status") == Some("self_contained") {
+            self_contained_rows += 1;
+        } else if row.get_str("status") == Some("unbound") {
+            unbound_rows += 1;
+        }
+        if let Some(items) = row.get("unbound_identifiers").and_then(Json::as_array) {
+            for item in items {
+                let name = item.get_str("name").unwrap_or("?").to_string();
+                let occurrences = item.get_i64("occurrences").unwrap_or(0);
+                *name_rows.entry(name.clone()).or_insert(0) += 1;
+                *name_occ.entry(name).or_insert(0) += occurrences;
+                total_unbound_occ += occurrences;
+            }
+        }
+    }
+    let mut unbound_names = BTreeMap::new();
+    for (name, rows_count) in &name_rows {
+        unbound_names.insert(
+            name.clone(),
+            Json::object([
+                ("rows", Json::Int(*rows_count)),
+                ("occurrences", Json::Int(*name_occ.get(name).unwrap_or(&0))),
+            ]),
+        );
+    }
+    let summary = Json::object([
+        ("accepted_rows", Json::Int(accepted.len() as i64)),
+        ("scanned_rows", Json::Int(results.len() as i64)),
+        ("self_contained_rows", Json::Int(self_contained_rows)),
+        ("unbound_rows", Json::Int(unbound_rows)),
+        (
+            "unbound_identifier_occurrences",
+            Json::Int(total_unbound_occ),
+        ),
+        (
+            "distinct_unbound_identifiers",
+            Json::Int(name_rows.len() as i64),
+        ),
+        ("unbound_names", Json::Obj(unbound_names)),
+    ]);
+    let report = Json::object([
+        ("schema", Json::Str(SCHEMA.to_string())),
+        ("allowlist_path", Json::Str(ALLOWLIST_REL.to_string())),
+        (
+            "allowlist_sha256",
+            Json::Str(eu::file_sha256(&root.join(ALLOWLIST_REL))?),
+        ),
+        ("coverage_path", Json::Str(COVERAGE_REL.to_string())),
+        (
+            "coverage_sha256",
+            Json::Str(eu::file_sha256(&coverage_path)?),
+        ),
+        ("summary", summary),
+        ("rows", Json::Arr(results)),
+    ]);
+    Ok(report)
+}
+
+pub fn render_json(report: &Json) -> String {
+    let mut text = gov_util::encode_pretty_sorted(report, 1, true);
+    text.push('\n');
+    text
+}
+
+pub fn render_markdown(report: &Json) -> String {
+    let s = report.get("summary").cloned().unwrap_or(Json::Null);
+    let mut lines: Vec<String> = vec![
+        "# Accepted-answer self-containment audit (T11.118.1)".to_string(),
+        String::new(),
+        "Generated by `tools/answer_self_containment.py` from committed answer".to_string(),
+        "artefacts under `research/axis-a/observations/*/answer.fed` and committed".to_string(),
+        "public queries. No proof file or `.bench` file is read.".to_string(),
+        String::new(),
+        format!("- schema: `{}`", report.get_str("schema").unwrap_or("")),
+        format!(
+            "- allowlist: `{}` (`{}`)",
+            report.get_str("allowlist_path").unwrap_or(""),
+            report.get_str("allowlist_sha256").unwrap_or("")
+        ),
+        format!(
+            "- coverage: `{}` (`{}`)",
+            report.get_str("coverage_path").unwrap_or(""),
+            report.get_str("coverage_sha256").unwrap_or("")
+        ),
+        format!(
+            "- accepted rows: **{}**",
+            s.get_i64("accepted_rows").unwrap_or(0)
+        ),
+        format!(
+            "- scanned rows: **{}**",
+            s.get_i64("scanned_rows").unwrap_or(0)
+        ),
+        format!(
+            "- self-contained rows: **{}**",
+            s.get_i64("self_contained_rows").unwrap_or(0)
+        ),
+        format!(
+            "- unbound rows: **{}**",
+            s.get_i64("unbound_rows").unwrap_or(0)
+        ),
+        format!(
+            "- distinct unbound identifiers: **{}**",
+            s.get_i64("distinct_unbound_identifiers").unwrap_or(0)
+        ),
+        format!(
+            "- unbound identifier occurrences: **{}**",
+            s.get_i64("unbound_identifier_occurrences").unwrap_or(0)
+        ),
+        String::new(),
+        "## Unbound identifiers (fail-closed)".to_string(),
+        String::new(),
+        "| identifier | rows | occurrences |".to_string(),
+        "|---|---:|---:|".to_string(),
+    ];
+    if let Some(names) = s.get("unbound_names").and_then(Json::as_obj) {
+        for (name, info) in names {
+            lines.push(format!(
+                "| `{name}` | {} | {} |",
+                info.get_i64("rows").unwrap_or(0),
+                info.get_i64("occurrences").unwrap_or(0)
+            ));
+        }
+    }
+    lines.extend([
+        String::new(),
+        "## Per-row results".to_string(),
+        String::new(),
+        "| task | status | unbound identifiers | answer sha256 |".to_string(),
+        "|---|---|---|---|".to_string(),
+    ]);
+    if let Some(rows) = report.get("rows").and_then(Json::as_array) {
+        for row in rows {
+            let names = row
+                .get("unbound_identifiers")
+                .and_then(Json::as_array)
+                .map(|items| {
+                    items
+                        .iter()
+                        .map(|u| format!("`{}`", u.get_str("name").unwrap_or("?")))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                })
+                .filter(|text| !text.is_empty())
+                .unwrap_or_else(|| "—".to_string());
+            lines.push(format!(
+                "| `{}` | {} | {} | `{}` |",
+                row.get_str("task").unwrap_or(""),
+                row.get_str("status").unwrap_or(""),
+                names,
+                row.get_str("answer_sha256").unwrap_or("")
+            ));
+        }
+    }
+    lines.extend([
+        String::new(),
+        "## Method and limits".to_string(),
+        String::new(),
+        "- Scanner: `tools/answer_self_containment.py`; deterministic, offline.".to_string(),
+        "- Strips nested OCaml comments, string/char literals and backtick HOL term".to_string(),
+        "  quotations before resolving identifiers. Identifiers occurring only inside".to_string(),
+        "  quoted HOL terms are not audited (heuristic limit).".to_string(),
+        "- Local bindings recognised: `let`/`and`, `fun` parameters, simple `match`/".to_string(),
+        "  `function` patterns, `for` variables, `try ... with` variables, `as` aliases."
+            .to_string(),
+        "- Resolved against: answer definitions, public query symbols (plus harness".to_string(),
+        "  `*_EXEC` names derived from query `*_mc`/`*_tmc` constants), committed".to_string(),
+        "  generic HOL files in `tools/**/*.ml`, `research/dev-corpus/**/*.ml`,".to_string(),
+        "  `tests/**/*.ml`, and the reviewed base environment symbol list.".to_string(),
+        "- Any remaining identifier is reported `unbound-proof-local` and the row fails"
+            .to_string(),
+        "  closed.".to_string(),
+        String::new(),
+    ]);
+    lines.join("\n")
+}
+
+fn usage() -> String {
+    "usage: answer_self_containment [--root DIR] [--write|--check] [--json PATH] [--md PATH]"
+        .to_string()
+}
+
+pub fn run_cli(argv: &[String]) -> i32 {
+    let default_root = std::env::var("TEKMERION_REPO_ROOT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")));
+    let mut root = default_root;
+    let mut write = false;
+    let mut check = false;
+    let mut json_arg = REPORT_JSON_REL.to_string();
+    let mut md_arg = REPORT_MD_REL.to_string();
+    fn take_arg(argv: &[String], i: &mut usize, name: &str) -> Result<String, i32> {
+        if *i + 1 >= argv.len() {
+            eprintln!("answer_self_containment: error: argument {name}: expected one argument");
+            return Err(2);
+        }
+        let value = argv[*i + 1].clone();
+        *i += 2;
+        Ok(value)
+    }
+    let mut i = 0usize;
+    while i < argv.len() {
+        let arg = argv[i].as_str();
+        if let Some(value) = arg.strip_prefix("--root=") {
+            root = PathBuf::from(value);
+            i += 1;
+        } else if let Some(value) = arg.strip_prefix("--json=") {
+            json_arg = value.to_string();
+            i += 1;
+        } else if let Some(value) = arg.strip_prefix("--md=") {
+            md_arg = value.to_string();
+            i += 1;
+        } else {
+            match arg {
+                "--root" => match take_arg(argv, &mut i, "--root") {
+                    Ok(value) => root = PathBuf::from(value),
+                    Err(code) => return code,
+                },
+                "--json" => match take_arg(argv, &mut i, "--json") {
+                    Ok(value) => json_arg = value,
+                    Err(code) => return code,
+                },
+                "--md" => match take_arg(argv, &mut i, "--md") {
+                    Ok(value) => md_arg = value,
+                    Err(code) => return code,
+                },
+                "--write" => {
+                    write = true;
+                    i += 1;
+                }
+                "--check" => {
+                    check = true;
+                    i += 1;
+                }
+                "-h" | "--help" => {
+                    println!("{}", usage());
+                    return 0;
+                }
+                other => {
+                    eprintln!("answer_self_containment: error: unrecognized arguments: {other}");
+                    return 2;
+                }
+            }
+        }
+    }
+    let root = gov_util::realpath_py(&root);
+    let report = match scan_repository(&root) {
+        Ok(report) => report,
+        Err(error) => {
+            eprintln!("answer_self_containment: REFUSED: {error}");
+            return 2;
+        }
+    };
+    let json_text = render_json(&report);
+    let md_text = render_markdown(&report);
+    let json_path = root.join(&json_arg);
+    let md_path = root.join(&md_arg);
+    let s = report.get("summary").cloned().unwrap_or(Json::Null);
+    let accepted = s.get_i64("accepted_rows").unwrap_or(0);
+    let self_contained = s.get_i64("self_contained_rows").unwrap_or(0);
+    let unbound_rows = s.get_i64("unbound_rows").unwrap_or(0);
+    let distinct = s.get_i64("distinct_unbound_identifiers").unwrap_or(0);
+    let occurrences = s.get_i64("unbound_identifier_occurrences").unwrap_or(0);
+    if write {
+        if let Err(error) = eu::atomic_write_text(&json_path, &json_text) {
+            eprintln!("answer_self_containment: REFUSED: {error}");
+            return 2;
+        }
+        if let Err(error) = eu::atomic_write_text(&md_path, &md_text) {
+            eprintln!("answer_self_containment: REFUSED: {error}");
+            return 2;
+        }
+        println!(
+            "answer_self_containment: wrote {} ({} bytes), {} ({} bytes); accepted={} self_contained={} unbound_rows={} distinct_unbound={}",
+            json_arg,
+            json_text.len(),
+            md_arg,
+            md_text.len(),
+            accepted,
+            self_contained,
+            unbound_rows,
+            distinct
+        );
+        return 0;
+    }
+    if check {
+        let mut drift = Vec::new();
+        if !json_path.is_file()
+            || fs::read_to_string(&json_path).ok().as_deref() != Some(&json_text)
+        {
+            drift.push(json_arg.clone());
+        }
+        if !md_path.is_file() || fs::read_to_string(&md_path).ok().as_deref() != Some(&md_text) {
+            drift.push(md_arg.clone());
+        }
+        if !drift.is_empty() {
+            eprintln!("answer_self_containment: DRIFT: {}", drift.join(", "));
+            return 1;
+        }
+        println!(
+            "answer_self_containment: OK accepted={} self_contained={} unbound_rows={} distinct_unbound={}",
+            accepted, self_contained, unbound_rows, distinct
+        );
+        return 0;
+    }
+    println!(
+        "answer_self_containment: accepted={} self_contained={} unbound_rows={} distinct_unbound={} occurrences={}",
+        accepted, self_contained, unbound_rows, distinct, occurrences
+    );
+    if unbound_rows > 0 {
+        if let Some(names) = s.get("unbound_names").and_then(Json::as_obj) {
+            for (name, info) in names {
+                println!(
+                    "  unbound {name}: rows={} occurrences={}",
+                    info.get_i64("rows").unwrap_or(0),
+                    info.get_i64("occurrences").unwrap_or(0)
+                );
+            }
+        }
+        return 1;
+    }
+    0
 }

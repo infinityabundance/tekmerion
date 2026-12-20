@@ -1,0 +1,22 @@
+{
+  "classification_path": "research/experiments/xcii678/reserve-classification.json",
+  "classification_sha256": "52daf87e433f584aa4937d472abe5a328107c3dd32adb1ba797b7171c2d791fc",
+  "generated_by": "research/sealed/reserve2/select_reserve2.py",
+  "in_scope_ids_sorted": [],
+  "population": "reserve2",
+  "reserve_file_sha256": "a08d1c821c88e12ad8b32359cf90d0361653165247e90e370c4314b91a432448",
+  "reserve_path": "research/axis-a/sealed-reserve.json",
+  "reserve_size": 0,
+  "reserve_task_list_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "schema": "tekmerion.xcii679.reserve2-targets/v1",
+  "selected_task_ids": [],
+  "selection_rule": {
+    "max_targets": 4,
+    "ordering": "selected ids sorted by task id",
+    "rule": "Among active reserve ids classified in-scope for a frozen constructor by public query shape alone, take all sorted by task id, up to 4 targets; if none, do not spend.",
+    "selector": "research/sealed/reserve2/select_reserve2.py",
+    "written_before_any_engine_run": true
+  },
+  "spec_hashing_note": "spec_sha256 is computed by hash-only streaming of the upstream .ml path for manifest identity; proof content is never opened for text, parsed, or copied.",
+  "targets": []
+}

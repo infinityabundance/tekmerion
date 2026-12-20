@@ -1,0 +1,16 @@
+{
+  "experiment_id": "exp1",
+  "variants": [
+    {
+      "operator": "register_permutation",
+      "index": 1,
+      "experiment_id": "exp1",
+      "kernel_status": "checked",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "object_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "verdict_object_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+  ]
+}

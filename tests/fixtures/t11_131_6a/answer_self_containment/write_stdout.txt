@@ -1,0 +1,1 @@
+answer_self_containment: wrote research/axis-a/answer-self-containment.json (2356 bytes), research/axis-a/answer-self-containment.md (2066 bytes); accepted=2 self_contained=1 unbound_rows=1 distinct_unbound=3

@@ -1,0 +1,83 @@
+{
+  "admission": "not-admitted",
+  "attempts": {
+    "budget": 1,
+    "emission_attempts": 1,
+    "kernel_attempts": 0,
+    "used": 1
+  },
+  "claim_class": "templated",
+  "coverage_claim": false,
+  "emission": {
+    "answer_emitted": false,
+    "answer_path": null,
+    "answer_sha256": null,
+    "cap": {
+      "elapsed_s": 0.033,
+      "group": 1078868,
+      "max_process_vmhwm_kb": 0,
+      "rc": 1,
+      "sampled_group_peak_rss_kb": 0
+    },
+    "command": "mkdir -p .bench/t1111715/emission && TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t1111715/sessions.jsonl TEKMERION_JAIL_SEALED_MANIFEST=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/guard-manifest.json TEKMERION_JAIL_FREEZE_ATTESTATION=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/freeze-attestation.json tools/cap.sh --timeout 900 16G -- tools/sealed_jail.sh arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT arm .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o research/sealed/reserve3/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt .bench/t1111715/emission/answer.txt .bench/t1111715/emission",
+    "rc": 1,
+    "refusal_line": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT\""
+  },
+  "fingerprints": {
+    "adjudicator_sha256": "36228f0bc2bf0b0510c11fe58bd63d845c29200c95665a21b449ba3f68d43a4d",
+    "allowlist_sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
+    "engine_emit_sha256": "0bdff6fbebb542eae060d216069e9d1161430303013222ea79dc56431b72a142",
+    "freeze_attestation_sha256": "5661abf7bbb81972f9eb489e5dd360ec4ceadcfe620072aa4bf87aa8a0962c4c",
+    "freeze_commit": "51675cfb03ef28d45825d73363c6eae39f44be3e",
+    "frozen_json_sha256": "72e6efc58412a0ca3656b6257546c01d6a1961cb4a1a2a4a2bc59e0f87ea0578",
+    "guard_binary_sha256": "6c5b9d746052384f2ff7d88424ca4441b9cf13f850ac77b2741a3ccc7a1777cc",
+    "guard_manifest_sha256": "dca41c2c2b29b8f529a4ec70f43c46392d6825684ed0c685ab413500361847c0",
+    "harness_manifest_jail_sha256": "8dd671d8fa339d05b61ef33e0ab2320bd58eb1e868ec8c8e5b004307f0613881",
+    "image_freeze_digest": "3dd9b87d8d715d67ea7e1386ed3a073402ef36b9521e52b0934a571dc32b4d01",
+    "image_manifest_sha256": "6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e",
+    "image_meta_sha256": "93357596d377e8bd7eadef12fe7a0135aa92b94d456a634d7f554642fc4152d7",
+    "kernel_state": null,
+    "kernel_state_note": "no answer emitted; sealed-clean cold capture/plugin/kernel-state not started",
+    "object_sha256": "ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da",
+    "plugin_sha256": null,
+    "preregistration_ots_sha256": "b4acde9d8273deb092fb54c510d86abe16df2f06d3334fa8f2aebcf7201cf036",
+    "preregistration_sha256": "6f68fa637f9878bbbbcb61b0cb02196a29ec930c6b324f03685d36c6cbf464f8",
+    "statement_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+    "v4_eligibility_ots_sha256": "683c238fdee3c40ad447a4d27f0eb77ed3579b18e429f9731ad2be78afd00f63",
+    "v4_eligibility_sha256": "5522c803da6527130a4c66ab45e113ef4361611dc71f1c86ba75c44a5a9a1ec9",
+    "v4_registry_ots_sha256": "bd075b45eb1f373e71e71bf65951ddc46a56b0927fbeb1cbaadd8b2632703bf8",
+    "v4_registry_sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164",
+    "v4_target_contracts_ots_sha256": "dce7aaeac4fca1036faaab2f081f311cbe81596e8b3ecbe368b36304640ff83b",
+    "v4_target_contracts_sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+  },
+  "kernel_verdict": "not-run",
+  "outcome_class": "refused",
+  "preflight": {
+    "cap": {
+      "elapsed_s": 0.258,
+      "group": 1078277,
+      "max_process_vmhwm_kb": 26264,
+      "rc": 0,
+      "sampled_group_peak_rss_kb": 26196
+    },
+    "ok": true,
+    "stamp_path": "research/sealed/reserve3/preflight-stamp.json",
+    "stamp_sha256": "252603df23d1fbaa9ba1895bd6017eafdd07e25f8aeb5b9420c98344122310f9"
+  },
+  "proof_exposure_log_lines": 0,
+  "residual": "none (no kernel replay was started)",
+  "schema": "tekmerion.reserve3-run-result/v1",
+  "spent_ledger_effect": {
+    "active_file_sha256": "a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624",
+    "active_size": 32,
+    "active_task_list_sha256": "91e34895673f97f77cefa8e9514b9f955a95ba2961a47ba16fff32489993fc42",
+    "archived_v3_ots_sha256": "d305a505bb440adba7c911b5a62f04f97808fee7018bd6d3e0afccb3625752f9",
+    "archived_v3_sha256": "656c65d939f2285dfcbba7e9a5c725376daa4358d5454fbed3d936149dd5105b",
+    "spent_count": 8,
+    "spent_record_sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4",
+    "target_recorded_spent": true
+  },
+  "stopping_rule_observed": "attempt budget exhausted after the single emission refusal; no retry, no kernel replay without an answer, no second target",
+  "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+  "verdict": "not-run"
+}

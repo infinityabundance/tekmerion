@@ -1061,9 +1061,11 @@
       {
         "acceptance": "ported modules/tests/ receipts; pushed/mirrored.",
         "id": "T11.131.6",
-        "latest_progress": null,
+        "latest_progress": "**Progress (XCII.802, part 1/2):** ported 26 of the first 37 scoped corpus/sealed/template files with 24 new binaries, shared sealed/corpus modules, 28 new parity tests (20+8) all passing; write-mode tests use temp copies only. Inventory marks those 26 `ported`; exact pending blockers for the 11 remaining: `select_population3`/`select_reserve3` need shared selectors/classifiers, six dev-corpus generators remain partial/unported, and `template_provenance`/`variant_*_manifest` unported. Receipt `t11_131_6a-rust-corpus-sealed-tools.md`; keep open for part 2.",
         "priority": "P0",
-        "progress_notes": [],
+        "progress_notes": [
+          "**Progress (XCII.802, part 1/2):** ported 26 of the first 37 scoped corpus/sealed/template files with 24 new binaries, shared sealed/corpus modules, 28 new parity tests (20+8) all passing; write-mode tests use temp copies only. Inventory marks those 26 `ported`; exact pending blockers for the 11 remaining: `select_population3`/`select_reserve3` need shared selectors/classifiers, six dev-corpus generators remain partial/unported, and `template_provenance`/`variant_*_manifest` unported. Receipt `t11_131_6a-rust-corpus-sealed-tools.md`; keep open for part 2."
+        ],
         "references": [],
         "section": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
         "status": "todo",

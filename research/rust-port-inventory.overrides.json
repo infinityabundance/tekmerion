@@ -182,6 +182,191 @@
       "status": "ported",
       "receipt": "research/receipts/t11_131_4-rust-evidence-benchmark-tools.md",
       "notes": "T11.131.4 port: src/tools/failed_construction_benchmark.rs + src/bin/failed_construction_benchmark.rs. Native FCB/TEK_MEM parser, scaling regression, abandoned-vs-legitimate analysis, fail-closed tolerance gate, HOL script assembler (reads existing OCaml driver/probe/shim/bridge block read-only; script hash matches recorded Python) and cap.sh runner; parse-only outputs/stdout/exit codes (0/3/2) match recorded fixtures byte-for-byte. Full HOL benchmark run not executed in this increment (heavy kernel run); source_hashes names the native Rust module instead of the Python prototype."
+    },
+    "research/dev-corpus/ct-loop/gen_loop_select.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/dev_corpus_generators.rs + src/bin/dev_corpus_ct_loop_gen_loop_select.rs. Assembly/query generation and --check/--out-dir/--width modes match recorded Python outputs for width 7; drift and bad-argument refusals tested."
+    },
+    "research/dev-corpus/mont/gen_layout.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: layout() in src/tools/dev_corpus_generators.rs (uses native build_montmul_instructions from src/tools/dev_corpus_mont.rs). The Python module has no CLI; layout output for widths 4 and 5 matches a recorded Python JSON fixture in tests/dev_corpus_mont_test_constructor.rs."
+    },
+    "research/dev-corpus/mont/gen_mont_help_image.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/dev_corpus_generators.rs + src/bin/dev_corpus_mont_gen_mont_help_image.rs. gen/check/loader modes and --check/--expected/refusal paths match recorded Python outputs."
+    },
+    "research/dev-corpus/mont/gen_mont_help_widths.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/dev_corpus_generators.rs + src/bin/dev_corpus_mont_gen_mont_help_widths.rs. Generated mont_help_widths.ml matches Python byte-for-byte; --check OK/DRIFT/MISSING tested."
+    },
+    "research/dev-corpus/mont/gen_tactics.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/dev_corpus_tactics.rs + src/tools/gen_tactics_snippets.rs + src/bin/dev_corpus_mont_gen_tactics.rs. Base widths 4..9 match kernel-checked digests and recorded Python fixtures byte-for-byte; profile/opt/opt_profile variants for widths 5 and 9 match fixtures; CLI/refusal paths tested."
+    },
+    "research/dev-corpus/mont/test_constructor.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: tests/dev_corpus_mont_test_constructor.rs reproduces the constructor assertions natively (kernel-checked width 4..9 sha256s/lengths, base template equality, determinism, CLI output, variant markers, out-of-range and forbidden-path checks) with no Python runtime."
+    },
+    "research/sealed/population2/build_artifacts.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_manifests.rs + src/bin/sealed_population2_build_artifacts.rs (native extract/manifest impls). Fixture extract+both output matches recorded Python queries.json and harness-manifest.json byte-for-byte; digest tampering refuses with exit 2 and no manifest written."
+    },
+    "research/sealed/population3/make_exposure_taxonomy.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_manifests.rs + src/bin/sealed_population3_make_exposure_taxonomy.rs. Synthetic compact fixture output matches Python recorded JSON byte-for-byte; usage refusal tested."
+    },
+    "research/sealed/reserve1/select_reserve1.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_select.rs + src/bin/sealed_reserve1_select_reserve1.rs. --dry-run output matches recorded Python stdout on the committed repository; argument refusal tested. Write-preregistration path not exercised (would write protected state; logic is native)."
+    },
+    "research/sealed/reserve2/apply_spend.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_spend.rs + src/bin/sealed_reserve2_apply_spend.rs. Temp fixture spend output matches Python recorded stdout and active/spent bytes; re-run refusal tested."
+    },
+    "research/sealed/reserve2/build_preregistration.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_prereg.rs + src/bin/sealed_reserve2_build_preregistration.rs. No-write preregistration_sha256 matches recorded Python output; missing-root refusal tested."
+    },
+    "research/sealed/reserve2/select_reserve2.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_select.rs + src/bin/sealed_reserve2_select_reserve2.rs. Synthetic empty-selection fixture matches Python recorded JSON byte-for-byte; committed active reserve produces the same selected-not-active refusal (exit 1)."
+    },
+    "research/sealed/reserve3/apply_spend.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_spend.rs + src/tools/sealed_spend_gate.rs + src/bin/sealed_reserve3_apply_spend.rs. Temp fixture --check-only and write spend outputs match recorded Python stdout and active/spent/snapshot bytes."
+    },
+    "research/sealed/reserve3/attempt2/apply_spend_attempt2.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_spend.rs + src/tools/sealed_spend_gate.rs + src/bin/sealed_reserve3_attempt2_apply_spend_attempt2.rs. Temp fixture --check-only and write spend outputs match recorded Python stdout and active/spent/snapshot bytes."
+    },
+    "research/sealed/reserve3/attempt2/build_manifests.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_manifests.rs + src/bin/sealed_reserve3_attempt2_build_manifests.rs. No-write output (targets/harness/jail/guard sha256 lines) matches recorded Python output; malformed freeze-commit refusal tested."
+    },
+    "research/sealed/reserve3/attempt2/build_preregistration.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_prereg.rs + src/bin/sealed_reserve3_attempt2_build_preregistration.rs. Compact synthetic fixture document matches Python byte-for-byte (same sha256); committed live-state refusal matches Python message."
+    },
+    "research/sealed/reserve3/attempt2/build_run_result.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_run_result.rs + src/bin/sealed_reserve3_attempt2_build_run_result.rs. Compact fixture run-result matches Python recorded JSON byte-for-byte; missing-transcript refusal tested."
+    },
+    "research/sealed/reserve3/attempt2/void_attempt1.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_spend.rs + src/bin/sealed_reserve3_attempt2_void_attempt1.rs. Temp fixture --write-record and --apply outputs match recorded Python bytes (void record, v4 archive, spent snapshot, active/spent); missing record/OTS refusals tested."
+    },
+    "research/sealed/reserve3/build_manifests.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_manifests.rs + src/bin/sealed_reserve3_build_manifests.rs. No-write manifest sha256 output matches recorded Python output; missing-commit refusal tested."
+    },
+    "research/sealed/reserve3/build_preregistration.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_prereg.rs + src/bin/sealed_reserve3_build_preregistration.rs. No-write preregistration_sha256 matches recorded Python output; missing-root and bad-arg refusals tested."
+    },
+    "research/sealed/reserve3/build_targets.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/sealed_manifests.rs + src/bin/sealed_reserve3_build_targets.rs. No-write targets_sha256 matches recorded Python output."
+    },
+    "tools/answer_self_containment.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/answer_self_containment.rs + src/bin/answer_self_containment.rs. Fixture --check/--write outputs match recorded Python JSON/Markdown/stdout; default unbound report and missing-root refusal tested."
+    },
+    "tools/answer_version.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/answer_version.rs + src/bin/answer_version.rs. Dry-run transcript and adjudication-record outputs match recorded Python stdout/out.json; duplicate-version and invalid-digest refusals tested."
+    },
+    "tools/arm_registry_coverage.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/arm_registry_coverage.rs + src/bin/arm_registry_coverage.rs. Generated JSON/Markdown and normalized stdout match recorded Python output byte-for-byte; bad-arg refusal tested."
+    },
+    "tools/emission_census.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/emission_census.rs + src/bin/emission_census.rs. Fixture CSV matches recorded Python output byte-for-byte; no-task and unknown-task refusals tested."
+    },
+    "tools/validate_barrier_manifest.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+      "notes": "T11.131.6a port: src/tools/validate_barrier_manifest.rs + src/bin/validate_barrier_manifest.rs. All six recorded valid/overlap/unknown/relative/empty/type cases match Python stdout/stderr/exit code in normal and --nul modes."
+    },
+    "research/sealed/population3/select_population3.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: requires the unported `tools/select_sealed_targets.py` (865 lines: frozen-row/evidence/receipt loaders, object/spec resolution, canonicality and manifest builder) and the 43.8 MB `.bench/problems.json` dataset; the population-3 selection relaxation itself is not ported and has no native parity fixture."
+    },
+    "research/sealed/reserve3/select_reserve3.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: requires the unported `tools/reserve_scope.py` (981 lines: witness loading, class/candidate evaluation, scope filter and witness-gated selection) and `research/experiments/xcii678/classify_reserve.py` (371 lines: proof-open guard and classification); selector not ported."
+    },
+    "tools/dev_corpus_cmul.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 797-line x86/ARM constant-multiply-mod corpus generator with clang assembly, llvm-objdump layout extraction, an interpreter-based x86 layout and --selfcheck execution; no port started beyond shared helpers in src/tools/corpus_util.rs."
+    },
+    "tools/dev_corpus_cmul_real.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 681-line real-modulus x86/ARM cmul generator with clang/objdump layout and selfcheck execution; no port started."
+    },
+    "tools/dev_corpus_mod.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 4346-line modular arithmetic corpus generator (multiple emitters, assembler/objdump paths, selfcheck interpreter); only shared BigUint/mod_inverse helpers exist in src/tools/corpus_util.rs, generator unported."
+    },
+    "tools/dev_corpus_mont.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: partial port only — constants and `build_montmul_instructions` are native in src/tools/dev_corpus_mont.rs and match the Python layout fixture, but the 1894-line CLI (render/emit/assemble/selfcheck/query modes) is not ported; do not treat as complete."
+    },
+    "tools/dev_corpus_tomont.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 826-line tomont corpus generator with assembly/query/manifest and selfcheck execution; no port started."
+    },
+    "tools/dev_corpus_tomont_real.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1197-line real-modulus tomont generator with assembly/query/manifest and selfcheck execution; no port started."
+    },
+    "tools/template_provenance.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 3340-line template provenance auditor (multi-source OCaml/HOL proof extraction, provenance graph checks and template classification); no native port or compact parity fixture yet."
+    },
+    "tools/variant_manifest.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 612-line XCII.464 variant identity manifest builder scanning .bench objects/queries/verdict transcripts (including answer prologue fallbacks and kernel-verdict binding); no native port started."
+    },
+    "tools/variant_target_manifest.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1440-line XCII.464/XCII.533 bound-target manifest generator/validator with committed-manifest fallbacks and verdict binding; no native port started."
     }
   }
 }

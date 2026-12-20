@@ -1,0 +1,3778 @@
+{
+  "4": {
+    "C": 4294967305,
+    "cells": {
+      "0,0": {
+        "A1": 20,
+        "A2": 22,
+        "B1": 21,
+        "B2": 23,
+        "movT": 24,
+        "movc": 25,
+        "mul": 18,
+        "start": 17,
+        "umulh": 19
+      },
+      "0,1": {
+        "A1": 29,
+        "A2": 31,
+        "B1": 30,
+        "B2": 32,
+        "movT": 33,
+        "movc": 34,
+        "mul": 27,
+        "start": 26,
+        "umulh": 28
+      },
+      "0,2": {
+        "A1": 38,
+        "A2": 40,
+        "B1": 39,
+        "B2": 41,
+        "movT": 42,
+        "movc": 43,
+        "mul": 36,
+        "start": 35,
+        "umulh": 37
+      },
+      "0,3": {
+        "A1": 47,
+        "A2": 49,
+        "B1": 48,
+        "B2": 50,
+        "movT": 51,
+        "movc": 52,
+        "mul": 45,
+        "start": 44,
+        "umulh": 46
+      },
+      "1,0": {
+        "A1": 59,
+        "A2": 61,
+        "B1": 60,
+        "B2": 62,
+        "movT": 63,
+        "movc": 64,
+        "mul": 57,
+        "start": 56,
+        "umulh": 58
+      },
+      "1,1": {
+        "A1": 68,
+        "A2": 70,
+        "B1": 69,
+        "B2": 71,
+        "movT": 72,
+        "movc": 73,
+        "mul": 66,
+        "start": 65,
+        "umulh": 67
+      },
+      "1,2": {
+        "A1": 77,
+        "A2": 79,
+        "B1": 78,
+        "B2": 80,
+        "movT": 81,
+        "movc": 82,
+        "mul": 75,
+        "start": 74,
+        "umulh": 76
+      },
+      "1,3": {
+        "A1": 86,
+        "A2": 88,
+        "B1": 87,
+        "B2": 89,
+        "movT": 90,
+        "movc": 91,
+        "mul": 84,
+        "start": 83,
+        "umulh": 85
+      },
+      "2,0": {
+        "A1": 98,
+        "A2": 100,
+        "B1": 99,
+        "B2": 101,
+        "movT": 102,
+        "movc": 103,
+        "mul": 96,
+        "start": 95,
+        "umulh": 97
+      },
+      "2,1": {
+        "A1": 107,
+        "A2": 109,
+        "B1": 108,
+        "B2": 110,
+        "movT": 111,
+        "movc": 112,
+        "mul": 105,
+        "start": 104,
+        "umulh": 106
+      },
+      "2,2": {
+        "A1": 116,
+        "A2": 118,
+        "B1": 117,
+        "B2": 119,
+        "movT": 120,
+        "movc": 121,
+        "mul": 114,
+        "start": 113,
+        "umulh": 115
+      },
+      "2,3": {
+        "A1": 125,
+        "A2": 127,
+        "B1": 126,
+        "B2": 128,
+        "movT": 129,
+        "movc": 130,
+        "mul": 123,
+        "start": 122,
+        "umulh": 124
+      },
+      "3,0": {
+        "A1": 137,
+        "A2": 139,
+        "B1": 138,
+        "B2": 140,
+        "movT": 141,
+        "movc": 142,
+        "mul": 135,
+        "start": 134,
+        "umulh": 136
+      },
+      "3,1": {
+        "A1": 146,
+        "A2": 148,
+        "B1": 147,
+        "B2": 149,
+        "movT": 150,
+        "movc": 151,
+        "mul": 144,
+        "start": 143,
+        "umulh": 145
+      },
+      "3,2": {
+        "A1": 155,
+        "A2": 157,
+        "B1": 156,
+        "B2": 158,
+        "movT": 159,
+        "movc": 160,
+        "mul": 153,
+        "start": 152,
+        "umulh": 154
+      },
+      "3,3": {
+        "A1": 164,
+        "A2": 166,
+        "B1": 165,
+        "B2": 167,
+        "movT": 168,
+        "movc": 169,
+        "mul": 162,
+        "start": 161,
+        "umulh": 163
+      }
+    },
+    "ins": [
+      [
+        "movz",
+        "x4, #0x8e39",
+        "m = C^-1 mod 2^64"
+      ],
+      [
+        "movk",
+        "x4, #0x38e3, lsl #16",
+        ""
+      ],
+      [
+        "movk",
+        "x4, #0x9add, lsl #32",
+        ""
+      ],
+      [
+        "movk",
+        "x4, #0x161f, lsl #48",
+        ""
+      ],
+      [
+        "mov",
+        "x3, #0x9",
+        "C = 2^(64n) - p"
+      ],
+      [
+        "orr",
+        "x3, x3, #0x100000000",
+        ""
+      ],
+      [
+        "mov",
+        "x12, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x13, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x14, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x15, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x16, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x17, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x18, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x19, xzr",
+        "T = 0"
+      ],
+      [
+        "ldr",
+        "x6, [x2, #0x0]",
+        "b_0"
+      ],
+      [
+        "mov",
+        "x9, xzr",
+        "carry = 0"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x0]",
+        "a_0"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_0*b_0"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_0*b_0"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x12",
+        "lo += T_0"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x12, x8",
+        "T_0 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x8]",
+        "a_1"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_1*b_0"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_1*b_0"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x13",
+        "lo += T_1"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x13, x8",
+        "T_1 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x10]",
+        "a_2"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_2*b_0"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_2*b_0"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x14",
+        "lo += T_2"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x14, x8",
+        "T_2 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x18]",
+        "a_3"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_3*b_0"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_3*b_0"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x15",
+        "lo += T_3"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x15, x8",
+        "T_3 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "mov",
+        "x16, x9",
+        "top carry"
+      ],
+      [
+        "ldr",
+        "x6, [x2, #0x8]",
+        "b_1"
+      ],
+      [
+        "mov",
+        "x9, xzr",
+        "carry = 0"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x0]",
+        "a_0"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_0*b_1"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_0*b_1"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x13",
+        "lo += T_1"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x13, x8",
+        "T_1 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x8]",
+        "a_1"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_1*b_1"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_1*b_1"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x14",
+        "lo += T_2"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x14, x8",
+        "T_2 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x10]",
+        "a_2"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_2*b_1"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_2*b_1"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x15",
+        "lo += T_3"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x15, x8",
+        "T_3 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x18]",
+        "a_3"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_3*b_1"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_3*b_1"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x16",
+        "lo += T_4"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x16, x8",
+        "T_4 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "mov",
+        "x17, x9",
+        "top carry"
+      ],
+      [
+        "ldr",
+        "x6, [x2, #0x10]",
+        "b_2"
+      ],
+      [
+        "mov",
+        "x9, xzr",
+        "carry = 0"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x0]",
+        "a_0"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_0*b_2"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_0*b_2"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x14",
+        "lo += T_2"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x14, x8",
+        "T_2 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x8]",
+        "a_1"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_1*b_2"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_1*b_2"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x15",
+        "lo += T_3"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x15, x8",
+        "T_3 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x10]",
+        "a_2"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_2*b_2"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_2*b_2"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x16",
+        "lo += T_4"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x16, x8",
+        "T_4 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x18]",
+        "a_3"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_3*b_2"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_3*b_2"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x17",
+        "lo += T_5"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x17, x8",
+        "T_5 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "mov",
+        "x18, x9",
+        "top carry"
+      ],
+      [
+        "ldr",
+        "x6, [x2, #0x18]",
+        "b_3"
+      ],
+      [
+        "mov",
+        "x9, xzr",
+        "carry = 0"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x0]",
+        "a_0"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_0*b_3"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_0*b_3"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x15",
+        "lo += T_3"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x15, x8",
+        "T_3 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x8]",
+        "a_1"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_1*b_3"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_1*b_3"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x16",
+        "lo += T_4"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x16, x8",
+        "T_4 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x10]",
+        "a_2"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_2*b_3"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_2*b_3"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x17",
+        "lo += T_5"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x17, x8",
+        "T_5 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x18]",
+        "a_3"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_3*b_3"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_3*b_3"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x18",
+        "lo += T_6"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x18, x8",
+        "T_6 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "mov",
+        "x19, x9",
+        "top carry"
+      ],
+      [
+        "mov",
+        "x10, xzr",
+        "net top = 0"
+      ],
+      [
+        "mul",
+        "x11, x12, x4",
+        "q_0 = T_0*m"
+      ],
+      [
+        "mul",
+        "x8, x11, x3",
+        "lo(q_i*C)"
+      ],
+      [
+        "umulh",
+        "x7, x11, x3",
+        "hi(q_i*C)"
+      ],
+      [
+        "subs",
+        "x12, x12, x8",
+        "T_0 -= lo (zeroes)"
+      ],
+      [
+        "sbcs",
+        "x13, x13, x7",
+        "propagate hi"
+      ],
+      [
+        "sbcs",
+        "x14, x14, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x15, x15, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x16, x16, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x17, x17, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x18, x18, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x19, x19, xzr",
+        "propagate borrow"
+      ],
+      [
+        "adc",
+        "x5, xzr, xzr",
+        "CF (1 = no borrow)"
+      ],
+      [
+        "adds",
+        "x16, x16, x11",
+        "T_{n+i} += q_i"
+      ],
+      [
+        "adcs",
+        "x17, x17, xzr",
+        "propagate carry"
+      ],
+      [
+        "adcs",
+        "x18, x18, xzr",
+        "propagate carry"
+      ],
+      [
+        "adcs",
+        "x19, x19, xzr",
+        "propagate carry"
+      ],
+      [
+        "adc",
+        "x10, x10, xzr",
+        "top += add carry"
+      ],
+      [
+        "add",
+        "x10, x10, x5",
+        "top += CF"
+      ],
+      [
+        "sub",
+        "x10, x10, #0x1",
+        "top -= 1"
+      ],
+      [
+        "mul",
+        "x11, x13, x4",
+        "q_1 = T_1*m"
+      ],
+      [
+        "mul",
+        "x8, x11, x3",
+        "lo(q_i*C)"
+      ],
+      [
+        "umulh",
+        "x7, x11, x3",
+        "hi(q_i*C)"
+      ],
+      [
+        "subs",
+        "x13, x13, x8",
+        "T_1 -= lo (zeroes)"
+      ],
+      [
+        "sbcs",
+        "x14, x14, x7",
+        "propagate hi"
+      ],
+      [
+        "sbcs",
+        "x15, x15, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x16, x16, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x17, x17, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x18, x18, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x19, x19, xzr",
+        "propagate borrow"
+      ],
+      [
+        "adc",
+        "x5, xzr, xzr",
+        "CF (1 = no borrow)"
+      ],
+      [
+        "adds",
+        "x17, x17, x11",
+        "T_{n+i} += q_i"
+      ],
+      [
+        "adcs",
+        "x18, x18, xzr",
+        "propagate carry"
+      ],
+      [
+        "adcs",
+        "x19, x19, xzr",
+        "propagate carry"
+      ],
+      [
+        "adc",
+        "x10, x10, xzr",
+        "top += add carry"
+      ],
+      [
+        "add",
+        "x10, x10, x5",
+        "top += CF"
+      ],
+      [
+        "sub",
+        "x10, x10, #0x1",
+        "top -= 1"
+      ],
+      [
+        "mul",
+        "x11, x14, x4",
+        "q_2 = T_2*m"
+      ],
+      [
+        "mul",
+        "x8, x11, x3",
+        "lo(q_i*C)"
+      ],
+      [
+        "umulh",
+        "x7, x11, x3",
+        "hi(q_i*C)"
+      ],
+      [
+        "subs",
+        "x14, x14, x8",
+        "T_2 -= lo (zeroes)"
+      ],
+      [
+        "sbcs",
+        "x15, x15, x7",
+        "propagate hi"
+      ],
+      [
+        "sbcs",
+        "x16, x16, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x17, x17, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x18, x18, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x19, x19, xzr",
+        "propagate borrow"
+      ],
+      [
+        "adc",
+        "x5, xzr, xzr",
+        "CF (1 = no borrow)"
+      ],
+      [
+        "adds",
+        "x18, x18, x11",
+        "T_{n+i} += q_i"
+      ],
+      [
+        "adcs",
+        "x19, x19, xzr",
+        "propagate carry"
+      ],
+      [
+        "adc",
+        "x10, x10, xzr",
+        "top += add carry"
+      ],
+      [
+        "add",
+        "x10, x10, x5",
+        "top += CF"
+      ],
+      [
+        "sub",
+        "x10, x10, #0x1",
+        "top -= 1"
+      ],
+      [
+        "mul",
+        "x11, x15, x4",
+        "q_3 = T_3*m"
+      ],
+      [
+        "mul",
+        "x8, x11, x3",
+        "lo(q_i*C)"
+      ],
+      [
+        "umulh",
+        "x7, x11, x3",
+        "hi(q_i*C)"
+      ],
+      [
+        "subs",
+        "x15, x15, x8",
+        "T_3 -= lo (zeroes)"
+      ],
+      [
+        "sbcs",
+        "x16, x16, x7",
+        "propagate hi"
+      ],
+      [
+        "sbcs",
+        "x17, x17, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x18, x18, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x19, x19, xzr",
+        "propagate borrow"
+      ],
+      [
+        "adc",
+        "x5, xzr, xzr",
+        "CF (1 = no borrow)"
+      ],
+      [
+        "adds",
+        "x19, x19, x11",
+        "T_{n+i} += q_i"
+      ],
+      [
+        "adc",
+        "x10, x10, xzr",
+        "top += add carry"
+      ],
+      [
+        "add",
+        "x10, x10, x5",
+        "top += CF"
+      ],
+      [
+        "sub",
+        "x10, x10, #0x1",
+        "top -= 1"
+      ],
+      [
+        "adds",
+        "x12, x16, x3",
+        "S = R + C"
+      ],
+      [
+        "adcs",
+        "x13, x17, xzr",
+        "S limb"
+      ],
+      [
+        "adcs",
+        "x14, x18, xzr",
+        "S limb"
+      ],
+      [
+        "adcs",
+        "x15, x19, xzr",
+        "S limb"
+      ],
+      [
+        "adc",
+        "x9, xzr, xzr",
+        "carry out of R+C"
+      ],
+      [
+        "orr",
+        "x10, x10, x9",
+        "cond = top | carry"
+      ],
+      [
+        "sub",
+        "x5, xzr, x10",
+        "mask = -cond"
+      ],
+      [
+        "and",
+        "x6, x12, x5",
+        "S & mask"
+      ],
+      [
+        "bic",
+        "x7, x16, x5",
+        "R & ~mask"
+      ],
+      [
+        "orr",
+        "x16, x6, x7",
+        "select R or R-p"
+      ],
+      [
+        "and",
+        "x6, x13, x5",
+        "S & mask"
+      ],
+      [
+        "bic",
+        "x7, x17, x5",
+        "R & ~mask"
+      ],
+      [
+        "orr",
+        "x17, x6, x7",
+        "select R or R-p"
+      ],
+      [
+        "and",
+        "x6, x14, x5",
+        "S & mask"
+      ],
+      [
+        "bic",
+        "x7, x18, x5",
+        "R & ~mask"
+      ],
+      [
+        "orr",
+        "x18, x6, x7",
+        "select R or R-p"
+      ],
+      [
+        "and",
+        "x6, x15, x5",
+        "S & mask"
+      ],
+      [
+        "bic",
+        "x7, x19, x5",
+        "R & ~mask"
+      ],
+      [
+        "orr",
+        "x19, x6, x7",
+        "select R or R-p"
+      ],
+      [
+        "stp",
+        "x16, x17, [x0]",
+        "result limbs"
+      ],
+      [
+        "stp",
+        "x18, x19, [x0, #0x10]",
+        "result limbs"
+      ],
+      [
+        "ret",
+        "",
+        ""
+      ]
+    ],
+    "last_top": 170,
+    "m": 1594163068045332025,
+    "rounds": [
+      {
+        "adc5": 183,
+        "add0": 184,
+        "himul": 174,
+        "last_add": 187,
+        "last_sbcs": 182,
+        "lomul": 173,
+        "qmul": 172,
+        "round_start": 172,
+        "sbcshi": 176,
+        "subs": 175,
+        "top1": 188,
+        "top2": 189,
+        "top3": 190
+      },
+      {
+        "adc5": 201,
+        "add0": 202,
+        "himul": 193,
+        "last_add": 204,
+        "last_sbcs": 200,
+        "lomul": 192,
+        "qmul": 191,
+        "round_start": 191,
+        "sbcshi": 195,
+        "subs": 194,
+        "top1": 205,
+        "top2": 206,
+        "top3": 207
+      },
+      {
+        "adc5": 217,
+        "add0": 218,
+        "himul": 210,
+        "last_add": 219,
+        "last_sbcs": 216,
+        "lomul": 209,
+        "qmul": 208,
+        "round_start": 208,
+        "sbcshi": 212,
+        "subs": 211,
+        "top1": 220,
+        "top2": 221,
+        "top3": 222
+      },
+      {
+        "adc5": 231,
+        "add0": 232,
+        "himul": 225,
+        "last_add": 232,
+        "last_sbcs": 230,
+        "lomul": 224,
+        "qmul": 223,
+        "round_start": 223,
+        "sbcshi": 227,
+        "subs": 226,
+        "top1": 233,
+        "top2": 234,
+        "top3": 235
+      }
+    ],
+    "row_start": {
+      "0": 15,
+      "1": 54,
+      "2": 93,
+      "3": 132
+    }
+  },
+  "5": {
+    "C": 4294967307,
+    "cells": {
+      "0,0": {
+        "A1": 22,
+        "A2": 24,
+        "B1": 23,
+        "B2": 25,
+        "movT": 26,
+        "movc": 27,
+        "mul": 20,
+        "start": 19,
+        "umulh": 21
+      },
+      "0,1": {
+        "A1": 31,
+        "A2": 33,
+        "B1": 32,
+        "B2": 34,
+        "movT": 35,
+        "movc": 36,
+        "mul": 29,
+        "start": 28,
+        "umulh": 30
+      },
+      "0,2": {
+        "A1": 40,
+        "A2": 42,
+        "B1": 41,
+        "B2": 43,
+        "movT": 44,
+        "movc": 45,
+        "mul": 38,
+        "start": 37,
+        "umulh": 39
+      },
+      "0,3": {
+        "A1": 49,
+        "A2": 51,
+        "B1": 50,
+        "B2": 52,
+        "movT": 53,
+        "movc": 54,
+        "mul": 47,
+        "start": 46,
+        "umulh": 48
+      },
+      "0,4": {
+        "A1": 58,
+        "A2": 60,
+        "B1": 59,
+        "B2": 61,
+        "movT": 62,
+        "movc": 63,
+        "mul": 56,
+        "start": 55,
+        "umulh": 57
+      },
+      "1,0": {
+        "A1": 70,
+        "A2": 72,
+        "B1": 71,
+        "B2": 73,
+        "movT": 74,
+        "movc": 75,
+        "mul": 68,
+        "start": 67,
+        "umulh": 69
+      },
+      "1,1": {
+        "A1": 79,
+        "A2": 81,
+        "B1": 80,
+        "B2": 82,
+        "movT": 83,
+        "movc": 84,
+        "mul": 77,
+        "start": 76,
+        "umulh": 78
+      },
+      "1,2": {
+        "A1": 88,
+        "A2": 90,
+        "B1": 89,
+        "B2": 91,
+        "movT": 92,
+        "movc": 93,
+        "mul": 86,
+        "start": 85,
+        "umulh": 87
+      },
+      "1,3": {
+        "A1": 97,
+        "A2": 99,
+        "B1": 98,
+        "B2": 100,
+        "movT": 101,
+        "movc": 102,
+        "mul": 95,
+        "start": 94,
+        "umulh": 96
+      },
+      "1,4": {
+        "A1": 106,
+        "A2": 108,
+        "B1": 107,
+        "B2": 109,
+        "movT": 110,
+        "movc": 111,
+        "mul": 104,
+        "start": 103,
+        "umulh": 105
+      },
+      "2,0": {
+        "A1": 118,
+        "A2": 120,
+        "B1": 119,
+        "B2": 121,
+        "movT": 122,
+        "movc": 123,
+        "mul": 116,
+        "start": 115,
+        "umulh": 117
+      },
+      "2,1": {
+        "A1": 127,
+        "A2": 129,
+        "B1": 128,
+        "B2": 130,
+        "movT": 131,
+        "movc": 132,
+        "mul": 125,
+        "start": 124,
+        "umulh": 126
+      },
+      "2,2": {
+        "A1": 136,
+        "A2": 138,
+        "B1": 137,
+        "B2": 139,
+        "movT": 140,
+        "movc": 141,
+        "mul": 134,
+        "start": 133,
+        "umulh": 135
+      },
+      "2,3": {
+        "A1": 145,
+        "A2": 147,
+        "B1": 146,
+        "B2": 148,
+        "movT": 149,
+        "movc": 150,
+        "mul": 143,
+        "start": 142,
+        "umulh": 144
+      },
+      "2,4": {
+        "A1": 154,
+        "A2": 156,
+        "B1": 155,
+        "B2": 157,
+        "movT": 158,
+        "movc": 159,
+        "mul": 152,
+        "start": 151,
+        "umulh": 153
+      },
+      "3,0": {
+        "A1": 166,
+        "A2": 168,
+        "B1": 167,
+        "B2": 169,
+        "movT": 170,
+        "movc": 171,
+        "mul": 164,
+        "start": 163,
+        "umulh": 165
+      },
+      "3,1": {
+        "A1": 175,
+        "A2": 177,
+        "B1": 176,
+        "B2": 178,
+        "movT": 179,
+        "movc": 180,
+        "mul": 173,
+        "start": 172,
+        "umulh": 174
+      },
+      "3,2": {
+        "A1": 184,
+        "A2": 186,
+        "B1": 185,
+        "B2": 187,
+        "movT": 188,
+        "movc": 189,
+        "mul": 182,
+        "start": 181,
+        "umulh": 183
+      },
+      "3,3": {
+        "A1": 193,
+        "A2": 195,
+        "B1": 194,
+        "B2": 196,
+        "movT": 197,
+        "movc": 198,
+        "mul": 191,
+        "start": 190,
+        "umulh": 192
+      },
+      "3,4": {
+        "A1": 202,
+        "A2": 204,
+        "B1": 203,
+        "B2": 205,
+        "movT": 206,
+        "movc": 207,
+        "mul": 200,
+        "start": 199,
+        "umulh": 201
+      },
+      "4,0": {
+        "A1": 214,
+        "A2": 216,
+        "B1": 215,
+        "B2": 217,
+        "movT": 218,
+        "movc": 219,
+        "mul": 212,
+        "start": 211,
+        "umulh": 213
+      },
+      "4,1": {
+        "A1": 223,
+        "A2": 225,
+        "B1": 224,
+        "B2": 226,
+        "movT": 227,
+        "movc": 228,
+        "mul": 221,
+        "start": 220,
+        "umulh": 222
+      },
+      "4,2": {
+        "A1": 232,
+        "A2": 234,
+        "B1": 233,
+        "B2": 235,
+        "movT": 236,
+        "movc": 237,
+        "mul": 230,
+        "start": 229,
+        "umulh": 231
+      },
+      "4,3": {
+        "A1": 241,
+        "A2": 243,
+        "B1": 242,
+        "B2": 244,
+        "movT": 245,
+        "movc": 246,
+        "mul": 239,
+        "start": 238,
+        "umulh": 240
+      },
+      "4,4": {
+        "A1": 250,
+        "A2": 252,
+        "B1": 251,
+        "B2": 253,
+        "movT": 254,
+        "movc": 255,
+        "mul": 248,
+        "start": 247,
+        "umulh": 249
+      }
+    },
+    "ins": [
+      [
+        "movz",
+        "x4, #0x8ba3",
+        "m = C^-1 mod 2^64"
+      ],
+      [
+        "movk",
+        "x4, #0xba2e, lsl #16",
+        ""
+      ],
+      [
+        "movk",
+        "x4, #0x391f, lsl #32",
+        ""
+      ],
+      [
+        "movk",
+        "x4, #0xd7cd, lsl #48",
+        ""
+      ],
+      [
+        "mov",
+        "x3, #0xb",
+        "C = 2^(64n) - p"
+      ],
+      [
+        "orr",
+        "x3, x3, #0x100000000",
+        ""
+      ],
+      [
+        "mov",
+        "x12, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x13, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x14, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x15, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x16, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x17, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x18, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x19, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x20, xzr",
+        "T = 0"
+      ],
+      [
+        "mov",
+        "x21, xzr",
+        "T = 0"
+      ],
+      [
+        "ldr",
+        "x6, [x2, #0x0]",
+        "b_0"
+      ],
+      [
+        "mov",
+        "x9, xzr",
+        "carry = 0"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x0]",
+        "a_0"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_0*b_0"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_0*b_0"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x12",
+        "lo += T_0"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x12, x8",
+        "T_0 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x8]",
+        "a_1"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_1*b_0"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_1*b_0"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x13",
+        "lo += T_1"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x13, x8",
+        "T_1 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x10]",
+        "a_2"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_2*b_0"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_2*b_0"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x14",
+        "lo += T_2"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x14, x8",
+        "T_2 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x18]",
+        "a_3"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_3*b_0"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_3*b_0"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x15",
+        "lo += T_3"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x15, x8",
+        "T_3 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x20]",
+        "a_4"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_4*b_0"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_4*b_0"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x16",
+        "lo += T_4"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x16, x8",
+        "T_4 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "mov",
+        "x17, x9",
+        "top carry"
+      ],
+      [
+        "ldr",
+        "x6, [x2, #0x8]",
+        "b_1"
+      ],
+      [
+        "mov",
+        "x9, xzr",
+        "carry = 0"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x0]",
+        "a_0"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_0*b_1"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_0*b_1"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x13",
+        "lo += T_1"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x13, x8",
+        "T_1 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x8]",
+        "a_1"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_1*b_1"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_1*b_1"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x14",
+        "lo += T_2"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x14, x8",
+        "T_2 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x10]",
+        "a_2"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_2*b_1"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_2*b_1"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x15",
+        "lo += T_3"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x15, x8",
+        "T_3 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x18]",
+        "a_3"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_3*b_1"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_3*b_1"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x16",
+        "lo += T_4"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x16, x8",
+        "T_4 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x20]",
+        "a_4"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_4*b_1"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_4*b_1"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x17",
+        "lo += T_5"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x17, x8",
+        "T_5 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "mov",
+        "x18, x9",
+        "top carry"
+      ],
+      [
+        "ldr",
+        "x6, [x2, #0x10]",
+        "b_2"
+      ],
+      [
+        "mov",
+        "x9, xzr",
+        "carry = 0"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x0]",
+        "a_0"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_0*b_2"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_0*b_2"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x14",
+        "lo += T_2"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x14, x8",
+        "T_2 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x8]",
+        "a_1"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_1*b_2"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_1*b_2"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x15",
+        "lo += T_3"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x15, x8",
+        "T_3 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x10]",
+        "a_2"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_2*b_2"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_2*b_2"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x16",
+        "lo += T_4"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x16, x8",
+        "T_4 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x18]",
+        "a_3"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_3*b_2"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_3*b_2"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x17",
+        "lo += T_5"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x17, x8",
+        "T_5 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x20]",
+        "a_4"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_4*b_2"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_4*b_2"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x18",
+        "lo += T_6"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x18, x8",
+        "T_6 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "mov",
+        "x19, x9",
+        "top carry"
+      ],
+      [
+        "ldr",
+        "x6, [x2, #0x18]",
+        "b_3"
+      ],
+      [
+        "mov",
+        "x9, xzr",
+        "carry = 0"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x0]",
+        "a_0"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_0*b_3"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_0*b_3"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x15",
+        "lo += T_3"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x15, x8",
+        "T_3 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x8]",
+        "a_1"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_1*b_3"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_1*b_3"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x16",
+        "lo += T_4"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x16, x8",
+        "T_4 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x10]",
+        "a_2"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_2*b_3"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_2*b_3"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x17",
+        "lo += T_5"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x17, x8",
+        "T_5 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x18]",
+        "a_3"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_3*b_3"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_3*b_3"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x18",
+        "lo += T_6"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x18, x8",
+        "T_6 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x20]",
+        "a_4"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_4*b_3"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_4*b_3"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x19",
+        "lo += T_7"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x19, x8",
+        "T_7 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "mov",
+        "x20, x9",
+        "top carry"
+      ],
+      [
+        "ldr",
+        "x6, [x2, #0x20]",
+        "b_4"
+      ],
+      [
+        "mov",
+        "x9, xzr",
+        "carry = 0"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x0]",
+        "a_0"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_0*b_4"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_0*b_4"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x16",
+        "lo += T_4"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x16, x8",
+        "T_4 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x8]",
+        "a_1"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_1*b_4"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_1*b_4"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x17",
+        "lo += T_5"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x17, x8",
+        "T_5 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x10]",
+        "a_2"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_2*b_4"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_2*b_4"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x18",
+        "lo += T_6"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x18, x8",
+        "T_6 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x18]",
+        "a_3"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_3*b_4"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_3*b_4"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x19",
+        "lo += T_7"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x19, x8",
+        "T_7 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "ldr",
+        "x5, [x1, #0x20]",
+        "a_4"
+      ],
+      [
+        "mul",
+        "x8, x5, x6",
+        "lo of a_4*b_4"
+      ],
+      [
+        "umulh",
+        "x7, x5, x6",
+        "hi of a_4*b_4"
+      ],
+      [
+        "adds",
+        "x8, x8, x9",
+        "lo += carry"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "adds",
+        "x8, x8, x20",
+        "lo += T_8"
+      ],
+      [
+        "adcs",
+        "x7, x7, xzr",
+        "hi += CF"
+      ],
+      [
+        "mov",
+        "x20, x8",
+        "T_8 = lo"
+      ],
+      [
+        "mov",
+        "x9, x7",
+        "carry = hi"
+      ],
+      [
+        "mov",
+        "x21, x9",
+        "top carry"
+      ],
+      [
+        "mov",
+        "x10, xzr",
+        "net top = 0"
+      ],
+      [
+        "mul",
+        "x11, x12, x4",
+        "q_0 = T_0*m"
+      ],
+      [
+        "mul",
+        "x8, x11, x3",
+        "lo(q_i*C)"
+      ],
+      [
+        "umulh",
+        "x7, x11, x3",
+        "hi(q_i*C)"
+      ],
+      [
+        "subs",
+        "x12, x12, x8",
+        "T_0 -= lo (zeroes)"
+      ],
+      [
+        "sbcs",
+        "x13, x13, x7",
+        "propagate hi"
+      ],
+      [
+        "sbcs",
+        "x14, x14, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x15, x15, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x16, x16, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x17, x17, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x18, x18, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x19, x19, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x20, x20, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x21, x21, xzr",
+        "propagate borrow"
+      ],
+      [
+        "adc",
+        "x5, xzr, xzr",
+        "CF (1 = no borrow)"
+      ],
+      [
+        "adds",
+        "x17, x17, x11",
+        "T_{n+i} += q_i"
+      ],
+      [
+        "adcs",
+        "x18, x18, xzr",
+        "propagate carry"
+      ],
+      [
+        "adcs",
+        "x19, x19, xzr",
+        "propagate carry"
+      ],
+      [
+        "adcs",
+        "x20, x20, xzr",
+        "propagate carry"
+      ],
+      [
+        "adcs",
+        "x21, x21, xzr",
+        "propagate carry"
+      ],
+      [
+        "adc",
+        "x10, x10, xzr",
+        "top += add carry"
+      ],
+      [
+        "add",
+        "x10, x10, x5",
+        "top += CF"
+      ],
+      [
+        "sub",
+        "x10, x10, #0x1",
+        "top -= 1"
+      ],
+      [
+        "mul",
+        "x11, x13, x4",
+        "q_1 = T_1*m"
+      ],
+      [
+        "mul",
+        "x8, x11, x3",
+        "lo(q_i*C)"
+      ],
+      [
+        "umulh",
+        "x7, x11, x3",
+        "hi(q_i*C)"
+      ],
+      [
+        "subs",
+        "x13, x13, x8",
+        "T_1 -= lo (zeroes)"
+      ],
+      [
+        "sbcs",
+        "x14, x14, x7",
+        "propagate hi"
+      ],
+      [
+        "sbcs",
+        "x15, x15, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x16, x16, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x17, x17, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x18, x18, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x19, x19, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x20, x20, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x21, x21, xzr",
+        "propagate borrow"
+      ],
+      [
+        "adc",
+        "x5, xzr, xzr",
+        "CF (1 = no borrow)"
+      ],
+      [
+        "adds",
+        "x18, x18, x11",
+        "T_{n+i} += q_i"
+      ],
+      [
+        "adcs",
+        "x19, x19, xzr",
+        "propagate carry"
+      ],
+      [
+        "adcs",
+        "x20, x20, xzr",
+        "propagate carry"
+      ],
+      [
+        "adcs",
+        "x21, x21, xzr",
+        "propagate carry"
+      ],
+      [
+        "adc",
+        "x10, x10, xzr",
+        "top += add carry"
+      ],
+      [
+        "add",
+        "x10, x10, x5",
+        "top += CF"
+      ],
+      [
+        "sub",
+        "x10, x10, #0x1",
+        "top -= 1"
+      ],
+      [
+        "mul",
+        "x11, x14, x4",
+        "q_2 = T_2*m"
+      ],
+      [
+        "mul",
+        "x8, x11, x3",
+        "lo(q_i*C)"
+      ],
+      [
+        "umulh",
+        "x7, x11, x3",
+        "hi(q_i*C)"
+      ],
+      [
+        "subs",
+        "x14, x14, x8",
+        "T_2 -= lo (zeroes)"
+      ],
+      [
+        "sbcs",
+        "x15, x15, x7",
+        "propagate hi"
+      ],
+      [
+        "sbcs",
+        "x16, x16, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x17, x17, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x18, x18, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x19, x19, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x20, x20, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x21, x21, xzr",
+        "propagate borrow"
+      ],
+      [
+        "adc",
+        "x5, xzr, xzr",
+        "CF (1 = no borrow)"
+      ],
+      [
+        "adds",
+        "x19, x19, x11",
+        "T_{n+i} += q_i"
+      ],
+      [
+        "adcs",
+        "x20, x20, xzr",
+        "propagate carry"
+      ],
+      [
+        "adcs",
+        "x21, x21, xzr",
+        "propagate carry"
+      ],
+      [
+        "adc",
+        "x10, x10, xzr",
+        "top += add carry"
+      ],
+      [
+        "add",
+        "x10, x10, x5",
+        "top += CF"
+      ],
+      [
+        "sub",
+        "x10, x10, #0x1",
+        "top -= 1"
+      ],
+      [
+        "mul",
+        "x11, x15, x4",
+        "q_3 = T_3*m"
+      ],
+      [
+        "mul",
+        "x8, x11, x3",
+        "lo(q_i*C)"
+      ],
+      [
+        "umulh",
+        "x7, x11, x3",
+        "hi(q_i*C)"
+      ],
+      [
+        "subs",
+        "x15, x15, x8",
+        "T_3 -= lo (zeroes)"
+      ],
+      [
+        "sbcs",
+        "x16, x16, x7",
+        "propagate hi"
+      ],
+      [
+        "sbcs",
+        "x17, x17, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x18, x18, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x19, x19, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x20, x20, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x21, x21, xzr",
+        "propagate borrow"
+      ],
+      [
+        "adc",
+        "x5, xzr, xzr",
+        "CF (1 = no borrow)"
+      ],
+      [
+        "adds",
+        "x20, x20, x11",
+        "T_{n+i} += q_i"
+      ],
+      [
+        "adcs",
+        "x21, x21, xzr",
+        "propagate carry"
+      ],
+      [
+        "adc",
+        "x10, x10, xzr",
+        "top += add carry"
+      ],
+      [
+        "add",
+        "x10, x10, x5",
+        "top += CF"
+      ],
+      [
+        "sub",
+        "x10, x10, #0x1",
+        "top -= 1"
+      ],
+      [
+        "mul",
+        "x11, x16, x4",
+        "q_4 = T_4*m"
+      ],
+      [
+        "mul",
+        "x8, x11, x3",
+        "lo(q_i*C)"
+      ],
+      [
+        "umulh",
+        "x7, x11, x3",
+        "hi(q_i*C)"
+      ],
+      [
+        "subs",
+        "x16, x16, x8",
+        "T_4 -= lo (zeroes)"
+      ],
+      [
+        "sbcs",
+        "x17, x17, x7",
+        "propagate hi"
+      ],
+      [
+        "sbcs",
+        "x18, x18, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x19, x19, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x20, x20, xzr",
+        "propagate borrow"
+      ],
+      [
+        "sbcs",
+        "x21, x21, xzr",
+        "propagate borrow"
+      ],
+      [
+        "adc",
+        "x5, xzr, xzr",
+        "CF (1 = no borrow)"
+      ],
+      [
+        "adds",
+        "x21, x21, x11",
+        "T_{n+i} += q_i"
+      ],
+      [
+        "adc",
+        "x10, x10, xzr",
+        "top += add carry"
+      ],
+      [
+        "add",
+        "x10, x10, x5",
+        "top += CF"
+      ],
+      [
+        "sub",
+        "x10, x10, #0x1",
+        "top -= 1"
+      ],
+      [
+        "adds",
+        "x12, x17, x3",
+        "S = R + C"
+      ],
+      [
+        "adcs",
+        "x13, x18, xzr",
+        "S limb"
+      ],
+      [
+        "adcs",
+        "x14, x19, xzr",
+        "S limb"
+      ],
+      [
+        "adcs",
+        "x15, x20, xzr",
+        "S limb"
+      ],
+      [
+        "adcs",
+        "x16, x21, xzr",
+        "S limb"
+      ],
+      [
+        "adc",
+        "x9, xzr, xzr",
+        "carry out of R+C"
+      ],
+      [
+        "orr",
+        "x10, x10, x9",
+        "cond = top | carry"
+      ],
+      [
+        "sub",
+        "x5, xzr, x10",
+        "mask = -cond"
+      ],
+      [
+        "and",
+        "x6, x12, x5",
+        "S & mask"
+      ],
+      [
+        "bic",
+        "x7, x17, x5",
+        "R & ~mask"
+      ],
+      [
+        "orr",
+        "x17, x6, x7",
+        "select R or R-p"
+      ],
+      [
+        "and",
+        "x6, x13, x5",
+        "S & mask"
+      ],
+      [
+        "bic",
+        "x7, x18, x5",
+        "R & ~mask"
+      ],
+      [
+        "orr",
+        "x18, x6, x7",
+        "select R or R-p"
+      ],
+      [
+        "and",
+        "x6, x14, x5",
+        "S & mask"
+      ],
+      [
+        "bic",
+        "x7, x19, x5",
+        "R & ~mask"
+      ],
+      [
+        "orr",
+        "x19, x6, x7",
+        "select R or R-p"
+      ],
+      [
+        "and",
+        "x6, x15, x5",
+        "S & mask"
+      ],
+      [
+        "bic",
+        "x7, x20, x5",
+        "R & ~mask"
+      ],
+      [
+        "orr",
+        "x20, x6, x7",
+        "select R or R-p"
+      ],
+      [
+        "and",
+        "x6, x16, x5",
+        "S & mask"
+      ],
+      [
+        "bic",
+        "x7, x21, x5",
+        "R & ~mask"
+      ],
+      [
+        "orr",
+        "x21, x6, x7",
+        "select R or R-p"
+      ],
+      [
+        "stp",
+        "x17, x18, [x0]",
+        "result limbs"
+      ],
+      [
+        "stp",
+        "x19, x20, [x0, #0x10]",
+        "result limbs"
+      ],
+      [
+        "str",
+        "x21, [x0, #0x20]",
+        "result limb (odd width)"
+      ],
+      [
+        "ret",
+        "",
+        ""
+      ]
+    ],
+    "last_top": 256,
+    "m": 15550147896810572707,
+    "rounds": [
+      {
+        "adc5": 271,
+        "add0": 272,
+        "himul": 260,
+        "last_add": 276,
+        "last_sbcs": 270,
+        "lomul": 259,
+        "qmul": 258,
+        "round_start": 258,
+        "sbcshi": 262,
+        "subs": 261,
+        "top1": 277,
+        "top2": 278,
+        "top3": 279
+      },
+      {
+        "adc5": 292,
+        "add0": 293,
+        "himul": 282,
+        "last_add": 296,
+        "last_sbcs": 291,
+        "lomul": 281,
+        "qmul": 280,
+        "round_start": 280,
+        "sbcshi": 284,
+        "subs": 283,
+        "top1": 297,
+        "top2": 298,
+        "top3": 299
+      },
+      {
+        "adc5": 311,
+        "add0": 312,
+        "himul": 302,
+        "last_add": 314,
+        "last_sbcs": 310,
+        "lomul": 301,
+        "qmul": 300,
+        "round_start": 300,
+        "sbcshi": 304,
+        "subs": 303,
+        "top1": 315,
+        "top2": 316,
+        "top3": 317
+      },
+      {
+        "adc5": 328,
+        "add0": 329,
+        "himul": 320,
+        "last_add": 330,
+        "last_sbcs": 327,
+        "lomul": 319,
+        "qmul": 318,
+        "round_start": 318,
+        "sbcshi": 322,
+        "subs": 321,
+        "top1": 331,
+        "top2": 332,
+        "top3": 333
+      },
+      {
+        "adc5": 343,
+        "add0": 344,
+        "himul": 336,
+        "last_add": 344,
+        "last_sbcs": 342,
+        "lomul": 335,
+        "qmul": 334,
+        "round_start": 334,
+        "sbcshi": 338,
+        "subs": 337,
+        "top1": 345,
+        "top2": 346,
+        "top3": 347
+      }
+    ],
+    "row_start": {
+      "0": 17,
+      "1": 65,
+      "2": 113,
+      "3": 161,
+      "4": 209
+    }
+  }
+}

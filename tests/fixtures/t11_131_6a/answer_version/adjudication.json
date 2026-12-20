@@ -1,0 +1,14 @@
+{
+  "answer_sha256": "fa9fab33687fc3fe9043ef13321fd91bbb597d26b2ec5195ea80302eac6a1e79",
+  "axiom_mask": [
+    1,
+    2,
+    3
+  ],
+  "conclusion_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "frees": 0,
+  "hyp": 0,
+  "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "status": "checked",
+  "theorem": "THEOREM_CORRECT"
+}

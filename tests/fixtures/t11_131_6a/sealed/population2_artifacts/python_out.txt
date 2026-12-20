@@ -1,0 +1,3 @@
+extract_sealed_queries: wrote /mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_6a/sealed/population2_artifacts/root/research/sealed/population2/queries.json (extracted=1, absent=0, targets=1)
+wrote research/sealed/population2/harness-manifest.json (1 tasks)
+manifest_sha256 108f47765dce6b8e527b97a21cef88f10a2163e54728e34b6c32d45aaf55feb4

@@ -1,0 +1,23 @@
+{
+  "generated_by": "research/sealed/reserve3/attempt2/build_manifests.py",
+  "protocol": "tekmerion-sealed",
+  "public_query_object_only": true,
+  "source_queries": "research/sealed/reserve3/queries.json",
+  "source_targets": "research/sealed/reserve3/attempt2/targets.json",
+  "synthetic": false,
+  "tasks": [
+    {
+      "arch": "arm",
+      "object_path": "../../../../.bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+      "object_sha256": "ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da",
+      "proof_accessed": false,
+      "query_source": "problems.json#query",
+      "statement_path": "queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+      "statement_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+      "status": "valid",
+      "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    }
+  ],
+  "validation_proof_omitted": true,
+  "version": 1
+}

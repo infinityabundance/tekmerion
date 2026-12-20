@@ -1,0 +1,16 @@
+{
+  "engine_binaries": [
+    {
+      "name": "emit",
+      "path": "target/release/emit",
+      "sha256": "d8eeccb2344f2289f18ff7434ac8211b430c9d3f97557e66e28d236aaab40f17",
+      "profile": "release"
+    },
+    {
+      "name": "emit_x86",
+      "path": "target/release/emit_x86",
+      "sha256": "d7740b56edeccc95f0fc33a84af6e33d2f6f0adf0f0ac8453477fd2d70dd171c",
+      "profile": "release"
+    }
+  ]
+}

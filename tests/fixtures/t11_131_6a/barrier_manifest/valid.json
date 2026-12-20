@@ -1,0 +1,13 @@
+{
+  "allow": [
+    "/tmp/tekmerion-t11-131-6a-barrier/allow",
+    "/tmp/tekmerion-t11-131-6a-barrier/allow/"
+  ],
+  "allow_rw": [
+    "/tmp/tekmerion-t11-131-6a-barrier/allow"
+  ],
+  "deny": [
+    "/tmp/tekmerion-t11-131-6a-barrier/deny"
+  ],
+  "note": "fixture"
+}

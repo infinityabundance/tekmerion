@@ -1,0 +1,172 @@
+=== dev_corpus_ct_loop_gen_loop_select
+$ target/debug/dev_corpus_ct_loop_gen_loop_select --width 7 --out-dir TMP/ls
+wrote /tmp/tmp.X5Tmf117ew/ls/bignum_loop_select_dev_n7.S sha256=196a23b600049329eab4a5d3978713e909761d3c890eaad211ccabcecfa318e9
+wrote /tmp/tmp.X5Tmf117ew/ls/query_loop_select_n7.txt sha256=6128514443602935c2c93b46277a914be9f4d5cfde431ebd7726ed3d28455234
+rc=0
+196a23b600049329eab4a5d3978713e909761d3c890eaad211ccabcecfa318e9  /tmp/tmp.X5Tmf117ew/ls/bignum_loop_select_dev_n7.S
+6128514443602935c2c93b46277a914be9f4d5cfde431ebd7726ed3d28455234  /tmp/tmp.X5Tmf117ew/ls/query_loop_select_n7.txt
+cmp S: identical
+cmp query: identical
+$ ... --width 7 --out-dir TMP/ls --check
+check: bignum_loop_select_dev_n7.S 196a23b600049329eab4a5d3978713e909761d3c890eaad211ccabcecfa318e9
+check: query_loop_select_n7.txt 6128514443602935c2c93b46277a914be9f4d5cfde431ebd7726ed3d28455234
+rc=0
+$ ... --width 0
+width must be positive
+rc=1
+=== dev_corpus_mont_gen_mont_help_widths
+$ target/debug/dev_corpus_mont_gen_mont_help_widths --out TMP/mont_help_widths.ml
+gen_mont_help_widths: wrote /tmp/tmp.X5Tmf117ew/mont_help_widths.ml lines=473 sha256=71d5f8d66ba0bf9723260186c1b6dc7a1d11f4926f605c485b7e22bff335f7ff
+rc=0
+71d5f8d66ba0bf9723260186c1b6dc7a1d11f4926f605c485b7e22bff335f7ff  /tmp/tmp.X5Tmf117ew/mont_help_widths.ml
+71d5f8d66ba0bf9723260186c1b6dc7a1d11f4926f605c485b7e22bff335f7ff  tests/fixtures/t11_131_6a/dev_corpus/mont_help_widths/mont_help_widths.ml
+cmp: identical
+$ ... --out FIXTURE --check
+gen_mont_help_widths: OK tests/fixtures/t11_131_6a/dev_corpus/mont_help_widths/mont_help_widths.ml lines=473 sha256=71d5f8d66ba0bf9723260186c1b6dc7a1d11f4926f605c485b7e22bff335f7ff
+rc=0
+=== dev_corpus_mont_gen_mont_help_image
+$ target/debug/dev_corpus_mont_gen_mont_help_image gen --out TMP/gen.ml
+wrote /tmp/tmp.X5Tmf117ew/gen.ml bytes=11321
+rc=0
+b66c6d19c634a8ce5096e30b8864da2700a381c1d1c7bc31013c04e39006ae9f  /tmp/tmp.X5Tmf117ew/gen.ml
+b66c6d19c634a8ce5096e30b8864da2700a381c1d1c7bc31013c04e39006ae9f  tests/fixtures/t11_131_6a/dev_corpus/mont_help_image/gen.ml
+cmp gen: identical
+$ target/debug/dev_corpus_mont_gen_mont_help_image check --out TMP/check.ml
+wrote /tmp/tmp.X5Tmf117ew/check.ml bytes=11192
+rc=0
+c98c7ebd1d352f4d22ff222d995ef77692797fd87a03ed66e967369a00ff00ae  /tmp/tmp.X5Tmf117ew/check.ml
+c98c7ebd1d352f4d22ff222d995ef77692797fd87a03ed66e967369a00ff00ae  tests/fixtures/t11_131_6a/dev_corpus/mont_help_image/check.ml
+cmp check: identical
+$ target/debug/dev_corpus_mont_gen_mont_help_image loader --out TMP/loader.ml --image /tmp/img.bin --sha256 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+wrote /tmp/tmp.X5Tmf117ew/loader.ml bytes=17812
+rc=0
+9bcfcc40368b2f8443c0601e4ec8af5b35833156436d0756cf8d00bfd03a2b06  /tmp/tmp.X5Tmf117ew/loader.ml
+9bcfcc40368b2f8443c0601e4ec8af5b35833156436d0756cf8d00bfd03a2b06  tests/fixtures/t11_131_6a/dev_corpus/mont_help_image/loader.ml
+cmp loader: identical
+=== dev_corpus_mont_gen_tactics
+width 4 47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef  -
+width 5 29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211  -
+width 6 a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4  -
+width 7 82e00d007e6472ba0daf106ff83573e041cd59f7e7917a28a177a36d0739cb09  -
+width 8 4fb57ed21f673312517a5cdb4d332baa50202e7d2e6d412bd8152a3000e79517  -
+width 9 801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200  -
+n=5 variant=base 29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211  -
+n=5 variant=profile 22dc610975493a2c960826dd961ba04d28f0b1044591ab7ff19e3328a46df14d  -
+n=5 variant=opt c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f  -
+n=5 variant=opt_profile a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b  -
+n=9 variant=base 801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200  -
+n=9 variant=profile 1621ce9018d4da6dc7dca5b934fb16fd89cc3439c32ebdbfcea770a875579c7e  -
+n=9 variant=opt c44436acd377e601995bfba71d4a5ff729b4db450aa9cdb63c335bee2da7acd1  -
+n=9 variant=opt_profile e383e483a6821033ec46e2945bf070e619ab8a692cd51e64117363a33d59e2b7  -
+=== answer_self_containment
+$ target/debug/answer_self_containment --root TMP/asc --check
+answer_self_containment: OK accepted=2 self_contained=1 unbound_rows=1 distinct_unbound=3
+rc=0
+$ target/debug/answer_self_containment --root TMP/asc --write
+answer_self_containment: wrote research/axis-a/answer-self-containment.json (2356 bytes), research/axis-a/answer-self-containment.md (2066 bytes); accepted=2 self_contained=1 unbound_rows=1 distinct_unbound=3
+rc=0
+cmp json: identical
+cmp md: identical
+$ target/debug/answer_self_containment --root TMP/asc (default)
+answer_self_containment: accepted=2 self_contained=1 unbound_rows=1 distinct_unbound=3 occurrences=3
+  unbound MYSTERY: rows=1 occurrences=1
+  unbound Marshal: rows=1 occurrences=1
+  unbound to_string: rows=1 occurrences=1
+rc=1
+=== answer_version
+$ target/debug/answer_version --task arm.foo.THEOREM_CORRECT --old-digest 2c73beaa77f0f95a4b785cd7e2e75ec31532ea091f7548d1c684d2171aa8687b --old-certificate tests/fixtures/t11_131_6a/answer_version/old.cert --new-answer tests/fixtures/t11_131_6a/answer_version/new.answer --expected-object aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --experiment-id exp1 --variants tests/fixtures/t11_131_6a/answer_version/variants.json --transcript tests/fixtures/t11_131_6a/answer_version/transcript.txt --dry-run --out TMP/av_out.json
+{
+ "task": "arm.foo.THEOREM_CORRECT",
+ "version": 1,
+ "supersedes": "2c73beaa77f0f95a4b785cd7e2e75ec31532ea091f7548d1c684d2171aa8687b",
+ "certificate": "fa9fab33687fc3fe9043ef13321fd91bbb597d26b2ec5195ea80302eac6a1e79",
+ "bytes": 17,
+ "expected_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "experiment_id": "exp1",
+ "old_certificate_sha256": "2c73beaa77f0f95a4b785cd7e2e75ec31532ea091f7548d1c684d2171aa8687b",
+ "evidence_source": "transcript",
+ "verdict": {
+  "status": "checked",
+  "theorem": "THEOREM_CORRECT",
+  "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "answer_sha256": "fa9fab33687fc3fe9043ef13321fd91bbb597d26b2ec5195ea80302eac6a1e79",
+  "conclusion_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "hyp": "0",
+  "frees": "0",
+  "axiom_mask": "1,2,3",
+  "raw": "===VERDICT=== status=checked theorem=THEOREM_CORRECT conclusion_sha256=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa answer_sha256=fa9fab33687fc3fe9043ef13321fd91bbb597d26b2ec5195ea80302eac6a1e79"
+ },
+ "variants_checked": 1,
+ "variants_total": 1,
+ "transcript_sha256": "8bdd4305e422da9ce6afca273a51312a8e6353c7d73af5f582c2024dc637a6af",
+ "adjudication_record_sha256": null,
+ "claim": "arm.foo.THEOREM_CORRECT:certificate-v1",
+ "admission": "recorded evidence only; this record does not confer admission and must still pass the observation/adjudication path"
+}
+answer_version: DRY RUN — nothing written
+rc=0
+$ target/debug/answer_version --task arm.foo.THEOREM_CORRECT --old-digest 2c73beaa77f0f95a4b785cd7e2e75ec31532ea091f7548d1c684d2171aa8687b --old-certificate tests/fixtures/t11_131_6a/answer_version/old.cert --new-answer tests/fixtures/t11_131_6a/answer_version/new.answer --expected-object aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --experiment-id exp1 --variants tests/fixtures/t11_131_6a/answer_version/variants.json --adjudication-record tests/fixtures/t11_131_6a/answer_version/adjudication.json --out TMP/av_out.json
+{
+ "task": "arm.foo.THEOREM_CORRECT",
+ "version": 1,
+ "supersedes": "2c73beaa77f0f95a4b785cd7e2e75ec31532ea091f7548d1c684d2171aa8687b",
+ "certificate": "fa9fab33687fc3fe9043ef13321fd91bbb597d26b2ec5195ea80302eac6a1e79",
+ "bytes": 17,
+ "expected_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "experiment_id": "exp1",
+ "old_certificate_sha256": "2c73beaa77f0f95a4b785cd7e2e75ec31532ea091f7548d1c684d2171aa8687b",
+ "evidence_source": "adjudication-record",
+ "verdict": {
+  "status": "checked",
+  "theorem": "THEOREM_CORRECT",
+  "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "answer_sha256": "fa9fab33687fc3fe9043ef13321fd91bbb597d26b2ec5195ea80302eac6a1e79",
+  "conclusion_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "hyp": "0",
+  "frees": "0",
+  "axiom_mask": "1,2,3",
+  "raw": "{\n \"answer_sha256\": \"fa9fab33687fc3fe9043ef13321fd91bbb597d26b2ec5195ea80302eac6a1e79\",\n \"axiom_mask\": [\n  1,\n  2,\n  3\n ],\n \"conclusion_sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n \"frees\": 0,\n \"hyp\": 0,\n \"object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n \"status\": \"checked\",\n \"theorem\": \"THEOREM_CORRECT\"\n}"
+ },
+ "variants_checked": 1,
+ "variants_total": 1,
+ "transcript_sha256": null,
+ "adjudication_record_sha256": "854d20252b188f9d067ef173aebaf044fafeab0f17cba874d0241175bf79a6da",
+ "claim": "arm.foo.THEOREM_CORRECT:certificate-v1",
+ "admission": "recorded evidence only; this record does not confer admission and must still pass the observation/adjudication path"
+}
+answer_version: wrote /tmp/tmp.X5Tmf117ew/av_out.json
+rc=0
+cmp out.json: identical
+$ repeat same command (duplicate refusal)
+answer_version: REFUSED: this exact version is already recorded
+rc=2
+=== arm_registry_coverage
+$ target/debug/arm_registry_coverage --json TMP/arc.json --md TMP/arc.md
+rc=0
+f9825eb592ac43982146865acf0cb280f04e0881fb8f05d0b87c4e76bdc1f905  /tmp/tmp.X5Tmf117ew/arc.json
+78f4fea886808ec6fc2b70a98d9e39f9b46f4cb4be52727a5c691d1bdf95ceec  /tmp/tmp.X5Tmf117ew/arc.md
+cmp json: identical
+cmp md: identical
+cmp normalized stdout: identical
+=== validate_barrier_manifest
+valid rc=0 expected_rc=0 stdout=ok stderr=ok
+valid_nul rc=0 expected_rc=0 stdout=ok stderr=ok
+overlap rc=2 expected_rc=2 stdout=ok stderr=ok
+overlap_nul rc=2 expected_rc=2 stdout=ok stderr=ok
+unknown rc=2 expected_rc=2 stdout=ok stderr=ok
+unknown_nul rc=2 expected_rc=2 stdout=ok stderr=ok
+relative rc=2 expected_rc=2 stdout=ok stderr=ok
+relative_nul rc=2 expected_rc=2 stdout=ok stderr=ok
+empty rc=2 expected_rc=2 stdout=ok stderr=ok
+empty_nul rc=2 expected_rc=2 stdout=ok stderr=ok
+type rc=2 expected_rc=2 stdout=ok stderr=ok
+type_nul rc=2 expected_rc=2 stdout=ok stderr=ok
+=== emission_census
+$ TEKMERION_REPO_ROOT=TMP/ec target/debug/emission_census --task arm.demo.T1_CORRECT --task x86.demo.T2_CORRECT --compiler-revision testrev ...
+wrote /tmp/tmp.X5Tmf117ew/ec/existing/census.csv rows=3
+compiler_revision testrev
+emitter_source_sha256 8afa031c3deb28c1a2e0e118a98770bc082f18da1b8718e19c0d1157f6448e42
+  arm.demo.T1_CORRECT emitted=cffe241d6dc5c15cfbfaac761d7593eb379796abc7db3eae397013eac545724a audit=1111111111111111111111111111111111111111111111111111111111111111 matches=no emitter=9b1eff3cbb633609c245494f61a77bea54b4dda9c843574fc901c166992c1065
+  x86.demo.T2_CORRECT emitted=389b9f90e7de3ec66887f307cd4060ab72f62655f2dc6bdbeb67afbc609c8a85 audit=389b9f90e7de3ec66887f307cd4060ab72f62655f2dc6bdbeb67afbc609c8a85 matches=yes emitter=9b1eff3cbb633609c245494f61a77bea54b4dda9c843574fc901c166992c1065
+rc=0
+cmp csv: identical

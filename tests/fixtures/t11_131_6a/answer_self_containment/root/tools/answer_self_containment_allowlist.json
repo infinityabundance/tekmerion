@@ -1,0 +1,9 @@
+{
+  "schema": "tekmerion.answer-self-containment-allowlist.v1",
+  "generic_hol_globs": [],
+  "base_symbols": [
+    "REFL",
+    "ADD",
+    "word"
+  ]
+}

@@ -1,0 +1,2 @@
+let helper x = x + ADD 1;;
+let th = REFL `x = x`;;

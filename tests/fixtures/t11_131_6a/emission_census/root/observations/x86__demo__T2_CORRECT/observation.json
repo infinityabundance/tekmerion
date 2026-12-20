@@ -1,0 +1,7 @@
+{
+  "task": "x86.demo.T2_CORRECT",
+  "exposure": "development-exposed",
+  "observation": {
+    "answer_sha256": ""
+  }
+}

@@ -1,0 +1,3 @@
+task,object_path
+arm.demo.T1_CORRECT,.bench/obj/a.o
+x86.demo.T2_CORRECT,.bench/obj/b.o

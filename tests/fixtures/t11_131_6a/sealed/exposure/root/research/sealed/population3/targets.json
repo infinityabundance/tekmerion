@@ -1,0 +1,6 @@
+{
+  "targets": [
+    {"task": "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT", "arch": "arm", "op": "demont", "family": "p384"},
+    {"task": "arm.gamma.GAMMA_CORRECT", "arch": "arm", "op": "inv", "family": "p521"}
+  ]
+}

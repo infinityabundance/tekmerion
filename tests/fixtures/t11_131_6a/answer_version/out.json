@@ -1,0 +1,33 @@
+{
+  "schema": "tekmerion.answer-versions/1",
+  "versions": [
+    {
+      "adjudication_record_sha256": "854d20252b188f9d067ef173aebaf044fafeab0f17cba874d0241175bf79a6da",
+      "admission": "recorded evidence only; this record does not confer admission and must still pass the observation/adjudication path",
+      "bytes": 17,
+      "certificate": "fa9fab33687fc3fe9043ef13321fd91bbb597d26b2ec5195ea80302eac6a1e79",
+      "claim": "arm.foo.THEOREM_CORRECT:certificate-v1",
+      "evidence_source": "adjudication-record",
+      "expected_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "experiment_id": "exp1",
+      "old_certificate_sha256": "2c73beaa77f0f95a4b785cd7e2e75ec31532ea091f7548d1c684d2171aa8687b",
+      "supersedes": "2c73beaa77f0f95a4b785cd7e2e75ec31532ea091f7548d1c684d2171aa8687b",
+      "task": "arm.foo.THEOREM_CORRECT",
+      "transcript_sha256": null,
+      "variants_checked": 1,
+      "variants_total": 1,
+      "verdict": {
+        "answer_sha256": "fa9fab33687fc3fe9043ef13321fd91bbb597d26b2ec5195ea80302eac6a1e79",
+        "axiom_mask": "1,2,3",
+        "conclusion_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "frees": "0",
+        "hyp": "0",
+        "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "raw": "{\n \"answer_sha256\": \"fa9fab33687fc3fe9043ef13321fd91bbb597d26b2ec5195ea80302eac6a1e79\",\n \"axiom_mask\": [\n  1,\n  2,\n  3\n ],\n \"conclusion_sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n \"frees\": 0,\n \"hyp\": 0,\n \"object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n \"status\": \"checked\",\n \"theorem\": \"THEOREM_CORRECT\"\n}",
+        "status": "checked",
+        "theorem": "THEOREM_CORRECT"
+      },
+      "version": 1
+    }
+  ]
+}

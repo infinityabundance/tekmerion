@@ -1,0 +1,56 @@
+$ git status --short -- "*.py"
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ git status --short -- TODO.md research/todo-index.json research/decisions research/sealed research/axis-a/proof-consultations.jsonl
+$ git status --short
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/answer_self_containment.rs
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_6a-measurements/
+?? research/receipts/t11_131_6a-rust-corpus-sealed-tools.md
+?? src/bin/answer_self_containment.rs
+?? src/bin/answer_version.rs
+?? src/bin/arm_registry_coverage.rs
+?? src/bin/dev_corpus_ct_loop_gen_loop_select.rs
+?? src/bin/dev_corpus_mont_gen_mont_help_image.rs
+?? src/bin/dev_corpus_mont_gen_mont_help_widths.rs
+?? src/bin/dev_corpus_mont_gen_tactics.rs
+?? src/bin/emission_census.rs
+?? src/bin/sealed_population2_build_artifacts.rs
+?? src/bin/sealed_population3_make_exposure_taxonomy.rs
+?? src/bin/sealed_reserve1_select_reserve1.rs
+?? src/bin/sealed_reserve2_apply_spend.rs
+?? src/bin/sealed_reserve2_build_preregistration.rs
+?? src/bin/sealed_reserve2_select_reserve2.rs
+?? src/bin/sealed_reserve3_apply_spend.rs
+?? src/bin/sealed_reserve3_attempt2_apply_spend_attempt2.rs
+?? src/bin/sealed_reserve3_attempt2_build_manifests.rs
+?? src/bin/sealed_reserve3_attempt2_build_preregistration.rs
+?? src/bin/sealed_reserve3_attempt2_build_run_result.rs
+?? src/bin/sealed_reserve3_attempt2_void_attempt1.rs
+?? src/bin/sealed_reserve3_build_manifests.rs
+?? src/bin/sealed_reserve3_build_preregistration.rs
+?? src/bin/sealed_reserve3_build_targets.rs
+?? src/bin/validate_barrier_manifest.rs
+?? src/tools/answer_version.rs
+?? src/tools/arm_registry_coverage.rs
+?? src/tools/corpus_util.rs
+?? src/tools/dev_corpus_generators.rs
+?? src/tools/dev_corpus_mont.rs
+?? src/tools/dev_corpus_tactics.rs
+?? src/tools/emission_census.rs
+?? src/tools/gen_tactics_snippets.rs
+?? src/tools/sealed_common.rs
+?? src/tools/sealed_manifests.rs
+?? src/tools/sealed_prereg.rs
+?? src/tools/sealed_run_result.rs
+?? src/tools/sealed_select.rs
+?? src/tools/sealed_spend.rs
+?? src/tools/sealed_spend_gate.rs
+?? src/tools/validate_barrier_manifest.rs
+?? tests/dev_corpus_mont_test_constructor.rs
+?? tests/fixtures/t11_131_6a/
+?? tests/t11_131_6a_corpus_sealed_tools.rs

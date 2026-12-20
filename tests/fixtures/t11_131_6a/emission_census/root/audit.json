@@ -1,0 +1,12 @@
+{
+  "tasks": [
+    {
+      "task": "arm.demo.T1_CORRECT",
+      "answer_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "task": "x86.demo.T2_CORRECT",
+      "answer_sha256": "389b9f90e7de3ec66887f307cd4060ab72f62655f2dc6bdbeb67afbc609c8a85"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+let th = MYSTERY 1;;
+let bad = Marshal.to_string th;;

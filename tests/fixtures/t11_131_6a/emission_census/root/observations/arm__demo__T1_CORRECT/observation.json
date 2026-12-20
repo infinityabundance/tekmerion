@@ -1,0 +1,7 @@
+{
+  "task": "arm.demo.T1_CORRECT",
+  "exposure": "development-exposed",
+  "observation": {
+    "answer_sha256": "cffe241d6dc5c15cfbfaac761d7593eb379796abc7db3eae397013eac545724a"
+  }
+}

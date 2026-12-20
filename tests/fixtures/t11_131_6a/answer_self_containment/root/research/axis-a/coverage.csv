@@ -1,0 +1,4 @@
+task,arch,op,family,status,solver,provenance,construction
+arm.foo.THEOREM_CORRECT,arm,foo,p256,official_accepted,,,
+x86.bar.BAR_CORRECT,x86,bar,p384,official_accepted,,,
+arm.pending.PENDING_CORRECT,arm,pending,p256,unsupported,,,

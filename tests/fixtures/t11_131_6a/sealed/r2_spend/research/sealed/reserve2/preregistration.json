@@ -1,0 +1,217 @@
+{
+  "blindness_check": {
+    "corpus": "git:84b59dba7e3a9e0da6092d7e91d288789f340dd4:research/receipts",
+    "exit_code": 1,
+    "finding": "Not blind. The reserve is publicly enumerated in research/axis-a/sealed-reserve.json, research/axis-a/sealed-reserve.md, and research/receipts/xcii599-reserve.md lists all 40 reserve ids, so all 3 selected task ids and the op token 'deamont' are named under research/receipts/** at the immutable commit. This is a protected, development-excluded evaluation reserve run, not a blind or independent-synthesis claim.",
+    "needles": "the 3 selected task ids and the op token 'deamont'",
+    "result_line": "RECEIPT_NAMES_SELECTED ['deamont', 'x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT', 'x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT', 'x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT']",
+    "saved_output": "research/sealed/reserve2/blindness-check-prefreeze.txt",
+    "selected_ops_named": [
+      "deamont"
+    ],
+    "selected_task_ids_named": [
+      "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+      "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+      "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+    ],
+    "selected_task_ids_relaxed": [
+      "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+      "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+      "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+    ],
+    "selected_task_ids_unrelaxed": [],
+    "task_id_relaxation_note": "The 3 selected task ids are covered by an explicit task-id-level relaxation (kind publicly-enumerated-reserve) because the reserve ids are publicly enumerated in research/receipts/xcii599-reserve.md and research/axis-a/sealed-reserve.json. This is a protected, development-excluded reserve run, not a blind/independent-synthesis claim."
+  },
+  "digests": {
+    "active_reserve_file_sha256_at_preregistration": "8699a2a0dada0c3c667a85049fec9c265cfe9186e2dfbe9a7dcdc8604fe1dcf7",
+    "active_reserve_size_at_preregistration": 36,
+    "active_reserve_task_list_sha256_at_preregistration": "56312e98684d76c2304e0c94dbb0d9dbb2399938412c4d6d46aaad5f99ab59ac",
+    "freeze_attestation_sha256": "33f7f594fa11eebf4fa841bd7773c3c963f9765d451a81edc0e976168770896e",
+    "frozen_json_sha256": "f216c5840a916138c8d777ae6b34d5c4d94e4f831dda5c72098700803ff73e22",
+    "guard_manifest_sha256": "c2bc77b8c66925a59c33027b80b75e0a609124b7225a4cf5c3eead6fb37aac5e",
+    "harness_manifest_jail_sha256": "5c4fb5a0b24bb0603b26924cafdb3cd0aeab97ef65993e307b88f5af90e3c225",
+    "harness_manifest_sha256": "c69221d87e2d314b3ca0adc02d99e8d85828770b40d5253eea9df610e1d95049",
+    "problems_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+    "queries_sha256": "4a2c19eb0f860bfe9aa05170c5617bc55f2bc633d184b8c47fc807a4d1dd1400",
+    "targets_sha256": "b779ebeeded81270e8987c38718202dd180e1ceeee38a9c78496bb409f36a3f9"
+  },
+  "engine_build": {
+    "emitters": {
+      "arm": {
+        "path": "target/release/emit",
+        "sha256": "b58f61b7e34fbe245b540dc61e424aba1c713f494b9cfde5efcd81afa8896edc"
+      },
+      "x86": {
+        "path": "target/release/emit_x86",
+        "sha256": "f57db65b0cc6282cb894eac19509603e0a5479612d6c32842b6766fdada17c5b"
+      }
+    },
+    "frozen_json_command": "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/xcii678/sessions.jsonl tools/cap.sh --timeout 300 8G -- python3 tools/freeze_sealed_engine.py --out research/sealed/reserve2/frozen.json",
+    "guard_build": "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/xcii678/sessions.jsonl tools/cap.sh --timeout 1800 8G -- cargo build --locked --offline --release --bin guard",
+    "repro_command": "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/xcii678/sessions.jsonl REPRO_WORKDIR=/mnt/1tb_kingston/Tekmerion/.bench/xcii678/repro-build tools/repro_build.sh",
+    "repro_result": "repro_build: RESULT REPRODUCIBLE (all emitters byte-identical)"
+  },
+  "expected_checks": {
+    "active_reserve_after_spend_size": 33,
+    "active_reserve_disjoint_from_selected_after_spend": true,
+    "blindness_relaxations_required": {
+      "op_relaxation": [
+        "deamont"
+      ],
+      "task_id_relaxation_kind": "publicly-enumerated-reserve",
+      "task_ids": [
+        "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+        "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+        "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+      ]
+    },
+    "freeze_commit_is_immutable_sha": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
+    "frozen_constructor_support": "registered fixed-width MontgomeryReduction shape on x86 (constructor proven at x86 demont p256/p384/p384_alt)",
+    "outcome_policy": "Record each target's verbatim sealed-results row and outcome (proved/refused/crashed) without suppression or retry; no kernel check is performed in this run and no coverage/synthesis claim is made merely from an emitter outcome.",
+    "preflight_gates_expected_ok": [
+      "blindness",
+      "freeze_identity",
+      "jail_selftest",
+      "digest_pins",
+      "reserve"
+    ],
+    "selected_count": 3,
+    "target_shape_class": "fixed_width_x86_demont_inverse_mod"
+  },
+  "freeze_identity": {
+    "attestation": {
+      "emitters": {
+        "arm": {
+          "path": "target/release/emit",
+          "sha256": "b58f61b7e34fbe245b540dc61e424aba1c713f494b9cfde5efcd81afa8896edc"
+        },
+        "x86": {
+          "path": "target/release/emit_x86",
+          "sha256": "f57db65b0cc6282cb894eac19509603e0a5479612d6c32842b6766fdada17c5b"
+        }
+      },
+      "path": "research/sealed/reserve2/freeze-attestation.json",
+      "sha256": "33f7f594fa11eebf4fa841bd7773c3c963f9765d451a81edc0e976168770896e",
+      "tools_tree_digest": "23434370d74e9495d0ab6a0ce5595363db09c78ee31654d763da0efe060b5927",
+      "verify_line": "ATTESTATION_VERIFIED path=research/sealed/reserve2/freeze-attestation.json freeze_tag=84b59dba7e3a9e0da6092d7e91d288789f340dd4 source_commit=84b59dba7e3a9e0da6092d7e91d288789f340dd4 tools_tree_digest=23434370d74e9495d0ab6a0ce5595363db09c78ee31654d763da0efe060b5927 emitters=arm,x86"
+    },
+    "commit": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
+    "freeze_tag": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
+    "kind": "commit-sha",
+    "note": "Immutable commit SHA at dispatch (branch staging, no tag created). Live release emitters were verified by byte-reproducible rebuild (tools/repro_build.sh) and match target/release/{emit,emit_x86}."
+  },
+  "generated_for": "xcii679 / T11.109.1 (reserve2 jailed reserve run)",
+  "harness_repo_root": "/mnt/1tb_kingston/Tekmerion",
+  "record_rule": {
+    "preregistration_bytes_fixed_before_preflight": true,
+    "preregistration_hashed_and_ots_anchored_before_preflight": true,
+    "receipt_written_after_run": true,
+    "spend_applied_after_preregistration_anchor_before_preflight": true
+  },
+  "relaxations": [
+    {
+      "kind": "public-reserve-enumeration-op-relaxation",
+      "ops": [
+        "deamont"
+      ],
+      "reason": "The selected op token is already named in research/receipts/** because the reserve is publicly enumerated by design. No claim of blindness is made."
+    },
+    {
+      "kind": "publicly-enumerated-reserve",
+      "reason": "The reserve ids are publicly enumerated in research/receipts/xcii599-reserve.md and research/axis-a/sealed-reserve.json, so the 3 selected task ids are already named under research/receipts/**. This task-id-level relaxation covers exactly those 3 preregistered ids. This is a protected, development-excluded reserve run, NOT a blind/independent-synthesis claim.",
+      "tasks": [
+        "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+        "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+        "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+      ]
+    }
+  ],
+  "reserve": {
+    "active_file_sha256": "8699a2a0dada0c3c667a85049fec9c265cfe9186e2dfbe9a7dcdc8604fe1dcf7",
+    "active_path": "research/axis-a/sealed-reserve.json",
+    "active_size": 36,
+    "active_task_list_sha256": "56312e98684d76c2304e0c94dbb0d9dbb2399938412c4d6d46aaad5f99ab59ac",
+    "note": "At selection and preregistration time the active reserve had 36 ids (after the reserve1 spend). It is archived byte-identically as research/axis-a/sealed-reserve-v2.json after this preregistration is fixed and OTS-anchored, before preflight; the 3 selected ids are then spent and the active list becomes 33 ids.",
+    "schema": "tekmerion.sealed-reserve.v1",
+    "seed": "T11.101 reserve v1",
+    "seed_sha256": "6802ea90bf98d40fb5f7d1da42d06128de8b26c37483e6311942d3d6edef3bb2"
+  },
+  "reserve_spend": {
+    "applied_after_preregistration_fixed_and_anchored": true,
+    "applied_before_preflight": true,
+    "archive": "research/axis-a/sealed-reserve-v2.json",
+    "archive_ots": "research/axis-a/sealed-reserve-v2.json.ots",
+    "planned_active_size": 33,
+    "planned_spent_ids": [
+      "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+      "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+      "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+    ],
+    "run_label": "reserve2 (xcii679 / T11.109.1)",
+    "spent_record": "research/axis-a/sealed-reserve-spent.json"
+  },
+  "schema": "tekmerion-sealed-reserve2-preregistration/v1",
+  "selected_ops": [
+    "deamont"
+  ],
+  "selected_task_ids": [
+    "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+    "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+    "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+  ],
+  "selection_rule": {
+    "classification": "research/experiments/xcii678/classify_reserve.py",
+    "classification_counts": {
+      "by_class": {
+        "constant_multiply_mod": 2,
+        "curve_group_point_scalar": 16,
+        "fixed_width_x86_demont_inverse_mod": 3,
+        "forward_montgomery_conversion": 3,
+        "modular_inverse": 1,
+        "post_quantum_mldsa": 3,
+        "post_quantum_mlkem": 7,
+        "variable_length_montgomery_reduction": 1
+      },
+      "in_scope": 3,
+      "out_of_scope": 33,
+      "total": 36
+    },
+    "classification_path": "research/experiments/xcii678/reserve-classification.json",
+    "classification_sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a",
+    "max_targets": 4,
+    "ordering": "selected ids sorted by task id",
+    "rule": "Among active reserve ids classified in-scope for a frozen constructor by public query shape alone, take all sorted by task id, up to 4 targets; if none, do not spend.",
+    "selector": "research/sealed/reserve2/select_reserve2.py",
+    "written_before_any_engine_run": true
+  },
+  "status": "preregistered-before-spend-and-preflight",
+  "targets": [
+    {
+      "arch": "x86",
+      "family": "p256_alt",
+      "object_sha256": "f1893ca2220a6f0c321c7f0a969cd4a6dae5242d18d1d6bab708922536275b8b",
+      "op": "deamont",
+      "query_shape_class": "fixed_width_x86_demont_inverse_mod",
+      "spec_sha256": "84eb301e681631249546a716358984d3569276c08d7ad9f982fb23e3dc802f0b",
+      "task": "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "p384",
+      "object_sha256": "8c1a5a4c036aa2ecfbc68091249e113312e8cfebec061dedfba9b123c678cccc",
+      "op": "deamont",
+      "query_shape_class": "fixed_width_x86_demont_inverse_mod",
+      "spec_sha256": "20c683a8c7499ea40780e069e58e0d31084e8e5db959ef2fca6764a1ad888947",
+      "task": "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "p384_alt",
+      "object_sha256": "d3ecfcc9c3b98b8886e76d7ad09dfd2de09a6af86c2a26add2212626b82b6707",
+      "op": "deamont",
+      "query_shape_class": "fixed_width_x86_demont_inverse_mod",
+      "spec_sha256": "5cf2e6291d0eb3ba4eed42c9c1b7a939d964ad9eb7f37d553aeeb3e02e8f6dcf",
+      "task": "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+    }
+  ]
+}

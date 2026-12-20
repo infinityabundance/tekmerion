@@ -1,0 +1,5 @@
+reserve_sha256 8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba
+selected ['arm.bignum_modinv.BIGNUM_MODINV_CORRECT', 'arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT', 'x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT', 'x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT']
+RECEIPT_NAMES_SELECTED ['arm.bignum_modinv.BIGNUM_MODINV_CORRECT', 'arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT', 'cmul', 'modinv', 'tomont', 'x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT', 'x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT']
+selected_task_ids_named ['arm.bignum_modinv.BIGNUM_MODINV_CORRECT', 'arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT', 'x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT', 'x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT']
+selected_ops_named ['cmul', 'modinv', 'tomont']

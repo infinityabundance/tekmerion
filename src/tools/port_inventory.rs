@@ -270,6 +270,11 @@ const CALLER_SCAN_EXCLUDES: &[&str] = &[
     "research/receipts/t11_131_4-measurements/",
     "tests/t11_131_4_evidence_benchmark_tools.rs",
     "tests/fixtures/t11_131_4/",
+    "research/receipts/t11_131_6a-rust-corpus-sealed-tools.md",
+    "research/receipts/t11_131_6a-measurements/",
+    "tests/t11_131_6a_corpus_sealed_tools.rs",
+    "tests/dev_corpus_mont_test_constructor.rs",
+    "tests/fixtures/t11_131_6a/",
 ];
 
 const CALLER_SCAN_EXTENSIONS: &[&str] = &[

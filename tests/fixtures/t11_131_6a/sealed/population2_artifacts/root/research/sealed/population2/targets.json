@@ -1,0 +1,5 @@
+{
+  "targets": [
+    {"task": "arm.demo.DEMO_CORRECT", "arch": "arm", "object": ".bench/s2n-bignum/arm/generic/bignum_demo.o", "object_sha256": "3bf7b6f0c422a151a1139d72b8316b703bf6724540b3a87f012527ba56d0a8b0", "spec": "research/specs/bignum_demo.ml", "spec_sha256": "34197f758d0c226a740212b6af647697a8ea1669b2d08087f6876b1a94cfdb29"}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "claim_class": "templated",
+  "digests": {
+    "frozen_json_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "attempt1_preregistration_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "attempt1_run_result_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+    "freeze_attestation_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+    "guard_manifest_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+    "harness_manifest_jail_sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+  },
+  "execution_mode": {"memory_cap": "2G"},
+  "exact_commands": {"emission": "emit-cmd", "cold_capture": "cold-cmd"},
+  "frozen_engine": {
+    "adjudicator_binary": {"sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    "engine_binaries": {"emit": {"sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "emit_x86": {"sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}},
+    "guard_binary": {"sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+  },
+  "freeze_identity": {"commit": "0123456789abcdef0123456789abcdef01234567"},
+  "targets": [{"object_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "query_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}],
+  "sealed_clean_image": {"manifest_sha256": "1212121212121212121212121212121212121212121212121212121212121212", "freeze_digest": "3434343434343434343434343434343434343434343434343434343434343434", "meta_sha256": "5656565656565656565656565656565656565656565656565656565656565656", "allowlist_sha256": "7878787878787878787878787878787878787878787878787878787878787878"}
+}

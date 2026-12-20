@@ -1,0 +1,128 @@
+{
+  "protocol": "tekmerion-sealed-clean-image",
+  "version": 1,
+  "description": "Explicit allowlist for the sealed-clean HOL/kernel image. The image is assembled only from these foundational-environment, approved-machine-semantics and generic-tactic inputs; it is never derived by deleting theorems from a development session and never contains target-specific proofs, relationships or search hints (including Mont_help or Dev_moduli).",
+  "construction": {
+    "method": "explicit-allowlist-assembly",
+    "development_session_deletion": false,
+    "mont_help_loaded": false,
+    "mont_help_image_loaded": false,
+    "target_specific_proofs": false
+  },
+  "kernel": {
+    "modules": [
+      "Hol_lib",
+      "Hol_loader",
+      "Bignum"
+    ],
+    "files": [
+      ".bench/hol-light-stamp3/hol_lib.cmxa",
+      ".bench/hol-light-stamp3/hol_lib.a",
+      ".bench/hol-light-stamp3/hol_lib.cmi",
+      ".bench/hol-light-stamp3/hol_lib.cmx",
+      ".bench/hol-light-stamp3/hol_lib.o",
+      ".bench/hol-light-stamp3/hol_lib.ml",
+      ".bench/hol-light-stamp3/hol_lib_inlined.ml",
+      ".bench/hol-light-stamp3/hol_loader.cmi",
+      ".bench/hol-light-stamp3/hol_loader.cmx",
+      ".bench/hol-light-stamp3/hol_loader.o",
+      ".bench/hol-light-stamp3/hol_loader.ml",
+      ".bench/hol-light-stamp3/bignum.cmi",
+      ".bench/hol-light-stamp3/bignum.cmx",
+      ".bench/hol-light-stamp3/bignum.o",
+      ".bench/hol-light-stamp3/hol.sh"
+    ]
+  },
+  "architectures": {
+    "arm": {
+      "modules": [
+        "X25_prelude_arm",
+        "X25_defs",
+        "X25_bignum_defs"
+      ],
+      "library_files": [
+        ".bench/xcii34/gen/x25_prelude_arm.ml",
+        ".bench/xcii34/gen/x25_prelude_arm.cmi",
+        ".bench/xcii34/gen/x25_prelude_arm.cmx",
+        ".bench/xcii34/gen/x25_prelude_arm.o",
+        ".bench/xcii34/gen/x25_defs.ml",
+        ".bench/xcii34/gen/x25_defs.cmi",
+        ".bench/xcii34/gen/x25_defs.cmx",
+        ".bench/xcii34/gen/x25_defs.o",
+        ".bench/xcii34/gen/x25_bignum_defs.ml",
+        ".bench/xcii34/gen/x25_bignum_defs.cmi",
+        ".bench/xcii34/gen/x25_bignum_defs.cmx",
+        ".bench/xcii34/gen/x25_bignum_defs.o"
+      ]
+    },
+    "x86": {
+      "modules": [
+        "X25_prelude_x86",
+        "X25_defs",
+        "X25_bignum_defs"
+      ],
+      "library_files": [
+        ".bench/xcii34/gen/x25_prelude_x86.ml",
+        ".bench/xcii34/gen/x25_prelude_x86.cmi",
+        ".bench/xcii34/gen/x25_prelude_x86.cmx",
+        ".bench/xcii34/gen/x25_prelude_x86.o",
+        ".bench/xcii34/gen/x25_defs.ml",
+        ".bench/xcii34/gen/x25_defs.cmi",
+        ".bench/xcii34/gen/x25_defs.cmx",
+        ".bench/xcii34/gen/x25_defs.o",
+        ".bench/xcii34/gen/x25_bignum_defs.ml",
+        ".bench/xcii34/gen/x25_bignum_defs.cmi",
+        ".bench/xcii34/gen/x25_bignum_defs.cmx",
+        ".bench/xcii34/gen/x25_bignum_defs.o"
+      ]
+    }
+  },
+  "extras_allowed_in_plugin_open": [
+    "X25_bignum_defs"
+  ],
+  "runtime_external_modules": [
+    "Big_int_Z",
+    "Bignum",
+    "Q",
+    "Z"
+  ],
+  "prohibited_module_names": [
+    "Mont_help",
+    "mont_help",
+    "Dev_moduli",
+    "dev_moduli",
+    "Dev_moduli_mod",
+    "X25_bridge"
+  ],
+  "prohibited_module_prefixes": [
+    "X34_t_",
+    "X100_t_",
+    "X245_t_",
+    "X314_t_"
+  ],
+  "prohibited_file_names": [
+    "TEKMERION_PRELOADED_IMAGE_MARKER",
+    "mont_help.ml",
+    "mont_help.cmi",
+    "mont_help.cmx",
+    "mont_help.image",
+    "dev_moduli.ml",
+    "dev_moduli.cmi",
+    "dev_moduli.cmx"
+  ],
+  "prohibited_environment_tokens": [
+    "TEKMERION_PRELOADED_IMAGE_MARKER_V1",
+    "Marshal.from_string",
+    "mont_help.image",
+    "research/dev-corpus",
+    "new_axiom",
+    "CHEAT_TAC"
+  ],
+  "prohibited_plugin_tokens": [
+    "TEKMERION_PRELOADED_IMAGE_MARKER_V1",
+    "Marshal.from_string",
+    "mont_help.image",
+    "mont_help.ml"
+  ],
+  "max_evidence_blob_bytes": 8388608
+}

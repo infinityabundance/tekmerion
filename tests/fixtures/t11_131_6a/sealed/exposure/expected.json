@@ -1,0 +1,121 @@
+{
+  "classes": {
+    "census-only": "appears only as a typed refusal/emission in a census receipt; its own kernel output was never used to change the constructor, and no human proof was opened",
+    "clean-object": "a synthetic/mutated object with no human proof and no development iteration",
+    "consulted": "the human proof was opened/read at any point",
+    "development-exposed": "the constructor was iterated against this target's own kernel output, its emitted ranges were compared with its hand proof, or the target was emitted while diagnosing the harness",
+    "unknown": "the records do not decide census-only vs development-exposed; never treated as clean or selectable"
+  },
+  "generated_by": "research/sealed/population3/make_exposure_taxonomy.py",
+  "generated_for": "xcii580",
+  "policy": "Harness diagnosis uses exposed targets only: emitting a target while diagnosing the harness makes it development-exposed for any later sealed run, regardless of the kernel outcome.",
+  "question": "For each sealed target and each population-3 candidate, what do the records establish about human-proof consultation and constructor development? A target is selectable only if it is neither consulted nor development-exposed.",
+  "ruling": "No target named in construction-exposure.json is clean. The four ARM fixed-modulus demont census targets and arm.bignum_demont_p384 are development-exposed; arm.bignum_demont_p384 was emitted repeatedly during harness diagnosis before the population-3 run and is therefore development-exposed regardless of the kernel outcome (its kernel run did not close). The four x86 demont census targets are unknown. The remaining 27 population-2 census targets appear only as typed refusals in XCII.546 and are census-only. The population-3 selection was drawn from the census-only class, but one selected target (arm.bignum_demont_p384) became development-exposed during diagnosis, so the recorded run is not an evaluation of a clean target.",
+  "schema": "tekmerion.exposure-taxonomy.v1",
+  "sealed_targets": [
+    {
+      "arch": "arm",
+      "basis": [
+        "proof opened"
+      ],
+      "evidence_section": [
+        "S1"
+      ],
+      "exposure_class": "consulted",
+      "family": "p256",
+      "human_proof_consulted": "yes",
+      "kernel_checked_by_constructor": true,
+      "op": "alpha",
+      "source": "research/axis-a/construction-exposure.json",
+      "status": "unsupported",
+      "task": "arm.alpha.ALPHA_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "p384",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "beta",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.beta.BETA_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "emitted during diagnosis"
+      ],
+      "evidence_section": [
+        "S2"
+      ],
+      "exposure_class": "development-exposed",
+      "family": "p384",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "demont",
+      "source": "research/axis-a/construction-exposure.json",
+      "status": "unsupported",
+      "task": "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+    }
+  ],
+  "selected_population": [
+    {
+      "arch": "arm",
+      "basis": [
+        "emitted during diagnosis"
+      ],
+      "diagnosis_emissions": {
+        "count": 2
+      },
+      "exposure_class": "development-exposed",
+      "family": "p384",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "demont",
+      "source": "research/axis-a/construction-exposure.json",
+      "status": "unsupported",
+      "task": "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "Selected only because its full task id appears in no file under research/receipts/ and it is an `unsupported` Axis A row; there is no constructor output for its shape, so its kernel output was never used.",
+        "XCII.546 types the modular-inverse family as modular_conditional_inverse and returns a typed refusal (`needs modular inverse witness`); the full task id appears in no receipt."
+      ],
+      "exposure_class": "census-only",
+      "family": "p521",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "inv",
+      "source": "research/sealed/coverage-at-freeze.csv",
+      "status": "unsupported",
+      "task": "arm.gamma.GAMMA_CORRECT"
+    }
+  ],
+  "sources": [
+    "research/axis-a/construction-exposure.json",
+    "research/sealed/population2/harness-manifest.json",
+    "research/sealed/coverage-at-freeze.csv",
+    "research/receipts/xcii546-postcondition-shapes.md",
+    "research/sealed/population3/targets.json"
+  ],
+  "summary": {
+    "consulted_or_development_exposed_selected": 1,
+    "sealed_targets_by_class": {
+      "census-only": 1,
+      "consulted": 1,
+      "development-exposed": 1
+    },
+    "sealed_targets_total": 3,
+    "selected_population_by_class": {
+      "census-only": 1,
+      "development-exposed": 1
+    },
+    "selected_population_total": 2
+  },
+  "supersedes_generated_for": "xcii575"
+}

@@ -1,0 +1,75 @@
+{
+  "anchored_artifacts": {
+    "object": {
+      "path": ".bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+      "sha256": "ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da"
+    },
+    "preregistration": {
+      "edited": false,
+      "path": "research/sealed/reserve3/preregistration.json",
+      "sha256": "6f68fa637f9878bbbbcb61b0cb02196a29ec930c6b324f03685d36c6cbf464f8"
+    },
+    "preregistration_ots": {
+      "edited": false,
+      "path": "research/sealed/reserve3/preregistration.json.ots",
+      "sha256": "b4acde9d8273deb092fb54c510d86abe16df2f06d3334fa8f2aebcf7201cf036"
+    },
+    "query": {
+      "path": "research/sealed/reserve3/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+      "sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5"
+    },
+    "run_result": {
+      "edited": false,
+      "path": "research/sealed/reserve3/run-result.json",
+      "sha256": "31299e0af2f92deea71c2e2b8bd2565ca68ad6a8002c3df421886a805d1c861d"
+    }
+  },
+  "append_only": true,
+  "attempt": 1,
+  "attempt1_record_retained": true,
+  "generated_by": "research/sealed/reserve3/attempt2/void_attempt1.py",
+  "generated_for": "T11.118.5 (XCII.750) append-only void of reserve3 attempt 1",
+  "note": "The anchored attempt-1 preregistration and run-result bytes are not edited; this append-only record voids the spent status of attempt 1 and returns the target to the active reserve before attempt 2. The attempt-1 history remains in the spent ledger's voids/attempts lists.",
+  "pre_void_reserve": {
+    "active_file_sha256": "a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624",
+    "active_path": "research/axis-a/sealed-reserve.json",
+    "active_size": 32,
+    "active_task_list_sha256": "91e34895673f97f77cefa8e9514b9f955a95ba2961a47ba16fff32489993fc42",
+    "spent_count": 8,
+    "spent_path": "research/axis-a/sealed-reserve-spent.json",
+    "spent_record_sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4",
+    "target_in_active": false,
+    "target_in_spent": true
+  },
+  "reason": "attempt 1 was refused before the kernel at op_of/CLI routing (the frozen emitter's task-id operation registry lacked the generic 'tomont' token); only the object SHA-256 was computed; the object was not decoded, disassembled or copied; no answer and no kernel state were produced",
+  "refusal": {
+    "answer_emitted": false,
+    "attempt_budget": 1,
+    "before_kernel": true,
+    "emission_attempts": 1,
+    "kernel_attempts": 0,
+    "kernel_state": null,
+    "object_copied": false,
+    "object_decoded": false,
+    "object_disassembled": false,
+    "object_sha256_computed": true,
+    "refusal_line": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT\"",
+    "stage": "op_of/CLI routing"
+  },
+  "reserve_effect": {
+    "active_size_after_void": 33,
+    "active_task_list_sha256_after_void": "a75e896a59444f12fd27d9e76e78db370a78d8b9e8a44b8cb753b4276173a77a",
+    "archived_active_snapshot": "research/axis-a/sealed-reserve-v4.json",
+    "archived_active_snapshot_sha256": "a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624",
+    "archived_active_snapshot_task_list_sha256": "91e34895673f97f77cefa8e9514b9f955a95ba2961a47ba16fff32489993fc42",
+    "archived_spent_snapshot": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+    "archived_spent_snapshot_sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4",
+    "return_target_to_active_reserve": true,
+    "spent_count_after_void": 7,
+    "target": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+  },
+  "schema": "tekmerion.sealed-reserve-void/v1",
+  "statement": "second attempt; first refused at routing before the kernel",
+  "status": "voided",
+  "target": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+}

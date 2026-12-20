@@ -1,0 +1,1 @@
+validate_barrier_manifest: refused: deny path /tmp/tekmerion-t11-131-6a-barrier/allow/inner is inside allow path /tmp/tekmerion-t11-131-6a-barrier/allow

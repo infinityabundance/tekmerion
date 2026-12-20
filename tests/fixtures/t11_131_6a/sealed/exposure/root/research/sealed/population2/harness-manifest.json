@@ -1,0 +1,7 @@
+{
+  "tasks": [
+    {"task": "arm.alpha.ALPHA_CORRECT"},
+    {"task": "arm.beta.BETA_CORRECT"},
+    {"task": "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"}
+  ]
+}

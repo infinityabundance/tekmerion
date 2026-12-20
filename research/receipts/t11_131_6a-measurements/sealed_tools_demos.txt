@@ -1,0 +1,138 @@
+=== sealed_reserve1_select_reserve1 --dry-run
+$ target/debug/sealed_reserve1_select_reserve1 --dry-run
+rc=0
+reserve_sha256 8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba
+selected ['arm.bignum_modinv.BIGNUM_MODINV_CORRECT', 'arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT', 'x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT', 'x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT']
+RECEIPT_NAMES_SELECTED ['arm.bignum_modinv.BIGNUM_MODINV_CORRECT', 'arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT', 'cmul', 'modinv', 'tomont', 'x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT', 'x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT']
+selected_task_ids_named ['arm.bignum_modinv.BIGNUM_MODINV_CORRECT', 'arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT', 'x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT', 'x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT']
+selected_ops_named ['cmul', 'modinv', 'tomont']
+cmp stdout: identical
+=== sealed_reserve2_select_reserve2
+$ target/debug/sealed_reserve2_select_reserve2 (committed active reserve)
+selected task not in active reserve: x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT
+rc=1
+$ TEKMERION_REPO_ROOT=FIXTURE target/debug/sealed_reserve2_select_reserve2 --write-targets --out TMP/targets.json
+wrote /tmp/tmp.CuQaCijABf/targets.json
+selected_task_ids 
+targets_count 0
+targets_sha256 b4fa44495fe88e6ee0fb2517f8e755b32abb3411d19583e872713b6ec669a186
+rc=0
+cmp targets.json: identical
+=== sealed preregistration builders (read-only no-write)
+$ target/debug/sealed_reserve2_build_preregistration
+preregistration_sha256 0b532202b95ca41bfd5e504bfc339ef2ad640a5de8ed2851fb7367a9e733d040
+rc=0
+$ target/debug/sealed_reserve3_build_preregistration
+preregistration_sha256 740e1a2ee85c9d26fe7884d346ccc2fee1a284e2108a38838edd7e2ede7e4513
+rc=0
+$ target/debug/sealed_reserve3_attempt2_build_preregistration (committed live state)
+reserve3 attempt2: arm emitter disagrees with frozen.json
+rc=1
+$ TEKMERION_REPO_ROOT=TMP/a2p target/debug/sealed_reserve3_attempt2_build_preregistration --write
+wrote research/sealed/reserve3/attempt2/preregistration.json
+preregistration_sha256 e3d698c961357501514debd43385b22c315fb689de961631d243ab401fb41d32
+rc=0
+cmp re-rooted preregistration: identical
+=== sealed manifest builders (read-only no-write)
+$ target/debug/sealed_reserve3_build_targets
+rc=0
+targets_sha256 55234a8fdd7a2077de82b3d8ffb25cd20d66a2660f984209bdaa4cd3d7e7cd67
+cmp build_targets: identical
+$ target/debug/sealed_reserve3_build_manifests --freeze-commit 51675cfb03ef28d45825d73363c6eae39f44be3e
+rc=0
+harness-manifest.json_sha256 1a4805213fc3593bf56ffb5d74b3231cc849ea78d2f2c4c93b693e88848dcec4
+harness-manifest-jail.json_sha256 8dd671d8fa339d05b61ef33e0ab2320bd58eb1e868ec8c8e5b004307f0613881
+guard-manifest.json_sha256 dca41c2c2b29b8f529a4ec70f43c46392d6825684ed0c685ab413500361847c0
+cmp reserve3 build_manifests: identical
+$ target/debug/sealed_reserve3_attempt2_build_manifests --freeze-commit 2ce4f8db7933adf61b8c1176d6f5b3849c5fe8d1
+rc=0
+targets.json_sha256 6f1e6f6e4d022ed444eb22887af92b151d43fdf578aca0ea1dbcd6b63faccba9
+harness-manifest.json_sha256 6a8f0cf3ffaefdc2a4a9ff8166e38d0aa4e1871d742137072ea45633f4bf2cb4
+harness-manifest-jail.json_sha256 16963cafe2363c5e61884b46b81474f2e931937eb599a878c1e911cc9fe0a328
+guard-manifest.json_sha256 dd4ce052481dd91a68c0f46c20ff71c0a0857c6b856a30f023cc335f38175b03
+cmp attempt2 build_manifests: identical
+=== population2 build_artifacts fixture
+$ TEKMERION_REPO_ROOT=TMP/p2 target/debug/sealed_population2_build_artifacts both
+extract_sealed_queries: wrote /tmp/tmp.CuQaCijABf/p2/research/sealed/population2/queries.json (extracted=1, absent=0, targets=1)
+wrote research/sealed/population2/harness-manifest.json (1 tasks)
+manifest_sha256 108f47765dce6b8e527b97a21cef88f10a2163e54728e34b6c32d45aaf55feb4
+rc=0
+cmp queries.json: identical
+cmp harness-manifest.json: identical
+=== population3 make_exposure_taxonomy fixture
+$ TEKMERION_REPO_ROOT=TMP/ex target/debug/sealed_population3_make_exposure_taxonomy
+wrote /tmp/tmp.CuQaCijABf/ex/research/sealed/population3/exposure-taxonomy.json
+sealed classes: {'census-only': 1, 'consulted': 1, 'development-exposed': 1}
+selected classes: {'census-only': 1, 'development-exposed': 1}
+rc=0
+cmp exposure-taxonomy.json: identical
+=== sealed reserve2 apply_spend fixture
+$ TEKMERION_REPO_ROOT=TMP/r2 target/debug/sealed_reserve2_apply_spend
+rc=0
+active_size 33
+active_file_sha256 656c65d939f2285dfcbba7e9a5c725376daa4358d5454fbed3d936149dd5105b
+active_task_list_sha256 a75e896a59444f12fd27d9e76e78db370a78d8b9e8a44b8cb753b4276173a77a
+spent_record_sha256 7cd706d5fec353156ee2b76dba6f8b56a8c9c58ca37d938cb82162ad18fadfe3
+spent_count 7
+spent_ids x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT,x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT,x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT
+cmp stdout: identical
+cmp active reserve: identical
+cmp spent record: identical
+=== sealed reserve3 apply_spend fixture (pre-spend restored)
+$ TEKMERION_REPO_ROOT=TMP/r3 target/debug/sealed_reserve3_apply_spend
+rc=0
+active_size 32
+active_file_sha256 a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624
+active_task_list_sha256 91e34895673f97f77cefa8e9514b9f955a95ba2961a47ba16fff32489993fc42
+spent_record_sha256 a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4
+spent_count 8
+spent_ids arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
+plan_gate_ok true
+wrote true
+cmp stdout: identical
+cmp active reserve: identical
+cmp spent record: identical
+=== sealed reserve3 attempt2 apply_spend_attempt2 fixture
+$ TEKMERION_REPO_ROOT=TMP/a2s target/debug/sealed_reserve3_attempt2_apply_spend_attempt2
+rc=0
+active_size 32
+active_file_sha256 2bf9ac5b45f6ac1c44529ce085a0b10ff5a4f2b868d6f94e6a4280c3d0852111
+active_task_list_sha256 91e34895673f97f77cefa8e9514b9f955a95ba2961a47ba16fff32489993fc42
+spent_record_sha256 2c181d57634d0d41d73159679a74b0500699003a1e713217bd428f28848a9a28
+spent_count 8
+spent_ids arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
+attempt 2
+void_record_sha256 abcf4c94a3c28f4de6fa45b6063a5041cb6f4be524950a1cc954e331ae84ec1b
+plan_gate_ok true
+wrote true
+cmp stdout: identical
+cmp active reserve: identical
+cmp spent record: identical
+=== sealed reserve3 attempt2 void_attempt1 fixture
+$ TEKMERION_REPO_ROOT=TMP/void target/debug/sealed_reserve3_attempt2_void_attempt1 --write-record
+wrote research/sealed/reserve3/void-attempt1.json
+void_record_sha256 abcf4c94a3c28f4de6fa45b6063a5041cb6f4be524950a1cc954e331ae84ec1b
+wrote research/axis-a/sealed-reserve-v4.json
+archived_v4_sha256 a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624
+wrote research/axis-a/sealed-reserve-spent-reserve3-attempt1.json
+archived_spent_snapshot_sha256 a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4
+rc=0
+cmp void record: identical
+$ TEKMERION_REPO_ROOT=TMP/void target/debug/sealed_reserve3_attempt2_void_attempt1 --apply
+active_size 33
+active_file_sha256 22c81e2e7553d14c56543162ee830eeccbc6b10a7e2d92162aa2010f3e190e29
+active_task_list_sha256 a75e896a59444f12fd27d9e76e78db370a78d8b9e8a44b8cb753b4276173a77a
+spent_record_sha256 b7b00bb0d98639f63c9e438f71a54dbc38dabd36e4dc6704ea517d8ecdd2e747
+spent_count 7
+void_record_sha256 abcf4c94a3c28f4de6fa45b6063a5041cb6f4be524950a1cc954e331ae84ec1b
+void_record_ots_sha256 469ec344478173f0ecd9e26b0fa48f320832e9125086fb329eca55ca896410eb
+wrote true
+rc=0
+cmp active reserve: identical
+cmp spent record: identical
+=== sealed attempt2 build_run_result fixture
+$ TEKMERION_REPO_ROOT=TMP/rr target/debug/sealed_reserve3_attempt2_build_run_result
+wrote research/sealed/reserve3/attempt2/run-result.json
+run_result_sha256 c2b585164b633a2f43a1a056121041958120b0293eea62f49565da72c738f270
+rc=0
+cmp run-result.json: identical
