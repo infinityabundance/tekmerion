@@ -1,0 +1,2 @@
+74696:ANSWER_EXCEPTION: Failure("FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms (limit 4)")
+74698:Failure("FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms (limit 4)")

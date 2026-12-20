@@ -1,0 +1,114 @@
+{
+  "bridge_done": 12,
+  "bridge_entry": 13,
+  "cap_lines": [
+    {
+      "line": "cap_rss.sh: WARNING: inherited RLIMIT_AS=8388608 is active; cgroup memory.max is not the sole memory limit (invoke cap_rss.sh standalone or via tools/cap.sh --no-rlimit)",
+      "source": "capture"
+    },
+    {
+      "line": "cap.sh: group=2762216 rc=124 sampled_group_peak_rss_kb=1070976 max_process_vmhwm_kb=1070976 elapsed_s=501.035 rlimit_as=disabled",
+      "source": "capture"
+    },
+    {
+      "line": "cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2761224-i2760310.scope rss_cap_bytes=8589934592 rss_cap=8G rc=5 memory.max=8589934592 memory.swap.max=0 memory.peak_bytes=1207267328 memory.peak_kb=1178972 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/.bench/t11_126_10/final_target2/rss-samples.jsonl rss_samples=523 rss_sampler_rc=0 decision=none rlimit_as=8388608",
+      "source": "capture"
+    },
+    {
+      "line": "cap.sh: group=2762216 rc=124 sampled_group_peak_rss_kb=1070976 max_process_vmhwm_kb=1070976 elapsed_s=501.035 rlimit_as=disabled",
+      "source": "transcript"
+    },
+    {
+      "line": "cap.sh: group=2761369 rc=0 sampled_group_peak_rss_kb=285396 max_process_vmhwm_kb=285396 elapsed_s=7.007 rlimit_as=disabled",
+      "source": "compile"
+    }
+  ],
+  "checked": false,
+  "compile_cap": "cap.sh: group=2761369 rc=0 sampled_group_peak_rss_kb=285396 max_process_vmhwm_kb=285396 elapsed_s=7.007 rlimit_as=disabled",
+  "compile_memory_policy": {
+    "ocamlparam": "_,linscan=1",
+    "scope": "measurement harness sealed.ml compile/link only; answer bytes, probe markers and kernel checks unchanged"
+  },
+  "last_marker": "bridge:before_linear",
+  "last_wall_s": 448.030213,
+  "markers": 34512,
+  "max_marker_gc_alloc_bytes": 351334929624,
+  "max_marker_gc_alloc_label": "bridge:before_linear",
+  "max_marker_gc_live_bytes": 774963104,
+  "max_marker_gc_live_label": "bridge:prove_bound:1:2:exit",
+  "max_marker_rss_kb": 1070976,
+  "max_marker_rss_label": "bridge:prove_bound:0:4:exit",
+  "meta_schema": "tekmerion.tomont-memory-diagnosis/v1",
+  "objects": [],
+  "options": {
+    "cap": "8G",
+    "decision": null,
+    "force_gc": false,
+    "full_gc": "off",
+    "full_gc_interval_s": null,
+    "full_gc_max_mb": null,
+    "inner_timeout": 500,
+    "limb_width": 6,
+    "margin": null,
+    "max_nodes": 250000,
+    "memprof": false,
+    "memprof_rate": "0.0001",
+    "memprof_sites": false,
+    "objects": 0,
+    "outer_timeout": 550,
+    "policy": "reserve",
+    "reserve": "8G",
+    "rss_log": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_10/final_target2/rss-samples.jsonl",
+    "skip_decoded": true,
+    "step_stride": 1,
+    "top_relations": 1,
+    "trace": true
+  },
+  "patched_answer": {
+    "bytes": 552328,
+    "sha256": "1131c4fd488e9b8cca468cd9aba0b54e423e6270be5a81a6765ab07de403da96"
+  },
+  "phase_answer": {
+    "bytes": 547663,
+    "sha256": "305189c79994ea71154d9e3b51b875d8113b9ba1d00ed63b3cf12a6734c71a3e"
+  },
+  "pinned_answer": {
+    "bytes": 428057,
+    "path": "/mnt/1tb_kingston/Tekmerion/.bench/t1111185/emission/answer.txt",
+    "sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901",
+    "text_read": false
+  },
+  "rss_summary": {
+    "bytes": 71307,
+    "delta_first_last_bytes": 288444416,
+    "first_bytes": 2064384,
+    "first_elapsed_s": 0.0,
+    "first_epoch_s": 1797736391.143,
+    "input": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_10/final_target2/rss-samples.jsonl",
+    "last_bytes": 290508800,
+    "last_elapsed_s": 521.901,
+    "last_epoch_s": 1797736913.044,
+    "max_bytes": 1205108736,
+    "max_peak_bytes": 1207267328,
+    "min_bytes": 2064384,
+    "n_samples": 523,
+    "overall_slope_bytes_per_s": 1459163.549,
+    "overall_slope_mib_per_s": 1.391567,
+    "path": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_10/final_target2/rss-samples.jsonl",
+    "schema": "tekmerion.rss-sample-summary/v1",
+    "sha256": "d4a57440ff5813ab78f22695cfd1af035c2ab5d6317323e86db7a3cca1fc7e16",
+    "span_s": 521.901,
+    "tail_samples": 131,
+    "tail_slope_bytes_per_s": -2691684.288,
+    "tail_slope_mib_per_s": -2.56699,
+    "tail_window_s": 130.475
+  },
+  "run_rc": 5,
+  "run_wall_s": 522.0455193519592,
+  "source": ".bench/t11_126_10/final_target2.json",
+  "source_bytes": 127906923,
+  "source_sha256": "c7b631a5925ea73efaac0dce38576982940fa45fdab2cea3d069b70c8e9bf3ce",
+  "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+  "verdict_line": null,
+  "workload": "tomont_p384_trace"
+}

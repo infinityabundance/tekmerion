@@ -1,0 +1,19 @@
+test_bool_fact_rows_and_inequalities_are_threaded (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_bool_fact_rows_and_inequalities_are_threaded) ... ok
+test_bounded_binary_force_aggregate_is_generic_and_capped (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_bounded_binary_force_aggregate_is_generic_and_capped) ... ok
+test_bridge_call_sites_route_through_dispatcher (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_bridge_call_sites_route_through_dispatcher) ... ok
+test_certificate_block_is_generic (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_certificate_block_is_generic) ... ok
+test_failed_proof_reclaims_transient_heap_and_bounds_message (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_failed_proof_reclaims_transient_heap_and_bounds_message) ... ok
+test_force_atom_decides_outside_and_never_probes (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_force_atom_decides_outside_and_never_probes) ... ok
+test_general_int_arith_only_behind_guard (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_general_int_arith_only_behind_guard) ... ok
+test_guard_threshold_and_diagnostics (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_guard_threshold_and_diagnostics) ... ok
+test_integer_rounding_and_decide_are_generic (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_integer_rounding_and_decide_are_generic) ... ok
+test_linear_contradiction_is_bounded_and_fail_closed (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_linear_contradiction_is_bounded_and_fail_closed) ... ok
+test_markers_unique (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_markers_unique) ... ok
+test_selftest_assets (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_selftest_assets) ... ok
+test_trace_harness_anchors_match_once (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_trace_harness_anchors_match_once) ... ok
+test_word_linearisation_structural (tests.test_bridge_fwd_cert.BridgeFwdCertStructural.test_word_linearisation_structural) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.003s
+
+OK

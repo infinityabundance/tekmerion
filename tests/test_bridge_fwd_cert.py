@@ -168,6 +168,7 @@ class BridgeFwdCertStructural(unittest.TestCase):
             "fwd_lc_free_limit",
             "fwd_lc_constraint_limit",
             "fwd_lc_cell_limit",
+            "fwd_cert_probe_binary",
         ):
             self.assertIn(name, self.code, name)
         self.assertIn("floor_num", self.code)
@@ -206,6 +207,31 @@ class BridgeFwdCertStructural(unittest.TestCase):
         self.assertIn("FWD_UNCERTIFIABLE_ATOM", self.text)
         self.assertIn("not decidable to 0/1", self.text)
 
+    def test_bounded_binary_force_aggregate_is_generic_and_capped(self):
+        for token in (
+            "fwd_binary_probe_cap = 16",
+            "fwd_binary_probe_rows = 24",
+            "fwd_binary_probe_fuel = 6",
+            "fwd_binary_probe_closure",
+            "fwd_try_prove_binary_force",
+            "fwd_cert_probe_binary",
+            "fwd_extra_ineq_ths",
+        ):
+            self.assertIn(token, self.text, token)
+        body = self.text[self.text.index("let fwd_try_prove_binary_force "):]
+        body = body[: body.index("let fwd_try_force_bound ")]
+        self.assertIn("fwd_cert_probe_binary", body)
+        self.assertIn('fwd_prove_imps "fwd_binary_force"', body)
+        self.assertNotIn("tomont", body.lower())
+        self.assertNotIn("p384", body.lower())
+        call = self.text[self.text.index("let try_probe_restart ()"):]
+        call = call[: call.index("let uncertifiable ()")]
+        self.assertIn("!binary_probe_left <= 0", call)
+        self.assertIn("fwd_try_prove_binary_force", call)
+        self.assertIn("decr binary_probe_left", call)
+        self.assertIn("FWD_SPLIT_LIMIT", self.text)
+        self.assertEqual(self.text.count("try_probe_restart ()"), 3)
+
     def test_bridge_call_sites_route_through_dispatcher(self):
         after = self.text[self.text.index("(* END FWD_CERT_STANDALONE *)") :]
         self.assertNotIn("INT_ARITH_TAC", after)
@@ -218,6 +244,7 @@ class BridgeFwdCertStructural(unittest.TestCase):
             "update_tbl_eq",
             "fwd_final_certificate",
             "fwd_linear_contradiction",
+            "fwd_binary_force",
         ):
             self.assertIn(f'fwd_prove_imps "{label}"', after, label)
 
@@ -356,6 +383,10 @@ class BridgeFwdCertStructural(unittest.TestCase):
             "lc: feasible box yields none",
             "lc: contradictory free bounds yield certificate",
             "lc: consistent free bounds yield none",
+            "probe: x=1 forces 1 under 0..1 bounds",
+            "probe: x=0 forces 0 under 0..1 bounds",
+            "probe: free binary target has no forced value",
+            "probe: non-binary bounds refused",
         ):
             self.assertIn(token, driver, token)
         shim = SHIM.read_text(encoding="utf-8")

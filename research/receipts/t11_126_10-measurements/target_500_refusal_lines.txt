@@ -1,0 +1,1 @@
+57384:cap.sh: TIMEOUT after 500s; process group 2762216 signalled (TERM then KILL)

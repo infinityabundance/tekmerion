@@ -672,6 +672,24 @@ let fwd_cert_decide_atom rows bounds target =
       ("binary", Some l, Some h)
   | _ -> ("uncertifiable", lo, hi);;
 
+(* Bounded binary force probe: if target is certified in integer 0..1 by the
+   supplied bounds and pinning one of 0/1 makes the exact integer interval
+   closure infeasible, the other value is the only candidate.  The value is
+   only a hint: the caller still has to prove the resulting equality in the
+   kernel through the existing linear/integrality certificate engine. *)
+let fwd_cert_probe_binary rows bounds target =
+  match fwd_cert_bound_find bounds target with
+  | (Some l, Some h) when Num.eq_num l fwd_zero && Num.eq_num h fwd_one ->
+      let pin_bad v =
+        let bounds' = fwd_cert_bound_set bounds target (Some v) (Some v) in
+        let (_, infeasible) = fwd_cert_interval_narrow rows bounds' target in
+        infeasible in
+      let z_bad = pin_bad fwd_zero and o_bad = pin_bad fwd_one in
+      if z_bad && not o_bad then Some fwd_one
+      else if o_bad && not z_bad then Some fwd_zero
+      else None
+  | _ -> None;;
+
 (* ------------------------------------------------------------------------- *)
 (* 6a.2 Chvatal-Gomory rounding cuts for large closures.                     *)
 (*                                                                           *)
@@ -2279,6 +2297,73 @@ let fwd_try_force_atom rows tbl target max_rows =
       ("refused", None, None,
        "FWD_UNCERTIFIABLE_ATOM: integer interval closure is infeasible");;
 
+(* Bounded aggregate for residual binary bitval atoms: grow a bounded
+   carry-row closure around the target, probe whether the integer interval
+   propagation refutes one of the two 0/1 values, and prove the forced
+   equality through the guarded linear/integrality certificate engine.  No
+   atom names, literals or targets are inspected; every attempt is bounded
+   by the caps below and any failure falls back to the caller's refusal. *)
+let fwd_binary_probe_cap = 16;;
+let fwd_binary_probe_rows = 24;;
+let fwd_binary_probe_fuel = 6;;
+
+let fwd_binary_probe_closure rows target max_rows =
+  let max_rows = max max_rows 24 in
+  let rec grow frontier selected fuel =
+    if fuel <= 0 || List.length selected >= max_rows then selected
+    else begin
+      let new_rows =
+        List.filter (fun row ->
+          not (List.exists (fun (th',_) -> concl th' = concl (fst row)) selected) &&
+          List.exists (fun a -> List.exists (aconv a) frontier)
+            (fwd_row_atoms row)) rows in
+      if new_rows = [] then selected
+      else begin
+        let rec take_n n l = match n,l with
+          | 0,_ | _,[] -> [] | n,x::xs -> x :: take_n (n-1) xs in
+        let room = max_rows - List.length selected in
+        let nr = take_n room new_rows in
+        let ats = setify (List.concat (List.map fwd_row_atoms nr)) in
+        grow ats (selected @ nr) (fuel - 1)
+      end
+    end in
+  grow [target] [] fwd_binary_probe_fuel;;
+
+let fwd_try_prove_binary_force rows tbl target max_rows =
+  match fwd_tbl_find tbl target with
+  | (Some(lv,_), Some(hv,_)) when Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one ->
+      let selected = fwd_binary_probe_closure rows target max_rows in
+      let eq_ths = List.map fst selected in
+      let atoms = setify (target :: List.concat (List.map fwd_row_atoms selected)) in
+      let bnd_ths = List.concat (List.map (fun a ->
+          let (lo,hi) = fwd_tbl_find tbl a in
+          (match lo with Some(_,th) -> [th] | None -> []) @
+          (match hi with Some(_,th) -> [th] | None -> [])) atoms) in
+      let ths = eq_ths @ bnd_ths @ !fwd_extra_ineq_ths in
+      let rows_forms = List.map snd selected in
+      let bounds_list = List.map (fun a ->
+          let (lo,hi) = fwd_tbl_find tbl a in
+          (a, ((match lo with Some(v,_) -> Some v | None -> None),
+               (match hi with Some(v,_) -> Some v | None -> None)))) atoms in
+      let cands = match fwd_cert_probe_binary rows_forms bounds_list target with
+        | Some v when Num.eq_num v fwd_zero -> [fwd_zero; fwd_one]
+        | Some _ -> [fwd_one; fwd_zero]
+        | None -> [fwd_zero; fwd_one] in
+      let try_val v =
+        let goal = mk_eq(target, bridge_int_lit v) in
+        try
+          let th = fwd_prove_imps "fwd_binary_force" ths goal in
+          Some (List.fold_left (fun acc h -> MP acc h) th ths)
+        with Failure _ -> None in
+      let rec go = function
+        | [] -> None
+        | v :: rest ->
+            (match try_val v with
+             | Some th -> Some (v, th)
+             | None -> go rest) in
+      go cands
+  | _ -> None;;
+
 let fwd_try_force_bound rows tbl target side v max_rows =
   let rec grow frontier selected fuel =
     if fuel <= 0 || List.length selected >= max_rows then selected
@@ -3311,6 +3396,7 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
                   | None -> ()
                 end) cands;
             !tb in
+      let binary_probe_left = ref fwd_binary_probe_cap in
       let rec solve_residual rows_acc forced_acc tbl_acc =
         fwd_extra_ineq_ths := ineq_ths;
         let row_forms = List.map snd rows_acc in
@@ -3383,6 +3469,41 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
                       | Some((lv,_)), Some((hv,_)) ->
                           Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
                       | _ -> false) bad_atoms in
+                  let try_probe_restart () =
+                    if !binary_probe_left <= 0 then None
+                    else
+                      let rec go = function
+                        | [] -> None
+                        | a :: rest ->
+                            if !binary_probe_left <= 0 then None
+                            else begin
+                              decr binary_probe_left;
+                              match fwd_try_prove_binary_force !rows_acc !tbl_ref
+                                      a fwd_binary_probe_rows with
+                              | Some (v, eqth) ->
+                                  let form = match bridge_lf_row_of_thm eqth with
+                                    | Some f -> f
+                                    | None -> failwith "FWD_REAL: cannot linearise probed equality" in
+                                  rows_acc := !rows_acc @ [(eqth, form)];
+                                  forced_acc := !forced_acc @ [(a,v,eqth)];
+                                  tbl_ref := update_tbl_eq !tbl_ref a v eqth;
+                                  let tb_prop = fwd_propagate !rows_acc !tbl_ref in
+                                  let new_forced = fwd_forced_eqs tb_prop atoms in
+                                  List.iter (fun (a2,v2,eqth2) ->
+                                      if not (List.exists (fun (a',_,_) -> aconv a2 a')
+                                                !forced_acc) then begin
+                                        let form2 = match bridge_lf_row_of_thm eqth2 with
+                                          | Some f -> f
+                                          | None -> failwith "FWD_REAL: cannot linearise propagated forced equality" in
+                                        rows_acc := !rows_acc @ [(eqth2, form2)];
+                                        forced_acc := !forced_acc @ [(a2,v2,eqth2)]
+                                      end) new_forced;
+                                  tbl_ref := tb_prop;
+                                  let tb' = try_tight_bounds !rows_acc !tbl_ref in
+                                  Some (solve_residual !rows_acc !forced_acc tb')
+                              | None -> go rest
+                            end in
+                      go split_cands in
                   let uncertifiable () =
                     try_contra ();
                     failwith (Printf.sprintf
@@ -3392,15 +3513,21 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
                       (List.hd (List.rev !refused))) in
                   (match fwd_split_plan fwd_split_limit bad_atoms with
                    | ("refuse", _, n) ->
-                       try_contra ();
-                       failwith (Printf.sprintf
-                         "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
-                         n fwd_split_limit)
+                       (match try_probe_restart () with
+                        | Some res -> res
+                        | None ->
+                            try_contra ();
+                            failwith (Printf.sprintf
+                              "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
+                              n fwd_split_limit))
                    | _ when List.length split_cands > fwd_split_limit ->
-                       try_contra ();
-                       failwith (Printf.sprintf
-                         "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
-                         (List.length split_cands) fwd_split_limit)
+                       (match try_probe_restart () with
+                        | Some res -> res
+                        | None ->
+                            try_contra ();
+                            failwith (Printf.sprintf
+                              "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
+                              (List.length split_cands) fwd_split_limit))
                    | _ ->
                        (match split_cands with
                         | a :: _ ->

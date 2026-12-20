@@ -274,6 +274,22 @@ let () =
   let d_inf, _, _ = fwd_cert_decide_atom row_inf bnd_inf x in
   check "decide: 2*x=1 is infeasible over integers"
     (d_inf = "infeasible");
+
+  (* Bounded binary probe: pinning 0/1 and testing exact integer
+     infeasibility yields the forced value; non-binary bounds refuse. *)
+  let bnd_bin = [(x,(Some b0, Some b1))] in
+  let row_one = [([(x, i 1)], i (-1))] in
+  check "probe: x=1 forces 1 under 0..1 bounds"
+    (match fwd_cert_probe_binary row_one bnd_bin x with
+     | Some u -> Num.eq_num u b1 | None -> false);
+  let row_zero = [([(x, i 1)], i 0)] in
+  check "probe: x=0 forces 0 under 0..1 bounds"
+    (match fwd_cert_probe_binary row_zero bnd_bin x with
+     | Some u -> Num.eq_num u b0 | None -> false);
+  check "probe: free binary target has no forced value"
+    (fwd_cert_probe_binary [] bnd_bin x = None);
+  check "probe: non-binary bounds refused"
+    (fwd_cert_probe_binary row_one bnd_inf x = None);
 ;;
 
 (* --- 5b. Bounded linear contradiction core ------------------------ *)

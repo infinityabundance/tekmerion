@@ -902,20 +902,20 @@ last resort (2–4 splits) and refused beyond.
   *Acceptance:* tracked progress/integrated measurements/receipt; pushed/
   mirrored.
 
-- [ ] **T11.126.10 (P0) Add a bounded generic integrality/carry-chain
-  aggregate for residual bitval quotient atoms.** The development
-  `tomont_p384` proof now closes 10 of 11 encountered outer branches and stops
-  on the 11th with `FWD_SPLIT_LIMIT: refusing to split 10 residual binary
-  atoms (limit 4)`. The branch state has 296 atoms, 248 linear rows and 592
-  bound rows; its reduced real LP is feasible (88 free variables), so a real
-  Farkas contradiction does not exist. Add a bounded generic
-  integer/Chvátal–Gomory aggregate (or per-limb carry-chain aggregate bounds)
-  with kernel-derived certificates and explicit cut/size caps so the 10
-  residual binary atoms are decided/refuted without raising
-  `fwd_split_limit` or opening an unbounded search. Keep generic (no target
+- [ ] **T11.126.11 (P0) Close the 19th forward-Montgomery outer branch and
+  reach a development kernel-checked verdict.** The proof now closes 18 of 19
+  encountered outer branches and stops on the 19th with
+  `FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms (limit 4)`
+  after ~720 s; cgroup peak 1,233,027,072 B, max live 779,881,472 B, so the
+  sub-gigabyte completed-proof target is not yet met. Capture the 19th-branch
+  state, then extend the bounded generic binary-force/carry closure or
+  CG-rounding proof (or derive a compact carry-chain aggregate) within
+  explicit new caps for its 12 residual binary atoms; also investigate the
+  remaining runtime/memory growth so a completed development verdict fits
+  bounded time and sub-gigabyte memory. Keep generic (no target
   branch/modulus/literal), derived kernel rules only, fail-closed refusal on
   caps; keep the pre-programme baseline gate pinned and report memory
-  honestly. *Acceptance:* implementation/tests + dev run verdict or exact
-  blocker + measurement/gate/receipt; pushed/mirrored.
+  honestly. *Acceptance:* implementation/tests + completed dev verdict or
+  exact next blocker + measurement/gate/receipt; pushed/mirrored.
 
 ---
