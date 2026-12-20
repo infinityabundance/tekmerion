@@ -1,0 +1,10 @@
+$ git show HEAD:tools/bridge_fwd_mont.ml | awk "/BEGIN FWD_CERT_STANDALONE/{on=1; next} /END FWD_CERT_STANDALONE/{on=0} on" | sha256sum
+55b18c3a14337417c6a519beda758ff52634631db03e3af09e755b8e99b0688c  -
+$ awk "/BEGIN FWD_CERT_STANDALONE/{on=1; next} /END FWD_CERT_STANDALONE/{on=0} on" tools/bridge_fwd_mont.ml | sha256sum
+55b18c3a14337417c6a519beda758ff52634631db03e3af09e755b8e99b0688c  -
+$ ocaml .bench/t11_126_4/ocaml_lifetime_check.ml
+OK: fwd_clear_attempt_refs clears on return and exception
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ sha256sum research/axis-a/proof-consultations.jsonl
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  research/axis-a/proof-consultations.jsonl

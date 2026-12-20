@@ -1,14 +1,14 @@
 {
   "counts": {
     "active": 71,
-    "archive": 1489,
+    "archive": 1490,
     "blocked": 100,
-    "done": 1489,
+    "done": 1490,
     "in_progress": 220,
     "open": 2026,
     "open_backlog": 1955,
     "todo": 1706,
-    "total": 3515
+    "total": 3516
   },
   "duplicate_ids": [
     "A1",
@@ -11678,6 +11678,19 @@
     },
     {
       "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.126.14",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.126 \u2014 Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Remove source-level retention in `tools/bridge.ml` global caches.** `tools/bridge.ml` still contains long-lived global caches (`bridge_aggregate_cache`, `bridge_aggregate_c..."
+    },
+    {
+      "acceptance_present": true,
       "group": "T11.126",
       "id": "T11.126.2",
       "kind": "archive",
@@ -11707,16 +11720,18 @@
       "title": "(P0) Pin memory gate to the pre-programme baseline and find the extra ~54 MB.** Use the honest matched pre-change baseline 404,275,200 B, not the post-programme 454 MB value; do..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.126",
       "id": "T11.126.4",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_126_4-mathematical-transactions.md"
+      ],
       "section": "T11.126 \u2014 Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.126.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Mathematical transactions as a core architectural primitive.** Every speculative construction behaves as a transaction: rollback discards expensive intermediate state while..."
     },
     {

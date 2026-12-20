@@ -1,0 +1,11 @@
+cap.sh: preflight memory available_gb=11 requested_cap_kb=1048576 required_available_kb=3145728 safety_factor=3 verdict=allow override=0
+failure rollback: N=1:delta_nodes=0,delta_bytes=0,discarded=13,obs_B=733 N=10:delta_nodes=0,delta_bytes=0,discarded=130,obs_B=733 N=100:delta_nodes=0,delta_bytes=0,discarded=1300,obs_B=733 N=1000:delta_nodes=0,delta_bytes=0,discarded=13000,obs_B=733 N=10000:delta_nodes=0,delta_bytes=0,discarded=130000,obs_B=733
+obstruction ledger: records=1 bytes=733 occurrences=11111 max_record_bytes=733 byte_slope=0.000 node_slope=0.000
+verified commit: n=100 entries=2 reachable_nodes=58 retained_growth=9
+verified commit rejection: 5/5 rejected committed_unchanged=True
+snapshot isolation: tx1_sees_tx2=False tx2_sees_tx1=False committed_unchanged=True shared_base=49/49
+snapshot restore: 100/100 verified final_delta_nodes=0 max_abs_delta=0 slope=0.000
+bounded cache: entries=64/64 bytes=5440/65536 evictions=1936 outer_live=0
+admission: refusals=1 peak=800000/1000000 live_legacy=refuse live_reserve=refuse
+gc: disabled_during_measurement=True collections_delta=0 forced_gc_calls=0
+cap.sh: group=3133808 rc=0 sampled_group_peak_rss_kb=28652 max_process_vmhwm_kb=28652 elapsed_s=0.579

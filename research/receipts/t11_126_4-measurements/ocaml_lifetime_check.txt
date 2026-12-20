@@ -1,0 +1,1 @@
+OK: fwd_clear_attempt_refs clears on return and exception

@@ -848,18 +848,6 @@ with generic exact equations the linear system can use so the final identity
 holds symbolically for every input. Carry case splitting is at most a bounded
 last resort (2–4 splits) and refused beyond.
 
-- [ ] **T11.126.4 (P0) Mathematical transactions as a core architectural
-  primitive.** Every speculative construction behaves as a transaction: rollback
-  discards expensive intermediate state while retaining compact admissible
-  obstruction/knowledge for DSFB and defeater ledger. Establish failure
-  isolation, snapshot isolation, structural sharing, explicit lifetimes,
-  compact failure evidence, bounded caches, resource-aware scheduling and
-  verified commit; investigate persistent DAGs, transaction-scoped arenas,
-  weak interning and dependency-directed reclamation. For the OCaml path first
-  remove retaining references at source (forced GC is not a substitute for
-  correct object lifetimes). *Acceptance:* design/invariant + prototype/tests/
-  measurements or exact blockers; pushed/mirrored.
-
 - [ ] **T11.126.7 (P1) Compact evidence infrastructure.** Address the 426,571
   added lines / large uncompressed JSON measurement artifacts using
   content-addressed storage, compression, streaming analysis, compact event
@@ -895,5 +883,16 @@ last resort (2–4 splits) and refused beyond.
   caps; keep the pre-programme baseline gate pinned and report memory
   honestly. *Acceptance:* implementation/tests + completed dev verdict or
   exact next blocker + measurement/gate/receipt; pushed/mirrored.
+
+- [ ] **T11.126.14 (P0) Remove source-level retention in `tools/bridge.ml`
+  global caches.** `tools/bridge.ml` still contains long-lived global caches
+  (`bridge_aggregate_cache`, `bridge_aggregate_context`,
+  `bridge_cert_carrier_cache`) that can retain terms/theorems across attempts.
+  Audit each cache for unbounded/lifetime-leaking retention, add explicit
+  transaction/attempt-scoped clearing or bounded/weak policy at source (not
+  forced GC), preserve proof semantics and all bridge tests/selftests, and
+  measure the effect on repeated/abandoned constructions with the existing
+  failed-construction/transaction benchmarks. *Acceptance:* source fix or
+  exact blocker + tests/measurements/receipt; pushed/mirrored.
 
 ---

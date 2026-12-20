@@ -216,10 +216,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 #### T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)
 
-- **T11.126.4 (P0; [ ] todo)** Mathematical transactions as a core architectural primitive. Every speculative construction behaves as a transaction: rollback discards expensive intermediate state while retaining compact admissible obstruction/knowledge for DSFB and defeater ledger. Establish failure isolation, snapshot isolation, structural sharing, explicit lifetimes, compact failure evidence, bounded caches, resource-aware scheduling and verified commit; investigate persistent DAGs, transaction-scoped arenas, weak interning and dependency-directed reclamation. For the OCaml path first remove retaining references at source (forced GC is not a substitute for correct object lifetimes)
-  - **Acceptance:** design/invariant + prototype/tests/ measurements or exact blockers; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
 - **T11.126.7 (P1; [ ] todo)** Compact evidence infrastructure. Address the 426,571 added lines / large uncompressed JSON measurement artifacts using content-addressed storage, compression, streaming analysis, compact event encodings and deduplication of repeated trace metadata; preserve complete original evidence, integrity and reproducibility
   - **Acceptance:** storage/ tooling prototype + measured size/lookup improvement or exact blocker; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
@@ -230,6 +226,10 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 - **T11.126.11 (P0; [ ] todo)** Close the 19th forward-Montgomery outer branch and reach a development kernel-checked verdict. The proof now closes 18 of 19 encountered outer branches and stops on the 19th with `FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms (limit 4)` after ~720 s; cgroup peak 1,233,027,072 B, max live 779,881,472 B, so the sub-gigabyte completed-proof target is not yet met. Capture the 19th-branch state, then extend the bounded generic binary-force/carry closure or CG-rounding proof (or derive a compact carry-chain aggregate) within explicit new caps for its 12 residual binary atoms; also investigate the remaining runtime/memory growth so a completed development verdict fits bounded time and sub-gigabyte memory. Keep generic (no target branch/modulus/literal), derived kernel rules only, fail-closed refusal on caps; keep the pre-programme baseline gate pinned and report memory honestly
   - **Acceptance:** implementation/tests + completed dev verdict or exact next blocker + measurement/gate/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.126.14 (P0; [ ] todo)** Remove source-level retention in `tools/bridge.ml` global caches. `tools/bridge.ml` still contains long-lived global caches (`bridge_aggregate_cache`, `bridge_aggregate_context`, `bridge_cert_carrier_cache`) that can retain terms/theorems across attempts. Audit each cache for unbounded/lifetime-leaking retention, add explicit transaction/attempt-scoped clearing or bounded/weak policy at source (not forced GC), preserve proof semantics and all bridge tests/selftests, and measure the effect on repeated/abandoned constructions with the existing failed-construction/transaction benchmarks
+  - **Acceptance:** source fix or exact blocker + tests/measurements/receipt; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships

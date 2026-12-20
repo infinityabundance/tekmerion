@@ -2233,6 +2233,15 @@ let fwd_row_atoms (th, (xs, _)) =
    constants are inspected: the closure grows only by shared atoms. *)
 let fwd_extra_ineq_ths = ref ([] : thm list);;
 
+(* Transaction-scoped scratch references (T11.126.4).  These refs belong to
+   one close-attempt lifetime, not to the process: a completed or failed
+   attempt must not retain proof-context theorems past its scope.  Clearing
+   them at source removes the retaining references without relying on a
+   forced major GC. *)
+let fwd_clear_attempt_refs () =
+  fwd_contra_ref := None;
+  fwd_extra_ineq_ths := [];;
+
 let fwd_try_force_atom rows tbl target max_rows =
   let max_rows = max max_rows 24 in
   let rec grow frontier selected fuel =
@@ -3292,7 +3301,7 @@ let fwd_factor_rewrite_tac : tactic = fun (asl,w) ->
     failwith "FWD_REAL: cannot rewrite forward factor" in
   (REWRITE_TAC[eq_th]) (asl,w);;
 
-let fwd_close_branch_tac : tactic = fun (asl,w) ->
+let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
   let (rterm, rnum, operand, pterm, pnum, w_num) = fwd_parse_close_goal w in
   let (w_int_tm, w_eq_int_th) = fwd_expand_bignum_int w_num in
   let w_form = match bridge_lf_of_term w_int_tm with
@@ -3643,6 +3652,15 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
   in
   let final_th = prove_split fwd_split_limit [] in
   ACCEPT_TAC final_th (asl,w);;
+
+(* Transaction-scoped close: install fresh scratch state and clear the
+   retaining references on every exit path (return or exception), so their
+   lifetime is exactly the attempt. *)
+let fwd_close_branch_tac : tactic = fun (asl,w) ->
+  fwd_clear_attempt_refs ();
+  match fwd_close_branch_tac_body (asl,w) with
+  | result -> fwd_clear_attempt_refs (); result
+  | exception exn -> fwd_clear_attempt_refs (); raise exn;;
 
 
 
