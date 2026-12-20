@@ -6,7 +6,7 @@ run `python3 tools/todo_index.py`.
 - active queue: `TODO.md`
 - open backlog: `research/todo-open/`
 - finished archive: `research/todo-archive/`
-- total items: 3510; open: 2028; done: 1482; active: 73; open backlog: 1955; archive: 1482
+- total items: 3511; open: 2029; done: 1482; active: 74; open backlog: 1955; archive: 1482
 
 | id | status | kind | section | source | receipt/evidence |
 |---|---|---|---|---|---|
@@ -861,6 +861,7 @@ run `python3 tools/todo_index.py`.
 | `T11.126.6` | todo | active | T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) — (P0) Permanent failed-construction scaling benchmark.** Measure 1, 10, 100, 1,000 and 10,000 failed constructions, mixed successful/failed constructions, and repeated snapshot r... | `TODO.md` |  |
 | `T11.126.7` | todo | active | T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) — (P1) Compact evidence infrastructure.** Address the 426,571 added lines / large uncompressed JSON measurement artifacts using content-addressed storage, compression, streaming a... | `TODO.md` |  |
 | `T11.126.8` | todo | active | T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) — (P1) Adopt the architectural doctrine and keep 898/898 as the objective.** Never compute twice what can be snapshotted; never solve twice what can be canonicalised; never prove... | `TODO.md` |  |
+| `T11.126.9` | todo | active | T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) — (P0) Close the last forward-Montgomery outer branch with a compact carry-chain aggregate certificate.** The development `tomont_p384` run now proves 4/5 outer branches and stops... | `TODO.md` |  |
 | `T11.13.1` | todo | open-backlog | T11. Reviews of 4 Dec 21:47 – 5 Dec 01:51, and the frontier assessment (binding) — Cite and compare, in the papers' related-work sections, at minimum: Humenberger–Kovács (algebraic invariant synthesis), Garg et al. ICE, CoqCryptoLine, LFind (goal-directed lemm... | `research/todo-open/T11.md` |  |
 | `T11.13.2` | todo | open-backlog | T11. Reviews of 4 Dec 21:47 – 5 Dec 01:51, and the frontier assessment (binding) — State the novelty narrowly and defensibly: DSFB's claim is about *interpreting the structure and evolution of mathematical discrepancies to generate and prioritise certified ref... | `research/todo-open/T11.md` |  |
 | `T11.13.3` | todo | open-backlog | T11. Reviews of 4 Dec 21:47 – 5 Dec 01:51, and the frontier assessment (binding) — The independent-synthesis protocol: the human target proof and any pre-proved equivalent theorem are withheld; the system may use general library lemmas, instruction semantics a... | `research/todo-open/T11.md` |  |

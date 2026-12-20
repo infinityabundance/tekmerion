@@ -906,4 +906,19 @@ last resort (2–4 splits) and refused beyond.
   *Acceptance:* tracked progress/integrated measurements/receipt; pushed/
   mirrored.
 
+- [ ] **T11.126.9 (P0) Close the last forward-Montgomery outer branch with a
+  compact carry-chain aggregate certificate.** The development `tomont_p384`
+  run now proves 4/5 outer branches and stops on the last branch after two
+  bounded splits at `carry_s78 = &0`, `carry_s66 = &1`, residual atoms 8,
+  constant not divisible by `p_384`. The local 9-row/96-row closures do not
+  refute within the bounded CG limits (64 cuts, 512 pairs, 3 rounds), and the
+  full 231-row certificate exceeded the 240 s inner timeout. Derive a compact
+  carry-chain aggregate refutation or tighter limb carry bounds, or reduce the
+  full-row integer certificate so it checks in bounded memory/time. Keep
+  generic (no target branch), derived kernel rules only; aim for a finished
+  development kernel-checked verdict, or record the exact next blocker. Keep
+  the pre-programme baseline gate pinned and report memory honestly.
+  *Acceptance:* implementation/tests + dev run verdict or exact blocker +
+  measurement/gate/receipt; pushed/mirrored.
+
 ---
