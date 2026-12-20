@@ -216,7 +216,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 #### T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)
 
-- **T11.126.11 (P0; [ ] todo)** Close the 19th forward-Montgomery outer branch and reach a development kernel-checked verdict. The proof now closes 18 of 19 encountered outer branches and stops on the 19th with `FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms (limit 4)` after ~720 s; cgroup peak 1,233,027,072 B, max live 779,881,472 B, so the sub-gigabyte completed-proof target is not yet met. Capture the 19th-branch state, then extend the bounded generic binary-force/carry closure or CG-rounding proof (or derive a compact carry-chain aggregate) within explicit new caps for its 12 residual binary atoms; also investigate the remaining runtime/memory growth so a completed development verdict fits bounded time and sub-gigabyte memory. Keep generic (no target branch/modulus/literal), derived kernel rules only, fail-closed refusal on caps; keep the pre-programme baseline gate pinned and report memory honestly
+- **T11.126.15 (P0; [ ] todo)** Close branch 53 with a bounded split fallback and reach the development kernel-checked verdict. The proof now closes 52 of 53 encountered outer branches (`bridge:entry` 53 / `bridge:
   - **Acceptance:** implementation/tests + completed dev verdict or exact next blocker + measurement/gate/receipt; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 

@@ -848,16 +848,24 @@ with generic exact equations the linear system can use so the final identity
 holds symbolically for every input. Carry case splitting is at most a bounded
 last resort (2–4 splits) and refused beyond.
 
-- [ ] **T11.126.11 (P0) Close the 19th forward-Montgomery outer branch and
-  reach a development kernel-checked verdict.** The proof now closes 18 of 19
-  encountered outer branches and stops on the 19th with
-  `FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms (limit 4)`
-  after ~720 s; cgroup peak 1,233,027,072 B, max live 779,881,472 B, so the
-  sub-gigabyte completed-proof target is not yet met. Capture the 19th-branch
-  state, then extend the bounded generic binary-force/carry closure or
-  CG-rounding proof (or derive a compact carry-chain aggregate) within
-  explicit new caps for its 12 residual binary atoms; also investigate the
-  remaining runtime/memory growth so a completed development verdict fits
+- [ ] **T11.126.15 (P0) Close branch 53 with a bounded split fallback and
+  reach the development kernel-checked verdict.** The proof now closes 52 of
+  53 encountered outer branches (`bridge:entry` 53 / `bridge:done` 52) and stops
+  at branch 53 with `FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms
+  (limit 4)` after 2526.742 s; cgroup peak 3,007,045,632 B, max marker live
+  779,053,880 B, max marker RSS 1,145,144 KB. Branch 53 has 295 atoms, 305 rows,
+  590 bounds, 16 bad / 12 split / 120 forced; all 12 residual bitval atoms are
+  individually pin-feasible under full-row interval propagation and the real LP
+  is feasible. Offline bounded DFS (15 nodes, max depth 4) yields 2 closed
+  leaves and 2 `constbad` leaves; both constbad leaf systems (394 rows, 24 free
+  vars, 590 constraints) are real-LP infeasible with a certificate fitting the
+  existing bounded linear-contradiction caps. Extend `solve_residual` with an
+  explicit bounded split fallback: after bounded probe and `try_contra` fail,
+  emit `split_req` for the first residual binary candidate even when the count
+  exceeds `fwd_split_limit`, retaining the explicit depth-4 cap and a small
+  total split-node budget; then the constbad leaves should close through the
+  existing bounded linear-contradiction path. Also investigate runtime/memory
+  growth (3 GB cgroup, 2526 s) so the completed development verdict fits
   bounded time and sub-gigabyte memory. Keep generic (no target
   branch/modulus/literal), derived kernel rules only, fail-closed refusal on
   caps; keep the pre-programme baseline gate pinned and report memory

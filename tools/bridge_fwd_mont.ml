@@ -1374,6 +1374,254 @@ let fwd_prove_imps label ths goal =
             label n fwd_int_arith_guard_limit s in
       failwith (fwd_truncate_failure_message msg)
   end;;
+(* ------------------------------------------------------------------------- *)
+(* 6a.4 Bounded proof-producing integer interval contradiction.              *)
+(*                                                                           *)
+(* Residual binary atoms are often forced over the integers by carry-chain  *)
+(* interval propagation, while the rational Farkas engine only rounds       *)
+(* single-row or pair Chvatal-Gomory cuts.  The bounded plan below replays  *)
+(* the same exact integer interval narrowing with provenance: each derived  *)
+(* bound records the equality row and the earlier bound facts it used.  A    *)
+(* compact dependency DAG up to the contradictory pair is then replayed     *)
+(* through the existing guarded linear certificate engine, giving derived   *)
+(* kernel rules only.  Every dimension is capped and any over-limit or       *)
+(* failed step returns None (caller keeps its fail-closed refusal).          *)
+(* ------------------------------------------------------------------------- *)
+
+(* fact tuple: (atom_index, side, value, row_index option, dep ids) *)
+let fwd_cert_int_row_limit = 1024;;
+let fwd_cert_int_atom_limit = 1024;;
+let fwd_cert_int_fact_limit = 4096;;
+let fwd_cert_int_round_limit = 16;;
+
+let fwd_cert_int_plan rows bounds target pin =
+  let nrows = List.length rows in
+  if nrows > fwd_cert_int_row_limit ||
+     List.length bounds > fwd_cert_int_atom_limit then None
+  else begin
+    let atoms_rev = ref [] in
+    let add_atom a =
+      if not (List.exists (aconv a) !atoms_rev) then atoms_rev := a :: !atoms_rev in
+    List.iter (fun (a,_) -> add_atom a) bounds;
+    List.iter (fun ((xs,_)) ->
+        List.iter (fun (a,k) ->
+            if not (Num.eq_num k fwd_zero) then add_atom a) xs) rows;
+    add_atom target;
+    let atoms = Array.of_list (List.rev !atoms_rev) in
+    let natoms = Array.length atoms in
+    if natoms > fwd_cert_int_atom_limit || natoms = 0 then None else
+    let idx_of a =
+      let rec go i =
+        if i >= natoms then -1
+        else if aconv atoms.(i) a then i else go (i + 1) in
+      go 0 in
+    let ti = idx_of target in
+    if ti < 0 then None else
+    try
+      let lo_val = Array.make natoms None
+      and hi_val = Array.make natoms None
+      and lo_fact = Array.make natoms (-1)
+      and hi_fact = Array.make natoms (-1) in
+      let facts = Array.make fwd_cert_int_fact_limit
+          (0, 0, fwd_zero, None, []) in
+      let nfacts = ref 0 in
+      let new_fact ai side v row deps =
+        if !nfacts >= fwd_cert_int_fact_limit then
+          raise (Failure "FWD_INT_PLAN_LIMIT");
+        let id = !nfacts in
+        facts.(id) <- (ai, side, v, row, deps);
+        nfacts := id + 1;
+        id in
+      List.iter (fun (a,(lo,hi)) ->
+          let ai = idx_of a in
+          if ai >= 0 then begin
+            (match lo with
+             | Some v ->
+                 let id = new_fact ai 0 v None [] in
+                 lo_val.(ai) <- Some v; lo_fact.(ai) <- id
+             | None -> ());
+            (match hi with
+             | Some v ->
+                 let id = new_fact ai 1 v None [] in
+                 hi_val.(ai) <- Some v; hi_fact.(ai) <- id
+             | None -> ())
+          end) bounds;
+      (* PIN target = pin: tighten both sides and keep the tighter base fact. *)
+      let pin_lo_id = new_fact ti 0 pin None [] in
+      let pin_hi_id = new_fact ti 1 pin None [] in
+      (match lo_val.(ti) with
+       | Some u when Num.le_num pin u -> ()
+       | _ -> lo_val.(ti) <- Some pin; lo_fact.(ti) <- pin_lo_id);
+      (match hi_val.(ti) with
+       | Some u when Num.le_num u pin -> ()
+       | _ -> hi_val.(ti) <- Some pin; hi_fact.(ti) <- pin_hi_id);
+      let contra =
+        match lo_val.(ti), hi_val.(ti) with
+        | Some l, Some h when Num.lt_num h l -> Some (lo_fact.(ti), hi_fact.(ti))
+        | _ -> None in
+      let contra = ref contra in
+      let rows_arr = Array.of_list (List.map (fun (xs,c) ->
+          let terms = List.filter_map (fun (a,k) ->
+              if Num.eq_num k fwd_zero then None else
+              let ai = idx_of a in
+              if ai < 0 then raise (Failure "FWD_INT_PLAN_ATOM")
+              else Some (ai,k)) xs in
+          (terms,c)) rows) in
+      let changed = ref true in
+      let rnd = ref 0 in
+      while !contra = None && !changed && !rnd < fwd_cert_int_round_limit do
+        incr rnd; changed := false;
+        let ri = ref 0 in
+        while !contra = None && !ri < nrows do
+          let (xs,c) = rows_arr.(!ri) in
+          List.iter (fun (x,kx) ->
+              if !contra = None && not (Num.eq_num kx fwd_zero) then begin
+                let lsum = ref c and usum = ref c in
+                let okl = ref true and oku = ref true in
+                let depsl = ref [] and depsu = ref [] in
+                let adddep deps id =
+                  if id >= 0 && not (List.mem id deps) then id :: deps
+                  else deps in
+                List.iter (fun (a,ka) ->
+                    if a <> x && not (Num.eq_num ka fwd_zero) then begin
+                      if Num.lt_num fwd_zero ka then begin
+                        (match lo_val.(a) with
+                         | Some v ->
+                             lsum := Num.add_num !lsum (Num.mult_num ka v);
+                             depsl := adddep !depsl lo_fact.(a)
+                         | None -> okl := false);
+                        (match hi_val.(a) with
+                         | Some v ->
+                             usum := Num.add_num !usum (Num.mult_num ka v);
+                             depsu := adddep !depsu hi_fact.(a)
+                         | None -> oku := false)
+                      end else begin
+                        (match hi_val.(a) with
+                         | Some v ->
+                             lsum := Num.add_num !lsum (Num.mult_num ka v);
+                             depsl := adddep !depsl hi_fact.(a)
+                         | None -> okl := false);
+                        (match lo_val.(a) with
+                         | Some v ->
+                             usum := Num.add_num !usum (Num.mult_num ka v);
+                             depsu := adddep !depsu lo_fact.(a)
+                         | None -> oku := false)
+                      end
+                    end) xs;
+                let update_lo v deps =
+                  match lo_val.(x) with
+                  | Some u when Num.le_num v u -> ()
+                  | _ ->
+                      let id = new_fact x 0 v (Some !ri) deps in
+                      lo_val.(x) <- Some v; lo_fact.(x) <- id;
+                      changed := true;
+                      (match hi_val.(x) with
+                       | Some h when Num.lt_num h v ->
+                           contra := Some (id, hi_fact.(x))
+                       | _ -> ()) in
+                let update_hi v deps =
+                  match hi_val.(x) with
+                  | Some u when Num.le_num u v -> ()
+                  | _ ->
+                      let id = new_fact x 1 v (Some !ri) deps in
+                      hi_val.(x) <- Some v; hi_fact.(x) <- id;
+                      changed := true;
+                      (match lo_val.(x) with
+                       | Some l when Num.lt_num v l ->
+                           contra := Some (lo_fact.(x), id)
+                       | _ -> ()) in
+                if !oku then begin
+                  let bound = Num.minus_num !usum in
+                  if Num.lt_num fwd_zero kx then
+                    update_lo (Num.ceiling_num (Num.div_num bound kx)) !depsu
+                  else
+                    update_hi (Num.floor_num (Num.div_num bound kx)) !depsu
+                end;
+                if !okl && !contra = None then begin
+                  let bound = Num.minus_num !lsum in
+                  if Num.lt_num fwd_zero kx then
+                    update_hi (Num.floor_num (Num.div_num bound kx)) !depsl
+                  else
+                    update_lo (Num.ceiling_num (Num.div_num bound kx)) !depsl
+                end
+              end) xs;
+          incr ri
+        done
+      done;
+      match !contra with
+      | Some (loid, hiid) -> Some (atoms, facts, !nfacts, loid, hiid)
+      | None -> None
+    with Failure _ -> None
+  end;;
+
+(* Replay a bounded interval contradiction plan in the kernel and return  *)
+(* `~(target = pin)'.  Base facts come from the supplied bounds table or  *)
+(* from the pin equality; derived facts use only the guarded linear       *)
+(* certificate engine on a row equality and earlier bound theorems.       *)
+let fwd_cert_interval_contradiction rows tbl target pin =
+  if List.length rows > fwd_cert_int_row_limit ||
+     List.length tbl > fwd_cert_int_atom_limit then None
+  else
+  try
+    let pin_eq_tm = mk_eq(target, bridge_int_lit pin) in
+    let pin_eq_th = ASSUME pin_eq_tm in
+    let pin_lo_goal = BRIDGE_INT_LE (bridge_int_lit pin) target in
+    let pin_hi_goal = BRIDGE_INT_LE target (bridge_int_lit pin) in
+    let pin_lo_th =
+      MP (fwd_prove_imps "fwd_int_pin_lo" [pin_eq_th] pin_lo_goal) pin_eq_th in
+    let pin_hi_th =
+      MP (fwd_prove_imps "fwd_int_pin_hi" [pin_eq_th] pin_hi_goal) pin_eq_th in
+    let bounds_vals = List.map (fun (a,(lo,hi)) ->
+        let lv = match lo with Some(v,_) -> Some v | None -> None in
+        let hv = match hi with Some(v,_) -> Some v | None -> None in
+        (a,(lv,hv))) tbl in
+    let forms = List.map snd rows in
+    match fwd_cert_int_plan forms bounds_vals target pin with
+    | None -> None
+    | Some (atoms, facts, nfacts, loid, hiid) ->
+        let cache = Array.make nfacts None in
+        let rec prove_fact id =
+          if id < 0 || id >= nfacts then
+            raise (Failure "FWD_INT_PROOF_ID");
+          match cache.(id) with
+          | Some th -> th
+          | None ->
+              let (f_atom, f_side, f_val, f_row, f_deps) = facts.(id) in
+              let atom = atoms.(f_atom) in
+              let th =
+                match f_row with
+                | None ->
+                    if aconv atom target && Num.eq_num f_val pin then
+                      if f_side = 0 then pin_lo_th else pin_hi_th
+                    else begin
+                      let (lo,hi) = List.find (fun (a,_) -> aconv a atom) tbl |> snd in
+                      match f_side, lo, hi with
+                      | 0, Some(v,th), _ when Num.eq_num v f_val -> th
+                      | 1, _, Some(v,th) when Num.eq_num v f_val -> th
+                      | _ -> raise (Failure "FWD_INT_BASE_BOUND")
+                    end
+                | Some ri ->
+                    let row_th = fst (List.nth rows ri) in
+                    let dep_ths = List.map prove_fact f_deps in
+                    let goal =
+                      if f_side = 0 then
+                        BRIDGE_INT_LE (bridge_int_lit f_val) atom
+                      else
+                        BRIDGE_INT_LE atom (bridge_int_lit f_val) in
+                    let ths = row_th :: dep_ths in
+                    let imp = fwd_prove_imps "fwd_int_bound" ths goal in
+                    List.fold_left (fun acc h -> MP acc h) imp ths
+              in
+              cache.(id) <- Some th;
+              th in
+        let lo_th = prove_fact loid in
+        let hi_th = prove_fact hiid in
+        let imp = fwd_guarded_int_arith "fwd_int_contradiction"
+            [lo_th; hi_th] `F` in
+        let fth = List.fold_left (fun acc h -> MP acc h) imp [lo_th; hi_th] in
+        Some (NOT_INTRO (DISCH pin_eq_tm fth))
+  with Failure _ -> None;;
+
 (* END FWD_CERT_STANDALONE *)
 
 (* BEGIN FWD_WORD_STANDALONE *)
@@ -1762,6 +2010,25 @@ let FWD_VAL_WORD_AND_BINARY = prove
                      INT_MUL_RZERO]]);;
 let FWD_INT_BINARY_CASES = INT_ARITH
  (`!(x:int). &0 <= x /\ x <= &1 ==> x = &0 \/ x = &1`);;
+
+(* Combine `~(target = pin)' with the binary bounds `0 <= target <= 1'   *)
+(* to obtain `target = 1 - pin' using the derived binary case rule above.  *)
+(* Returns `None' for a non-binary value request.                          *)
+let fwd_cert_force_value_from_contradiction target v lo_th hi_th not_eq_th =
+  if not (Num.eq_num v fwd_zero || Num.eq_num v fwd_one) then None else
+  let disj = MP (SPEC target FWD_INT_BINARY_CASES) (CONJ lo_th hi_th) in
+  let goal = mk_eq(target, bridge_int_lit v) in
+  let pin = Num.sub_num fwd_one v in
+  let pin_eq_tm = mk_eq(target, bridge_int_lit pin) in
+  let h_pin = ASSUME pin_eq_tm in
+  let f_pin = MP (NOT_ELIM not_eq_th) h_pin in
+  let h_other = CONTR goal f_pin in
+  let h_this = ASSUME goal in
+  let l_tm = mk_eq(target, bridge_int_lit fwd_zero) in
+  let r_tm = mk_eq(target, bridge_int_lit fwd_one) in
+  let h_l = if aconv l_tm goal then h_this else h_other in
+  let h_r = if aconv r_tm goal then h_this else h_other in
+  Some (DISJ_CASES disj h_l h_r);;
 let fwd_split_limit = 4;;
 let fwd_quotient_signed pnum (xs,c) =
   let div_chk k =
@@ -2312,7 +2579,7 @@ let fwd_try_force_atom rows tbl target max_rows =
    equality through the guarded linear/integrality certificate engine.  No
    atom names, literals or targets are inspected; every attempt is bounded
    by the caps below and any failure falls back to the caller's refusal. *)
-let fwd_binary_probe_cap = 16;;
+let fwd_binary_probe_cap = 24;;
 let fwd_binary_probe_rows = 24;;
 let fwd_binary_probe_fuel = 6;;
 
@@ -2340,7 +2607,27 @@ let fwd_binary_probe_closure rows target max_rows =
 
 let fwd_try_prove_binary_force rows tbl target max_rows =
   match fwd_tbl_find tbl target with
-  | (Some(lv,_), Some(hv,_)) when Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one ->
+  | (Some(lv,lo_th), Some(hv,hi_th)) when Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one ->
+      (* Fast bounded full-row integer interval contradiction: if pinning one *)
+      (* 0/1 value makes exact integer interval propagation inconsistent,    *)
+      (* replay the compact provenance DAG through the guarded certificate   *)
+      (* engine and derive the forced equality via binary cases.            *)
+      let full_interval_attempt =
+        let try_pin pin =
+          match fwd_cert_interval_contradiction rows tbl target pin with
+          | None -> None
+          | Some not_eq_th ->
+              let v = Num.sub_num fwd_one pin in
+              (match fwd_cert_force_value_from_contradiction
+                       target v lo_th hi_th not_eq_th with
+               | Some eqth -> Some (v, eqth)
+               | None -> None) in
+        match try_pin fwd_zero with
+        | Some r -> Some r
+        | None -> try_pin fwd_one in
+      match full_interval_attempt with
+      | Some r -> Some r
+      | None ->
       let selected = fwd_binary_probe_closure rows target max_rows in
       let eq_ths = List.map fst selected in
       let atoms = setify (target :: List.concat (List.map fwd_row_atoms selected)) in
@@ -2355,9 +2642,9 @@ let fwd_try_prove_binary_force rows tbl target max_rows =
           (a, ((match lo with Some(v,_) -> Some v | None -> None),
                (match hi with Some(v,_) -> Some v | None -> None)))) atoms in
       let cands = match fwd_cert_probe_binary rows_forms bounds_list target with
-        | Some v when Num.eq_num v fwd_zero -> [fwd_zero; fwd_one]
-        | Some _ -> [fwd_one; fwd_zero]
-        | None -> [fwd_zero; fwd_one] in
+        | Some v when Num.eq_num v fwd_zero -> [fwd_zero]
+        | Some _ -> [fwd_one]
+        | None -> [] in
       let try_val v =
         let goal = mk_eq(target, bridge_int_lit v) in
         try
@@ -3406,6 +3693,7 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                 end) cands;
             !tb in
       let binary_probe_left = ref fwd_binary_probe_cap in
+      let binary_probe_failed = ref ([] : term list) in
       let rec solve_residual rows_acc forced_acc tbl_acc =
         fwd_extra_ineq_ths := ineq_ths;
         let row_forms = List.map snd rows_acc in
@@ -3481,6 +3769,10 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                   let try_probe_restart () =
                     if !binary_probe_left <= 0 then None
                     else
+                      let is_failed a =
+                        List.exists (aconv a) !binary_probe_failed in
+                      let untried = List.filter (fun a -> not (is_failed a)) split_cands in
+                      let retried = List.filter is_failed split_cands in
                       let rec go = function
                         | [] -> None
                         | a :: rest ->
@@ -3490,6 +3782,8 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                               match fwd_try_prove_binary_force !rows_acc !tbl_ref
                                       a fwd_binary_probe_rows with
                               | Some (v, eqth) ->
+                                  binary_probe_failed :=
+                                    List.filter (fun x -> not (aconv x a)) !binary_probe_failed;
                                   let form = match bridge_lf_row_of_thm eqth with
                                     | Some f -> f
                                     | None -> failwith "FWD_REAL: cannot linearise probed equality" in
@@ -3510,9 +3804,12 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                                   tbl_ref := tb_prop;
                                   let tb' = try_tight_bounds !rows_acc !tbl_ref in
                                   Some (solve_residual !rows_acc !forced_acc tb')
-                              | None -> go rest
+                              | None ->
+                                  if not (is_failed a) then
+                                    binary_probe_failed := a :: !binary_probe_failed;
+                                  go rest
                             end in
-                      go split_cands in
+                      go (untried @ retried) in
                   let uncertifiable () =
                     try_contra ();
                     failwith (Printf.sprintf

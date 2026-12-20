@@ -289,7 +289,74 @@ let () =
   check "probe: free binary target has no forced value"
     (fwd_cert_probe_binary [] bnd_bin x = None);
   check "probe: non-binary bounds refused"
-    (fwd_cert_probe_binary row_one bnd_inf x = None);
+    (fwd_cert_probe_binary row_one bnd_inf x = None)
+;;
+
+(* --- 5a2. Bounded proof-producing integer interval contradiction ---- *)
+
+let () =
+  let x = var "icx" and y = var "icy" in
+  let z3 = i 0 and o1 = i 1 and t2 = i 2 and h3 = i 3 in
+  let row_tm = eq (mk_binop bridge_int_mul_tm (lit h3) x) y in
+  let row_th = ASSUME row_tm in
+  let row_form = ([(x, h3); (y, i (-1))], z3) in
+  let hxlo = ASSUME (le (lit z3) x) in
+  let hxhi = ASSUME (le x (lit o1)) in
+  let hylo = ASSUME (le (lit z3) y) in
+  let hyhi = ASSUME (le y (lit t2)) in
+  let tbl = [
+    (x, (Some (z3, hxlo), Some (o1, hxhi)));
+    (y, (Some (z3, hylo), Some (t2, hyhi)))
+  ] in
+  let bvals = [
+    (x, (Some z3, Some o1));
+    (y, (Some z3, Some t2))
+  ] in
+  let rows = [(row_th, row_form)] in
+  check "int_plan: limits positive"
+    (fwd_cert_int_row_limit > 0 && fwd_cert_int_atom_limit > 0 &&
+     fwd_cert_int_fact_limit > 0 && fwd_cert_int_round_limit > 0);
+  check "int_plan: row limit refuses"
+    (fwd_cert_int_plan
+       (List.init (fwd_cert_int_row_limit + 1) (fun _ -> row_form))
+       bvals x o1 = None);
+  check "int_plan: infeasible pin yields contradiction plan"
+    (match fwd_cert_int_plan [row_form] bvals x o1 with
+     | Some (at, fs, nf, l, h) ->
+         Array.length at >= 2 && nf > 0 && l >= 0 && h >= 0 && l < nf && h < nf
+     | None -> false);
+  check "int_plan: feasible pin yields no plan"
+    (fwd_cert_int_plan [row_form] bvals x z3 = None);
+  let ne_opt = fwd_cert_interval_contradiction rows tbl x o1 in
+  check "int_contra: infeasible pin yields negation theorem"
+    (match ne_opt with
+     | Some th ->
+         (match concl th with
+          | Comb(Const("~", _), b) -> aconv b (eq x (lit o1))
+          | _ -> false)
+     | None -> false);
+  (match ne_opt with
+   | Some th ->
+       let allowed = [row_tm; concl hxlo; concl hxhi; concl hylo; concl hyhi] in
+       check "int_contra: hypotheses drawn from inputs"
+         (List.for_all (fun h -> List.exists (aconv h) allowed) (hyp th));
+       check "int_contra: stamps bounded"
+         (List.for_all (fun s -> List.mem s [1; 2; 3]) (stamp_of th));
+       (match fwd_cert_force_value_from_contradiction x z3 hxlo hxhi th with
+        | Some fth ->
+            check "int_force: derives forced binary value"
+              (aconv (concl fth) (eq x (lit z3)));
+            check "int_force: hypotheses drawn from inputs"
+              (List.for_all (fun h -> List.exists (aconv h) allowed) (hyp fth));
+            check "int_force: stamps bounded"
+              (List.for_all (fun s -> List.mem s [1; 2; 3]) (stamp_of fth))
+        | None -> check "int_force: derives forced binary value" false)
+   | None -> check "int_contra: hypotheses drawn from inputs" false);
+  check "int_contra: feasible pin yields none"
+    (fwd_cert_interval_contradiction rows tbl x z3 = None);
+  check "int_force: non-binary value refused"
+    (fwd_cert_force_value_from_contradiction x t2 hxlo hxhi
+       (match ne_opt with Some th -> th | None -> ASSUME `F`) = None)
 ;;
 
 (* --- 5b. Bounded linear contradiction core ------------------------ *)

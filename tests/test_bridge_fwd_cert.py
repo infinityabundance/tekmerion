@@ -209,7 +209,7 @@ class BridgeFwdCertStructural(unittest.TestCase):
 
     def test_bounded_binary_force_aggregate_is_generic_and_capped(self):
         for token in (
-            "fwd_binary_probe_cap = 16",
+            "fwd_binary_probe_cap = 24",
             "fwd_binary_probe_rows = 24",
             "fwd_binary_probe_fuel = 6",
             "fwd_binary_probe_closure",
@@ -221,6 +221,7 @@ class BridgeFwdCertStructural(unittest.TestCase):
         body = self.text[self.text.index("let fwd_try_prove_binary_force "):]
         body = body[: body.index("let fwd_try_force_bound ")]
         self.assertIn("fwd_cert_probe_binary", body)
+        self.assertIn("Some v when Num.eq_num v fwd_zero -> [fwd_zero]", body)
         self.assertIn('fwd_prove_imps "fwd_binary_force"', body)
         self.assertNotIn("tomont", body.lower())
         self.assertNotIn("p384", body.lower())
@@ -231,6 +232,59 @@ class BridgeFwdCertStructural(unittest.TestCase):
         self.assertIn("decr binary_probe_left", call)
         self.assertIn("FWD_SPLIT_LIMIT", self.text)
         self.assertEqual(self.text.count("try_probe_restart ()"), 3)
+
+    def test_bounded_proof_interval_contradiction_is_generic_and_capped(self):
+        for token in (
+            "fwd_cert_int_row_limit = 1024",
+            "fwd_cert_int_atom_limit = 1024",
+            "fwd_cert_int_fact_limit = 4096",
+            "fwd_cert_int_round_limit = 16",
+            "fwd_cert_int_plan",
+            "fwd_cert_interval_contradiction",
+            "fwd_cert_force_value_from_contradiction",
+            "FWD_INT_PLAN_LIMIT",
+        ):
+            self.assertIn(token, self.text, token)
+        block = self.block
+        plan = block[block.index("let fwd_cert_int_plan "):]
+        plan = plan[: plan.index("let fwd_cert_interval_contradiction ")]
+        for token in (
+            "fwd_cert_int_row_limit",
+            "fwd_cert_int_atom_limit",
+            "fwd_cert_int_fact_limit",
+            "fwd_cert_int_round_limit",
+            "FWD_INT_PLAN_LIMIT",
+            "Num.ceiling_num",
+            "Num.floor_num",
+        ):
+            self.assertIn(token, plan, token)
+        contra = block[block.index("let fwd_cert_interval_contradiction "):]
+        for token in (
+            "fwd_prove_imps",
+            "fwd_guarded_int_arith",
+            "NOT_INTRO",
+            "DISCH pin_eq_tm",
+            "FWD_INT_PROOF_ID",
+        ):
+            self.assertIn(token, contra, token)
+        word = self.word_block
+        force = word[word.index("let fwd_cert_force_value_from_contradiction "):]
+        for token in (
+            "FWD_INT_BINARY_CASES",
+            "DISJ_CASES",
+            "Num.eq_num v fwd_zero",
+            "Num.sub_num fwd_one v",
+        ):
+            self.assertIn(token, force, token)
+        for forbidden in ("tomont", "p384", "carry_s", "385"):
+            self.assertNotIn(forbidden, plan.lower())
+            self.assertNotIn(forbidden, force.lower())
+        body = self.text[self.text.index("let fwd_try_prove_binary_force "):]
+        body = body[: body.index("let fwd_try_force_bound ")]
+        self.assertIn("fwd_cert_interval_contradiction rows tbl target pin", body)
+        self.assertIn("fwd_cert_force_value_from_contradiction", body)
+        self.assertNotIn("tomont", body.lower())
+        self.assertNotIn("p384", body.lower())
 
     def test_bridge_call_sites_route_through_dispatcher(self):
         after = self.text[self.text.index("(* END FWD_CERT_STANDALONE *)") :]
@@ -387,6 +441,18 @@ class BridgeFwdCertStructural(unittest.TestCase):
             "probe: x=0 forces 0 under 0..1 bounds",
             "probe: free binary target has no forced value",
             "probe: non-binary bounds refused",
+            "int_plan: limits positive",
+            "int_plan: row limit refuses",
+            "int_plan: infeasible pin yields contradiction plan",
+            "int_plan: feasible pin yields no plan",
+            "int_contra: infeasible pin yields negation theorem",
+            "int_contra: hypotheses drawn from inputs",
+            "int_contra: stamps bounded",
+            "int_contra: feasible pin yields none",
+            "int_force: derives forced binary value",
+            "int_force: hypotheses drawn from inputs",
+            "int_force: stamps bounded",
+            "int_force: non-binary value refused",
         ):
             self.assertIn(token, driver, token)
         shim = SHIM.read_text(encoding="utf-8")

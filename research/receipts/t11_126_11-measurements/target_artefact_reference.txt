@@ -1,0 +1,7 @@
+Huge measurement artefacts (referenced, not copied; all are scratch under .bench/t11_126_11/):
+748017694 bytes  .bench/t11_126_11/run11.json
+477390627 bytes  .bench/t11_126_11/run11/capture.log
+5c9e13fc11b9e4a3dc38857129144f6809054f356cdb7ebf897ab1636ec08e38  .bench/t11_126_11/run11.json
+5d07e82ce0602ac4ee0552a29e3223bd3600e273b9436ebc22b548926beeecc2  .bench/t11_126_11/run11/capture.log
+f1948bcb5d24789f2f6949ec0d39172f5d18d1f69559f6be4ad801d68092e6a0  .bench/t11_126_11/run11_dump.txt
+6a46ce3cc2f992810f928ee207ba66a9037332c65200c0991bb7db491b0c519b  .bench/t11_126_11/branch19_dump.txt

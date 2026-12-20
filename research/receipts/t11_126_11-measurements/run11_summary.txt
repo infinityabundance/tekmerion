@@ -1,0 +1,47 @@
+capture log refusal / exception lines (run11/capture.log lines 224254-224256):
+ANSWER_EXCEPTION: Failure("FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms (limit 4)")
+===TACTIC EXCEPTION===
+Failure("FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms (limit 4)")
+
+bridge markers: entry=53 done=52
+markers total (run11.out): markers=201382
+TEK_MEM scan:
+max_gc_live_bytes=779053880 label=label=bridge:propagate:6:after
+max_gc_alloc_bytes=1347679571760 label=label=bridge:tight:entry:305
+max_rss_kb=1145144 label=label=bridge:propagate:0:before
+max_cg_peak_bytes=1710977024 label=label=bridge:prove_bound:0:5:exit
+run11.out verbatim:
+cap.sh: preflight memory available_gb=61 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+tomont_memory_diagnosis: markers=201382 out=.bench/t11_126_11/run11.json
+tomont_memory_diagnosis: peak_marker=bridge:propagate:0:before rss_kb=1145144 gc_live_words=84952573 gc_heap_words=92196861 unique_nodes=0 total_nodes=0 sharing_ratio=0.0
+tomont_memory_diagnosis: verdict_checked=False run_rc=5
+cap.sh: group=562354 rc=1 sampled_group_peak_rss_kb=3773212 max_process_vmhwm_kb=4325016 elapsed_s=2526.742
+
+run11 meta options:
+{
+  "cap": "8G",
+  "decision": null,
+  "force_gc": false,
+  "full_gc": "off",
+  "full_gc_interval_s": null,
+  "full_gc_max_mb": null,
+  "inner_timeout": 2800,
+  "limb_width": 6,
+  "margin": null,
+  "max_nodes": 250000,
+  "memprof": false,
+  "memprof_rate": "0.0001",
+  "memprof_sites": false,
+  "objects": 0,
+  "outer_timeout": 2850,
+  "policy": "reserve",
+  "reserve": "8G",
+  "rss_log": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_11/run11/rss-samples.jsonl",
+  "skip_decoded": true,
+  "step_stride": 1,
+  "top_relations": 1,
+  "trace": true
+}
+
+cap_rss.sh final line:
+cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p562553-i4733229.scope rss_cap_bytes=8589934592 rss_cap=8G rc=5 memory.max=8589934592 memory.swap.max=0 memory.peak_bytes=3007045632 memory.peak_kb=2936568 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/.bench/t11_126_11/run11/rss-samples.jsonl rss_samples=2513 rss_sampler_rc=0 decision=none rlimit_as=8388608
