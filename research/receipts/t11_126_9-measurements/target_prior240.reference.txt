@@ -1,0 +1,5 @@
+path=.bench/t11_126_9/prior240.json
+out_of_band=true
+bytes=52608134
+sha256=8057dff30cbbf33925c1224737cb4214902a1a78a685bd1a7dbc17b46bc0a586
+reason=measurement JSON exceeds 8 MiB evidence blob limit; stored out-of-band (git-ignored .bench)

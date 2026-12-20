@@ -1,14 +1,14 @@
 {
   "counts": {
     "active": 74,
-    "archive": 1482,
+    "archive": 1483,
     "blocked": 100,
-    "done": 1482,
+    "done": 1483,
     "in_progress": 220,
     "open": 2029,
     "open_backlog": 1955,
     "todo": 1709,
-    "total": 3511
+    "total": 3512
   },
   "duplicate_ids": [
     "A1",
@@ -11619,6 +11619,19 @@
     },
     {
       "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.126.10",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.126 \u2014 Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Add a bounded generic integrality/carry-chain aggregate for residual bitval quotient atoms.** The development `tomont_p384` proof now closes 10 of 11 encountered outer bran..."
+    },
+    {
+      "acceptance_present": true,
       "group": "T11.126",
       "id": "T11.126.2",
       "kind": "archive",
@@ -11711,17 +11724,19 @@
       "title": "(P1) Adopt the architectural doctrine and keep 898/898 as the objective.** Never compute twice what can be snapshotted; never solve twice what can be canonicalised; never prove..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.126",
       "id": "T11.126.9",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_126_9-fwd-carry-aggregate.md"
+      ],
       "section": "T11.126 \u2014 Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Close the last forward-Montgomery outer branch with a compact carry-chain aggregate certificate.** The development `tomont_p384` run now proves 4/5 outer branches and stops..."
+      "source": "research/todo-archive/T11.126.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Close the last forward-Montgomery outer branch with a compact carry-chain aggregate certificate.** The development `tomont_p384` run proves 4/5 outer branches and stops on..."
     },
     {
       "acceptance_present": false,

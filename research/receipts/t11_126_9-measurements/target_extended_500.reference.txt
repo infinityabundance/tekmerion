@@ -1,0 +1,5 @@
+path=.bench/t11_126_9/final_target.json
+out_of_band=true
+bytes=97683413
+sha256=4c0fe3389ee5fd58e0d0065d5791ae257d84c90d87edd8ed287738432b468d69
+reason=measurement JSON exceeds 8 MiB evidence blob limit; stored out-of-band (git-ignored .bench)

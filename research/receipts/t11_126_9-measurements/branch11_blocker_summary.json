@@ -1,0 +1,14 @@
+{
+  "atoms": 296,
+  "bounds": 592,
+  "branch_markers": {
+    "bridge_done_total": 10,
+    "bridge_entry_total": 11
+  },
+  "failure_line": "49238:ANSWER_EXCEPTION: Failure(\"FWD_SPLIT_LIMIT: refusing to split 10 residual binary atoms (limit 4)\")",
+  "note": "dump captured in .bench/t11_126_9/run5 (same bridge logic as final, before cell-limit cap) at the 11th bridge entry split-limit refusal",
+  "rows": 248,
+  "source": ".bench/t11_126_9/debug_dump2.txt",
+  "source_bytes": 33094,
+  "source_sha256": "de08929a96caa7bfcf4a78038a8b1a0f44cedf5fe15770409af40feb39c2ddb2"
+}

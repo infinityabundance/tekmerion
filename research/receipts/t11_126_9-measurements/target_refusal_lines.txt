@@ -1,0 +1,2 @@
+49238:ANSWER_EXCEPTION: Failure("FWD_SPLIT_LIMIT: refusing to split 10 residual binary atoms (limit 4)")
+49240:Failure("FWD_SPLIT_LIMIT: refusing to split 10 residual binary atoms (limit 4)")

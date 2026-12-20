@@ -1145,6 +1145,197 @@ let fwd_linear_cert_prove ths goal =
       finish h_eq
   | _ -> failwith "FWD_CERT: unsupported goal shape";;
 
+(* ------------------------------------------------------------------------- *)
+(* 6a.3 Bounded linear contradiction certificate.                            *)
+(*                                                                           *)
+(* A branch whose linear rows and interval bounds are inconsistent over Q    *)
+(* can be closed without a split by a Farkas certificate.  The certificate   *)
+(* is found generically: sparse rational row reduction expresses each pivot   *)
+(* atom in terms of free atoms, the bounds become inequalities in the free   *)
+(* variables, and one bounded rational Phase-I solve produces a nonnegative  *)
+(* Farkas multiplicator.  Only the equality rows and bound theorems used by   *)
+(* that certificate are replayed in the kernel through the existing linear    *)
+(* certificate engine.  All dimensions are capped and failure falls back to  *)
+(* the caller's fail-closed refusal.                                         *)
+(* ------------------------------------------------------------------------- *)
+
+let fwd_lc_row_limit = 512;;
+let fwd_lc_atom_limit = 512;;
+let fwd_lc_free_limit = 128;;
+let fwd_lc_constraint_limit = 2048;;
+let fwd_lc_cell_limit = 50000;;
+
+let fwd_lc_vaddc xs key k =
+  if Num.eq_num k fwd_zero then xs else
+  let rec go acc = function
+    | [] -> List.rev ((key,k)::acc)
+    | (key0,v0)::rest when key0 = key ->
+        let v = Num.add_num v0 k in
+        if Num.eq_num v fwd_zero then List.rev_append acc rest
+        else List.rev_append acc ((key,v)::rest)
+    | p::rest -> go (p::acc) rest in
+  go [] xs;;
+
+let fwd_lc_vadd xs ys =
+  List.fold_left (fun acc (k,v) -> fwd_lc_vaddc acc k v) xs ys;;
+
+let fwd_lc_vscale s xs =
+  if Num.eq_num s fwd_zero then []
+  else List.map (fun (k,v) -> (k, Num.mult_num s v)) xs;;
+
+let fwd_lc_vclean xs =
+  List.filter (fun (_,v) -> not (Num.eq_num v fwd_zero)) xs;;
+
+let fwd_lc_rref n_atoms rows =
+  let m = Array.length rows in
+  if m > fwd_lc_row_limit || n_atoms > fwd_lc_atom_limit then None else begin
+    let basis = Array.make n_atoms None in
+    let inconsistent = ref false in
+    Array.iteri (fun ri (terms,c) ->
+      if not !inconsistent then begin
+        let d = ref (fwd_lc_vclean terms) in
+        let cc = ref c in
+        let w = ref [(ri, fwd_one)] in
+        let changed = ref true in
+        while !changed do
+          let best = ref None in
+          List.iter (fun (i,_) ->
+              match basis.(i) with
+              | Some _ ->
+                  (match !best with
+                   | None -> best := Some i
+                   | Some b when i < b -> best := Some i
+                   | _ -> ())
+              | None -> ()) !d;
+          match !best with
+          | None -> changed := false
+          | Some p ->
+              let (bd,bc,bw) =
+                match basis.(p) with Some x -> x | None -> assert false in
+              let coef = List.assoc p !d in
+              let neg = Num.minus_num coef in
+              d := fwd_lc_vadd !d (fwd_lc_vscale neg bd);
+              cc := Num.sub_num !cc (Num.mult_num coef bc);
+              w := fwd_lc_vadd !w (fwd_lc_vscale neg bw)
+        done;
+        match !d with
+        | [] ->
+            if not (Num.eq_num !cc fwd_zero) then inconsistent := true
+        | _ ->
+            let p = List.fold_left (fun acc (i,_) ->
+                if i < acc then i else acc) max_int !d in
+            let coef = List.assoc p !d in
+            let inv = Num.div_num fwd_one coef in
+            let dn = fwd_lc_vscale inv !d in
+            let cn = Num.mult_num inv !cc in
+            let wn = fwd_lc_vscale inv !w in
+            basis.(p) <- Some (dn,cn,wn)
+      end) rows;
+    if !inconsistent then None else begin
+      let free = ref [] in
+      for i = n_atoms - 1 downto 0 do
+        match basis.(i) with
+        | None -> free := i :: !free
+        | Some _ -> ()
+      done;
+      let expr = Array.make n_atoms None in
+      let ok = ref true in
+      for p = n_atoms - 1 downto 0 do
+        if !ok then
+          match basis.(p) with
+          | None -> ()
+          | Some (d,c,w) ->
+              let fc = ref [] and cc = ref c and ww = ref w in
+              List.iter (fun (q,dq) ->
+                  if !ok && q <> p && not (Num.eq_num dq fwd_zero) then
+                    match basis.(q) with
+                    | None -> fc := fwd_lc_vaddc !fc q dq
+                    | Some _ ->
+                        (match expr.(q) with
+                         | None -> ok := false
+                         | Some (fq,cq,wq) ->
+                             cc := Num.sub_num !cc (Num.mult_num dq cq);
+                             fc := fwd_lc_vadd !fc
+                                 (fwd_lc_vscale (Num.minus_num dq) fq);
+                             ww := fwd_lc_vadd !ww
+                                 (fwd_lc_vscale (Num.minus_num dq) wq))) d;
+              if !ok then expr.(p) <- Some (!fc, !cc, !ww)
+      done;
+      if !ok then Some (!free, expr) else None
+    end
+  end;;
+
+(* rows: ((atom_index, coefficient) list * constant) array, equations       *)
+(*   sum k_i x_i + c = 0.  bounds: (atom_index, side, value) array with      *)
+(*   side 0 = lower bound, side 1 = upper bound.  Returns the equality row   *)
+(*   indices and bound indices whose kernel replay suffices.                 *)
+let fwd_lc_contradiction n_atoms rows bounds =
+  let nc = Array.length bounds in
+  if nc > fwd_lc_constraint_limit then None else
+  match fwd_lc_rref n_atoms rows with
+  | None -> None
+  | Some (free, expr) ->
+      let nf = List.length free in
+      if nf > fwd_lc_free_limit then None else
+      let free_index = Array.make n_atoms (-1) in
+      List.iteri (fun k a -> free_index.(a) <- k) free;
+      let build_constraint (ai,side,v) =
+        match expr.(ai) with
+        | Some (fc, const, _) ->
+            let coeffs = List.map (fun (a,k) ->
+                let fi = free_index.(a) in
+                if fi < 0 then raise (Failure "FWD_LC_FREE") else (fi,k)) fc in
+            if side = 0 then
+              Some (coeffs, Num.sub_num (Num.minus_num v) const)
+            else
+              Some (List.map (fun (fi,k) -> (fi, Num.minus_num k)) coeffs,
+                    Num.add_num v const)
+        | None ->
+            let fi = free_index.(ai) in
+            if fi < 0 then None else
+            if side = 0 then
+              Some ([(fi, Num.minus_num fwd_one)], Num.minus_num v)
+            else Some ([(fi, fwd_one)], v)
+      in
+      let cells = (nf + 1) * nc in
+      if cells > fwd_lc_cell_limit then None else begin
+        let matrix = Array.init (nf + 1) (fun _ -> Array.make nc fwd_zero) in
+        let ok = ref true in
+        Array.iteri (fun j b ->
+          if !ok then
+            try
+              match build_constraint b with
+              | None -> ok := false
+              | Some (cs,d) ->
+                  List.iter (fun (fi,k) ->
+                      matrix.(fi).(j) <-
+                        Num.add_num matrix.(fi).(j) k) cs;
+                  matrix.(nf).(j) <- d
+            with Failure _ -> ok := false) bounds;
+        if not !ok then None else
+        let rhs = Array.init (nf + 1) (fun i ->
+            if i = nf then Num.minus_num fwd_one else fwd_zero) in
+        let z_opt =
+          try fwd_cert_lp_feasible matrix rhs nc with Failure _ -> None in
+        match z_opt with
+        | None -> None
+        | Some z ->
+            let row_supp = ref [] and bound_supp = ref [] in
+            Array.iteri (fun j b ->
+                if not (Num.eq_num z.(j) fwd_zero) then begin
+                  bound_supp := j :: !bound_supp;
+                  let (ai,_,_) = b in
+                  match expr.(ai) with
+                  | None -> ()
+                  | Some (_,_,w) ->
+                      List.iter (fun (ri,k) ->
+                          if not (Num.eq_num k fwd_zero) &&
+                             not (List.mem ri !row_supp) then
+                            row_supp := ri :: !row_supp) w
+                end) bounds;
+            Some (List.rev !row_supp, List.rev !bound_supp)
+      end;;
+
 let fwd_prove_imps label ths goal =
   let n = List.length ths in
   if n <= fwd_int_arith_guard_limit then
@@ -2206,6 +2397,63 @@ let fwd_prove_imps_mp label ths goal =
   let imp = fwd_prove_imps label ths goal in
   List.fold_left (fun acc h -> MP acc h) imp ths;;
 
+(* Generic optional contradiction check over the current linear rows and    *)
+(* bounds table.  Returns a kernel theorem of F when a compact rational     *)
+(* Farkas certificate exists, and None otherwise (caller stays fail-closed). *)
+let fwd_try_linear_contradiction rows tbl =
+  try
+    let atom_list = ref [] in
+    let add_atom t =
+      if not (List.exists (aconv t) !atom_list) then
+        atom_list := t :: !atom_list in
+    List.iter (fun (_, (xs,_)) ->
+        List.iter (fun (t,_) -> add_atom t) xs) rows;
+    let atoms = Array.of_list (List.rev !atom_list) in
+    let n_atoms = Array.length atoms in
+    if n_atoms > fwd_lc_atom_limit || List.length rows > fwd_lc_row_limit then None
+    else begin
+      let idx_of t =
+        let rec go i =
+          if i >= n_atoms then -1
+          else if aconv atoms.(i) t then i else go (i+1) in
+        go 0 in
+      let rows_a = Array.of_list rows in
+      let rows_arr = Array.mapi (fun _ (_, (xs,c)) ->
+          let terms = List.filter_map (fun (t,k) ->
+              let i = idx_of t in
+              if i < 0 then raise (Failure "FWD_LC_ATOM") else
+              if Num.eq_num k fwd_zero then None else Some (i,k)) xs in
+          (terms,c)) rows_a in
+      let bound_recs = ref [] in
+      Array.iteri (fun i a ->
+          let (lo,hi) = fwd_tbl_find tbl a in
+          (match lo with
+           | Some(v,th) -> bound_recs := (i,0,v,th,a) :: !bound_recs
+           | None -> ());
+          (match hi with
+           | Some(v,th) -> bound_recs := (i,1,v,th,a) :: !bound_recs
+           | None -> ())) atoms;
+      let bound_recs = Array.of_list (List.rev !bound_recs) in
+      let bounds_arr = Array.map (fun (i,s,v,_,_) -> (i,s,v)) bound_recs in
+      match fwd_lc_contradiction n_atoms rows_arr bounds_arr with
+      | None -> None
+      | Some (row_supp, bound_supp) ->
+          let ths =
+            List.map (fun ri -> fst rows_a.(ri)) row_supp @
+            List.map (fun j -> let (_,_,_,th,_) = bound_recs.(j) in th)
+              bound_supp in
+          let zero_tm = bridge_int_lit fwd_zero in
+          let minus_one_tm = bridge_int_lit (Num.minus_num fwd_one) in
+          let goal = BRIDGE_INT_LE zero_tm minus_one_tm in
+          let imp = fwd_prove_imps "fwd_linear_contradiction" ths goal in
+          let h_le = List.fold_left (fun acc h -> MP acc h) imp ths in
+          let h_not =
+            NOT_INTRO (DISCH goal
+              (EQ_MP (INT_LE_CONV goal) (ASSUME goal))) in
+          Some (MP (NOT_ELIM h_not) h_le)
+    end
+  with Failure _ -> None;;
+
 let fwd_row_add_row rows th =
   let thn = fwd_norm_word_th th in
   match bridge_lf_row_of_thm thn with
@@ -3081,9 +3329,14 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
             Num.eq_num (Num.mod_num k pnum) fwd_zero) (fst residual) &&
           Num.eq_num (Num.mod_num (snd residual) pnum) fwd_zero in
         if bad = [] && not residual_divisible then
-          failwith (Printf.sprintf
-            "FWD_UNCERTIFIABLE_ATOM: residual not divisible by modulus after forcing (atoms %d)"
-            (List.length (fst residual)))
+          (match fwd_try_linear_contradiction rows_acc tbl_acc with
+           | Some fth ->
+               fwd_contra_ref := Some fth;
+               failwith "FWD_REAL_CONTRADICTION"
+           | None ->
+               failwith (Printf.sprintf
+                 "FWD_UNCERTIFIABLE_ATOM: residual not divisible by modulus after forcing (atoms %d)"
+                 (List.length (fst residual))))
         else if bad = [] then (rows_acc, residual, forced_acc, tbl_acc)
         else begin
           let progressed = ref false in
@@ -3119,12 +3372,19 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
                   failwith ("FWD_WORD_OP_REFUSED: symbolic word operation not linearisable: " ^
                             string_of_term a)
               | None ->
+                  let try_contra () =
+                    match fwd_try_linear_contradiction !rows_acc !tbl_ref with
+                    | Some fth ->
+                        fwd_contra_ref := Some fth;
+                        failwith "FWD_REAL_CONTRADICTION"
+                    | None -> () in
                   let split_cands = List.filter (fun a ->
                       match fwd_tbl_find !tbl_ref a with
                       | Some((lv,_)), Some((hv,_)) ->
                           Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
                       | _ -> false) bad_atoms in
                   let uncertifiable () =
+                    try_contra ();
                     failwith (Printf.sprintf
                       "FWD_UNCERTIFIABLE_ATOM: %d of %d residual quotient atoms not decidable to 0/1; atoms: %s; first: %s"
                       (List.length !refused) (List.length bad)
@@ -3132,10 +3392,12 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
                       (List.hd (List.rev !refused))) in
                   (match fwd_split_plan fwd_split_limit bad_atoms with
                    | ("refuse", _, n) ->
+                       try_contra ();
                        failwith (Printf.sprintf
                          "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
                          n fwd_split_limit)
                    | _ when List.length split_cands > fwd_split_limit ->
+                       try_contra ();
                        failwith (Printf.sprintf
                          "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
                          (List.length split_cands) fwd_split_limit)

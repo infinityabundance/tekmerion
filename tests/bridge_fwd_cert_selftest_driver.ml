@@ -276,6 +276,38 @@ let () =
     (d_inf = "infeasible");
 ;;
 
+(* --- 5b. Bounded linear contradiction core ------------------------ *)
+
+let () =
+  check "lc: limits positive"
+    (fwd_lc_row_limit > 0 && fwd_lc_atom_limit > 0 &&
+     fwd_lc_free_limit > 0 && fwd_lc_constraint_limit > 0 &&
+     fwd_lc_cell_limit > 0);
+  check "lc: atom limit refuses"
+    (fwd_lc_rref (fwd_lc_atom_limit + 1) [||] = None);
+  check "lc: rref free/pivot split"
+    (match fwd_lc_rref 2 [| ([(0, i 2); (1, i 1)], i (-2)) |] with
+     | Some ([f], expr) ->
+         f = 1 && expr.(0) <> None && expr.(1) = None
+     | _ -> false);
+  let rows_bad = [| ([(0, i 1); (1, i 1)], i (-3)) |] in
+  let box = [| (0, 0, i 0); (0, 1, i 1); (1, 0, i 0); (1, 1, i 1) |] in
+  check "lc: infeasible box yields certificate"
+    (match fwd_lc_contradiction 2 rows_bad box with
+     | Some (rs, bs) -> rs <> [] && bs <> []
+     | None -> false);
+  let rows_ok = [| ([(0, i 1); (1, i 1)], i (-1)) |] in
+  check "lc: feasible box yields none"
+    (fwd_lc_contradiction 2 rows_ok box = None);
+  let empty_box = [| (0, 0, i 1); (0, 1, i 0) |] in
+  check "lc: contradictory free bounds yield certificate"
+    (match fwd_lc_contradiction 1 [||] empty_box with
+     | Some _ -> true
+     | None -> false);
+  check "lc: consistent free bounds yield none"
+    (fwd_lc_contradiction 1 [||] [| (0, 0, i 0); (0, 1, i 1) |] = None)
+;;
+
 (* --- 6. Failed-proof transient heap reclaim (T11.124.2) ------------ *)
 
 let () =

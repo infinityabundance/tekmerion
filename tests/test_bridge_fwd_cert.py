@@ -159,6 +159,17 @@ class BridgeFwdCertStructural(unittest.TestCase):
 
     def test_integer_rounding_and_decide_are_generic(self):
         self.assertIn("FWD_INT_LT_SUC_LE", self.code)
+        for name in (
+            "fwd_lc_rref",
+            "fwd_lc_contradiction",
+            "fwd_lc_vaddc",
+            "fwd_lc_row_limit",
+            "fwd_lc_atom_limit",
+            "fwd_lc_free_limit",
+            "fwd_lc_constraint_limit",
+            "fwd_lc_cell_limit",
+        ):
+            self.assertIn(name, self.code, name)
         self.assertIn("floor_num", self.code)
         self.assertIn("ceiling_num", self.code)
         self.assertIn("fwd_cert_interval_narrow", self.code)
@@ -206,6 +217,7 @@ class BridgeFwdCertStructural(unittest.TestCase):
             "fwd_try_force_bound",
             "update_tbl_eq",
             "fwd_final_certificate",
+            "fwd_linear_contradiction",
         ):
             self.assertIn(f'fwd_prove_imps "{label}"', after, label)
 
@@ -222,6 +234,24 @@ class BridgeFwdCertStructural(unittest.TestCase):
         for what, anchor, replacement in TMD.BRIDGE_STAGE_PATCHES:
             self.assertEqual(self.text.count(anchor), 1, what)
             self.assertIn(anchor, replacement, what)
+
+    def test_linear_contradiction_is_bounded_and_fail_closed(self):
+        self.assertIn("fwd_try_linear_contradiction", self.text)
+        self.assertIn("let fwd_lc_cell_limit = 50000", self.code)
+        self.assertIn("let fwd_lc_row_limit = 512", self.code)
+        self.assertIn("let fwd_lc_atom_limit = 512", self.code)
+        self.assertIn("let fwd_lc_free_limit = 128", self.code)
+        self.assertIn("let fwd_lc_constraint_limit = 2048", self.code)
+        # The contradiction attempt is only an optional pre-check; on failure
+        # the original fail-closed refusal is preserved.
+        self.assertIn(
+            "match fwd_try_linear_contradiction rows_acc tbl_acc with", self.text
+        )
+        self.assertIn(
+            "FWD_UNCERTIFIABLE_ATOM: residual not divisible by modulus after forcing",
+            self.text,
+        )
+        self.assertIn("fwd_try_linear_contradiction !rows_acc !tbl_ref", self.text)
 
     def test_word_linearisation_structural(self):
         self.assertEqual(self.text.count("(* BEGIN FWD_WORD_STANDALONE *)"), 1)
@@ -319,6 +349,13 @@ class BridgeFwdCertStructural(unittest.TestCase):
             "split: 5 bit atoms refused",
             "split: non-bit atoms plan none",
             "word: quotient_signed",
+            "lc: limits positive",
+            "lc: atom limit refuses",
+            "lc: rref free/pivot split",
+            "lc: infeasible box yields certificate",
+            "lc: feasible box yields none",
+            "lc: contradictory free bounds yield certificate",
+            "lc: consistent free bounds yield none",
         ):
             self.assertIn(token, driver, token)
         shim = SHIM.read_text(encoding="utf-8")
