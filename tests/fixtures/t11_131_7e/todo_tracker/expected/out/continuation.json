@@ -1,0 +1,78 @@
+{
+  "audit_cursor": {
+    "dependencies": [
+      "T1.0",
+      "T1.1"
+    ],
+    "document_order": 0,
+    "id": "T1.1",
+    "line_start": 7,
+    "next_action": "begin requirement",
+    "original_id": "T1.1",
+    "section_path": "Synthetic TODO fixture > Queue",
+    "status": "open",
+    "title": "**T1.1 First requirement** must be implemented."
+  },
+  "current_document_position": {
+    "document_order": 0,
+    "line_start": 7,
+    "section_path": "Synthetic TODO fixture > Queue"
+  },
+  "current_requirement": {
+    "dependencies": [
+      "T1.0",
+      "T1.1"
+    ],
+    "document_order": 0,
+    "id": "T1.1",
+    "line_start": 7,
+    "next_action": "begin requirement",
+    "original_id": "T1.1",
+    "section_path": "Synthetic TODO fixture > Queue",
+    "status": "open",
+    "title": "**T1.1 First requirement** must be implemented."
+  },
+  "deferrals": [
+    {
+      "detail": "T1.1=open",
+      "id": "T1.1",
+      "reason": "dependency"
+    },
+    {
+      "detail": "T1.2=open",
+      "id": "T1.2",
+      "reason": "dependency"
+    },
+    {
+      "detail": "T1.3=open",
+      "id": "T1.3",
+      "reason": "dependency"
+    },
+    {
+      "detail": "T1.4=historically_complete_unverified",
+      "id": "T1.4",
+      "reason": "dependency"
+    }
+  ],
+  "earliest_outstanding": {
+    "dependencies": [
+      "T1.0",
+      "T1.1"
+    ],
+    "document_order": 0,
+    "id": "T1.1",
+    "line_start": 7,
+    "next_action": "begin requirement",
+    "original_id": "T1.1",
+    "section_path": "Synthetic TODO fixture > Queue",
+    "status": "open",
+    "title": "**T1.1 First requirement** must be implemented."
+  },
+  "execution_cursor": null,
+  "last_audited_revision": "",
+  "next_executable_action": "",
+  "open_attempts": [],
+  "revision": "local",
+  "schema": 2,
+  "todo_digest": "18b9db5c2ea8f61a3c48aa7e0089ba19f07feb9fd0e539f2d7a07a0b29babe92"
+}

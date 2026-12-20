@@ -1,0 +1,57 @@
+{
+  "attempts": [],
+  "history": [
+    {
+      "at": "<TIMESTAMP>",
+      "classification": "added",
+      "requirement_id": "T1.1",
+      "revision": "local",
+      "seq": 1,
+      "snapshot": {
+        "id": "T1.1"
+      }
+    }
+  ],
+  "item": {
+    "acceptance": "a deterministic fixture output is produced. Depends on T1.0.",
+    "acceptance_verified": false,
+    "audit_note": "",
+    "audit_revision": null,
+    "audited": false,
+    "audited_at_revision": null,
+    "blocker": "",
+    "checkbox": " ",
+    "created_revision": "local",
+    "dependencies": [
+      "T1.0",
+      "T1.1"
+    ],
+    "disposition": "open",
+    "document_order": 0,
+    "duplicate_of": null,
+    "evidence": [],
+    "evidence_located": false,
+    "heading": "Queue",
+    "historical_marked_complete": false,
+    "id": "T1.1",
+    "indent": 0,
+    "kind": "checkbox",
+    "line_end": 9,
+    "line_start": 7,
+    "next_action": "begin requirement",
+    "original_id": "T1.1",
+    "parent_id": null,
+    "removed": false,
+    "requirement_digest": "d34f6fb1309c3caf9f4b6db90acbbca28570bc24cf396cf522d65aed860543ee",
+    "section_path": "Synthetic TODO fixture > Queue",
+    "section_slug": "queue",
+    "status": "open",
+    "status_locked": false,
+    "text": "- [ ] **T1.1 First requirement** must be implemented.\n  *Acceptance:* a deterministic fixture output is produced.\n  Depends on T1.0.",
+    "title": "**T1.1 First requirement** must be implemented.",
+    "uncertain": false,
+    "updated_revision": "local",
+    "verification_note": ""
+  }
+}
+

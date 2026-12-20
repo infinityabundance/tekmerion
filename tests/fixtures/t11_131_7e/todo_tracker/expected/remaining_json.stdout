@@ -1,0 +1,42 @@
+{
+  "count": 6,
+  "items": [
+    {
+      "id": "T1.1",
+      "line_start": 7,
+      "status": "open",
+      "title": "**T1.1 First requirement** must be implemented."
+    },
+    {
+      "id": "T1.2",
+      "line_start": 10,
+      "status": "open",
+      "title": "**T1.2 Duplicate first copy** is a duplicate candidate."
+    },
+    {
+      "id": "T1.3",
+      "line_start": 14,
+      "status": "open",
+      "title": "**T1.3 Blocked requirement** cannot start yet."
+    },
+    {
+      "id": "T1.4",
+      "line_start": 17,
+      "status": "historically_complete_unverified",
+      "title": "**T1.4 Partial ticked item** has a Partial note line."
+    },
+    {
+      "id": "sec:numbered:1",
+      "line_start": 24,
+      "status": "unaudited",
+      "title": "must add a numbered requirement"
+    },
+    {
+      "id": "sec:numbered:2",
+      "line_start": 25,
+      "status": "unaudited",
+      "title": "plain numbered prose line"
+    }
+  ]
+}
+

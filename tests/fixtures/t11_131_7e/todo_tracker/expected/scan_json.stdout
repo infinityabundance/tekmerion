@@ -1,0 +1,84 @@
+{
+  "audit_cursor": {
+    "dependencies": [
+      "T1.0",
+      "T1.1"
+    ],
+    "document_order": 0,
+    "id": "T1.1",
+    "line_start": 7,
+    "next_action": "begin requirement",
+    "original_id": "T1.1",
+    "section_path": "Synthetic TODO fixture > Queue",
+    "status": "open",
+    "title": "**T1.1 First requirement** must be implemented."
+  },
+  "census": {
+    "by_checkbox": {
+      " ": 4,
+      "x": 1
+    },
+    "by_kind": {
+      "checkbox": 5,
+      "numbered": 2
+    },
+    "checkbox_items": 5,
+    "checkbox_markers": 5,
+    "duplicates": 1,
+    "numbered_items": 2,
+    "prose_blocks_total": 3,
+    "prose_captured": 0,
+    "prose_items": 0,
+    "prose_unaccounted": 0,
+    "sections": 4,
+    "total": 7
+  },
+  "execution_cursor": null,
+  "lint": {
+    "by_reason": {
+      "ticked-partial": 1
+    },
+    "count": 1,
+    "violations": [
+      {
+        "detail": "checkbox is [x] but a note line begins with a Partial marker",
+        "id": "T1.4",
+        "line": 17,
+        "reason": "ticked-partial",
+        "title": "**T1.4 Partial ticked item** has a Partial note line."
+      }
+    ]
+  },
+  "prose_unaccounted": 0,
+  "reconcile": {
+    "acceptance_changed": [],
+    "added": [
+      "T1.1",
+      "T1.2",
+      "T1.2#2",
+      "T1.3",
+      "T1.4",
+      "sec:numbered:1",
+      "sec:numbered:2"
+    ],
+    "checkbox_changed": [],
+    "duplicates": [
+      {
+        "duplicate_of": "T1.2",
+        "id": "T1.2#2",
+        "kind": "checkbox",
+        "line": 12,
+        "original_id": "T1.2"
+      }
+    ],
+    "merge": [],
+    "removed": [],
+    "renamed": [],
+    "reordered": [],
+    "revived": [],
+    "split": [],
+    "text_changed": [],
+    "unchanged": 0
+  }
+}
+

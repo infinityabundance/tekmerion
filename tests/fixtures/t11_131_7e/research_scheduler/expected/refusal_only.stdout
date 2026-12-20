@@ -1,0 +1,8 @@
+
+sealed refusal graph: refusals=4 mapped=2 unmapped=2 capabilities_touched=2
+reconcile: unsupported=4 mapped=3 unmapped=1 accounted_exactly_once=True reconciles=True
+  alpha                                      refusals=1 declared_unlocked=2 shared_leverage=3
+  beta                                       refusals=1 declared_unlocked=1 shared_leverage=1
+wrote out/refusal.json
+sha256(out/refusal.json) = 0052a4e5d27b22562f2eaed055fbd323f1c04e97b70ef554d0486b3cbe1c5930
+wrote out/refusal.md

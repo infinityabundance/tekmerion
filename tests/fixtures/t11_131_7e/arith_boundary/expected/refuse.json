@@ -1,0 +1,232 @@
+{
+  "baseline_loaded": true,
+  "baseline_path": "tools/arith_boundary_baseline.json",
+  "check": "failed",
+  "refusals": [
+    {
+      "code": "emit-proof-block-count-growth",
+      "detail": "current=1 baseline=0"
+    },
+    {
+      "code": "emit-proof-block-bytes-growth",
+      "detail": "current=1141 baseline=0"
+    },
+    {
+      "code": "emit-new-opaque-proof-block",
+      "detail": "line=6 bytes=1141 sha256=b8a3371d7eb738afffc75a5af83eb74f163835487dd7599c96f5d6df394651c1"
+    },
+    {
+      "code": "emit-macro-rules-growth",
+      "detail": "current=1 baseline=0"
+    },
+    {
+      "code": "unregistered-arith-module",
+      "detail": "src/tools/arith_derive/extra.rs is not declared in mod.rs"
+    }
+  ],
+  "report": {
+    "arith_derive_all": {
+      "bytes": 983,
+      "files": 10,
+      "lines": 25,
+      "proof_string_blocks": 0,
+      "proof_string_bytes": 0
+    },
+    "dedicated_modules": {
+      "src/tools/arith_derive/carry_graph.rs": {
+        "bytes": 86,
+        "foreign_proof_includes": [],
+        "lines": 2,
+        "macro_rules": 0,
+        "path": "src/tools/arith_derive/carry_graph.rs",
+        "present": true,
+        "proof_blocks": [],
+        "proof_string_blocks": 0,
+        "proof_string_bytes": 0,
+        "pub_const_str": 1,
+        "raw_string_blocks": 0,
+        "raw_string_bytes": 0,
+        "raw_string_lines": 0,
+        "sha256": "47a1c962c89e67ae083d993dd30063419f867818a69fa0c6d2930edea84ddd65",
+        "string_literal_bytes": 24,
+        "string_literals": 1
+      },
+      "src/tools/arith_derive/check.rs": {
+        "bytes": 80,
+        "foreign_proof_includes": [],
+        "lines": 2,
+        "macro_rules": 0,
+        "path": "src/tools/arith_derive/check.rs",
+        "present": true,
+        "proof_blocks": [],
+        "proof_string_blocks": 0,
+        "proof_string_bytes": 0,
+        "pub_const_str": 1,
+        "raw_string_blocks": 0,
+        "raw_string_bytes": 0,
+        "raw_string_lines": 0,
+        "sha256": "cb7e30d6f11aa84e1413cd2f0e675869a1bd888f280a4ae1146f7c8e6e7749a7",
+        "string_literal_bytes": 24,
+        "string_literals": 1
+      },
+      "src/tools/arith_derive/cmadd_primitives.rs": {
+        "bytes": 91,
+        "foreign_proof_includes": [],
+        "lines": 2,
+        "macro_rules": 0,
+        "path": "src/tools/arith_derive/cmadd_primitives.rs",
+        "present": true,
+        "proof_blocks": [],
+        "proof_string_blocks": 0,
+        "proof_string_bytes": 0,
+        "pub_const_str": 1,
+        "raw_string_blocks": 0,
+        "raw_string_bytes": 0,
+        "raw_string_lines": 0,
+        "sha256": "16fc7df3d1205aaf6e79cdd88af53152f313372dc3fe879fee335176e18a70b3",
+        "string_literal_bytes": 24,
+        "string_literals": 1
+      },
+      "src/tools/arith_derive/compact_certificate.rs": {
+        "bytes": 94,
+        "foreign_proof_includes": [],
+        "lines": 2,
+        "macro_rules": 0,
+        "path": "src/tools/arith_derive/compact_certificate.rs",
+        "present": true,
+        "proof_blocks": [],
+        "proof_string_blocks": 0,
+        "proof_string_bytes": 0,
+        "pub_const_str": 1,
+        "raw_string_blocks": 0,
+        "raw_string_bytes": 0,
+        "raw_string_lines": 0,
+        "sha256": "117f34485d4303334c56a3ae8057d856c6c5bb752e2792620d5172b250c1ad8e",
+        "string_literal_bytes": 24,
+        "string_literals": 1
+      },
+      "src/tools/arith_derive/linear_certificate.rs": {
+        "bytes": 93,
+        "foreign_proof_includes": [],
+        "lines": 2,
+        "macro_rules": 0,
+        "path": "src/tools/arith_derive/linear_certificate.rs",
+        "present": true,
+        "proof_blocks": [],
+        "proof_string_blocks": 0,
+        "proof_string_bytes": 0,
+        "pub_const_str": 1,
+        "raw_string_blocks": 0,
+        "raw_string_bytes": 0,
+        "raw_string_lines": 0,
+        "sha256": "076038eeb61e58135d6559b527002a24735cd47817ebecd98e9ffe2d60446b4f",
+        "string_literal_bytes": 24,
+        "string_literals": 1
+      },
+      "src/tools/arith_derive/mont_unguarded_primitives.rs": {
+        "bytes": 100,
+        "foreign_proof_includes": [],
+        "lines": 2,
+        "macro_rules": 0,
+        "path": "src/tools/arith_derive/mont_unguarded_primitives.rs",
+        "present": true,
+        "proof_blocks": [],
+        "proof_string_blocks": 0,
+        "proof_string_bytes": 0,
+        "pub_const_str": 1,
+        "raw_string_blocks": 0,
+        "raw_string_bytes": 0,
+        "raw_string_lines": 0,
+        "sha256": "a64e5418f298e9428aa60f07f8c80dea1695531df13cc3d76ce49c0881735e58",
+        "string_literal_bytes": 24,
+        "string_literals": 1
+      },
+      "src/tools/arith_derive/pass_close_primitives.rs": {
+        "bytes": 96,
+        "foreign_proof_includes": [],
+        "lines": 2,
+        "macro_rules": 0,
+        "path": "src/tools/arith_derive/pass_close_primitives.rs",
+        "present": true,
+        "proof_blocks": [],
+        "proof_string_blocks": 0,
+        "proof_string_bytes": 0,
+        "pub_const_str": 1,
+        "raw_string_blocks": 0,
+        "raw_string_bytes": 0,
+        "raw_string_lines": 0,
+        "sha256": "f4af64fe415979e407a6b6b804b57d4e39cc0cb7137936e59479bcd522576173",
+        "string_literal_bytes": 24,
+        "string_literals": 1
+      },
+      "src/tools/arith_derive/state_transition.rs": {
+        "bytes": 91,
+        "foreign_proof_includes": [],
+        "lines": 2,
+        "macro_rules": 0,
+        "path": "src/tools/arith_derive/state_transition.rs",
+        "present": true,
+        "proof_blocks": [],
+        "proof_string_blocks": 0,
+        "proof_string_bytes": 0,
+        "pub_const_str": 1,
+        "raw_string_blocks": 0,
+        "raw_string_bytes": 0,
+        "raw_string_lines": 0,
+        "sha256": "d4443b00e6d3b3b8cee52964ed133f2cfdddc63bb27c3aeca3a58e94d211e560",
+        "string_literal_bytes": 24,
+        "string_literals": 1
+      }
+    },
+    "emit": {
+      "bytes": 1358,
+      "foreign_proof_includes": [],
+      "lines": 6,
+      "macro_rules": 1,
+      "path": "src/tools/emit.rs",
+      "present": true,
+      "proof_blocks": [
+        {
+          "bytes": 1141,
+          "line": 6,
+          "lines": 0,
+          "sha256": "b8a3371d7eb738afffc75a5af83eb74f163835487dd7599c96f5d6df394651c1"
+        }
+      ],
+      "proof_string_blocks": 1,
+      "proof_string_bytes": 1141,
+      "pub_const_str": 1,
+      "raw_string_blocks": 2,
+      "raw_string_bytes": 1167,
+      "raw_string_lines": 0,
+      "sha256": "efe431f8a57b5001a5112c22d696212dbcb30feef4d2b2e56625a6d6a2d80db1",
+      "string_literal_bytes": 1187,
+      "string_literals": 3
+    },
+    "policy": {
+      "proof_block_min_bytes": 1024,
+      "proof_extensions": [
+        ".ml",
+        ".tactic",
+        ".proof"
+      ],
+      "proof_markers": [
+        "prove",
+        "REWRITE_TAC",
+        "MESON_TAC",
+        "CONV_TAC",
+        "TAUT",
+        "SUBGOAL_THEN",
+        "MATCH_MP_TAC",
+        "ARITH_TAC"
+      ]
+    },
+    "registration": {
+      "mod_present": true,
+      "unregistered_modules": [
+        "extra"
+      ]
+    },
+    "schema": "tekmerion.arith-boundary/1"
+  }
+}

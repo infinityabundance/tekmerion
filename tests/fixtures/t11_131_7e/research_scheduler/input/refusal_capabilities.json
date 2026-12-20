@@ -1,0 +1,39 @@
+{
+  "declared_not_measured": true,
+  "label": "declared_refusal_capability_map",
+  "note": "Synthetic refusal map.",
+  "rules": [
+    {
+      "capability": "alpha",
+      "id": "structure-madd",
+      "rationale": "named multiplication routine",
+      "reason_contains": [
+        "bignum_madd"
+      ],
+      "stage": "structure"
+    },
+    {
+      "capability": "beta",
+      "id": "close-div",
+      "rationale": "named division residual",
+      "reason_contains": [
+        "div_exact"
+      ],
+      "stage": "close"
+    },
+    {
+      "id": "registry-operation",
+      "rationale": "resolve declared op",
+      "reason_contains": [
+        "not a bignum"
+      ],
+      "resolve": "operation",
+      "stage": "registry"
+    }
+  ],
+  "schema": "tekmerion-refusal-capabilities/v1",
+  "sources": [
+    "synthetic fixture"
+  ],
+  "version": 1
+}

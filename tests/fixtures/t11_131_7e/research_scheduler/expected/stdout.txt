@@ -1,0 +1,37 @@
+capability ranking (top 10):
+rank  capability                          R    ops  fam  arch    G       score  rare  verdict
+1     alpha                            2    1    2    2    4        2.133333  false  no_recorded_failure
+2     beta                             1    1    1    1    1        0.266667  true  no_recorded_failure
+
+operation ranking (top 15):
+rank  cluster            R    fam  arch    G       score  rare  verdict
+1     madd               2    2    2    4        2.133333  false  no_recorded_failure
+2     cdiv               1    1    1    1        0.266667  true  no_recorded_failure
+3     copy               1    1    1    1        0.266667  true  no_recorded_failure
+
+totals: rows=5 unsupported=4 arm=2 x86=2 op_clusters=3 (op,family)_subclusters=4
+capability totals: capabilities=2 mapped_ops=2 unmapped_ops=1 mapped_tasks=3 unmapped_tasks=1 total=4 unsupported=4
+selection: shortlist=2 quota_slots=1 reserved_rare=1 rare_in_shortlist=1 satisfied=True
+failure store: events=0 links_established=0 negative=0 certified_impossibilities=0 inferred=0
+wrote out/schedule.json
+sha256(out/schedule.json) = 3b68abd7d4ca6f6070e35b5356b272394e7bd3473dcfe90683d79acf1048ec40
+wrote out/schedule.md
+
+shared-leverage ranking (declared prerequisites, transitive):
+rank  capability                          primary  leverage  deps  fam  arch
+1     alpha                            2        3         1     2    2   
+2     beta                             1        1         0     1    1   
+
+top shared leverage: alpha (3 tasks, 1 transitive dependents); declared prerequisite map, not measured
+primary ranking (score S) is unchanged and labelled separately; declared edges=1
+wrote out/hypergraph.json
+sha256(out/hypergraph.json) = 773af2c3671de86763d9adc40d1cc5db4b5edad76a5473306b23ddf8950e008c
+wrote out/hypergraph.md
+
+sealed refusal graph: refusals=4 mapped=2 unmapped=2 capabilities_touched=2
+reconcile: unsupported=4 mapped=3 unmapped=1 accounted_exactly_once=True reconciles=True
+  alpha                                      refusals=1 declared_unlocked=2 shared_leverage=3
+  beta                                       refusals=1 declared_unlocked=1 shared_leverage=1
+wrote out/refusal.json
+sha256(out/refusal.json) = 989c28c946ac614499c888341209c1de3a4e4e1f43de1220cb2674f41eec20a0
+wrote out/refusal.md

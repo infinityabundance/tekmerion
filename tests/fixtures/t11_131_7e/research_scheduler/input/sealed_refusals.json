@@ -1,0 +1,24 @@
+{
+  "tasks": [
+    {
+      "reason": "cannot derive family for bignum_madd object",
+      "stage": "structure",
+      "task": "T1"
+    },
+    {
+      "reason": "needs div_exact long division",
+      "stage": "close",
+      "task": "T3"
+    },
+    {
+      "reason": "unspecified emit refusal",
+      "stage": "emit",
+      "task": "T5"
+    },
+    {
+      "reason": "routine is not a bignum task",
+      "stage": "registry",
+      "task": "T99"
+    }
+  ]
+}

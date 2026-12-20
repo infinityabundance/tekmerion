@@ -1,0 +1,14 @@
+{
+  "counts": {
+    "certified_impossibilities": 0,
+    "diagnoses": 0,
+    "events": 0,
+    "links": 0,
+    "negative_knowledge": 0
+  },
+  "diagnoses": [],
+  "edges": [],
+  "events": [],
+  "negative_knowledge": [],
+  "schema": "tekmerion-failure-store-index/v1"
+}

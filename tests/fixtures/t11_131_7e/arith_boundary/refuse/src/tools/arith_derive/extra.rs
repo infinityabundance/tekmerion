@@ -1,0 +1,1 @@
+// unregistered synthetic module fixture

@@ -1,0 +1,35 @@
+{
+  "content_read": false,
+  "counts": {
+    "dirs": 3,
+    "files": 3
+  },
+  "exposure_log": "research/axis-a/proof-consultations.jsonl",
+  "locked": false,
+  "repo": "<REPO>",
+  "roots": [
+    {
+      "counts_source": "metadata-walk",
+      "dirs": 2,
+      "entries_all_locked": false,
+      "exists": true,
+      "files": 2,
+      "locked": false,
+      "mode": "0755",
+      "path": ".bench/s2n-bignum/x86/proofs"
+    },
+    {
+      "counts_source": "metadata-walk",
+      "dirs": 1,
+      "entries_all_locked": false,
+      "exists": true,
+      "files": 1,
+      "locked": false,
+      "mode": "0755",
+      "path": ".bench/ml_files"
+    }
+  ],
+  "schema": "tekmerion.proof-access-status/v1",
+  "state_file": ".bench/proof-access-state.json",
+  "state_manifest_used_for_locked": false
+}

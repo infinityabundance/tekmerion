@@ -1,0 +1,76 @@
+{
+  "counts": {
+    "audited": 1,
+    "by_checkbox": {
+      " ": 4,
+      "x": 1
+    },
+    "by_kind": {
+      "checkbox": 5,
+      "numbered": 2
+    },
+    "statuses": {
+      "blocked": 0,
+      "completed_with_evidence": 0,
+      "duplicate": 1,
+      "historically_complete_unverified": 1,
+      "in_progress": 1,
+      "open": 2,
+      "partial": 0,
+      "regressed": 0,
+      "stale": 0,
+      "standing": 0,
+      "superseded": 0,
+      "unaudited": 2
+    },
+    "total": 7,
+    "unaudited": 6
+  },
+  "cursors": {
+    "audit_cursor": {
+      "dependencies": [
+        "T1.2"
+      ],
+      "document_order": 1,
+      "id": "T1.2",
+      "line_start": 10,
+      "next_action": "begin requirement",
+      "original_id": "T1.2",
+      "section_path": "Synthetic TODO fixture > Queue",
+      "status": "open",
+      "title": "**T1.2 Duplicate first copy** is a duplicate candidate."
+    },
+    "earliest_outstanding": {
+      "dependencies": [
+        "T1.0",
+        "T1.1"
+      ],
+      "document_order": 0,
+      "id": "T1.1",
+      "line_start": 7,
+      "next_action": "continue",
+      "original_id": "T1.1",
+      "section_path": "Synthetic TODO fixture > Queue",
+      "status": "in_progress",
+      "title": "**T1.1 First requirement** must be implemented."
+    },
+    "execution_cursor": null
+  },
+  "db": "<REPO>/state.sqlite3",
+  "historical": {
+    "ACCEPTANCE_CRITERIA_VERIFIED": 0,
+    "HISTORICALLY_MARKED_COMPLETE": 1,
+    "SUPPORTING_EVIDENCE_LOCATED": 0,
+    "current_x": 1,
+    "dispositions": {
+      "historically_complete_unverified": 1
+    },
+    "removed_x": 0,
+    "total_x": 1,
+    "unverified": 1
+  },
+  "mismatches": [],
+  "restored_from": "<REPO>/out/inventory.json",
+  "verified": true
+}
+

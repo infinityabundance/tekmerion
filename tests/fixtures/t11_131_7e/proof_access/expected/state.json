@@ -1,0 +1,47 @@
+{
+  "counts": {
+    "dirs": 3,
+    "files": 3,
+    "other": 0,
+    "symlinks": 0
+  },
+  "entries": [
+    {
+      "kind": "dir",
+      "original_mode": "0755",
+      "path": ".bench/s2n-bignum/x86/proofs"
+    },
+    {
+      "kind": "file",
+      "original_mode": "0644",
+      "path": ".bench/s2n-bignum/x86/proofs/a.ml"
+    },
+    {
+      "kind": "dir",
+      "original_mode": "0755",
+      "path": ".bench/s2n-bignum/x86/proofs/sub"
+    },
+    {
+      "kind": "file",
+      "original_mode": "0644",
+      "path": ".bench/s2n-bignum/x86/proofs/sub/b.txt"
+    },
+    {
+      "kind": "dir",
+      "original_mode": "0755",
+      "path": ".bench/ml_files"
+    },
+    {
+      "kind": "file",
+      "original_mode": "0644",
+      "path": ".bench/ml_files/c.txt"
+    }
+  ],
+  "locked_mode": "0000",
+  "repo": "<REPO>",
+  "roots": [
+    ".bench/s2n-bignum/x86/proofs",
+    ".bench/ml_files"
+  ],
+  "schema": "tekmerion.proof-access-state/v1"
+}

@@ -1,0 +1,157 @@
+=== arith_boundary (synthetic fixture copies) ===
+$ cd arith_ok && target/debug/arith_boundary --root . --json
+rc=0
+cmp=identical ok.json
+e17b7dc22231a1223a9c9d5181a48aef87e0a4d56ec1c43e64147ab8d9e800fd  /tmp/tmp.6e1CuIcn0s/arith_ok.json
+e17b7dc22231a1223a9c9d5181a48aef87e0a4d56ec1c43e64147ab8d9e800fd  tests/fixtures/t11_131_7e/arith_boundary/expected/ok.json
+$ cd arith_refuse && target/debug/arith_boundary --root . --check
+rc=1
+cmp=identical refuse.summary
+37600600490d24b209942516873b8fe110614d76b1bfb1cc664f0b38436d14f8  /tmp/tmp.6e1CuIcn0s/arith_refuse.summary
+37600600490d24b209942516873b8fe110614d76b1bfb1cc664f0b38436d14f8  tests/fixtures/t11_131_7e/arith_boundary/expected/refuse.summary
+refuse summary tail:
+arith_boundary: REFUSED emit-proof-block-bytes-growth: current=1141 baseline=0
+arith_boundary: REFUSED emit-new-opaque-proof-block: line=6 bytes=1141 sha256=b8a3371d7eb738afffc75a5af83eb74f163835487dd7599c96f5d6df394651c1
+arith_boundary: REFUSED emit-macro-rules-growth: current=1 baseline=0
+arith_boundary: REFUSED unregistered-arith-module: src/tools/arith_derive/extra.rs is not declared in mod.rs
+arith_boundary: check=FAILED
+=== proof_access (temporary fixture repo only) ===
+$ cd pa_repo && target/debug/proof_access --repo . lock
+rc=0
+proof_access: locked roots=2 files=3 dirs=3 state=.bench/proof-access-state.json
+cmp=identical lock.stdout
+$ cd pa_repo && target/debug/proof_access --repo . status
+rc=0
+cmp=identical status_locked.json (repo path normalised)
+f846b574e41a2afbc39da7f8eb6bf334e7958c0198e9cf806bbedd6822ba604d  /tmp/tmp.6e1CuIcn0s/pa_status.norm
+f846b574e41a2afbc39da7f8eb6bf334e7958c0198e9cf806bbedd6822ba604d  tests/fixtures/t11_131_7e/proof_access/expected/status_locked.json
+$ cd pa_repo && target/debug/proof_access --repo . unlock --reason "synthetic reason" --operator "synthetic operator"
+rc=0
+proof_access: unlocked; exposure record appended
+$ cd pa_repo && target/debug/proof_access --repo . status
+rc=1
+cmp=identical status_unlocked.json (repo path normalised)
+$ cd pa_repo && target/debug/proof_access --repo . unlock (missing reason)
+rc=2
+proof_access: refusing to unlock: --reason is required and non-empty
+cmp=identical unlock_missing_reason.stderr
+exposure log count:
+1 /tmp/tmp.6e1CuIcn0s/pa_repo/research/axis-a/proof-consultations.jsonl
+=== deterministic demos ===
+$ target/debug/dev_invariant_placement_demo
+rc=0
+cmp=identical invariant_placement/demo.stdout
+dba0323b946f95d71abd5f02a80e488c6c92c1eb3a925b19313dad1868cb80f3  /tmp/tmp.6e1CuIcn0s/dev_invariant_placement_demo.out
+dba0323b946f95d71abd5f02a80e488c6c92c1eb3a925b19313dad1868cb80f3  tests/fixtures/t11_131_7e/invariant_placement/demo.stdout
+first lines:
+== class-A model ==
+entry: n4 outer_head[0] mul R12 R11 R8 R9
+exit:  n15 exit[2] halt
+$ target/debug/dev_dsfb_discovery_demo
+rc=0
+cmp=identical dsfb_discovery/demo.stdout
+86d7e6d4677d1d76f9f94d32f0120e9595416e43e914405040bde314eb32a0a2  /tmp/tmp.6e1CuIcn0s/dev_dsfb_discovery_demo.out
+86d7e6d4677d1d76f9f94d32f0120e9595416e43e914405040bde314eb32a0a2  tests/fixtures/t11_131_7e/dsfb_discovery/demo.stdout
+first lines:
+DSFB discovery prototype (T11.89.20) - DEVELOPMENT ONLY
+Specification-level replay over a known variant population.
+Mechanisms were implemented by guided engineering; no proof/kernel verdict is claimed.
+$ target/debug/dev_assurance_lifecycle_demo
+rc=0
+cmp=identical assurance_lifecycle/demo.stdout
+adfab9c112d47f78873da3a3a42bbb5c27f2bb2c7f98455332d844c31c194447  /tmp/tmp.6e1CuIcn0s/dev_assurance_lifecycle_demo.out
+adfab9c112d47f78873da3a3a42bbb5c27f2bb2c7f98455332d844c31c194447  tests/fixtures/t11_131_7e/assurance_lifecycle/demo.stdout
+first lines:
+=== admitted evidence ===
+  b8dbccbd48f7  state=admitted     obligation=cfd113354e6c object=5f76b2b647da
+  c901cc6b98ec  state=admitted     obligation=5776f7ae75aa object=e59a256570d0
+=== todo_tracker (temporary synthetic repo) ===
+$ cd todo_repo && target/debug/todo_tracker scan --repo . --todo TODO.md --db state.sqlite3 --out-dir out --json
+rc=0
+cmp=identical scan_json.stdout
+d27d6e768761ea0cf7bb8ffc2cb134e2f433ab102bd04002b55d3e8ad0532545  /tmp/tmp.6e1CuIcn0s/todo_scan.json
+d27d6e768761ea0cf7bb8ffc2cb134e2f433ab102bd04002b55d3e8ad0532545  tests/fixtures/t11_131_7e/todo_tracker/expected/scan_json.stdout
+exported files:
+cmp=identical out/continuation.json
+cmp=identical out/duplicates-review.md
+cmp=identical out/inventory.json
+cmp=identical out/ledger.json
+cmp=identical out/prose-review.md
+cmp=identical out/report.md
+$ cd todo_repo && target/debug/todo_tracker status --repo . --todo TODO.md --db state.sqlite3 --out-dir out --json
+rc=0
+cmp=identical status_json.stdout
+$ cd todo_repo && target/debug/todo_tracker lint --repo . --todo TODO.md --json
+rc=1
+cmp=identical lint_json.stdout
+21b7ee07f39b13222cf96b45bfb663bee8176093fd8462d336d3b261875c13cf  /tmp/tmp.6e1CuIcn0s/todo_lint.json
+21b7ee07f39b13222cf96b45bfb663bee8176093fd8462d336d3b261875c13cf  tests/fixtures/t11_131_7e/todo_tracker/expected/lint_json.stdout
+=== research_scheduler (temporary synthetic fixture) ===
+$ cd sched_work && target/debug/research_scheduler --coverage coverage.csv --summary summary.json --by-op by_op.csv --by-family by_family.csv --failures failures --priors priors.json --capabilities capabilities.json --out out/schedule.json --markdown out/schedule.md --hypergraph --hypergraph-out out/hypergraph.json --hypergraph-markdown out/hypergraph.md --refusal-graph --refusal-capabilities refusal_capabilities.json --sealed-refusals sealed_refusals.json --refusal-graph-out out/refusal.json --refusal-graph-markdown out/refusal.md
+rc=0
+cmp=identical stdout.txt
+cmp=identical out/schedule.json
+cmp=identical out/schedule.md
+cmp=identical out/hypergraph.json
+cmp=identical out/hypergraph.md
+cmp=identical out/refusal.json
+cmp=identical out/refusal.md
+3b68abd7d4ca6f6070e35b5356b272394e7bd3473dcfe90683d79acf1048ec40  /tmp/tmp.6e1CuIcn0s/sched_work/out/schedule.json
+3b68abd7d4ca6f6070e35b5356b272394e7bd3473dcfe90683d79acf1048ec40  tests/fixtures/t11_131_7e/research_scheduler/expected/out/schedule.json
+989c28c946ac614499c888341209c1de3a4e4e1f43de1220cb2674f41eec20a0  /tmp/tmp.6e1CuIcn0s/sched_work/out/refusal.json
+989c28c946ac614499c888341209c1de3a4e4e1f43de1220cb2674f41eec20a0  tests/fixtures/t11_131_7e/research_scheduler/expected/out/refusal.json
+stdout head:
+capability ranking (top 10):
+rank  capability                          R    ops  fam  arch    G       score  rare  verdict
+1     alpha                            2    1    2    2    4        2.133333  false  no_recorded_failure
+2     beta                             1    1    1    1    1        0.266667  true  no_recorded_failure
+
+operation ranking (top 15):
+$ cd sched_work && target/debug/research_scheduler --coverage missing.csv --out out/refuse.json --markdown out/refuse.md
+rc=2
+schedule: refused: missing input file: missing.csv
+cmp=identical refuse_missing_coverage.stderr
+=== agent_workflow_demo (native tekmerion_api) ===
+$ TEKMERION_TEKMERION_API_BIN=target/debug/tekmerion_api target/debug/dev_agent_workflow_demo
+rc=1
+cmp=identical agent expected.stdout (repo path normalised)
+cmp=identical agent expected.stderr
+Tekmerion reference API — external-agent workflow
+repository: <REPO>
+client: dev/agent_workflow_demo.py (API subprocess only, no imports)
+
+[1/6] capabilities
+    exit=0 ok=True status=ok
+    operations=14 schemas_ready=13/13
+    authority=tools/claim_assessment.py (subprocess, --json)
+
+[2/6] evidence.status --task x86.bignum_madd.BIGNUM_MADD_CORRECT
+stderr:
+
+DEMO FAIL: the x86 checked claim is not ESTABLISHED
+=== e2e_demo (native evidence_dimensions/failure_store; temporary workspace) ===
+$ TEKMERION_EVIDENCE_DIMENSIONS_BIN=target/debug/evidence_dimensions target/debug/dev_e2e_demo --workspace /tmp/tmp.6e1CuIcn0s/e2e_ws
+rc=1
+cmp=identical e2e expected.stdout (workspace normalised)
+cmp=identical e2e expected.stderr
+cmp=identical e2e expected.demo-log.json (workspace normalised)
+==============================================================================
+Tekmerion end-to-end evidence lifecycle demonstration (development only)
+==============================================================================
+task:      x86.bignum_madd.BIGNUM_MADD_CORRECT
+workspace: <WORKSPACE>
+boundary:  Demonstrates invalidation and restoration of the existing accepted x86 bignum_madd artifact on a copied bundle. It does not construct a new proof, produce a new kernel verdict, or change any coverage. The pass is the existing accepted artifact; the failure is a deliberately corrupted copy; restoration re-copies the original bytes.
+
+steps:
+  [  ok] copy-bundle                        rc=0    shutil.copytree
+         bundle copied; object.o sha256 2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80
+  [  ok] check-bundle-pristine              rc=0    tools/evidence_dimensions.py
+  [FAIL] admit-observation-real             rc=1    tools/evidence_dimensions.py
+
+OUTCOME: FAIL
+
+demo-log.json: <WORKSPACE>/demo-log.json
+stderr:
+DEMO FAILED: step 'admit-observation-real' did not meet its expectation (exit=1)
+c835c0a7817b9081a6ea9a4b81ee7f18e32cb340b944b14bc7de9063767ef740  /tmp/tmp.6e1CuIcn0s/e2e_log.norm
+c835c0a7817b9081a6ea9a4b81ee7f18e32cb340b944b14bc7de9063767ef740  tests/fixtures/t11_131_7e/e2e_demo/expected.demo-log.json

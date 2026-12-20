@@ -1,0 +1,42 @@
+{
+  "C": {
+    "rationale": "neutral placeholder",
+    "source": "fixture",
+    "uncalibrated": true,
+    "value": 1.5
+  },
+  "P": {
+    "rationale": "neutral placeholder",
+    "source": "fixture",
+    "uncalibrated": true,
+    "value": 0.5
+  },
+  "V": {
+    "rationale": "neutral placeholder",
+    "source": "fixture",
+    "uncalibrated": true,
+    "value": 0.8
+  },
+  "eps": {
+    "rationale": "guard placeholder",
+    "source": "fixture",
+    "uncalibrated": true,
+    "value": 1e-09
+  },
+  "label": "uncalibrated_prior",
+  "note": "Synthetic fixture priors; uncalibrated placeholders only.",
+  "overrides": {
+    "C": {},
+    "P": {},
+    "V": {}
+  },
+  "schema": "tekmerion-research-scheduler-priors/v1",
+  "selection": {
+    "quota_fraction": 0.5,
+    "rarity_fraction": 0.5,
+    "rationale": "synthetic selection",
+    "shortlist_size": 2,
+    "source": "fixture"
+  },
+  "uncalibrated": true
+}

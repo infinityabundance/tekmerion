@@ -1,0 +1,21 @@
+total_files 322
+total_bytes 9163054
+total_lines 222794
+status_counts {'pending': 196, 'ported': 126}
+phase_counts {'T11.131.2': 9, 'T11.131.3': 12, 'T11.131.4': 3, 'T11.131.5': 12, 'T11.131.6': 65, 'T11.131.7': 121, 'T11.131.8': 100}
+scoped_statuses:
+  dev/agent_workflow_demo.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  dev/assurance_lifecycle/demo.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  dev/assurance_lifecycle/lifecycle.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  dev/dsfb_discovery/demo.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  dev/dsfb_discovery/discovery.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  dev/e2e_demo/demo.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  dev/invariant_placement/demo.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  dev/invariant_placement/placement.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  dev/research_scheduler/schedule.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  dev/todo_tracker/parser.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  dev/todo_tracker/review.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  dev/todo_tracker/storage.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  dev/todo_tracker/tracker.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  tools/arith_boundary.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+  tools/proof_access.py: ported receipt=research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md

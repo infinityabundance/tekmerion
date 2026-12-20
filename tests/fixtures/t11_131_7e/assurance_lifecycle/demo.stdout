@@ -1,0 +1,52 @@
+=== admitted evidence ===
+  b8dbccbd48f7  state=admitted     obligation=cfd113354e6c object=5f76b2b647da
+  c901cc6b98ec  state=admitted     obligation=5776f7ae75aa object=e59a256570d0
+  d108617a2099  state=admitted     obligation=6d4476b276e0 object=26ffae1317d9
+  topological order (records): ['b8dbccbd48f7', 'c901cc6b98ec', 'd108617a2099']
+
+=== after modifying the root artefact bytes ===
+  direct invalidation:     ['c901cc6b98ec']
+  transitive invalidation: ['d108617a2099']
+  preserved:               ['b8dbccbd48f7']
+  audit reasons:
+    c901cc6b98ec seq=11 kind=invalidate cause=modified-bytes reason='root machine-code bytes modified'
+    d108617a2099 seq=12 kind=invalidate cause=transitive-invalidation reason='depends on c901cc6b98ec3036bc2cd559f5e8b61899a54f238dc122c065b14579a819c731: root machine-code bytes modified'
+  old evidence re-admission refused: stale-evidence (stale-evidence)
+
+=== restored the root obligation with newly admitted evidence ===
+  new root record: c06f855e0d5b  old root: c901cc6b98ec state=invalidated
+  restored obligations: ['5776f7ae75aa']
+  still dirty:          ['6d4476b276e0']
+
+=== restored the composed obligation with newly admitted evidence ===
+  new composed record: e376de303d21  old composed: d108617a2099 state=invalidated
+  valid set: ['b8dbccbd48f7', 'c06f855e0d5b', 'e376de303d21']
+  dirty obligations: []
+
+=== audit reconstruction ===
+  at seq 9: root=admitted composed=admitted control=admitted
+  now:          root=invalidated composed=invalidated control=admitted
+  event trail:
+    seq= 1 kind=register   record=c901cc6b98ec cause=None                     
+    seq= 2 kind=check      record=c901cc6b98ec cause=None                     
+    seq= 3 kind=admit      record=c901cc6b98ec cause=None                     
+    seq= 4 kind=register   record=d108617a2099 cause=None                     
+    seq= 5 kind=check      record=d108617a2099 cause=None                     
+    seq= 6 kind=admit      record=d108617a2099 cause=None                     
+    seq= 7 kind=register   record=b8dbccbd48f7 cause=None                     
+    seq= 8 kind=check      record=b8dbccbd48f7 cause=None                     
+    seq= 9 kind=admit      record=b8dbccbd48f7 cause=None                     
+    seq=10 kind=change     record=- cause=None                     root machine-code bytes modified
+    seq=11 kind=invalidate record=c901cc6b98ec cause=modified-bytes           root machine-code bytes modified
+    seq=12 kind=invalidate record=d108617a2099 cause=transitive-invalidation  depends on c901cc6b98ec3036bc2cd559f5e8b61899a54f238dc122c065...
+    seq=13 kind=refusal    record=c901cc6b98ec cause=stale-evidence           cannot admit a invalidated record; stale evidence is not rest...
+    seq=14 kind=register   record=c06f855e0d5b cause=None                     
+    seq=15 kind=check      record=c06f855e0d5b cause=None                     
+    seq=16 kind=admit      record=c06f855e0d5b cause=None                     
+    seq=17 kind=restore    record=c06f855e0d5b cause=None                     newly admitted evidence restores obligation 5776f7ae75aa47041...
+    seq=18 kind=register   record=e376de303d21 cause=None                     
+    seq=19 kind=check      record=e376de303d21 cause=None                     
+    seq=20 kind=admit      record=e376de303d21 cause=None                     
+    seq=21 kind=restore    record=e376de303d21 cause=None                     newly admitted evidence restores obligation 6d4476b276e001da0...
+
+DEMO OK

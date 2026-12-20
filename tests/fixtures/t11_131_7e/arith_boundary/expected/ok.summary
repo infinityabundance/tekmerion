@@ -1,0 +1,14 @@
+arith_boundary: emit.rs lines=3 bytes=148 raw_string_blocks=1 raw_string_bytes=26 proof_string_blocks=0 proof_string_bytes=0 macro_rules=0 foreign_proof_includes=0
+arith_boundary: dedicated_modules count=8/8 lines=16 bytes=731 proof_string_blocks=0 proof_string_bytes=0
+arith_boundary: module=src/tools/arith_derive/mont_unguarded_primitives.rs lines=2 bytes=100 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/carry_graph.rs lines=2 bytes=86 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/compact_certificate.rs lines=2 bytes=94 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/cmadd_primitives.rs lines=2 bytes=91 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/state_transition.rs lines=2 bytes=91 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/pass_close_primitives.rs lines=2 bytes=96 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/linear_certificate.rs lines=2 bytes=93 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/check.rs lines=2 bytes=80 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: arith_derive_all files=9 lines=24 bytes=942 proof_string_blocks=0 proof_string_bytes=0
+arith_boundary: baseline proof_string_blocks=0 proof_string_bytes=0 emit_lines=3 emit_bytes=148 delta_lines=0 delta_bytes=0
+arith_boundary: refusals=0
+arith_boundary: check=ok

@@ -1,0 +1,46 @@
+== class-A model ==
+entry: n4 outer_head[0] mul R12 R11 R8 R9
+exit:  n15 exit[2] halt
+invariant: a13b=R13, a14b=R14, expected high word=R15 (carried window = RADIX*(a14b) + a13b; the residual below is the inner RADIX factor)
+
+old proof cut (before the promotion mov r14,r15)
+  cut n11 outer_head[7] mov R14 R15: a13b=L14 + cf_5 + mulHi_4 | a14b=L14 + cf_5 + mulHi_4 | expected(R15)=L15 + cf_6 | residual=L14 - L15 + cf_5 - cf_6 + mulHi_4 (monomials=5, contributions_equal=True)
+
+later cut (after the promotion mov r14,r15)
+  cut n12 outer_head[8] jb outer_head: a13b=L14 + cf_5 + mulHi_4 | a14b=L15 + cf_6 | expected(R15)=L15 + cf_6 | residual=0 (monomials=0, contributions_equal=False)
+
+== cut evaluation (select_cut) ==
+   n0  start[0] mov R13 X0                                  refused: does not intercept every entry->exit path
+   n1  start[1] mov R14 X1                                  refused: does not intercept every entry->exit path
+   n2  start[2] mov R15 X2                                  refused: does not intercept every entry->exit path
+   n3  start[3] jmp outer_head                              refused: does not intercept every entry->exit path
+   n4  outer_head[0] mul R12 R11 R8 R9                      admissible: monomials=2 contributions_equal=False
+   n5  outer_head[1] add R13 R12                            admissible: monomials=2 contributions_equal=False
+   n6  outer_head[2] adc R14 R11                            admissible: monomials=2 contributions_equal=False
+   n7  outer_head[3] adc R15 0                              admissible: monomials=4 contributions_equal=False
+   n8  outer_head[4] mov R13 R14                            admissible: monomials=5 contributions_equal=False
+   n9  outer_head[5] add rsi 8                              refused: residual proves a13b == a14b (transport premise fails)
+   n10 outer_head[6] cmp r10 rdi                            refused: residual proves a13b == a14b (transport premise fails)
+   n11 outer_head[7] mov R14 R15                            refused: residual proves a13b == a14b (transport premise fails)
+-> n12 outer_head[8] jb outer_head                          admissible: monomials=0 contributions_equal=False
+   n13 exit[0] sub R10 R14                                  admissible: monomials=0 contributions_equal=False
+   n14 exit[1] sbb R11 R13                                  admissible: monomials=0 contributions_equal=False
+   n15 exit[2] halt                                         admissible: monomials=0 contributions_equal=False
+   n16 END                                                  refused: does not intercept every entry->exit path
+
+selected cut: n12 outer_head[8] jb outer_head
+reason: fewest residual monomials (0) among 9 admissible cuts; ties broken by program order
+
+== obligations ==
+initialisation holds       at entry n4 outer_head[0] mul R12 R11 R8 R9: a13b=L13, a14b=L14 (distinct=True)
+preservation   holds       at selected cut n12 outer_head[8] jb outer_head: residual=0, distinct=True
+exit           holds       at exit n15 exit[2] halt: residual=0, distinct=True
+termination    structural  counter rsi advances by +8 per iteration and the loop branch tests it (structural check only, not a termination proof)
+
+== negative control: no cut intercepts all paths ==
+candidate n2 right[0] add R13 R14
+candidate n4 left[0] sub R13 R14
+selection refused: no cut satisfies placement obligations (right[0] add R13 R14 -> refused: does not intercept every entry->exit path; left[0] sub R13 R14 -> refused: does not intercept every entry->exit path)
+
+== boundary ==
+development prototype over a hand-built abstract model derived from the XCII.483/XCII.492 receipt. It does not construct a proof, does not run the kernel and does not change coverage.

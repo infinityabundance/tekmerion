@@ -1,0 +1,77 @@
+DSFB discovery prototype (T11.89.20) - DEVELOPMENT ONLY
+Specification-level replay over a known variant population.
+Mechanisms were implemented by guided engineering; no proof/kernel verdict is claimed.
+
+== 1. Failure store: R0-R4 classification (10 events) ==
+  R3 representation store:05e23172d22c   diagnosis:assurance_refusal
+  R1 structural     store:0de24003b469   nested phase
+  R2 derivation     store:2f147c56a505   carry recurrence
+  R3 representation store:317fe20b63c4   diagnosis:representation_mismatch
+  R1 structural     store:5020694644ce   diagnosis:abstraction_gap
+  R4 capability     store:742c3fc71843   kernel instantiation
+  R2 derivation     store:90ad1a7542b5   NatMulAddMod
+  R0 obligation     store:b893cbf384ff   resource-exhausted
+  R4 capability     store:c39def44e61a   diagnosis:tactic_failure
+  R2 derivation     store:fec891158671   modular-reduction
+  counts: R0=1 R1=2 R2=3 R3=2 R4=2
+
+== 2. Recorded failure: lea / two-operand (R2) ==
+  source:   receipt:xcii489/xcii490
+  variant:  substitution index 000 (development)
+  R0 obligation      : the substituted address must reconstruct the lea pointer
+  R1 structural      : (not the residual; the loop pair resolves)
+  R2 derivation      : <- recorded residual
+                       the substituted mov/add address build is not recognised as the lea pointer
+  R3 representation  : (not reached at this stage)
+  R4 capability      : (not reached at this stage)
+  higher-order residual:
+    R2 derivation: the address-form derivation recognises `lea` and the three-operand `add` but not the in-place two-operand build, so the substituted address does not reconstruct the `(base, index, disp)` pointer; this is a class residual, not a single-variant defect.
+
+== 3. Candidate reusable mechanism and certification obligation ==
+  prerequisite: lea_as_address_add (R2)
+    predicate: a direct `lea dst,[base + index*scale + disp]` is a 64-bit modular address addition with no carry, flag or memory effect
+    obligation: dst = base + index*scale + disp (mod 2^64)
+    obligation: no carry enters or leaves the effect
+    obligation: no flag and no memory access
+    certificate: WORD_ADD_ASSOC (identity): ((a + b) + c) = (a + (b + c))  [64-bit word modular addition]
+    evidence receipt (existence-checked, not read): research/receipts/xcii489-lea-normalisation.md
+  addressing rule: two_operand_address_build (R2)
+    predicate: the in-place Intel sequence `mov d,index; add d,d (x3); add d,base; add d,disp` is the affine address `base + 8*index + disp` (mod 2^64), the lea branch's counterpart
+    obligation: (base + 8*index) + disp = base + (8*index + disp) (mod 2^64)
+    obligation: three doublings give the scale 8 (k = 3)
+    obligation: a whole-limb displacement gives the limb offset disp/8
+    certificate: ADD_ASSOC (identity): ((a + b) + c) = (a + (b + c))  [associativity of addition]
+    evidence receipt (existence-checked, not read): research/receipts/xcii490-two-operand-address.md
+    evidence receipt (existence-checked, not read): research/receipts/xcii491-substitution-close.md
+
+== 4. Split (substitution variants) ==
+  even index -> development; odd index -> held out
+  development variants: 25; held-out variants: 25
+  development failures (lea-substituted): 20
+  held-out failures: 18
+  xor-only non-failures: 12
+
+== 5. Development coverage (selector input) ==
+  covered 20/20 (100.0%)
+  indices: 000,002,004,010,012,014,016,018,020,022,024,026,028,032,038,040,042,044,046,048
+
+== 6. Held-out coverage (evaluated after selection) ==
+  covered 18/18 (100.0%)
+  indices: 001,003,005,009,011,017,019,023,025,027,033,035,037,039,041,045,047,049
+
+== 7. Negative control: uncertified rule ==
+  REFUSED heuristic_guess: no certificate registered under 'ADD_MAGIC'
+  selected? no
+
+== 8. Leakage control ==
+  select_rules received a non-development failure: subst:001 (split=held_out)
+  a held-out outcome is not an input to select_rules; mutating it cannot
+  change the selected set (also covered by test_heldout_isolation)
+
+== 9. Boundary ==
+  - specification-level discovery/transfer demo over a known variant population
+  - mechanisms were implemented by guided engineering (XCII.482/483/489/490/491/492/495)
+  - coverage is unchanged; no kernel verdict is claimed
+  - deterministic trace id: 0bcfa03537842ed79b0126cc34db65192535ea88c6ba119419359d813d27f27e
+
+ALL INVARIANTS HELD

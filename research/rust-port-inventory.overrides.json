@@ -667,6 +667,81 @@
       "status": "ported",
       "receipt": "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
       "notes": "T11.131.7d port: src/tools/sealed_report.rs + src/bin/sealed_report.rs. Population/CSV/census/plan validation and JSON/Markdown report writer are native; --root fixture output matches the committed Python JSON/Markdown and stdout byte-for-byte, and mutated DATA_ERROR input refuses with Python parities exit code 2 and writes no outputs. No Python runtime."
+    },
+    "tools/arith_boundary.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/arith_boundary.rs + src/bin/arith_boundary.rs. String-literal/proof-block scanner, dedicated-module and registration checks, baseline read/write and policy refusals are native. Recorded fixtures compare --json, summary, --check, missing-baseline and refusal outputs byte-for-byte; --write-baseline reproduces the baseline file. No Python runtime."
+    },
+    "tools/proof_access.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/proof_access.rs + src/bin/proof_access.rs. Default-deny lock, relock, metadata-only status, persistent unlock, unlock-run restoration and JSONL exposure appending are native with fail-closed reason/operator refusals. Fixtures use a temporary repo only and match lock/status/state/unlock/refusal outputs; exposure UTC timestamps are the only normalised field. No Python runtime."
+    },
+    "dev/agent_workflow_demo.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/dev_agent_workflow_demo.rs + src/bin/dev_agent_workflow_demo.rs, invoking the native tekmerion_api binary rather than a Python subprocess. The recorded live-repo parity fixture matches stdout/stderr/exit code byte-for-byte at the current STALE x86 claim stop; the full success path is implemented from the prototype sequence but is not reachable while that claim is STALE. No Python runtime."
+    },
+    "dev/assurance_lifecycle/demo.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/dev_assurance_lifecycle_demo.rs + src/bin/dev_assurance_lifecycle_demo.rs. Deterministic demo stdout matches the Python-recorded fixture byte-for-byte; library lifecycle transition/refusal paths are covered by Rust tests. No Python runtime."
+    },
+    "dev/assurance_lifecycle/lifecycle.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/dev_assurance_lifecycle_lifecycle.rs. Record validation, dependency graph/topological order, evidence fingerprints, check/admit/supersede/revoke/invalidate events, replay/snapshot, dirty/restored obligations, audit rows and refusal codes are native. Demo parity fixture and library refusal tests cover illegal transition, unchecked verdict, substitution, unknown dependency and stale revocation. No Python runtime."
+    },
+    "dev/dsfb_discovery/demo.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/dev_dsfb_discovery_demo.rs + src/bin/dev_dsfb_discovery_demo.rs. Deterministic demo stdout matches the Python-recorded fixture byte-for-byte with exit 0. No Python runtime."
+    },
+    "dev/dsfb_discovery/discovery.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/dev_dsfb_discovery_discovery.rs. Failure-store R0-R4 classification, variant split, rule library/evaluation, certificate registry, selection/coverage, trace/content identity and discovery output are native; the recorded demo output matches Python byte-for-byte. No Python runtime."
+    },
+    "dev/e2e_demo/demo.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/dev_e2e_demo_demo.rs + src/bin/dev_e2e_demo.rs, using native evidence_dimensions and failure_store. ELF .text byte flip, probe cloning, workspace sanitisation, audit rendering, failure-event recording and restoration are native. The recorded live-repo fixture matches stdout/stderr/demo-log.json after workspace normalisation at the current observation-admission refusal (identical in Python and Rust); helper tests cover flip/probe/sanitise and the optional kernel path is documented in the receipt as not exercised/tested. No Python runtime."
+    },
+    "dev/invariant_placement/demo.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/dev_invariant_placement_demo.rs + src/bin/dev_invariant_placement_demo.rs. Deterministic demo stdout matches the Python-recorded fixture byte-for-byte with exit 0. No Python runtime."
+    },
+    "dev/invariant_placement/placement.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/dev_invariant_placement_placement.rs. Symbolic affine state, program graph/successors, cut selection, invariants, residual computation and obligation checks are native; the recorded demo output matches Python byte-for-byte. No Python runtime."
+    },
+    "dev/research_scheduler/schedule.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/dev_research_scheduler_schedule.rs + src/bin/research_scheduler.rs. Coverage/count cross-checks, failure-store verification, clustering/ranking, rarity quota, priors/capabilities validation, prerequisite closure/hypergraph/leverage, refusal-to-capability graph and JSON/Markdown renderers are native. Synthetic fixtures match schedule/hypergraph/refusal JSON+Markdown, stdout/stderr and missing-coverage refusal byte-for-byte; refusal-only mode and full-repo outputs also matched. No Python runtime."
+    },
+    "dev/todo_tracker/parser.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/dev_todo_tracker_parser.rs. TODO census parsing (sections, checkboxes, numbered items, prose blocks, duplicates, acceptance/dependencies, digests) is native; synthetic TODO fixture outputs match Python byte-for-byte. No Python runtime."
+    },
+    "dev/todo_tracker/review.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/dev_todo_tracker_review.rs. Prose classification/review rows and duplicate decision/rename handling are native; exported prose-review/duplicates-review and inventory rows match Python byte-for-byte on the synthetic fixture. No Python runtime."
+    },
+    "dev/todo_tracker/storage.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/dev_todo_tracker_storage.rs. Native SQLite schema, requirement/section/attempt/history/prose/duplicate/defer storage, summary/historical counts and consistency queries; fixture exports and audit/restore commands match Python byte-for-byte (history clock fields normalised in fixture). No Python runtime."
+    },
+    "dev/todo_tracker/tracker.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+      "notes": "T11.131.7e port: src/tools/dev_todo_tracker_tracker.rs + src/bin/todo_tracker.rs. Scan/lint/audit/status/next/list/inspect/reconcile/resume/report/restore commands, exports, cursor logic, lint checks and argument errors are native; synthetic-fixture parity covers scan/status/next/lists/inspect/lint/audit/report/resume/restore and error exits (volatile history timestamp normalised). No Python runtime."
     }
   }
 }

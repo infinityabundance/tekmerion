@@ -1,0 +1,43 @@
+$ git rev-parse --short HEAD
+ce4b47dc
+$ git branch --show-current
+staging
+$ git status --short -- TODO.md research/todo-* research/axis-a research/decisions tools/*.py tools/bridge*.ml
+protected_status_bytes=0
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ git --no-optional-locks status --short
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_7e-measurements/
+?? research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md
+?? src/bin/arith_boundary.rs
+?? src/bin/dev_agent_workflow_demo.rs
+?? src/bin/dev_assurance_lifecycle_demo.rs
+?? src/bin/dev_dsfb_discovery_demo.rs
+?? src/bin/dev_e2e_demo.rs
+?? src/bin/dev_invariant_placement_demo.rs
+?? src/bin/proof_access.rs
+?? src/bin/research_scheduler.rs
+?? src/bin/todo_tracker.rs
+?? src/tools/arith_boundary.rs
+?? src/tools/dev_agent_workflow_demo.rs
+?? src/tools/dev_assurance_lifecycle_demo.rs
+?? src/tools/dev_assurance_lifecycle_lifecycle.rs
+?? src/tools/dev_dsfb_discovery_demo.rs
+?? src/tools/dev_dsfb_discovery_discovery.rs
+?? src/tools/dev_e2e_demo_demo.rs
+?? src/tools/dev_invariant_placement_demo.rs
+?? src/tools/dev_invariant_placement_placement.rs
+?? src/tools/dev_native_child.rs
+?? src/tools/dev_research_scheduler_schedule.rs
+?? src/tools/dev_todo_tracker_parser.rs
+?? src/tools/dev_todo_tracker_review.rs
+?? src/tools/dev_todo_tracker_storage.rs
+?? src/tools/dev_todo_tracker_tracker.rs
+?? src/tools/proof_access.rs
+?? tests/fixtures/t11_131_7e/
+?? tests/t11_131_7e_boundary_access_dev_prototypes.rs

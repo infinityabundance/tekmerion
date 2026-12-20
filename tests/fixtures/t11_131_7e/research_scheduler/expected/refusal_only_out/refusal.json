@@ -1,0 +1,177 @@
+{
+  "capability_gaps": [
+    {
+      "capability": "alpha",
+      "declared_prerequisites": [],
+      "declared_shared_leverage_tasks": 3,
+      "declared_unsupported_tasks_unlocked": 2,
+      "label": "declared_not_measured",
+      "sealed_refusal_count": 1,
+      "sealed_refusals": [
+        "T1"
+      ]
+    },
+    {
+      "capability": "beta",
+      "declared_prerequisites": [
+        "alpha"
+      ],
+      "declared_shared_leverage_tasks": 1,
+      "declared_unsupported_tasks_unlocked": 1,
+      "label": "declared_not_measured",
+      "sealed_refusal_count": 1,
+      "sealed_refusals": [
+        "T3"
+      ]
+    }
+  ],
+  "command": "python3 dev/research_scheduler/schedule.py --coverage coverage.csv --summary summary.json --by-op by_op.csv --by-family by_family.csv --failures failures --priors priors.json --capabilities capabilities.json --out out/schedule.json --markdown out/schedule.md --hypergraph --hypergraph-out out/hypergraph.json --hypergraph-markdown out/hypergraph.md --refusal-graph --refusal-capabilities refusal_capabilities.json --sealed-refusals sealed_refusals.json --refusal-graph-out out/refusal.json --refusal-graph-markdown out/refusal.md --refusal-only",
+  "counts": {
+    "capabilities_touched": 2,
+    "capability_mapped_plus_unmapped": 4,
+    "capability_mapped_tasks": 3,
+    "capability_unmapped_tasks": 1,
+    "declared_unlocked_task_total": 3,
+    "distinct_refusal_tasks": 4,
+    "mapped_refusals": 2,
+    "reconciles_to_scheduler_unsupported": true,
+    "refusals_accounted_exactly_once": true,
+    "scheduler_unsupported": 4,
+    "sealed_refusals": 4,
+    "unmapped_refusals": 2
+  },
+  "declared_not_measured": true,
+  "diagnostics_only": true,
+  "inputs": {
+    "capability_map": {
+      "bytes": 769,
+      "path": "capabilities.json",
+      "sha256": "d17a1c1d60caa230ee5f46e7daad85b98187f1bb68e4f4ef134317d132273613"
+    },
+    "coverage": {
+      "bytes": 228,
+      "path": "coverage.csv",
+      "sha256": "e84baca7f7fc179cccff024d7262baf1b814c68e1457972d3cad1fd4993f6f59"
+    },
+    "refusal_capabilities": {
+      "bytes": 847,
+      "path": "refusal_capabilities.json",
+      "sha256": "ea56374c61e4dbddf76c9a1c8cbdeda695f3817794ccef568e844f93f84ce797"
+    },
+    "sealed_refusals": {
+      "bytes": 455,
+      "path": "sealed_refusals.json",
+      "sha256": "b8222703edbd890fd768597c205d73171d69253c332f49e32ac4d550ba3ff1b8"
+    }
+  },
+  "label": "declared_refusal_capability_graph",
+  "lifecycle_boundary": {
+    "must_not_be_connected_as_a_competing_source": true,
+    "not_a_second_admission_authority": true,
+    "production_admission": "tools/evidence_dimensions.py and the checker verdict",
+    "role": "development model",
+    "source": "dev/assurance_lifecycle/README.md",
+    "statement": "dev/assurance_lifecycle is a development model of the lifecycle, not a second admission authority. Production admission remains tools/evidence_dimensions.py and the checker verdict. It must not be connected as a competing source of assurance truth."
+  },
+  "note": "The refusal-to-capability map is DECLARED, NOT MEASURED. It is a reviewable hypothesis about which declared capability would cover a sealed refusal; it is not evidence that implementing that capability closes the refusal. Counts of unsupported tasks are the scheduler's declared primary R, not a prediction of proofs. Diagnostics only; the pilot remains 0/12.",
+  "pilot_outcome": "0/12 (unchanged)",
+  "refusal_map": {
+    "declared_not_measured": true,
+    "label": "declared_refusal_capability_map",
+    "note": "Synthetic refusal map.",
+    "path": "refusal_capabilities.json",
+    "rules": [
+      {
+        "capability": "alpha",
+        "id": "structure-madd",
+        "rationale": "named multiplication routine",
+        "reason_contains": [
+          "bignum_madd"
+        ],
+        "resolve": null,
+        "stage": "structure"
+      },
+      {
+        "capability": "beta",
+        "id": "close-div",
+        "rationale": "named division residual",
+        "reason_contains": [
+          "div_exact"
+        ],
+        "resolve": null,
+        "stage": "close"
+      },
+      {
+        "capability": null,
+        "id": "registry-operation",
+        "rationale": "resolve declared op",
+        "reason_contains": [
+          "not a bignum"
+        ],
+        "resolve": "operation",
+        "stage": "registry"
+      }
+    ],
+    "schema": "tekmerion-refusal-capabilities/v1",
+    "sources": [
+      "synthetic fixture"
+    ]
+  },
+  "refusals": [
+    {
+      "capability": "alpha",
+      "declared_not_measured": true,
+      "mapping_basis": "stage+reason rule 'structure-madd' declares 'alpha' for stage 'structure'",
+      "operation": "madd",
+      "reason": "cannot derive family for bignum_madd object",
+      "reason_pattern": "structure-madd",
+      "stage": "structure",
+      "task": "T1"
+    },
+    {
+      "capability": "beta",
+      "declared_not_measured": true,
+      "mapping_basis": "stage+reason rule 'close-div' declares 'beta' for stage 'close'",
+      "operation": "cdiv",
+      "reason": "needs div_exact long division",
+      "reason_pattern": "close-div",
+      "stage": "close",
+      "task": "T3"
+    },
+    {
+      "capability": "unmapped",
+      "declared_not_measured": true,
+      "mapping_basis": "no declared stage+reason rule matches this refusal",
+      "operation": "mul",
+      "reason": "unspecified emit refusal",
+      "reason_pattern": null,
+      "stage": "emit",
+      "task": "T5"
+    },
+    {
+      "capability": "unmapped",
+      "declared_not_measured": true,
+      "mapping_basis": "registry rule 'registry-operation' could not resolve an operation",
+      "operation": null,
+      "reason": "routine is not a bignum task",
+      "reason_pattern": "registry-operation",
+      "stage": "registry",
+      "task": "T99"
+    }
+  ],
+  "schema": "tekmerion-sealed-refusal-capability-graph/v1",
+  "unmapped_refusals": [
+    {
+      "reason": "unspecified emit refusal",
+      "stage": "emit",
+      "task": "T5",
+      "why": "No declared refusal-to-capability rule matches stage 'emit' and this reason pattern; left unmapped rather than guessed."
+    },
+    {
+      "reason": "routine is not a bignum task",
+      "stage": "registry",
+      "task": "T99",
+      "why": "The refused task is not present in coverage.csv, so its operation cannot be resolved; left unmapped rather than guessed."
+    }
+  ]
+}

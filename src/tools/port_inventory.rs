@@ -299,6 +299,10 @@ const CALLER_SCAN_EXCLUDES: &[&str] = &[
     "research/receipts/t11_131_7d-measurements/",
     "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
     "tests/fixtures/t11_131_7d/",
+    "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
+    "research/receipts/t11_131_7e-measurements/",
+    "tests/t11_131_7e_boundary_access_dev_prototypes.rs",
+    "tests/fixtures/t11_131_7e/",
 ];
 
 const CALLER_SCAN_EXTENSIONS: &[&str] = &[

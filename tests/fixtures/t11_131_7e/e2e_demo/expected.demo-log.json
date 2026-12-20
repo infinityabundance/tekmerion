@@ -1,0 +1,56 @@
+{
+ "boundary": "Demonstrates invalidation and restoration of the existing accepted x86 bignum_madd artifact on a copied bundle. It does not construct a new proof, produce a new kernel verdict, or change any coverage. The pass is the existing accepted artifact; the failure is a deliberately corrupted copy; restoration re-copies the original bytes.",
+ "error": "step 'admit-observation-real' did not meet its expectation (exit=1)",
+ "outcome": "FAIL",
+ "run": {
+  "controlled_defect": null,
+  "schema": "tekmerion.e2e-demo-run/1",
+  "steps": [
+   {
+    "description": "copy the real tracked bundle into the workspace",
+    "exit_code": 0,
+    "id": "copy-bundle",
+    "kind": "orchestration",
+    "observed": "bundle copied; object.o sha256 2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80",
+    "ok": true,
+    "tool": "shutil.copytree"
+   },
+   {
+    "description": "re-verify every file against MANIFEST.json (pristine copy)",
+    "display_argv": [
+     "python3",
+     "tools/evidence_dimensions.py",
+     "--check-bundle",
+     "<workspace>/bundle",
+     "<workspace>/bundle/MANIFEST.json"
+    ],
+    "exit_code": 0,
+    "id": "check-bundle-pristine",
+    "kind": "tool",
+    "ok": true,
+    "output": "evidence_bundle ../../..<workspace>/bundle\n  manifest MANIFEST.json sha256 c5b9db4c17de2ed18aab92a27effbd38d5b44b091c399a370799a8d689aa88c3\n  files 6\nadmitted 1\n",
+    "tool": "tools/evidence_dimensions.py"
+   },
+   {
+    "description": "recompute and admit the real bound observation record",
+    "display_argv": [
+     "python3",
+     "tools/evidence_dimensions.py",
+     "--admit-observation",
+     "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/observation.json"
+    ],
+    "exit_code": 1,
+    "id": "admit-observation-real",
+    "kind": "tool",
+    "ok": false,
+    "output": "bound_observation x86.bignum_madd.BIGNUM_MADD_CORRECT\nrefused 1\n  refuse x86.bignum_madd.BIGNUM_MADD_CORRECT: semantics:bytes-unavailable:'.bench/s2n-bignum/x86/proofs/base.ml'\n  refuse x86.bignum_madd.BIGNUM_MADD_CORRECT: K_proof:unavailable:unavailable-components:semantics=unavailable\n  refuse x86.bignum_madd.BIGNUM_MADD_CORRECT: K_observation:unavailable:unavailable-inputs:proof_key=unavailable\n",
+    "tool": "tools/evidence_dimensions.py"
+   }
+  ],
+  "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+  "workspace_token": "<workspace>"
+ },
+ "schema": "tekmerion.e2e-demo-log/1",
+ "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+ "workspace": "<WORKSPACE>"
+}

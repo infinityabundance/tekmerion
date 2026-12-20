@@ -1,0 +1,1034 @@
+{
+  "admits_proofs": false,
+  "advisory_only": true,
+  "capability_clusters": [
+    {
+      "blocked_tasks": 2,
+      "capability": "alpha",
+      "cluster": "alpha",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "guard placeholder",
+        "source": "fixture",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "ops_with_events": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions an operation in this capability.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.5,
+        "G": 4,
+        "P": 0.5,
+        "R": 2,
+        "V": 0.8,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 2,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "f1",
+          "f2"
+        ],
+        "distinct_ops": 1,
+        "family_spread": 2,
+        "spread_G": 4,
+        "tasks_by_architecture": {
+          "arm": 1,
+          "x86": 1
+        },
+        "tasks_by_family": {
+          "f1": 1,
+          "f2": 1
+        }
+      },
+      "op": "alpha",
+      "ops": [
+        "madd"
+      ],
+      "prerequisites": [],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 1.5
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 0.8
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:priors.json#V",
+        "eps": "prior:uncalibrated:priors.json#eps"
+      },
+      "rank": 1,
+      "rare": false,
+      "score": 2.133333331911,
+      "score_display": "2.133333",
+      "tasks": [
+        "T1",
+        "T2"
+      ]
+    },
+    {
+      "blocked_tasks": 1,
+      "capability": "beta",
+      "cluster": "beta",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "guard placeholder",
+        "source": "fixture",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "ops_with_events": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions an operation in this capability.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.5,
+        "G": 1,
+        "P": 0.5,
+        "R": 1,
+        "V": 0.8,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 1,
+        "architecture_spread": 1,
+        "distinct_architectures": [
+          "x86"
+        ],
+        "distinct_families": [
+          "f1"
+        ],
+        "distinct_ops": 1,
+        "family_spread": 1,
+        "spread_G": 1,
+        "tasks_by_architecture": {
+          "x86": 1
+        },
+        "tasks_by_family": {
+          "f1": 1
+        }
+      },
+      "op": "beta",
+      "ops": [
+        "cdiv"
+      ],
+      "prerequisites": [
+        "alpha"
+      ],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 1.5
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 0.8
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:priors.json#V",
+        "eps": "prior:uncalibrated:priors.json#eps"
+      },
+      "rank": 2,
+      "rare": true,
+      "score": 0.266666666489,
+      "score_display": "0.266667",
+      "tasks": [
+        "T3"
+      ]
+    }
+  ],
+  "capability_counts": {
+    "capabilities": 2,
+    "capability_task_sum": 3,
+    "total_task_sum": 4,
+    "unmapped_operation_count": 1,
+    "unmapped_task_sum": 1,
+    "unsupported": 4
+  },
+  "capability_hypergraph": {
+    "counts": {
+      "capabilities": 2,
+      "capabilities_without_prerequisites": [
+        "alpha"
+      ],
+      "declared_edges": 1,
+      "primary_task_total": 3,
+      "top_shared_leverage_tasks": 3
+    },
+    "declared_not_measured": true,
+    "edges": [
+      {
+        "dependent": "beta",
+        "kind": "declared_prerequisite",
+        "prerequisite": "alpha"
+      }
+    ],
+    "label": "declared_prerequisite_hypergraph",
+    "leverage": {
+      "alpha": {
+        "capability": "alpha",
+        "declared_prerequisites": [],
+        "direct_dependents": [
+          "beta"
+        ],
+        "primary_blocked_tasks": 2,
+        "primary_distinct_architectures": 2,
+        "primary_distinct_operation_families": 2,
+        "requiring_capabilities": [
+          "alpha",
+          "beta"
+        ],
+        "shared_leverage_architectures": [
+          "arm",
+          "x86"
+        ],
+        "shared_leverage_distinct_architectures": 2,
+        "shared_leverage_distinct_operation_families": 2,
+        "shared_leverage_operation_families": [
+          "f1",
+          "f2"
+        ],
+        "shared_leverage_tasks": 3,
+        "transitive_dependents": [
+          "beta"
+        ]
+      },
+      "beta": {
+        "capability": "beta",
+        "declared_prerequisites": [
+          "alpha"
+        ],
+        "direct_dependents": [],
+        "primary_blocked_tasks": 1,
+        "primary_distinct_architectures": 1,
+        "primary_distinct_operation_families": 1,
+        "requiring_capabilities": [
+          "beta"
+        ],
+        "shared_leverage_architectures": [
+          "x86"
+        ],
+        "shared_leverage_distinct_architectures": 1,
+        "shared_leverage_distinct_operation_families": 1,
+        "shared_leverage_operation_families": [
+          "f1"
+        ],
+        "shared_leverage_tasks": 1,
+        "transitive_dependents": []
+      }
+    },
+    "note": "Edges are DECLARED in capabilities.json: they are a hypothesis about what each capability requires, not a measured causal dependency. Shared leverage is the count of tasks in a capability and in every capability that requires it directly or transitively through those declared edges; leverage sets overlap and do not sum to a total.",
+    "rankings": {
+      "primary": {
+        "basis": "capability_clusters score order",
+        "entries": [
+          {
+            "capability": "alpha",
+            "primary_blocked_tasks": 2,
+            "rank": 1,
+            "score": 2.133333331911
+          },
+          {
+            "capability": "beta",
+            "primary_blocked_tasks": 1,
+            "rank": 2,
+            "score": 0.266666666489
+          }
+        ],
+        "label": "existing primary ranking (score S), unchanged"
+      },
+      "primary_count": {
+        "basis": "primary_blocked_tasks descending, then capability name",
+        "entries": [
+          {
+            "capability": "alpha",
+            "primary_blocked_tasks": 2,
+            "rank": 1
+          },
+          {
+            "capability": "beta",
+            "primary_blocked_tasks": 1,
+            "rank": 2
+          }
+        ],
+        "label": "primary blocked task count"
+      },
+      "shared_leverage": {
+        "basis": "shared_leverage_tasks descending, then transitive dependents descending, then capability name",
+        "entries": [
+          {
+            "capability": "alpha",
+            "primary_blocked_tasks": 2,
+            "rank": 1,
+            "shared_leverage_tasks": 3,
+            "transitive_dependents": 1
+          },
+          {
+            "capability": "beta",
+            "primary_blocked_tasks": 1,
+            "rank": 2,
+            "shared_leverage_tasks": 1,
+            "transitive_dependents": 0
+          }
+        ],
+        "label": "shared leverage (declared prerequisites, transitive)"
+      }
+    },
+    "requires": {
+      "alpha": [],
+      "beta": [
+        "alpha"
+      ]
+    },
+    "schema": "tekmerion-research-capability-hypergraph/v1",
+    "top_shared_leverage": "alpha",
+    "transitive_requires": {
+      "alpha": [],
+      "beta": [
+        "alpha"
+      ]
+    }
+  },
+  "capability_map": {
+    "capabilities": {
+      "alpha": {
+        "ops": [
+          "madd"
+        ],
+        "prerequisites": [],
+        "rationale": "multiplication placeholder",
+        "source": "fixture"
+      },
+      "beta": {
+        "ops": [
+          "cdiv"
+        ],
+        "prerequisites": [
+          "alpha"
+        ],
+        "rationale": "division placeholder",
+        "source": "fixture"
+      }
+    },
+    "label": "declared_capability_map",
+    "mapped_operations": 2,
+    "mapped_tasks": 3,
+    "note": "Synthetic declared capability map.",
+    "path": "capabilities.json",
+    "reconciles_to_unsupported": true,
+    "schema": "tekmerion-research-capabilities/v1",
+    "sources": [
+      "synthetic fixture"
+    ],
+    "unmapped": [
+      {
+        "blocked_tasks": 1,
+        "op": "copy",
+        "reason": "synthetic unmapped operation"
+      }
+    ],
+    "unmapped_operations": 1,
+    "unmapped_tasks": 1
+  },
+  "capability_rarity": {
+    "count_threshold": 1,
+    "rare_capabilities": [
+      "beta"
+    ],
+    "rarity_fraction": 0.5
+  },
+  "capability_selection": {
+    "entries": [
+      {
+        "blocked_tasks": 2,
+        "cluster": "alpha",
+        "distinct_ops": 1,
+        "inputs": {
+          "C": 1.5,
+          "G": 4,
+          "P": 0.5,
+          "R": 2,
+          "V": 0.8,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:priors.json#V",
+          "eps": "prior:uncalibrated:priors.json#eps"
+        },
+        "rank": 1,
+        "rare": false,
+        "score": 2.133333331911,
+        "selection_reason": "score_rank",
+        "spread_G": 4
+      },
+      {
+        "blocked_tasks": 1,
+        "cluster": "beta",
+        "distinct_ops": 1,
+        "inputs": {
+          "C": 1.5,
+          "G": 1,
+          "P": 0.5,
+          "R": 1,
+          "V": 0.8,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:priors.json#V",
+          "eps": "prior:uncalibrated:priors.json#eps"
+        },
+        "rank": 2,
+        "rare": true,
+        "score": 0.266666666489,
+        "selection_reason": "exploration_quota",
+        "spread_G": 1
+      }
+    ],
+    "quota_fraction": 0.5,
+    "quota_satisfied": true,
+    "quota_slots": 1,
+    "rare_in_shortlist": 1,
+    "reserved_rare_slots": 1,
+    "shortlist_size": 2
+  },
+  "changes_coverage": false,
+  "clusters": [
+    {
+      "blocked_tasks": 2,
+      "cluster": "madd",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "guard placeholder",
+        "source": "fixture",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions this cluster.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.5,
+        "G": 4,
+        "P": 0.5,
+        "R": 2,
+        "V": 0.8,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 2,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "f1",
+          "f2"
+        ],
+        "family_spread": 2,
+        "spread_G": 4,
+        "tasks_by_architecture": {
+          "arm": 1,
+          "x86": 1
+        },
+        "tasks_by_family": {
+          "f1": 1,
+          "f2": 1
+        }
+      },
+      "op": "madd",
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 1.5
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 0.8
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:priors.json#V",
+        "eps": "prior:uncalibrated:priors.json#eps"
+      },
+      "rank": 1,
+      "rare": false,
+      "score": 2.133333331911,
+      "score_display": "2.133333",
+      "tasks": [
+        "T1",
+        "T2"
+      ]
+    },
+    {
+      "blocked_tasks": 1,
+      "cluster": "cdiv",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "guard placeholder",
+        "source": "fixture",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions this cluster.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.5,
+        "G": 1,
+        "P": 0.5,
+        "R": 1,
+        "V": 0.8,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 1,
+        "architecture_spread": 1,
+        "distinct_architectures": [
+          "x86"
+        ],
+        "distinct_families": [
+          "f1"
+        ],
+        "family_spread": 1,
+        "spread_G": 1,
+        "tasks_by_architecture": {
+          "x86": 1
+        },
+        "tasks_by_family": {
+          "f1": 1
+        }
+      },
+      "op": "cdiv",
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 1.5
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 0.8
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:priors.json#V",
+        "eps": "prior:uncalibrated:priors.json#eps"
+      },
+      "rank": 2,
+      "rare": true,
+      "score": 0.266666666489,
+      "score_display": "0.266667",
+      "tasks": [
+        "T3"
+      ]
+    },
+    {
+      "blocked_tasks": 1,
+      "cluster": "copy",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "guard placeholder",
+        "source": "fixture",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions this cluster.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.5,
+        "G": 1,
+        "P": 0.5,
+        "R": 1,
+        "V": 0.8,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 1,
+        "architecture_spread": 1,
+        "distinct_architectures": [
+          "arm"
+        ],
+        "distinct_families": [
+          "f3"
+        ],
+        "family_spread": 1,
+        "spread_G": 1,
+        "tasks_by_architecture": {
+          "arm": 1
+        },
+        "tasks_by_family": {
+          "f3": 1
+        }
+      },
+      "op": "copy",
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 1.5
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "neutral placeholder",
+          "source": "fixture",
+          "value": 0.8
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:priors.json#V",
+        "eps": "prior:uncalibrated:priors.json#eps"
+      },
+      "rank": 3,
+      "rare": true,
+      "score": 0.266666666489,
+      "score_display": "0.266667",
+      "tasks": [
+        "T4"
+      ]
+    }
+  ],
+  "command": "python3 dev/research_scheduler/schedule.py --coverage coverage.csv --summary summary.json --by-op by_op.csv --by-family by_family.csv --failures failures --priors priors.json --capabilities capabilities.json --out out/schedule.json --markdown out/schedule.md --hypergraph --hypergraph-out out/hypergraph.json --hypergraph-markdown out/hypergraph.md --refusal-graph --refusal-capabilities refusal_capabilities.json --sealed-refusals sealed_refusals.json --refusal-graph-out out/refusal.json --refusal-graph-markdown out/refusal.md",
+  "counts": {
+    "by_arch": {
+      "arm": {
+        "rows": 3,
+        "unsupported": 2
+      },
+      "x86": {
+        "rows": 2,
+        "unsupported": 2
+      }
+    },
+    "cluster_task_sum": 4,
+    "coverage_rows": 5,
+    "distinct_architectures": 2,
+    "empty_family_tasks": 0,
+    "family_subcluster_task_sum": 4,
+    "official_accepted": 1,
+    "unsupported": 4,
+    "unsupported_by_op_clusters": 3,
+    "unsupported_by_op_family_subclusters": 4
+  },
+  "failure_summary": {
+    "certified_impossibilities": 0,
+    "clusters_with_events": [],
+    "diagnoses": 0,
+    "established_resolved_by": 0,
+    "events": 0,
+    "links": 0,
+    "links_established": 0,
+    "negative_knowledge": 0,
+    "scheduler_inferred_impossibilities": 0,
+    "statement": "Counts are copied from the failure store index and rechecked against its content-addressed records. Empirical failures are not impossibilities: negative knowledge with may_exclude_in_its_domain=false never excludes a cluster. The scheduler infers zero impossibilities.",
+    "unmapped_events": []
+  },
+  "family_subclusters": [
+    {
+      "architectures": [
+        "x86"
+      ],
+      "blocked_tasks": 1,
+      "family": "f1",
+      "op": "cdiv",
+      "tasks": [
+        "T3"
+      ]
+    },
+    {
+      "architectures": [
+        "arm"
+      ],
+      "blocked_tasks": 1,
+      "family": "f3",
+      "op": "copy",
+      "tasks": [
+        "T4"
+      ]
+    },
+    {
+      "architectures": [
+        "arm"
+      ],
+      "blocked_tasks": 1,
+      "family": "f1",
+      "op": "madd",
+      "tasks": [
+        "T1"
+      ]
+    },
+    {
+      "architectures": [
+        "x86"
+      ],
+      "blocked_tasks": 1,
+      "family": "f2",
+      "op": "madd",
+      "tasks": [
+        "T2"
+      ]
+    }
+  ],
+  "formula": "S = P * G * R * V / (C + eps)",
+  "inputs": {
+    "capability_map": {
+      "bytes": 769,
+      "path": "capabilities.json",
+      "sha256": "d17a1c1d60caa230ee5f46e7daad85b98187f1bb68e4f4ef134317d132273613"
+    },
+    "coverage": {
+      "bytes": 228,
+      "path": "coverage.csv",
+      "sha256": "e84baca7f7fc179cccff024d7262baf1b814c68e1457972d3cad1fd4993f6f59"
+    },
+    "coverage_by_family": {
+      "bytes": 34,
+      "path": "by_family.csv",
+      "sha256": "18b89dc879b354785ce3faaef4565f2c56cf5dc86d37e535acf14bd9a6710e4b"
+    },
+    "coverage_by_op": {
+      "bytes": 42,
+      "path": "by_op.csv",
+      "sha256": "e02fc29ed9a533c36fb7dc339e82bdd0dcf56bbb61d7975e9b48aca7b80892b5"
+    },
+    "coverage_summary": {
+      "bytes": 176,
+      "path": "summary.json",
+      "sha256": "e90826d8fbcdac5e721f6bce8f4fa6680a7548942f81ff46d4d113984bead905"
+    },
+    "failure_index": {
+      "bytes": 265,
+      "path": "failures/index.json",
+      "sha256": "4ace862d6b7c56fce4fedc4de84bbccb61d8bbd6b13e8dfba88019831a9c3012"
+    },
+    "failure_store": {
+      "path": "failures",
+      "records": 0,
+      "records_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "priors": {
+      "bytes": 901,
+      "path": "priors.json",
+      "sha256": "5dc005cfdaab0b914d83f4b0cbe326c9fe0870d0c084ed8709cfdcde83922295"
+    }
+  },
+  "labels": {
+    "measured": [
+      "G",
+      "R",
+      "blocked_tasks",
+      "family_spread",
+      "architecture_spread"
+    ],
+    "note": "No number labelled uncalibrated_prior is a measurement.",
+    "uncalibrated_prior": [
+      "P",
+      "C",
+      "V",
+      "eps"
+    ]
+  },
+  "priors": {
+    "C": {
+      "rationale": "neutral placeholder",
+      "source": "fixture",
+      "uncalibrated": true,
+      "value": 1.5
+    },
+    "P": {
+      "rationale": "neutral placeholder",
+      "source": "fixture",
+      "uncalibrated": true,
+      "value": 0.5
+    },
+    "V": {
+      "rationale": "neutral placeholder",
+      "source": "fixture",
+      "uncalibrated": true,
+      "value": 0.8
+    },
+    "eps": {
+      "rationale": "guard placeholder",
+      "source": "fixture",
+      "uncalibrated": true,
+      "value": 1e-09
+    },
+    "label": "uncalibrated_prior",
+    "overrides": {
+      "C": {},
+      "P": {},
+      "V": {}
+    },
+    "path": "priors.json",
+    "selection": {
+      "quota_fraction": 0.5,
+      "rarity_fraction": 0.5,
+      "rationale": "synthetic selection",
+      "shortlist_size": 2,
+      "source": "fixture"
+    },
+    "uncalibrated": true
+  },
+  "rarity": {
+    "count_threshold": 1,
+    "rare_clusters": [
+      "cdiv",
+      "copy"
+    ],
+    "rarity_fraction": 0.5
+  },
+  "schema": "tekmerion-research-schedule/v1",
+  "selection": {
+    "entries": [
+      {
+        "blocked_tasks": 2,
+        "cluster": "madd",
+        "inputs": {
+          "C": 1.5,
+          "G": 4,
+          "P": 0.5,
+          "R": 2,
+          "V": 0.8,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:priors.json#V",
+          "eps": "prior:uncalibrated:priors.json#eps"
+        },
+        "rank": 1,
+        "rare": false,
+        "score": 2.133333331911,
+        "selection_reason": "score_rank",
+        "spread_G": 4
+      },
+      {
+        "blocked_tasks": 1,
+        "cluster": "cdiv",
+        "inputs": {
+          "C": 1.5,
+          "G": 1,
+          "P": 0.5,
+          "R": 1,
+          "V": 0.8,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:priors.json#V",
+          "eps": "prior:uncalibrated:priors.json#eps"
+        },
+        "rank": 2,
+        "rare": true,
+        "score": 0.266666666489,
+        "selection_reason": "exploration_quota",
+        "spread_G": 1
+      }
+    ],
+    "quota_fraction": 0.5,
+    "quota_satisfied": true,
+    "quota_slots": 1,
+    "rare_in_shortlist": 1,
+    "reserved_rare_slots": 1,
+    "shortlist_size": 2
+  }
+}

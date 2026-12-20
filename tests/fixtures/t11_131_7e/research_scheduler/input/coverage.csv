@@ -1,0 +1,6 @@
+task,arch,op,family,status,solver,provenance,construction
+T1,arm,madd,f1,unsupported,s,p,c
+T2,x86,madd,f2,unsupported,s,p,c
+T3,x86,cdiv,f1,unsupported,s,p,c
+T4,arm,copy,f3,unsupported,s,p,c
+T5,arm,mul,f1,official_accepted,s,p,c

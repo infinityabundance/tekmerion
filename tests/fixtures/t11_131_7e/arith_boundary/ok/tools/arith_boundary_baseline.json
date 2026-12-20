@@ -1,0 +1,84 @@
+{
+  "dedicated_modules_at_baseline": {
+    "src/tools/arith_derive/carry_graph.rs": {
+      "bytes": 86,
+      "lines": 2,
+      "proof_string_blocks": 0,
+      "proof_string_bytes": 0
+    },
+    "src/tools/arith_derive/check.rs": {
+      "bytes": 80,
+      "lines": 2,
+      "proof_string_blocks": 0,
+      "proof_string_bytes": 0
+    },
+    "src/tools/arith_derive/cmadd_primitives.rs": {
+      "bytes": 91,
+      "lines": 2,
+      "proof_string_blocks": 0,
+      "proof_string_bytes": 0
+    },
+    "src/tools/arith_derive/compact_certificate.rs": {
+      "bytes": 94,
+      "lines": 2,
+      "proof_string_blocks": 0,
+      "proof_string_bytes": 0
+    },
+    "src/tools/arith_derive/linear_certificate.rs": {
+      "bytes": 93,
+      "lines": 2,
+      "proof_string_blocks": 0,
+      "proof_string_bytes": 0
+    },
+    "src/tools/arith_derive/mont_unguarded_primitives.rs": {
+      "bytes": 100,
+      "lines": 2,
+      "proof_string_blocks": 0,
+      "proof_string_bytes": 0
+    },
+    "src/tools/arith_derive/pass_close_primitives.rs": {
+      "bytes": 96,
+      "lines": 2,
+      "proof_string_blocks": 0,
+      "proof_string_bytes": 0
+    },
+    "src/tools/arith_derive/state_transition.rs": {
+      "bytes": 91,
+      "lines": 2,
+      "proof_string_blocks": 0,
+      "proof_string_bytes": 0
+    }
+  },
+  "emit": {
+    "bytes": 148,
+    "foreign_proof_includes": [],
+    "lines": 3,
+    "macro_rules": 0,
+    "path": "src/tools/emit.rs",
+    "proof_blocks": [],
+    "proof_string_blocks": 0,
+    "proof_string_bytes": 0,
+    "raw_string_blocks": 1,
+    "raw_string_bytes": 26
+  },
+  "measured_at_base_commit": "synthetic-base",
+  "policy": {
+    "proof_block_min_bytes": 1024,
+    "proof_extensions": [
+      ".ml",
+      ".tactic",
+      ".proof"
+    ],
+    "proof_markers": [
+      "prove",
+      "REWRITE_TAC",
+      "MESON_TAC",
+      "CONV_TAC",
+      "TAUT",
+      "SUBGOAL_THEN",
+      "MATCH_MP_TAC",
+      "ARITH_TAC"
+    ]
+  },
+  "schema": "tekmerion.arith-boundary/1"
+}

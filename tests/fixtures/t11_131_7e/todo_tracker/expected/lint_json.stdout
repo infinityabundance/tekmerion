@@ -1,0 +1,16 @@
+{
+  "by_reason": {
+    "ticked-partial": 1
+  },
+  "count": 1,
+  "violations": [
+    {
+      "detail": "checkbox is [x] but a note line begins with a Partial marker",
+      "id": "T1.4",
+      "line": 17,
+      "reason": "ticked-partial",
+      "title": "**T1.4 Partial ticked item** has a Partial note line."
+    }
+  ]
+}
+

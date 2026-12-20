@@ -1,0 +1,144 @@
+{
+  "counts": {
+    "capabilities": 2,
+    "capabilities_without_prerequisites": [
+      "alpha"
+    ],
+    "declared_edges": 1,
+    "primary_task_total": 3,
+    "top_shared_leverage_tasks": 3
+  },
+  "declared_not_measured": true,
+  "edges": [
+    {
+      "dependent": "beta",
+      "kind": "declared_prerequisite",
+      "prerequisite": "alpha"
+    }
+  ],
+  "label": "declared_prerequisite_hypergraph",
+  "leverage": {
+    "alpha": {
+      "capability": "alpha",
+      "declared_prerequisites": [],
+      "direct_dependents": [
+        "beta"
+      ],
+      "primary_blocked_tasks": 2,
+      "primary_distinct_architectures": 2,
+      "primary_distinct_operation_families": 2,
+      "requiring_capabilities": [
+        "alpha",
+        "beta"
+      ],
+      "shared_leverage_architectures": [
+        "arm",
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 2,
+      "shared_leverage_distinct_operation_families": 2,
+      "shared_leverage_operation_families": [
+        "f1",
+        "f2"
+      ],
+      "shared_leverage_tasks": 3,
+      "transitive_dependents": [
+        "beta"
+      ]
+    },
+    "beta": {
+      "capability": "beta",
+      "declared_prerequisites": [
+        "alpha"
+      ],
+      "direct_dependents": [],
+      "primary_blocked_tasks": 1,
+      "primary_distinct_architectures": 1,
+      "primary_distinct_operation_families": 1,
+      "requiring_capabilities": [
+        "beta"
+      ],
+      "shared_leverage_architectures": [
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 1,
+      "shared_leverage_distinct_operation_families": 1,
+      "shared_leverage_operation_families": [
+        "f1"
+      ],
+      "shared_leverage_tasks": 1,
+      "transitive_dependents": []
+    }
+  },
+  "note": "Edges are DECLARED in capabilities.json: they are a hypothesis about what each capability requires, not a measured causal dependency. Shared leverage is the count of tasks in a capability and in every capability that requires it directly or transitively through those declared edges; leverage sets overlap and do not sum to a total.",
+  "rankings": {
+    "primary": {
+      "basis": "capability_clusters score order",
+      "entries": [
+        {
+          "capability": "alpha",
+          "primary_blocked_tasks": 2,
+          "rank": 1,
+          "score": 2.133333331911
+        },
+        {
+          "capability": "beta",
+          "primary_blocked_tasks": 1,
+          "rank": 2,
+          "score": 0.266666666489
+        }
+      ],
+      "label": "existing primary ranking (score S), unchanged"
+    },
+    "primary_count": {
+      "basis": "primary_blocked_tasks descending, then capability name",
+      "entries": [
+        {
+          "capability": "alpha",
+          "primary_blocked_tasks": 2,
+          "rank": 1
+        },
+        {
+          "capability": "beta",
+          "primary_blocked_tasks": 1,
+          "rank": 2
+        }
+      ],
+      "label": "primary blocked task count"
+    },
+    "shared_leverage": {
+      "basis": "shared_leverage_tasks descending, then transitive dependents descending, then capability name",
+      "entries": [
+        {
+          "capability": "alpha",
+          "primary_blocked_tasks": 2,
+          "rank": 1,
+          "shared_leverage_tasks": 3,
+          "transitive_dependents": 1
+        },
+        {
+          "capability": "beta",
+          "primary_blocked_tasks": 1,
+          "rank": 2,
+          "shared_leverage_tasks": 1,
+          "transitive_dependents": 0
+        }
+      ],
+      "label": "shared leverage (declared prerequisites, transitive)"
+    }
+  },
+  "requires": {
+    "alpha": [],
+    "beta": [
+      "alpha"
+    ]
+  },
+  "schema": "tekmerion-research-capability-hypergraph/v1",
+  "top_shared_leverage": "alpha",
+  "transitive_requires": {
+    "alpha": [],
+    "beta": [
+      "alpha"
+    ]
+  }
+}

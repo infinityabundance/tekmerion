@@ -1,0 +1,14 @@
+{
+  "by_arch": {
+    "arm": {
+      "rows": 3,
+      "unsupported": 2
+    },
+    "x86": {
+      "rows": 2,
+      "unsupported": 2
+    }
+  },
+  "total": 5,
+  "unsupported": 4
+}

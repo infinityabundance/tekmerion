@@ -1,0 +1,31 @@
+Retrieved 2026-12-20 via the agent `fetch` tool (network available):
+
+1. https://en.wikipedia.org/wiki/Truth_maintenance_system (redirects to
+   https://en.wikipedia.org/wiki/Reason_maintenance)
+   Reason maintenance / truth maintenance system: distinguishes base facts,
+   which can be rejected, from derived facts held through dependency/justification
+   records; dependency-directed updates restore consistency when a premise or
+   justification changes. Background for the lifecycle port's dependency-aware
+   invalidation, supersession and replay model.
+   Page revision reported by fetch: oldid=1370316083.
+
+2. https://en.wikipedia.org/wiki/Principle_of_least_privilege
+   Principle of least privilege: every module/user/process should access only
+   the information and resources necessary for its legitimate purpose; also
+   discusses privilege bracketing (grant at the last moment, drop as soon as
+   possible). Background for the default-deny proof-access port and its
+   temporary logged unlock-run restoration.
+   Page revision reported by fetch: oldid=1389223457.
+
+3. https://en.wikipedia.org/wiki/Content-addressable_storage
+   Content-addressable storage: content is passed through a cryptographic hash
+   to produce its address; identical content yields the same key and any byte
+   change yields a new key, so retrieval by digest checks unchanged content.
+   Background for the failure-store record addressing and digest-bound
+   artifacts used by the end-to-end demo.
+   Page revision reported by fetch: oldid=1389040001.
+
+These are background references only; parity is against the local Python
+prototypes and the committed fixtures recorded before the port. No external
+artifact was downloaded into the repository, and no proof, coverage or
+benchmark claim in this task depends on these pages.

@@ -1,0 +1,10 @@
+Tekmerion reference API — external-agent workflow
+repository: <REPO>
+client: dev/agent_workflow_demo.py (API subprocess only, no imports)
+
+[1/6] capabilities
+    exit=0 ok=True status=ok
+    operations=14 schemas_ready=13/13
+    authority=tools/claim_assessment.py (subprocess, --json)
+
+[2/6] evidence.status --task x86.bignum_madd.BIGNUM_MADD_CORRECT

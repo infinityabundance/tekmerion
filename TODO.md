@@ -1204,7 +1204,7 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   `todo_tracker`, `research_scheduler`, `invariant_placement`,
   `dsfb_discovery`, `e2e_demo`, `failure_store`, demos). *Acceptance:* ported
   modules/tests/parity + receipt; pushed/mirrored.
-  **Progress (XCII.803, parts 1–4):** part 1 ported 11 tools natively
+  **Progress (XCII.803, parts 1–5):** part 1 ported 11 tools natively
   (`carry_mask_replay`, `n25519_reduce_replay`, `proof_dag_build`,
   `go_addmulvvw_freeze_gate`, `go_addmulvvw_dims_check`,
   `conservation_digests`, `scalar_calculus_metrics`,
@@ -1219,12 +1219,18 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   (`instruction_sim_cache`, `lemma_cache`, `engine_prediction`,
   `concrete_counterexample`, `math_state_snapshot`, `current_evidence`,
   `pending_repair_ledger`, `sealed_report`) with 10 parity tests and two
-  cited literature sources. Inventory `ported 111`, `pending 211`
-  (`T11.131.7` pending 89); remaining blockers in overrides. Receipts
+  cited literature sources; part 5 ported 15 more (`arith_boundary`,
+  `proof_access`, `agent_workflow_demo`, `assurance_lifecycle`,
+  `dsfb_discovery`, `e2e_demo`, `invariant_placement`,
+  `research_scheduler`, `todo_tracker`) with 9 parity tests and cited
+  literature. Inventory `ported 126`, `pending 196` (`T11.131.7` pending 74);
+  remaining pending rows are research/experiments scripts and dev-deprecated
+  entries; blockers in overrides. Receipts
   `t11_131_7a-rust-arithmetic-experiment-tools.md`,
   `t11_131_7b-rust-cache-benchmark-report-tools.md`,
   `t11_131_7c-rust-arithmetic-lattice-policy-tools.md`,
-  `t11_131_7d-rust-cache-prediction-snapshot-report-tools.md`; keep open.
+  `t11_131_7d-rust-cache-prediction-snapshot-report-tools.md`,
+  `t11_131_7e-rust-boundary-access-dev-prototypes.md`; keep open.
 
 - [ ] **T11.131.8 (P0) Port Python tests and remove Python runtime/tooling.**
   Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or

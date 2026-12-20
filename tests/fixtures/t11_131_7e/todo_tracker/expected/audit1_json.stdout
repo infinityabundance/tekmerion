@@ -1,0 +1,28 @@
+{
+  "audit_cursor": {
+    "dependencies": [
+      "T1.2"
+    ],
+    "document_order": 1,
+    "id": "T1.2",
+    "line_start": 10,
+    "next_action": "begin requirement",
+    "original_id": "T1.2",
+    "section_path": "Synthetic TODO fixture > Queue",
+    "status": "open",
+    "title": "**T1.2 Duplicate first copy** is a duplicate candidate."
+  },
+  "audited": [
+    {
+      "changed": true,
+      "evidence": [],
+      "note": "started",
+      "requirement": "T1.1",
+      "status": "in_progress"
+    }
+  ],
+  "changed": true,
+  "count": 1,
+  "execution_cursor": null
+}
+

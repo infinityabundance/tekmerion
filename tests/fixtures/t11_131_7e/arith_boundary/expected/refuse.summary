@@ -1,0 +1,19 @@
+arith_boundary: emit.rs lines=6 bytes=1358 raw_string_blocks=2 raw_string_bytes=1167 proof_string_blocks=1 proof_string_bytes=1141 macro_rules=1 foreign_proof_includes=0
+arith_boundary: dedicated_modules count=8/8 lines=16 bytes=731 proof_string_blocks=0 proof_string_bytes=0
+arith_boundary: module=src/tools/arith_derive/mont_unguarded_primitives.rs lines=2 bytes=100 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/carry_graph.rs lines=2 bytes=86 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/compact_certificate.rs lines=2 bytes=94 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/cmadd_primitives.rs lines=2 bytes=91 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/state_transition.rs lines=2 bytes=91 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/pass_close_primitives.rs lines=2 bytes=96 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/linear_certificate.rs lines=2 bytes=93 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/check.rs lines=2 bytes=80 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: arith_derive_all files=10 lines=25 bytes=983 proof_string_blocks=0 proof_string_bytes=0
+arith_boundary: baseline proof_string_blocks=0 proof_string_bytes=0 emit_lines=3 emit_bytes=148 delta_lines=3 delta_bytes=1210
+arith_boundary: refusals=5
+arith_boundary: REFUSED emit-proof-block-count-growth: current=1 baseline=0
+arith_boundary: REFUSED emit-proof-block-bytes-growth: current=1141 baseline=0
+arith_boundary: REFUSED emit-new-opaque-proof-block: line=6 bytes=1141 sha256=b8a3371d7eb738afffc75a5af83eb74f163835487dd7599c96f5d6df394651c1
+arith_boundary: REFUSED emit-macro-rules-growth: current=1 baseline=0
+arith_boundary: REFUSED unregistered-arith-module: src/tools/arith_derive/extra.rs is not declared in mod.rs
+arith_boundary: check=FAILED

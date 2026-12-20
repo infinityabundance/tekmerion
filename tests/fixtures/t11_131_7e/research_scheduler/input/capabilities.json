@@ -1,0 +1,36 @@
+{
+  "capabilities": {
+    "alpha": {
+      "ops": [
+        "madd"
+      ],
+      "prerequisites": [],
+      "rationale": "multiplication placeholder",
+      "source": "fixture"
+    },
+    "beta": {
+      "ops": [
+        "cdiv"
+      ],
+      "prerequisites": [
+        "alpha"
+      ],
+      "rationale": "division placeholder",
+      "source": "fixture"
+    }
+  },
+  "label": "declared_capability_map",
+  "note": "Synthetic declared capability map.",
+  "prerequisite_label": "declared_prerequisite_hypergraph",
+  "prerequisite_note": "Synthetic declared prerequisites.",
+  "schema": "tekmerion-research-capabilities/v1",
+  "sources": [
+    "synthetic fixture"
+  ],
+  "unmapped": [
+    {
+      "op": "copy",
+      "reason": "synthetic unmapped operation"
+    }
+  ]
+}
