@@ -1,0 +1,28 @@
+cap.sh: preflight memory available_gb=42 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+   Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.5
+   Compiling cpufeatures v0.2.17
+   Compiling generic-array v0.14.7
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+    Finished `test` profile [unoptimized] target(s) in 11.85s
+     Running tests/tools_receipt.rs (target/debug/deps/tools_receipt-1283aa7b1ef82f46)
+
+running 10 tests
+test curve_check_strips_comments_before_reporting ... ok
+test dropin_sweep_argument_parsing ... ok
+test inline_answer_splits_phrases_and_skips_directives ... ok
+test sealed_court_truncates_templates_to_the_prefix ... ok
+test instrument_wraps_a_three_phrase_fixture ... ok
+test sealed_court_reads_linenum_from_the_first_inlined_location ... ok
+test curve_check_hit_changes_the_exit_code ... ok
+test instrument_reproduces_the_recorded_output ... ok
+test inline_answer_reproduces_all_four_recorded_digests ... ok
+test curve_check_reproduces_the_recorded_report ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+cap.sh: group=3193373 rc=0 sampled_group_peak_rss_kb=3339024 max_process_vmhwm_kb=1899308 elapsed_s=11.930

@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19); T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19); T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19); T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2026 open items in `TODO.md` (176 in review-intake sections; 36 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2025 open items in `TODO.md` (175 in review-intake sections; 35 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -76,7 +76,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19) | 15 | 15 | 0 | 0 | 0 | 15 |
 | T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19) | 11 | 9 | 2 | 0 | 0 | 11 |
 | T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19) | 6 | 6 | 0 | 0 | 0 | 6 |
-| T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) | 4 | 2 | 2 | 0 | 0 | 4 |
+| T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) | 3 | 1 | 2 | 0 | 0 | 3 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -226,10 +226,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 - **T11.126.11 (P0; [ ] todo)** Close the 19th forward-Montgomery outer branch and reach a development kernel-checked verdict. The proof now closes 18 of 19 encountered outer branches and stops on the 19th with `FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms (limit 4)` after ~720 s; cgroup peak 1,233,027,072 B, max live 779,881,472 B, so the sub-gigabyte completed-proof target is not yet met. Capture the 19th-branch state, then extend the bounded generic binary-force/carry closure or CG-rounding proof (or derive a compact carry-chain aggregate) within explicit new caps for its 12 residual binary atoms; also investigate the remaining runtime/memory growth so a completed development verdict fits bounded time and sub-gigabyte memory. Keep generic (no target branch/modulus/literal), derived kernel rules only, fail-closed refusal on caps; keep the pre-programme baseline gate pinned and report memory honestly
   - **Acceptance:** implementation/tests + completed dev verdict or exact next blocker + measurement/gate/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.126.14 (P0; [ ] todo)** Remove source-level retention in `tools/bridge.ml` global caches. `tools/bridge.ml` still contains long-lived global caches (`bridge_aggregate_cache`, `bridge_aggregate_context`, `bridge_cert_carrier_cache`) that can retain terms/theorems across attempts. Audit each cache for unbounded/lifetime-leaking retention, add explicit transaction/attempt-scoped clearing or bounded/weak policy at source (not forced GC), preserve proof semantics and all bridge tests/selftests, and measure the effect on repeated/abandoned constructions with the existing failed-construction/transaction benchmarks
-  - **Acceptance:** source fix or exact blocker + tests/measurements/receipt; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships

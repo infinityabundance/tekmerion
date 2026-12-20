@@ -2429,10 +2429,29 @@ let bridge_chain_aggregate chain =
    is an ordinary kernel theorem and the kernel re-checks every use.  A miss
    rebuilds exactly as before, so a context whose equations differ loses nothing
    but the reuse. *)
+(* T11.126.14: the memo tables below are attempt-scoped and bounded.  A
+   proof's close may reuse a constructed aggregate or carrier kit across its
+   branches, but no entry may survive the attempt.  The public algebraic
+   entry points (and the shared close) wrap their tactic in
+   `bridge_attempt_tac', which clears every cache on entry and on every exit
+   path (return or exception).  The cap bounds growth even inside one attempt
+   with many branches.  Clearing is explicit source-level lifetime management,
+   not a forced GC. *)
+let bridge_cache_limit = 64;;
+
+let bridge_cache_bounded_cons entry entries =
+  let rec keep n = function
+    | [] -> []
+    | _ when n <= 0 -> []
+    | x :: xs -> x :: keep (n - 1) xs in
+  entry :: keep (bridge_cache_limit - 1) entries;;
+
 let bridge_aggregate_cache : (string * thm) list ref = ref [];;
 let bridge_aggregate_context : term list ref = ref [];;
 
 let bridge_aggregates eqs =
+  let context = !bridge_aggregate_context in
+  bridge_aggregate_context := [];
   let limbs = List.filter (fun (_,f) -> bridge_limb_equation f) eqs in
   let arr = Array.of_list limbs in
   let forms = Array.map snd arr in
@@ -2441,7 +2460,6 @@ let bridge_aggregates eqs =
     bridge_slice_note "LEVER aggregate-cache result=none reason=fewer-than-two-limbs";
     []
   end else
-  let context = !bridge_aggregate_context in
   let in_context t = List.exists (aconv t) context in
   let reusable th =
     List.for_all in_context (hyp th) &&
@@ -2502,7 +2520,8 @@ let bridge_aggregates eqs =
                           (List.map (fun (_,w) -> Num.string_of_num w) wpath))
                        (List.length wpath) (string_of_term (concl th));
                      bridge_aggregate_cache :=
-                       (key,th) :: !bridge_aggregate_cache;
+                       bridge_cache_bounded_cons (key,th)
+                         !bridge_aggregate_cache;
                      Some th in
                (match List.assoc_opt key !bridge_aggregate_cache with
                 | Some th when reusable th ->
@@ -3006,6 +3025,27 @@ let bridge_cert_leaf_upper tbl form =
    with `aconv'; a repeated fire rebuilds only the cheap derived-rule steps. *)
 let bridge_cert_carrier_cache = ref [];;
 
+let bridge_clear_attempt_caches () =
+  bridge_aggregate_cache := [];
+  bridge_aggregate_context := [];
+  bridge_cert_carrier_cache := [];;
+
+let bridge_attempt_depth = ref 0;;
+
+let bridge_attempt_tac (t : tactic) : tactic =
+  fun g ->
+    incr bridge_attempt_depth;
+    (if !bridge_attempt_depth = 1 then bridge_clear_attempt_caches ());
+    match t g with
+    | result ->
+        decr bridge_attempt_depth;
+        (if !bridge_attempt_depth = 0 then bridge_clear_attempt_caches ());
+        result
+    | exception exn ->
+        decr bridge_attempt_depth;
+        (if !bridge_attempt_depth = 0 then bridge_clear_attempt_caches ());
+        raise exn;;
+
 let bridge_cert_carrier_kit th0 v k =
   let c0 = concl th0 in
   match List.find_opt (fun (c,u,_) -> aconv c c0 && aconv u v)
@@ -3043,7 +3083,8 @@ let bridge_cert_carrier_kit th0 v k =
              bridge_slice_note "CARRIER-CANON build carrier=%s k=%s"
                (string_of_term v) (Num.string_of_num k);
              bridge_cert_carrier_cache :=
-               (c0, v, (ke, tform, hL, hid)) :: !bridge_cert_carrier_cache;
+               bridge_cache_bounded_cons (c0, v, (ke, tform, hL, hid))
+                 !bridge_cert_carrier_cache;
              Some (ke, tform, hL, hid))
        with e ->
          bridge_slice_note "CARRIER-CANON fail carrier=%s at %s: %s"
@@ -4688,16 +4729,17 @@ let BRIDGE_ALGEBRA_TAC : tactic =
    form).  A goal with no zero selector is left alone. *)
 let BRIDGE_FINISH_KEEP_ALG_TAC expand : tactic =
   fun g ->
-    (BRIDGE_CANON_ZERO_SELECT_TAC THEN
-     RULE_ASSUM_TAC (CONV_RULE BRIDGE_TO_WORD_CONV) THEN
-     RULE_ASSUM_TAC BRIDGE_ALG_NORM_ASSUM THEN
-     BRIDGE_HOIST_AGG_FACTS_TAC THEN
-     BRIDGE_SPLIT_CONDITIONS_KEEP_TAC THEN
-     BRIDGE_ZERO_TEST_TAC THEN
-     expand THEN
-     RULE_ASSUM_TAC (CONV_RULE BRIDGE_TO_WORD_CONV) THEN
-     CONV_TAC BRIDGE_TO_WORD_CONV THEN
-     BRIDGE_ALGEBRA_TAC) g;;
+    bridge_attempt_tac
+      (BRIDGE_CANON_ZERO_SELECT_TAC THEN
+       RULE_ASSUM_TAC (CONV_RULE BRIDGE_TO_WORD_CONV) THEN
+       RULE_ASSUM_TAC BRIDGE_ALG_NORM_ASSUM THEN
+       BRIDGE_HOIST_AGG_FACTS_TAC THEN
+       BRIDGE_SPLIT_CONDITIONS_KEEP_TAC THEN
+       BRIDGE_ZERO_TEST_TAC THEN
+       expand THEN
+       RULE_ASSUM_TAC (CONV_RULE BRIDGE_TO_WORD_CONV) THEN
+       CONV_TAC BRIDGE_TO_WORD_CONV THEN
+       BRIDGE_ALGEBRA_TAC) g;;
 
 (* ------------------------------------------------------------------------- *)
 (* 7. Entry points.  `pth' is the definition theorem of the modulus, so the  *)
@@ -5096,7 +5138,9 @@ let BRIDGE_SUB_REF_TAC expand pth : tactic =
   bridge_sub_ref_core "BRIDGE_SUB_REF_TAC" BRIDGE_FINISH_KEEP_TAC expand pth;;
 
 let BRIDGE_SUB_REF_ALG_TAC expand pth : tactic =
-  bridge_sub_ref_core "BRIDGE_SUB_REF_ALG_TAC" BRIDGE_FINISH_KEEP_ALG_TAC expand pth;;
+  bridge_attempt_tac
+    (bridge_sub_ref_core "BRIDGE_SUB_REF_ALG_TAC"
+       BRIDGE_FINISH_KEEP_ALG_TAC expand pth);;
 
 (* neg: the spec is `bignum_from_memory (...) s = (p - n) MOD p'.  As for
    `sub', the SAT and algebraic routes share the reduction and differ only in
@@ -5124,7 +5168,9 @@ let BRIDGE_NEG_REF_TAC expand pth : tactic =
   bridge_neg_ref_core "BRIDGE_NEG_REF_TAC" BRIDGE_FINISH_KEEP_TAC expand pth;;
 
 let BRIDGE_NEG_REF_ALG_TAC expand pth : tactic =
-  bridge_neg_ref_core "BRIDGE_NEG_REF_ALG_TAC" BRIDGE_FINISH_KEEP_ALG_TAC expand pth;;
+  bridge_attempt_tac
+    (bridge_neg_ref_core "BRIDGE_NEG_REF_ALG_TAC"
+       BRIDGE_FINISH_KEEP_ALG_TAC expand pth);;
 
 (* ========================================================================= *)
 (* 9. Deriving the simulator's carry and flag facts.                        *)
@@ -6038,7 +6084,7 @@ let bridge_sub_residue_plan (asl) w (pth:thm) : tactic option =
    caller's bignum expansion, used only by the fallback (the residue goal has
    already been expanded by the emitted finalisation step). *)
 let BRIDGE_SUB_RESIDUE_ALG_TAC expand pth : tactic =
-  fun (asl,w) ->
+  bridge_attempt_tac (fun (asl,w) ->
     let fallback () =
       bridge_sub_ref_core "BRIDGE_SUB_RESIDUE_ALG_TAC"
         BRIDGE_FINISH_KEEP_ALG_TAC expand pth (asl,w) in
@@ -6051,7 +6097,7 @@ let BRIDGE_SUB_RESIDUE_ALG_TAC expand pth : tactic =
              bridge_slice_note
                "LEVER modular-projection result=skipped reason=proof-failed" in
            try tac g with Failure _ -> (note_fail (); fallback ())) (asl,w)
-    | None -> fallback ();;
+    | None -> fallback ());;
 (* ========================================================================= *)
 (* 11. Folded additive residue close (LV).                                   *)
 (*                                                                           *)
@@ -6444,8 +6490,10 @@ let bridge_add_residue_dispatch tag expand pth (asl,w) =
 
 let BRIDGE_ADD_RESIDUE_ALG_TAC expand pth : tactic =
   ELIM_DIGIT_EQS_TAC THEN BRIDGE_REWRITE_MODULUS pth THEN expand THEN
-  bridge_add_residue_dispatch "BRIDGE_ADD_RESIDUE_ALG_TAC" expand pth;;
+  bridge_attempt_tac
+    (bridge_add_residue_dispatch "BRIDGE_ADD_RESIDUE_ALG_TAC" expand pth);;
 
 let BRIDGE_ADD_REF_ALG_TAC expand pth : tactic =
   ELIM_DIGIT_EQS_TAC THEN BRIDGE_REWRITE_MODULUS pth THEN expand THEN
-  bridge_add_residue_dispatch "BRIDGE_ADD_REF_ALG_TAC" expand pth;;
+  bridge_attempt_tac
+    (bridge_add_residue_dispatch "BRIDGE_ADD_REF_ALG_TAC" expand pth);;

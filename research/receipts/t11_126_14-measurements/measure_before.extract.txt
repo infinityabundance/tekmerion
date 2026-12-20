@@ -1,0 +1,5 @@
+#   MEASURE after_agg_loop built=200 agg_entries=200 ctx_terms=4 agg_payload=32552 elapsed_s=0.417
+#   MEASURE after_carrier_loop ok=200 carrier_entries=200 carrier_payload=34664 elapsed_s=0.116
+#     MEASURE before_abandoned_retained agg_entries=201 ctx_terms=4 carrier_entries=201 agg_payload=32724 carrier_payload=34923
+# MEASURE before_no_attempt_hook=1
+# cap.sh: group=3155162 rc=0 sampled_group_peak_rss_kb=247636 max_process_vmhwm_kb=241600 elapsed_s=66.895

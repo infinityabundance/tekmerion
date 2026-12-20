@@ -884,15 +884,4 @@ last resort (2–4 splits) and refused beyond.
   honestly. *Acceptance:* implementation/tests + completed dev verdict or
   exact next blocker + measurement/gate/receipt; pushed/mirrored.
 
-- [ ] **T11.126.14 (P0) Remove source-level retention in `tools/bridge.ml`
-  global caches.** `tools/bridge.ml` still contains long-lived global caches
-  (`bridge_aggregate_cache`, `bridge_aggregate_context`,
-  `bridge_cert_carrier_cache`) that can retain terms/theorems across attempts.
-  Audit each cache for unbounded/lifetime-leaking retention, add explicit
-  transaction/attempt-scoped clearing or bounded/weak policy at source (not
-  forced GC), preserve proof semantics and all bridge tests/selftests, and
-  measure the effect on repeated/abandoned constructions with the existing
-  failed-construction/transaction benchmarks. *Acceptance:* source fix or
-  exact blocker + tests/measurements/receipt; pushed/mirrored.
-
 ---

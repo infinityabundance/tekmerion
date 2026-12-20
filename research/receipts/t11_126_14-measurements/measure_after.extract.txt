@@ -1,0 +1,18 @@
+#   MEASURE after_agg_loop built=200 agg_entries=64 ctx_terms=0 agg_payload=10624 elapsed_s=0.412
+#   MEASURE after_carrier_loop ok=200 carrier_entries=64 carrier_payload=11968 elapsed_s=0.112
+#     MEASURE after_attempt agg_ok1=1
+MEASURE after_attempt agg_ok2=1
+MEASURE after_attempt agg_len_first=1
+MEASURE after_attempt agg_len_reuse=1
+MEASURE after_attempt carrier_ok1=1
+MEASURE after_attempt carrier_ok2=1
+MEASURE after_attempt carrier_len_first=1
+MEASURE after_attempt carrier_len_reuse=1
+MEASURE after_attempt ctx_terms_inside=0
+MEASURE after_attempt_exit agg_entries=0 ctx_terms=0 carrier_entries=0
+#                     MEASURE after_exception_inside_before_raise agg_entries=1 ctx_terms=0 carrier_entries=1
+#   MEASURE after_exception_exit caught=1 agg_entries=0 ctx_terms=0 carrier_entries=0
+#               MEASURE after_normal_inside_before_exit agg_entries=1 ctx_terms=0 carrier_entries=1
+#   MEASURE after_normal_exit agg_entries=0 ctx_terms=0 carrier_entries=0
+#   MEASURE after_constants cache_limit=64 attempt_depth=0
+# cap.sh: group=3161904 rc=0 sampled_group_peak_rss_kb=249160 max_process_vmhwm_kb=243096 elapsed_s=66.528

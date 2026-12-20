@@ -1107,18 +1107,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Close the 19th forward-Montgomery outer branch and reach a development kernel-checked verdict. The proof now closes 18 of 19 encountered outer branches and stops on the 19th with `FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms (limit 4)` after ~720 s; cgroup peak 1,233,027,072 B, max live 779,881,472 B, so the sub-gigabyte completed-proof target is not yet met. Capture the 19th-branch state, then extend the bounded generic binary-force/carry closure or CG-rounding proof (or derive a compact carry-chain aggregate) within explicit new caps for its 12 residual binary atoms; also investigate the remaining runtime/memory growth so a completed development verdict fits bounded time and sub-gigabyte memory. Keep generic (no target branch/modulus/literal), derived kernel rules only, fail-closed refusal on caps; keep the pre-programme baseline gate pinned and report memory honestly"
-      },
-      {
-        "acceptance": "source fix or exact blocker + tests/measurements/receipt; pushed/mirrored.",
-        "id": "T11.126.14",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Remove source-level retention in `tools/bridge.ml` global caches. `tools/bridge.ml` still contains long-lived global caches (`bridge_aggregate_cache`, `bridge_aggregate_context`, `bridge_cert_carrier_cache`) that can retain terms/theorems across attempts. Audit each cache for unbounded/lifetime-leaking retention, add explicit transaction/attempt-scoped clearing or bounded/weak policy at source (not forced GC), preserve proof semantics and all bridge tests/selftests, and measure the effect on repeated/abandoned constructions with the existing failed-construction/transaction benchmarks"
       }
     ],
     "current_window": [
@@ -1187,13 +1175,13 @@
         "blocked": 0,
         "heading": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
         "in_progress": 0,
-        "open": 4,
-        "p0": 2,
+        "open": 3,
+        "p0": 1,
         "p1": 2,
-        "todo": 4
+        "todo": 3
       }
     ],
-    "open_items_in_review_intakes": 176,
+    "open_items_in_review_intakes": 175,
     "priority_ordering": {
       "items": [
         {
@@ -1298,6 +1286,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3516,
-    "total_open_items": 2026
+    "total_open_items": 2025
   }
 }

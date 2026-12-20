@@ -1,0 +1,22 @@
+T11.126.14 golden re-record (tools/bridge.ml)
+old bridge.ml sha256: 7b514cf8eae586cc877fe858f235dbc00cc64db6a96d5a29c84cf63e894abe28
+new bridge.ml sha256: a24ac4c6c2095e290da5855a404eae5f7a637ba012cc1e8242ae19129a1bef3a
+old instrument phrases: 346
+new instrument phrases: 351
+old instrument output sha256: 8303c0d5ebf3c8e55feb72fecf228ce319276ab77d1dca320921e0c75cc1828a
+new instrument output sha256: cfda69e3daece1c2c63ea20d11890e4287c418dc8fc4bb05e9f98618246e8beb
+old inline parts: 390
+new inline parts: 395
+old inline digests:
+  add-ref  03ab8607c66cd0a5642d3e2007380b2acd40b2c221ad0e20761e7cd2343f06d1
+  sub      a7c922d3587ac2309eb66b679b6bcef7d3bdabe88f467bc1d24205f00b40c479
+  neg      7d7b85ff668437af6893f515e11cac01f24b88b852ac4a04a9c9eb1596cf99ed
+  add-p384 843da84bfb75c6b309d7927f3753fbe9e34f007537962ca4224b83cdd439b57f
+new inline digests:
+  add-ref  7c3f51fb1d3ae43db6a1021bb53715f79aeaa770a9bf5689419e1bce06effc1b
+  sub      c9d15532ccbedfadec5088b2bb18b1f52fc07a18c5fd1b329f7b8121a9be8941
+  neg      72f9ff79c4a5ad7c3089b702b4e363074cc74a62f81da276f61514b64c64e66f
+  add-p384 1ab95ebe2f9a3aa5f624b098d185778aefb337f8f3250fb4400acb6d1f2d029b
+curve_check fixture sha256: 398b7e267ee835dafd99c986ad1be60e7e9eabf884b389466152cf1adbd34914
+curve_check statements=118 hits=0
+bench_instrumented_sha256: cfda69e3daece1c2c63ea20d11890e4287c418dc8fc4bb05e9f98618246e8beb

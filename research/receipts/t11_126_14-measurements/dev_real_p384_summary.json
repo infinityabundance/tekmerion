@@ -1,0 +1,100 @@
+{
+  "bridge_done_markers": 4,
+  "bridge_entry_markers": 4,
+  "cap_lines": [
+    {
+      "line": "cap_rss.sh: WARNING: inherited RLIMIT_AS=2097152 is active; cgroup memory.max is not the sole memory limit (invoke cap_rss.sh standalone or via tools/cap.sh --no-rlimit)",
+      "source": "capture"
+    },
+    {
+      "line": "cap.sh: group=3169907 rc=0 sampled_group_peak_rss_kb=239632 max_process_vmhwm_kb=239632 elapsed_s=163.251 rlimit_as=disabled",
+      "source": "capture"
+    },
+    {
+      "line": "cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3168917-i3171836.scope rss_cap_bytes=2147483648 rss_cap=2G rc=0 memory.max=2147483648 memory.swap.max=0 memory.peak_bytes=348102656 memory.peak_kb=339944 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/.bench/t11_126_14/dev_real_p384/rss-samples.jsonl rss_samples=172 rss_sampler_rc=0 decision=none rlimit_as=2097152",
+      "source": "capture"
+    },
+    {
+      "line": "cap.sh: group=3169907 rc=0 sampled_group_peak_rss_kb=239632 max_process_vmhwm_kb=239632 elapsed_s=163.251 rlimit_as=disabled",
+      "source": "transcript"
+    },
+    {
+      "line": "cap.sh: group=3169058 rc=0 sampled_group_peak_rss_kb=273260 max_process_vmhwm_kb=273260 elapsed_s=6.911 rlimit_as=disabled",
+      "source": "compile"
+    }
+  ],
+  "checked": true,
+  "compile_cap": "cap.sh: group=3169058 rc=0 sampled_group_peak_rss_kb=273260 max_process_vmhwm_kb=273260 elapsed_s=6.911 rlimit_as=disabled",
+  "compile_memory_policy": {
+    "effective_ocamlparam": "_,linscan=1,nodynlink=1,compact=1",
+    "ocamlparam": "_,linscan=1,nodynlink=1,compact=1",
+    "scope": "measurement harness sealed.ml compile/link only; answer bytes, probe markers and kernel checks unchanged"
+  },
+  "markers_count": 320,
+  "max_gc_alloc_bytes": 121269767824,
+  "max_gc_heap_words": 22683007,
+  "max_gc_live_bytes": 162281288,
+  "max_gc_live_words": 20285161,
+  "max_marker_rss_kb": 239632,
+  "options": {
+    "cap": "2G",
+    "decision": null,
+    "force_gc": false,
+    "full_gc": "all",
+    "full_gc_interval_s": null,
+    "full_gc_max_mb": null,
+    "inner_timeout": 480,
+    "limb_width": 6,
+    "margin": null,
+    "max_nodes": 250000,
+    "memprof": false,
+    "memprof_rate": "0.0001",
+    "memprof_sites": false,
+    "objects": 8,
+    "outer_timeout": 600,
+    "policy": "legacy",
+    "reserve": null,
+    "rss_log": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_14/dev_real_p384/rss-samples.jsonl",
+    "skip_decoded": false,
+    "step_stride": 1,
+    "top_relations": 8,
+    "trace": false
+  },
+  "patched_answer": {
+    "bytes": 555064,
+    "sha256": "efab4ed03faa33c8e34dec3f21b2b98e1d0b5be7499d5ff4d8554c08ef1b9d74"
+  },
+  "peak_marker": {
+    "gc_heap_words": 15482047,
+    "gc_live_words": 13552782,
+    "label": "bridge:combined",
+    "rss_kb": 239632,
+    "sharing_ratio": 3.816543,
+    "total_nodes": 160707,
+    "unique_nodes": 42108
+  },
+  "phase_answer": {
+    "bytes": 550399,
+    "rc": 0,
+    "sha256": "56c357397b4e02984441eeb374e703c08e97488909857d69c8c5a63c5ed1c388",
+    "wall_s": 0.050287485122680664
+  },
+  "rss_stage_attribution": {
+    "compile_stage_peak_bytes": 308850688,
+    "first_runtime_sample_peak_bytes": 348102656,
+    "peak_stage": "compile",
+    "runtime_stage_cumulative_peak_bytes": 348102656,
+    "runtime_stage_max_current_bytes": 328368128
+  },
+  "rss_summary": {
+    "bytes": 23167,
+    "max_bytes": 328368128,
+    "max_peak_bytes": 348102656,
+    "sha256": "edde762a49c5066e69f37641c8aaa9626d47c7f95f6e0ce74f9a992e45e6431e"
+  },
+  "schema": "tekmerion.t11_126_14.dev_real_p384_summary/v1",
+  "source_json": ".bench/t11_126_14/dev_real_p384.json",
+  "source_json_bytes": 2113341,
+  "source_json_sha256": "fab52523c7e191dab7f292dc8784e4533a064d734635be2fe7ede68fdd045a5b",
+  "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338"
+}

@@ -124,7 +124,16 @@ use tekmerion::tools::{curve_check, dropin};
 /// and turns `BRIDGE_ADD_REF_ALG_TAC` into the residue close with the aggregate
 /// algebra close as its fallback.  Additive: no other task's emitted tactic
 /// changed.)
-const BRIDGE_DIGEST: &str = "7b514cf8eae586cc877fe858f235dbc00cc64db6a96d5a29c84cf63e894abe28";
+/// `a24ac4c6…` (after T11.126.14's bridge cache retention fix: the three
+/// process-global memo tables (`bridge_aggregate_cache`,
+/// `bridge_aggregate_context`, `bridge_cert_carrier_cache`) are now bounded
+/// at 64 entries where they grow, the aggregate context is consumed and
+/// cleared on every `bridge_aggregates` call, and the public algebraic entry
+/// points plus `BRIDGE_FINISH_KEEP_ALG_TAC` wrap their tactic in
+/// `bridge_attempt_tac` to clear all three on entry and on normal or exception
+/// exit.  Five new top-level phrases; no new `prove` and no change to proof
+/// semantics; the library text and every inlined answer text moved.
+const BRIDGE_DIGEST: &str = "a24ac4c6c2095e290da5855a404eae5f7a637ba012cc1e8242ae19129a1bef3a";
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -357,10 +366,15 @@ fn instrument_reproduces_the_recorded_output() {
     // output digest moved.
     // LXXIII: the seeded close moved to tools/bridge_seeded.ml, so the
     // inlined bridge.ml is byte-identical to the pre-LXXI one.
-    assert_eq!(phrases, 346);
+    // T11.126.14's bounded attempt-scoped bridge caches add five top-level
+    // phrases (`bridge_cache_limit`, `bridge_cache_bounded_cons`,
+    // `bridge_clear_attempt_caches`, `bridge_attempt_depth`,
+    // `bridge_attempt_tac`) and wrap the existing entry points, so 346 -> 351
+    // and the instrumented-output digest moved.
+    assert_eq!(phrases, 351);
     assert_eq!(
         sha256(out.as_bytes()),
-        "8303c0d5ebf3c8e55feb72fecf228ce319276ab77d1dca320921e0c75cc1828a"
+        "cfda69e3daece1c2c63ea20d11890e4287c418dc8fc4bb05e9f98618246e8beb"
     );
 }
 
@@ -434,7 +448,11 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // is inlined only into an answer that calls its entry point, so the
     // inlined `bridge.ml` is byte-identical to the pre-LXXI one again: 427 ->
     // 390 and every digest returned to its pre-LXXI value.
-    assert_eq!(parts.len(), 390);
+    // T11.126.14 boundary. The bounded attempt-scoped bridge-cache fix adds
+    // five top-level phrases to bridge.ml, so the inlined part count is
+    // 390 -> 395 and every inlined answer digest moved; the emitted tactics
+    // and proof semantics are unchanged.
+    assert_eq!(parts.len(), 395);
     // IX.63 boundary. These were the Python-era digests and no longer hold:
     //   add-ref   39fd3d64c65063410c02f0a879d505632b4d82042ac3a64f26c137426e23264f
     //   sub       b36a7fd0274396d72bdbe87f6cd8810888ad308bfe415e952f9bfed015c9e176
@@ -581,19 +599,19 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     for (mode, digest) in [
         (
             "add-ref",
-            "03ab8607c66cd0a5642d3e2007380b2acd40b2c221ad0e20761e7cd2343f06d1",
+            "7c3f51fb1d3ae43db6a1021bb53715f79aeaa770a9bf5689419e1bce06effc1b",
         ),
         (
             "sub",
-            "a7c922d3587ac2309eb66b679b6bcef7d3bdabe88f467bc1d24205f00b40c479",
+            "c9d15532ccbedfadec5088b2bb18b1f52fc07a18c5fd1b329f7b8121a9be8941",
         ),
         (
             "neg",
-            "7d7b85ff668437af6893f515e11cac01f24b88b852ac4a04a9c9eb1596cf99ed",
+            "72f9ff79c4a5ad7c3089b702b4e363074cc74a62f81da276f61514b64c64e66f",
         ),
         (
             "add-p384",
-            "843da84bfb75c6b309d7927f3753fbe9e34f007537962ca4224b83cdd439b57f",
+            "1ab95ebe2f9a3aa5f624b098d185778aefb337f8f3250fb4400acb6d1f2d029b",
         ),
     ] {
         let body = inline_answer::render(&parts, mode).unwrap();

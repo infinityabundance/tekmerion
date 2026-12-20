@@ -3658,9 +3658,12 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
    lifetime is exactly the attempt. *)
 let fwd_close_branch_tac : tactic = fun (asl,w) ->
   fwd_clear_attempt_refs ();
+  bridge_clear_attempt_caches ();
   match fwd_close_branch_tac_body (asl,w) with
-  | result -> fwd_clear_attempt_refs (); result
-  | exception exn -> fwd_clear_attempt_refs (); raise exn;;
+  | result ->
+      fwd_clear_attempt_refs (); bridge_clear_attempt_caches (); result
+  | exception exn ->
+      fwd_clear_attempt_refs (); bridge_clear_attempt_caches (); raise exn;;
 
 
 
