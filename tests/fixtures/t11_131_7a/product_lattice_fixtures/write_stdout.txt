@@ -1,0 +1,1 @@
+product_lattice_fixtures: wrote 23 fixtures under research/dev-corpus/product-lattice

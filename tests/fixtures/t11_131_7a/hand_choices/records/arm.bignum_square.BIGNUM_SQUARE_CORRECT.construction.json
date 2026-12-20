@@ -1,0 +1,33 @@
+{
+  "task": "arm.bignum_square.BIGNUM_SQUARE_CORRECT",
+  "other": "keep-me",
+  "hand_choices": {
+    "premises": [
+      {
+        "id": "p1"
+      },
+      {
+        "id": "p2"
+      }
+    ],
+    "terminal_stitch_facts": [
+      {
+        "id": "t1"
+      }
+    ],
+    "count": 1,
+    "items": [
+      {
+        "state": "derived"
+      },
+      {
+        "state": "still_hand_supplied"
+      },
+      {
+        "state": "no_longer_needed"
+      }
+    ],
+    "still_hand_supplied": 1,
+    "routine_specific_hand_authored_texts": 0
+  }
+}

@@ -1,0 +1,13 @@
+# synthetic conservation transcript for T11.131.7a parity
+val conservation_theorems =
+  [("MONT_PROLOGUE_FOLD",
+    `|- (!x. x + 0 = x) /\ (!y. y MOD 2 < 2)`);
+   ("M5_EQUIVALENCE",
+    `|- [32m(!a b. a + b = b + a)[0m`);
+   ("OUTER_SHIFT_FOLD", `|- (!n. n < 2 EXP 64 ==> n DIV 1 = n)`);
+   ("RADIX_FOLD", `|- (!x. x * 1 = x)`);
+   ("NOT_REQUIRED", `|- T`)]
+MONT_PROLOGUE_FOLD hyps=0 stamp=[1; 2; 3]
+M5_EQUIVALENCE hyps=0 stamp=[1; 2; 3]
+OUTER_SHIFT_FOLD hyps=0 stamp=[1; 2; 3]
+RADIX_FOLD hyps=0 stamp=[1; 2; 3]

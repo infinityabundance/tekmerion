@@ -1,0 +1,391 @@
+{
+  "after_ref": "74d9c2a87f0063a2ac5c735c1d7dad476eef16b6",
+  "base_ref": "595bcd3d5d3ad18ab2f6aee47af9fb65055a5c30",
+  "consolidated_modules": {
+    "after_lines": 4945,
+    "before_lines": 4931,
+    "delta_lines": 14,
+    "paths": [
+      "src/tools/arith_derive/mod.rs",
+      "src/tools/arith_derive/weighted_sum.rs",
+      "src/tools/arith_derive/montgomery.rs"
+    ]
+  },
+  "files": [
+    {
+      "after_bytes": 53935,
+      "after_lines": 1599,
+      "after_present": true,
+      "before_bytes": 0,
+      "before_lines": 0,
+      "before_present": false,
+      "delta_lines": 1599,
+      "path": "src/tools/arith_derive/scalar_calculus.rs"
+    },
+    {
+      "after_bytes": 22185,
+      "after_lines": 576,
+      "after_present": true,
+      "before_bytes": 22136,
+      "before_lines": 574,
+      "before_present": true,
+      "delta_lines": 2,
+      "path": "src/tools/arith_derive/mod.rs"
+    },
+    {
+      "after_bytes": 69813,
+      "after_lines": 1724,
+      "after_present": true,
+      "before_bytes": 69629,
+      "before_lines": 1719,
+      "before_present": true,
+      "delta_lines": 5,
+      "path": "src/tools/arith_derive/weighted_sum.rs"
+    },
+    {
+      "after_bytes": 104936,
+      "after_lines": 2645,
+      "after_present": true,
+      "before_bytes": 104803,
+      "before_lines": 2638,
+      "before_present": true,
+      "delta_lines": 7,
+      "path": "src/tools/arith_derive/montgomery.rs"
+    },
+    {
+      "after_bytes": 78441,
+      "after_lines": 2119,
+      "after_present": true,
+      "before_bytes": 78441,
+      "before_lines": 2119,
+      "before_present": true,
+      "delta_lines": 0,
+      "path": "src/tools/arith_derive/relational_ir.rs"
+    },
+    {
+      "after_bytes": 13935,
+      "after_lines": 407,
+      "after_present": true,
+      "before_bytes": 0,
+      "before_lines": 0,
+      "before_present": false,
+      "delta_lines": 407,
+      "path": "tests/t11_116_20_scalar_calculus.rs"
+    }
+  ],
+  "reuse": {
+    "src/tools/arith_derive/montgomery.rs": {
+      "after": {
+        "primitive_call_sites": {
+          "LimbSplit::new": 2,
+          "LocalLimbProductCarry::new": 2,
+          "PositionalLimbSum::new": 0,
+          "carry_recurrence(": 1
+        },
+        "scalar_calculus_imports": 1
+      },
+      "before": {
+        "primitive_call_sites": {
+          "LimbSplit::new": 0,
+          "LocalLimbProductCarry::new": 0,
+          "PositionalLimbSum::new": 0,
+          "carry_recurrence(": 0
+        },
+        "scalar_calculus_imports": 0
+      },
+      "delta_calls": 5
+    },
+    "src/tools/arith_derive/weighted_sum.rs": {
+      "after": {
+        "primitive_call_sites": {
+          "LimbSplit::new": 0,
+          "LocalLimbProductCarry::new": 0,
+          "PositionalLimbSum::new": 1,
+          "carry_recurrence(": 0
+        },
+        "scalar_calculus_imports": 1
+      },
+      "before": {
+        "primitive_call_sites": {
+          "LimbSplit::new": 0,
+          "LocalLimbProductCarry::new": 0,
+          "PositionalLimbSum::new": 0,
+          "carry_recurrence(": 0
+        },
+        "scalar_calculus_imports": 0
+      },
+      "delta_calls": 1
+    }
+  },
+  "schema": "tekmerion.scalar-calculus-metrics/1",
+  "shared_module": {
+    "bytes": 53935,
+    "lines": 1599,
+    "path": "src/tools/arith_derive/scalar_calculus.rs",
+    "present": true,
+    "primitive_declaration_count": 65,
+    "primitive_declarations": [
+      {
+        "kind": "const fn",
+        "name": "limb64"
+      },
+      {
+        "kind": "enum",
+        "name": "CorrectionBranch"
+      },
+      {
+        "kind": "enum",
+        "name": "ScalarRefusal"
+      },
+      {
+        "kind": "fn",
+        "name": "base"
+      },
+      {
+        "kind": "fn",
+        "name": "bits"
+      },
+      {
+        "kind": "fn",
+        "name": "carry_recurrence"
+      },
+      {
+        "kind": "fn",
+        "name": "cases"
+      },
+      {
+        "kind": "fn",
+        "name": "check"
+      },
+      {
+        "kind": "fn",
+        "name": "check_instance"
+      },
+      {
+        "kind": "fn",
+        "name": "check_instance"
+      },
+      {
+        "kind": "fn",
+        "name": "check_instance"
+      },
+      {
+        "kind": "fn",
+        "name": "equivalent_equation"
+      },
+      {
+        "kind": "fn",
+        "name": "evaluate"
+      },
+      {
+        "kind": "fn",
+        "name": "evaluate"
+      },
+      {
+        "kind": "fn",
+        "name": "evaluate_sum"
+      },
+      {
+        "kind": "fn",
+        "name": "expected_branch"
+      },
+      {
+        "kind": "fn",
+        "name": "from_chain"
+      },
+      {
+        "kind": "fn",
+        "name": "initial_carry"
+      },
+      {
+        "kind": "fn",
+        "name": "inner"
+      },
+      {
+        "kind": "fn",
+        "name": "mask"
+      },
+      {
+        "kind": "fn",
+        "name": "new"
+      },
+      {
+        "kind": "fn",
+        "name": "new"
+      },
+      {
+        "kind": "fn",
+        "name": "new"
+      },
+      {
+        "kind": "fn",
+        "name": "new"
+      },
+      {
+        "kind": "fn",
+        "name": "new"
+      },
+      {
+        "kind": "fn",
+        "name": "new"
+      },
+      {
+        "kind": "fn",
+        "name": "new"
+      },
+      {
+        "kind": "fn",
+        "name": "new"
+      },
+      {
+        "kind": "fn",
+        "name": "new"
+      },
+      {
+        "kind": "fn",
+        "name": "relational_relation"
+      },
+      {
+        "kind": "fn",
+        "name": "result_reconstruction"
+      },
+      {
+        "kind": "fn",
+        "name": "result_terms"
+      },
+      {
+        "kind": "fn",
+        "name": "telescoped_equation"
+      },
+      {
+        "kind": "fn",
+        "name": "terminal_carry"
+      },
+      {
+        "kind": "fn",
+        "name": "to_carry_recurrence"
+      },
+      {
+        "kind": "fn",
+        "name": "to_congruence"
+      },
+      {
+        "kind": "fn",
+        "name": "to_linear_equation"
+      },
+      {
+        "kind": "fn",
+        "name": "to_linear_equation"
+      },
+      {
+        "kind": "fn",
+        "name": "to_linear_equation"
+      },
+      {
+        "kind": "fn",
+        "name": "to_linear_equation"
+      },
+      {
+        "kind": "fn",
+        "name": "to_linear_equation"
+      },
+      {
+        "kind": "fn",
+        "name": "to_linear_equation"
+      },
+      {
+        "kind": "fn",
+        "name": "to_product_accumulator"
+      },
+      {
+        "kind": "fn",
+        "name": "to_relational_relation"
+      },
+      {
+        "kind": "fn",
+        "name": "to_relational_relation"
+      },
+      {
+        "kind": "fn",
+        "name": "to_relational_relation"
+      },
+      {
+        "kind": "fn",
+        "name": "to_weighted_reconstruction"
+      },
+      {
+        "kind": "fn",
+        "name": "validate"
+      },
+      {
+        "kind": "fn",
+        "name": "validate"
+      },
+      {
+        "kind": "fn",
+        "name": "validate"
+      },
+      {
+        "kind": "fn",
+        "name": "validate"
+      },
+      {
+        "kind": "fn",
+        "name": "weighted_local_sum"
+      },
+      {
+        "kind": "fn",
+        "name": "width"
+      },
+      {
+        "kind": "struct",
+        "name": "CarryTelescope"
+      },
+      {
+        "kind": "struct",
+        "name": "ConditionalCorrection"
+      },
+      {
+        "kind": "struct",
+        "name": "CorrectionCases"
+      },
+      {
+        "kind": "struct",
+        "name": "LimbSplit"
+      },
+      {
+        "kind": "struct",
+        "name": "LocalLimbOutcome"
+      },
+      {
+        "kind": "struct",
+        "name": "LocalLimbProductCarry"
+      },
+      {
+        "kind": "struct",
+        "name": "PositionalLimbSum"
+      },
+      {
+        "kind": "struct",
+        "name": "QuotientRemainder"
+      },
+      {
+        "kind": "struct",
+        "name": "ScalarWidth"
+      },
+      {
+        "kind": "struct",
+        "name": "TelescopedStep"
+      },
+      {
+        "kind": "struct",
+        "name": "WeightedLimbReconstruction"
+      },
+      {
+        "kind": "struct",
+        "name": "WeightedLimbTerm"
+      }
+    ]
+  },
+  "task": "T11.116.20"
+}

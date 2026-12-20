@@ -1204,6 +1204,14 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   `todo_tracker`, `research_scheduler`, `invariant_placement`,
   `dsfb_discovery`, `e2e_demo`, `failure_store`, demos). *Acceptance:* ported
   modules/tests/parity + receipt; pushed/mirrored.
+  **Progress (XCII.803, part 1):** ported 11 tools natively (`carry_mask_replay`,
+  `n25519_reduce_replay`, `proof_dag_build`, `go_addmulvvw_freeze_gate`,
+  `go_addmulvvw_dims_check`, `conservation_digests`, `scalar_calculus_metrics`,
+  `mont_calculus_metrics`, `session_budget`, `hand_choices`,
+  `product_lattice_fixtures`) with 9 parity/refusal tests passing. Inventory
+  `ported 91`, `pending 231` (`T11.131.7` pending 109, ported 12); remaining
+  named-batch blockers in overrides. Receipt
+  `t11_131_7a-rust-arithmetic-experiment-tools.md`; keep open.
 
 - [ ] **T11.131.8 (P0) Port Python tests and remove Python runtime/tooling.**
   Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or

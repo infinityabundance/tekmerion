@@ -1,0 +1,1 @@
+{"task": "x86.bad2.BAD2", "other": "keep-me", "hand_choices": {"premises": [], "terminal_stitch_facts": [], "count": 0, "hand_authored_texts": [{"name": "TXT", "kind": "text", "source": "s", "evidence": ["e"], "routine_specific": true, "independently_derived": false, "used_by_emitter": true}]}}

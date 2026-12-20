@@ -1,0 +1,5 @@
+conservation_digests: OK (<FIX>/expected.json matches <FIX>/log.txt)
+  MONT_PROLOGUE_FOLD hyps=0 stamp=[1, 2, 3] sha256=7cd704fdd093fad4e4d3bd7dcbcf2ef7f4eda4672575dd90a6bb7f4b2d5bfbc3
+  M5_EQUIVALENCE hyps=0 stamp=[1, 2, 3] sha256=ce44be3d0789fc9fadf439c2a68df2a6e2f9d9bf44ac3f7a0dc4698def4d0b8e
+  OUTER_SHIFT_FOLD hyps=0 stamp=[1, 2, 3] sha256=2485c8a79d4f7eb9f9bf2366b3005061a863fc437336a98e22fbe19bd2264d30
+  RADIX_FOLD hyps=0 stamp=[1, 2, 3] sha256=cf5ae91969d3b7bfe6086f14f0e492c36485a737f3f8a808a76bc73cfa8833d0

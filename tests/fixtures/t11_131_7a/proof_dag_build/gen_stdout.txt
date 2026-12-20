@@ -1,0 +1,1 @@
+wrote out_gen.ml: 601 bytes mode=gen theorem=DEMO_CORRECT

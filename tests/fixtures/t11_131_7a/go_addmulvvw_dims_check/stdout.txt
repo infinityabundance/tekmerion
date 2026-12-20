@@ -1,0 +1,15 @@
+== corrected revision: research/specs/go-addmulvvw-statement-r3.txt ==
+  16 limbs x 8 bytes/limb = 128 bytes; 128 bytes x 8 bits/byte = 1024 bits
+  bignum_from_memory: 3 reads, z=2 x=1, each 16 limbs (limb slot)
+  MAYCHANGE bignum(z, ...): 2 entries, each 16 limbs (limb slot)
+  nonoverlapping: 6 pair(s), z/x=128 bytes, pc=902 bytes, stk=40 bytes
+  per-limb indices i < 16; carry weight 2 EXP (64 * 16) = 2^1024
+
+  REFUSED historical revision research/specs/go-addmulvvw-statement.txt: bignum_from_memory: '8 * 16' is 128 limbs = 1024 bytes, expected 16 limbs = 128 bytes (a byte count in a limb slot is a dimensional error)
+
+  REFUSED bytes in a bignum_from_memory slot (8 * 16): bignum_from_memory: '8 * 16' is 128 limbs = 1024 bytes, expected 16 limbs = 128 bytes (a byte count in a limb slot is a dimensional error)
+  REFUSED bytes in a MAYCHANGE bignum slot (128): MAYCHANGE bignum: '128' is 128 limbs = 1024 bytes, expected 16 limbs = 128 bytes (a byte count in a limb slot is a dimensional error)
+  REFUSED limb count in a nonoverlapping slot (16): nonoverlapping(z, ...): '16' is 16 bytes = 2 limbs, expected 128 bytes = 16 limbs (a limb count in a byte slot is a dimensional error)
+  REFUSED bytes in a nonoverlapping slot (1024): nonoverlapping(z, ...): '1024' is 1024 bytes = 128 limbs, expected 128 bytes = 16 limbs (a limb count in a byte slot is a dimensional error)
+
+PASS: 16 limbs = 128 bytes = 1024 bits; limb/byte roles are checked; the historical revision and every bytes/limbs swap are refused

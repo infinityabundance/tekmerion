@@ -1,0 +1,1 @@
+product_lattice_fixtures: STALE: comba_arm_n3.S, schoolbook_arm_n3.S

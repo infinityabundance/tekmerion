@@ -1,0 +1,66 @@
+# T11.131.7a native parity demos (actual commands, outputs, exit codes, hashes)
+binaries: /mnt/1tb_kingston/Tekmerion/target/debug
+
+## carry_mask_replay
+rc=0
+carry_mask_replay: CARRY_MASK_VALUE (wrapped machine value)
+  small-B exhaustive B=2..16, c in {0,1}, d in [0,B): checked=270
+  64-bit random seed=0x5EED477 cases=200000 (B=2^64, c in {0,1})
+  total checked=200270 mismatches=0
+  note: literal truncated form (d - (B-1)*c) is false; first counterexample B=2 d=0 c=1: 0 != 1
+  NOTE: fast arithmetic replay, NOT the kernel proof; the kernel check is tools/carry_mask_check.ml.
+
+## n25519_reduce_replay
+rc=0
+OK: 200005 cases, fold(x*y+c) == (x*y+c) MOD n_25519
+
+## go_addmulvvw_dims_check
+rc=0 stdout_sha256=fa89583f64f6243e1a2d3439f8d656a1c09c58cfa969fa467c89521005fbf7f7 stderr_bytes=0
+== corrected revision: research/specs/go-addmulvvw-statement-r3.txt ==
+  16 limbs x 8 bytes/limb = 128 bytes; 128 bytes x 8 bits/byte = 1024 bits
+  bignum_from_memory: 3 reads, z=2 x=1, each 16 limbs (limb slot)
+  MAYCHANGE bignum(z, ...): 2 entries, each 16 limbs (limb slot)
+  nonoverlapping: 6 pair(s), z/x=128 bytes, pc=902 bytes, stk=40 bytes
+  per-limb indices i < 16; carry weight 2 EXP (64 * 16) = 2^1024
+
+... (5 refusal/PASS lines omitted; full parity fixture tests/t11_131_7a/go_addmulvvw_dims_check/stdout.txt)
+PASS: 16 limbs = 128 bytes = 1024 bits; limb/byte roles are checked; the historical revision and every bytes/limbs swap are refused
+
+## proof_dag_build (temp fixture copy)
+wrote out_human.ml: 564 bytes mode=human theorem=DEMO_CORRECT
+human_rc=0
+wrote out_gen.ml: 601 bytes mode=gen theorem=DEMO_CORRECT
+gen_rc=0
+human_sha256=5815d332e94161a5cfbb4bd6620428a77c5a23c81bef22023531dd615be683b3 gen_sha256=16fa69e46cfdfe4e976cac73cc5acd8ccaeca5b3a7753c5b2cc33c82def93b4b
+
+## go_addmulvvw_freeze_gate (temp fixture copy)
+pass_rc=0 stdout_last=FROZEN /tmp/tmp.V2gndzkFNs/fgroot/pass.txt: concrete-instance gate PASS stderr=
+fail_rc=1 stdout_last=GATE FAIL /tmp/tmp.V2gndzkFNs/fgroot/fail.txt stderr=REFUSED /tmp/tmp.V2gndzkFNs/fgroot/fail.txt: concrete-instance gate FAIL (rc=7); not frozen
+
+## conservation_digests (temp fixture copy)
+write_rc=0 out_sha256=b8bd0c1039d9d8d390f4434c29b7a9cf1a16e4912a35f9baf5a510b66ef567e3 stdout_first=conservation_digests: wrote /tmp/tmp.V2gndzkFNs/cd/out.json
+check_rc=0 stdout_first=conservation_digests: OK (/tmp/tmp.V2gndzkFNs/cd/expected.json matches /tmp/tmp.V2gndzkFNs/cd/log.txt)
+drift_rc=1 stderr_last=  MONT_PROLOGUE_FOLD.statement_sha256: json='0000000000000000000000000000000000000000000000000000000000000000' log='7cd704fdd093fad4e4d3bd7dcbcf2ef7f4eda4672575dd90a6bb7f4b2d5bfbc3'
+
+## scalar_calculus_metrics / mont_calculus_metrics (git refs from fixtures)
+scalar_calculus_metrics_rc=0 stdout_sha256=da21455d63f7785098f2450c6888d26ab557a66018cc7dc6a8b2e225dcf80fae stderr_bytes=0
+scalar_calculus_metrics_bad_ref_rc=1 stderr=scalar_calculus_metrics: cannot resolve no-such-ref-xyz: fatal: Needed a single revision
+mont_calculus_metrics_rc=0 stdout_sha256=d852576eba7c6d1c67c97b39796a51c3a9705a7e125eea78907af73d01066dde stderr_bytes=0
+mont_calculus_metrics_bad_ref_rc=1 stderr=mont_calculus_metrics: cannot resolve no-such-ref-xyz: fatal: Needed a single revision
+
+## session_budget
+ledger.jsonl_rc=0 out=kernel_sessions=4 elapsed_s=3.235 max_session_s=2.000 nonzero_rc=1
+ledger.tsv_rc=0 out=kernel_sessions=2 elapsed_s=3.335 max_session_s=2.235 nonzero_rc=1
+ledger_kv.txt_rc=0 out=kernel_sessions=2 elapsed_s=2.000 max_session_s=1.500 nonzero_rc=1
+update_rc=0 stderr=session_budget: receipt=updated path=work_markers.md file_sha256=8d515b7a0b5865e1cb3706b6c4eb0d1b842d154e2c98f527df6ab77530d16b7b
+check_rc=0 stderr=session_budget: check=ok path=work_markers.md
+
+## hand_choices (temp fixture copy)
+total_rc=0 stdout_sha256=31a7df7c8e3929f2843de8164f86e22ebefcfb0f140566ae67e9c0926d1389b0 stderr_bytes=0
+bad_records_rc=1 stderr_lines=3
+recompute_rc=0 stdout=hand_choices: work_recompute.json: count 0 -> 3 (1 routine-specific hand-authored text(s) + 1 still_hand_supplied) file_sha256=fa673b8b75914f532d5ca41d41b1ed4ad8a351b1ef491fe8b0d54a943e76e951
+
+## product_lattice_fixtures
+check_repo_rc=0 out=product_lattice_fixtures: OK (23 fixtures)
+write_rc=0 out=product_lattice_fixtures: wrote 23 fixtures under research/dev-corpus/product-lattice files=23
+manifest_sha256=31bbe57ec169d504556d5a40afa12bad027bf3cc22158d9471de699ce77de361 manifest_lines=23

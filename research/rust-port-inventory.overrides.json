@@ -512,6 +512,161 @@
       "status": "pending",
       "receipt": null,
       "notes": "Pending exact blocker: 1253-line self-containment replay/audit driver over answer/query fixtures and kernel outputs; not ported."
+    },
+    "tools/carry_mask_replay.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7a-rust-arithmetic-experiment-tools.md",
+      "notes": "T11.131.7a port: src/tools/carry_mask_replay.rs + src/bin/carry_mask_replay.rs. Native wrapped carry-mask arithmetic replay (exhaustive B=2..16 and 200,000 deterministic 64-bit cases, mismatches=0, first truncated-form counterexample); recorded stdout/exit parity and unit test. Explicitly a fast replay, not the kernel proof."
+    },
+    "tools/n25519_reduce_replay.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7a-rust-arithmetic-experiment-tools.md",
+      "notes": "T11.131.7a port: src/tools/n25519_reduce_replay.rs + src/bin/n25519_reduce_replay.rs. Native 64-bit limb simulation of reduce0/reduce/fold with exact 256x256+256 product and mod n_25519; recorded 200005-case OK parity and boundary tests. No proof file read."
+    },
+    "tools/proof_dag_build.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7a-rust-arithmetic-experiment-tools.md",
+      "notes": "T11.131.7a port: src/tools/proof_dag_build.rs + src/bin/proof_dag_build.rs. Human and gen driver generation byte-identical to recorded Python outputs; already-instrumented, missing-theorem and bad-usage refusals match exit 1/clean messages; TEKMERION_REPO_ROOT supports fixture roots."
+    },
+    "tools/go_addmulvvw_freeze_gate.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7a-rust-arithmetic-experiment-tools.md",
+      "notes": "T11.131.7a port: src/tools/go_addmulvvw_freeze_gate.rs + src/bin/go_addmulvvw_freeze_gate.rs. Argument parsing, statement path resolution, runner invocation and pass/fail/missing outputs match recorded Python stderr/stdout/exit codes using a fixture runner stub; no Python runtime."
+    },
+    "tools/conservation_digests.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7a-rust-arithmetic-experiment-tools.md",
+      "notes": "T11.131.7a port: src/tools/conservation_digests.rs + src/bin/conservation_digests.rs. ANSI stripping, canonical whitespace, theorem-list/report parsing, ordered JSON generation (byte-identical), --check OK/DRIFT/missing and missing-lemma refusal paths match recorded fixtures."
+    },
+    "tools/scalar_calculus_metrics.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7a-rust-arithmetic-experiment-tools.md",
+      "notes": "T11.131.7a port: src/tools/scalar_calculus_metrics.rs + src/tools/calculus_metrics_util.rs + src/bin/scalar_calculus_metrics.rs. Git-tree reads, declaration/import/primitive-call counts, sorted JSON stdout/--out and bad-ref refusal match recorded Python outputs byte-for-byte."
+    },
+    "tools/mont_calculus_metrics.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7a-rust-arithmetic-experiment-tools.md",
+      "notes": "T11.131.7a port: src/tools/mont_calculus_metrics.rs + src/tools/calculus_metrics_util.rs + src/bin/mont_calculus_metrics.rs. Same metrics surface plus OCaml bridge prefixed-definition counts and shared-suffix intersection; recorded JSON stdout/--out and bad-ref parity."
+    },
+    "tools/session_budget.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7a-rust-arithmetic-experiment-tools.md",
+      "notes": "T11.131.7a port: src/tools/session_budget.rs + src/bin/session_budget.rs. JSONL/TSV/key=value parsing, exact decimal summation and half-up 3dp quantization, receipt marker update/check (absent/markers/mismatch/duplicate) and ledger refusals match recorded outputs; malformed-JSON decoder detail is the native parser message with the same prefix/exit 2."
+    },
+    "tools/go_addmulvvw_dims_check.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7a-rust-arithmetic-experiment-tools.md",
+      "notes": "T11.131.7a port: src/tools/go_addmulvvw_dims_check.rs + src/bin/go_addmulvvw_dims_check.rs. Native integer expression evaluator and manual pattern scanners reproduce the corrected-revision report, historical refusal and all four bytes/limbs mutations byte-for-byte."
+    },
+    "tools/hand_choices.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7a-rust-arithmetic-experiment-tools.md",
+      "notes": "T11.131.7a port: src/tools/hand_choices.rs + src/tools/ordered_json.rs + src/bin/hand_choices.rs. Legacy/classified totals, hand_authored_texts validation, manual-switch and text inventory accounting, insertion-order-preserving recompute JSON rewrite and refusal paths match recorded Python outputs/files."
+    },
+    "tools/product_lattice_fixtures.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7a-rust-arithmetic-experiment-tools.md",
+      "notes": "T11.131.7a port: src/tools/product_lattice_fixtures.rs + src/bin/product_lattice_fixtures.rs. All 23 ARM64/x86_64 fixtures generated byte-for-byte (manifest SHA-256 parity with the committed files); --check, --write and stale-file reporting match recorded outputs."
+    },
+    "tools/modular_arith.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 2,782-line modular-arithmetic reference library/CLI (1,190-line Python test suite belongs to T11.131.8); no port started; needs native integer/rational primitives and full fixture capture."
+    },
+    "tools/product_lattice.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1,957-line product-lattice recogniser with schedule/lattice/carry/refusal semantics; only the deterministic fixture generator is ported; recogniser itself unported."
+    },
+    "tools/instruction_sim_cache.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 2,013-line task-local instruction-effect/prefix-simulation cache with execution protocol, serialization and self-test; unported."
+    },
+    "tools/lemma_cache.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1,580-line content-addressed lemma cache with validation, serialization and refusal policy; unported."
+    },
+    "tools/engine_prediction.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1,508-line engine-result prediction/calibration model and CLI; unported."
+    },
+    "tools/concrete_counterexample.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1,399-line concrete counterexample search harness integrating mutation/experiment data; unported."
+    },
+    "tools/linear_bound_cert.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1,635-line linear-bound certificate parser/finder/CLI with exact arithmetic and refusal classes; unported."
+    },
+    "tools/math_state_snapshot.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 2,634-line mathematical-state snapshot/trust-fence/restore tool; unported."
+    },
+    "tools/tiered_exact_arith_bench.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 572-line rustc-compile benchmark harness around existing tools/tiered_exact_arith.rs; timings/VmHWM are nondeterministic and bounded temp compile/run fixtures plus structural parity remain to be built."
+    },
+    "tools/sparse_linear_bench.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 451-line rustc-compile benchmark harness around tools/sparse_linear_cert.rs and tools/native_arith_check.rs; timings/VmHWM nondeterministic; bounded harness port and structural parity pending."
+    },
+    "tools/incremental_dsfb_bench.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 286-line rustc-compile benchmark harness around tools/incremental_dsfb.rs and tools/native_arith_check.rs; timings/VmHWM nondeterministic; bounded harness port pending."
+    },
+    "tools/bounded_parallel_bench.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 539-line rustc-compile benchmark harness around tools/bounded_parallel.rs at 1/2/4 workers; timing/worker-bound outputs depend on host memory and scheduling; bounded harness port pending."
+    },
+    "tools/acceleration_policy.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1,080-line sealed-safe acceleration policy validator/contamination/isolation/firing-control tool over research/sealed/acceleration-policy.json and fixture objects; unported."
+    },
+    "tools/attempt_budget.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1,277-line kernel attempt-budget protocol/ledger CLI; unported (the separate attempt_ledger native port covers a different format)."
+    },
+    "tools/rate_stats.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 979-line Wilson-interval/sequential-stopping/protocol library+CLI; unported and is a dependency of rate_confidence_report."
+    },
+    "tools/rate_confidence_report.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 932-line committed-evidence rate report builder/checker over multiple research JSON/CSV/receipt inputs; depends on rate_stats and unported."
+    },
+    "tools/failure_memory.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 835-line failure-memory/dedup/ledger tool; unported."
+    },
+    "tools/current_evidence.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1,520-line replay/audit/self-test CLI; only the evidence-bound subset used by evidence_dimensions exists natively in src/tools/current_evidence.rs (T11.131.2b); replay resolve/audit/self-test unported."
+    },
+    "tools/pending_repair_ledger.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1,871-line self-containment pending-repair ledger generator/validator/CLI; unported."
+    },
+    "tools/sealed_report.py": {
+      "status": "pending",
+      "receipt": null,
+      "notes": "Pending exact blocker: 1,137-line sealed population report/CSV/census/plan validator and JSON/Markdown writer; unported."
     }
   }
 }

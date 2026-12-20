@@ -1,0 +1,1 @@
+session_budget: check=FAIL receipt block does not match the current ledger summary

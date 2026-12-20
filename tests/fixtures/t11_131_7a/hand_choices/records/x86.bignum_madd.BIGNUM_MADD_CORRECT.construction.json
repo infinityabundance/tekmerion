@@ -1,0 +1,20 @@
+{
+  "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+  "other": "keep-me",
+  "hand_choices": {
+    "premises": [
+      {
+        "id": "p1"
+      },
+      {
+        "id": "p2"
+      }
+    ],
+    "terminal_stitch_facts": [
+      {
+        "id": "t1"
+      }
+    ],
+    "count": 3
+  }
+}

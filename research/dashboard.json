@@ -1076,9 +1076,11 @@
       {
         "acceptance": "ported modules/tests/parity + receipt; pushed/mirrored.",
         "id": "T11.131.7",
-        "latest_progress": null,
+        "latest_progress": "**Progress (XCII.803, part 1):** ported 11 tools natively (`carry_mask_replay`, `n25519_reduce_replay`, `proof_dag_build`, `go_addmulvvw_freeze_gate`, `go_addmulvvw_dims_check`, `conservation_digests`, `scalar_calculus_metrics`, `mont_calculus_metrics`, `session_budget`, `hand_choices`, `product_lattice_fixtures`) with 9 parity/refusal tests passing. Inventory `ported 91`, `pending 231` (`T11.131.7` pending 109, ported 12); remaining named-batch blockers in overrides. Receipt `t11_131_7a-rust-arithmetic-experiment-tools.md`; keep open.",
         "priority": "P1",
-        "progress_notes": [],
+        "progress_notes": [
+          "**Progress (XCII.803, part 1):** ported 11 tools natively (`carry_mask_replay`, `n25519_reduce_replay`, `proof_dag_build`, `go_addmulvvw_freeze_gate`, `go_addmulvvw_dims_check`, `conservation_digests`, `scalar_calculus_metrics`, `mont_calculus_metrics`, `session_budget`, `hand_choices`, `product_lattice_fixtures`) with 9 parity/refusal tests passing. Inventory `ported 91`, `pending 231` (`T11.131.7` pending 109, ported 12); remaining named-batch blockers in overrides. Receipt `t11_131_7a-rust-arithmetic-experiment-tools.md`; keep open."
+        ],
         "references": [],
         "section": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
         "status": "todo",

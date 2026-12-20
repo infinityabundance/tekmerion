@@ -1,0 +1,2 @@
+usage: go_addmulvvw_freeze_gate.py [-h] --statement STATEMENT
+go_addmulvvw_freeze_gate.py: error: the following arguments are required: --statement

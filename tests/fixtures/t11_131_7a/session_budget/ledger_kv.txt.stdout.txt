@@ -1,0 +1,1 @@
+kernel_sessions=2 elapsed_s=2.000 max_session_s=1.500 nonzero_rc=1

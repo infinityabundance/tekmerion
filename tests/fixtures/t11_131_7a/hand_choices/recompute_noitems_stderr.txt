@@ -1,0 +1,1 @@
+hand_choices: FAIL: record has no hand_choices.items; use tools/evidence_dimensions.py --recompute-construction-record

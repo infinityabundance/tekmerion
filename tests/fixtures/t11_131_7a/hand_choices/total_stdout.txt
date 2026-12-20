@@ -1,0 +1,9 @@
+hand_choices: records
+arm square: 0 routine-specific hand-authored texts + 1 still-hand-supplied historical items (1 derived, 1 no longer needed of 3)
+  historical: 2 premises + 1 terminal-stitch facts retained as input (3 items; 1 derived + 1 no longer needed + 1 still hand-supplied)
+x86 cmadd: 1 routine-specific hand-authored text + 1 still-hand-supplied historical items + 1 manual-switch hand choice (2 derived, 1 no longer needed of 4)
+  hand-authored: TEMPLATE (tools/t.ml, routine-specific; evidence tools/t.ml, src/a.rs:1-2)
+  historical: 3 premises + 1 terminal-stitch facts retained as input (4 items; 2 derived + 1 no longer needed + 1 still hand-supplied)
+x86 madd: 3  (0 routine-specific hand-authored texts + 3 still-hand-supplied historical items; historical 2 premises + 1 terminal-stitch facts; task x86.bignum_madd.BIGNUM_MADD_CORRECT)
+TOTAL: 7 hand choice(s) across 3 record(s) (1 routine-specific hand-authored text + 5 still hand-supplied historical items + 1 manual-switch hand choice; 3 derived, 2 no longer needed; historical 7 premises + 3 terminal-stitch facts)
+note: the count is routine-specific hand-authored emitter texts plus still-hand-supplied historical items, not proof size; a zero row is the level-3 claim only when no routine-specific hand-authored text is present.

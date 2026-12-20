@@ -1,0 +1,835 @@
+{
+  "after_ref": "d62af07959d704e5bdd433c97416f419cf8ffacd",
+  "base_ref": "599ad9f0f24cb1b4d5ee4428ea4d5797fe43fbec",
+  "consolidated_modules": {
+    "after_lines": 48131,
+    "before_lines": 48105,
+    "delta_lines": 26,
+    "paths": [
+      "src/tools/arith_derive/mod.rs",
+      "src/tools/arith_derive/montgomery.rs",
+      "src/tools/emit.rs"
+    ]
+  },
+  "files": [
+    {
+      "after_bytes": 54705,
+      "after_lines": 1487,
+      "after_present": true,
+      "before_bytes": 0,
+      "before_lines": 0,
+      "before_present": false,
+      "delta_lines": 1487,
+      "path": "src/tools/arith_derive/mont_calculus.rs"
+    },
+    {
+      "after_bytes": 22230,
+      "after_lines": 578,
+      "after_present": true,
+      "before_bytes": 22185,
+      "before_lines": 576,
+      "before_present": true,
+      "delta_lines": 2,
+      "path": "src/tools/arith_derive/mod.rs"
+    },
+    {
+      "after_bytes": 104855,
+      "after_lines": 2640,
+      "after_present": true,
+      "before_bytes": 104936,
+      "before_lines": 2645,
+      "before_present": true,
+      "delta_lines": -5,
+      "path": "src/tools/arith_derive/montgomery.rs"
+    },
+    {
+      "after_bytes": 116452,
+      "after_lines": 2535,
+      "after_present": true,
+      "before_bytes": 116452,
+      "before_lines": 2535,
+      "before_present": true,
+      "delta_lines": 0,
+      "path": "src/tools/arith_derive/mont_unguarded_primitives.rs"
+    },
+    {
+      "after_bytes": 2039874,
+      "after_lines": 44913,
+      "after_present": true,
+      "before_bytes": 2038465,
+      "before_lines": 44884,
+      "before_present": true,
+      "delta_lines": 29,
+      "path": "src/tools/emit.rs"
+    },
+    {
+      "after_bytes": 19887,
+      "after_lines": 533,
+      "after_present": true,
+      "before_bytes": 0,
+      "before_lines": 0,
+      "before_present": false,
+      "delta_lines": 533,
+      "path": "tests/t11_116_22_mont_calculus.rs"
+    }
+  ],
+  "ocaml_bridge_support": {
+    "files": {
+      "tools/bridge_cmul.ml": {
+        "after": {
+          "bytes": 68304,
+          "lines": 1623,
+          "prefixed_definitions": 98,
+          "prefixed_suffixes": [
+            "BITVAL_INT_EQ_0",
+            "BITVAL_INT_EQ_1",
+            "BITVAL_INT_GT0",
+            "BITVAL_INT_LT1",
+            "BITVAL_NE0",
+            "BITVAL_NE1",
+            "BITVAL_OF_FALSE",
+            "BITVAL_OF_TRUE",
+            "FACTOR_SPLIT",
+            "INT_LE_64",
+            "INT_LT_64",
+            "INT_TO_NUM_LE",
+            "LE_FALSE_LT",
+            "LT_LT",
+            "MOD_UNIQ",
+            "MOD_UNIQ_CURRY",
+            "NUM_LE_64",
+            "NUM_LT1",
+            "NUM_LT_64",
+            "NUM_POS1",
+            "OF_NUM_ADD",
+            "OF_NUM_MUL",
+            "TWO64_NUM",
+            "VAL_HI_64",
+            "WORD_CMP_RULES",
+            "WORD_FLAG_TRUE",
+            "addends",
+            "arith_fact_of_th",
+            "atom_bounds",
+            "bitval_of_atom",
+            "bound_tgt",
+            "close_branch_tac",
+            "cmp_facts_of_th",
+            "collect_atoms",
+            "collect_product_bounds",
+            "combine_theorems",
+            "combo_add",
+            "combo_addc",
+            "combo_scale",
+            "condition_decided",
+            "condition_terms",
+            "contra_ref",
+            "contradiction",
+            "derive_shift_facts",
+            "dest_product_eq",
+            "eliminate",
+            "eq_add",
+            "eq_scale",
+            "expand_bignum_int",
+            "expand_num_int",
+            "find_atom_by_num",
+            "find_atom_by_word",
+            "find_digit_rule",
+            "find_guard_bound",
+            "forced_eqs",
+            "initial_rows",
+            "initial_tbl",
+            "int_atom_parts",
+            "is_bignum_term",
+            "is_val_term",
+            "is_val_term_raw",
+            "lf_atoms",
+            "lf_of_eq_tm",
+            "lf_zero",
+            "mp_prove",
+            "mul_const",
+            "norm_th",
+            "num_lin_term",
+            "num_of_atom",
+            "one",
+            "parse_close_goal",
+            "parse_initial_goal",
+            "pow2",
+            "product_rules",
+            "propagate",
+            "prove_bound",
+            "prove_w_lt_p",
+            "quotient",
+            "rest_bounds",
+            "rewrite_product_tac",
+            "row_atoms",
+            "short",
+            "solve_linear",
+            "split_conditions_tac",
+            "sub_expr",
+            "tbl_find",
+            "tbl_set",
+            "try_contradiction",
+            "try_force_atom",
+            "try_force_atom_once",
+            "try_force_bound",
+            "try_row",
+            "two",
+            "unit_elim",
+            "val_hi_le",
+            "val_word",
+            "zero"
+          ],
+          "present": true,
+          "sha256": "afaba16b768fec63eb021aee018b44b63a0e617a3053c9ad252fca14175ff107"
+        },
+        "before": {
+          "bytes": 68304,
+          "lines": 1623,
+          "prefixed_definitions": 98,
+          "prefixed_suffixes": [
+            "BITVAL_INT_EQ_0",
+            "BITVAL_INT_EQ_1",
+            "BITVAL_INT_GT0",
+            "BITVAL_INT_LT1",
+            "BITVAL_NE0",
+            "BITVAL_NE1",
+            "BITVAL_OF_FALSE",
+            "BITVAL_OF_TRUE",
+            "FACTOR_SPLIT",
+            "INT_LE_64",
+            "INT_LT_64",
+            "INT_TO_NUM_LE",
+            "LE_FALSE_LT",
+            "LT_LT",
+            "MOD_UNIQ",
+            "MOD_UNIQ_CURRY",
+            "NUM_LE_64",
+            "NUM_LT1",
+            "NUM_LT_64",
+            "NUM_POS1",
+            "OF_NUM_ADD",
+            "OF_NUM_MUL",
+            "TWO64_NUM",
+            "VAL_HI_64",
+            "WORD_CMP_RULES",
+            "WORD_FLAG_TRUE",
+            "addends",
+            "arith_fact_of_th",
+            "atom_bounds",
+            "bitval_of_atom",
+            "bound_tgt",
+            "close_branch_tac",
+            "cmp_facts_of_th",
+            "collect_atoms",
+            "collect_product_bounds",
+            "combine_theorems",
+            "combo_add",
+            "combo_addc",
+            "combo_scale",
+            "condition_decided",
+            "condition_terms",
+            "contra_ref",
+            "contradiction",
+            "derive_shift_facts",
+            "dest_product_eq",
+            "eliminate",
+            "eq_add",
+            "eq_scale",
+            "expand_bignum_int",
+            "expand_num_int",
+            "find_atom_by_num",
+            "find_atom_by_word",
+            "find_digit_rule",
+            "find_guard_bound",
+            "forced_eqs",
+            "initial_rows",
+            "initial_tbl",
+            "int_atom_parts",
+            "is_bignum_term",
+            "is_val_term",
+            "is_val_term_raw",
+            "lf_atoms",
+            "lf_of_eq_tm",
+            "lf_zero",
+            "mp_prove",
+            "mul_const",
+            "norm_th",
+            "num_lin_term",
+            "num_of_atom",
+            "one",
+            "parse_close_goal",
+            "parse_initial_goal",
+            "pow2",
+            "product_rules",
+            "propagate",
+            "prove_bound",
+            "prove_w_lt_p",
+            "quotient",
+            "rest_bounds",
+            "rewrite_product_tac",
+            "row_atoms",
+            "short",
+            "solve_linear",
+            "split_conditions_tac",
+            "sub_expr",
+            "tbl_find",
+            "tbl_set",
+            "try_contradiction",
+            "try_force_atom",
+            "try_force_atom_once",
+            "try_force_bound",
+            "try_row",
+            "two",
+            "unit_elim",
+            "val_hi_le",
+            "val_word",
+            "zero"
+          ],
+          "present": true,
+          "sha256": "afaba16b768fec63eb021aee018b44b63a0e617a3053c9ad252fca14175ff107"
+        },
+        "unchanged": true
+      },
+      "tools/bridge_fwd_mont.ml": {
+        "after": {
+          "bytes": 47997,
+          "lines": 1108,
+          "prefixed_definitions": 64,
+          "prefixed_suffixes": [
+            "BITVAL_NE0",
+            "BITVAL_NE1",
+            "EXP_HALF",
+            "FACTOR_SPLIT",
+            "INT_LE_64",
+            "INT_LT_64",
+            "LE_FALSE_LT",
+            "LT_LT",
+            "MOD_EQ",
+            "MOD_UNIQ_CURRY",
+            "NUM_LE_64",
+            "NUM_LT_64",
+            "OF_NUM_ADD",
+            "OF_NUM_MUL",
+            "SUC_SUC_MUL",
+            "TWO64_NUM",
+            "VAL_HI_64",
+            "WORD_CMP_RULES",
+            "WORD_FLAG_TRUE",
+            "bound_tgt",
+            "close_branch_tac",
+            "collect_atoms",
+            "combine_theorems",
+            "combo_add",
+            "combo_addc",
+            "combo_scale",
+            "contra_ref",
+            "contradiction",
+            "eq_add",
+            "eq_scale",
+            "expand_bignum_int",
+            "factor_rewrite_tac",
+            "find_atom_by_num",
+            "find_atom_by_word",
+            "forced_eqs",
+            "initial_rows",
+            "initial_tbl",
+            "int_atom_parts",
+            "lf_atoms",
+            "lf_of_eq_tm",
+            "lf_zero",
+            "norm_th",
+            "num_lin_term",
+            "num_of_atom",
+            "one",
+            "parse_close_goal",
+            "pow2",
+            "propagate",
+            "prove_bound",
+            "prove_w_lt_p",
+            "quotient",
+            "rest_bounds",
+            "row_atoms",
+            "solve_linear",
+            "tbl_find",
+            "tbl_set",
+            "try_force_atom",
+            "try_force_bound",
+            "try_row",
+            "two",
+            "unit_elim",
+            "val_hi_le",
+            "val_word",
+            "zero"
+          ],
+          "present": true,
+          "sha256": "f15bf34784cb51ac1f374c9b806dc23ba2b85d36af302732ae60da4187c438fe"
+        },
+        "before": {
+          "bytes": 47997,
+          "lines": 1108,
+          "prefixed_definitions": 64,
+          "prefixed_suffixes": [
+            "BITVAL_NE0",
+            "BITVAL_NE1",
+            "EXP_HALF",
+            "FACTOR_SPLIT",
+            "INT_LE_64",
+            "INT_LT_64",
+            "LE_FALSE_LT",
+            "LT_LT",
+            "MOD_EQ",
+            "MOD_UNIQ_CURRY",
+            "NUM_LE_64",
+            "NUM_LT_64",
+            "OF_NUM_ADD",
+            "OF_NUM_MUL",
+            "SUC_SUC_MUL",
+            "TWO64_NUM",
+            "VAL_HI_64",
+            "WORD_CMP_RULES",
+            "WORD_FLAG_TRUE",
+            "bound_tgt",
+            "close_branch_tac",
+            "collect_atoms",
+            "combine_theorems",
+            "combo_add",
+            "combo_addc",
+            "combo_scale",
+            "contra_ref",
+            "contradiction",
+            "eq_add",
+            "eq_scale",
+            "expand_bignum_int",
+            "factor_rewrite_tac",
+            "find_atom_by_num",
+            "find_atom_by_word",
+            "forced_eqs",
+            "initial_rows",
+            "initial_tbl",
+            "int_atom_parts",
+            "lf_atoms",
+            "lf_of_eq_tm",
+            "lf_zero",
+            "norm_th",
+            "num_lin_term",
+            "num_of_atom",
+            "one",
+            "parse_close_goal",
+            "pow2",
+            "propagate",
+            "prove_bound",
+            "prove_w_lt_p",
+            "quotient",
+            "rest_bounds",
+            "row_atoms",
+            "solve_linear",
+            "tbl_find",
+            "tbl_set",
+            "try_force_atom",
+            "try_force_bound",
+            "try_row",
+            "two",
+            "unit_elim",
+            "val_hi_le",
+            "val_word",
+            "zero"
+          ],
+          "present": true,
+          "sha256": "f15bf34784cb51ac1f374c9b806dc23ba2b85d36af302732ae60da4187c438fe"
+        },
+        "unchanged": true
+      }
+    },
+    "shared_prefixed_suffix_count": 60,
+    "shared_prefixed_suffixes": [
+      "BITVAL_NE0",
+      "BITVAL_NE1",
+      "FACTOR_SPLIT",
+      "INT_LE_64",
+      "INT_LT_64",
+      "LE_FALSE_LT",
+      "LT_LT",
+      "MOD_UNIQ_CURRY",
+      "NUM_LE_64",
+      "NUM_LT_64",
+      "OF_NUM_ADD",
+      "OF_NUM_MUL",
+      "TWO64_NUM",
+      "VAL_HI_64",
+      "WORD_CMP_RULES",
+      "WORD_FLAG_TRUE",
+      "bound_tgt",
+      "close_branch_tac",
+      "collect_atoms",
+      "combine_theorems",
+      "combo_add",
+      "combo_addc",
+      "combo_scale",
+      "contra_ref",
+      "contradiction",
+      "eq_add",
+      "eq_scale",
+      "expand_bignum_int",
+      "find_atom_by_num",
+      "find_atom_by_word",
+      "forced_eqs",
+      "initial_rows",
+      "initial_tbl",
+      "int_atom_parts",
+      "lf_atoms",
+      "lf_of_eq_tm",
+      "lf_zero",
+      "norm_th",
+      "num_lin_term",
+      "num_of_atom",
+      "one",
+      "parse_close_goal",
+      "pow2",
+      "propagate",
+      "prove_bound",
+      "prove_w_lt_p",
+      "quotient",
+      "rest_bounds",
+      "row_atoms",
+      "solve_linear",
+      "tbl_find",
+      "tbl_set",
+      "try_force_atom",
+      "try_force_bound",
+      "try_row",
+      "two",
+      "unit_elim",
+      "val_hi_le",
+      "val_word",
+      "zero"
+    ]
+  },
+  "reuse": {
+    "src/tools/arith_derive/montgomery.rs": {
+      "after": {
+        "mont_calculus_imports": 1,
+        "primitive_call_sites": {
+          "ConditionalCorrection::new": 0,
+          "LocalLimbProductCarry::new": 0,
+          "MontArithmetic": 0,
+          "MontConstructionCore": 0,
+          "MontOperation::": 1,
+          "MontOutputContract": 0,
+          "MontOutputObligation": 0,
+          "MontUnguardedRecipe": 0,
+          "QuotientRemainder::new": 0,
+          "local_limb_relation": 1,
+          "recipe_for_contract": 0
+        }
+      },
+      "before": {
+        "mont_calculus_imports": 0,
+        "primitive_call_sites": {
+          "ConditionalCorrection::new": 0,
+          "LocalLimbProductCarry::new": 2,
+          "MontArithmetic": 0,
+          "MontConstructionCore": 0,
+          "MontOperation::": 0,
+          "MontOutputContract": 0,
+          "MontOutputObligation": 0,
+          "MontUnguardedRecipe": 0,
+          "QuotientRemainder::new": 0,
+          "local_limb_relation": 0,
+          "recipe_for_contract": 0
+        }
+      },
+      "delta_calls": 0
+    },
+    "src/tools/emit.rs": {
+      "after": {
+        "mont_calculus_imports": 0,
+        "primitive_call_sites": {
+          "ConditionalCorrection::new": 0,
+          "LocalLimbProductCarry::new": 0,
+          "MontArithmetic": 2,
+          "MontConstructionCore": 1,
+          "MontOperation::": 5,
+          "MontOutputContract": 1,
+          "MontOutputObligation": 0,
+          "MontUnguardedRecipe": 2,
+          "QuotientRemainder::new": 0,
+          "local_limb_relation": 0,
+          "recipe_for_contract": 1
+        }
+      },
+      "before": {
+        "mont_calculus_imports": 0,
+        "primitive_call_sites": {
+          "ConditionalCorrection::new": 0,
+          "LocalLimbProductCarry::new": 0,
+          "MontArithmetic": 0,
+          "MontConstructionCore": 0,
+          "MontOperation::": 0,
+          "MontOutputContract": 0,
+          "MontOutputObligation": 0,
+          "MontUnguardedRecipe": 4,
+          "QuotientRemainder::new": 0,
+          "local_limb_relation": 0,
+          "recipe_for_contract": 0
+        }
+      },
+      "delta_calls": 8
+    }
+  },
+  "schema": "tekmerion.mont-calculus-metrics/1",
+  "shared_module": {
+    "bytes": 54705,
+    "lines": 1487,
+    "path": "src/tools/arith_derive/mont_calculus.rs",
+    "present": true,
+    "primitive_declaration_count": 61,
+    "primitive_declarations": [
+      {
+        "kind": "const fn",
+        "name": "arity"
+      },
+      {
+        "kind": "const fn",
+        "name": "canonical"
+      },
+      {
+        "kind": "const fn",
+        "name": "factor"
+      },
+      {
+        "kind": "const fn",
+        "name": "has_any"
+      },
+      {
+        "kind": "const fn",
+        "name": "has_correction"
+      },
+      {
+        "kind": "const fn",
+        "name": "is_canonical"
+      },
+      {
+        "kind": "const fn",
+        "name": "is_congruence"
+      },
+      {
+        "kind": "const fn",
+        "name": "is_unguarded"
+      },
+      {
+        "kind": "const fn",
+        "name": "kind"
+      },
+      {
+        "kind": "const fn",
+        "name": "new"
+      },
+      {
+        "kind": "const fn",
+        "name": "new"
+      },
+      {
+        "kind": "const fn",
+        "name": "new"
+      },
+      {
+        "kind": "const fn",
+        "name": "none"
+      },
+      {
+        "kind": "enum",
+        "name": "MontArithmeticKind"
+      },
+      {
+        "kind": "enum",
+        "name": "MontCalculusRefusal"
+      },
+      {
+        "kind": "enum",
+        "name": "MontCorrection"
+      },
+      {
+        "kind": "enum",
+        "name": "MontEqualityForm"
+      },
+      {
+        "kind": "enum",
+        "name": "MontFactor"
+      },
+      {
+        "kind": "enum",
+        "name": "MontGuard"
+      },
+      {
+        "kind": "enum",
+        "name": "MontOperation"
+      },
+      {
+        "kind": "enum",
+        "name": "MontOutputObligation"
+      },
+      {
+        "kind": "fn",
+        "name": "arithmetic"
+      },
+      {
+        "kind": "fn",
+        "name": "build"
+      },
+      {
+        "kind": "fn",
+        "name": "correction_cases"
+      },
+      {
+        "kind": "fn",
+        "name": "from_token"
+      },
+      {
+        "kind": "fn",
+        "name": "local_ir"
+      },
+      {
+        "kind": "fn",
+        "name": "local_limb_relation"
+      },
+      {
+        "kind": "fn",
+        "name": "new"
+      },
+      {
+        "kind": "fn",
+        "name": "new"
+      },
+      {
+        "kind": "fn",
+        "name": "new"
+      },
+      {
+        "kind": "fn",
+        "name": "new"
+      },
+      {
+        "kind": "fn",
+        "name": "obligations"
+      },
+      {
+        "kind": "fn",
+        "name": "preset_contract"
+      },
+      {
+        "kind": "fn",
+        "name": "quotient_congruence"
+      },
+      {
+        "kind": "fn",
+        "name": "quotient_ir"
+      },
+      {
+        "kind": "fn",
+        "name": "recipe_for_contract"
+      },
+      {
+        "kind": "fn",
+        "name": "render_unguarded"
+      },
+      {
+        "kind": "fn",
+        "name": "requires_product_roles"
+      },
+      {
+        "kind": "fn",
+        "name": "requires_product_roles"
+      },
+      {
+        "kind": "fn",
+        "name": "token"
+      },
+      {
+        "kind": "fn",
+        "name": "token"
+      },
+      {
+        "kind": "fn",
+        "name": "token"
+      },
+      {
+        "kind": "fn",
+        "name": "token"
+      },
+      {
+        "kind": "fn",
+        "name": "token"
+      },
+      {
+        "kind": "fn",
+        "name": "token"
+      },
+      {
+        "kind": "fn",
+        "name": "token"
+      },
+      {
+        "kind": "fn",
+        "name": "unary"
+      },
+      {
+        "kind": "fn",
+        "name": "unguarded_recipe"
+      },
+      {
+        "kind": "fn",
+        "name": "validate"
+      },
+      {
+        "kind": "fn",
+        "name": "validate_contract"
+      },
+      {
+        "kind": "fn",
+        "name": "with_correction"
+      },
+      {
+        "kind": "fn",
+        "name": "with_product"
+      },
+      {
+        "kind": "struct",
+        "name": "MontArithmetic"
+      },
+      {
+        "kind": "struct",
+        "name": "MontBounds"
+      },
+      {
+        "kind": "struct",
+        "name": "MontConstruction"
+      },
+      {
+        "kind": "struct",
+        "name": "MontConstructionCore"
+      },
+      {
+        "kind": "struct",
+        "name": "MontCoreRoles"
+      },
+      {
+        "kind": "struct",
+        "name": "MontCorrectionRoles"
+      },
+      {
+        "kind": "struct",
+        "name": "MontOutputContract"
+      },
+      {
+        "kind": "struct",
+        "name": "MontProductRoles"
+      },
+      {
+        "kind": "struct",
+        "name": "MontReductionRoles"
+      }
+    ],
+    "sha256": "e8bb68b2e6271d972dfee8b0f0710051a43fa7c68e740b0d1765d527d2942e17"
+  },
+  "task": "T11.116.22"
+}

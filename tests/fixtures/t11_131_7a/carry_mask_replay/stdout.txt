@@ -1,0 +1,6 @@
+carry_mask_replay: CARRY_MASK_VALUE (wrapped machine value)
+  small-B exhaustive B=2..16, c in {0,1}, d in [0,B): checked=270
+  64-bit random seed=0x5EED477 cases=200000 (B=2^64, c in {0,1})
+  total checked=200270 mismatches=0
+  note: literal truncated form (d - (B-1)*c) is false; first counterexample B=2 d=0 c=1: 0 != 1
+  NOTE: fast arithmetic replay, NOT the kernel proof; the kernel check is tools/carry_mask_check.ml.

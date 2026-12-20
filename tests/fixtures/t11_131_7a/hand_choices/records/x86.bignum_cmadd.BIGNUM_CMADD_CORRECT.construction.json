@@ -1,0 +1,77 @@
+{
+  "task": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+  "other": "keep-me",
+  "hand_choices": {
+    "premises": [
+      {
+        "id": "p1"
+      },
+      {
+        "id": "p2"
+      },
+      {
+        "id": "p3"
+      }
+    ],
+    "terminal_stitch_facts": [
+      {
+        "id": "t1"
+      }
+    ],
+    "count": 3,
+    "manual_switch_hand_choices": 1,
+    "items": [
+      {
+        "state": "derived"
+      },
+      {
+        "state": "still_hand_supplied"
+      },
+      {
+        "state": "no_longer_needed"
+      },
+      {
+        "state": "derived"
+      }
+    ],
+    "still_hand_supplied": 1,
+    "routine_specific_hand_authored_texts": 1,
+    "hand_authored_texts": [
+      {
+        "name": "TEMPLATE",
+        "kind": "text",
+        "source": "tools/t.ml",
+        "evidence": [
+          "tools/t.ml",
+          "src/a.rs:1-2"
+        ],
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true
+      },
+      {
+        "name": "DERIVED",
+        "kind": "text",
+        "source": "src/d.rs",
+        "evidence": [
+          "src/d.rs"
+        ],
+        "routine_specific": true,
+        "independently_derived": true,
+        "used_by_emitter": true
+      },
+      {
+        "name": "DEC",
+        "kind": "decision",
+        "source": "src/d.rs",
+        "evidence": [
+          "src/d.rs"
+        ],
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "part_of": "TEMPLATE"
+      }
+    ]
+  }
+}

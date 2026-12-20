@@ -1,0 +1,40 @@
+# T11.131.7a protected-path and baseline checks
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ find tests/fixtures/t11_131_7a -name "*.py" -o -name "*.pyc" | wc -l
+0
+$ git status --short -- TODO.md research/todo-* research/axis-a tools/*.py tools/bridge*.ml research/decisions
+$ git status --short
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_7a-measurements/
+?? research/receipts/t11_131_7a-rust-arithmetic-experiment-tools.md
+?? src/bin/carry_mask_replay.rs
+?? src/bin/conservation_digests.rs
+?? src/bin/go_addmulvvw_dims_check.rs
+?? src/bin/go_addmulvvw_freeze_gate.rs
+?? src/bin/hand_choices.rs
+?? src/bin/mont_calculus_metrics.rs
+?? src/bin/n25519_reduce_replay.rs
+?? src/bin/product_lattice_fixtures.rs
+?? src/bin/proof_dag_build.rs
+?? src/bin/scalar_calculus_metrics.rs
+?? src/bin/session_budget.rs
+?? src/tools/calculus_metrics_util.rs
+?? src/tools/carry_mask_replay.rs
+?? src/tools/conservation_digests.rs
+?? src/tools/go_addmulvvw_dims_check.rs
+?? src/tools/go_addmulvvw_freeze_gate.rs
+?? src/tools/hand_choices.rs
+?? src/tools/mont_calculus_metrics.rs
+?? src/tools/n25519_reduce_replay.rs
+?? src/tools/ordered_json.rs
+?? src/tools/product_lattice_fixtures.rs
+?? src/tools/proof_dag_build.rs
+?? src/tools/scalar_calculus_metrics.rs
+?? src/tools/session_budget.rs
+?? tests/fixtures/t11_131_7a/
+?? tests/t11_131_7a_arithmetic_experiment_tools.rs

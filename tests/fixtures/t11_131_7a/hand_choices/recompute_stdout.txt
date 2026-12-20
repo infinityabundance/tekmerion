@@ -1,0 +1,1 @@
+hand_choices: work_recompute.json: count 0 -> 3 (1 routine-specific hand-authored text(s) + 1 still_hand_supplied)

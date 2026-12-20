@@ -1,0 +1,1 @@
+REFUSED <ROOT>/fail.txt: concrete-instance gate FAIL (rc=7); not frozen

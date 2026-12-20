@@ -1,0 +1,2 @@
+$ <ROOT>/tools/run_go_addmulvvw_concrete_gate.sh --freeze-check <ROOT>/fail.txt
+GATE FAIL <ROOT>/fail.txt

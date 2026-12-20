@@ -1,0 +1,3 @@
+$ <ROOT>/tools/run_go_addmulvvw_concrete_gate.sh --freeze-check <ROOT>/pass.txt
+GATE PASS <ROOT>/pass.txt
+FROZEN <ROOT>/pass.txt: concrete-instance gate PASS

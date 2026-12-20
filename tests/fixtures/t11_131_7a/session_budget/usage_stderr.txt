@@ -1,0 +1,2 @@
+usage: session_budget.py [-h] --ledger LEDGER [--receipt RECEIPT] [--check]
+session_budget.py: error: the following arguments are required: --ledger

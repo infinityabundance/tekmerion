@@ -1,0 +1,1 @@
+product_lattice_fixtures: OK (23 fixtures)
