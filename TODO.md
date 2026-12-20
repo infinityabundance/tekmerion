@@ -848,28 +848,425 @@ with generic exact equations the linear system can use so the final identity
 holds symbolically for every input. Carry case splitting is at most a bounded
 last resort (2–4 splits) and refused beyond.
 
-- [ ] **T11.126.15 (P0) Close branch 53 with a bounded split fallback and
-  reach the development kernel-checked verdict.** The proof now closes 52 of
-  53 encountered outer branches (`bridge:entry` 53 / `bridge:done` 52) and stops
-  at branch 53 with `FWD_SPLIT_LIMIT: refusing to split 12 residual binary atoms
-  (limit 4)` after 2526.742 s; cgroup peak 3,007,045,632 B, max marker live
-  779,053,880 B, max marker RSS 1,145,144 KB. Branch 53 has 295 atoms, 305 rows,
-  590 bounds, 16 bad / 12 split / 120 forced; all 12 residual bitval atoms are
-  individually pin-feasible under full-row interval propagation and the real LP
-  is feasible. Offline bounded DFS (15 nodes, max depth 4) yields 2 closed
-  leaves and 2 `constbad` leaves; both constbad leaf systems (394 rows, 24 free
-  vars, 590 constraints) are real-LP infeasible with a certificate fitting the
-  existing bounded linear-contradiction caps. Extend `solve_residual` with an
-  explicit bounded split fallback: after bounded probe and `try_contra` fail,
-  emit `split_req` for the first residual binary candidate even when the count
-  exceeds `fwd_split_limit`, retaining the explicit depth-4 cap and a small
-  total split-node budget; then the constbad leaves should close through the
-  existing bounded linear-contradiction path. Also investigate runtime/memory
-  growth (3 GB cgroup, 2526 s) so the completed development verdict fits
-  bounded time and sub-gigabyte memory. Keep generic (no target
-  branch/modulus/literal), derived kernel rules only, fail-closed refusal on
-  caps; keep the pre-programme baseline gate pinned and report memory
-  honestly. *Acceptance:* implementation/tests + completed dev verdict or
-  exact next blocker + measurement/gate/receipt; pushed/mirrored.
+---
+
+## T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)
+
+The latest review says: hold off lifting the split limit and do not add a
+bounded over-limit split fallback yet. The missing experiment is eliminating
+binary carry atoms by general row-combination linear algebra before splitting,
+and proving capabilities are discovered rather than human-supplied.
+
+- [ ] **T11.127.1 (P0) Branch-53/root carry-chain elimination experiment.**
+  Step 0: dump and classify branch 53's 12 residual `bitval` atoms from
+  `branch19_dump.txt`/`run11_dump.txt` (`rows_acc`/`tbl_ref`): record defining
+  instruction (`adds`/`adcs`, `subs`/`sbcs`, `cmp`, `csel`/`cset`, mask) and
+  uses; link each carry-out to next carry-in; test the expectation of one/two
+  6-limb chains plus a select flag. Step 1: restrict rows to the 12 carry
+  columns, compute an integer basis of the left null space (exact Hermite/Smith
+  normal form), apply combinations that cancel carry columns, count remaining
+  atoms, round combined rows. Do this offline first using the
+  `check53leaves.py`/`dfs53.py` pattern and test at the root before the first
+  outer split. If 12 atoms drop to 2 or fewer, wire a general
+  "eliminate binary atoms by linear algebra before splitting" step into the
+  bridge, with certificate replay of the found multipliers. Remove
+  `FWD_WC_TEL_2`, `FWD_WC_TEL_3` and any chain-specific code; no target,
+  modulus, literal, or atom-name special case; keep `fwd_split_limit=4` and
+  fail-closed refusal. Validate selftest fixtures for add/sub chains of length
+  2–9 with/without final select, private witness family, then development
+  `tomont_p384`; aim for binary atoms per branch <=2, far fewer outer branches,
+  kernel-checked verdict in minutes at ~1 GiB or less. *Acceptance:*
+  offline+production implementation/tests + dev verdict or exact blocker +
+  measurement/gate/receipt; pushed/mirrored.
+
+- [ ] **T11.127.2 (P0) Track the proof tree, not only closed branches.**
+  Extend `tools/doctrine_progress.py` and reports with outer branches,
+  maximum atoms per branch, total split nodes and elimination effectiveness;
+  verify metrics fall as elimination works and add check/tests; do not let a
+  rising tree look like progress. *Acceptance:* tracked metrics/tests/receipt;
+  pushed/mirrored.
+
+- [ ] **T11.127.3 (P0) Declared construction-boundary decision record.**
+  Write a decision record distinguishing allowed written-once knowledge
+  (kernel, instruction semantics, primitive inference rules, general
+  algorithms with no domain content: exact linear algebra, LP, integer
+  rounding, unification/anti-unification, induction schema, search) from
+  disallowed human-supplied knowledge (family-specific strategies/templates,
+  particular-operation lemmas shaped by a known proof). Freeze the primitive
+  set; require every capability beyond it to carry a discovery log; define a
+  "discovered" construction level. Record the forward-Montgomery bridge's
+  hand-written lines and telescoping advice as the wrong side of this line and
+  plan removal of chain-specific code. *Acceptance:* decision + boundary
+  schema/check/tests + receipt; pushed/mirrored.
+
+- [ ] **T11.127.4 (P0) Theory exploration and library learning.** Collect the
+  system's own successful certificates across instances (chains of length
+  2..9 from self-generated programs), anti-unify their shared shape (e.g.
+  power-of-2^64 weighting and cancelled intermediate atoms) into a conjecture,
+  prove the conjecture using the generic induction schema, file lemmas with a
+  discovery log, and use library lemmas as first-class steps in later searches.
+  Compare against QuickSpec/Hipster, DreamCoder and LEGO-Prover with actual
+  cited sources; keep sealed provenance and no human-proof leakage. *Acceptance:*
+  prototype/library/schema/tests + measured lemma reuse or exact blocker;
+  pushed/mirrored.
+
+- [ ] **T11.127.5 (P0) System-generated corpus independent of human routines.**
+  Generate programs from the instruction grammar (random adds/subs with
+  carries, selects, masks, shifts, compositions), derive each spec from the
+  exact arithmetic oracle rather than human judgement, keep generated and
+  private corpora separate, and raise difficulty as capability improves.
+  *Acceptance:* generator/corpus/provenance ledger/tests + measurements;
+  pushed/mirrored.
+
+- [ ] **T11.127.6 (P0) Measurable-progress proof search.** Treat construction
+  as search over primitives (simulate, linearise, eliminate, round, split,
+  apply library lemma, induct), guided by free binary atoms, rank deficiency,
+  obstruction witnesses, residual degree and memory. Turn obstructions into
+  subgoals rather than dead ends; measure discovered fraction (steps from
+  discovered strategies/lemmas vs declared primitives), library growth/reuse,
+  and transfer to sealed closures on unseen families. *Acceptance:* search
+  prototype/metrics/tests + measured results or exact blocker; pushed/mirrored.
+
+- [ ] **T11.127.7 (P0) Generic conditional-select and binary-product handling.**
+  Prove once by induction on n a limb-wise select lemma (select by flag b over
+  n limbs gives val R = if b then X else D); split only on chain-out/select
+  flags (at most 4, within `fwd_split_limit`); linearise a product b*v exactly
+  with z >= 0, z <= v, z <= (2^64-1)*b, z >= v - (2^64-1)*(1-b). Add a
+  chain-compression pass to `fwd_linearise_decoded` that builds the carry
+  dataflow graph, finds maximal carry/borrow chains, replaces each with a
+  telescope instance of its length, replaces recognised limb selects with the
+  select lemma, allows splits only on remaining chain-out/select flags, and
+  refuses beyond 4. *Acceptance:* generic implementation/tests/measurements or
+  exact blocker; pushed/mirrored.
+
+- [ ] **T11.127.8 (P0) Domain-aware DSFB obstruction classification.** Classify
+  residual obstructions by the mathematical information needed to eliminate
+  them: linear underdetermination, range ambiguity, binary ambiguity, integer
+  ambiguity, modular ambiguity, quotient ambiguity, nonlinear ambiguity,
+  iterative ambiguity, conditional ambiguity; map each class to candidate
+  resolution and let residuals guide both search and calculus choice. Integrate
+  with DSFB/defeater ledgers and separate rational obstructions from true
+  domain obstructions. *Acceptance:* classifier/ledger integration/tests +
+  measured discovery or exact blocker; pushed/mirrored.
+
+- [ ] **T11.127.9 (P0) Unified certified constraint-propagation engine.**
+  Propagate newly established facts incrementally to a fixed point or exact
+  obstruction across binary, integer/divisibility, interval, affine, modular,
+  polynomial, quotient and conditional domains; every propagated fact carries
+  a compact independently checkable derivation; eliminate determined
+  variables before expensive analysis and integrate with DSFB. *Acceptance:*
+  generic propagation/calculus/tests + measured reduction or exact blocker;
+  pushed/mirrored.
+
+- [ ] **T11.127.10 (P0) Mathematical liveness as an invariant and memory-aware
+  schedule.** Distinguish foundational immutable state, established task
+  state, speculative state and replay frontier; define live dependency
+  frontier L_pi(t) and peak live state M_pi = max_t sum_{v in L_pi(t)} s(v);
+  investigate schedules minimising peak live state while controlling
+  recomputation and preserving dependency order; connect to graph pebbling and
+  register allocation; demonstrate lifetime properties with repeated tests.
+  *Acceptance:* liveness/scheduler prototype/report/tests or exact blockers;
+  pushed/mirrored.
+
+- [ ] **T11.127.11 (P1) Permanent computational amplification metrics.**
+  Track structural (total/unique nodes), allocation (allocated/peak live),
+  replay (checker work/certificate operations), representation (kernel size/
+  compact IR size), failure retention (post-failure live minus pre-attempt),
+  discovery (candidate work/useful relationships), and certificate
+  amplification (intermediate proof/final evidence); make replay amplification
+  visible and gate regressions. *Acceptance:* metrics/report/tests;
+  pushed/mirrored.
+
+- [ ] **T11.127.12 (P1) Memory-complexity research programme.** Build
+  controlled admissible populations independently varying arithmetic width,
+  instruction count, relationship density, coefficient size, dependency depth
+  and speculative construction count; estimate empirical M(n) ≈ a n^k + b
+  growth and reduce growth rate/asymptotics; evaluate 2x/5x/10x/25x/50x/100x
+  ambitions only on completed equivalent workloads (not the incomplete 22.82
+  GiB run as denominator). *Acceptance:* population/growth measurement/report/
+  tests + measured result or exact blocker; pushed/mirrored.
+
+- [ ] **T11.127.13 (P0) Coverage leverage and production integration.** Tie
+  every new primitive to the coverage frontier; compute prospective marginal
+  leverage L(c)=Delta accepted/C_engineering on admissible workloads with
+  capability interactions accounted for; document additional required
+  capabilities and translate improvements into strict authoritative admissions
+  toward 898/898. *Acceptance:* leverage report + prospective evaluation/tests
+  + admission progress or exact blocker; pushed/mirrored.
+
+- [ ] **T11.127.14 (P1) Separate implementation-isolated from end-to-end
+  architectural comparisons.** Extend the measurement gate to distinguish
+  controlled identical-workload/identical-policy implementation comparisons
+  from end-to-end architectural comparisons (same theorem/assurance, different
+  algorithms/certificates/strategies); require physical, managed, mathematical
+  representation, execution, certificate, assurance, provenance and
+  reproducibility dimensions; reject invalid comparisons automatically. Do
+  not require identical intermediate representations where that would block
+  evaluating better algorithms; never compare different theorem semantics.
+  *Acceptance:* gate/schema/report/tests; pushed/mirrored.
+
+## T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20)
+
+- [ ] **T11.128.1 (P0) Formal algebra of mathematical assurance.** Formally
+  specify operations on evidence beyond Γ⊢P: reuse, compose, compress without
+  losing mathematical meaning, applicability after change, migrate to another
+  verification foundation, recover after corruption, weaken assumptions,
+  independently reconstruct; give each formal semantics and mechanically
+  established soundness properties; concentrate original research here.
+  *Acceptance:* formal specification/soundness proofs or exact blockers +
+  prototype/tests/receipt; pushed/mirrored.
+
+- [ ] **T11.128.2 (P0) Adopt the six timeless architectural laws and seven
+  foundational capabilities.** Update doctrine/decision 0031 with: mathematics
+  must outlive implementation; trust must be reconstructable; knowledge must
+  be cumulative; nothing unverified may silently acquire verified status;
+  complexity must justify its existence; assurance machinery must itself be
+  subject to assurance. Cover soundness, semantic correspondence, canonical
+  mathematical knowledge, formal evidence lifecycle, recoverable foundations,
+  resource-efficient reasoning, explicit epistemic boundaries; require every
+  future TODO addition to advance one objective without expanding the TCB.
+  *Acceptance:* doctrine/decision/checklist/check/receipt; pushed/mirrored.
+
+- [ ] **T11.128.3 (P0) DSSE, in-toto and SARIF as first-class projections of one
+  canonical evidence model.** Implement typed adapters/schemas from canonical
+  proof/assumption/defeater/dependency evidence to authenticated DSSE
+  envelopes, in-toto statements and SARIF findings; preserve one authoritative
+  mathematical state with multiple interoperable representations; ensure
+  deterministic round-trip/lossless projection and no independent reporting
+  subsystems. *Acceptance:* canonical model + adapters/schemas/tests/receipt;
+  pushed/mirrored.
+
+- [ ] **T11.128.4 (P0) Tekmerion in-toto predicate namespace.** Define and
+  validate predicate types `formal-proof/v1`, `checker-soundness/v1`,
+  `assumption-closure/v1`, `defeater-status/v1`, `semantic-equivalence/v1`,
+  `resource-bound/v1`, `evidence-applicability/v1`, `assurance-closure/v1`,
+  `evidence-invalidation/v1` with canonical JSON schema, digest fields
+  (theorem/certificate/semantics/checker/assumption/defeater/dependency/SARIF)
+  and namespace control. *Acceptance:* schemas/validators/tests/receipt;
+  pushed/mirrored.
+
+- [ ] **T11.128.5 (P0) Formalised assurance acceptance gate.** Require all
+  applicable conditions: cryptographic authenticity/authorised signer; exact
+  artifact digest integrity; independent proof replay; semantic correspondence
+  to the actual artifact; assumption closure; defeater closure; dependency
+  applicability; policy compliance; freshness/non-revocation. Formally verify
+  that no transition lets untrusted, incomplete, conditional or expired
+  evidence become an unconditional assurance verdict; adversarial tests.
+  *Acceptance:* formal policy/soundness proof or exact blocker + gate/tests/
+  receipt; pushed/mirrored.
+
+- [ ] **T11.128.6 (P0) Extended assurance stack with distinct failure modes.**
+  P0: SLSA build provenance, Sigstore/private PKI identity/trust, reproducible
+  builds, Merkle evidence DAG, independent proof replay. P1: SACM, SPDX/
+  CycloneDX inventories, transparency logs, TUF, RFC3161 timestamps. Enforce
+  each as a policy-participating mechanism, not a standards collection.
+  *Acceptance:* architecture/adapters/policy/tests or exact blocker;
+  pushed/mirrored.
+
+- [ ] **T11.128.7 (P0) Continuous cryptographic mathematical assurance.** On
+  dependency change, issue authenticated invalidation records, identify
+  affected downstream claims, preserve independently unaffected proofs, and
+  issue replacement attestations after successful reverification; demonstrate
+  with a dependency-change simulation and policy gate. Target: Proven,
+  Authenticated, Traceable, Reproducible, Independently verifiable,
+  Continuously applicable. *Acceptance:* prototype/simulation/policy/tests/
+  receipt; pushed/mirrored.
+
+- [ ] **T11.128.8 (P0) Executable checker refinement boundary extended.**
+  Extend executable correspondence to `RustAccept(b) => exists c, Decode(b)=c
+  and Valid(c)` covering malformed input, integer promotion, dependency
+  validation, resource exhaustion and verdict serialization; prioritise
+  verified procedures outside the existing trusted kernel; no unverified
+  native computation replacing kernel acceptance and no TCB expansion.
+  *Acceptance:* refinement statement/proof or exact blocker + tests/receipt;
+  pushed/mirrored.
+
+## T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20)
+
+These extend existing T11.115/T11.116 service-roadmap items and the
+six-operation contract (`reason`/`check`/`discover`/`generalize`/`retrieve`/
+`inspect`); avoid duplicate milestones.
+
+- [ ] **T11.129.1 (P0) Proof-carrying answers.** Verify individual mathematical
+  claims in an answer, attach compact resolvable evidence references, emit an
+  assurance manifest distinguishing established/conditional/empirical/
+  unresolved, bind answer spans to formal propositions, and detect when edits
+  invalidate bindings. *Acceptance:* API/schema/prototype/tests + measured
+  verification or exact blocker; pushed/mirrored.
+
+- [ ] **T11.129.2 (P0) Certified counterfactual reasoning.** Answer what
+  changes if an assumption is removed, a parameter changes, a relationship is
+  false, or under what conditions the opposite holds; represent alternative
+  worlds and reuse unchanged verified relationships through snapshots and
+  transactions rather than re-exploring each world. *Acceptance:* prototype/
+  semantics/tests + measured reuse or exact blocker; pushed/mirrored.
+
+- [ ] **T11.129.3 (P0) Verifiable reasoning checkpoints.** Accept incomplete
+  derivations with explicit holes, report which steps are sound and which
+  depend on unresolved steps, emit minimal repair obligations Γ⊢P2⇒P3, use
+  DSFB to propose bridging relationships, and support dependency-aware batch
+  checking where independent downstream branches remain usable. *Acceptance:*
+  prototype/schema/tests + measured step reuse or exact blocker; pushed/
+  mirrored.
+
+- [ ] **T11.129.4 (P0) Mathematical context compression for external AI.**
+  Produce compact checkpoints lossless with respect to declared mathematical
+  state (verified theorem refs, dependency frontier, open obligations,
+  assumptions) that an external model can retrieve to resume without
+  reconstructing established mathematics; support cross-conversation/model/
+  agent use subject to permissions and knowledge policy; measure tokens saved,
+  retrieval accuracy (<100 ms target), mathematical fidelity and avoided
+  recomputation. *Acceptance:* format/API/prototype/tests + measured metrics or
+  exact blocker; pushed/mirrored.
+
+- [ ] **T11.129.5 (P0) Strongest certified answer available.** When Γ⊢P cannot
+  be established, search for useful nearby results: Γ∧A'⊢P (strongest minimal
+  additional assumptions) and Γ⊢P' (useful weaker conclusions), rank by
+  strength/assumptions/relevance, and never claim global optimality unless
+  proved. *Acceptance:* contract/prototype/tests + measured negotiation or
+  exact blocker; pushed/mirrored.
+
+- [ ] **T11.129.6 (P0) Semantic ambiguity resolution.** Given underspecified
+  natural-language mathematics/software requirements, produce candidate formal
+  interpretations, find concrete discriminating inputs (e.g. -7 divided by 3:
+  truncation -2 vs floor -3), and ask the smallest necessary question instead
+  of silently selecting semantics. *Acceptance:* prototype/schema/tests +
+  worked examples or exact blocker; pushed/mirrored.
+
+- [ ] **T11.129.7 (P1) Mathematical value-of-information query planning.** Rank
+  unresolved obligations by expected unlock value/cost across the reasoning
+  graph (heuristic V(q)=sum_i w_i Pr(q unlocks O_i)/ExpectedCost(q)); plan
+  cross-task user-facing queries and keep predicted unlocks explicitly separate
+  from certified dependency implications. *Acceptance:* planner/prototype/
+  tests + measured ranking or exact blocker; pushed/mirrored.
+
+- [ ] **T11.129.8 (P1) Multi-agent mathematical reconciliation.** Given
+  independently generated derivations from multiple agents, establish logical
+  equivalence, genuine contradiction, assumption differences, combinability,
+  and unresolved obligations distinguishing conclusions through formal
+  reconciliation rather than linguistic consensus. *Acceptance:* prototype/
+  protocol/tests + worked reconciliation or exact blocker; pushed/mirrored.
+
+- [ ] **T11.129.9 (P0) Six-operation contract integration and latency targets.**
+  Map the extensions onto reason/check/discover/generalize/retrieve/inspect
+  and measure actual against aspirational targets: retrieve known fact <50 ms,
+  cached evidence applicability <50 ms, simple exact arithmetic verification
+  <100 ms, small derivation <500 ms, common counterexample <1 s, context
+  checkpoint retrieval <100 ms, default compact response <500 tokens, zero
+  invalid proof acceptance. *Acceptance:* contract/benchmark/report/tests or
+  exact blockers; pushed/mirrored.
+
+## T11.130 — CLI experience and execution observability (review intake 2026-12-20)
+
+- [ ] **T11.130.1 (P0) Live execution interface bound to real engine events.**
+  Display only authoritative engine events (no artificial progress bars or
+  fabricated percentages): phases (load semantics, resolve dependencies,
+  construct certificate, discharge obligations, independent verification,
+  commit evidence), outer branches discharged, elapsed, ETA/uncertainty, live
+  heap, peak RSS and current mathematical activity. *Acceptance:* event model/
+  renderer/tests + demonstration or exact blocker; pushed/mirrored.
+
+- [ ] **T11.130.2 (P0) Versioned typed execution event protocol.** Implement
+  schema-versioned events (event, run_id, sequence, phase, obligation_id,
+  elapsed_ms, progress completed/total/unit, eta lower/upper/confidence,
+  resources live_heap_bytes), NDJSON/JSON streaming, stable exit codes,
+  structured error classifications, correlation IDs, recovery instructions,
+  schema discovery, and strict stdout-result/stderr-diagnostics separation.
+  *Acceptance:* protocol/schemas/emitter/tests + replay validation;
+  pushed/mirrored.
+
+- [ ] **T11.130.3 (P0) Intelligent runtime estimation subsystem.** Estimate
+  remaining duration with explicit uncertainty using historical durations,
+  problem structure, dependency graph critical path, construction throughput,
+  cache availability, resource contention, search-space evolution and prior
+  obstruction patterns; persist local execution profiles; support statuses
+  learning/low/moderate/high confidence/indeterminate/unavailable and improve
+  calibration on subsequent runs. *Acceptance:* estimator/profiles/tests +
+  measured calibration or exact blocker; pushed/mirrored.
+
+- [ ] **T11.130.4 (P0) CLI visual language, accessibility and quality of life.**
+  Understated braille spinner, completion transitions, live sparklines,
+  collapsible execution trees, obstruction indicators, concurrent worker
+  indicators; terminal-width adaptation, shell autocomplete, contextual help/
+  examples, TTY detection, clean CI output, NO_COLOR, ASCII fallback, reduced-
+  motion mode, configurable verbosity, typo correction/suggestions, project-
+  local config, named profiles, environment doctor, historical stats,
+  interactive proof-dependency exploration, searchable diagnostics, HTML report
+  export, optional notifications/themes; avoid startup animations, ASCII
+  banners, mandatory dashboards, network telemetry and overhead visual effects.
+  *Acceptance:* CLI/renderer/options/tests + terminal/CI transcript;
+  pushed/mirrored.
+
+- [ ] **T11.130.5 (P0) Authoritative mathematical observability telemetry.**
+  Expose only engine-authoritative metrics: obligations discharged, active
+  construction branches, impossible branches eliminated, reusable lemmas
+  discovered, cache hit rate, speculative transactions rolled back, state
+  reclaimed, unresolved obstructions and independent checker verdict; bounded/adaptive
+  event queue with no abandoned-state retention. *Acceptance:* telemetry/
+  bounded-memory tests + measured overhead or exact blocker; pushed/mirrored.
+
+- [ ] **T11.130.6 (P0) Execution control and resilience.** Graceful Ctrl+C at a
+  consistent boundary, checkpoint/resume, pause/inspect safe points, explicit
+  memory/CPU/time budgets, stall detection, automatic diagnostics, detached
+  execution, reattachment, deterministic replay of recorded events, dry-run
+  verification plan/dependencies, cache explanation (reuse/invalidation),
+  run comparison and optional completion notification. *Acceptance:* control/
+  journal/resume/replay prototype/tests + failure-injection tests or exact
+  blocker; pushed/mirrored.
+
+- [ ] **T11.130.7 (P0) Completion reports with explicit verdict semantics.**
+  Concise reports for verified, disproved, unsupported, inconclusive,
+  interrupted, resource-exhausted and internal-error outcomes; failure to
+  construct a proof is never presented as a mathematical disproof; verified
+  report includes obligations, independent checker verdict, unresolved
+  assumptions/defeaters, certificate integrity, evidence persistence, duration,
+  peak memory, cache reuse and receipt hash. *Acceptance:* report renderer/
+  schemas/tests + real/recorded run transcript; pushed/mirrored.
+
+- [ ] **T11.130.8 (P0) Interactive coverage dashboard and analytics.** Provide
+  coverage progress (baseline 279/898) with filtering by arithmetic family,
+  architecture, obstruction class, proof method and certificate status;
+  identify the capability unlocking the most unsupported rows; support
+  `coverage --watch`, proof-dependency exploration, searchable diagnostics and
+  optional HTML export. *Acceptance:* dashboard/CLI/tests + measured lookup or
+  exact blocker; pushed/mirrored.
+
+- [ ] **T11.130.9 (P0) First-class CLI and agent command surface.** Implement
+  commands/flags `verify <target>` with `--format ndjson|json`, `--verbose`,
+  `--quiet`, `--memory-limit`, `--timeout`; `runs list|inspect|resume`;
+  `explain <obstruction-id>`; `capabilities --format json`; `coverage
+  --watch`; `doctor`; shell completion; one event source feeding both human and
+  machine output, correlation IDs and actionable recovery. *Acceptance:* CLI/
+  schema/command tests + example transcripts; pushed/mirrored.
+
+- [ ] **T11.130.10 (P0) Renderer-independent observability architecture.**
+  One authoritative execution event source with multiple presentation layers;
+  core verification must never depend on the terminal renderer, a rendering
+  failure must not invalidate mathematics, and animations must not alter
+  verdicts. Evaluate Rust libraries under dependency policy (`indicatif`,
+  `console`, optional `ratatui`, `crossterm`, `tracing`, `serde`/`serde_json`,
+  `clap`, `miette`, `unicode-width`), defaulting to a polished non-TUI CLI with
+  optional interactive dashboard. *Acceptance:* architecture/interface/tests +
+  measured isolation or exact blocker; pushed/mirrored.
+
+- [ ] **T11.130.11 (P0) Non-negotiable observability acceptance criteria.**
+  Verify: instrumented vs uninstrumented produces equivalent mathematical
+  verdicts; bounded telemetry memory/no abandoned-state retention; <1%
+  overhead on representative long workloads verified by benchmark; adaptive
+  refresh 8–12 Hz; authoritative progress distinguishes completed, discovered,
+  estimated and indeterminate work; deterministic replay reconstructs reported
+  state; stdout/stderr separation; reliable terminal restoration after
+  interrupt/panic/exit; explicit verdict classes; no TCB expansion by
+  telemetry/presentation. *Acceptance:* test harness/benchmarks/pty/replay/
+  semantic-equivalence report or exact blockers; pushed/mirrored.
+
+- [ ] **T11.130.12 (P1) Observability implementation phases I–VI.** Execute and
+  track: I typed events/lifecycle/resource telemetry/structured output/exit
+  codes; II polished CLI/animations/progress/diagnostics/reports; III runtime
+  estimation/profiles/critical-path/stall detection; IV safe interruption/
+  checkpoint/resume/journal/inspection; V interactive dashboard/dependency/
+  coverage/regression; VI hardening benchmarks/pseudo-terminal tests/replay/
+  cross-platform/semantic equivalence. *Acceptance:* phase-by-phase progress/
+  tests/measurements/receipt; pushed/mirrored.
 
 ---
