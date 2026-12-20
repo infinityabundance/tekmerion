@@ -1,0 +1,2 @@
+error [not-found]: obstruction id "unknown-obstruction-id" not found in research/failures
+recovery: search with `tekmerion diagnostics --search <text>` or inspect research/failures/index.json ids

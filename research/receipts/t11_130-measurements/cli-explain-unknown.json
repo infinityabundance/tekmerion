@@ -1,0 +1,1 @@
+{"code":"not-found","correlation_id":null,"detail":null,"error":true,"exit_code":3,"message":"obstruction id \"unknown-obstruction-id\" not found in research/failures","recovery":"search with `tekmerion diagnostics --search <text>` or inspect research/failures/index.json ids","retryable":false,"schema":"tekmerion.cli-error/1"}

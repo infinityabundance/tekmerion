@@ -1,0 +1,33 @@
+{
+  "$id": "tekmerion.config/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion project-local CLI config (v1)",
+  "description": "Project-local config at .tekmerion/config.json with named profiles; CLI flags override profile values.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "profiles"],
+  "properties": {
+    "schema": { "const": "tekmerion.config/1" },
+    "default_profile": { "type": "string" },
+    "profiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "format": { "type": "string", "enum": ["human", "json", "ndjson"] },
+          "verbose": { "type": "boolean" },
+          "quiet": { "type": "boolean" },
+          "color": { "type": "string", "enum": ["auto", "always", "never"] },
+          "ascii": { "type": "boolean" },
+          "reduced_motion": { "type": "boolean" },
+          "state_dir": { "type": ["string", "null"] },
+          "timeout_ms": { "type": ["integer", "null"], "minimum": 0 },
+          "memory_limit_bytes": { "type": ["integer", "null"], "minimum": 0 },
+          "stall_ms": { "type": ["integer", "null"], "minimum": 0 },
+          "notify": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

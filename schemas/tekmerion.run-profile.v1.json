@@ -1,0 +1,69 @@
+{
+  "$id": "tekmerion.run-profile/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion execution profiles (v1)",
+  "description": "Bounded local execution history keyed by operation and target class; samples are capped (max_samples) to keep state bounded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "max_samples", "profiles"],
+  "properties": {
+    "schema": { "const": "tekmerion.run-profiles/1" },
+    "max_samples": { "type": "integer", "minimum": 1, "maximum": 1024 },
+    "profiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operation",
+          "target_class",
+          "samples",
+          "successes",
+          "failures",
+          "error_counts",
+          "calibration"
+        ],
+        "properties": {
+          "operation": { "type": "string" },
+          "target_class": { "type": "string" },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "duration_ms",
+                "input_bytes",
+                "success",
+                "error_code",
+                "recorded_unix_ms",
+                "predicted_ms"
+              ],
+              "properties": {
+                "duration_ms": { "type": "number", "minimum": 0 },
+                "input_bytes": { "type": "integer", "minimum": 0 },
+                "success": { "type": "boolean" },
+                "error_code": { "type": ["string", "null"] },
+                "recorded_unix_ms": { "type": "integer", "minimum": 0 },
+                "predicted_ms": { "type": ["number", "null"], "minimum": 0 }
+              }
+            }
+          },
+          "successes": { "type": "integer", "minimum": 0 },
+          "failures": { "type": "integer", "minimum": 0 },
+          "error_counts": { "type": "object" },
+          "calibration": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["factor", "observations", "mean_abs_relative_error"],
+            "properties": {
+              "factor": { "type": "number", "minimum": 0.25, "maximum": 4 },
+              "observations": { "type": "integer", "minimum": 0 },
+              "mean_abs_relative_error": { "type": ["number", "null"], "minimum": 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

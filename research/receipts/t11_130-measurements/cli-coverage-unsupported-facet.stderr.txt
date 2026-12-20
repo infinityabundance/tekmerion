@@ -1,0 +1,2 @@
+error [unsupported]: coverage facet "obstruction-class" is not available in research/axis-a/coverage.csv
+recovery: available filters: --arch --family --op --status --solver --provenance --construction --search; obstruction/method/certificate-status facets are listed under facets_unavailable and require the T11.131 port

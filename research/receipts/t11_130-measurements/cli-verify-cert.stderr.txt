@@ -1,0 +1,1 @@
+{"level":"info","message":"run_id=run-1797781172229-e5a429a1d2ed target=tests/fixtures/native/add_comm_8.cert kind=certificate renderer=json"}

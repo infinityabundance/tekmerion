@@ -1,0 +1,180 @@
+{
+  "$id": "tekmerion.completion-report/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion completion report (v1)",
+  "description": "Explicit verdict semantics and evidence links for one verification run. A rejected certificate or missing proof is never classified as a mathematical disproof.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "report_version",
+    "run_id",
+    "correlation_id",
+    "operation",
+    "target",
+    "target_kind",
+    "verdict",
+    "exit_code",
+    "verdict_reason",
+    "mathematical_disproof",
+    "failure_kind",
+    "obligations",
+    "independent_checker",
+    "unresolved_assumptions",
+    "defeaters",
+    "certificate_integrity",
+    "evidence_persistence",
+    "duration_ms",
+    "peak_memory_bytes",
+    "cache_reuse",
+    "telemetry",
+    "estimator",
+    "budget",
+    "renderer",
+    "field_notes",
+    "receipt_hash"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.completion-report/1" },
+    "report_version": { "const": 1 },
+    "run_id": { "type": "string", "minLength": 1 },
+    "correlation_id": { "type": "string", "minLength": 1 },
+    "operation": { "type": "string", "minLength": 1 },
+    "target": { "type": "string", "minLength": 1 },
+    "target_kind": { "type": "string", "minLength": 1 },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "disproved",
+        "unsupported",
+        "inconclusive",
+        "interrupted",
+        "resource-exhausted",
+        "internal-error"
+      ]
+    },
+    "exit_code": { "type": "integer", "minimum": 0 },
+    "verdict_reason": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "mathematical_disproof": { "type": "boolean" },
+    "failure_kind": { "type": ["string", "null"] },
+    "obligations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "discharged", "unresolved", "unit", "note"],
+      "properties": {
+        "required": { "type": ["integer", "null"], "minimum": 0 },
+        "discharged": { "type": ["integer", "null"], "minimum": 0 },
+        "unresolved": { "type": ["integer", "null"], "minimum": 0 },
+        "unit": { "type": "string" },
+        "note": { "type": ["string", "null"] }
+      }
+    },
+    "independent_checker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "verdict", "detail", "authority"],
+      "properties": {
+        "name": { "type": "string" },
+        "verdict": { "type": ["string", "null"] },
+        "detail": { "type": ["string", "null"] },
+        "authority": { "type": "string" }
+      }
+    },
+    "unresolved_assumptions": {
+      "type": ["array", "null"],
+      "items": { "type": "string" }
+    },
+    "defeaters": {
+      "type": ["array", "null"],
+      "items": { "type": "string" }
+    },
+    "certificate_integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file_sha256", "intact", "blobs", "stages", "note"],
+      "properties": {
+        "file_sha256": { "type": ["string", "null"] },
+        "intact": { "type": ["boolean", "null"] },
+        "blobs": { "type": ["array", "null"] },
+        "stages": { "type": ["array", "null"] },
+        "note": { "type": ["string", "null"] }
+      }
+    },
+    "evidence_persistence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state_dir", "journal_path", "journal_sha256", "result_path", "persisted", "note"],
+      "properties": {
+        "state_dir": { "type": "string" },
+        "journal_path": { "type": ["string", "null"] },
+        "journal_sha256": { "type": ["string", "null"] },
+        "result_path": { "type": ["string", "null"] },
+        "persisted": { "type": "boolean" },
+        "note": { "type": ["string", "null"] }
+      }
+    },
+    "duration_ms": { "type": "number", "minimum": 0 },
+    "peak_memory_bytes": { "type": ["integer", "null"], "minimum": 0 },
+    "cache_reuse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hit", "hits", "misses", "hit_rate", "note"],
+      "properties": {
+        "hit": { "type": "boolean" },
+        "hits": { "type": "integer", "minimum": 0 },
+        "misses": { "type": "integer", "minimum": 0 },
+        "hit_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "note": { "type": "string" }
+      }
+    },
+    "telemetry": { "type": "object" },
+    "estimator": { "type": ["object", "null"] },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timeout_ms",
+        "memory_limit_bytes",
+        "cpu_limit_ms",
+        "cpu_time_ms",
+        "elapsed_ms",
+        "time_exceeded",
+        "memory_exceeded",
+        "cpu_exceeded",
+        "mechanism"
+      ],
+      "properties": {
+        "timeout_ms": { "type": ["integer", "null"], "minimum": 0 },
+        "memory_limit_bytes": { "type": ["integer", "null"], "minimum": 0 },
+        "cpu_limit_ms": { "type": ["integer", "null"], "minimum": 0 },
+        "cpu_time_ms": { "type": ["integer", "null"], "minimum": 0 },
+        "elapsed_ms": { "type": "number", "minimum": 0 },
+        "time_exceeded": { "type": "boolean" },
+        "memory_exceeded": { "type": "boolean" },
+        "cpu_exceeded": { "type": "boolean" },
+        "mechanism": { "type": "string" }
+      }
+    },
+    "renderer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "degraded", "detail"],
+      "properties": {
+        "mode": { "type": "string" },
+        "degraded": { "type": "boolean" },
+        "detail": { "type": ["string", "null"] }
+      }
+    },
+    "field_notes": { "type": "object" },
+    "receipt_hash": { "type": "string", "minLength": 1 }
+  }
+}

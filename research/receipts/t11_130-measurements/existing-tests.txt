@@ -1,0 +1,56 @@
+=== cargo test --offline --test refcheck
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+    Finished `test` profile [unoptimized] target(s) in 0.11s
+     Running tests/refcheck.rs (target/debug/deps/refcheck-a585896246ca0748)
+
+running 5 tests
+test truncated_certificate_refuses_at_parse ... ok
+test flipped_declared_digest_refuses_at_digests ... ok
+test rehash_control_refuses_at_lrat_accept_with_matching_digests ... ok
+test annotated_deletion_counts_are_measured_not_assumed ... ok
+test both_fixtures_are_accepted_at_every_stage ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+=== cargo test --offline --test checker_layers
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+    Finished `test` profile [unoptimized] target(s) in 0.13s
+     Running tests/checker_layers.rs (target/debug/deps/checker_layers-48ec4978ac5ec00a)
+
+running 7 tests
+test layer_parser_integrity_is_refused_at_parse_exactly_once ... ok
+test layer_identity_is_refused_at_digests ... ok
+test layer_conformance_is_refused_at_lrat_grammar ... ok
+test layer_logical_is_refused_at_lrat_accept_with_digests_ok ... ok
+test layer_statement_binding_is_refused_at_root ... ok
+test lrat_grammar_is_reported_only_through_the_refusal_point ... ok
+test layer_encoding_is_refused_at_encoding_with_a_different_valid_cnf ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+=== cargo test --offline --lib json::
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 6 tests
+test tools::json::tests::decodes_surrogate_pairs ... ok
+test tools::json::tests::top_level_members_preserve_the_source_bytes ... ok
+test tools::json::tests::top_level_members_refuse_duplicates_and_trailing_bytes ... ok
+test tools::json::tests::parses_escapes_and_nesting ... ok
+test tools::json::tests::refuses_duplicate_keys_and_trailing_bytes ... ok
+test tools::json::tests::encode_round_trips_through_parse ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1182 filtered out; finished in 0.00s
+
+=== cargo test --offline --lib sha256::
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 3 tests
+test tools::sha256::tests::matches_known_vectors ... ok
+test tools::sha256::tests::matches_multiblock_nist_vectors ... ok
+test tools::sha256::tests::matches_padding_and_block_boundaries ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1185 filtered out; finished in 0.00s
+
+overall_rc=0

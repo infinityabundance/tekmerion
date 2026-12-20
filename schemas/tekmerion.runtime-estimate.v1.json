@@ -1,0 +1,41 @@
+{
+  "$id": "tekmerion.runtime-estimate/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion adaptive runtime estimate (v1)",
+  "description": "Historical estimate with explicit uncertainty; bounds are null when no history exists (no fabricated ETA).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "operation",
+    "target_class",
+    "input_bytes",
+    "sample_count",
+    "lower_ms",
+    "upper_ms",
+    "point_ms",
+    "confidence",
+    "calibration_factor",
+    "calibration_observations",
+    "basis",
+    "note"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.runtime-estimate/1" },
+    "operation": { "type": "string", "minLength": 1 },
+    "target_class": { "type": "string", "minLength": 1 },
+    "input_bytes": { "type": "integer", "minimum": 0 },
+    "sample_count": { "type": "integer", "minimum": 0 },
+    "lower_ms": { "type": ["number", "null"], "minimum": 0 },
+    "upper_ms": { "type": ["number", "null"], "minimum": 0 },
+    "point_ms": { "type": ["number", "null"], "minimum": 0 },
+    "confidence": {
+      "type": "string",
+      "enum": ["learning", "low", "moderate", "high", "indeterminate", "unavailable"]
+    },
+    "calibration_factor": { "type": "number", "minimum": 0.25, "maximum": 4 },
+    "calibration_observations": { "type": "integer", "minimum": 0 },
+    "basis": { "type": "string" },
+    "note": { "type": ["string", "null"] }
+  }
+}

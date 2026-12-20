@@ -1,0 +1,25 @@
+[ok] verdict: verified
+  target: tests/fixtures/native/add_comm_8.cert (certificate)
+  reason: certificate-accepted — all native checker stages accepted the certificate
+  mathematical_disproof: false
+  duration: 4.267 ms; peak memory: 6.117 MiB (6414336 bytes)
+  obligations: required=9 discharged=9 unresolved=0 unit=checker-stage
+  independent_checker: native-lrat-checker (refcheck::diagnose) verdict=accepted authority=crate::native::check and crate::native::lrat::check (independent Rust proof-object checker)
+    detail: ACCEPTED
+  certificate_integrity: file_sha256=5588fc0294cdb346fffb477b70c955518eee3cc1a9e5ada6c5ff2afa471ed2fe intact=true
+  unresolved_assumptions: unavailable
+  defeaters: unavailable
+  cache_reuse: hit=false hits=0 misses=0 hit_rate=unavailable
+  evidence_persistence: persisted=true journal=.bench/t11_130/final/state/runs/run-1797781172243-b2cf99d25bb5/events.ndjson sha256=b74764a51ede0f1859bc99e8a3c6c975a8a02ed9c7b34f5bf6cc970e4f651d66
+  telemetry: obligations_discharged=9 cache_hits=0 cache_misses=0 unresolved_obstructions=unavailable checker=accepted
+    unavailable active_branches: native certificate checker does not expose a branch-search state
+    unavailable impossible_branches_eliminated: native certificate checker does not expose branch elimination counters
+    unavailable reusable_lemmas: native certificate checker does not perform lemma discovery
+    unavailable speculative_transactions_rolled_back: native certificate checker is non-transactional
+    unavailable state_reclaimed_bytes: no persistent derivation state is retained by the native checker
+    unavailable unresolved_obstructions: not computed for this operation
+  budget: timeout_ms=unavailable memory_limit_bytes=unavailable cpu_limit_ms=unavailable cpu_time_ms=0 elapsed_ms=4.267 time_exceeded=false memory_exceeded=false cpu_exceeded=false
+  renderer: mode=human-noninteractive degraded=false
+  run_id: run-1797781172243-b2cf99d25bb5
+  correlation_id: corr-158ee0415f40f104
+  receipt_hash: ec9970e9bc31a2981c0076c93c295ab5b037a5afca1164cf4ebbb38c8e9b291f

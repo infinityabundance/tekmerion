@@ -1156,125 +1156,6 @@ six-operation contract (`reason`/`check`/`discover`/`generalize`/`retrieve`/
   invalid proof acceptance. *Acceptance:* contract/benchmark/report/tests or
   exact blockers; pushed/mirrored.
 
-## T11.130 — CLI experience and execution observability (review intake 2026-12-20)
-
-**Implementation language: Rust only.** The Python reference prototype is not
-to be extended for this programme. Build native Rust modules/binaries (using
-existing Rust authority binaries and repo evidence data); no new Python and no
-runtime dependency on Python. Port any Python API logic needed for the CLI
-into Rust as part of the porting programme T11.131.
-
-- [ ] **T11.130.1 (P0) Live execution interface bound to real engine events.**
-  Display only authoritative engine events (no artificial progress bars or
-  fabricated percentages): phases (load semantics, resolve dependencies,
-  construct certificate, discharge obligations, independent verification,
-  commit evidence), outer branches discharged, elapsed, ETA/uncertainty, live
-  heap, peak RSS and current mathematical activity. *Acceptance:* event model/
-  renderer/tests + demonstration or exact blocker; pushed/mirrored.
-
-- [ ] **T11.130.2 (P0) Versioned typed execution event protocol.** Implement
-  schema-versioned events (event, run_id, sequence, phase, obligation_id,
-  elapsed_ms, progress completed/total/unit, eta lower/upper/confidence,
-  resources live_heap_bytes), NDJSON/JSON streaming, stable exit codes,
-  structured error classifications, correlation IDs, recovery instructions,
-  schema discovery, and strict stdout-result/stderr-diagnostics separation.
-  *Acceptance:* protocol/schemas/emitter/tests + replay validation;
-  pushed/mirrored.
-
-- [ ] **T11.130.3 (P0) Intelligent runtime estimation subsystem.** Estimate
-  remaining duration with explicit uncertainty using historical durations,
-  problem structure, dependency graph critical path, construction throughput,
-  cache availability, resource contention, search-space evolution and prior
-  obstruction patterns; persist local execution profiles; support statuses
-  learning/low/moderate/high confidence/indeterminate/unavailable and improve
-  calibration on subsequent runs. *Acceptance:* estimator/profiles/tests +
-  measured calibration or exact blocker; pushed/mirrored.
-
-- [ ] **T11.130.4 (P0) CLI visual language, accessibility and quality of life.**
-  Understated braille spinner, completion transitions, live sparklines,
-  collapsible execution trees, obstruction indicators, concurrent worker
-  indicators; terminal-width adaptation, shell autocomplete, contextual help/
-  examples, TTY detection, clean CI output, NO_COLOR, ASCII fallback, reduced-
-  motion mode, configurable verbosity, typo correction/suggestions, project-
-  local config, named profiles, environment doctor, historical stats,
-  interactive proof-dependency exploration, searchable diagnostics, HTML report
-  export, optional notifications/themes; avoid startup animations, ASCII
-  banners, mandatory dashboards, network telemetry and overhead visual effects.
-  *Acceptance:* CLI/renderer/options/tests + terminal/CI transcript;
-  pushed/mirrored.
-
-- [ ] **T11.130.5 (P0) Authoritative mathematical observability telemetry.**
-  Expose only engine-authoritative metrics: obligations discharged, active
-  construction branches, impossible branches eliminated, reusable lemmas
-  discovered, cache hit rate, speculative transactions rolled back, state
-  reclaimed, unresolved obstructions and independent checker verdict; bounded/adaptive
-  event queue with no abandoned-state retention. *Acceptance:* telemetry/
-  bounded-memory tests + measured overhead or exact blocker; pushed/mirrored.
-
-- [ ] **T11.130.6 (P0) Execution control and resilience.** Graceful Ctrl+C at a
-  consistent boundary, checkpoint/resume, pause/inspect safe points, explicit
-  memory/CPU/time budgets, stall detection, automatic diagnostics, detached
-  execution, reattachment, deterministic replay of recorded events, dry-run
-  verification plan/dependencies, cache explanation (reuse/invalidation),
-  run comparison and optional completion notification. *Acceptance:* control/
-  journal/resume/replay prototype/tests + failure-injection tests or exact
-  blocker; pushed/mirrored.
-
-- [ ] **T11.130.7 (P0) Completion reports with explicit verdict semantics.**
-  Concise reports for verified, disproved, unsupported, inconclusive,
-  interrupted, resource-exhausted and internal-error outcomes; failure to
-  construct a proof is never presented as a mathematical disproof; verified
-  report includes obligations, independent checker verdict, unresolved
-  assumptions/defeaters, certificate integrity, evidence persistence, duration,
-  peak memory, cache reuse and receipt hash. *Acceptance:* report renderer/
-  schemas/tests + real/recorded run transcript; pushed/mirrored.
-
-- [ ] **T11.130.8 (P0) Interactive coverage dashboard and analytics.** Provide
-  coverage progress (baseline 279/898) with filtering by arithmetic family,
-  architecture, obstruction class, proof method and certificate status;
-  identify the capability unlocking the most unsupported rows; support
-  `coverage --watch`, proof-dependency exploration, searchable diagnostics and
-  optional HTML export. *Acceptance:* dashboard/CLI/tests + measured lookup or
-  exact blocker; pushed/mirrored.
-
-- [ ] **T11.130.9 (P0) First-class CLI and agent command surface.** Implement
-  commands/flags `verify <target>` with `--format ndjson|json`, `--verbose`,
-  `--quiet`, `--memory-limit`, `--timeout`; `runs list|inspect|resume`;
-  `explain <obstruction-id>`; `capabilities --format json`; `coverage
-  --watch`; `doctor`; shell completion; one event source feeding both human and
-  machine output, correlation IDs and actionable recovery. *Acceptance:* CLI/
-  schema/command tests + example transcripts; pushed/mirrored.
-
-- [ ] **T11.130.10 (P0) Renderer-independent observability architecture.**
-  One authoritative execution event source with multiple presentation layers;
-  core verification must never depend on the terminal renderer, a rendering
-  failure must not invalidate mathematics, and animations must not alter
-  verdicts. Evaluate Rust libraries under dependency policy (`indicatif`,
-  `console`, optional `ratatui`, `crossterm`, `tracing`, `serde`/`serde_json`,
-  `clap`, `miette`, `unicode-width`), defaulting to a polished non-TUI CLI with
-  optional interactive dashboard. *Acceptance:* architecture/interface/tests +
-  measured isolation or exact blocker; pushed/mirrored.
-
-- [ ] **T11.130.11 (P0) Non-negotiable observability acceptance criteria.**
-  Verify: instrumented vs uninstrumented produces equivalent mathematical
-  verdicts; bounded telemetry memory/no abandoned-state retention; <1%
-  overhead on representative long workloads verified by benchmark; adaptive
-  refresh 8–12 Hz; authoritative progress distinguishes completed, discovered,
-  estimated and indeterminate work; deterministic replay reconstructs reported
-  state; stdout/stderr separation; reliable terminal restoration after
-  interrupt/panic/exit; explicit verdict classes; no TCB expansion by
-  telemetry/presentation. *Acceptance:* test harness/benchmarks/pty/replay/
-  semantic-equivalence report or exact blockers; pushed/mirrored.
-
-- [ ] **T11.130.12 (P1) Observability implementation phases I–VI.** Execute and
-  track: I typed events/lifecycle/resource telemetry/structured output/exit
-  codes; II polished CLI/animations/progress/diagnostics/reports; III runtime
-  estimation/profiles/critical-path/stall detection; IV safe interruption/
-  checkpoint/resume/journal/inspection; V interactive dashboard/dependency/
-  coverage/regression; VI hardening benchmarks/pseudo-terminal tests/replay/
-  cross-platform/semantic equivalence. *Acceptance:* phase-by-phase progress/
-  tests/measurements/receipt; pushed/mirrored.
-
 ## T11.131 — Rust port of all Python tooling (review intake 2026-12-20)
 
 The user directive is explicit: Python was prototyping only and everything in
@@ -1375,5 +1256,38 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   refusal classes and exit codes; benchmark parity; run full Rust test suite
   with `tools/cap.sh` and offline cargo settings. *Acceptance:* parity matrix/
   benchmarks/tests/receipt; pushed/mirrored.
+
+## T11.130 — CLI observability follow-ups (2026-12-20)
+
+- [ ] **T11.130.13 (P1) Meet the <1% observability overhead target.** The Rust
+  CLI's short-fixture overhead is 1.239% debug / 2.294% release (absolute
+  ~0.38 ms / ~0.08 ms); target <1% requires either a larger representative
+  committed valid workload (>~8 ms release or >~40 ms debug) or lower-
+  allocation event encoding (avoid per-event `BTreeMap` allocation / single-pass
+  NDJSON writer) plus benchmark. Keep semantic transparency and all tests green;
+  report actual measured overhead honestly. *Acceptance:* optimized encoder or
+  documented representative benchmark + tests/receipt; pushed/mirrored.
+
+- [ ] **T11.130.14 (P1) Complete runtime-estimation signal inputs.** Add
+  dependency-graph/critical-path, construction throughput, cache availability,
+  resource contention, search-space evolution and prior-obstruction-pattern
+  inputs where real engine data provides them; wire `estimate_plan` into
+  multi-phase `--dry-run`; keep indeterminate/unavailable honest and calibrate
+  from persisted profiles. *Acceptance:* estimator integration/tests/measured
+  calibration + receipt; pushed/mirrored.
+
+- [ ] **T11.130.15 (P1) Optional interactive TUI, collapsible trees, themes and
+  PTY tests.** Add bounded optional interactive dashboard/TUI (or document
+  non-TUI CLI as decision), collapsible execution tree rendering, theme
+  selection, and PTY automation tests for terminal restoration/refresh; keep
+  core independent and semantics-preserving. *Acceptance:* UI/tests/demo +
+  receipt; pushed/mirrored.
+
+- [ ] **T11.130.16 (P1) Observability hardening: preemptive budgets, partial
+  certificate checkpointing, cross-platform.** Improve cooperative budgets to
+  preempt within long native stages where safe; add certificate partial-state
+  caching if sound (never cache unverified tree state as trust); document/test
+  non-Unix/cross-platform signal/process-group behavior; preserve resumability
+  and bounded memory. *Acceptance:* hardening/tests/receipt; pushed/mirrored.
 
 ---

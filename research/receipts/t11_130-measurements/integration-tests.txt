@@ -1,0 +1,22 @@
+cap.sh: preflight memory available_gb=65 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running tests/t11_130_observability.rs (target/debug/deps/t11_130_observability-9e2496bbc4010ba7)
+
+running 12 tests
+test t11_130_4_config_profile_and_env_diagnostics ... ok
+test t11_130_4_11_ci_no_color_ascii_and_refresh_cap ... ok
+test t11_130_5_11_telemetry_is_authoritative_bounded_and_journal_is_clean ... ok
+test t11_130_7_explicit_verdicts_and_rejection_is_not_disproof ... ok
+test t11_130_3_profiles_estimator_and_calibration_cli ... ok
+test t11_130_2_event_stream_schema_and_stream_separation ... ok
+test t11_130_10_11_renderer_failure_and_instrumentation_do_not_change_verdict ... ok
+test t11_130_9_claim_and_task_targets_are_native ... ok
+test t11_130_6_pause_resume_replay_and_safe_restart ... ok
+test t11_130_11_overhead_benchmark_reports_real_numbers ... ok
+test t11_130_8_9_coverage_explain_doctor_capabilities_completion_config_stats ... ok
+test t11_130_6_budgets_stall_signal_and_detach ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+cap.sh: group=1628938 rc=0 sampled_group_peak_rss_kb=54364 max_process_vmhwm_kb=27560 elapsed_s=0.961
+rc=0

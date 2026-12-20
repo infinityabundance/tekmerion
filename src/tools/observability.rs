@@ -1,0 +1,2252 @@
+//! Renderer-independent observability: verdict semantics, authoritative
+//! telemetry, completion reports and presentation layers (T11.130.4/.5/.7/.10).
+//!
+//! The core verification code returns a `CompletionReport` built from the
+//! independent checker's actual result. Renderers only read events/reports;
+//! they cannot alter a verdict, and a renderer error or panic is contained by
+//! [`SafeRenderer`] without changing the report or exit code.
+
+use std::collections::BTreeMap;
+use std::io::{self, Write};
+use std::time::Instant;
+
+use crate::tools::execution_event::{Confidence, ExecutionEvent, Phase};
+use crate::tools::json::{self, Json};
+use crate::tools::sha256;
+
+pub const REPORT_SCHEMA: &str = "tekmerion.completion-report/1";
+pub const REPORT_VERSION: u64 = 1;
+
+/// Explicit completion verdict enum (T11.130.7). `Disproved` is reserved for
+/// a validated refutation (e.g. a validated refusal record); a rejected
+/// certificate or a missing proof is never mapped here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verdict {
+    Verified,
+    Disproved,
+    Unsupported,
+    Inconclusive,
+    Interrupted,
+    ResourceExhausted,
+    InternalError,
+}
+
+impl Verdict {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Verdict::Verified => "verified",
+            Verdict::Disproved => "disproved",
+            Verdict::Unsupported => "unsupported",
+            Verdict::Inconclusive => "inconclusive",
+            Verdict::Interrupted => "interrupted",
+            Verdict::ResourceExhausted => "resource-exhausted",
+            Verdict::InternalError => "internal-error",
+        }
+    }
+
+    /// Stable process exit codes. 0/1/2/3/4/5/70 align with the reference API;
+    /// 6/7/8 distinguish inconclusive/interrupted/resource-exhausted.
+    pub fn exit_code(self) -> i32 {
+        match self {
+            Verdict::Verified => 0,
+            Verdict::Disproved => 1,
+            Verdict::Unsupported => 5,
+            Verdict::Inconclusive => 6,
+            Verdict::Interrupted => 7,
+            Verdict::ResourceExhausted => 8,
+            Verdict::InternalError => 70,
+        }
+    }
+
+    /// A rejected proof/certificate is never a mathematical disproof.
+    pub fn is_mathematical_disproof(self) -> bool {
+        matches!(self, Verdict::Disproved)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ErrorClass {
+    InvalidInput,
+    NotFound,
+    UnknownOperation,
+    Refused,
+    Unsupported,
+    Inconclusive,
+    Interrupted,
+    ResourceExhausted,
+    Internal,
+}
+
+impl ErrorClass {
+    pub fn code(self) -> &'static str {
+        match self {
+            ErrorClass::InvalidInput => "invalid-input",
+            ErrorClass::NotFound => "not-found",
+            ErrorClass::UnknownOperation => "unknown-operation",
+            ErrorClass::Refused => "refused",
+            ErrorClass::Unsupported => "unsupported",
+            ErrorClass::Inconclusive => "inconclusive",
+            ErrorClass::Interrupted => "interrupted",
+            ErrorClass::ResourceExhausted => "resource-exhausted",
+            ErrorClass::Internal => "internal",
+        }
+    }
+
+    pub fn exit_code(self) -> i32 {
+        match self {
+            ErrorClass::InvalidInput => 2,
+            ErrorClass::NotFound => 3,
+            ErrorClass::UnknownOperation => 4,
+            ErrorClass::Refused => 5,
+            ErrorClass::Unsupported => 5,
+            ErrorClass::Inconclusive => 6,
+            ErrorClass::Interrupted => 7,
+            ErrorClass::ResourceExhausted => 8,
+            ErrorClass::Internal => 70,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct StructuredError {
+    pub class: ErrorClass,
+    pub message: String,
+    pub recovery: Option<String>,
+    pub retryable: bool,
+    pub correlation_id: Option<String>,
+    pub detail: Option<Json>,
+}
+
+impl StructuredError {
+    pub fn new(class: ErrorClass, message: impl Into<String>) -> Self {
+        StructuredError {
+            class,
+            message: message.into(),
+            recovery: None,
+            retryable: false,
+            correlation_id: None,
+            detail: None,
+        }
+    }
+
+    pub fn with_recovery(mut self, recovery: impl Into<String>) -> Self {
+        self.recovery = Some(recovery.into());
+        self
+    }
+
+    pub fn with_detail(mut self, detail: Json) -> Self {
+        self.detail = Some(detail);
+        self
+    }
+
+    pub fn with_correlation(mut self, correlation_id: impl Into<String>) -> Self {
+        self.correlation_id = Some(correlation_id.into());
+        self
+    }
+
+    pub fn to_json(&self) -> Json {
+        let mut map = BTreeMap::new();
+        map.insert(
+            "schema".into(),
+            Json::Str("tekmerion.cli-error/1".to_string()),
+        );
+        map.insert("error".into(), Json::Bool(true));
+        map.insert("code".into(), Json::Str(self.class.code().to_string()));
+        map.insert("exit_code".into(), Json::Num(self.class.exit_code() as f64));
+        map.insert("message".into(), Json::Str(self.message.clone()));
+        map.insert(
+            "recovery".into(),
+            self.recovery.clone().map(Json::Str).unwrap_or(Json::Null),
+        );
+        map.insert("retryable".into(), Json::Bool(self.retryable));
+        map.insert(
+            "correlation_id".into(),
+            self.correlation_id
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        map.insert("detail".into(), self.detail.clone().unwrap_or(Json::Null));
+        Json::Obj(map)
+    }
+
+    pub fn to_event_error(&self) -> crate::tools::execution_event::EventError {
+        crate::tools::execution_event::EventError {
+            code: self.class.code().to_string(),
+            message: self.message.clone(),
+            recovery: self.recovery.clone(),
+            retryable: self.retryable,
+        }
+    }
+
+    pub fn render_human(&self) -> String {
+        let mut out = format!("error [{}]: {}", self.class.code(), self.message);
+        if let Some(recovery) = &self.recovery {
+            out.push_str(&format!("\nrecovery: {recovery}"));
+        }
+        if let Some(correlation) = &self.correlation_id {
+            out.push_str(&format!("\ncorrelation_id: {correlation}"));
+        }
+        out
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OutputFormat {
+    Human,
+    Json,
+    Ndjson,
+}
+
+impl OutputFormat {
+    pub fn parse(value: &str) -> Option<OutputFormat> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "human" | "text" => Some(OutputFormat::Human),
+            "json" => Some(OutputFormat::Json),
+            "ndjson" => Some(OutputFormat::Ndjson),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            OutputFormat::Human => "human",
+            OutputFormat::Json => "json",
+            OutputFormat::Ndjson => "ndjson",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct RenderOptions {
+    pub format: OutputFormat,
+    pub verbose: bool,
+    pub quiet: bool,
+    pub color: bool,
+    pub ascii: bool,
+    pub reduced_motion: bool,
+    pub tty: bool,
+    pub ci: bool,
+    pub width: usize,
+    pub sparkline: bool,
+    pub interactive: bool,
+}
+
+impl RenderOptions {
+    pub fn detect(
+        format: OutputFormat,
+        verbose: bool,
+        quiet: bool,
+        color_override: Option<bool>,
+        ascii_override: bool,
+        reduced_motion_override: bool,
+    ) -> Self {
+        let tty = crate::tools::proc::stderr_is_terminal();
+        let ci = crate::tools::proc::ci_detected();
+        let no_color = crate::tools::proc::no_color_env();
+        let color = match color_override {
+            Some(force) => force,
+            None => tty && !ci && !no_color,
+        };
+        let ascii = ascii_override
+            || std::env::var("TEKMERION_ASCII")
+                .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
+        let reduced_motion =
+            reduced_motion_override || crate::tools::proc::reduced_motion_env() || ci;
+        let width = crate::tools::proc::terminal_width();
+        let interactive =
+            format == OutputFormat::Human && tty && !ci && !reduced_motion && !quiet && !ascii;
+        RenderOptions {
+            format,
+            verbose,
+            quiet,
+            color,
+            ascii,
+            reduced_motion,
+            tty,
+            ci,
+            width,
+            sparkline: width >= 40 && !reduced_motion,
+            interactive,
+        }
+    }
+
+    pub fn mode_name(&self) -> &'static str {
+        match self.format {
+            OutputFormat::Human => {
+                if self.interactive {
+                    "human-interactive"
+                } else {
+                    "human-noninteractive"
+                }
+            }
+            OutputFormat::Json => "json",
+            OutputFormat::Ndjson => "ndjson",
+        }
+    }
+}
+
+/// Authoritative mathematical observability telemetry (T11.130.5). Every
+/// metric is either measured from the executed operation or explicit null with
+/// a reason in `unavailable`.
+#[derive(Clone, Debug)]
+pub struct Telemetry {
+    pub obligations_required: Option<u64>,
+    pub obligations_discharged: Option<u64>,
+    pub active_branches: Option<u64>,
+    pub impossible_branches_eliminated: Option<u64>,
+    pub reusable_lemmas: Option<u64>,
+    pub cache_hits: u64,
+    pub cache_misses: u64,
+    pub cache_hit_rate: Option<f64>,
+    pub speculative_transactions_rolled_back: Option<u64>,
+    pub state_reclaimed_bytes: Option<u64>,
+    pub unresolved_obstructions: Option<u64>,
+    pub independent_checker_verdict: Option<String>,
+    pub event_queue_capacity: usize,
+    pub event_queue_dropped: u64,
+    pub journal_events: u64,
+    pub unavailable: BTreeMap<String, String>,
+}
+
+impl Default for Telemetry {
+    fn default() -> Self {
+        let mut unavailable = BTreeMap::new();
+        unavailable.insert(
+            "active_branches".to_string(),
+            "native certificate checker does not expose a branch-search state".to_string(),
+        );
+        unavailable.insert(
+            "impossible_branches_eliminated".to_string(),
+            "native certificate checker does not expose branch elimination counters".to_string(),
+        );
+        unavailable.insert(
+            "reusable_lemmas".to_string(),
+            "native certificate checker does not perform lemma discovery".to_string(),
+        );
+        unavailable.insert(
+            "speculative_transactions_rolled_back".to_string(),
+            "native certificate checker is non-transactional".to_string(),
+        );
+        unavailable.insert(
+            "state_reclaimed_bytes".to_string(),
+            "no persistent derivation state is retained by the native checker".to_string(),
+        );
+        unavailable.insert(
+            "unresolved_obstructions".to_string(),
+            "not computed for this operation".to_string(),
+        );
+        Telemetry {
+            obligations_required: None,
+            obligations_discharged: None,
+            active_branches: None,
+            impossible_branches_eliminated: None,
+            reusable_lemmas: None,
+            cache_hits: 0,
+            cache_misses: 0,
+            cache_hit_rate: None,
+            speculative_transactions_rolled_back: None,
+            state_reclaimed_bytes: None,
+            unresolved_obstructions: None,
+            independent_checker_verdict: None,
+            event_queue_capacity: crate::tools::execution_event::EVENT_QUEUE_CAPACITY,
+            event_queue_dropped: 0,
+            journal_events: 0,
+            unavailable,
+        }
+    }
+}
+
+impl Telemetry {
+    pub fn set_available(&mut self, field: &str) {
+        self.unavailable.remove(field);
+    }
+
+    pub fn set_cache(&mut self, hits: u64, misses: u64) {
+        self.cache_hits = hits;
+        self.cache_misses = misses;
+        let total = hits + misses;
+        self.cache_hit_rate = if total > 0 {
+            Some(((hits as f64 / total as f64) * 10000.0).round() / 10000.0)
+        } else {
+            None
+        };
+    }
+
+    pub fn to_json(&self) -> Json {
+        let mut map = BTreeMap::new();
+        let opt = |value: Option<u64>| value.map(|n| Json::Num(n as f64)).unwrap_or(Json::Null);
+        map.insert(
+            "obligations_required".into(),
+            opt(self.obligations_required),
+        );
+        map.insert(
+            "obligations_discharged".into(),
+            opt(self.obligations_discharged),
+        );
+        map.insert("active_branches".into(), opt(self.active_branches));
+        map.insert(
+            "impossible_branches_eliminated".into(),
+            opt(self.impossible_branches_eliminated),
+        );
+        map.insert("reusable_lemmas".into(), opt(self.reusable_lemmas));
+        map.insert("cache_hits".into(), Json::Num(self.cache_hits as f64));
+        map.insert("cache_misses".into(), Json::Num(self.cache_misses as f64));
+        map.insert(
+            "cache_hit_rate".into(),
+            self.cache_hit_rate.map(Json::Num).unwrap_or(Json::Null),
+        );
+        map.insert(
+            "speculative_transactions_rolled_back".into(),
+            opt(self.speculative_transactions_rolled_back),
+        );
+        map.insert(
+            "state_reclaimed_bytes".into(),
+            opt(self.state_reclaimed_bytes),
+        );
+        map.insert(
+            "unresolved_obstructions".into(),
+            opt(self.unresolved_obstructions),
+        );
+        map.insert(
+            "independent_checker_verdict".into(),
+            self.independent_checker_verdict
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        map.insert(
+            "event_queue_capacity".into(),
+            Json::Num(self.event_queue_capacity as f64),
+        );
+        map.insert(
+            "event_queue_dropped".into(),
+            Json::Num(self.event_queue_dropped as f64),
+        );
+        map.insert(
+            "journal_events".into(),
+            Json::Num(self.journal_events as f64),
+        );
+        let mut unavailable = BTreeMap::new();
+        for (key, reason) in &self.unavailable {
+            unavailable.insert(key.clone(), Json::Str(reason.clone()));
+        }
+        map.insert("unavailable".into(), Json::Obj(unavailable));
+        Json::Obj(map)
+    }
+
+    pub fn from_json(value: &Json) -> Telemetry {
+        let mut telemetry = Telemetry::default();
+        let Some(obj) = value.as_obj() else {
+            return telemetry;
+        };
+        let opt_u64 = |key: &str| match obj.get(key) {
+            Some(Json::Num(n)) => Some(*n as u64),
+            _ => None,
+        };
+        telemetry.obligations_required = opt_u64("obligations_required");
+        telemetry.obligations_discharged = opt_u64("obligations_discharged");
+        telemetry.active_branches = opt_u64("active_branches");
+        telemetry.impossible_branches_eliminated = opt_u64("impossible_branches_eliminated");
+        telemetry.reusable_lemmas = opt_u64("reusable_lemmas");
+        telemetry.cache_hits = opt_u64("cache_hits").unwrap_or(0);
+        telemetry.cache_misses = opt_u64("cache_misses").unwrap_or(0);
+        telemetry.cache_hit_rate = match obj.get("cache_hit_rate") {
+            Some(Json::Num(n)) => Some(*n),
+            _ => None,
+        };
+        telemetry.speculative_transactions_rolled_back =
+            opt_u64("speculative_transactions_rolled_back");
+        telemetry.state_reclaimed_bytes = opt_u64("state_reclaimed_bytes");
+        telemetry.unresolved_obstructions = opt_u64("unresolved_obstructions");
+        telemetry.independent_checker_verdict = obj
+            .get("independent_checker_verdict")
+            .and_then(Json::as_str)
+            .map(str::to_string);
+        telemetry.event_queue_capacity = opt_u64("event_queue_capacity").unwrap_or(0) as usize;
+        telemetry.event_queue_dropped = opt_u64("event_queue_dropped").unwrap_or(0);
+        telemetry.journal_events = opt_u64("journal_events").unwrap_or(0);
+        if let Some(Json::Obj(map)) = obj.get("unavailable") {
+            telemetry.unavailable.clear();
+            for (key, value) in map {
+                if let Some(reason) = value.as_str() {
+                    telemetry
+                        .unavailable
+                        .insert(key.clone(), reason.to_string());
+                }
+            }
+        }
+        telemetry
+    }
+
+    /// Metrics snapshot embedded in events (`metrics` field).
+    pub fn to_event_metrics(&self) -> BTreeMap<String, Json> {
+        let Json::Obj(map) = self.to_json() else {
+            return BTreeMap::new();
+        };
+        map
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct ObligationsReport {
+    pub required: Option<u64>,
+    pub discharged: Option<u64>,
+    pub unresolved: Option<u64>,
+    pub unit: String,
+    pub note: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct CheckerReport {
+    pub name: String,
+    pub verdict: Option<String>,
+    pub detail: Option<String>,
+    pub authority: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct CertificateIntegrity {
+    pub file_sha256: Option<String>,
+    pub intact: Option<bool>,
+    pub blobs: Option<Vec<Json>>,
+    pub stages: Option<Vec<Json>>,
+    pub note: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct EvidencePersistence {
+    pub state_dir: String,
+    pub journal_path: Option<String>,
+    pub journal_sha256: Option<String>,
+    pub result_path: Option<String>,
+    pub persisted: bool,
+    pub note: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct CacheReuse {
+    pub hit: bool,
+    pub hits: u64,
+    pub misses: u64,
+    pub hit_rate: Option<f64>,
+    pub note: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct BudgetReport {
+    pub timeout_ms: Option<u64>,
+    pub memory_limit_bytes: Option<u64>,
+    pub cpu_limit_ms: Option<u64>,
+    pub cpu_time_ms: Option<u64>,
+    pub elapsed_ms: f64,
+    pub time_exceeded: bool,
+    pub memory_exceeded: bool,
+    pub cpu_exceeded: bool,
+    pub mechanism: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct RendererReport {
+    pub mode: String,
+    pub degraded: bool,
+    pub detail: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct CompletionReport {
+    pub run_id: String,
+    pub correlation_id: String,
+    pub operation: String,
+    pub target: String,
+    pub target_kind: String,
+    pub verdict: Verdict,
+    pub reason_code: String,
+    pub reason_message: String,
+    pub failure_kind: Option<String>,
+    pub obligations: ObligationsReport,
+    pub independent_checker: CheckerReport,
+    pub unresolved_assumptions: Option<Vec<String>>,
+    pub defeaters: Option<Vec<String>>,
+    pub certificate_integrity: CertificateIntegrity,
+    pub evidence_persistence: EvidencePersistence,
+    pub duration_ms: f64,
+    pub peak_memory_bytes: Option<u64>,
+    pub cache_reuse: CacheReuse,
+    pub telemetry: Telemetry,
+    pub estimate: Option<Json>,
+    pub budget: BudgetReport,
+    pub renderer: RendererReport,
+    pub field_notes: BTreeMap<String, String>,
+    pub receipt_hash: String,
+}
+
+impl CompletionReport {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        run_id: impl Into<String>,
+        correlation_id: impl Into<String>,
+        operation: impl Into<String>,
+        target: impl Into<String>,
+        target_kind: impl Into<String>,
+        verdict: Verdict,
+        reason_code: impl Into<String>,
+        reason_message: impl Into<String>,
+    ) -> Self {
+        CompletionReport {
+            run_id: run_id.into(),
+            correlation_id: correlation_id.into(),
+            operation: operation.into(),
+            target: target.into(),
+            target_kind: target_kind.into(),
+            verdict,
+            reason_code: reason_code.into(),
+            reason_message: reason_message.into(),
+            failure_kind: None,
+            obligations: ObligationsReport {
+                required: None,
+                discharged: None,
+                unresolved: None,
+                unit: "unavailable".to_string(),
+                note: Some("not applicable to this operation".to_string()),
+            },
+            independent_checker: CheckerReport {
+                name: "none".to_string(),
+                verdict: None,
+                detail: None,
+                authority: "none".to_string(),
+            },
+            unresolved_assumptions: None,
+            defeaters: None,
+            certificate_integrity: CertificateIntegrity {
+                file_sha256: None,
+                intact: None,
+                blobs: None,
+                stages: None,
+                note: Some("not a certificate operation".to_string()),
+            },
+            evidence_persistence: EvidencePersistence {
+                state_dir: String::new(),
+                journal_path: None,
+                journal_sha256: None,
+                result_path: None,
+                persisted: false,
+                note: Some("journal not persisted (dry-run or pre-run refusal)".to_string()),
+            },
+            duration_ms: 0.0,
+            peak_memory_bytes: None,
+            cache_reuse: CacheReuse {
+                hit: false,
+                hits: 0,
+                misses: 0,
+                hit_rate: None,
+                note: "no cache lookup was attempted".to_string(),
+            },
+            telemetry: Telemetry::default(),
+            estimate: None,
+            budget: BudgetReport {
+                timeout_ms: None,
+                memory_limit_bytes: None,
+                cpu_limit_ms: None,
+                cpu_time_ms: None,
+                elapsed_ms: 0.0,
+                time_exceeded: false,
+                memory_exceeded: false,
+                cpu_exceeded: false,
+                mechanism: "cooperative /proc RSS monitoring; no RLIMIT_AS".to_string(),
+            },
+            renderer: RendererReport {
+                mode: "unassigned".to_string(),
+                degraded: false,
+                detail: None,
+            },
+            field_notes: BTreeMap::new(),
+            receipt_hash: String::new(),
+        }
+    }
+
+    pub fn to_json_without_hash(&self) -> Json {
+        let mut map = BTreeMap::new();
+        map.insert("schema".into(), Json::Str(REPORT_SCHEMA.to_string()));
+        map.insert("report_version".into(), Json::Num(REPORT_VERSION as f64));
+        map.insert("run_id".into(), Json::Str(self.run_id.clone()));
+        map.insert(
+            "correlation_id".into(),
+            Json::Str(self.correlation_id.clone()),
+        );
+        map.insert("operation".into(), Json::Str(self.operation.clone()));
+        map.insert("target".into(), Json::Str(self.target.clone()));
+        map.insert("target_kind".into(), Json::Str(self.target_kind.clone()));
+        map.insert(
+            "verdict".into(),
+            Json::Str(self.verdict.as_str().to_string()),
+        );
+        map.insert(
+            "exit_code".into(),
+            Json::Num(self.verdict.exit_code() as f64),
+        );
+        let mut reason = BTreeMap::new();
+        reason.insert("code".into(), Json::Str(self.reason_code.clone()));
+        reason.insert("message".into(), Json::Str(self.reason_message.clone()));
+        map.insert("verdict_reason".into(), Json::Obj(reason));
+        map.insert(
+            "mathematical_disproof".into(),
+            Json::Bool(self.verdict.is_mathematical_disproof()),
+        );
+        map.insert(
+            "failure_kind".into(),
+            self.failure_kind
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+
+        let mut obligations = BTreeMap::new();
+        obligations.insert(
+            "required".into(),
+            self.obligations
+                .required
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        obligations.insert(
+            "discharged".into(),
+            self.obligations
+                .discharged
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        obligations.insert(
+            "unresolved".into(),
+            self.obligations
+                .unresolved
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        obligations.insert("unit".into(), Json::Str(self.obligations.unit.clone()));
+        obligations.insert(
+            "note".into(),
+            self.obligations
+                .note
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        map.insert("obligations".into(), Json::Obj(obligations));
+
+        let mut checker = BTreeMap::new();
+        checker.insert(
+            "name".into(),
+            Json::Str(self.independent_checker.name.clone()),
+        );
+        checker.insert(
+            "verdict".into(),
+            self.independent_checker
+                .verdict
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        checker.insert(
+            "detail".into(),
+            self.independent_checker
+                .detail
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        checker.insert(
+            "authority".into(),
+            Json::Str(self.independent_checker.authority.clone()),
+        );
+        map.insert("independent_checker".into(), Json::Obj(checker));
+
+        map.insert(
+            "unresolved_assumptions".into(),
+            self.unresolved_assumptions
+                .as_ref()
+                .map(|items| Json::Arr(items.iter().cloned().map(Json::Str).collect()))
+                .unwrap_or(Json::Null),
+        );
+        map.insert(
+            "defeaters".into(),
+            self.defeaters
+                .as_ref()
+                .map(|items| Json::Arr(items.iter().cloned().map(Json::Str).collect()))
+                .unwrap_or(Json::Null),
+        );
+
+        let mut integrity = BTreeMap::new();
+        integrity.insert(
+            "file_sha256".into(),
+            self.certificate_integrity
+                .file_sha256
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        integrity.insert(
+            "intact".into(),
+            self.certificate_integrity
+                .intact
+                .map(Json::Bool)
+                .unwrap_or(Json::Null),
+        );
+        integrity.insert(
+            "blobs".into(),
+            self.certificate_integrity
+                .blobs
+                .as_ref()
+                .map(|items| Json::Arr(items.clone()))
+                .unwrap_or(Json::Null),
+        );
+        integrity.insert(
+            "stages".into(),
+            self.certificate_integrity
+                .stages
+                .as_ref()
+                .map(|items| Json::Arr(items.clone()))
+                .unwrap_or(Json::Null),
+        );
+        integrity.insert(
+            "note".into(),
+            self.certificate_integrity
+                .note
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        map.insert("certificate_integrity".into(), Json::Obj(integrity));
+
+        let mut persistence = BTreeMap::new();
+        persistence.insert(
+            "state_dir".into(),
+            Json::Str(self.evidence_persistence.state_dir.clone()),
+        );
+        persistence.insert(
+            "journal_path".into(),
+            self.evidence_persistence
+                .journal_path
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        persistence.insert(
+            "journal_sha256".into(),
+            self.evidence_persistence
+                .journal_sha256
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        persistence.insert(
+            "result_path".into(),
+            self.evidence_persistence
+                .result_path
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        persistence.insert(
+            "persisted".into(),
+            Json::Bool(self.evidence_persistence.persisted),
+        );
+        persistence.insert(
+            "note".into(),
+            self.evidence_persistence
+                .note
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        map.insert("evidence_persistence".into(), Json::Obj(persistence));
+
+        map.insert("duration_ms".into(), Json::Num(self.duration_ms));
+        map.insert(
+            "peak_memory_bytes".into(),
+            self.peak_memory_bytes
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+
+        let mut cache = BTreeMap::new();
+        cache.insert("hit".into(), Json::Bool(self.cache_reuse.hit));
+        cache.insert("hits".into(), Json::Num(self.cache_reuse.hits as f64));
+        cache.insert("misses".into(), Json::Num(self.cache_reuse.misses as f64));
+        cache.insert(
+            "hit_rate".into(),
+            self.cache_reuse
+                .hit_rate
+                .map(Json::Num)
+                .unwrap_or(Json::Null),
+        );
+        cache.insert("note".into(), Json::Str(self.cache_reuse.note.clone()));
+        map.insert("cache_reuse".into(), Json::Obj(cache));
+
+        map.insert("telemetry".into(), self.telemetry.to_json());
+        map.insert(
+            "estimator".into(),
+            self.estimate.clone().unwrap_or(Json::Null),
+        );
+
+        let mut budget = BTreeMap::new();
+        budget.insert(
+            "timeout_ms".into(),
+            self.budget
+                .timeout_ms
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        budget.insert(
+            "memory_limit_bytes".into(),
+            self.budget
+                .memory_limit_bytes
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        budget.insert(
+            "cpu_limit_ms".into(),
+            self.budget
+                .cpu_limit_ms
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        budget.insert(
+            "cpu_time_ms".into(),
+            self.budget
+                .cpu_time_ms
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        budget.insert("elapsed_ms".into(), Json::Num(self.budget.elapsed_ms));
+        budget.insert(
+            "time_exceeded".into(),
+            Json::Bool(self.budget.time_exceeded),
+        );
+        budget.insert(
+            "memory_exceeded".into(),
+            Json::Bool(self.budget.memory_exceeded),
+        );
+        budget.insert("cpu_exceeded".into(), Json::Bool(self.budget.cpu_exceeded));
+        budget.insert("mechanism".into(), Json::Str(self.budget.mechanism.clone()));
+        budget.insert(
+            "memory_exceeded".into(),
+            Json::Bool(self.budget.memory_exceeded),
+        );
+        budget.insert("mechanism".into(), Json::Str(self.budget.mechanism.clone()));
+        map.insert("budget".into(), Json::Obj(budget));
+
+        let mut renderer = BTreeMap::new();
+        renderer.insert("mode".into(), Json::Str(self.renderer.mode.clone()));
+        renderer.insert("degraded".into(), Json::Bool(self.renderer.degraded));
+        renderer.insert(
+            "detail".into(),
+            self.renderer
+                .detail
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        map.insert("renderer".into(), Json::Obj(renderer));
+
+        let mut notes = BTreeMap::new();
+        for (key, value) in &self.field_notes {
+            notes.insert(key.clone(), Json::Str(value.clone()));
+        }
+        map.insert("field_notes".into(), Json::Obj(notes));
+        Json::Obj(map)
+    }
+
+    /// SHA-256 of the canonical JSON report without the `receipt_hash` field.
+    pub fn compute_receipt_hash(&self) -> String {
+        let encoded = json::encode(&self.to_json_without_hash());
+        sha256::hex(encoded.as_bytes())
+    }
+
+    pub fn finalize_hash(&mut self) {
+        self.receipt_hash = self.compute_receipt_hash();
+    }
+
+    pub fn to_json(&self) -> Json {
+        let mut map = match self.to_json_without_hash() {
+            Json::Obj(map) => map,
+            _ => BTreeMap::new(),
+        };
+        map.insert("receipt_hash".into(), Json::Str(self.receipt_hash.clone()));
+        Json::Obj(map)
+    }
+
+    pub fn render_human(&self, opts: &RenderOptions) -> String {
+        let mut out = String::new();
+        let verdict_text = self.verdict.as_str();
+        let symbol = match self.verdict {
+            Verdict::Verified => {
+                if opts.ascii {
+                    "[ok]"
+                } else {
+                    "✓"
+                }
+            }
+            Verdict::Disproved => {
+                if opts.ascii {
+                    "[x]"
+                } else {
+                    "✗"
+                }
+            }
+            Verdict::Unsupported => {
+                if opts.ascii {
+                    "[-]"
+                } else {
+                    "⊘"
+                }
+            }
+            Verdict::Inconclusive => {
+                if opts.ascii {
+                    "[?]"
+                } else {
+                    "?"
+                }
+            }
+            Verdict::Interrupted => {
+                if opts.ascii {
+                    "[!]"
+                } else {
+                    "⏹"
+                }
+            }
+            Verdict::ResourceExhausted => {
+                if opts.ascii {
+                    "[mem]"
+                } else {
+                    "⛔"
+                }
+            }
+            Verdict::InternalError => {
+                if opts.ascii {
+                    "[err]"
+                } else {
+                    "✗"
+                }
+            }
+        };
+        out.push_str(&format!("{symbol} verdict: {verdict_text}\n"));
+        out.push_str(&format!(
+            "  target: {} ({})\n",
+            self.target, self.target_kind
+        ));
+        out.push_str(&format!(
+            "  reason: {} — {}\n",
+            self.reason_code, self.reason_message
+        ));
+        if let Some(kind) = &self.failure_kind {
+            out.push_str(&format!("  failure_kind: {kind}\n"));
+        }
+        out.push_str(&format!(
+            "  mathematical_disproof: {}\n",
+            if self.verdict.is_mathematical_disproof() {
+                "true"
+            } else {
+                "false"
+            }
+        ));
+        out.push_str(&format!(
+            "  duration: {:.3} ms; peak memory: {}\n",
+            self.duration_ms,
+            format_optional_bytes(self.peak_memory_bytes)
+        ));
+        out.push_str(&format!(
+            "  obligations: required={} discharged={} unresolved={} unit={}\n",
+            format_optional_u64(self.obligations.required),
+            format_optional_u64(self.obligations.discharged),
+            format_optional_u64(self.obligations.unresolved),
+            self.obligations.unit
+        ));
+        out.push_str(&format!(
+            "  independent_checker: {} verdict={} authority={}\n",
+            self.independent_checker.name,
+            self.independent_checker
+                .verdict
+                .clone()
+                .unwrap_or_else(|| "unavailable".to_string()),
+            self.independent_checker.authority
+        ));
+        if let Some(detail) = &self.independent_checker.detail {
+            out.push_str(&format!("    detail: {detail}\n"));
+        }
+        out.push_str(&format!(
+            "  certificate_integrity: file_sha256={} intact={}\n",
+            self.certificate_integrity
+                .file_sha256
+                .clone()
+                .unwrap_or_else(|| "unavailable".to_string()),
+            self.certificate_integrity
+                .intact
+                .map(|v| v.to_string())
+                .unwrap_or_else(|| "unavailable".to_string())
+        ));
+        out.push_str(&format!(
+            "  unresolved_assumptions: {}\n",
+            format_optional_list(self.unresolved_assumptions.as_deref())
+        ));
+        out.push_str(&format!(
+            "  defeaters: {}\n",
+            format_optional_list(self.defeaters.as_deref())
+        ));
+        out.push_str(&format!(
+            "  cache_reuse: hit={} hits={} misses={} hit_rate={}\n",
+            self.cache_reuse.hit,
+            self.cache_reuse.hits,
+            self.cache_reuse.misses,
+            self.cache_reuse
+                .hit_rate
+                .map(|rate| format!("{:.2}", rate))
+                .unwrap_or_else(|| "unavailable".to_string())
+        ));
+        out.push_str(&format!(
+            "  evidence_persistence: persisted={} journal={} sha256={}\n",
+            self.evidence_persistence.persisted,
+            self.evidence_persistence
+                .journal_path
+                .clone()
+                .unwrap_or_else(|| "unavailable".to_string()),
+            self.evidence_persistence
+                .journal_sha256
+                .clone()
+                .unwrap_or_else(|| "unavailable".to_string())
+        ));
+        out.push_str(&format!(
+            "  telemetry: obligations_discharged={} cache_hits={} cache_misses={} unresolved_obstructions={} checker={}\n",
+            format_optional_u64(self.telemetry.obligations_discharged),
+            self.telemetry.cache_hits,
+            self.telemetry.cache_misses,
+            format_optional_u64(self.telemetry.unresolved_obstructions),
+            self.telemetry
+                .independent_checker_verdict
+                .clone()
+                .unwrap_or_else(|| "unavailable".to_string())
+        ));
+        for (field, reason) in &self.telemetry.unavailable {
+            out.push_str(&format!("    unavailable {field}: {reason}\n"));
+        }
+        out.push_str(&format!(
+            "  budget: timeout_ms={} memory_limit_bytes={} cpu_limit_ms={} cpu_time_ms={} elapsed_ms={:.3} time_exceeded={} memory_exceeded={} cpu_exceeded={}\n",
+            format_optional_u64(self.budget.timeout_ms),
+            format_optional_u64(self.budget.memory_limit_bytes),
+            format_optional_u64(self.budget.cpu_limit_ms),
+            format_optional_u64(self.budget.cpu_time_ms),
+            self.budget.elapsed_ms,
+            self.budget.time_exceeded,
+            self.budget.memory_exceeded,
+            self.budget.cpu_exceeded
+        ));
+        out.push_str(&format!(
+            "  renderer: mode={} degraded={}\n",
+            self.renderer.mode, self.renderer.degraded
+        ));
+        if let Some(detail) = &self.renderer.detail {
+            out.push_str(&format!("    detail: {detail}\n"));
+        }
+        out.push_str(&format!("  run_id: {}\n", self.run_id));
+        out.push_str(&format!("  correlation_id: {}\n", self.correlation_id));
+        out.push_str(&format!("  receipt_hash: {}\n", self.receipt_hash));
+        if opts.verbose {
+            out.push_str("  field_notes:\n");
+            for (field, note) in &self.field_notes {
+                out.push_str(&format!("    {field}: {note}\n"));
+            }
+        }
+        out
+    }
+}
+
+fn format_optional_u64(value: Option<u64>) -> String {
+    value
+        .map(|n| n.to_string())
+        .unwrap_or_else(|| "unavailable".to_string())
+}
+
+fn format_optional_bytes(value: Option<u64>) -> String {
+    match value {
+        Some(bytes) => format!(
+            "{:.3} MiB ({bytes} bytes)",
+            bytes as f64 / (1024.0 * 1024.0)
+        ),
+        None => "unavailable".to_string(),
+    }
+}
+
+fn format_optional_list(value: Option<&[String]>) -> String {
+    match value {
+        Some(items) if items.is_empty() => "none".to_string(),
+        Some(items) => items.join(", "),
+        None => "unavailable".to_string(),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Adaptive refresh limiter (capped <= 12 Hz)
+// ---------------------------------------------------------------------------
+
+/// Caps interactive redraws at most 12 times per second (minimum gap 84 ms).
+#[derive(Clone, Debug)]
+pub struct RefreshLimiter {
+    min_interval_ms: f64,
+    last_ms: Option<f64>,
+    pub updates: u64,
+    pub suppressed: u64,
+}
+
+impl RefreshLimiter {
+    pub fn new(max_hz: f64) -> Self {
+        let hz = if max_hz.is_finite() && max_hz > 0.0 {
+            max_hz.min(12.0)
+        } else {
+            12.0
+        };
+        RefreshLimiter {
+            min_interval_ms: 1000.0 / hz,
+            last_ms: None,
+            updates: 0,
+            suppressed: 0,
+        }
+    }
+
+    pub fn allow_at(&mut self, now_ms: f64) -> bool {
+        match self.last_ms {
+            Some(last) if now_ms - last < self.min_interval_ms => {
+                self.suppressed += 1;
+                false
+            }
+            _ => {
+                self.last_ms = Some(now_ms);
+                self.updates += 1;
+                true
+            }
+        }
+    }
+
+    pub fn min_interval_ms(&self) -> f64 {
+        self.min_interval_ms
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Renderers
+// ---------------------------------------------------------------------------
+
+pub trait Renderer: Send {
+    fn id(&self) -> &'static str;
+    fn on_event(&mut self, event: &ExecutionEvent) -> Result<(), String>;
+    fn on_report(&mut self, report: &CompletionReport) -> Result<(), String>;
+    fn on_diagnostic(&mut self, level: &str, message: &str) -> Result<(), String>;
+    fn on_pause(&mut self, pause: &Json) -> Result<(), String> {
+        writeln!(io::stdout(), "{}", json::encode(pause)).map_err(|e| e.to_string())
+    }
+    /// Emit a complete JSON document (dry-run plan, cached result, ...).
+    fn on_json_document(&mut self, document: &Json) -> Result<(), String> {
+        writeln!(io::stdout(), "{}", json::encode(document)).map_err(|e| e.to_string())
+    }
+    fn refresh_attempts(&self) -> (u64, u64) {
+        (0, 0)
+    }
+}
+
+/// Wraps any renderer so an error or panic is contained. A rendering failure
+/// is recorded as degradation and never changes the verification result.
+pub struct SafeRenderer {
+    inner: Box<dyn Renderer>,
+    degraded: Option<String>,
+}
+
+impl SafeRenderer {
+    pub fn new(inner: Box<dyn Renderer>) -> Self {
+        SafeRenderer {
+            inner,
+            degraded: None,
+        }
+    }
+
+    pub fn id(&self) -> &'static str {
+        self.inner.id()
+    }
+
+    pub fn degraded(&self) -> Option<&str> {
+        self.degraded.as_deref()
+    }
+
+    pub fn refresh_attempts(&self) -> (u64, u64) {
+        self.inner.refresh_attempts()
+    }
+
+    fn guard<F>(&mut self, operation: F)
+    where
+        F: FnOnce(&mut dyn Renderer) -> Result<(), String>,
+    {
+        if self.degraded.is_some() {
+            return;
+        }
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            operation(self.inner.as_mut())
+        }));
+        match result {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => self.degraded = Some(error),
+            Err(payload) => {
+                let message = if let Some(text) = payload.downcast_ref::<&str>() {
+                    (*text).to_string()
+                } else if let Some(text) = payload.downcast_ref::<String>() {
+                    text.clone()
+                } else {
+                    "renderer panicked".to_string()
+                };
+                self.degraded = Some(format!("renderer panic: {message}"));
+            }
+        }
+    }
+
+    pub fn on_event(&mut self, event: &ExecutionEvent) {
+        self.guard(|renderer| renderer.on_event(event));
+    }
+
+    pub fn on_report(&mut self, report: &CompletionReport) {
+        self.guard(|renderer| renderer.on_report(report));
+    }
+
+    pub fn on_pause(&mut self, pause: &Json) {
+        self.guard(|renderer| renderer.on_pause(pause));
+    }
+
+    pub fn on_json_document(&mut self, document: &Json) {
+        self.guard(|renderer| renderer.on_json_document(document));
+    }
+
+    pub fn on_diagnostic(&mut self, level: &str, message: &str) {
+        self.guard(|renderer| renderer.on_diagnostic(level, message));
+    }
+}
+
+fn paint(text: &str, code: &str, enabled: bool) -> String {
+    if enabled {
+        format!("\x1b[{code}m{text}\x1b[0m")
+    } else {
+        text.to_string()
+    }
+}
+
+/// Human presentation. Interactive TTY output uses an understated braille
+/// spinner refreshed at most 12 Hz; CI/non-TTY output prints one clean line
+/// per event. Sparklines use real VmRSS samples carried by events.
+pub struct HumanRenderer {
+    opts: RenderOptions,
+    stdout: Box<dyn Write + Send>,
+    stderr: Box<dyn Write + Send>,
+    limiter: RefreshLimiter,
+    started: Instant,
+    spinner_index: usize,
+    line_active: bool,
+    rss_samples: Vec<u64>,
+    last_detail: Option<String>,
+}
+
+impl HumanRenderer {
+    pub fn new(opts: RenderOptions) -> Self {
+        Self::with_writers(opts, Box::new(io::stdout()), Box::new(io::stderr()))
+    }
+
+    pub fn with_writers(
+        opts: RenderOptions,
+        stdout: Box<dyn Write + Send>,
+        stderr: Box<dyn Write + Send>,
+    ) -> Self {
+        HumanRenderer {
+            opts,
+            stdout,
+            stderr,
+            limiter: RefreshLimiter::new(12.0),
+            started: Instant::now(),
+            spinner_index: 0,
+            line_active: false,
+            rss_samples: Vec::new(),
+            last_detail: None,
+        }
+    }
+
+    fn spinner(&mut self) -> &'static str {
+        const BRAILLE: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+        const ASCII: [&str; 4] = ["|", "/", "-", "\\"];
+        if self.opts.ascii {
+            let frame = ASCII[self.spinner_index % ASCII.len()];
+            self.spinner_index += 1;
+            frame
+        } else {
+            let frame = BRAILLE[self.spinner_index % BRAILLE.len()];
+            self.spinner_index += 1;
+            frame
+        }
+    }
+
+    fn push_rss_sample(&mut self, event: &ExecutionEvent) {
+        if let Some(rss) = event.resources.rss_bytes {
+            self.rss_samples.push(rss);
+            if self.rss_samples.len() > 64 {
+                let excess = self.rss_samples.len() - 64;
+                self.rss_samples.drain(0..excess);
+            }
+        }
+    }
+
+    fn sparkline(&self) -> Option<String> {
+        if self.rss_samples.len() < 2 || !self.opts.sparkline {
+            return None;
+        }
+        let min = *self.rss_samples.iter().min()?;
+        let max = *self.rss_samples.iter().max()?;
+        let blocks_unicode: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+        let blocks_ascii: [char; 4] = ['.', 'o', 'O', '#'];
+        let span = max.saturating_sub(min).max(1);
+        let mut out = String::new();
+        for sample in self.rss_samples.iter().rev().take(32).rev() {
+            let normalized = ((sample - min) as f64 / span as f64).clamp(0.0, 1.0);
+            if self.opts.ascii {
+                let index = ((normalized * (blocks_ascii.len() - 1) as f64).round()) as usize;
+                out.push(blocks_ascii[index]);
+            } else {
+                let index = ((normalized * (blocks_unicode.len() - 1) as f64).round()) as usize;
+                out.push(blocks_unicode[index]);
+            }
+        }
+        Some(out)
+    }
+
+    fn clear_line(&mut self) -> Result<(), String> {
+        if self.line_active {
+            write!(self.stderr, "\r\x1b[2K").map_err(|e| e.to_string())?;
+            self.line_active = false;
+        }
+        Ok(())
+    }
+
+    fn progress_text(&self, event: &ExecutionEvent) -> String {
+        let progress = match (event.progress.completed, event.progress.total) {
+            (Some(done), Some(total)) => format!(" [{done}/{total} {}]", event.progress.unit),
+            _ => " [progress unavailable]".to_string(),
+        };
+        let detail = event
+            .detail
+            .clone()
+            .map(|detail| format!(" — {detail}"))
+            .unwrap_or_default();
+        let rss = event
+            .resources
+            .rss_bytes
+            .map(|bytes| format!(" rss={:.1}MiB", bytes as f64 / (1024.0 * 1024.0)))
+            .unwrap_or_default();
+        let spark = self
+            .sparkline()
+            .map(|line| format!(" {line}"))
+            .unwrap_or_default();
+        format!(
+            "{}{}{} ({}ms){}{}",
+            event.phase,
+            progress,
+            detail,
+            format!("{:.1}", event.elapsed_ms),
+            rss,
+            spark
+        )
+    }
+}
+
+impl Drop for HumanRenderer {
+    fn drop(&mut self) {
+        if self.line_active {
+            let _ = writeln!(self.stderr);
+            self.line_active = false;
+        }
+        let _ = self.stderr.flush();
+        let _ = self.stdout.flush();
+    }
+}
+
+impl Renderer for HumanRenderer {
+    fn id(&self) -> &'static str {
+        "human"
+    }
+
+    fn on_event(&mut self, event: &ExecutionEvent) -> Result<(), String> {
+        self.push_rss_sample(event);
+        if self.opts.quiet {
+            return Ok(());
+        }
+        if self.opts.format != OutputFormat::Human {
+            return Ok(());
+        }
+        let is_diagnostic = matches!(event.event.as_str(), "diagnostic" | "stall" | "error");
+        if self.opts.interactive {
+            let now_ms = self.started.elapsed().as_secs_f64() * 1000.0;
+            if !self.limiter.allow_at(now_ms) {
+                return Ok(());
+            }
+            let text = self.progress_text(event);
+            if is_diagnostic {
+                self.clear_line()?;
+                writeln!(
+                    self.stderr,
+                    "{} {}",
+                    paint("note", "33", self.opts.color),
+                    text
+                )
+                .map_err(|e| e.to_string())?;
+            } else {
+                let spinner = self.spinner();
+                let line = format!(
+                    "\r\x1b[2K{} {}",
+                    paint(spinner, "36", self.opts.color),
+                    text
+                );
+                write!(self.stderr, "{line}").map_err(|e| e.to_string())?;
+                self.line_active = true;
+            }
+            self.stderr.flush().map_err(|e| e.to_string())?;
+        } else {
+            // Clean CI / non-TTY output: one line per real event, no animation.
+            let text = self.progress_text(event);
+            if is_diagnostic
+                || self.opts.verbose
+                || event.event.starts_with("phase.")
+                || event.event.starts_with("run.")
+            {
+                writeln!(self.stderr, "{text}").map_err(|e| e.to_string())?;
+            }
+            self.stderr.flush().map_err(|e| e.to_string())?;
+        }
+        self.last_detail = event.detail.clone();
+        Ok(())
+    }
+
+    fn on_report(&mut self, report: &CompletionReport) -> Result<(), String> {
+        self.clear_line()?;
+        let rendered = report.render_human(&self.opts);
+        write!(self.stdout, "{rendered}").map_err(|e| e.to_string())?;
+        self.stdout.flush().map_err(|e| e.to_string())?;
+        if !self.opts.quiet && self.opts.interactive {
+            let symbol = match report.verdict {
+                Verdict::Verified => {
+                    if self.opts.ascii {
+                        "[ok]"
+                    } else {
+                        "✓"
+                    }
+                }
+                Verdict::Disproved => {
+                    if self.opts.ascii {
+                        "[x]"
+                    } else {
+                        "✗"
+                    }
+                }
+                _ => {
+                    if self.opts.ascii {
+                        "[-]"
+                    } else {
+                        "•"
+                    }
+                }
+            };
+            writeln!(
+                self.stderr,
+                "{} {} ({} ms)",
+                paint(symbol, "36", self.opts.color),
+                report.verdict.as_str(),
+                format!("{:.1}", report.duration_ms)
+            )
+            .map_err(|e| e.to_string())?;
+            self.stderr.flush().map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
+    fn on_diagnostic(&mut self, level: &str, message: &str) -> Result<(), String> {
+        if self.opts.quiet {
+            return Ok(());
+        }
+        self.clear_line()?;
+        writeln!(self.stderr, "{level}: {message}").map_err(|e| e.to_string())?;
+        self.stderr.flush().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    fn on_json_document(&mut self, document: &Json) -> Result<(), String> {
+        let schema = document.get("schema").and_then(Json::as_str).unwrap_or("");
+        match schema {
+            "tekmerion.verification-plan/1" => {
+                let mut out = String::new();
+                out.push_str(&format!(
+                    "verification plan (dry-run): target {} ({})\n",
+                    document.get("target").and_then(Json::as_str).unwrap_or("?"),
+                    document
+                        .get("target_kind")
+                        .and_then(Json::as_str)
+                        .unwrap_or("?")
+                ));
+                out.push_str(&format!(
+                    "  input_digest: {}\n  spec_digest: {}\n",
+                    document
+                        .get("input_digest")
+                        .and_then(Json::as_str)
+                        .unwrap_or("?"),
+                    document
+                        .get("spec_digest")
+                        .and_then(Json::as_str)
+                        .unwrap_or("?")
+                ));
+                if let Some(Json::Arr(phases)) = document.get("phases") {
+                    out.push_str(&format!("  phases ({}):\n", phases.len()));
+                    for phase in phases {
+                        out.push_str(&format!(
+                            "    {} {}\n",
+                            phase.get("phase").and_then(Json::as_str).unwrap_or("?"),
+                            phase
+                                .get("stage")
+                                .or_else(|| phase.get("obligation_id"))
+                                .or_else(|| phase.get("path"))
+                                .and_then(Json::as_str)
+                                .unwrap_or("")
+                        ));
+                    }
+                }
+                if let Some(Json::Arr(deps)) = document.get("dependencies") {
+                    out.push_str(&format!("  dependencies ({}):\n", deps.len()));
+                    for dep in deps {
+                        out.push_str(&format!(
+                            "    {} role={} exists={} expected={} actual={}\n",
+                            dep.get("path").and_then(Json::as_str).unwrap_or("?"),
+                            dep.get("role").and_then(Json::as_str).unwrap_or("?"),
+                            dep.get("exists")
+                                .map(|v| match v {
+                                    Json::Bool(b) => b.to_string(),
+                                    _ => "?".to_string(),
+                                })
+                                .unwrap_or_else(|| "?".to_string()),
+                            dep.get("expected_sha256")
+                                .and_then(Json::as_str)
+                                .unwrap_or("-"),
+                            dep.get("actual_sha256")
+                                .and_then(Json::as_str)
+                                .unwrap_or("-")
+                        ));
+                    }
+                }
+                if let Some(estimator) = document.get("estimator") {
+                    out.push_str(&format!(
+                        "  estimator: confidence={} point_ms={} lower_ms={} upper_ms={} basis={}\n",
+                        estimator
+                            .get("confidence")
+                            .and_then(Json::as_str)
+                            .unwrap_or("?"),
+                        estimator
+                            .get("point_ms")
+                            .map(|v| json::encode(v))
+                            .unwrap_or_else(|| "null".to_string()),
+                        estimator
+                            .get("lower_ms")
+                            .map(|v| json::encode(v))
+                            .unwrap_or_else(|| "null".to_string()),
+                        estimator
+                            .get("upper_ms")
+                            .map(|v| json::encode(v))
+                            .unwrap_or_else(|| "null".to_string()),
+                        estimator.get("basis").and_then(Json::as_str).unwrap_or("?")
+                    ));
+                }
+                if let Some(cache) = document.get("cache") {
+                    out.push_str(&format!(
+                        "  cache: {}\n",
+                        cache
+                            .get("explanation")
+                            .and_then(Json::as_str)
+                            .unwrap_or("?")
+                    ));
+                }
+                out.push_str(&format!(
+                    "  note: {}\n",
+                    document.get("note").and_then(Json::as_str).unwrap_or("")
+                ));
+                write!(self.stdout, "{out}").map_err(|e| e.to_string())?;
+                self.stdout.flush().map_err(|e| e.to_string())?;
+                Ok(())
+            }
+            "tekmerion.completion-report/1" => {
+                let mut lines = String::new();
+                lines.push_str(&format!(
+                    "verdict: {}\n  target: {} ({})\n  reason: {}\n  duration_ms: {}\n  receipt_hash: {}\n",
+                    document.get("verdict").and_then(Json::as_str).unwrap_or("?"),
+                    document.get("target").and_then(Json::as_str).unwrap_or("?"),
+                    document.get("target_kind").and_then(Json::as_str).unwrap_or("?"),
+                    document
+                        .get("verdict_reason")
+                        .and_then(|r| r.get("message"))
+                        .and_then(Json::as_str)
+                        .unwrap_or("?"),
+                    document.get("duration_ms").and_then(|v| match v { Json::Num(n) => Some(format!("{n:.3}")), _ => None }).unwrap_or_else(|| "unavailable".to_string()),
+                    document.get("receipt_hash").and_then(Json::as_str).unwrap_or("?")
+                ));
+                write!(self.stdout, "{lines}").map_err(|e| e.to_string())?;
+                self.stdout.flush().map_err(|e| e.to_string())?;
+                Ok(())
+            }
+            "tekmerion.cli-error/1" => {
+                let mut lines = String::new();
+                lines.push_str(&format!(
+                    "error [{}]: {}\n",
+                    document
+                        .get("code")
+                        .and_then(Json::as_str)
+                        .unwrap_or("error"),
+                    document.get("message").and_then(Json::as_str).unwrap_or("")
+                ));
+                if let Some(recovery) = document.get("recovery").and_then(Json::as_str) {
+                    lines.push_str(&format!("recovery: {recovery}\n"));
+                }
+                write!(self.stdout, "{lines}").map_err(|e| e.to_string())?;
+                self.stdout.flush().map_err(|e| e.to_string())?;
+                Ok(())
+            }
+            _ => {
+                writeln!(self.stdout, "{}", json::encode(document)).map_err(|e| e.to_string())?;
+                self.stdout.flush().map_err(|e| e.to_string())?;
+                Ok(())
+            }
+        }
+    }
+
+    fn on_pause(&mut self, pause: &Json) -> Result<(), String> {
+        self.clear_line()?;
+        let run_id = pause.get("run_id").and_then(Json::as_str).unwrap_or("?");
+        let after = pause
+            .get("paused_after")
+            .and_then(Json::as_str)
+            .unwrap_or("?");
+        writeln!(
+            self.stdout,
+            "paused after {after} (run_id {}); resume with: tekmerion runs resume {}",
+            run_id, run_id
+        )
+        .map_err(|e| e.to_string())?;
+        self.stdout.flush().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    fn refresh_attempts(&self) -> (u64, u64) {
+        (self.limiter.updates, self.limiter.suppressed)
+    }
+}
+
+/// JSON presentation: stdout carries exactly one canonical JSON document; when
+/// `--verbose`, event diagnostics go to stderr as NDJSON lines.
+pub struct JsonRenderer {
+    opts: RenderOptions,
+    stdout: Box<dyn Write + Send>,
+    stderr: Box<dyn Write + Send>,
+}
+
+impl JsonRenderer {
+    pub fn new(opts: RenderOptions) -> Self {
+        Self::with_writers(opts, Box::new(io::stdout()), Box::new(io::stderr()))
+    }
+
+    pub fn with_writers(
+        opts: RenderOptions,
+        stdout: Box<dyn Write + Send>,
+        stderr: Box<dyn Write + Send>,
+    ) -> Self {
+        JsonRenderer {
+            opts,
+            stdout,
+            stderr,
+        }
+    }
+}
+
+impl Renderer for JsonRenderer {
+    fn id(&self) -> &'static str {
+        "json"
+    }
+
+    fn on_event(&mut self, event: &ExecutionEvent) -> Result<(), String> {
+        if self.opts.verbose && !self.opts.quiet {
+            writeln!(self.stderr, "{}", event.to_ndjson_line()).map_err(|e| e.to_string())?;
+            self.stderr.flush().map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
+    fn on_report(&mut self, report: &CompletionReport) -> Result<(), String> {
+        writeln!(self.stdout, "{}", json::encode(&report.to_json())).map_err(|e| e.to_string())?;
+        self.stdout.flush().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    fn on_diagnostic(&mut self, level: &str, message: &str) -> Result<(), String> {
+        if self.opts.quiet {
+            return Ok(());
+        }
+        let mut map = BTreeMap::new();
+        map.insert("level".into(), Json::Str(level.to_string()));
+        map.insert("message".into(), Json::Str(message.to_string()));
+        writeln!(self.stderr, "{}", json::encode(&Json::Obj(map))).map_err(|e| e.to_string())?;
+        self.stderr.flush().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    fn on_pause(&mut self, pause: &Json) -> Result<(), String> {
+        writeln!(self.stdout, "{}", json::encode(pause)).map_err(|e| e.to_string())?;
+        self.stdout.flush().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+}
+
+/// NDJSON presentation: every execution event is one JSON line on stdout,
+/// followed by the completion report as the final line. Diagnostics stay on
+/// stderr so stderr never contaminates the machine stream.
+pub struct NdjsonRenderer {
+    opts: RenderOptions,
+    stdout: Box<dyn Write + Send>,
+    stderr: Box<dyn Write + Send>,
+}
+
+impl NdjsonRenderer {
+    pub fn new(opts: RenderOptions) -> Self {
+        Self::with_writers(opts, Box::new(io::stdout()), Box::new(io::stderr()))
+    }
+
+    pub fn with_writers(
+        opts: RenderOptions,
+        stdout: Box<dyn Write + Send>,
+        stderr: Box<dyn Write + Send>,
+    ) -> Self {
+        NdjsonRenderer {
+            opts,
+            stdout,
+            stderr,
+        }
+    }
+}
+
+impl Renderer for NdjsonRenderer {
+    fn id(&self) -> &'static str {
+        "ndjson"
+    }
+
+    fn on_event(&mut self, event: &ExecutionEvent) -> Result<(), String> {
+        writeln!(self.stdout, "{}", event.to_ndjson_line()).map_err(|e| e.to_string())?;
+        self.stdout.flush().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    fn on_report(&mut self, report: &CompletionReport) -> Result<(), String> {
+        writeln!(self.stdout, "{}", json::encode(&report.to_json())).map_err(|e| e.to_string())?;
+        self.stdout.flush().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    fn on_diagnostic(&mut self, level: &str, message: &str) -> Result<(), String> {
+        if self.opts.quiet {
+            return Ok(());
+        }
+        writeln!(self.stderr, "{level}: {message}").map_err(|e| e.to_string())?;
+        self.stderr.flush().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    fn on_pause(&mut self, pause: &Json) -> Result<(), String> {
+        writeln!(self.stdout, "{}", json::encode(pause)).map_err(|e| e.to_string())?;
+        self.stdout.flush().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+}
+
+pub fn make_renderer(opts: RenderOptions) -> Box<dyn Renderer> {
+    match opts.format {
+        OutputFormat::Human => Box::new(HumanRenderer::new(opts)),
+        OutputFormat::Json => Box::new(JsonRenderer::new(opts)),
+        OutputFormat::Ndjson => Box::new(NdjsonRenderer::new(opts)),
+    }
+}
+
+pub fn make_renderer_with_writers(
+    opts: RenderOptions,
+    stdout: Box<dyn Write + Send>,
+    stderr: Box<dyn Write + Send>,
+) -> Box<dyn Renderer> {
+    match opts.format {
+        OutputFormat::Human => Box::new(HumanRenderer::with_writers(opts, stdout, stderr)),
+        OutputFormat::Json => Box::new(JsonRenderer::with_writers(opts, stdout, stderr)),
+        OutputFormat::Ndjson => Box::new(NdjsonRenderer::with_writers(opts, stdout, stderr)),
+    }
+}
+
+/// Reconstruct the reported state deterministically from a recorded event
+/// stream: last verdict event, phase completion set, telemetry snapshot,
+/// obligation/checker fields and duration. Returns an error when the stream is
+/// not strictly ordered by sequence.
+pub fn replay_events(events: &[ExecutionEvent]) -> Result<Json, String> {
+    let mut expected_sequence = 0u64;
+    let mut completed_phases: Vec<String> = Vec::new();
+    let mut started_phases: Vec<String> = Vec::new();
+    let mut last_verdict_event: Option<&ExecutionEvent> = None;
+    let mut last_metrics: Option<Json> = None;
+    let mut last_event_kind = String::new();
+    let mut total_elapsed_ms = 0.0f64;
+    let mut max_peak_rss: Option<u64> = None;
+    let mut run_id = String::new();
+    let mut correlation_id = String::new();
+    let mut target: Option<String> = None;
+    let mut stall_count = 0u64;
+    for event in events {
+        if event.sequence != expected_sequence {
+            return Err(format!(
+                "non-deterministic or corrupted journal: expected sequence {expected_sequence}, found {}",
+                event.sequence
+            ));
+        }
+        expected_sequence += 1;
+        if run_id.is_empty() {
+            run_id = event.run_id.clone();
+            correlation_id = event.correlation_id.clone();
+        } else if event.run_id != run_id || event.correlation_id != correlation_id {
+            return Err("journal mixes run_id/correlation_id values".to_string());
+        }
+        if target.is_none() {
+            target = event.target.clone();
+        }
+        total_elapsed_ms = total_elapsed_ms.max(event.elapsed_ms);
+        if let Some(peak) = event.resources.peak_rss_bytes {
+            max_peak_rss = Some(max_peak_rss.map_or(peak, |current| current.max(peak)));
+        }
+        match event.event.as_str() {
+            "phase.started" => {
+                if !started_phases.contains(&event.phase) {
+                    started_phases.push(event.phase.clone());
+                }
+            }
+            "phase.completed" => {
+                if !completed_phases.contains(&event.phase) {
+                    completed_phases.push(event.phase.clone());
+                }
+            }
+            "stall" => stall_count += 1,
+            "verdict" => {
+                last_verdict_event = Some(event);
+                // New events carry the telemetry snapshot at top level; older
+                // streams may have nested it under "telemetry".
+                last_metrics = match event.metrics.get("telemetry") {
+                    Some(value) => Some(value.clone()),
+                    None => Some(Telemetry::from_json(&Json::Obj(event.metrics.clone())).to_json()),
+                };
+            }
+            _ => {}
+        }
+        last_event_kind = event.event.clone();
+    }
+    let mut map = BTreeMap::new();
+    map.insert(
+        "schema".into(),
+        Json::Str("tekmerion.run-replay/1".to_string()),
+    );
+    map.insert("run_id".into(), Json::Str(run_id));
+    map.insert("correlation_id".into(), Json::Str(correlation_id));
+    map.insert("target".into(), target.map(Json::Str).unwrap_or(Json::Null));
+    map.insert("event_count".into(), Json::Num(events.len() as f64));
+    map.insert("last_event".into(), Json::Str(last_event_kind));
+    map.insert(
+        "started_phases".into(),
+        Json::Arr(started_phases.into_iter().map(Json::Str).collect()),
+    );
+    map.insert(
+        "completed_phases".into(),
+        Json::Arr(completed_phases.into_iter().map(Json::Str).collect()),
+    );
+    map.insert("stall_count".into(), Json::Num(stall_count as f64));
+    map.insert("duration_ms".into(), Json::Num(total_elapsed_ms));
+    map.insert(
+        "peak_memory_bytes".into(),
+        max_peak_rss
+            .map(|n| Json::Num(n as f64))
+            .unwrap_or(Json::Null),
+    );
+    map.insert(
+        "verdict_event".into(),
+        last_verdict_event
+            .map(|event| event.to_json())
+            .unwrap_or(Json::Null),
+    );
+    map.insert("telemetry".into(), last_metrics.unwrap_or(Json::Null));
+    Ok(Json::Obj(map))
+}
+
+pub fn confidence_rank(confidence: Confidence) -> u8 {
+    confidence.rank()
+}
+
+pub fn phase_order(phase: &str) -> Option<Phase> {
+    Phase::parse(phase)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Clone)]
+    struct SharedWriter(Arc<Mutex<Vec<u8>>>);
+    impl Write for SharedWriter {
+        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(buf);
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    fn test_report(verdict: Verdict) -> CompletionReport {
+        let mut report = CompletionReport::new(
+            "run-1",
+            "corr-1",
+            "verify",
+            "fixture",
+            "certificate",
+            verdict,
+            "test",
+            "test reason",
+        );
+        report.finalize_hash();
+        report
+    }
+
+    #[test]
+    fn verdict_mapping_never_calls_rejection_disproof() {
+        for verdict in [
+            Verdict::Verified,
+            Verdict::Unsupported,
+            Verdict::Inconclusive,
+            Verdict::Interrupted,
+            Verdict::ResourceExhausted,
+            Verdict::InternalError,
+        ] {
+            assert!(!verdict.is_mathematical_disproof());
+        }
+        assert!(Verdict::Disproved.is_mathematical_disproof());
+        assert_eq!(Verdict::Verified.exit_code(), 0);
+        assert_eq!(Verdict::Disproved.exit_code(), 1);
+        assert_eq!(Verdict::Unsupported.exit_code(), 5);
+        assert_eq!(Verdict::Inconclusive.exit_code(), 6);
+        assert_eq!(Verdict::Interrupted.exit_code(), 7);
+        assert_eq!(Verdict::ResourceExhausted.exit_code(), 8);
+        assert_eq!(Verdict::InternalError.exit_code(), 70);
+    }
+
+    #[test]
+    fn refresh_limiter_caps_at_twelve_hz() {
+        let mut limiter = RefreshLimiter::new(12.0);
+        assert!((limiter.min_interval_ms() - 83.3333).abs() < 0.01);
+        let mut allowed = 0;
+        for step in 0..1000 {
+            if limiter.allow_at(step as f64 * 1.0) {
+                allowed += 1;
+            }
+        }
+        // 1000 ms at <=12 Hz allows at most 13 redraws (including t=0).
+        assert!(allowed <= 13, "allowed {allowed}");
+        assert_eq!(limiter.suppressed as usize, 1000 - allowed as usize);
+        // A request at exactly the 84 ms boundary is permitted.
+        let mut limiter = RefreshLimiter::new(12.0);
+        assert!(limiter.allow_at(0.0));
+        assert!(!limiter.allow_at(50.0));
+        assert!(limiter.allow_at(84.0));
+    }
+
+    #[test]
+    fn renderer_error_and_panic_do_not_change_report_or_exit_code() {
+        struct FailingRenderer(&'static str);
+        impl Renderer for FailingRenderer {
+            fn id(&self) -> &'static str {
+                "failing"
+            }
+            fn on_event(&mut self, _event: &ExecutionEvent) -> Result<(), String> {
+                if self.0 == "panic" {
+                    panic!("intentional renderer panic");
+                }
+                Err("intentional renderer error".to_string())
+            }
+            fn on_report(&mut self, _report: &CompletionReport) -> Result<(), String> {
+                Err("report write failed".to_string())
+            }
+            fn on_diagnostic(&mut self, _level: &str, _message: &str) -> Result<(), String> {
+                Err("diagnostic write failed".to_string())
+            }
+        }
+        let report = test_report(Verdict::Verified);
+        let before = json::encode(&report.to_json());
+
+        let mut safe = SafeRenderer::new(Box::new(FailingRenderer("error")));
+        let event = test_event(0);
+        safe.on_event(&event);
+        assert!(safe.degraded().is_some());
+        safe.on_report(&report);
+        assert_eq!(before, json::encode(&report.to_json()));
+
+        // Suppress the default panic message for this test only; restore it.
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let mut safe = SafeRenderer::new(Box::new(FailingRenderer("panic")));
+        safe.on_event(&event);
+        std::panic::set_hook(previous);
+        assert!(safe.degraded().unwrap().contains("panic"));
+        assert_eq!(report.verdict, Verdict::Verified);
+        assert_eq!(report.verdict.exit_code(), 0);
+    }
+
+    fn test_event(sequence: u64) -> ExecutionEvent {
+        ExecutionEvent {
+            schema_version: 1,
+            event: "phase.started".to_string(),
+            run_id: "run-1".to_string(),
+            correlation_id: "corr".to_string(),
+            sequence,
+            phase: "load_semantics".to_string(),
+            obligation_id: None,
+            target: Some("fixture".to_string()),
+            elapsed_ms: 1.0,
+            progress: crate::tools::execution_event::Progress::measured(0, 1, "stage", "test"),
+            eta: crate::tools::execution_event::Eta::unavailable("none"),
+            resources: crate::tools::execution_event::Resources {
+                live_heap_bytes: None,
+                rss_bytes: Some(1024),
+                peak_rss_bytes: Some(2048),
+                vm_size_bytes: Some(4096),
+                sample_age_ms: Some(0),
+                source: "test".to_string(),
+                note: "test".to_string(),
+            },
+            metrics: BTreeMap::new(),
+            error: None,
+            detail: None,
+        }
+    }
+
+    #[test]
+    fn human_renderer_is_quiet_on_noninteractive_ci_and_separates_streams() {
+        let out = Arc::new(Mutex::new(Vec::new()));
+        let err = Arc::new(Mutex::new(Vec::new()));
+        let opts = RenderOptions {
+            format: OutputFormat::Human,
+            verbose: false,
+            quiet: false,
+            color: false,
+            ascii: true,
+            reduced_motion: true,
+            tty: false,
+            ci: true,
+            width: 80,
+            sparkline: false,
+            interactive: false,
+        };
+        let mut renderer = HumanRenderer::with_writers(
+            opts,
+            Box::new(SharedWriter(out.clone())),
+            Box::new(SharedWriter(err.clone())),
+        );
+        let event = test_event(0);
+        renderer.on_event(&event).unwrap();
+        let report = test_report(Verdict::Verified);
+        renderer.on_report(&report).unwrap();
+        let stdout = String::from_utf8(out.lock().unwrap().clone()).unwrap();
+        let stderr = String::from_utf8(err.lock().unwrap().clone()).unwrap();
+        assert!(stdout.contains("verdict: verified"));
+        assert!(!stdout.contains("load_semantics"));
+        assert!(stderr.contains("load_semantics"));
+        assert!(!stderr.contains("\x1b["));
+    }
+
+    #[test]
+    fn human_renderer_interactive_refresh_is_capped_and_drop_restores_line() {
+        let out = Arc::new(Mutex::new(Vec::new()));
+        let err = Arc::new(Mutex::new(Vec::new()));
+        let opts = RenderOptions {
+            format: OutputFormat::Human,
+            verbose: false,
+            quiet: false,
+            color: false,
+            ascii: false,
+            reduced_motion: false,
+            tty: true,
+            ci: false,
+            width: 100,
+            sparkline: true,
+            interactive: true,
+        };
+        let mut renderer = HumanRenderer::with_writers(
+            opts,
+            Box::new(SharedWriter(out.clone())),
+            Box::new(SharedWriter(err.clone())),
+        );
+        for sequence in 0..20 {
+            let mut event = test_event(sequence);
+            event.resources.rss_bytes = Some(1024 + sequence * 10);
+            event.resources.peak_rss_bytes = Some(2048 + sequence * 10);
+            renderer.on_event(&event).unwrap();
+        }
+        let (updates, suppressed) = renderer.refresh_attempts();
+        assert!(
+            updates <= 2,
+            "interactive refreshes must be capped: {updates}"
+        );
+        assert!(suppressed >= 10, "rapid events must coalesce: {suppressed}");
+        drop(renderer);
+        let stderr = String::from_utf8(err.lock().unwrap().clone()).unwrap();
+        assert!(
+            stderr.ends_with('\n'),
+            "dropping an active line restores the terminal newline"
+        );
+    }
+
+    #[test]
+    fn replay_reconstructs_state_and_rejects_order_corruption() {
+        let mut events = Vec::new();
+        let mut first = test_event(0);
+        first.event = "run.started".to_string();
+        first.elapsed_ms = 0.0;
+        events.push(first);
+        let mut second = test_event(1);
+        second.event = "phase.completed".to_string();
+        second.elapsed_ms = 5.0;
+        events.push(second);
+        let mut third = test_event(2);
+        third.event = "verdict".to_string();
+        third.elapsed_ms = 9.0;
+        let mut telemetry = Telemetry::default();
+        telemetry.obligations_discharged = Some(4);
+        let mut metrics = BTreeMap::new();
+        metrics.insert("telemetry".to_string(), telemetry.to_json());
+        third.metrics = metrics;
+        events.push(third);
+        let replay = replay_events(&events).unwrap();
+        let replay_repeat = replay_events(&events).unwrap();
+        assert_eq!(json::encode(&replay), json::encode(&replay_repeat));
+        assert_eq!(replay.get("event_count").and_then(Json::as_str), None);
+        assert_eq!(
+            replay
+                .get("completed_phases")
+                .and_then(Json::as_array)
+                .unwrap()
+                .len(),
+            1
+        );
+        let mut broken = events.clone();
+        broken[2].sequence = 7;
+        assert!(replay_events(&broken).is_err());
+    }
+}

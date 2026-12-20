@@ -1,0 +1,118 @@
+=== cargo test --offline --lib execution_event::
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+    Finished `test` profile [unoptimized] target(s) in 2.70s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 4 tests
+test tools::execution_event::tests::event_round_trips_and_is_canonical ... ok
+test tools::execution_event::tests::event_validates_against_checked_in_schema ... ok
+test tools::execution_event::tests::bounded_queue_drops_oldest_and_counts ... ok
+test tools::execution_event::tests::run_store_round_trips_journal ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1184 filtered out; finished in 0.00s
+
+=== cargo test --offline --lib schema_validate::
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 1 test
+test tools::schema_validate::tests::validates_types_required_and_enums ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1187 filtered out; finished in 0.00s
+
+=== cargo test --offline --lib estimator::
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 6 tests
+test tools::estimator::tests::cold_start_is_unavailable_without_fabricated_bounds ... ok
+test tools::estimator::tests::calibration_moves_prior_estimates_toward_observed_scale ... ok
+test tools::estimator::tests::confidence_rises_and_interval_stays_bounded ... ok
+test tools::estimator::tests::plan_total_requires_every_step_estimate ... ok
+test tools::estimator::tests::high_spread_is_indeterminate ... ok
+test tools::estimator::tests::history_is_bounded_and_success_error_counts_persist ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1182 filtered out; finished in 0.00s
+
+=== cargo test --offline --lib observability::
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 6 tests
+test tools::observability::tests::refresh_limiter_caps_at_twelve_hz ... ok
+test tools::observability::tests::verdict_mapping_never_calls_rejection_disproof ... ok
+test tools::observability::tests::human_renderer_interactive_refresh_is_capped_and_drop_restores_line ... ok
+test tools::observability::tests::human_renderer_is_quiet_on_noninteractive_ci_and_separates_streams ... ok
+test tools::observability::tests::replay_reconstructs_state_and_rejects_order_corruption ... ok
+test tools::observability::tests::renderer_error_and_panic_do_not_change_report_or_exit_code ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1182 filtered out; finished in 0.00s
+
+=== cargo test --offline --lib claim::
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 5 tests
+test tools::claim::tests::embedded_path_escape_is_refused ... ok
+test tools::claim::tests::refusal_refutes_but_is_not_a_completion_disproof_mapping ... ok
+test tools::claim::tests::sibling_transfer_emission_without_verdict_is_only_transferred ... ok
+test tools::claim::tests::prose_cannot_establish_and_unsupported_capability_is_typed ... ok
+test tools::claim::tests::checked_verdict_establishes_and_digest_mismatch_is_stale ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1183 filtered out; finished in 0.00s
+
+=== cargo test --offline --lib coverage::
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 4 tests
+test tools::coverage::tests::csv_parser_handles_quotes_and_newlines ... ok
+test tools::coverage::tests::filters_narrow_rows_by_arch_and_status ... ok
+test tools::coverage::tests::html_export_escapes_and_embeds_rows ... ok
+test tools::coverage::tests::repo_dashboard_matches_baseline_279_of_898 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1184 filtered out; finished in 0.11s
+
+=== cargo test --offline --lib failure_explain::
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 2 tests
+test tools::failure_explain::tests::explains_a_real_failure_event_and_rejects_unknown ... ok
+test tools::failure_explain::tests::search_finds_failure_terms_and_coverage_tasks ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1186 filtered out; finished in 0.01s
+
+=== cargo test --offline --lib cli_config::
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 1 test
+test tools::cli_config::tests::loads_named_profile_and_rejects_unknown_profile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1187 filtered out; finished in 0.00s
+
+=== cargo test --offline --lib cli_support::
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 3 tests
+test tools::cli_support::tests::completion_scripts_are_generated_for_three_shells ... ok
+test tools::cli_support::tests::capabilities_validate_against_existing_capabilities_schema ... ok
+test tools::cli_support::tests::benchmark_reports_real_measurements ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1185 filtered out; finished in 0.16s
+
+=== cargo test --offline --lib proc::
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 4 tests
+test tools::proc::tests::signal_flag_can_be_set_and_cleared ... ok
+test tools::proc::tests::terminal_width_is_clamped ... ok
+test tools::proc::tests::process_cpu_time_is_available_on_linux ... ok
+test tools::proc::tests::self_memory_is_readable_on_linux ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1184 filtered out; finished in 0.00s
+
+overall_rc=0

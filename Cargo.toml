@@ -50,6 +50,10 @@ repository_only = [
 
 [dependencies]
 sha2 = "0.10"
+# Already present in Cargo.lock (transitive) and the offline registry cache.
+# Used only by the CLI/observability layer for SIGINT/SIGTERM handling, the
+# terminal-width ioctl and process-group control; never on the verdict path.
+libc = "0.2"
 
 [features]
 # Off by default. `src/bin/mutate_lifecycle.rs` enables this feature and drives a

@@ -1,0 +1,6 @@
+rc=0 sh=bash
+rc=0 sh=zsh
+rc=0 sh=fish
+rc=0 sh=bash
+rc=0 sh=zsh
+rc=0 sh=fish

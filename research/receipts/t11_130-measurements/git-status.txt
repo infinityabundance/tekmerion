@@ -1,0 +1,26 @@
+ M Cargo.lock
+ M Cargo.toml
+ M src/tools/mod.rs
+ M src/tools/refcheck.rs
+?? research/receipts/t11_130-measurements/
+?? schemas/tekmerion.completion-report.v1.json
+?? schemas/tekmerion.config.v1.json
+?? schemas/tekmerion.coverage-dashboard.v1.json
+?? schemas/tekmerion.doctor.v1.json
+?? schemas/tekmerion.execution-event.v1.json
+?? schemas/tekmerion.run-profile.v1.json
+?? schemas/tekmerion.runtime-estimate.v1.json
+?? src/bin/tekmerion.rs
+?? src/tools/claim.rs
+?? src/tools/cli_config.rs
+?? src/tools/cli_support.rs
+?? src/tools/coverage.rs
+?? src/tools/doctor.rs
+?? src/tools/estimator.rs
+?? src/tools/execution_event.rs
+?? src/tools/failure_explain.rs
+?? src/tools/observability.rs
+?? src/tools/proc.rs
+?? src/tools/schema_validate.rs
+?? src/tools/verify.rs
+?? tests/t11_130_observability.rs

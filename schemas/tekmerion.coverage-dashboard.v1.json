@@ -1,0 +1,61 @@
+{
+  "$id": "tekmerion.coverage-dashboard/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion coverage dashboard (v1)",
+  "description": "Read-only coverage analytics derived from research/axis-a/coverage.csv and committed summary/portfolio/frontier data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "baseline",
+    "inputs",
+    "filters",
+    "total",
+    "matched",
+    "progress",
+    "summary",
+    "by_status",
+    "by_arch",
+    "by_solver",
+    "by_provenance",
+    "by_construction",
+    "top_ops",
+    "top_families",
+    "facets_unavailable"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.coverage-dashboard/1" },
+    "baseline": { "type": "string" },
+    "inputs": { "type": "object" },
+    "filters": { "type": "object" },
+    "total": { "type": "integer", "minimum": 0 },
+    "matched": { "type": "integer", "minimum": 0 },
+    "progress": {
+      "type": "object",
+      "required": ["baseline_matches_current", "csv_counts"],
+      "properties": {
+        "total": { "type": ["integer", "null"] },
+        "accepted": { "type": ["integer", "null"] },
+        "unsupported": { "type": ["integer", "null"] },
+        "fraction_accepted": { "type": ["number", "null"] },
+        "baseline_matches_current": { "type": "boolean" },
+        "csv_counts": { "type": "object" }
+      }
+    },
+    "summary": { "type": "object" },
+    "by_status": { "type": "object" },
+    "by_arch": { "type": "object" },
+    "by_solver": { "type": "object" },
+    "by_provenance": { "type": "object" },
+    "by_construction": { "type": "object" },
+    "top_ops": { "type": "array" },
+    "top_families": { "type": "array" },
+    "facets_unavailable": { "type": "array" },
+    "leverage": { "type": "object" },
+    "coverage_frontier_file": { "type": "object" },
+    "capability_portfolio": { "type": "object" },
+    "capability_portfolio_file": { "type": "object" },
+    "dependency_exploration": { "type": "object" },
+    "rows": { "type": "array" }
+  }
+}

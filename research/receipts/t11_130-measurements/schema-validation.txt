@@ -1,0 +1,77 @@
+{
+  "data": {
+    "execution_event_schema_id": "tekmerion.execution-event/1",
+    "missing": [],
+    "present": [
+      "schemas/tekmerion.execution-event.v1.json",
+      "schemas/tekmerion.completion-report.v1.json",
+      "schemas/tekmerion.runtime-estimate.v1.json",
+      "schemas/tekmerion.run-profile.v1.json",
+      "schemas/tekmerion.config.v1.json",
+      "schemas/tekmerion.coverage-dashboard.v1.json",
+      "schemas/tekmerion.doctor.v1.json"
+    ],
+    "sample_event_valid": true
+  },
+  "detail": "7 observability schema(s) present; execution-event schema validates a live sample event",
+  "name": "schemas",
+  "status": "ok"
+}
+--- capabilities schemas ---
+[
+  {
+    "id": "tekmerion.execution-event/1",
+    "matches_canonical": true,
+    "path": "schemas/tekmerion.execution-event.v1.json",
+    "present": true
+  },
+  {
+    "id": "tekmerion.completion-report/1",
+    "matches_canonical": true,
+    "path": "schemas/tekmerion.completion-report.v1.json",
+    "present": true
+  },
+  {
+    "id": "tekmerion.runtime-estimate/1",
+    "matches_canonical": true,
+    "path": "schemas/tekmerion.runtime-estimate.v1.json",
+    "present": true
+  },
+  {
+    "id": "tekmerion.run-profile/1",
+    "matches_canonical": true,
+    "path": "schemas/tekmerion.run-profile.v1.json",
+    "present": true
+  },
+  {
+    "id": "tekmerion.config/1",
+    "matches_canonical": true,
+    "path": "schemas/tekmerion.config.v1.json",
+    "present": true
+  },
+  {
+    "id": "tekmerion.coverage-dashboard/1",
+    "matches_canonical": true,
+    "path": "schemas/tekmerion.coverage-dashboard.v1.json",
+    "present": true
+  },
+  {
+    "id": "tekmerion.doctor/1",
+    "matches_canonical": true,
+    "path": "schemas/tekmerion.doctor.v1.json",
+    "present": true
+  }
+]
+--- unit schema/event schema tests ---
+test tools::execution_event::tests::event_validates_against_checked_in_schema ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1184 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1187 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1182 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1182 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1183 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1184 filtered out; finished in 0.11s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1186 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1187 filtered out; finished in 0.00s
+test tools::cli_support::tests::capabilities_validate_against_existing_capabilities_schema ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1185 filtered out; finished in 0.16s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1184 filtered out; finished in 0.00s

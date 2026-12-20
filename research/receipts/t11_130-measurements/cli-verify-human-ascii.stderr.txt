@@ -1,0 +1,12 @@
+load_semantics [0/9 stage] — verify certificate target tests/fixtures/native/add_comm_8.cert (certificate) (0.0ms) rss=5.7MiB
+info: run_id=run-1797781172243-b2cf99d25bb5 target=tests/fixtures/native/add_comm_8.cert kind=certificate renderer=human-noninteractive
+load_semantics [1/9 stage] — stage read step=- outcome=ok detail=27209 bytes sha256=5588fc0294cdb346fffb477b70c955518eee3cc1a9e5ada6c5ff2afa471ed2fe (0.348ms, measure=wall) (0.5ms) rss=5.7MiB
+load_semantics [2/9 stage] — stage parse step=- outcome=ok detail=theorem step 0, 1 step(s), 2 blob(s) (0.823ms, measure=wall) (1.4ms) rss=5.7MiB
+resolve_dependencies [3/9 stage] — stage digests step=- outcome=ok detail=2 blob(s) match their declared digest and length (0.413ms, measure=wall) (1.8ms) rss=5.7MiB
+construct_certificate [4/9 stage] — stage cnf step=0 outcome=ok detail=step 0: num_vars=121 clause_count=370 (0.204ms, measure=wall) (2.0ms) rss=5.7MiB
+construct_certificate [5/9 stage] — stage encoding step=0 outcome=ok detail=step 0: re-encoded canonical DIMACS matches the blob byte for byte (121 variables, 370 clauses) (0.140ms, measure=wall) (2.1ms) rss=5.7MiB
+discharge_obligations [6/9 stage] — stage lrat_grammar step=0 outcome=ok detail=step 0: parse+replay accepted to EOF (combined measurement); 25 annotated deletion record(s); 183 addition(s) (0.921ms, measure=parse+replay) (3.0ms) rss=5.7MiB
+discharge_obligations [7/9 stage] — stage lrat_accept step=0 outcome=ok detail=step 0: RUP refutation accepted: 183 addition(s), 29 deletion(s), 1454 hint(s), max clause id 553 (0.001ms, measure=wall) (3.1ms) rss=5.7MiB
+independent_verification [8/9 stage] — stage root step=- outcome=ok detail=theorem step 0 is the checked bitblast step and returns its own conclusion (1.121ms, measure=wall) (4.2ms) rss=5.7MiB
+independent_verification [9/9 stage] — stage result step=- outcome=ok detail=(eq bv8 (add bv8 (var bv8 x) (var bv8 y)) (add bv8 (var bv8 y) (var bv8 x))) [41f6be858771cacfc227a079c45c28fff5cb273c1211bc087e123323f39f89fb] (0.003ms, measure=wall) (4.2ms) rss=5.7MiB
+commit_evidence [9/9 stage] — persist journal and result for run run-1797781172243-b2cf99d25bb5 (11 event(s)) (4.4ms) rss=5.7MiB

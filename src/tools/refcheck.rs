@@ -298,7 +298,51 @@ impl Report {
 
 /// Diagnose one certificate file, stage by stage.
 pub fn diagnose(path: &Path) -> Report {
-    let mut stages: Vec<StageResult> = Vec::with_capacity(Stage::ALL.len());
+    diagnose_with_control(path, |_| true)
+}
+
+/// Diagnose one certificate file with a live observer after every recorded
+/// stage result. Returning `false` from the observer requests a stop at the
+/// next consistent stage boundary: remaining stages are recorded as
+/// `NotAttempted` with an `interrupted at consistent boundary` detail. This is
+/// the observability hook used by the Rust CLI; it does not change the
+/// acceptance logic of [`diagnose`] (which always returns `true`).
+pub fn diagnose_with_control<F>(path: &Path, mut observer: F) -> Report
+where
+    F: FnMut(&StageResult) -> bool,
+{
+    diagnose_inner(path, &mut observer)
+}
+
+struct StageSink<'a> {
+    stages: Vec<StageResult>,
+    observer: &'a mut dyn FnMut(&StageResult) -> bool,
+    cancelled: bool,
+}
+
+impl<'a> StageSink<'a> {
+    fn new(observer: &'a mut dyn FnMut(&StageResult) -> bool) -> Self {
+        StageSink {
+            stages: Vec::with_capacity(Stage::ALL.len()),
+            observer,
+            cancelled: false,
+        }
+    }
+
+    fn push(&mut self, result: StageResult) {
+        let cancelled = self.cancelled;
+        self.stages.push(result);
+        if !cancelled {
+            let result = self.stages.last().expect("just pushed");
+            if !(self.observer)(result) {
+                self.cancelled = true;
+            }
+        }
+    }
+}
+
+fn diagnose_inner(path: &Path, observer: &mut dyn FnMut(&StageResult) -> bool) -> Report {
+    let mut sink = StageSink::new(observer);
     let mut blobs: Vec<BlobCheck> = Vec::new();
     let mut annotated_deletions: Option<usize> = None;
     let mut proposition: Option<String> = None;
@@ -316,7 +360,7 @@ pub fn diagnose(path: &Path) -> Report {
             let digest = sha256::hex(&payload);
             file_digest = Some(digest.clone());
             record(
-                &mut stages,
+                &mut sink,
                 Stage::Read,
                 Outcome::Ok,
                 format!("{file_len} bytes sha256={digest}"),
@@ -327,7 +371,7 @@ pub fn diagnose(path: &Path) -> Report {
         Err(error) => {
             let detail = format!("cannot read {}: {error}", path.display());
             record(
-                &mut stages,
+                &mut sink,
                 Stage::Read,
                 Outcome::Refused(detail.clone()),
                 detail,
@@ -343,8 +387,14 @@ pub fn diagnose(path: &Path) -> Report {
     // double-`parse` defect RV.33.
     let mut text: Option<&str> = None;
     let mut parsed: Option<Certificate> = None;
-    if let Some(prior) = blocked {
-        skip(&mut stages, Stage::Parse, prior);
+    if sink.cancelled && blocked.is_none() {
+        skip_interrupted(
+            &mut sink,
+            Stage::Parse,
+            "not attempted: interrupted at consistent boundary after read",
+        );
+    } else if let Some(prior) = blocked {
+        skip(&mut sink, Stage::Parse, prior);
     } else {
         let raw = bytes.as_deref().expect("the read stage accepted");
         let start = Instant::now();
@@ -352,7 +402,7 @@ pub fn diagnose(path: &Path) -> Report {
             Err(error) => {
                 let detail = format!("certificate is not UTF-8: {error}");
                 record(
-                    &mut stages,
+                    &mut sink,
                     Stage::Parse,
                     Outcome::Refused(detail.clone()),
                     detail,
@@ -370,7 +420,7 @@ pub fn diagnose(path: &Path) -> Report {
                             certificate.steps().len(),
                             certificate.blobs().len()
                         );
-                        record(&mut stages, Stage::Parse, Outcome::Ok, detail, start);
+                        record(&mut sink, Stage::Parse, Outcome::Ok, detail, start);
                         parsed = Some(certificate);
                     }
                     Err(error) if is_identity_refusal(&error) => {
@@ -381,14 +431,14 @@ pub fn diagnose(path: &Path) -> Report {
                                         "container grammar accepted; blob identity is judged at \
                                          the digests stage ({error})"
                                     );
-                                    record(&mut stages, Stage::Parse, Outcome::Ok, detail, start);
+                                    record(&mut sink, Stage::Parse, Outcome::Ok, detail, start);
                                 }
                                 Err(structural) => {
                                     let detail = format!(
                                         "malformed after blob identity is repaired: {structural}"
                                     );
                                     record(
-                                        &mut stages,
+                                        &mut sink,
                                         Stage::Parse,
                                         Outcome::Refused(detail.clone()),
                                         detail,
@@ -400,7 +450,7 @@ pub fn diagnose(path: &Path) -> Report {
                             None => {
                                 let detail = format!("{error}");
                                 record(
-                                    &mut stages,
+                                    &mut sink,
                                     Stage::Parse,
                                     Outcome::Refused(detail.clone()),
                                     detail,
@@ -413,7 +463,7 @@ pub fn diagnose(path: &Path) -> Report {
                     Err(error) => {
                         let detail = format!("{error}");
                         record(
-                            &mut stages,
+                            &mut sink,
                             Stage::Parse,
                             Outcome::Refused(detail.clone()),
                             detail,
@@ -427,8 +477,14 @@ pub fn diagnose(path: &Path) -> Report {
     }
 
     // ---- 3. digests -------------------------------------------------------
-    if let Some(prior) = blocked {
-        skip(&mut stages, Stage::Digests, prior);
+    if sink.cancelled && blocked.is_none() {
+        skip_interrupted(
+            &mut sink,
+            Stage::Digests,
+            "not attempted: interrupted at consistent boundary after parse",
+        );
+    } else if let Some(prior) = blocked {
+        skip(&mut sink, Stage::Digests, prior);
     } else {
         let source = text.expect("read and UTF-8 decoding succeeded");
         let start = Instant::now();
@@ -443,11 +499,11 @@ pub fn diagnose(path: &Path) -> Report {
                 "{} blob(s) match their declared digest and length",
                 blobs.len()
             );
-            record(&mut stages, Stage::Digests, Outcome::Ok, detail, start);
+            record(&mut sink, Stage::Digests, Outcome::Ok, detail, start);
         } else {
             let detail = failures.join("; ");
             record(
-                &mut stages,
+                &mut sink,
                 Stage::Digests,
                 Outcome::Refused(detail.clone()),
                 detail,
@@ -462,14 +518,27 @@ pub fn diagnose(path: &Path) -> Report {
     // Each per-step stage is attributed to the bitblast step id it actually
     // checked (RV.35). Digests are certificate-wide and stay unattributed.
     let mut bitblast_ids: Vec<u32> = Vec::new();
-    if let Some(prior) = blocked {
+    if sink.cancelled && blocked.is_none() {
         for stage in [
             Stage::Cnf,
             Stage::Encoding,
             Stage::LratGrammar,
             Stage::LratAccept,
         ] {
-            skip(&mut stages, stage, prior);
+            skip_interrupted(
+                &mut sink,
+                stage,
+                "not attempted: interrupted at consistent boundary after digests",
+            );
+        }
+    } else if let Some(prior) = blocked {
+        for stage in [
+            Stage::Cnf,
+            Stage::Encoding,
+            Stage::LratGrammar,
+            Stage::LratAccept,
+        ] {
+            skip(&mut sink, stage, prior);
         }
     } else {
         let certificate = parsed.as_ref().expect("the parse stage accepted");
@@ -486,7 +555,7 @@ pub fn diagnose(path: &Path) -> Report {
         if bitblast_steps.is_empty() {
             let detail = "the certificate has no bitblast step".to_string();
             record(
-                &mut stages,
+                &mut sink,
                 Stage::Cnf,
                 Outcome::Refused(detail.clone()),
                 detail,
@@ -494,11 +563,27 @@ pub fn diagnose(path: &Path) -> Report {
             );
             blocked = Some(Stage::Cnf);
             for stage in [Stage::Encoding, Stage::LratGrammar, Stage::LratAccept] {
-                skip(&mut stages, stage, Stage::Cnf);
+                skip(&mut sink, stage, Stage::Cnf);
             }
         } else {
             for (step_id, cnf_digest, lrat_digest) in &bitblast_steps {
                 let step_id = *step_id;
+                if sink.cancelled && blocked.is_none() {
+                    for stage in [
+                        Stage::Cnf,
+                        Stage::Encoding,
+                        Stage::LratGrammar,
+                        Stage::LratAccept,
+                    ] {
+                        skip_step_interrupted(
+                            &mut sink,
+                            stage,
+                            step_id,
+                            "not attempted: interrupted at consistent boundary",
+                        );
+                    }
+                    continue;
+                }
                 if let Some(prior) = blocked {
                     for stage in [
                         Stage::Cnf,
@@ -506,7 +591,7 @@ pub fn diagnose(path: &Path) -> Report {
                         Stage::LratGrammar,
                         Stage::LratAccept,
                     ] {
-                        skip_step(&mut stages, stage, step_id, prior);
+                        skip_step(&mut sink, stage, step_id, prior);
                     }
                     continue;
                 }
@@ -526,13 +611,13 @@ pub fn diagnose(path: &Path) -> Report {
                             cnf.num_vars(),
                             cnf.clauses().len()
                         );
-                        record_step(&mut stages, Stage::Cnf, step_id, Outcome::Ok, detail, start);
+                        record_step(&mut sink, Stage::Cnf, step_id, Outcome::Ok, detail, start);
                         cnf
                     }
                     Err(detail) => {
                         let detail = format!("step {step_id}: {detail}");
                         record_step(
-                            &mut stages,
+                            &mut sink,
                             Stage::Cnf,
                             step_id,
                             Outcome::Refused(detail.clone()),
@@ -541,7 +626,7 @@ pub fn diagnose(path: &Path) -> Report {
                         );
                         blocked = Some(Stage::Cnf);
                         for stage in [Stage::Encoding, Stage::LratGrammar, Stage::LratAccept] {
-                            skip_step(&mut stages, stage, step_id, Stage::Cnf);
+                            skip_step(&mut sink, stage, step_id, Stage::Cnf);
                         }
                         continue;
                     }
@@ -555,7 +640,7 @@ pub fn diagnose(path: &Path) -> Report {
                     Err(error) => {
                         let detail = format!("step {step_id}: re-encode failed: {error}");
                         record_step(
-                            &mut stages,
+                            &mut sink,
                             Stage::Encoding,
                             step_id,
                             Outcome::Refused(detail.clone()),
@@ -564,7 +649,7 @@ pub fn diagnose(path: &Path) -> Report {
                         );
                         blocked = Some(Stage::Encoding);
                         for stage in [Stage::LratGrammar, Stage::LratAccept] {
-                            skip_step(&mut stages, stage, step_id, Stage::Encoding);
+                            skip_step(&mut sink, stage, step_id, Stage::Encoding);
                         }
                         continue;
                     }
@@ -572,7 +657,7 @@ pub fn diagnose(path: &Path) -> Report {
                 if let Some(detail) = compare_cnf(&attached, &expected) {
                     let detail = format!("step {step_id}: {detail}");
                     record_step(
-                        &mut stages,
+                        &mut sink,
                         Stage::Encoding,
                         step_id,
                         Outcome::Refused(detail.clone()),
@@ -581,7 +666,7 @@ pub fn diagnose(path: &Path) -> Report {
                     );
                     blocked = Some(Stage::Encoding);
                     for stage in [Stage::LratGrammar, Stage::LratAccept] {
-                        skip_step(&mut stages, stage, step_id, Stage::Encoding);
+                        skip_step(&mut sink, stage, step_id, Stage::Encoding);
                     }
                     continue;
                 }
@@ -592,7 +677,7 @@ pub fn diagnose(path: &Path) -> Report {
                     expected.clauses().len()
                 );
                 record_step(
-                    &mut stages,
+                    &mut sink,
                     Stage::Encoding,
                     step_id,
                     Outcome::Ok,
@@ -609,7 +694,7 @@ pub fn diagnose(path: &Path) -> Report {
                             let detail =
                                 format!("step {step_id}: LRAT payload is not UTF-8: {error}");
                             record_step(
-                                &mut stages,
+                                &mut sink,
                                 Stage::LratGrammar,
                                 step_id,
                                 Outcome::Refused(detail.clone()),
@@ -617,14 +702,14 @@ pub fn diagnose(path: &Path) -> Report {
                                 start,
                             );
                             blocked = Some(Stage::LratGrammar);
-                            skip_step(&mut stages, Stage::LratAccept, step_id, Stage::LratGrammar);
+                            skip_step(&mut sink, Stage::LratAccept, step_id, Stage::LratGrammar);
                             continue;
                         }
                     },
                     Err(error) => {
                         let detail = format!("step {step_id}: {error}");
                         record_step(
-                            &mut stages,
+                            &mut sink,
                             Stage::LratGrammar,
                             step_id,
                             Outcome::Refused(detail.clone()),
@@ -632,7 +717,7 @@ pub fn diagnose(path: &Path) -> Report {
                             start,
                         );
                         blocked = Some(Stage::LratGrammar);
-                        skip_step(&mut stages, Stage::LratAccept, step_id, Stage::LratGrammar);
+                        skip_step(&mut sink, Stage::LratAccept, step_id, Stage::LratGrammar);
                         continue;
                     }
                 };
@@ -648,7 +733,7 @@ pub fn diagnose(path: &Path) -> Report {
                             stats.additions
                         );
                         record_step(
-                            &mut stages,
+                            &mut sink,
                             Stage::LratGrammar,
                             step_id,
                             Outcome::Ok,
@@ -666,7 +751,7 @@ pub fn diagnose(path: &Path) -> Report {
                              {annotated} annotated deletion record(s)"
                         );
                         record_step(
-                            &mut stages,
+                            &mut sink,
                             Stage::LratGrammar,
                             step_id,
                             Outcome::Ok,
@@ -680,7 +765,7 @@ pub fn diagnose(path: &Path) -> Report {
                              annotated deletion record(s)"
                         );
                         record_step(
-                            &mut stages,
+                            &mut sink,
                             Stage::LratGrammar,
                             step_id,
                             Outcome::Refused(detail.clone()),
@@ -688,7 +773,7 @@ pub fn diagnose(path: &Path) -> Report {
                             start,
                         );
                         blocked = Some(Stage::LratGrammar);
-                        skip_step(&mut stages, Stage::LratAccept, step_id, Stage::LratGrammar);
+                        skip_step(&mut sink, Stage::LratAccept, step_id, Stage::LratGrammar);
                         continue;
                     }
                 }
@@ -703,7 +788,7 @@ pub fn diagnose(path: &Path) -> Report {
                             stats.additions, stats.deletions, stats.hints, stats.max_clause_id
                         );
                         record_step(
-                            &mut stages,
+                            &mut sink,
                             Stage::LratAccept,
                             step_id,
                             Outcome::Ok,
@@ -714,7 +799,7 @@ pub fn diagnose(path: &Path) -> Report {
                     Err(error) => {
                         let detail = format!("logical refusal: step {step_id}: {error}");
                         record_step(
-                            &mut stages,
+                            &mut sink,
                             Stage::LratAccept,
                             step_id,
                             Outcome::Refused(detail.clone()),
@@ -730,8 +815,14 @@ pub fn diagnose(path: &Path) -> Report {
 
     // ---- 8. root ----------------------------------------------------------
     let mut theorem: Option<crate::native::Theorem> = None;
-    if let Some(prior) = blocked {
-        skip(&mut stages, Stage::Root, prior);
+    if sink.cancelled && blocked.is_none() {
+        skip_interrupted(
+            &mut sink,
+            Stage::Root,
+            "not attempted: interrupted at consistent boundary after LRAT stages",
+        );
+    } else if let Some(prior) = blocked {
+        skip(&mut sink, Stage::Root, prior);
     } else {
         let certificate = parsed.as_ref().expect("the accept stage ran");
         let start = Instant::now();
@@ -739,7 +830,7 @@ pub fn diagnose(path: &Path) -> Report {
             Err(error) => {
                 let detail = format!("checker refused: {error}");
                 record(
-                    &mut stages,
+                    &mut sink,
                     Stage::Root,
                     Outcome::Refused(detail.clone()),
                     detail,
@@ -761,7 +852,7 @@ pub fn diagnose(path: &Path) -> Report {
                             bitblast_ids
                         );
                         record(
-                            &mut stages,
+                            &mut sink,
                             Stage::Root,
                             Outcome::Refused(detail.clone()),
                             detail,
@@ -774,7 +865,7 @@ pub fn diagnose(path: &Path) -> Report {
                              conclusion",
                             certificate.theorem_id()
                         );
-                        record(&mut stages, Stage::Root, Outcome::Ok, detail, start);
+                        record(&mut sink, Stage::Root, Outcome::Ok, detail, start);
                         theorem = Some(result);
                     }
                 }
@@ -785,7 +876,7 @@ pub fn diagnose(path: &Path) -> Report {
                         certificate.theorem_id()
                     );
                     record(
-                        &mut stages,
+                        &mut sink,
                         Stage::Root,
                         Outcome::Refused(detail.clone()),
                         detail,
@@ -798,15 +889,21 @@ pub fn diagnose(path: &Path) -> Report {
     }
 
     // ---- 9. result --------------------------------------------------------
-    if let Some(prior) = blocked {
-        skip(&mut stages, Stage::Result, prior);
+    if sink.cancelled && blocked.is_none() {
+        skip_interrupted(
+            &mut sink,
+            Stage::Result,
+            "not attempted: interrupted at consistent boundary after root",
+        );
+    } else if let Some(prior) = blocked {
+        skip(&mut sink, Stage::Result, prior);
     } else {
         let start = Instant::now();
         match theorem.as_ref() {
             None => {
                 let detail = "no theorem is available for the result stage".to_string();
                 record(
-                    &mut stages,
+                    &mut sink,
                     Stage::Result,
                     Outcome::Refused(detail.clone()),
                     detail,
@@ -818,7 +915,7 @@ pub fn diagnose(path: &Path) -> Report {
                 let rendered = result.render();
                 let digest = result.digest().hex();
                 let detail = format!("{rendered} [{digest}]");
-                record(&mut stages, Stage::Result, Outcome::Ok, detail, start);
+                record(&mut sink, Stage::Result, Outcome::Ok, detail, start);
                 proposition = Some(rendered);
                 proposition_digest = Some(digest);
             }
@@ -827,14 +924,16 @@ pub fn diagnose(path: &Path) -> Report {
 
     debug_assert!(Stage::ALL
         .iter()
-        .all(|stage| stages.iter().any(|result| result.stage == *stage)));
-    debug_assert!(blocked.is_some() || stages.iter().all(|s| s.outcome.is_ok()));
+        .all(|stage| sink.stages.iter().any(|result| result.stage == *stage)));
+    debug_assert!(
+        blocked.is_some() || sink.cancelled || sink.stages.iter().all(|s| s.outcome.is_ok())
+    );
 
     Report {
         path: path.to_path_buf(),
         file_len,
         file_digest,
-        stages,
+        stages: sink.stages,
         blobs,
         annotated_deletions,
         proposition,
@@ -843,43 +942,36 @@ pub fn diagnose(path: &Path) -> Report {
 }
 
 fn record(
-    stages: &mut Vec<StageResult>,
+    sink: &mut StageSink,
     stage: Stage,
     outcome: Outcome,
     detail: impl Into<String>,
     start: Instant,
 ) {
-    push(stages, stage, None, outcome, detail, start.elapsed());
+    push(sink, stage, None, outcome, detail, start.elapsed());
 }
 
 /// Record a per-step result attributed to `step_id` (RV.35).
 fn record_step(
-    stages: &mut Vec<StageResult>,
+    sink: &mut StageSink,
     stage: Stage,
     step_id: u32,
     outcome: Outcome,
     detail: impl Into<String>,
     start: Instant,
 ) {
-    push(
-        stages,
-        stage,
-        Some(step_id),
-        outcome,
-        detail,
-        start.elapsed(),
-    );
+    push(sink, stage, Some(step_id), outcome, detail, start.elapsed());
 }
 
 fn push(
-    stages: &mut Vec<StageResult>,
+    sink: &mut StageSink,
     stage: Stage,
     step_id: Option<u32>,
     outcome: Outcome,
     detail: impl Into<String>,
     elapsed: Duration,
 ) {
-    stages.push(StageResult {
+    sink.push(StageResult {
         stage,
         step_id,
         outcome,
@@ -888,9 +980,9 @@ fn push(
     });
 }
 
-fn skip(stages: &mut Vec<StageResult>, stage: Stage, prior: Stage) {
+fn skip(sink: &mut StageSink, stage: Stage, prior: Stage) {
     push(
-        stages,
+        sink,
         stage,
         None,
         Outcome::NotAttempted,
@@ -899,9 +991,31 @@ fn skip(stages: &mut Vec<StageResult>, stage: Stage, prior: Stage) {
     );
 }
 
-fn skip_step(stages: &mut Vec<StageResult>, stage: Stage, step_id: u32, prior: Stage) {
+fn skip_interrupted(sink: &mut StageSink, stage: Stage, detail: &str) {
     push(
-        stages,
+        sink,
+        stage,
+        None,
+        Outcome::NotAttempted,
+        detail.to_string(),
+        Duration::ZERO,
+    );
+}
+
+fn skip_step_interrupted(sink: &mut StageSink, stage: Stage, step_id: u32, detail: &str) {
+    push(
+        sink,
+        stage,
+        Some(step_id),
+        Outcome::NotAttempted,
+        format!("step {step_id}: {detail}"),
+        Duration::ZERO,
+    );
+}
+
+fn skip_step(sink: &mut StageSink, stage: Stage, step_id: u32, prior: Stage) {
+    push(
+        sink,
         stage,
         Some(step_id),
         Outcome::NotAttempted,

@@ -1,0 +1,53 @@
+{
+  "$id": "tekmerion.doctor/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion doctor result (v1)",
+  "description": "Python-free environment, toolchain, repository, schema, data and state-dir checks. Exit codes: 0 all ok, 1 warnings, 2 failures.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "tool",
+    "tool_version",
+    "generated_unix_ms",
+    "repo_root",
+    "state_dir",
+    "summary",
+    "checks",
+    "python_invoked"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.doctor/1" },
+    "tool": { "type": "string" },
+    "tool_version": { "type": "string" },
+    "generated_unix_ms": { "type": "integer", "minimum": 0 },
+    "repo_root": { "type": "string" },
+    "state_dir": { "type": "string" },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "warn", "fail", "exit_code"],
+      "properties": {
+        "ok": { "type": "integer", "minimum": 0 },
+        "warn": { "type": "integer", "minimum": 0 },
+        "fail": { "type": "integer", "minimum": 0 },
+        "exit_code": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "status", "detail"],
+        "properties": {
+          "name": { "type": "string" },
+          "status": { "type": "string", "enum": ["ok", "warn", "fail"] },
+          "detail": { "type": "string" },
+          "data": {}
+        }
+      }
+    },
+    "python_invoked": { "type": "boolean" }
+  }
+}

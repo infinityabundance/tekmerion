@@ -1,0 +1,2 @@
+error [unknown-operation]: unknown command "verfy"
+recovery: did you mean `verify`? run `tekmerion help` for the command list

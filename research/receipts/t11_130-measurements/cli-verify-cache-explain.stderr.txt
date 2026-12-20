@@ -1,0 +1,2 @@
+{"level":"info","message":"run_id=run-1797781172288-2c53ecfe9a7e target=tests/fixtures/native/sub_add_64.cert kind=certificate renderer=json"}
+{"level":"info","message":"cache explanation: profile verify/certificate has 3 sample(s), 3 success(es), 0 failure(s), calibration factor 0.955 (2 observation(s)); resumed roles cached: 0"}
