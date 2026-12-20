@@ -1,0 +1,35 @@
+Tekmerion failure memory (deterministic, advisory only)
+source: research/failures verified=true; generated_by=tools/failure_memory.py
+counts: events=10 dead_ends=3 obstruction_classes=6
+
+Known dead ends (negative knowledge; never a proof refutation):
+- id=262769c80deebfff32f3b680f87fcde21d52cb0f347a444120bc359dacdf82db kind=semantic_gap authority=empirical_strategy_failure weight=1 attempts=1 may_exclude=false
+  domain: x86 typed lift: memory destination without a typed stored-limb address
+  statement: a memory destination without a typed stored-limb address cannot be lifted into the carry recurrence
+  tasks: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT
+  events: 2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83
+- id=92152724023468a4a9abcb85e50750ef9c18e8991508d8243f1e840d74128b3b kind=semantic_gap authority=empirical_strategy_failure weight=1 attempts=1 may_exclude=false
+  domain: x86 madd answer path: nested-only phase assembly
+  statement: requiring a nested phase pair leaves disjoint sequential phases unassembled in the madd answer path
+  tasks: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT
+  events: 0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256
+
+Obstruction classes observed in the failure store:
+- class=mathematical_residual events=5 dead_ends=0 categories=typed-residual
+- class=semantic_gap events=1 dead_ends=2 categories=unsupported-functionality
+
+Linear-certificate obstruction classes (src/tools/arith_derive/linear_certificate.rs): MissingMachineStateRelation, InsufficientCarryRepresentation, MissingAccumulatorBound, DependencyLostAtComposition, NonlinearOrOutsideFragment, Unclassified
+
+Failure events (never a refutation unless logical_invalidity=true):
+- id=0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256 outcome=residual kind=mathematical_residual category=typed-residual logical_invalidity=false status=current
+  attempt: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii456
+  obligation: sequential assembly of the principal transition with the stored-limb tail
+- id=2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83 outcome=unsupported_semantics kind=semantic_gap category=unsupported-functionality logical_invalidity=false status=current
+  attempt: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/lift-before-xcii456
+  obligation: carry recurrence over a memory destination in the x86 typed lift
+- id=742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e outcome=residual kind=mathematical_residual category=typed-residual logical_invalidity=false status=current
+  attempt: x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii457
+  obligation: kernel instantiation of the assembled cmadd phase recurrences
+
+Filter: protected_targets=40 prohibited_terms=27 dropped_records=0 reasons={}
+Limits: read-only advisory export; no exclusion authority is created; negative knowledge with empirical authority contributes scheduling_weight only; no proof tree, .bench artifact or human proof file is read; filtered records are dropped in full; generic reasons only, never the matched value; deterministic output; contains no timestamp or machine path

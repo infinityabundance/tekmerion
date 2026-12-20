@@ -1,0 +1,22 @@
+# T11.131.7b protected-path and baseline checks
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ git status --short -- TODO.md research/todo-* research/axis-a tools/*.py tools/bridge*.ml research/decisions
+$ git status --short
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_7b-measurements/
+?? research/receipts/t11_131_7b-rust-cache-benchmark-report-tools.md
+?? src/bin/failure_memory.rs
+?? src/bin/incremental_dsfb_bench.rs
+?? src/bin/rate_confidence_report.rs
+?? src/bin/rate_stats.rs
+?? src/tools/failure_memory.rs
+?? src/tools/incremental_dsfb_bench.rs
+?? src/tools/rate_confidence_report.rs
+?? src/tools/rate_stats.rs
+?? tests/fixtures/t11_131_7b/
+?? tests/t11_131_7b_report_benchmark_tools.rs

@@ -1,0 +1,87 @@
+{
+  "counts": {
+    "failure_events": 0,
+    "known_dead_ends": 1,
+    "obstruction_classes": 1
+  },
+  "failure_events": [],
+  "filter": {
+    "dropped_events": 2,
+    "dropped_known_dead_ends": 2,
+    "dropped_reasons": {
+      "prohibited-term": 2,
+      "protected-target-hint": 2
+    },
+    "policy": "drop the whole record when any exported string contains a protected reserve target id or a prohibited term; post-scan the full JSON and prompt text fail-closed",
+    "prohibited_term_count": 9,
+    "protected_target_count": 1
+  },
+  "generated_by": "tools/failure_memory.py",
+  "known_dead_ends": [
+    {
+      "attempts": 1,
+      "authority": "empirical_strategy_failure",
+      "domain": "synthetic clean domain",
+      "events": [
+        "3e1de22f0dc18f972637ab493a20f3bfb162a05b13e8cc321e2fe3603ad29d62"
+      ],
+      "evidence": [
+        {
+          "detail": "synthetic dead end",
+          "source": "test"
+        }
+      ],
+      "excluding_entry": null,
+      "exclusion_authority": "scheduling_weight_only",
+      "id": "89ef4b7c3ef3f46155672ea41ffc557b43c2f59391eeabeb7e575c6b872aefc6",
+      "kind": "semantic_gap",
+      "may_exclude": false,
+      "scheduling_weight": 2,
+      "source_record": "research/failures/negative/89ef4b7c3ef3f46155672ea41ffc557b43c2f59391eeabeb7e575c6b872aefc6.json",
+      "statement": "known clean dead end: do not require the impossible synthetic order",
+      "tasks": [
+        "x86.synthetic_clean.CLEAN_CORRECT"
+      ]
+    }
+  ],
+  "limits": [
+    "read-only advisory export; no exclusion authority is created",
+    "negative knowledge with empirical authority contributes scheduling_weight only",
+    "no proof tree, .bench artifact or human proof file is read",
+    "filtered records are dropped in full; generic reasons only, never the matched value",
+    "deterministic output; contains no timestamp or machine path"
+  ],
+  "linear_certificate_obstruction_classes": {
+    "available": true,
+    "note": "names parsed from the enum declaration; no semantic inference",
+    "sha256": "5cae08da7e5939eedbb52e72fde419946ceabdd997f05174e5f1110c4687d09e",
+    "source": "src/tools/arith_derive/linear_certificate.rs",
+    "variant_count": 2,
+    "variants": [
+      "MissingTerm",
+      "ExtraCarry"
+    ]
+  },
+  "obstruction_classes": [
+    {
+      "class": "semantic_gap",
+      "epistemic_categories": [],
+      "failure_event_count": 0,
+      "negative_knowledge_count": 1,
+      "record_ids": [
+        "89ef4b7c3ef3f46155672ea41ffc557b43c2f59391eeabeb7e575c6b872aefc6"
+      ],
+      "tasks": [
+        "x86.synthetic_clean.CLEAN_CORRECT"
+      ]
+    }
+  ],
+  "query": {
+    "authority": null,
+    "domain": null,
+    "event": null,
+    "kind": "semantic_gap",
+    "task": null
+  },
+  "schema": "tekmerion.failure-memory-query/v1"
+}

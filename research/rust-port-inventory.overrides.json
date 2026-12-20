@@ -341,7 +341,7 @@
     "tools/dev_corpus_mont.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: partial port only \u2014 constants and `build_montmul_instructions` are native in src/tools/dev_corpus_mont.rs and match the Python layout fixture, but the 1894-line CLI (render/emit/assemble/selfcheck/query modes) is not ported; do not treat it as complete."
+      "notes": "Pending exact blocker: partial port only — constants and `build_montmul_instructions` are native in src/tools/dev_corpus_mont.rs and match the Python layout fixture, but the 1894-line CLI (render/emit/assemble/selfcheck/query modes) is not ported; do not treat it as complete."
     },
     "tools/dev_corpus_tomont.py": {
       "status": "pending",
@@ -571,102 +571,102 @@
     "tools/modular_arith.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 2,782-line modular-arithmetic reference library/CLI (1,190-line Python test suite belongs to T11.131.8); no port started; needs native integer/rational primitives and full fixture capture."
+      "notes": "T11.131.7b pending blocker: 2,782-line modular-arithmetic reference library/CLI (1,190-line Python test suite belongs to T11.131.8); no port started; next step is native integer/rational primitives plus per-subcommand fixture capture."
     },
     "tools/product_lattice.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 1,957-line product-lattice recogniser with schedule/lattice/carry/refusal semantics; only the deterministic fixture generator is ported; recogniser itself unported."
+      "notes": "T11.131.7b pending blocker: 1,957-line ARM/x86 product-lattice recogniser with schedule/lattice/carry/refusal semantics; only the T11.131.7a deterministic fixture generator is ported; next step is decode/recognise parity fixtures."
     },
     "tools/instruction_sim_cache.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 2,013-line task-local instruction-effect/prefix-simulation cache with execution protocol, serialization and self-test; unported."
+      "notes": "T11.131.7b pending blocker: 2,013-line task-local instruction-effect/prefix-simulation cache with execution protocol, serialization and self-test; unported; next step is native decoder/effect fixtures over committed .o fixtures."
     },
     "tools/lemma_cache.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 1,580-line content-addressed lemma cache with validation, serialization and refusal policy; unported."
+      "notes": "T11.131.7b pending blocker: 1,580-line content-addressed lemma cache with validation, serialization and refusal policy; unported; next step is native identity/recheck graph fixtures."
     },
     "tools/engine_prediction.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 1,508-line engine-result prediction/calibration model and CLI; unported."
+      "notes": "T11.131.7b pending blocker: 1,508-line engine-result prediction/calibration model and CLI; unported; next step is log validation/append/report fixtures."
     },
     "tools/concrete_counterexample.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 1,399-line concrete counterexample search harness integrating mutation/experiment data; unported."
+      "notes": "T11.131.7b pending blocker: 1,399-line concrete counterexample search harness integrating mutation/experiment data; unported; next step is ARM/x86 emulator and refusal fixtures."
     },
     "tools/linear_bound_cert.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 1,635-line linear-bound certificate parser/finder/CLI with exact arithmetic and refusal classes; unported."
+      "notes": "T11.131.7b pending blocker: 1,635-line exact rational linear-bound certificate parser/finder/CLI; unported; next step is native rational simplex/Farkas plus certificate/golden fixtures."
     },
     "tools/math_state_snapshot.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 2,634-line mathematical-state snapshot/trust-fence/restore tool; unported."
+      "notes": "T11.131.7b pending blocker: 2,634-line mathematical-state snapshot/trust-fence/restore tool; unported; next step is native snapshot/fence fixtures."
     },
     "tools/tiered_exact_arith_bench.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 572-line rustc-compile benchmark harness around existing tools/tiered_exact_arith.rs; timings/VmHWM are nondeterministic and bounded temp compile/run fixtures plus structural parity remain to be built."
+      "notes": "T11.131.7b pending blocker: 572-line rustc-compile benchmark harness around tools/tiered_exact_arith.rs; timings/VmHWM are nondeterministic; next step is bounded harness port with deterministic stub compile/run fixtures and structural parity (analogous to the ported incremental_dsfb_bench)."
     },
     "tools/sparse_linear_bench.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 451-line rustc-compile benchmark harness around tools/sparse_linear_cert.rs and tools/native_arith_check.rs; timings/VmHWM nondeterministic; bounded harness port and structural parity pending."
+      "notes": "T11.131.7b pending blocker: 451-line rustc-compile benchmark harness around tools/sparse_linear_cert.rs and tools/native_arith_check.rs; timings/VmHWM nondeterministic; next step is bounded harness port including deterministic synthetic system generation and stub parity."
     },
     "tools/incremental_dsfb_bench.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 286-line rustc-compile benchmark harness around tools/incremental_dsfb.rs and tools/native_arith_check.rs; timings/VmHWM nondeterministic; bounded harness port pending."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7b-rust-cache-benchmark-report-tools.md",
+      "notes": "T11.131.7b port: src/tools/incremental_dsfb_bench.rs + src/bin/incremental_dsfb_bench.rs. Bounded temporary rustc compile/run harness over committed incremental-DSFB fixtures with the same report document and refusal paths; structural parity is byte-identical under a deterministic stub rustc/tool fixture (tests run no real benchmark); real timing/VmHWM fields remain host-dependent as in Python."
     },
     "tools/bounded_parallel_bench.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 539-line rustc-compile benchmark harness around tools/bounded_parallel.rs at 1/2/4 workers; timing/worker-bound outputs depend on host memory and scheduling; bounded harness port pending."
+      "notes": "T11.131.7b pending blocker: 539-line rustc-compile benchmark harness around tools/bounded_parallel.rs at 1/2/4 workers; timing/worker-bound outputs depend on host memory and scheduling; next step is bounded harness port with stub parity."
     },
     "tools/acceleration_policy.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 1,080-line sealed-safe acceleration policy validator/contamination/isolation/firing-control tool over research/sealed/acceleration-policy.json and fixture objects; unported."
+      "notes": "T11.131.7b pending blocker: 1,080-line sealed-safe acceleration policy validator/contamination/isolation/firing-control tool over research/sealed/acceleration-policy.json and fixture objects; firing-control depends on the unported instruction_sim_cache/lemma_cache modules; next step is porting the validator/checkers plus native cache dependencies."
     },
     "tools/attempt_budget.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 1,277-line kernel attempt-budget protocol/ledger CLI; unported (the separate attempt_ledger native port covers a different format)."
+      "notes": "T11.131.7b pending blocker: 1,277-line kernel attempt-budget protocol/ledger CLI; unported (the separate attempt_ledger native port covers a different format); next step is protocol/ledger/table fixtures."
     },
     "tools/rate_stats.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 979-line Wilson-interval/sequential-stopping/protocol library+CLI; unported and is a dependency of rate_confidence_report."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7b-rust-cache-benchmark-report-tools.md",
+      "notes": "T11.131.7b port: src/tools/rate_stats.rs + src/bin/rate_stats.rs. Wilson score intervals (AS241 quantile), sequential stopping-rule validation/evaluation/checkpoint intervals, protocol validation and CLI commands wilson/evaluate/checkpoint/validate-protocol are native with recorded parity fixtures (22 commands plus refusal paths); no Python runtime."
     },
     "tools/rate_confidence_report.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 932-line committed-evidence rate report builder/checker over multiple research JSON/CSV/receipt inputs; depends on rate_stats and unported."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7b-rust-cache-benchmark-report-tools.md",
+      "notes": "T11.131.7b port: src/tools/rate_confidence_report.rs + src/bin/rate_confidence_report.rs, built on native rate_stats. All 28 rates, sources, not_converted entries, JSON/Markdown rendering, --write/--check and refusal paths are native; committed --check passes and fixture-root write/check bytes match recorded Python outputs."
     },
     "tools/failure_memory.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 835-line failure-memory/dedup/ledger tool; unported."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7b-rust-cache-benchmark-report-tools.md",
+      "notes": "T11.131.7b port: src/tools/failure_memory.rs + src/bin/failure_memory.rs, using native failure_store. Protected-target/prohibited-term leakage filter, deterministic export/prompt/query/check commands, synthetic drop-in-full refusal and store verification are native; committed export/check/query/prompt and synthetic fixture outputs match Python byte-for-byte without a Python store module."
     },
     "tools/current_evidence.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 1,520-line replay/audit/self-test CLI; only the evidence-bound subset used by evidence_dimensions exists natively in src/tools/current_evidence.rs (T11.131.2b); replay resolve/audit/self-test unported."
+      "notes": "T11.131.7b pending blocker: 1,520-line replay/audit/self-test CLI; the evidence-bound subset used by evidence_dimensions exists natively in src/tools/current_evidence.rs (T11.131.2b); remaining next step is native CLI audit/evidence-bundle loaders and the 76-case self-test."
     },
     "tools/pending_repair_ledger.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 1,871-line self-containment pending-repair ledger generator/validator/CLI; unported."
+      "notes": "T11.131.7b pending blocker: 1,871-line self-containment pending-repair ledger generator/validator/CLI; unported; depends on the pending native answer_self_containment scanner surface; next step is ledger/origin/strategy fixtures."
     },
     "tools/sealed_report.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 1,137-line sealed population report/CSV/census/plan validator and JSON/Markdown writer; unported."
+      "notes": "T11.131.7b pending blocker: 1,137-line sealed population report/CSV/census/plan validator and JSON/Markdown writer; unported; next step is native CSV/census/plan validation and byte-identical committed report fixtures."
     }
   }
 }

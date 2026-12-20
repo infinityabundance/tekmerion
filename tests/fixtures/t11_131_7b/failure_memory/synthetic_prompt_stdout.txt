@@ -1,0 +1,24 @@
+Tekmerion failure memory (deterministic, advisory only)
+source: research/failures verified=true; generated_by=tools/failure_memory.py
+counts: events=1 dead_ends=1 obstruction_classes=2
+
+Known dead ends (negative knowledge; never a proof refutation):
+- id=89ef4b7c3ef3f46155672ea41ffc557b43c2f59391eeabeb7e575c6b872aefc6 kind=semantic_gap authority=empirical_strategy_failure weight=2 attempts=1 may_exclude=false
+  domain: synthetic clean domain
+  statement: known clean dead end: do not require the impossible synthetic order
+  tasks: x86.synthetic_clean.CLEAN_CORRECT
+  events: 3e1de22f0dc18f972637ab493a20f3bfb162a05b13e8cc321e2fe3603ad29d62
+
+Obstruction classes observed in the failure store:
+- class=mathematical_residual events=1 dead_ends=0 categories=typed-residual
+- class=semantic_gap events=0 dead_ends=1 categories=none
+
+Linear-certificate obstruction classes (src/tools/arith_derive/linear_certificate.rs): MissingTerm, ExtraCarry
+
+Failure events (never a refutation unless logical_invalidity=true):
+- id=3e1de22f0dc18f972637ab493a20f3bfb162a05b13e8cc321e2fe3603ad29d62 outcome=residual kind=mathematical_residual category=typed-residual logical_invalidity=false status=current
+  attempt: x86.synthetic_clean.CLEAN_CORRECT/close
+  obligation: clean synthetic obligation
+
+Filter: protected_targets=1 prohibited_terms=9 dropped_records=4 reasons={"prohibited-term": 2, "protected-target-hint": 2}
+Limits: read-only advisory export; no exclusion authority is created; negative knowledge with empirical authority contributes scheduling_weight only; no proof tree, .bench artifact or human proof file is read; filtered records are dropped in full; generic reasons only, never the matched value; deterministic output; contains no timestamp or machine path

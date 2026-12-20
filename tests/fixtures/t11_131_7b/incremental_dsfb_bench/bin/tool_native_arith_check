@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "native_arith_check: OK"
+exit 0

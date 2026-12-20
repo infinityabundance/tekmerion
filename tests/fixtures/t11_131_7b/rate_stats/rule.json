@@ -1,0 +1,19 @@
+{
+  "schema": "tekmerion.sequential-stopping-rule/v1",
+  "rule_id": "test-plan-v1",
+  "target_mode": "fixed_ordered_list",
+  "targets": ["T1", "T2", "T3"],
+  "per_target_attempt_budget": 1,
+  "checkpoints": [
+    {"after_targets": 2, "stop_success_if_successes_at_least": 2, "stop_refusal_if_failures_at_least": 2},
+    {"after_targets": 3, "stop_success_if_successes_at_least": 2, "stop_refusal_if_failures_at_least": 2}
+  ],
+  "stopping_policy": {
+    "allow_extension_beyond_budget": false,
+    "allow_target_reordering": false,
+    "allow_post_hoc_checkpoint": false,
+    "allow_target_selection_after_results": false,
+    "stop_on_first_preregistered_trigger": true
+  },
+  "confidence_level": 0.95
+}

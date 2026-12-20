@@ -1,0 +1,1 @@
+{"certificate_digests_equal":true,"certificate_success":true,"accepted_incremental":2,"accepted_full_recompute":2,"incremental":{"min_ms":1.0,"median_ms":2.0,"mean_ms":2.0,"p95_ms":2.5,"max_ms":3.0},"full_recompute":{"min_ms":3.0,"median_ms":4.0,"mean_ms":4.0,"p95_ms":4.5,"max_ms":5.0},"speedup_median":2.0,"ops_reduction_factor":1.5,"process_peak_rss_kb":4096}

@@ -1,0 +1,28 @@
+#!/bin/sh
+cmd="$1"
+system="$2"
+case "$system" in
+  *net_top12*) tag=top12 ;;
+  *net_top*) tag=top ;;
+  *fold4_missing_terminal*) tag=fold4 ;;
+  *) echo "unknown system $system" >&2; exit 1 ;;
+esac
+dir=$(dirname "$0")
+if [ "$cmd" = "run" ]; then
+  prev=""
+  out=""
+  for arg in "$@"; do
+    if [ "$prev" = "--out" ]; then out="$arg"; fi
+    prev="$arg"
+  done
+  cp "$dir/cert_$tag" "$out"
+  cat "$dir/run_$tag.json"
+  echo "peak_rss_kb=1234" >&2
+  exit 0
+fi
+if [ "$cmd" = "bench" ]; then
+  cat "$dir/bench_$tag.json"
+  exit 0
+fi
+echo "bad command" >&2
+exit 2

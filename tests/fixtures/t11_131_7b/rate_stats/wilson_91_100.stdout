@@ -1,0 +1,1 @@
+{"centre":0.894832665735,"confidence":0.95,"defined":true,"estimate":0.91,"half_width":0.057094794262,"high":0.951927459997,"k":91,"low":0.837737871473,"method":"wilson-score","n":100,"reason":null,"schema":"tekmerion.wilson-interval/v1","z":1.95996398454}

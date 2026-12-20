@@ -1,0 +1,50 @@
+{
+  "schema": "tekmerion.sequential-stopping-rule-protocol/v1",
+  "rule_id": "reserve-spend-sequential-v1",
+  "title": "Preregistered sequential stopping rule for future protected reserve spends",
+  "governs": "future protected reserve-spend preregistrations created after the commit that adds this file",
+  "retroactive": false,
+  "does_not_change": [
+    "research/sealed/reserve3/preregistration.json (reserve3 attempt 1, voided append-only)",
+    "research/sealed/reserve3/attempt2/preregistration.json (reserve3 attempt 2, spent)"
+  ],
+  "target_selection": {
+    "must_be_fixed_in_advance": true,
+    "allowed_modes": [
+      "fixed_ordered_list",
+      "fixed_target_budget"
+    ],
+    "fixed_target_budget_requires_fixed_order_pool": true,
+    "reordering_allowed": false,
+    "post_result_selection_allowed": false
+  },
+  "max_targets_per_sequence": 3,
+  "per_target_attempt_budget": 1,
+  "checkpoints": [
+    {
+      "after_targets": 2,
+      "stop_success_if_successes_at_least": 2,
+      "stop_refusal_if_failures_at_least": 2
+    },
+    {
+      "after_targets": 3,
+      "stop_success_if_successes_at_least": 2,
+      "stop_refusal_if_failures_at_least": 2
+    }
+  ],
+  "stopping_policy": {
+    "allow_extension_beyond_budget": false,
+    "allow_target_reordering": false,
+    "allow_post_hoc_checkpoint": false,
+    "allow_target_selection_after_results": false,
+    "stop_on_first_preregistered_trigger": true
+  },
+  "rate_reporting": {
+    "method": "wilson-score",
+    "confidence_level": 0.95,
+    "require_interval_on_every_rate": true,
+    "zero_trials_policy": "explicit-undefined-no-interval",
+    "source_tool": "tools/rate_stats.py"
+  },
+  "notes": "A concrete future preregistration must fix its ordered target ids in advance and instantiate this protocol via tools/rate_stats.py protocol_to_rule. No sequence may include more than 3 targets or more than 1 attempt per target, no target may be reordered or selected after results, no checkpoint outside this list may be used, and no extension beyond the preregistered budget is permitted. Every reported rate k/n must carry its 95% Wilson score interval from tools/rate_stats.py; n=0 is reported as explicitly undefined. This rule does not retroactively change reserve3 attempt 1 or attempt 2."
+}

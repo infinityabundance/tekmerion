@@ -1,0 +1,1 @@
+{"checkpoint":2,"interval":{"confidence":0.95,"defined":false,"estimate":null,"high":null,"k":0,"low":null,"method":"wilson-score","n":0,"reason":"no_trials","schema":"tekmerion.wilson-interval/v1","z":1.95996398454},"preregistered_checkpoint":true,"rule_id":"test-plan-v1","schema":"tekmerion.checkpoint-wilson-interval/v1"}

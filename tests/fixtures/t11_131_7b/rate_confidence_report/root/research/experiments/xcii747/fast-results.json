@@ -1,0 +1,4908 @@
+{
+  "baseline": {
+    "bounded": true,
+    "budget_exhausted": false,
+    "cases_planned": 260,
+    "cases_run": 260,
+    "counterexample": null,
+    "coverage": {
+      "alias_modes": [
+        "disjoint",
+        "exact_x",
+        "forward_x",
+        "backward_x"
+      ],
+      "boundary_cases_per_alias_mode": 24,
+      "by_alias_mode": {
+        "backward_x": 65,
+        "disjoint": 65,
+        "exact_x": 65,
+        "forward_x": 65
+      },
+      "by_input_kind": {
+        "boundary": 96,
+        "carry": 36,
+        "random": 128
+      },
+      "carry_cases_per_alias_mode": 9,
+      "instructions_executed": 11440,
+      "max_cases": null,
+      "non_disjoint_alias_cases": 195,
+      "random_cases_per_alias_mode": 32
+    },
+    "coverage_limited": true,
+    "detection_ms": null,
+    "instruction_count": 44,
+    "limits": [
+      "bounded concrete search only; proves_correct is always false",
+      "supported instruction set is a straight-line ARM64 subset (no branches)",
+      "random cases are deterministic from the recorded seed; no coverage guarantee",
+      "minimisation is a bounded greedy reduction, not a global minimum"
+    ],
+    "proves_correct": false,
+    "rejected": false,
+    "routine_sha256": "a29d788565c0e2a4a9bea546fd225f3f54d1de8df50c4f8da6984ecd20d9edeb",
+    "schema": "tekmerion.mutation-result/v1",
+    "status": "no_counterexample_found",
+    "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT",
+    "total_ms": 9.5128
+  },
+  "baseline_proves_correct": false,
+  "excluded_instructions": [
+    {
+      "index": 41,
+      "instruction": "mov\tx20, x22",
+      "reason": "dead: writes are not read by any later instruction and it is not a store"
+    }
+  ],
+  "fast_mutation_score": "91/100",
+  "guard_bits": 320,
+  "killed_fast": 91,
+  "limits": [
+    "fast concrete search is a bounded development oracle, not a proof of correctness",
+    "mutants not in the kernel subset are labelled counterexample-search-only",
+    "no coverage, reserve, admission or soundness claim is made"
+  ],
+  "mutant_count": 100,
+  "mutants": [
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "ldr",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x78dde6e5fd29f054",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 0: ldr\tx3, [x2]",
+      "detection_ms": 0.1732,
+      "id": "M001",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "ldr",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x1715609f7c746c69",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 1: ldr\tx4, [x2, #0x8]",
+      "detection_ms": 0.1556,
+      "id": "M002",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "ldr",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0xb54cda58fbbee87e",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 2: ldr\tx5, [x2, #0x10]",
+      "detection_ms": 0.1502,
+      "id": "M003",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "ldr",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x538454127b096493",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 3: ldr\tx6, [x2, #0x18]",
+      "detection_ms": 0.1486,
+      "id": "M004",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "ldr",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0xf1bbcdcbfa53e0a8",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 4: ldr\tx7, [x2, #0x20]",
+      "detection_ms": 0.1476,
+      "id": "M005",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "ldr",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8ff34785799e5cbd"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 5: ldr\tx8, [x2, #0x28]",
+      "detection_ms": 0.1464,
+      "id": "M006",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0xfa8cfc37711c2db9",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 6: mov\tx20, xzr",
+      "detection_ms": 0.1084,
+      "id": "M007",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x98c475f0f066a9ce",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 7: mul\tx21, x3, x1",
+      "detection_ms": 0.105,
+      "id": "M008",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "umulh",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x36fbefaa6fb125e3",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 8: umulh\tx22, x3, x1",
+      "detection_ms": 0.1061,
+      "id": "M009",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "adds",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 9: adds\tx21, x21, x20",
+      "detection_ms": 0.1408,
+      "id": "M010",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "adc",
+      "defect": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "drop instruction 10: adc\tx22, x22, xzr",
+      "equivalence_reason": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M011",
+      "killed_fast": false,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 5,
+      "category": "mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 75
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 11: mov\tx20, x22",
+      "detection_ms": 0.2964,
+      "id": "M012",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "str",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x5a5a5a5a5a5a5a5a",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 12: str\tx21, [x0]",
+      "detection_ms": 0.1158,
+      "id": "M013",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 13: mul\tx21, x4, x1",
+      "detection_ms": 0.1476,
+      "id": "M014",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 8,
+      "category": "umulh",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 71
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 14: umulh\tx22, x4, x1",
+      "detection_ms": 0.3934,
+      "id": "M015",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 5,
+      "category": "adds",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 75
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 15: adds\tx21, x21, x20",
+      "detection_ms": 0.2822,
+      "id": "M016",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 138,
+      "category": "adc",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x1000000000000000",
+          "0x07a5e69ff078f926",
+          "0x200b2097bbe00bc6",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 111
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x1000000000000000",
+          "0x07a5e69ff078f926",
+          "0x200b2097bbe00bc5",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x807c9ce234080a61",
+          "0x1000000000000000",
+          "0x3fd819967b484880",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 16: adc\tx22, x22, xzr",
+      "detection_ms": 4.8513,
+      "id": "M017",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 8,
+      "category": "mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 71
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 17: mov\tx20, x22",
+      "detection_ms": 0.4098,
+      "id": "M018",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "str",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x5a5a5a5a5a5a5a5a",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 18: str\tx21, [x0, #0x8]",
+      "detection_ms": 0.1161,
+      "id": "M019",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 5,
+      "category": "mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 75
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 19: mul\tx21, x5, x1",
+      "detection_ms": 0.2809,
+      "id": "M020",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 11,
+      "category": "umulh",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 71
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 20: umulh\tx22, x5, x1",
+      "detection_ms": 0.5084,
+      "id": "M021",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 5,
+      "category": "adds",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 75
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 21: adds\tx21, x21, x20",
+      "detection_ms": 0.2859,
+      "id": "M022",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 134,
+      "category": "adc",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0xb000000000000000",
+          "0x0074540b6b377c21",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 80
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0xb000000000000000",
+          "0x0074540b6b377c21",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x7395c821fdd81b1a",
+          "0x0000000000000000",
+          "0x3800000000000000",
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 22: adc\tx22, x22, xzr",
+      "detection_ms": 4.7348,
+      "id": "M023",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 11,
+      "category": "mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 71
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 23: mov\tx20, x22",
+      "detection_ms": 0.5184,
+      "id": "M024",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "str",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x5a5a5a5a5a5a5a5a",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 24: str\tx21, [x0, #0x10]",
+      "detection_ms": 0.116,
+      "id": "M025",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 5,
+      "category": "mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 75
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 25: mul\tx21, x6, x1",
+      "detection_ms": 0.2785,
+      "id": "M026",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 14,
+      "category": "umulh",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 71
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 26: umulh\tx22, x6, x1",
+      "detection_ms": 0.6172,
+      "id": "M027",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 5,
+      "category": "adds",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 75
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 27: adds\tx21, x21, x20",
+      "detection_ms": 0.2864,
+      "id": "M028",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 134,
+      "category": "adc",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x1c763fde7d4e17e5",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 80
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x1c763fde7d4e17e5",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0xe391ccb1fdd8131e",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x4000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 28: adc\tx22, x22, xzr",
+      "detection_ms": 4.7794,
+      "id": "M029",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 14,
+      "category": "mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 71
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 29: mov\tx20, x22",
+      "detection_ms": 0.6304,
+      "id": "M030",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "str",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x5a5a5a5a5a5a5a5a",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 30: str\tx21, [x0, #0x18]",
+      "detection_ms": 0.1153,
+      "id": "M031",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 5,
+      "category": "mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 75
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 31: mul\tx21, x7, x1",
+      "detection_ms": 0.2803,
+      "id": "M032",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 17,
+      "category": "umulh",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 71
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 32: umulh\tx22, x7, x1",
+      "detection_ms": 0.7312,
+      "id": "M033",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 5,
+      "category": "adds",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 75
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 33: adds\tx21, x21, x20",
+      "detection_ms": 0.2818,
+      "id": "M034",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 133,
+      "category": "adc",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x2000000000000000",
+          "0x1d9173fc7e5bf1e3",
+          "0x0000000000000002"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 80
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x2000000000000000",
+          "0x1d9173fc7e5bf1e3",
+          "0x0000000000000001"
+        ],
+        "values_hex": [
+          "0xa00c402010108880",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x6240000000000000",
+          "0x0000000000000003",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 34: adc\tx22, x22, xzr",
+      "detection_ms": 4.6672,
+      "id": "M035",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 17,
+      "category": "mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 71
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 35: mov\tx20, x22",
+      "detection_ms": 0.7369,
+      "id": "M036",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "str",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x5a5a5a5a5a5a5a5a",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 36: str\tx21, [x0, #0x20]",
+      "detection_ms": 0.1156,
+      "id": "M037",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 37: mul\tx21, x8, x1",
+      "detection_ms": 0.3191,
+      "id": "M038",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "umulh",
+      "defect": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "drop instruction 38: umulh\tx22, x8, x1",
+      "equivalence_reason": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M039",
+      "killed_fast": false,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 5,
+      "category": "adds",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 75
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 39: adds\tx21, x21, x20",
+      "detection_ms": 0.2875,
+      "id": "M040",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "adc",
+      "defect": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "drop instruction 40: adc\tx22, x22, xzr",
+      "equivalence_reason": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M041",
+      "killed_fast": false,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "str",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x5a5a5a5a5a5a5a5a"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "drop instruction 42: str\tx21, [x0, #0x28]",
+      "detection_ms": 0.1189,
+      "id": "M042",
+      "killed_fast": true,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "ldr",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 0: ldr\tx3, [x2] -> ldr x3, [x2, #0x8]",
+      "detection_ms": 0.1481,
+      "id": "M043",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 10,
+      "category": "ldr",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 1: ldr\tx4, [x2, #0x8] -> ldr x4, [x2, #0x10]",
+      "detection_ms": 0.4675,
+      "id": "M044",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 13,
+      "category": "ldr",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 2: ldr\tx5, [x2, #0x10] -> ldr x5, [x2, #0x18]",
+      "detection_ms": 0.578,
+      "id": "M045",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 16,
+      "category": "ldr",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 3: ldr\tx6, [x2, #0x18] -> ldr x6, [x2, #0x20]",
+      "detection_ms": 0.6861,
+      "id": "M046",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "ldr",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 4: ldr\tx7, [x2, #0x20] -> ldr x7, [x2, #0x28]",
+      "detection_ms": 0.2307,
+      "id": "M047",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "ldr",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 5: ldr\tx8, [x2, #0x28] -> ldr x8, [x2]",
+      "detection_ms": 0.1466,
+      "id": "M048",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 6: mov\tx20, xzr -> mov x20, x1",
+      "detection_ms": 0.1463,
+      "id": "M049",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 7: mul\tx21, x3, x1 -> umulh x21, x3, x1",
+      "detection_ms": 0.1442,
+      "id": "M050",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "umulh",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 8: umulh\tx22, x3, x1 -> mul x22, x3, x1",
+      "detection_ms": 0.1442,
+      "id": "M051",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "adds",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 9: adds\tx21, x21, x20 -> subs x21, x21, x20",
+      "detection_ms": 0.1078,
+      "id": "M052",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "adc",
+      "defect": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "flip instruction 10: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "equivalence_reason": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M053",
+      "killed_fast": false,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 11: mov\tx20, x22 -> mov x20, x21",
+      "detection_ms": 0.1887,
+      "id": "M054",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "str",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x5a5a5a5a5a5a5a5a",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 12: str\tx21, [x0] -> str x21, [x0, #0x8]",
+      "detection_ms": 0.1118,
+      "id": "M055",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 13: mul\tx21, x4, x1 -> umulh x21, x4, x1",
+      "detection_ms": 0.2324,
+      "id": "M056",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "umulh",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 14: umulh\tx22, x4, x1 -> mul x22, x4, x1",
+      "detection_ms": 0.2344,
+      "id": "M057",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "adds",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 15: adds\tx21, x21, x20 -> subs x21, x21, x20",
+      "detection_ms": 0.1106,
+      "id": "M058",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 138,
+      "category": "adc",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x1000000000000000",
+          "0x07a5e69ff078f926",
+          "0x200b2097bbe00bc6",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 111
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x1000000000000000",
+          "0x07a5e69ff078f926",
+          "0x200b2097bbe00bc5",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x807c9ce234080a61",
+          "0x1000000000000000",
+          "0x3fd819967b484880",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 16: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "detection_ms": 4.9266,
+      "id": "M059",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 17: mov\tx20, x22 -> mov x20, x21",
+      "detection_ms": 0.2457,
+      "id": "M060",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "str",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x5a5a5a5a5a5a5a5a",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 18: str\tx21, [x0, #0x8] -> str x21, [x0, #0x10]",
+      "detection_ms": 0.113,
+      "id": "M061",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 19: mul\tx21, x5, x1 -> umulh x21, x5, x1",
+      "detection_ms": 0.2328,
+      "id": "M062",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "umulh",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 20: umulh\tx22, x5, x1 -> mul x22, x5, x1",
+      "detection_ms": 0.2335,
+      "id": "M063",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "adds",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 21: adds\tx21, x21, x20 -> subs x21, x21, x20",
+      "detection_ms": 0.1098,
+      "id": "M064",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 134,
+      "category": "adc",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0xb000000000000000",
+          "0x0074540b6b377c21",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 80
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0xb000000000000000",
+          "0x0074540b6b377c21",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x7395c821fdd81b1a",
+          "0x0000000000000000",
+          "0x3800000000000000",
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 22: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "detection_ms": 4.8423,
+      "id": "M065",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 23: mov\tx20, x22 -> mov x20, x21",
+      "detection_ms": 0.246,
+      "id": "M066",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "str",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x5a5a5a5a5a5a5a5a",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 24: str\tx21, [x0, #0x10] -> str x21, [x0, #0x18]",
+      "detection_ms": 0.113,
+      "id": "M067",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 25: mul\tx21, x6, x1 -> umulh x21, x6, x1",
+      "detection_ms": 0.2292,
+      "id": "M068",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "umulh",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 26: umulh\tx22, x6, x1 -> mul x22, x6, x1",
+      "detection_ms": 0.2317,
+      "id": "M069",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "adds",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 27: adds\tx21, x21, x20 -> subs x21, x21, x20",
+      "detection_ms": 0.1104,
+      "id": "M070",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 134,
+      "category": "adc",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x1c763fde7d4e17e5",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 80
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x1c763fde7d4e17e5",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0xe391ccb1fdd8131e",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x4000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 28: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "detection_ms": 4.8073,
+      "id": "M071",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 29: mov\tx20, x22 -> mov x20, x21",
+      "detection_ms": 0.2441,
+      "id": "M072",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "str",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x5a5a5a5a5a5a5a5a",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 30: str\tx21, [x0, #0x18] -> str x21, [x0, #0x20]",
+      "detection_ms": 0.1129,
+      "id": "M073",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 31: mul\tx21, x7, x1 -> umulh x21, x7, x1",
+      "detection_ms": 0.2301,
+      "id": "M074",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "umulh",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 32: umulh\tx22, x7, x1 -> mul x22, x7, x1",
+      "detection_ms": 0.2307,
+      "id": "M075",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "adds",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 33: adds\tx21, x21, x20 -> subs x21, x21, x20",
+      "detection_ms": 0.1105,
+      "id": "M076",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 133,
+      "category": "adc",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x2000000000000000",
+          "0x1d9173fc7e5bf1e3",
+          "0x0000000000000002"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 80
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x2000000000000000",
+          "0x1d9173fc7e5bf1e3",
+          "0x0000000000000001"
+        ],
+        "values_hex": [
+          "0xa00c402010108880",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x6240000000000000",
+          "0x0000000000000003",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 34: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "detection_ms": 4.7037,
+      "id": "M077",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000001"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 35: mov\tx20, x22 -> mov x20, x21",
+      "detection_ms": 0.2424,
+      "id": "M078",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "str",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x5a5a5a5a5a5a5a5a",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 36: str\tx21, [x0, #0x20] -> str x21, [x0, #0x28]",
+      "detection_ms": 0.1123,
+      "id": "M079",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "mul",
+      "defect": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "flip instruction 37: mul\tx21, x8, x1 -> umulh x21, x8, x1",
+      "equivalence_reason": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M080",
+      "killed_fast": false,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "umulh",
+      "defect": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "flip instruction 38: umulh\tx22, x8, x1 -> mul x22, x8, x1",
+      "equivalence_reason": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M081",
+      "killed_fast": false,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 5,
+      "category": "adds",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 75
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0xffffffffffffffff"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 39: adds\tx21, x21, x20 -> subs x21, x21, x20",
+      "detection_ms": 0.2917,
+      "id": "M082",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "adc",
+      "defect": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "flip instruction 40: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "equivalence_reason": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M083",
+      "killed_fast": false,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 1,
+      "category": "str",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 0
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x5a5a5a5a5a5a5a5a"
+        ],
+        "values_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "flip instruction 42: str\tx21, [x0, #0x28] -> str x21, [x0]",
+      "detection_ms": 0.2032,
+      "id": "M084",
+      "killed_fast": true,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "adds+adc",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 9,10: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "detection_ms": 0.1515,
+      "id": "M085",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "adc+mov",
+      "defect": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "swap dependent instructions 10,11: adc\tx22, x22, xzr ; mov\tx20, x22",
+      "equivalence_reason": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M086",
+      "killed_fast": false,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 2,
+      "category": "str+mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 3
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 12,13: str\tx21, [x0] ; mul\tx21, x4, x1",
+      "detection_ms": 0.1596,
+      "id": "M087",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 138,
+      "category": "adds+adc",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x1000000000000000",
+          "0x07a5e69ff078f926",
+          "0x200b2097bbe00bc6",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 111
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x1000000000000000",
+          "0x07a5e69ff078f926",
+          "0x200b2097bbe00bc5",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x807c9ce234080a61",
+          "0x1000000000000000",
+          "0x3fd819967b484880",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 15,16: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "detection_ms": 4.9724,
+      "id": "M088",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 138,
+      "category": "adc+mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x1000000000000000",
+          "0x07a5e69ff078f926",
+          "0x200b2097bbe00bc6",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 111
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x1000000000000000",
+          "0x07a5e69ff078f926",
+          "0x200b2097bbe00bc5",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x807c9ce234080a61",
+          "0x1000000000000000",
+          "0x3fd819967b484880",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 16,17: adc\tx22, x22, xzr ; mov\tx20, x22",
+      "detection_ms": 4.9146,
+      "id": "M089",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 5,
+      "category": "str+mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 75
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 18,19: str\tx21, [x0, #0x8] ; mul\tx21, x5, x1",
+      "detection_ms": 0.2877,
+      "id": "M090",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 134,
+      "category": "adds+adc",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0xdc00000000000000",
+          "0x126f3b0b0efe1ed1",
+          "0x15d02921f81308bb",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 103
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0xdc00000000000000",
+          "0x126f3b0b0efe1ed1",
+          "0x15d02921f81308bb",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x73148cb1fc7a1b1e",
+          "0x3200000000000000",
+          "0x30862808522f258d",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 21,22: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "detection_ms": 4.719,
+      "id": "M091",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 134,
+      "category": "adc+mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0xb000000000000000",
+          "0x0074540b6b377c21",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 80
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0xb000000000000000",
+          "0x0074540b6b377c21",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x7395c821fdd81b1a",
+          "0x0000000000000000",
+          "0x3800000000000000",
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 22,23: adc\tx22, x22, xzr ; mov\tx20, x22",
+      "detection_ms": 4.7454,
+      "id": "M092",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 5,
+      "category": "str+mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 75
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 24,25: str\tx21, [x0, #0x10] ; mul\tx21, x6, x1",
+      "detection_ms": 0.2878,
+      "id": "M093",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 135,
+      "category": "adds+adc",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0a0988741bf0010c",
+          "0x0436fff6e8259227",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 108
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0a0988741bf0010c",
+          "0x0436fff6e8259227",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x6224422476ee3138",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0afe8b4eb2512142",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 27,28: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "detection_ms": 4.7488,
+      "id": "M094",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 134,
+      "category": "adc+mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x1c763fde7d4e17e5",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 80
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x1c763fde7d4e17e5",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0xe391ccb1fdd8131e",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x4000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 28,29: adc\tx22, x22, xzr ; mov\tx20, x22",
+      "detection_ms": 4.8224,
+      "id": "M095",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 5,
+      "category": "str+mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 75
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000002",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x8000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 30,31: str\tx21, [x0, #0x18] ; mul\tx21, x7, x1",
+      "detection_ms": 0.2902,
+      "id": "M096",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 133,
+      "category": "adds+adc",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x231ff18780405784",
+          "0x0000000000000002"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 80
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x231ff18780405784",
+          "0x0000000000000001"
+        ],
+        "values_hex": [
+          "0xa088202310108800",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x6880000000000000",
+          "0x0000000000000003",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 33,34: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "detection_ms": 4.7219,
+      "id": "M097",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 133,
+      "category": "adc+mov",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x2000000000000000",
+          "0x1d9173fc7e5bf1e3",
+          "0x0000000000000002"
+        ],
+        "input_kind": "random",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 80
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x2000000000000000",
+          "0x1d9173fc7e5bf1e3",
+          "0x0000000000000001"
+        ],
+        "values_hex": [
+          "0xa00c402010108880",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x6240000000000000",
+          "0x0000000000000003",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 34,35: adc\tx22, x22, xzr ; mov\tx20, x22",
+      "detection_ms": 4.6796,
+      "id": "M098",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "cases_planned": 260,
+      "cases_run": 4,
+      "category": "str+mul",
+      "counterexample": {
+        "alias_mode": "disjoint",
+        "expected_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ],
+        "input_kind": "boundary",
+        "minimization": {
+          "budget": 512,
+          "budget_exhausted": false,
+          "global_minimum_claimed": false,
+          "method": "bounded-greedy-word-zero/small/msb-bit-clear/alias-simplify",
+          "trials": 8
+        },
+        "minimized": true,
+        "observed_hex": [
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000"
+        ],
+        "values_hex": [
+          "0x0000000000000001",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000000",
+          "0x0000000000000001",
+          "0x0000000000000000"
+        ]
+      },
+      "description": "swap dependent instructions 36,37: str\tx21, [x0, #0x20] ; mul\tx21, x8, x1",
+      "detection_ms": 0.2464,
+      "id": "M099",
+      "killed_fast": true,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "counterexample"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "adds+adc",
+      "defect": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "swap dependent instructions 39,40: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "equivalence_reason": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M100",
+      "killed_fast": false,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    }
+  ],
+  "random_cases": 32,
+  "row": {
+    "arch": "arm",
+    "instruction_count": 44,
+    "object_path": "research/dev-corpus/cmul/bignum_cmul_dev_n6.o",
+    "object_sha256": "0cfb7f91a2bda3da5e1a59d1a4a956104ca2c4ad01e3e166d0773fe7151f98bc",
+    "source_path": "research/dev-corpus/cmul/bignum_cmul_dev_n6.S",
+    "source_sha256": "7f260140d022aa11e2ec86eed04598f6a000fa4dc72f442febad6bc6f1cbcafd",
+    "statement_path": "research/dev-corpus/cmul/query_cmul_dev_n6.txt",
+    "statement_sha256": "d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11",
+    "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+  },
+  "schema": "tekmerion.mutation-harness/v1",
+  "seed": 11708,
+  "survived_fast": 9,
+  "survivors": [
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "adc",
+      "defect": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "drop instruction 10: adc\tx22, x22, xzr",
+      "equivalence_reason": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M011",
+      "killed_fast": false,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "umulh",
+      "defect": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "drop instruction 38: umulh\tx22, x8, x1",
+      "equivalence_reason": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M039",
+      "killed_fast": false,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "adc",
+      "defect": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "drop instruction 40: adc\tx22, x22, xzr",
+      "equivalence_reason": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M041",
+      "killed_fast": false,
+      "operator": "drop",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "adc",
+      "defect": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "flip instruction 10: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "equivalence_reason": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M053",
+      "killed_fast": false,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "mul",
+      "defect": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "flip instruction 37: mul\tx21, x8, x1 -> umulh x21, x8, x1",
+      "equivalence_reason": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M080",
+      "killed_fast": false,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "umulh",
+      "defect": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "flip instruction 38: umulh\tx22, x8, x1 -> mul x22, x8, x1",
+      "equivalence_reason": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M081",
+      "killed_fast": false,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "adc",
+      "defect": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "flip instruction 40: adc\tx22, x22, xzr -> add x22, x22, xzr",
+      "equivalence_reason": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M083",
+      "killed_fast": false,
+      "operator": "flip",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "adc+mov",
+      "defect": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "swap dependent instructions 10,11: adc\tx22, x22, xzr ; mov\tx20, x22",
+      "equivalence_reason": "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M086",
+      "killed_fast": false,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    },
+    {
+      "bounded": true,
+      "budget_exhausted": false,
+      "cases_planned": 260,
+      "cases_run": 260,
+      "category": "adds+adc",
+      "defect": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "description": "swap dependent instructions 39,40: adds\tx21, x21, x20 ; adc\tx22, x22, xzr",
+      "equivalence_reason": "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap",
+      "id": "M100",
+      "killed_fast": false,
+      "operator": "swap",
+      "proves_correct": false,
+      "status": "no_counterexample_found"
+    }
+  ],
+  "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT",
+  "width": 6
+}

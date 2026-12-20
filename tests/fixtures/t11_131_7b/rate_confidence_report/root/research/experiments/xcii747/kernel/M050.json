@@ -1,0 +1,54 @@
+{
+  "answer": ".bench/t111142/emit_arm_n6.answer",
+  "answer_sha256": "ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009",
+  "assemble": {
+    "command": "clang --target=aarch64-linux-gnu -c /mnt/1tb_kingston/Tekmerion/.bench/t111178/M050/M050.S -o /mnt/1tb_kingston/Tekmerion/.bench/t111178/M050/M050.o",
+    "object": ".bench/t111178/M050/M050.o",
+    "object_bytes": 696,
+    "object_sha256": "7f150b341e8642664644073d1124b4869774ede981aa3f156e80a5eb79314dbd",
+    "rc": 0
+  },
+  "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 900 16G -- /mnt/1tb_kingston/Tekmerion/tools/sealed_capture.sh --task arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT --arch arm --statement /mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt --library-dir .bench/t111142/lib --extra-module dev_moduli_cmul --answer .bench/t111142/emit_arm_n6.answer --object /mnt/1tb_kingston/Tekmerion/.bench/t111178/M050/M050.o --mc-name bignum_cmul_dev_n6_mc --exec-name P_CMUL_DEV_N6_EXEC --sealed-manifest /mnt/1tb_kingston/Tekmerion/.bench/t111178/M050/sealed-manifest.mutant.json --cap 16G --timeout 600 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t111178/M050/capture",
+  "kernel": {
+    "adjudicator_rejected": true,
+    "cap_fired": false,
+    "cap_refusal": false,
+    "checked_line": false,
+    "compile_failed": false,
+    "has_verdict_checked": false,
+    "killed": true,
+    "link_failed": false,
+    "pre_kernel_refusal": false,
+    "refused_line": true,
+    "sealed_capture_rc": 5,
+    "status": "killed_kernel_or_adjudicator",
+    "stderr_tail": "cap.sh: preflight memory available_gb=50 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0\nRejection: TacticException { detail: Diagnostic { text: \"the capture recorded a tactic exception\" } }\nsealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)\ncap.sh: group=2562690 rc=5 sampled_group_peak_rss_kb=39940 max_process_vmhwm_kb=6276 elapsed_s=40.443\n",
+    "stdout_tail": "57\nlibrary=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_arm.cmx sha256=77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f\nlibrary_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_arm.ml sha256=1dee0a1cce5c76ee50e99cee0ec1b90700cded16880069342f81ea0ef30aa92e\nlibrary=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405\nlibrary_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8\nobject=/mnt/1tb_kingston/Tekmerion/.bench/t111178/M050/M050.o sha256=7f150b341e8642664644073d1124b4869774ede981aa3f156e80a5eb79314dbd\nstatement=/mnt/1tb_kingston/Tekmerion/research/dev-corpus/cmul/query_cmul_dev_n6.txt sha256=d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11\nexpected_statement_source=sealed-manifest (conclusion derived in capture)\nexpected_object_sha256=7f150b341e8642664644073d1124b4869774ede981aa3f156e80a5eb79314dbd\nadjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=5a44c732bf662ca680ce1a201dbca9bf9eec9c52dbb6306ea13a9ab4f76e4130\nupstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_cmul_dev_n6.ml reachable=no read=no\nanswer=/mnt/1tb_kingston/Tekmerion/.bench/t111142/emit_arm_n6.answer sha256=ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009\nanswer_fed=/mnt/1tb_kingston/Tekmerion/.bench/t111178/M050/capture/answer.fed sha256=ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009\n===END MANIFEST===\nsealed_manifest=/mnt/1tb_kingston/Tekmerion/.bench/t111178/M050/sealed-manifest.mutant.json sha256=857a5873f69873888b862f6fb53e95cd86b0409c094f88c96cae1cac48a24c53\nsealed_manifest_statement_sha256=d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11\nexpected_statement_sha256=373134efc8dd56db9df57838ab6995c696ab62301ae0192394c128a75320ed48\n===EXEC CTOR=== ctor=ARM_MK_EXEC_RULE retried=0\n",
+    "tactic_exception": true
+  },
+  "killed": true,
+  "mutant": {
+    "category": "mul",
+    "description": "flip instruction 7: mul\tx21, x3, x1 -> umulh x21, x3, x1",
+    "id": "M050",
+    "index": 7,
+    "instruction_count": 44,
+    "instructions_sha256": "a24a9cc7b4ca1132b9446c043c2e15bce469871563d82057b017ce74d1d58d02",
+    "mutated": [
+      "umulh x21, x3, x1"
+    ],
+    "operator": "flip",
+    "original": [
+      "mul\tx21, x3, x1"
+    ]
+  },
+  "mutant_manifest": ".bench/t111178/M050/sealed-manifest.mutant.json",
+  "mutant_manifest_sha256": "857a5873f69873888b862f6fb53e95cd86b0409c094f88c96cae1cac48a24c53",
+  "original_object_sha256": "0cfb7f91a2bda3da5e1a59d1a4a956104ca2c4ad01e3e166d0773fe7151f98bc",
+  "original_statement_sha256": "d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11",
+  "schema": "tekmerion.mutation-harness/v1",
+  "source_path": ".bench/t111178/M050/M050.S",
+  "source_sha256": "02dd90a9cc2dbb44c68712e82b3f57801f83efab5739eb3ad1d4a4bd18204a26",
+  "status": "killed_kernel_or_adjudicator",
+  "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+}

@@ -1,0 +1,6 @@
+{
+  "schema": "tekmerion.sequential-stopping-rule-protocol/v1",
+  "rule_id": "bad",
+  "governs": "none",
+  "retroactive": true
+}

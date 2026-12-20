@@ -1,0 +1,27 @@
+{
+  "protocol": "tekmerion-sealed",
+  "version": 1,
+  "source_queries": "research/dev-corpus/cmul-real/ query files",
+  "source_targets": "private synthetic full-reduction cmul dev corpus (tools/dev_corpus_cmul_real.py)",
+  "synthetic": true,
+  "tasks": [
+    {
+      "arch": "x86",
+      "task": "x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT",
+      "object_path": "bignum_cmul_real_x86_p384.o",
+      "object_sha256": "fba2f67a45bfcd16c596d5216c62ccd76645b8be5ca47158f8068027ca7346d1",
+      "statement_path": "query_bignum_cmul_real_x86_p384.txt",
+      "statement_sha256": "0ab1682f37e880770a254ef7d2f349cb94c708edf7c3c4f3690738c5293c80c2",
+      "status": "valid"
+    },
+    {
+      "arch": "x86",
+      "task": "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT",
+      "object_path": "bignum_cmul_real_x86_p521.o",
+      "object_sha256": "c5d1a0cdec83f9b5951696d831479a15e018399e17ede50c37f217b21c90c2a8",
+      "statement_path": "query_bignum_cmul_real_x86_p521.txt",
+      "statement_sha256": "99c372e73b929c845d738fb481d2221c977e5dc0869840c929b27030ca34f40f",
+      "status": "valid"
+    }
+  ]
+}

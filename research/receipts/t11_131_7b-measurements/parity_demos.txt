@@ -1,0 +1,128 @@
+# T11.131.7b native parity demos (actual commands, outputs, exit codes, hashes)
+binaries: /mnt/1tb_kingston/Tekmerion/target/debug
+
+## rate_stats (fixture cwd tests/fixtures/t11_131_7b/rate_stats)
+$ rate_stats wilson 91 100
+rc=0 stdout_bytes=257 stdout_sha256=a6605f10b933847e37063152441eaaf2341f97b2b44d97baa6cb48ebdf7f49f9 stderr_bytes=0
+{"centre":0.894832665735,"confidence":0.95,"defined":true,"estimate":0.91,"half_width":0.057094794262,"high":0.951927459997,"k":91,"low":0.837737871473,"method":"wilson-score","n":100,"reason":null,"schema":"tekmerion.wilson-interval/v1","z
+$ rate_stats wilson 0 0
+rc=0 stdout_bytes=190 stdout_sha256=8480d0f2eb0744a014df996ed2fcadac78a77493fe9def761b630e2bae5300f2 stderr_bytes=0
+{"confidence":0.95,"defined":false,"estimate":null,"high":null,"k":0,"low":null,"method":"wilson-score","n":0,"reason":"no_trials","schema":"tekmerion.wilson-interval/v1","z":1.95996398454}
+
+$ rate_stats wilson 5 10 --pretty
+rc=0 stdout_bytes=296 stdout_sha256=97aee602f55b7931e72dbd1a80b38a8657a45d233d7f7f06eda5885c1ce986fe stderr_bytes=0
+{
+  "centre": 0.5,
+  "confidence": 0.95,
+  "defined": true,
+  "estimate": 0.5,
+  "half_width": 0.263406909487,
+  "high": 0.763406909487,
+  "k": 5,
+  "low": 0.236593090513,
+  "method": "wilson-score",
+  "n": 10,
+  "reason": null,
+  "schema":
+$ rate_stats evaluate --rule rule.json --observations obs_stop_success.json
+rc=0 stdout_bytes=901 stdout_sha256=70337b25e0ac1f5f3ad3a3ab07650ec1b4e132f3aba2288662a84bf7f6b2734b stderr_bytes=0
+{"checkpoint":2,"checkpoint_rate":{"centre":0.671190113753,"confidence":0.95,"defined":true,"estimate":1.0,"half_width":0.328809886247,"high":1.0,"k":2,"low":0.342380227507,"method":"wilson-score","n":2,"reason":null,"schema":"tekmerion.wil
+$ rate_stats evaluate --rule rule.json --observations obs_continued_after_stop.json
+rc=2 stdout_bytes=160 stdout_sha256=7dba7468b5fdf3f538288508372703fbda4e83bad124003710daeeabf8c5c4ba stderr_bytes=0
+{"error":{"code":"continued-after-stop","message":"observation[2] continues after deterministic decision stop-success-with-preregistered-evidence"},"ok":false}
+
+$ rate_stats checkpoint --rule rule.json --checkpoint 2 --k 1 --n 2 --pretty
+rc=0 stdout_bytes=480 stdout_sha256=8e30fc6661b054c120019737b40c4a04ffdee9e3352c6c5fc03e8ec938434edb stderr_bytes=0
+{
+  "checkpoint": 2,
+  "interval": {
+    "centre": 0.5,
+    "confidence": 0.95,
+    "defined": true,
+    "estimate": 0.5,
+    "half_width": 0.405468794266,
+    "high": 0.905468794266,
+    "k": 1,
+    "low": 0.094531205734,
+    "method": "wi
+$ rate_stats validate-protocol --protocol protocol.json
+rc=0 stdout_bytes=403 stdout_sha256=025e494f03e3e357288eae61715935f4682e12618bfca55243850db7be472d65 stderr_bytes=0
+{"checkpoints":[{"after_targets":2,"stop_refusal_if_failures_at_least":2,"stop_success_if_successes_at_least":2},{"after_targets":3,"stop_refusal_if_failures_at_least":2,"stop_success_if_successes_at_least":2}],"confidence_level":0.95,"max_
+$ rate_stats validate-protocol --protocol protocol_bad.json
+rc=2 stdout_bytes=135 stdout_sha256=08800fa4656781196eb82679a9e8cec1454342f7a0bdf508275c1acbbd84f595 stderr_bytes=0
+{"error":{"code":"invalid-protocol","message":"retroactive must be false; the protocol does not change anchored attempts"},"ok":false}
+
+
+## failure_memory
+$ failure_memory check
+rc=0 stdout_bytes=145 stdout_sha256=36e026d04c12b9c20744d3782de15fa8de2beb21cfb652f0843b00bbf7b2f082 stderr_bytes=0
+failure_memory: check=ok dead_ends=3 events=10 obstruction_classes=6 linear_classes=6 dropped_records=0 protected_targets=40 prohibited_terms=27
+
+$ failure_memory query --kind semantic_gap
+rc=0 stdout_bytes=4954 stdout_sha256=15ec933f7be1fe9272cea5f0832bd4d4f0ab9700ec542c507a2aeb92b0835371 stderr_bytes=0
+{
+  "counts": {
+    "failure_events": 1,
+    "known_dead_ends": 2,
+    "obstruction_classes": 1
+  },
+  "failure_events": [
+    {
+      "attempt": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/lift-before-xci
+$ failure_memory prompt --task cmadd
+rc=0 stdout_bytes=3142 stdout_sha256=438817008779fd9a5f5f7875f8c128cf0b0c45e01637d165cdadb832d6969950 stderr_bytes=0
+Tekmerion failure memory (deterministic, advisory only)
+source: research/failures verified=true; generated_by=tools/failure_memory.py
+counts: events=10 dead_ends=3 obstruction_classes=6
+
+Known dead en
+$ failure_memory --repo tests/fixtures/t11_131_7b/failure_memory/root export
+rc=0 stdout_bytes=7686 stdout_sha256=12a7eb85ff3bc7839e0f4d32ac00179bc6dd2cd49b6c3f1c0464a0c8688c1245 stderr_bytes=0
+{
+  "counts": {
+    "dropped_events": 2,
+    "dropped_known_dead_ends": 2,
+    "dropped_records": 4,
+    "exported_failure_events": 1,
+    "exported_known_dead_ends": 1,
+    "failure_store_obstruction
+$ failure_memory --repo tests/fixtures/t11_131_7b/failure_memory/root query --kind semantic_gap
+rc=0 stdout_bytes=2797 stdout_sha256=c67270731266fc333987e74bb19995239d4460569a2d2a8a7829ca6c15c67647 stderr_bytes=0
+{
+  "counts": {
+    "failure_events": 0,
+    "known_dead_ends": 1,
+    "obstruction_classes": 1
+  },
+  "failure_events": [],
+  "filter": {
+    "dropped_events": 2,
+    "dropped_known_dead_ends": 2,
+  
+$ failure_memory --repo tests/fixtures/t11_131_7b/failure_memory/root export --out /tmp/pd_fm_out
+rc=0 stdout=failure_memory: wrote /tmp/pd_fm_out/export.json and /tmp/pd_fm_out/prompt.txt export_sha256=12a7eb85ff3bc7839e0f4d32ac00179bc6dd2cd49b6c3f1c0464a0c8688c1245 prompt_sha256=07e4a6c1426ca248298118507e8dfdb29d8895260f3e2171b9741a380c04f976
+$ failure_memory --repo tests/fixtures/t11_131_7b/failure_memory/root check --dir /tmp/pd_fm_out
+failure_memory: check=ok dead_ends=1 events=1 obstruction_classes=2 linear_classes=2 dropped_records=4 protected_targets=1 prohibited_terms=9
+rc=0
+$ failure_memory --repo tests/fixtures/t11_131_7b/failure_memory/root check --dir /tmp/pd_fm_out  # after tamper
+failure_memory: check=FAIL drift /tmp/pd_fm_out/prompt.txt
+rc=1
+
+## rate_confidence_report
+$ rate_confidence_report --check
+rc=0 stdout_sha256=d37c44b69477414d9aae0357fbce5323af5ddc95d18ccdfd0a0530c4664f5c21 stderr_bytes=0
+rate_confidence_report: check=ok rates=28 not_converted=9 json=research/axis-a/rate-confidence-intervals.json md=research/axis-a/rate-confidence-intervals.md
+$ rate_confidence_report
+rc=0 stdout_bytes=74 stdout_sha256=715da700098ddad6bd00cc11c033aeb79faeff5a120b6c022f01bddea3229576 stderr_bytes=0
+rate_confidence_report: rates=28 not_converted=9 (use --write or --check)
+$ TEKMERION_REPO_ROOT=/tmp/pd_rcroot rate_confidence_report --write
+rate_confidence_report: wrote rates=28 not_converted=9 json=research/axis-a/rate-confidence-intervals.json md=research/axis-a/rate-confidence-intervals.md
+rc=0
+written_json_sha256=46a58db1f2f666ef547d8c8be9ac09d0416b887897477f44a9a0b55ab7ed4905 expected_json_sha256=46a58db1f2f666ef547d8c8be9ac09d0416b887897477f44a9a0b55ab7ed4905
+written_md_sha256=b8d70f1f7a94f2ae343c3bccc57419c7440d2bde861c2301eb11ace74aab2844 expected_md_sha256=b8d70f1f7a94f2ae343c3bccc57419c7440d2bde861c2301eb11ace74aab2844
+
+## incremental_dsfb_bench (deterministic stub rustc/tool fixture)
+$ PATH=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_7b/incremental_dsfb_bench/bin:$PATH incremental_dsfb_bench --out /tmp/pd_inc.json --iterations 2 --warmup 0
+rc=0 stdout=wrote /tmp/pd_inc.json (7662 bytes) report_sha256=9c410a7845b4785377239e20092b5c4630a98dd7ac3c09737b37db5544914f9c expected_sha256=9c410a7845b4785377239e20092b5c4630a98dd7ac3c09737b37db5544914f9c
+$ PATH=/tmp/empty-path incremental_dsfb_bench --out /tmp/pd_inc_missing.json --iterations 1
+rc=1 stdout_bytes=0 stderr=rustc not available

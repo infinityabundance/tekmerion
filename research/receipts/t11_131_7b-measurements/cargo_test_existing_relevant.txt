@@ -1,0 +1,47 @@
+$ tools/cap.sh --timeout 900 8G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --test t11_131_7b_report_benchmark_tools --test t11_131_7a_arithmetic_experiment_tools --test t11_131_0_1_inventory_foundation
+
+warning: method `with_record_id` is never used
+    --> src/tools/variant_target_manifest.rs:1801:8
+     |
+1800 | impl Refusal {
+     | ------------ method in this implementation
+1801 |     fn with_record_id(mut self, report: &PValue) -> Refusal {
+     |        ^^^^^^^^^^^^^^
+
+warning: `tekmerion` (lib) generated 75 warnings (run `cargo fix --lib -p tekmerion` to apply 40 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 0.01s
+     Running tests/t11_131_0_1_inventory_foundation.rs (target/debug/deps/t11_131_0_1_inventory_foundation-4836bd44e3077346)
+
+running 1 test
+test t11_131_0_inventory_cli_write_check_and_fail_closed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/t11_131_7a_arithmetic_experiment_tools.rs (target/debug/deps/t11_131_7a_arithmetic_experiment_tools-cf9f2b6eaba08d2c)
+
+running 9 tests
+test proof_dag_build_parity_and_refusals ... ok
+test conservation_digests_parity_and_refusals ... ok
+test go_addmulvvw_dims_check_parity_and_refusals ... ok
+test hand_choices_parity_recompute_and_refusals ... ok
+test product_lattice_fixtures_parity_and_staleness ... ok
+test go_addmulvvw_freeze_gate_parity_and_refusals ... ok
+test session_budget_parity_updates_and_refusals ... ok
+test calculus_metrics_parity_and_refusals ... ok
+test carry_mask_and_n25519_replay_parity ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.12s
+
+     Running tests/t11_131_7b_report_benchmark_tools.rs (target/debug/deps/t11_131_7b_report_benchmark_tools-6991d9dc529c6e3c)
+
+running 5 tests
+test fixtures_are_compact_and_contain_no_python ... ok
+test rate_stats_cli_parity_and_refusals ... ok
+test failure_memory_committed_and_synthetic_parity ... ok
+test incremental_dsfb_bench_structural_parity_and_refusals ... ok
+test rate_confidence_report_parity_write_and_refusals ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+cap.sh: group=2639457 rc=0 sampled_group_peak_rss_kb=50252 max_process_vmhwm_kb=30792 elapsed_s=3.505
+rc=0

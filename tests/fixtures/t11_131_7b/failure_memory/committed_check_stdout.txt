@@ -1,0 +1,1 @@
+failure_memory: check=ok dead_ends=3 events=10 obstruction_classes=6 linear_classes=6 dropped_records=0 protected_targets=40 prohibited_terms=27

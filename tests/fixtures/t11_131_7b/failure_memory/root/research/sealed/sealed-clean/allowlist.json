@@ -1,0 +1,5 @@
+{
+  "prohibited_module_names": ["Mont_help"],
+  "prohibited_file_names": ["mont_help.ml"],
+  "prohibited_plugin_tokens": ["TEKMERION_PRELOADED_IMAGE_MARKER_V1"]
+}

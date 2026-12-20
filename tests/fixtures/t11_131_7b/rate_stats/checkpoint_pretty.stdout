@@ -1,0 +1,21 @@
+{
+  "checkpoint": 2,
+  "interval": {
+    "centre": 0.5,
+    "confidence": 0.95,
+    "defined": true,
+    "estimate": 0.5,
+    "half_width": 0.405468794266,
+    "high": 0.905468794266,
+    "k": 1,
+    "low": 0.094531205734,
+    "method": "wilson-score",
+    "n": 2,
+    "reason": null,
+    "schema": "tekmerion.wilson-interval/v1",
+    "z": 1.95996398454
+  },
+  "preregistered_checkpoint": true,
+  "rule_id": "test-plan-v1",
+  "schema": "tekmerion.checkpoint-wilson-interval/v1"
+}
