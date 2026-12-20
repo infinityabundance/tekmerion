@@ -1167,6 +1167,479 @@ let fwd_prove_imps label ths goal =
   end;;
 (* END FWD_CERT_STANDALONE *)
 
+(* BEGIN FWD_WORD_STANDALONE *)
+let INT_SUB = prove
+ (`!(m:num) (n:num). m <= n ==> &(n - m):int = &n - &m`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MP_TAC (ISPECL [`m:num`; `n:num`] INT_OF_NUM_SUB) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN (fun th -> REWRITE_TAC[SYM th]));;
+let FWD_LE_TWO_MUL = prove (`!(y:num). 1 <= y ==> 1 <= 2 * y`, ARITH_TAC);;
+let FWD_ONE_LE_EXP2 = prove
+ (`!(k:num). 1 <= 2 EXP k`,
+  INDUCT_TAC THEN REWRITE_TAC[EXP; LE_REFL] THEN
+  MP_TAC (ISPEC `2 EXP k` FWD_LE_TWO_MUL) THEN ASM_REWRITE_TAC[]);;
+let FWD_INT_EXP_PRED = prove
+ (`!(k:num). &(2 EXP k - 1):int = &(2 EXP k) - &1`,
+  GEN_TAC THEN MATCH_ACCEPT_TAC
+    (MATCH_MP (SPECL [`1`; `2 EXP k:num`] INT_SUB) (SPEC `k:num` FWD_ONE_LE_EXP2)));;
+let FWD_INT_EXP_PRED_POW = prove
+ (`!(k:num). &(2 EXP k - 1):int = &2 pow k - &1`,
+  GEN_TAC THEN REWRITE_TAC[INT_OF_NUM_POW; FWD_INT_EXP_PRED]);;
+let FWD_BITVAL_NOT = prove
+ (`!(b:bool). &(bitval(~b)):int = &1 - &(bitval b)`,
+  GEN_TAC THEN BOOL_CASES_TAC `b:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC INT_REDUCE_CONV);;
+let FWD_BITVAL_TRUE = prove
+ (`!(b:bool). b ==> bitval b = 1`,
+  GEN_TAC THEN BOOL_CASES_TAC `b:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES]);;
+let FWD_BITVAL_FALSE = prove
+ (`!(b:bool). ~b ==> bitval b = 0`,
+  GEN_TAC THEN BOOL_CASES_TAC `b:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES]);;
+let FWD_VAL_WORD_NOT_ZERO = prove
+ (`&(val(word_not (word 0:N word))):int = &(2 EXP dimindex(:N) - 1)`,
+  REWRITE_TAC[VAL_WORD_NOT; VAL_WORD_0; SUB_0]);;
+let FWD_VAL_WORD_NOT = prove
+ (`!(x:N word). &(val(word_not x)):int =
+     &(2 EXP dimindex(:N) - 1) - &(val x)`,
+  GEN_TAC THEN REWRITE_TAC[INT_VAL_WORD_NOT; FWD_INT_EXP_PRED_POW]);;
+let FWD_VAL_WORD_NOT_CONST = prove
+ (`!(m:num). m < 2 EXP dimindex(:N) ==>
+     &(val(word_not (word m:N word))):int =
+       &(2 EXP dimindex(:N) - 1 - m)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[FWD_VAL_WORD_NOT] THEN
+  SUBGOAL_THEN `val(word m:N word) = m` (fun h -> REWRITE_TAC[h]) THENL
+   [ MATCH_ACCEPT_TAC (MP (SPEC `m:num` VAL_WORD_EQ)
+       (ASSUME `m < 2 EXP dimindex(:N)`)) ; ALL_TAC ] THEN
+  SUBGOAL_THEN `m <= 2 EXP dimindex(:N) - 1` ASSUME_TAC THENL
+   [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  MATCH_ACCEPT_TAC (SYM (MATCH_MP
+    (ISPECL [`m:num`; `2 EXP dimindex(:N) - 1`] INT_SUB)
+    (ASSUME `m <= 2 EXP dimindex(:N) - 1`))));;
+let FWD_DIVMOD_EQ = prove
+ (`!(m:num) (n:num). n * (m DIV n) + m MOD n = m`,
+  REPEAT GEN_TAC THEN
+  SUBGOAL_THEN `m DIV n * n + m MOD n = m` ASSUME_TAC THENL
+   [ MATCH_ACCEPT_TAC (ISPECL [`m:num`; `n:num`] (CONJUNCT1 DIVISION_SIMP)) ; ALL_TAC ] THEN
+  SUBGOAL_THEN `n * (m DIV n) = m DIV n * n` ASSUME_TAC THENL
+   [ MATCH_ACCEPT_TAC (ISPECL [`n:num`; `m DIV n:num`] MULT_SYM) ; ALL_TAC ] THEN
+  ASM_REWRITE_TAC[]);;
+let FWD_DIVMOD_MOD = prove
+ (`!(m:num) (n:num). 0 < m ==> (m * n) MOD (m * m) = m * (n MOD m)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `m * n = n DIV m * (m * m) + m * (n MOD m)` SUBST1_TAC THENL
+   [ SUBGOAL_THEN `m * n = m * (n DIV m * m + n MOD m)` SUBST1_TAC THENL
+      [ AP_TERM_TAC THEN
+        SUBGOAL_THEN `n = n DIV m * m + n MOD m` ASSUME_TAC THENL
+         [ MATCH_ACCEPT_TAC (SYM (ISPECL [`n:num`; `m:num`] (CONJUNCT1 DIVISION_SIMP))) ; ALL_TAC ] THEN
+        FIRST_ASSUM ACCEPT_TAC ;
+        ALL_TAC ] THEN
+     CONV_TAC NUM_RING ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `n DIV m` THEN CONJ_TAC THENL
+   [ REFL_TAC ;
+     SUBGOAL_THEN `n MOD m < m` ASSUME_TAC THENL
+      [ ACCEPT_TAC (EQ_MP (SYM (SPECL [`n:num`; `m:num`] MOD_LT_EQ_LT))
+          (ASSUME `0 < m`)) ; ALL_TAC ] THEN
+     REWRITE_TAC[LT_MULT_LCANCEL] THEN CONJ_TAC THENL
+      [ REWRITE_TAC[GSYM LT_NZ] THEN FIRST_ASSUM ACCEPT_TAC ;
+        FIRST_ASSUM ACCEPT_TAC ] ]);;
+let FWD_VAL_DIVMOD_SUBWORD = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val x):int = &(2 EXP k) * &(val(word_ushr x k)) +
+       &(val(word_subword x (0,k):N word))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[VAL_WORD_USHR; VAL_WORD_SUBWORD; EXP; DIV_1] THEN
+  SUBGOAL_THEN `MIN k (dimindex(:N)) = k` SUBST1_TAC THENL
+   [ REWRITE_TAC[MIN] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  REWRITE_TAC[INT_OF_NUM_MUL; INT_OF_NUM_ADD] THEN
+  REWRITE_TAC[GSYM INT_OF_NUM_ADD; GSYM INT_OF_NUM_MUL; INT_OF_NUM_EQ] THEN
+  MATCH_ACCEPT_TAC (SYM (ISPECL [`val (x:N word)`; `2 EXP k`] FWD_DIVMOD_EQ)));;
+let FWD_VAL_SUBWORD_LT = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==> val(word_subword x (0,k):N word) < 2 EXP k`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[VAL_WORD_SUBWORD; EXP; DIV_1] THEN
+  SUBGOAL_THEN `MIN k (dimindex(:N)) = k` SUBST1_TAC THENL
+   [ REWRITE_TAC[MIN] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  ACCEPT_TAC (EQ_MP (SYM (SPECL [`val (x:N word)`; `2 EXP k`] MOD_LT_EQ_LT))
+    (MP (SPEC `2 EXP k` (ARITH_RULE `!n:num. 1 <= n ==> 0 < n`))
+        (SPEC `k:num` FWD_ONE_LE_EXP2))));;
+let FWD_INT_VAL_LT_BOUND = prove
+ (`!(x:N word). &(val x):int < &(2 EXP dimindex(:N))`,
+  GEN_TAC THEN REWRITE_TAC[INT_OF_NUM_LT] THEN
+  ACCEPT_TAC (ISPEC `x:N word` VAL_BOUND));;
+let FWD_INT_LT_LE_PRED = INT_ARITH
+ `!(x:int) (y:int). x < y ==> x <= y - &1`;;
+let FWD_VAL_SUBWORD_HI = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val(word_subword x (0,k):N word)):int <= &(2 EXP k) - &1`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MATCH_MP_TAC FWD_INT_LT_LE_PRED THEN
+  REWRITE_TAC[INT_OF_NUM_LT] THEN
+  ACCEPT_TAC (MP (ISPECL [`x:N word`; `k:num`] FWD_VAL_SUBWORD_LT)
+                 (ASSUME `k <= dimindex(:N)`)));;
+let FWD_VAL_USHR_HI = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     val(word_ushr x k) < 2 EXP (dimindex(:N) - k)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[VAL_WORD_USHR] THEN
+  SUBGOAL_THEN `2 EXP dimindex(:N) = 2 EXP k * 2 EXP (dimindex(:N) - k)`
+    ASSUME_TAC THENL
+   [ REWRITE_TAC[GSYM EXP_ADD] THEN AP_TERM_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `~(2 EXP k = 0)` ASSUME_TAC THENL
+   [ MP_TAC (SPEC `k:num` FWD_ONE_LE_EXP2) THEN ARITH_TAC ; ALL_TAC ] THEN
+  ASM_SIMP_TAC[RDIV_LT_EQ] THEN
+  SUBGOAL_THEN `val (x:N word) < 2 EXP k * 2 EXP (dimindex(:N) - k)`
+    ASSUME_TAC THENL
+   [ MP_TAC (ISPEC `x:N word` VAL_BOUND) THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  FIRST_ASSUM ACCEPT_TAC);;
+let FWD_VAL_SHL_LOW = prove
+ (`!(x:N word) k. dimindex(:N) = 2 * k ==>
+     &(val(word_shl x k)):int =
+       &(2 EXP k) * &(val(word_subword x (0,k):N word))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `k <= dimindex(:N)` ASSUME_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  REWRITE_TAC[VAL_WORD_SHL; VAL_WORD_SUBWORD; EXP; DIV_1] THEN
+  SUBGOAL_THEN `MIN k (dimindex(:N)) = k` SUBST1_TAC THENL
+   [ REWRITE_TAC[MIN] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `2 EXP dimindex(:N) = 2 EXP k * 2 EXP k` SUBST1_TAC THENL
+   [ REWRITE_TAC[GSYM EXP_ADD] THEN AP_TERM_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `0 < 2 EXP k` ASSUME_TAC THENL
+   [ MP_TAC (SPEC `k:num` FWD_ONE_LE_EXP2) THEN ARITH_TAC ; ALL_TAC ] THEN
+  ASM_SIMP_TAC[FWD_DIVMOD_MOD] THEN
+  REWRITE_TAC[INT_OF_NUM_MUL] THEN REFL_TAC);;
+let FWD_VAL_SUBWORD_JOIN_SPLIT = prove
+ (`!(h:N word) (l:N word) k. dimindex(:N) = 2 * k ==>
+     &(val(word_subword (word_join h l:(N tybit0)word) (k,dimindex(:N)):N word)):int =
+       &(2 EXP k) * &(val(word_subword h (0,k):N word)) +
+       &(val(word_ushr l k))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `k <= dimindex(:N)` ASSUME_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `dimindex(:N) - k = k` SUBST1_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  ASM_SIMP_TAC[VAL_WORD_SUBWORD_JOIN_FULL] THEN
+  SUBGOAL_THEN `2 * k - k = k` SUBST1_TAC THENL [ ARITH_TAC ; ALL_TAC ] THEN
+  REWRITE_TAC[VAL_WORD_USHR; VAL_WORD_SUBWORD; EXP; DIV_1] THEN
+  SUBGOAL_THEN `MIN k (dimindex(:N)) = k` (fun h -> REWRITE_TAC[h]) THENL
+   [ REWRITE_TAC[MIN] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  REWRITE_TAC[INT_OF_NUM_MUL; INT_OF_NUM_ADD] THEN REFL_TAC);;
+let FWD_VAL_WORD_SUB_ZERO = prove
+ (`!(v:N word). ~(v = word 0) ==>
+     &(val(word_sub (word 0) v)):int = &(2 EXP dimindex(:N)) - &(val v)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `0 < val (v:N word)` ASSUME_TAC THENL
+   [ REWRITE_TAC[LT_NZ; VAL_EQ_0] THEN FIRST_ASSUM MATCH_ACCEPT_TAC ; ALL_TAC ] THEN
+  REWRITE_TAC[VAL_WORD_SUB_CASES; VAL_WORD_0] THEN
+  SUBGOAL_THEN `~(val (v:N word) <= 0)` (fun h -> REWRITE_TAC[h]) THENL
+   [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  REWRITE_TAC[ADD_CLAUSES] THEN
+  SUBGOAL_THEN `val (v:N word) <= 2 EXP dimindex(:N)` ASSUME_TAC THENL
+   [ MP_TAC (SPEC `(v:N word)` VAL_BOUND) THEN ARITH_TAC ; ALL_TAC ] THEN
+  MATCH_ACCEPT_TAC (MATCH_MP (SPECL [`val (v:N word)`; `2 EXP dimindex(:N)`] INT_SUB)
+    (ASSUME `val (v:N word) <= 2 EXP dimindex(:N)`)));;
+let FWD_VAL_WORD_NE_ZERO = prove
+ (`!(v:N word). (&1 <= &(val v):int) ==> ~(v = word 0)`,
+  GEN_TAC THEN DISCH_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `val (v:N word) = 0` ASSUME_TAC THENL
+   [ ASM_REWRITE_TAC[VAL_WORD_0] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `(&(val (v:N word)):int) = &0` ASSUME_TAC THENL
+   [ ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  ASM_ARITH_TAC);;
+let FWD_INT_ZERO_SUB_ONE = prove
+ (`(&0:int) - (&1:int) = -- (&1:int)`, CONV_TAC INT_REDUCE_CONV);;
+let FWD_INT_LT_NEG1 = prove
+ (`!q:int. q < (&0:int) ==> q <= -- (&1:int)`,
+  GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `(q:int) <= (&0:int) - (&1:int)` ASSUME_TAC THENL
+   [ MATCH_MP_TAC (ISPECL [`q:int`; `&0:int`] FWD_INT_LT_LE_PRED) THEN
+     ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `-- (&1:int) = (&0:int) - (&1:int)` SUBST1_TAC THENL
+   [ MATCH_ACCEPT_TAC (SYM FWD_INT_ZERO_SUB_ONE) ; ALL_TAC ] THEN
+  ASM_REWRITE_TAC[]);;
+let FWD_INT_ADD_LT_ZERO = INT_ARITH
+ (`!(a:int) (p:int) (w:int). a <= --p /\ w < p ==> a + w < (&0:int)`);;
+let FWD_INT_NONNEG_CONTR = prove
+ (`!(x:int) (a:int) (q:int).
+     (&0:int) <= x /\ x = a /\ a < (&0:int) ==> (&0:int) <= q`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `(x:int) < (&0:int)` ASSUME_TAC THENL
+   [ ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  ASM_MESON_TAC[INT_LET_ANTISYM]);;
+let FWD_INT_QUOTIENT_NONNEG = prove
+ (`!(x:int) (q:int) (p:int) (w:int).
+     (&0:int) <= x /\ (&0:int) < p /\ w < p /\ x = q * p + w ==>
+     (&0:int) <= q`,
+  REPEAT GEN_TAC THEN REPEAT STRIP_TAC THEN
+  ASM_CASES_TAC `(&0:int) <= (q:int)` THENL
+   [ ASM_REWRITE_TAC[] ;
+     SUBGOAL_THEN `(q:int) < (&0:int)` ASSUME_TAC THENL
+      [ REWRITE_TAC[GSYM INT_NOT_LE] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+     SUBGOAL_THEN `(q:int) <= -- (&1:int)` ASSUME_TAC THENL
+      [ MATCH_MP_TAC FWD_INT_LT_NEG1 THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+     SUBGOAL_THEN `(q:int) * (p:int) <= (-- (&1:int)) * (p:int)` ASSUME_TAC THENL
+      [ MATCH_MP_TAC INT_LE_RMUL THEN
+        CONJ_TAC THENL
+         [ ASM_REWRITE_TAC[] ;
+           MATCH_MP_TAC INT_LT_IMP_LE THEN ASM_REWRITE_TAC[] ] ;
+        ALL_TAC ] THEN
+     SUBGOAL_THEN `(q:int) * (p:int) <= -- (p:int)` ASSUME_TAC THENL
+      [ SUBGOAL_THEN `-- (p:int) = (-- (&1:int)) * (p:int)` SUBST1_TAC THENL
+         [ MATCH_ACCEPT_TAC (ISPEC `p:int` INT_NEG_MINUS1) ; ALL_TAC ] THEN
+        ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+     SUBGOAL_THEN `(q:int) * (p:int) + (w:int) < (&0:int)` ASSUME_TAC THENL
+      [ MATCH_MP_TAC (ISPECL [`(q:int) * (p:int)`; `(p:int)`; `(w:int)`]
+          FWD_INT_ADD_LT_ZERO) THEN
+        CONJ_TAC THENL [ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]] ; ALL_TAC ] THEN
+     MATCH_MP_TAC (ISPECL [`(x:int)`; `(q:int) * (p:int) + (w:int)`; `(q:int)`]
+       FWD_INT_NONNEG_CONTR) THEN
+     REPEAT CONJ_TAC THEN REPEAT (ASM_REWRITE_TAC[])]);;
+let FWD_MASK_REWRITE = prove
+ (`!(b:bool) (B:int) (x:int).
+     x = B - B * &(bitval b) ==> x = B * &(bitval (~b))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[FWD_BITVAL_NOT] THEN
+  FIRST_ASSUM (fun h -> REWRITE_TAC[h]) THEN
+  CONV_TAC INT_RING);;
+let FWD_MASK_AND_WORD = prove
+ (`!(p:bool) (x:N word) (m:num).
+     m < 2 EXP dimindex(:N) /\ x = word_neg(word(bitval p))
+     ==> &(val(word_and (word m:N word) x)):int = &m * &(bitval p)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST1_TAC (ASSUME `(x:N word) = word_neg(word(bitval p))`) THEN
+  BOOL_CASES_TAC `p:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES; WORD_NEG_0; WORD_NEG_1; WORD_AND_0; WORD_AND_NOT0;
+                  VAL_WORD_0; INT_MUL_RZERO; INT_MUL_RID] THEN
+  ASM_SIMP_TAC[VAL_WORD_EQ]);;
+let NAT_TO_SUB = prove
+ (`!(a:num) (b:num) (c:num). a + b = 2 * b + c ==> &c:int = &a - &b`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  CONV_TAC SYM_CONV THEN REWRITE_TAC[INT_EQ_SUB_RADD] THEN
+  FIND_ASSUM (fun h ->
+    let h2 = MATCH_MP (ARITH_RULE `!(a:num) (b:num) (c:num). a + b = 2 * b + c ==> a = c + b`) h in
+    let h3 = AP_TERM `int_of_num:num->int` h2 in
+    let h4 = CONV_RULE (RAND_CONV (REWR_CONV (GSYM INT_OF_NUM_ADD))) h3 in
+    ACCEPT_TAC h4) `a + b = 2 * b + c`);;
+let WORD_AND_ABSORB = prove
+ (`!(m:N word) (x:N word). word_and x (word_and m x) = word_and m x`,
+  REPEAT GEN_TAC THEN CONV_TAC WORD_BITWISE_RULE);;
+let WORD_XOR_SWAP_AND = prove
+ (`!(m:N word) (x:N word).
+     word_xor x (word_and m x) = word_xor (word_and m x) x`,
+  REPEAT GEN_TAC THEN CONV_TAC WORD_BITWISE_RULE);;
+let VAL_XOR_AND_XOR = prove
+ (`!(m:N word) (x:N word).
+     &(val(word_xor (word_and m x) x)):int =
+       &(val x) - &(val(word_and m x))`,
+  REPEAT GEN_TAC THEN
+  MP_TAC (ISPECL [`x:N word`; `word_and (m:N word) x`] VAL_WORD_ADD_AND_XOR) THEN
+  REWRITE_TAC[WORD_AND_ABSORB; WORD_XOR_SWAP_AND] THEN
+  DISCH_THEN (fun h -> ACCEPT_TAC (MATCH_MP NAT_TO_SUB h)));;
+let FWD_MASK_AND_EQ = prove
+ (`!(b:bool) (x:N word) (m:num).
+     m < 2 EXP dimindex(:N) /\
+     &(val x):int = &(2 EXP dimindex(:N) - 1) -
+                     &(2 EXP dimindex(:N) - 1) * &(bitval b)
+     ==> &(val(word_and (word m:N word) x)):int = &m - &m * &(bitval b)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `&(val (x:N word)):int =
+                &(2 EXP dimindex(:N) - 1) * &(bitval (~b))`
+    ASSUME_TAC THENL
+   [ MATCH_MP_TAC (ISPECL [`b:bool`; `&(2 EXP dimindex(:N) - 1):int`; `&(val (x:N word)):int`] FWD_MASK_REWRITE) THEN
+     ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `&(val(word_neg(word(bitval (~b))):N word)):int =
+                &(2 EXP dimindex(:N) - 1) * &(bitval (~b))`
+    ASSUME_TAC THENL
+   [ REWRITE_TAC[GSYM FWD_INT_EXP_PRED_POW; INT_VAL_WORD_MASK] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `(x:N word) = word_neg(word(bitval (~b)))` ASSUME_TAC THENL
+   [ REWRITE_TAC[GSYM VAL_EQ] THEN
+     ACCEPT_TAC (EQ_MP (SPECL [`val (x:N word)`; `val(word_neg(word(bitval (~b))):N word)`] INT_OF_NUM_EQ)
+       (TRANS (ASSUME `&(val (x:N word)):int = &(2 EXP dimindex(:N) - 1) * &(bitval (~b))`)
+              (SYM (ASSUME `&(val(word_neg(word(bitval (~b))):N word)):int = &(2 EXP dimindex(:N) - 1) * &(bitval (~b))`)))) ; ALL_TAC ] THEN
+  SUBGOAL_THEN `&(val(word_and (word m:N word) (x:N word))):int =
+                &m * &(bitval (~b))` ASSUME_TAC THENL
+   [ MATCH_MP_TAC (ISPECL [`~b:bool`; `x:N word`; `m:num`] FWD_MASK_AND_WORD) THEN
+     ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `&m * &(bitval (~b)):int = &m - &m * &(bitval b)` ASSUME_TAC THENL
+   [ REWRITE_TAC[FWD_BITVAL_NOT] THEN CONV_TAC INT_RING ; ALL_TAC ] THEN
+  ASM_REWRITE_TAC[]);;
+let FWD_VAL_AND_WORD_LE = prove
+ (`!(x:N word) n. &(val(word_and (word n:N word) x)):int <= &n`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[INT_OF_NUM_LE] THEN
+  ACCEPT_TAC (SPECL [`x:N word`; `n:num`] (CONJUNCT2 VAL_WORD_AND_WORD_LE)));;
+let FWD_WC_TEL_2 = prove
+ (`!(B:int) (v0:int) (v1:int) (u0:int) (u1:int) (c:int) (c0:int) (c1:int).
+     v0 + B * c0 = u0 + c /\ v1 + B * c1 = u1 + c0
+     ==> v0 + B * v1 + B * B * c1 = u0 + B * u1 + c`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  (SUBGOAL_THEN `(v0:int) = ((u0:int) + c) - B * c0` ASSUME_TAC THENL
+   [ REWRITE_TAC[INT_EQ_SUB_LADD] THEN ASM_REWRITE_TAC[] ; ALL_TAC ]) THEN
+  (SUBGOAL_THEN `(v1:int) = ((u1:int) + c0) - B * c1` ASSUME_TAC THENL
+   [ REWRITE_TAC[INT_EQ_SUB_LADD] THEN ASM_REWRITE_TAC[] ; ALL_TAC ]) THEN
+  SUBST1_TAC (ASSUME `(v0:int) = ((u0:int) + c) - B * c0`) THEN
+  SUBST1_TAC (ASSUME `(v1:int) = ((u1:int) + c0) - B * c1`) THEN
+  CONV_TAC INT_RING);;
+let FWD_WC_TEL_3 = prove
+ (`!(B:int) (v0:int) (v1:int) (v2:int) (u0:int) (u1:int) (u2:int)
+    (c:int) (c0:int) (c1:int) (c2:int).
+     v0 + B * c0 = u0 + c /\ v1 + B * c1 = u1 + c0 /\
+     v2 + B * c2 = u2 + c1
+     ==> v0 + B * v1 + B * B * v2 + B * B * B * c2
+       = u0 + B * u1 + B * B * u2 + c`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  (SUBGOAL_THEN `(v0:int) = ((u0:int) + c) - B * c0` ASSUME_TAC THENL
+   [ REWRITE_TAC[INT_EQ_SUB_LADD] THEN ASM_REWRITE_TAC[] ; ALL_TAC ]) THEN
+  (SUBGOAL_THEN `(v1:int) = ((u1:int) + c0) - B * c1` ASSUME_TAC THENL
+   [ REWRITE_TAC[INT_EQ_SUB_LADD] THEN ASM_REWRITE_TAC[] ; ALL_TAC ]) THEN
+  (SUBGOAL_THEN `(v2:int) = ((u2:int) + c1) - B * c2` ASSUME_TAC THENL
+   [ REWRITE_TAC[INT_EQ_SUB_LADD] THEN ASM_REWRITE_TAC[] ; ALL_TAC ]) THEN
+  SUBST1_TAC (ASSUME `(v0:int) = ((u0:int) + c) - B * c0`) THEN
+  SUBST1_TAC (ASSUME `(v1:int) = ((u1:int) + c0) - B * c1`) THEN
+  SUBST1_TAC (ASSUME `(v2:int) = ((u2:int) + c1) - B * c2`) THEN
+  CONV_TAC INT_RING);;
+let FWD_VAL_USHR_HI_INT = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val(word_ushr x k)):int <= &(2 EXP (dimindex(:N) - k)) - &1`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MATCH_MP_TAC FWD_INT_LT_LE_PRED THEN
+  REWRITE_TAC[INT_OF_NUM_LT] THEN
+  ACCEPT_TAC (MP (ISPECL [`x:N word`; `k:num`] FWD_VAL_USHR_HI)
+                 (ASSUME `k <= dimindex(:N)`)));;
+let FWD_MASK_AND_WORD_SYM = prove
+ (`!(p:bool) (x:N word) (m:num).
+     m < 2 EXP dimindex(:N) /\ x = word_neg(word(bitval p))
+     ==> &(val(word_and x (word m:N word))):int = &m * &(bitval p)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  (SUBGOAL_THEN `&(val(word_and x (word m:N word))):int =
+                  &(val(word_and (word m:N word) x))` ASSUME_TAC THENL
+   [ AP_TERM_TAC THEN AP_TERM_TAC THEN
+     ACCEPT_TAC (ISPECL [`x:N word`; `word m:N word`] WORD_AND_SYM) ;
+     ALL_TAC ]) THEN
+  (SUBGOAL_THEN `&(val(word_and (word m:N word) x)):int = &m * &(bitval p)`
+    ASSUME_TAC THENL
+   [ MATCH_MP_TAC FWD_MASK_AND_WORD THEN ASM_MESON_TAC[] ; ALL_TAC ]) THEN
+  ASM_REWRITE_TAC[]);;
+let FWD_VAL_WORD_AND_BINARY = prove
+ (`!(x:N word) (b:bool) (m:num).
+     &(val x):int = &(bitval b)
+     ==> &(val(word_and (word m:N word) x)):int =
+         &(m MOD 2) * &(bitval b)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `val (x:N word) = bitval b` ASSUME_TAC THENL
+   [ ACCEPT_TAC (EQ_MP (ISPECL [`val (x:N word)`; `bitval b`] INT_OF_NUM_EQ)
+       (ASSUME `&(val (x:N word)):int = &(bitval b)`)) ; ALL_TAC ] THEN
+  SUBGOAL_THEN `(x:N word) = word(bitval b)` SUBST1_TAC THENL
+   [ REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_BITVAL] THEN
+     FIRST_ASSUM ACCEPT_TAC ; ALL_TAC ] THEN
+  BOOL_CASES_TAC `b:bool` THENL
+   [ ASM_REWRITE_TAC[BITVAL_CLAUSES; INT_MUL_RID] THEN
+     SUBGOAL_THEN `word_and (word m:N word) (word 1:N word) =
+                    word(bitval(bit 0 (word m:N word)))` SUBST1_TAC THENL
+      [ MATCH_ACCEPT_TAC (SPEC `word m:N word` (CONJUNCT2 WORD_AND_1_BITVAL)) ;
+        ALL_TAC ] THEN
+     SUBGOAL_THEN `bitval(bit 0 (word m:N word)) = m MOD 2` SUBST1_TAC THENL
+      [ SUBGOAL_THEN `bit 0 (word m:N word) <=> ODD m` SUBST1_TAC THENL
+         [ MATCH_ACCEPT_TAC (SPEC `m:num` BIT_LSB_WORD) ; ALL_TAC ] THEN
+        REWRITE_TAC[bitval; MOD_2_CASES; GSYM NOT_EVEN] THEN
+        ASM_CASES_TAC `EVEN m` THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+     SUBGOAL_THEN `m MOD 2 < 2 EXP dimindex(:N)` ASSUME_TAC THENL
+      [ SUBGOAL_THEN `2 EXP 1 <= 2 EXP dimindex(:N)` ASSUME_TAC THENL
+         [ REWRITE_TAC[LE_EXP; DIMINDEX_GE_1] THEN ARITH_TAC ; ALL_TAC ] THEN
+        SUBGOAL_THEN `m MOD 2 < 2` ASSUME_TAC THENL
+         [ REWRITE_TAC[MOD_LT_EQ_LT] THEN ARITH_TAC ; ALL_TAC ] THEN
+        ASM_ARITH_TAC ; ALL_TAC ] THEN
+     ASM_SIMP_TAC[VAL_WORD_EQ; INT_MUL_RID] ;
+     ASM_REWRITE_TAC[BITVAL_CLAUSES; WORD_AND_0; VAL_WORD_0;
+                     INT_MUL_RZERO]]);;
+let FWD_INT_BINARY_CASES = INT_ARITH
+ (`!(x:int). &0 <= x /\ x <= &1 ==> x = &0 \/ x = &1`);;
+let fwd_split_limit = 4;;
+let fwd_quotient_signed pnum (xs,c) =
+  let div_chk k =
+    let q = Num.quo_num k pnum in
+    if not (Num.eq_num (Num.mod_num k pnum) fwd_zero) ||
+       not (Num.eq_num (Num.mult_num q pnum) k) then
+      failwith (Printf.sprintf
+        "FWD_REAL: residual is not a multiple of the modulus (coeff %s mod %s)"
+        (Num.string_of_num k) (Num.string_of_num (Num.mod_num k pnum)));
+    q in
+  let xq = List.filter_map (fun (a,k) ->
+      let q = try div_chk k with Failure s ->
+        failwith (Printf.sprintf "%s atom %s" s (string_of_term a)) in
+      if Num.eq_num q fwd_zero then None else Some(a,q)) xs in
+  let cq = try div_chk c with Failure s ->
+    let sample = match xs with
+      | [] -> "none"
+      | (a,k)::_ -> string_of_term a ^ " = " ^ Num.string_of_num k in
+    failwith (Printf.sprintf "%s constant; atoms=%d first=%s"
+      s (List.length xs) sample) in
+  (xq, cq);;
+let fwd_split_plan limit bad_atoms =
+  let is_bit tm =
+    match tm with
+    | Comb(Const("int_of_num",_), Comb(Const("bitval",_), _)) -> true
+    | _ -> false in
+  let bits = List.filter is_bit bad_atoms in
+  if List.length bits > limit then ("refuse", [], List.length bits)
+  else if bits = [] then ("none", [], 0)
+  else ("split", bits, List.length bits);;
+let fwd_is_word_const_tm t =
+  match t with
+  | Comb(Const("word",_), n) -> (try ignore(dest_numeral n); true with _ -> false)
+  | _ -> false;;
+let fwd_word_op_shape w =
+  match w with
+  | Comb(Const("word_not",_), _) -> "not"
+  | Comb(Comb(Const("word_and",_), a), b) ->
+      if fwd_is_word_const_tm a then "and_const_left"
+      else if fwd_is_word_const_tm b then "and_const_right"
+      else "and_symbolic"
+  | Comb(Comb(Const("word_xor",_), a), b) ->
+      (match a with
+       | Comb(Comb(Const("word_and",_), m), x) when aconv x b -> "xor_and_self"
+       | _ -> if fwd_is_word_const_tm a || fwd_is_word_const_tm b
+              then "xor_const" else "xor_symbolic")
+  | Comb(Comb(Const("word_shl",_), _), _) -> "shl"
+  | Comb(Comb(Const("word_ushr",_), _), _) -> "ushr"
+  | Comb(Comb(Const("word_subword",_), _), _) -> "subword"
+  | _ -> "other";;
+
+(* END FWD_WORD_STANDALONE *)
+
+let FWD_OF_NUM_ADD = prove
+ (`!m n:num. (&(m + n):int) = &m + &n`,
+  REWRITE_TAC[INT_OF_NUM_ADD]);;
+
+let FWD_OF_NUM_MUL = prove
+ (`!m n:num. (&(m * n):int) = &m * &n`,
+  REWRITE_TAC[INT_OF_NUM_MUL]);;
+
+let rec fwd_push_of_num_conv tm =
+  if is_comb tm then begin
+    let th1 = fwd_push_of_num_conv (rator tm) in
+    let th2 = fwd_push_of_num_conv (rand tm) in
+    let th = MK_COMB(th1, th2) in
+    let t = rand (concl th) in
+    match t with
+    | Comb(Const("int_of_num",_), Comb(Comb(Const("+",_),a),b))
+        when type_of a = `:num` ->
+        let pth = ISPECL [a;b] FWD_OF_NUM_ADD in
+        let pth' = CONV_RULE (RAND_CONV fwd_push_of_num_conv) pth in
+        TRANS th pth'
+    | Comb(Const("int_of_num",_), Comb(Comb(Const("*",_),a),b))
+        when type_of a = `:num` ->
+        let pth = ISPECL [a;b] FWD_OF_NUM_MUL in
+        let pth' = CONV_RULE (RAND_CONV fwd_push_of_num_conv) pth in
+        TRANS th pth'
+    | _ -> th
+  end else if is_abs tm then
+    let (v,b) = dest_abs tm in
+    ABS v (fwd_push_of_num_conv b)
+  else REFL tm;;
+
+
+
+
 let fwd_val_hi_le atom w =
   if type_of w = `:int64` then ISPEC w FWD_VAL_HI_64
   else begin
@@ -1314,6 +1787,34 @@ let fwd_initial_rows asl =
   List.filter_map (fun (_,th) ->
     match bridge_lf_row_of_thm th with
     | Some f when not (fwd_lf_zero f) -> Some(th,f)
+    | _ -> None) asl;;
+
+let fwd_bool_ty = type_of `T`;;
+let fwd_int_ty = type_of `(&0:int)`;;
+
+let fwd_bool_fact_rows asl =
+  let mkrow th h =
+    let hi = AP_TERM `int_of_num:num->int` h in
+    match bridge_lf_row_of_thm hi with
+    | Some f when not (fwd_lf_zero f) -> Some(hi,f)
+    | _ -> None in
+  List.filter_map (fun (_,th) ->
+    let t = concl th in
+    if type_of t <> fwd_bool_ty then None else
+    match t with
+    | Comb(Const("~",_), b) when type_of b = fwd_bool_ty ->
+        mkrow th (MP (SPEC b FWD_BITVAL_FALSE) th)
+    | Var _ ->
+        mkrow th (MP (SPEC t FWD_BITVAL_TRUE) th)
+    | _ -> None) asl;;
+
+let fwd_ineq_ths asl =
+  List.filter_map (fun (_,th) ->
+    match concl th with
+    | Comb(Comb(Const("int_le",_),a),b) when type_of a = fwd_int_ty ->
+        Some th
+    | Comb(Comb(Const("int_lt",_),a),b) when type_of a = fwd_int_ty ->
+        Some th
     | _ -> None) asl;;
 
 let fwd_collect_atoms rows =
@@ -1521,7 +2022,10 @@ let fwd_row_atoms (th, (xs, _)) =
 (* Prove a single atom of an arithmetic accumulator row is 0 or 1 from a
    depth-limited closure of equalities and interval bounds.  No atom names or
    constants are inspected: the closure grows only by shared atoms. *)
+let fwd_extra_ineq_ths = ref ([] : thm list);;
+
 let fwd_try_force_atom rows tbl target max_rows =
+  let max_rows = max max_rows 24 in
   let rec grow frontier selected fuel =
     if fuel <= 0 || List.length selected >= max_rows then selected
     else begin
@@ -1540,14 +2044,14 @@ let fwd_try_force_atom rows tbl target max_rows =
         grow ats (selected @ nr) (fuel - 1)
       end
     end in
-  let selected = grow [target] [] 4 in
+  let selected = grow [target] [] 6 in
   let eq_ths = List.map fst selected in
   let atoms = setify (target :: List.concat (List.map fwd_row_atoms selected)) in
   let bnd_ths = List.concat (List.map (fun a ->
       let (lo,hi) = fwd_tbl_find tbl a in
       (match lo with Some(_,th) -> [th] | None -> []) @
       (match hi with Some(_,th) -> [th] | None -> [])) atoms) in
-  let ths = eq_ths @ bnd_ths in
+  let ths = eq_ths @ bnd_ths @ !fwd_extra_ineq_ths in
   let try_val v =
     let goal = mk_eq(target, bridge_int_lit v) in
     try
@@ -1573,8 +2077,8 @@ let fwd_try_force_atom rows tbl target max_rows =
         (Num.string_of_num v))
   | ("binary", Some lo, Some hi) ->
       ("refused", None, None, Printf.sprintf
-        "FWD_UNCERTIFIABLE_ATOM: target range %s..%s is binary but not a singleton 0/1"
-        (Num.string_of_num lo) (Num.string_of_num hi))
+        "FWD_UNCERTIFIABLE_ATOM: target range %s..%s is binary but not a singleton 0/1 for %s"
+        (Num.string_of_num lo) (Num.string_of_num hi) (string_of_term target))
   | ("uncertifiable", lo, hi) ->
       ("refused", None, None, Printf.sprintf
         "FWD_UNCERTIFIABLE_ATOM: target is not certified binary (range %s..%s)"
@@ -1618,36 +2122,673 @@ let fwd_try_force_bound rows tbl target side v max_rows =
     if fwd_has_prefix "FWD_ARITH_GUARD" s then raise (Failure s) else None;;
 
 
-let FWD_OF_NUM_ADD = prove
- (`!m n:num. (&(m + n):int) = &m + &n`,
-  REWRITE_TAC[INT_OF_NUM_ADD]);;
+(* ------------------------------------------------------------------------- *)
+(* T11.126: generic word-operation linearisation and carry-defining rows.    *)
+(*                                                                           *)
+(* Every fact below is derived generically from the decoded integer rows and *)
+(* the closed word lemmas proved once in the block above.  No target,        *)
+(* modulus, atom name or literal-and-mask constant is special-cased.         *)
+(* ------------------------------------------------------------------------- *)
 
-let FWD_OF_NUM_MUL = prove
- (`!m n:num. (&(m * n):int) = &m * &n`,
-  REWRITE_TAC[INT_OF_NUM_MUL]);;
+let fwd_norm_word_th th =
+  fwd_norm_th (CONV_RULE (DEPTH_CONV DIMINDEX_CONV) th);;
 
-let rec fwd_push_of_num_conv tm =
-  if is_comb tm then begin
-    let th1 = fwd_push_of_num_conv (rator tm) in
-    let th2 = fwd_push_of_num_conv (rand tm) in
-    let th = MK_COMB(th1, th2) in
-    let t = rand (concl th) in
-    match t with
-    | Comb(Const("int_of_num",_), Comb(Comb(Const("+",_),a),b))
-        when type_of a = `:num` ->
-        let pth = ISPECL [a;b] FWD_OF_NUM_ADD in
-        let pth' = CONV_RULE (RAND_CONV fwd_push_of_num_conv) pth in
-        TRANS th pth'
-    | Comb(Const("int_of_num",_), Comb(Comb(Const("*",_),a),b))
-        when type_of a = `:num` ->
-        let pth = ISPECL [a;b] FWD_OF_NUM_MUL in
-        let pth' = CONV_RULE (RAND_CONV fwd_push_of_num_conv) pth in
-        TRANS th pth'
-    | _ -> th
-  end else if is_abs tm then
-    let (v,b) = dest_abs tm in
-    ABS v (fwd_push_of_num_conv b)
-  else REFL tm;;
+let fwd_dest_val_word_atom t =
+  match t with
+  | Comb(Const("int_of_num",_), Comb(Const("val",_), w)) -> Some w
+  | _ -> None;;
+
+let fwd_dest_bitval_atom t =
+  match t with
+  | Comb(Const("int_of_num",_), Comb(Const("bitval",_), b)) -> Some b
+  | _ -> None;;
+
+let fwd_mk_int_val_atom w =
+  let bits = bridge_word_width (type_of w) in
+  let tyv = List.hd (tyvars (get_const_type "val")) in
+  mk_comb(`int_of_num:num->int`,
+    mk_comb(mk_const("val",[bridge_finty bits, tyv]), w));;
+
+let fwd_dest_word_const t =
+  match t with
+  | Comb(Const("word",_), n) -> (try Some(dest_numeral n) with _ -> None)
+  | _ -> None;;
+
+let fwd_is_word_zero w =
+  match fwd_dest_word_const w with
+  | Some n -> Num.eq_num n fwd_zero
+  | None -> false;;
+
+let fwd_is_word_not_zero w =
+  match w with
+  | Comb(Const("word_not",_), w0) -> fwd_is_word_zero w0
+  | _ -> false;;
+
+let fwd_dest_word_unary name t =
+  match t with
+  | Comb(Const(nm,_), w) when nm = name -> Some w
+  | _ -> None;;
+
+let fwd_dest_word_binary name t =
+  match t with
+  | Comb(Comb(Const(nm,_),a),b) when nm = name -> Some(a,b)
+  | _ -> None;;
+
+let fwd_dest_word_shift name t =
+  match t with
+  | Comb(Comb(Const(nm,_),x),k) when nm = name -> Some(x,k)
+  | _ -> None;;
+
+let fwd_dest_word_subword t =
+  match t with
+  | Comb(Comb(Const("word_subword",_),w),p) ->
+      (try let (i,l) = dest_pair p in Some(w,i,l) with _ -> None)
+  | _ -> None;;
+
+let fwd_dest_word_sub t =
+  match fwd_dest_word_binary "word_sub" t with
+  | Some(a,b) when fwd_is_word_zero a -> Some b
+  | _ -> None;;
+
+let fwd_prove_num_side side =
+  try prove(side, CONV_TAC (DEPTH_CONV DIMINDEX_CONV THENC NUM_REDUCE_CONV))
+  with _ -> failwith ("FWD_WORD_OP_REFUSED: cannot discharge side condition " ^
+                      string_of_term side);;
+
+let fwd_imp_inst bits lem args =
+  let lem = SPECL args (INST_TYPE [bridge_finty bits,`:N`] lem) in
+  if is_imp (concl lem) then
+    let (ant,_) = dest_imp (concl lem) in
+    MP lem (fwd_prove_num_side ant)
+  else lem;;
+
+let fwd_prove_imps_mp label ths goal =
+  let imp = fwd_prove_imps label ths goal in
+  List.fold_left (fun acc h -> MP acc h) imp ths;;
+
+let fwd_row_add_row rows th =
+  let thn = fwd_norm_word_th th in
+  match bridge_lf_row_of_thm thn with
+  | Some f when not (fwd_lf_zero f) -> (thn,f) :: rows
+  | _ -> rows;;
+
+let fwd_push_def_rows atoms =
+  List.filter_map (fun a ->
+    match a with
+    | Comb(Const("int_of_num",_), n) when type_of n = `:num` ->
+        if fwd_dest_val_word_atom a <> None ||
+           fwd_dest_bitval_atom a <> None then None
+        else
+          let eq = fwd_push_of_num_conv a in
+          let eq = CONV_RULE (RAND_CONV fwd_num_const_conv) eq in
+          let (l,r) = dest_eq (concl eq) in
+          if aconv a r then None else
+            (match bridge_lf_row_of_thm eq with
+             | Some f when not (fwd_lf_zero f) -> Some(eq,f)
+             | _ -> None)
+    | _ -> None) atoms;;
+
+let fwd_find_map_term key l =
+  try
+    let (_,v,th) = List.find (fun (a,_,_) -> aconv a key) l in
+    Some(v,th)
+  with Not_found -> None;;
+
+let fwd_bound_ths tbl a =
+  let (lo,hi) = fwd_tbl_find tbl a in
+  (match lo with Some(_,th) -> [th] | None -> []) @
+  (match hi with Some(_,th) -> [th] | None -> []);;
+
+let fwd_word_not_linearise atoms =
+  let added = ref [] and map = ref [] in
+  List.iter (fun a ->
+    match fwd_dest_val_word_atom a with
+    | Some w ->
+        (match fwd_dest_word_unary "word_not" w with
+         | Some w0 ->
+             let bits = bridge_word_width (type_of w0) in
+             let bb = fwd_pow2 bits in
+             let const_val = match fwd_dest_word_const w0 with
+               | Some m when Num.lt_num m bb -> Some m
+               | _ -> None in
+             let th = match const_val with
+               | Some m when Num.eq_num m fwd_zero ->
+                   fwd_norm_word_th
+                     (INST_TYPE [bridge_finty bits,`:N`] FWD_VAL_WORD_NOT_ZERO)
+               | Some m ->
+                   fwd_norm_word_th
+                     (fwd_imp_inst bits FWD_VAL_WORD_NOT_CONST [mk_numeral m])
+               | None ->
+                   fwd_norm_word_th
+                     (SPEC w0 (INST_TYPE [bridge_finty bits,`:N`] FWD_VAL_WORD_NOT)) in
+             let (lhs,_) = dest_eq (concl th) in
+             if not (aconv lhs a) then
+               failwith ("FWD_WORD_OP_REFUSED: word_not shape mismatch: " ^
+                         string_of_term a);
+             added := fwd_row_add_row !added th;
+             (match const_val with
+              | Some m ->
+                  let value = Num.sub_num (Num.sub_num bb fwd_one) m in
+                  map := (a, value, th) :: !map
+              | None -> ())
+         | None -> ())
+    | None -> ()) atoms;
+  (List.rev !added, !map);;
+
+let fwd_parse_mask_row (th,(xs,c)) word_not_map =
+  if not (Num.eq_num c fwd_zero) then None else
+  let bits_atoms = List.filter_map (fun (a,k) ->
+      match fwd_dest_bitval_atom a with
+      | Some b -> Some(a,b,k)
+      | None -> None) xs in
+  let val_atoms = List.filter_map (fun (a,k) ->
+      match fwd_dest_val_word_atom a with
+      | Some w when Num.eq_num k fwd_one -> Some(a,w)
+      | _ -> None) xs in
+  let wn_atoms = List.filter_map (fun (a,k) ->
+      if not (Num.eq_num k (Num.minus_num fwd_one)) then None else
+      match fwd_dest_val_word_atom a with
+      | Some _ ->
+          (match fwd_find_map_term a word_not_map with
+           | Some entry -> Some(a, entry)
+           | None -> None)
+      | None -> None) xs in
+  match val_atoms, wn_atoms with
+  | [(va,w)], [(wnat, (wnval, wnth))] ->
+      let bits = bridge_word_width (type_of w) in
+      let bb = fwd_pow2 bits in
+      let couts = List.filter (fun (_,_,k) -> Num.eq_num k bb) bits_atoms in
+      let cins = List.filter (fun (_,_,k) -> Num.eq_num k (Num.minus_num fwd_one)) bits_atoms in
+      (match couts, cins with
+       | [(ca,cb,_)], [(cia,cb_in,_)] when List.length bits_atoms = 2 ->
+           Some(ca,cb,cia,cb_in,va,w,bb,wnat,wnval,wnth)
+       | _ -> None)
+  | _ -> None;;
+
+let fwd_derive_mask_facts rows atoms tbl_init word_not_map =
+  let extra = ref [] and records = ref [] and bin_records = ref [] in
+  List.iter (fun ((th,(xs,c)) as row) ->
+    match fwd_parse_mask_row row word_not_map with
+    | None -> ()
+    | Some(ca,cb,cia,cb_in,va,w,bb,wnat,wnval,wnth) ->
+        let bound_ths =
+          List.concat (List.map (fwd_bound_ths tbl_init) [ca;cia;va;wnat]) in
+        let ths = [th; wnth] @ bound_ths in
+        let bm1 = Num.sub_num bb fwd_one in
+        if Num.eq_num wnval bm1 then begin
+          let goal_pair = mk_eq(ca,cia) in
+          let pair_th = fwd_prove_imps_mp "fwd_mask_pair" ths goal_pair in
+          let goal_val = mk_eq(va,
+            mk_binop `(-):int->int->int` (bridge_int_lit bm1)
+              (mk_binop bridge_int_mul_tm (bridge_int_lit bm1) ca)) in
+          let val_th = fwd_prove_imps_mp "fwd_mask_value" ths goal_val in
+          extra := fwd_row_add_row !extra pair_th;
+          extra := fwd_row_add_row !extra val_th;
+          records := (cb, ca, w, va, val_th, ths) :: !records
+        end else if Num.eq_num wnval fwd_zero then begin
+          let goal_ca = mk_eq(ca, bridge_int_lit fwd_zero) in
+          let ca_th = fwd_prove_imps_mp "fwd_mask_pair" ths goal_ca in
+          let goal_va = mk_eq(va, cia) in
+          let va_th = fwd_prove_imps_mp "fwd_mask_value" (ca_th :: ths) goal_va in
+          extra := fwd_row_add_row !extra ca_th;
+          extra := fwd_row_add_row !extra va_th;
+          bin_records := (w, va, cia, cb_in, va_th, ths) :: !bin_records
+        end) rows;
+  (List.rev !extra, List.rev !records, List.rev !bin_records);;
+
+let fwd_mask_rec_find w records =
+  List.find_opt (fun (_,_,wm,_,_,_) -> aconv wm w) records;;
+
+let fwd_try_and_by_mask bits cb xw m_tm mask_val_th a rows refused =
+  let lem = INST_TYPE [bridge_finty bits,`:N`] FWD_MASK_AND_EQ in
+  let lem = fwd_norm_word_th (SPECL [cb; xw; m_tm] lem) in
+  try
+    let (ant,_) = dest_imp (concl lem) in
+    let (side, eqprem) = dest_conj ant in
+    let side_th = fwd_prove_num_side side in
+    if not (aconv eqprem (concl mask_val_th)) then begin
+      refused := a :: !refused
+    end else begin
+      let and_th = MP lem (CONJ side_th mask_val_th) in
+      let (lhs,_) = dest_eq (concl and_th) in
+      if not (aconv lhs a) then refused := a :: !refused
+      else rows := fwd_row_add_row !rows and_th
+    end
+  with _ -> refused := a :: !refused;;
+
+let fwd_try_and_by_neg bits p_bool maskw cw mnum a rows refused =
+  let lem = INST_TYPE [bridge_finty bits,`:N`] FWD_MASK_AND_WORD in
+  let lem = fwd_norm_word_th (SPECL [p_bool; maskw; mk_numeral mnum] lem) in
+  try
+    let (ant,_) = dest_imp (concl lem) in
+    let (side, eqprem) = dest_conj ant in
+    let side_th = fwd_prove_num_side side in
+    let eq_th = prove(eqprem, ACCEPT_TAC (REFL maskw)) in
+    let and_th = MP lem (CONJ side_th eq_th) in
+    let (lhs,_) = dest_eq (concl and_th) in
+    if not (aconv lhs a) then refused := a :: !refused
+    else rows := fwd_row_add_row !rows and_th
+  with _ -> refused := a :: !refused;;
+
+let fwd_try_and_by_neg_sym bits p_bool maskw cw mnum a rows refused =
+  let lem = INST_TYPE [bridge_finty bits,`:N`] FWD_MASK_AND_WORD_SYM in
+  let lem = fwd_norm_word_th (SPECL [p_bool; maskw; mk_numeral mnum] lem) in
+  try
+    let (ant,_) = dest_imp (concl lem) in
+    let (side, eqprem) = dest_conj ant in
+    let side_th = fwd_prove_num_side side in
+    let eq_th = prove(eqprem, ACCEPT_TAC (REFL maskw)) in
+    let and_th = MP lem (CONJ side_th eq_th) in
+    let (lhs,_) = dest_eq (concl and_th) in
+    if not (aconv lhs a) then refused := a :: !refused
+    else rows := fwd_row_add_row !rows and_th
+  with _ -> refused := a :: !refused;;
+
+let fwd_neg_mask_info t =
+  match fwd_dest_word_unary "word_neg" t with
+  | Some(Comb(Const("word",_), Comb(Const("bitval",_), b))) -> Some b
+  | _ -> None;;
+
+let fwd_binary_rec_find w records =
+  List.find_opt (fun (wm,_,_,_,_,_) -> aconv wm w) records;;
+
+let fwd_try_and_by_binary bits cb_in xw mnum a eq_th rows refused =
+  let lem = INST_TYPE [bridge_finty bits,`:N`] FWD_VAL_WORD_AND_BINARY in
+  let lem = fwd_norm_word_th (SPECL [xw; cb_in; mk_numeral mnum] lem) in
+  try
+    let (ant,_) = dest_imp (concl lem) in
+    if not (aconv ant (concl eq_th)) then refused := a :: !refused
+    else begin
+      let th = MP lem eq_th in
+      let (lhs,_) = dest_eq (concl th) in
+      if not (aconv lhs a) then refused := a :: !refused
+      else rows := fwd_row_add_row !rows th
+    end
+  with _ -> refused := a :: !refused;;
+
+let fwd_word_and_xor_linearise atoms mask_records binary_records =
+  let out_rows = ref [] and refused = ref [] in
+  List.iter (fun a ->
+    match fwd_dest_val_word_atom a with
+    | Some w ->
+        (match fwd_dest_word_binary "word_and" w with
+         | Some(maskw, xw) ->
+             let bits = bridge_word_width (type_of xw) in
+             (match fwd_dest_word_const maskw with
+              | Some mnum ->
+                  let m_tm = mk_numeral mnum in
+                  (match fwd_mask_rec_find xw mask_records with
+                   | Some(cb, _, _, _, mask_val_th, _) ->
+                       fwd_try_and_by_mask bits cb xw m_tm mask_val_th
+                         a out_rows refused
+                   | None ->
+                       (match fwd_binary_rec_find xw binary_records with
+                        | Some(_, _, _, cb_in, eq_th, _) ->
+                            fwd_try_and_by_binary bits cb_in xw mnum a eq_th
+                              out_rows refused
+                        | None ->
+                            (match fwd_neg_mask_info xw with
+                             | Some b ->
+                                 fwd_try_and_by_neg bits b xw maskw mnum
+                                   a out_rows refused
+                             | None -> refused := a :: !refused)))
+              | None ->
+                  (match fwd_neg_mask_info maskw, fwd_dest_word_const xw with
+                   | Some b, Some mnum ->
+                       fwd_try_and_by_neg_sym bits b maskw xw mnum
+                         a out_rows refused
+                   | _ -> refused := a :: !refused))
+         | None ->
+             (match fwd_dest_word_binary "word_xor" w with
+              | Some(x1,x2) ->
+                  (match fwd_dest_word_binary "word_and" x1 with
+                   | Some(mw, xw) when aconv xw x2 ->
+                       let bits = bridge_word_width (type_of xw) in
+                       let lem = INST_TYPE [bridge_finty bits,`:N`] VAL_XOR_AND_XOR in
+                       let th = fwd_norm_word_th (SPECL [mw; xw] lem) in
+                       let (lhs,_) = dest_eq (concl th) in
+                       if aconv lhs a then out_rows := fwd_row_add_row !out_rows th
+                       else refused := a :: !refused
+                   | _ -> refused := a :: !refused)
+              | None -> ()))
+    | None -> ()) atoms;
+  (List.rev !out_rows, List.rev !refused);;
+
+let fwd_register_neg_word neg_done mod_done neg_reqs out_rows V xw k =
+  let add_row th = out_rows := fwd_row_add_row !out_rows th in
+  if not (List.exists (aconv V) !neg_done) then begin
+    neg_done := V :: !neg_done;
+    neg_reqs := (V,xw,k) :: !neg_reqs
+  end;
+  if not (List.exists (fun (x,k') -> aconv x xw && aconv k k') !mod_done) then begin
+    mod_done := (xw,k) :: !mod_done;
+    let bits = bridge_word_width (type_of xw) in
+    let lem = fwd_imp_inst bits FWD_VAL_DIVMOD_SUBWORD [xw;k] in
+    add_row lem
+  end;;
+
+let fwd_word_ops_linearise atoms =
+  let out_rows = ref [] and shl_bounds = ref [] and refused = ref [] in
+  let neg_done = ref [] and mod_done = ref [] and neg_reqs = ref [] in
+  let add_row th = out_rows := fwd_row_add_row !out_rows th in
+  List.iter (fun a ->
+    match fwd_dest_val_word_atom a with
+    | Some w ->
+        (match fwd_dest_word_shift "word_shl" w with
+         | Some(x,k) ->
+             (try
+                let kv = dest_numeral k in
+                let bits = bridge_word_width (type_of x) in
+                if not (Num.eq_num (Num.mult_num (Num.num_of_int 2) kv)
+                                    (Num.num_of_int bits)) then begin
+                  refused := a :: !refused
+                end else begin
+                  let th = fwd_norm_word_th
+                    (fwd_imp_inst bits FWD_VAL_SHL_LOW [x;k]) in
+                  let (lhs,_) = dest_eq (concl th) in
+                  if not (aconv lhs a) then refused := a :: !refused
+                  else begin
+                    add_row th;
+                    let low_hi =
+                      fwd_norm_word_th
+                        (fwd_imp_inst bits FWD_VAL_SUBWORD_HI [x;k]) in
+                    let k_int = Num.int_of_num kv in
+                    let hi_shl = Num.sub_num (fwd_pow2 bits) (fwd_pow2 k_int) in
+                    let goal = BRIDGE_INT_LE a (bridge_int_lit hi_shl) in
+                    let bth = fwd_prove_imps_mp "fwd_shl_bound" [th; low_hi] goal in
+                    shl_bounds := (a, hi_shl, bth) :: !shl_bounds
+                  end;
+                  (match fwd_dest_word_sub x with
+                   | Some V -> fwd_register_neg_word neg_done mod_done neg_reqs
+                                 out_rows V x k
+                   | None -> ())
+                end
+              with Failure _ -> refused := a :: !refused)
+         | None ->
+             (match fwd_dest_word_shift "word_ushr" w with
+              | Some(x,k) ->
+                  (try
+                     ignore(dest_numeral k);
+                     let bits = bridge_word_width (type_of x) in
+                     let th = fwd_imp_inst bits FWD_VAL_DIVMOD_SUBWORD [x;k] in
+                     add_row th;
+                     (match fwd_dest_word_sub x with
+                      | Some V -> fwd_register_neg_word neg_done mod_done neg_reqs
+                                    out_rows V x k
+                      | None -> ())
+                   with Failure _ -> refused := a :: !refused)
+              | None ->
+                  (match fwd_dest_word_subword w with
+                   | Some(jw,ki,li) ->
+                       (match fwd_dest_word_binary "word_join" jw with
+                        | Some(h,l) ->
+                            (try
+                               let kv = dest_numeral ki in
+                               let lv = dest_numeral li in
+                               let bits = bridge_word_width (type_of h) in
+                               if not (bridge_word_width (type_of l) = bits &&
+                                       Num.eq_num lv (Num.num_of_int bits) &&
+                                       Num.eq_num (Num.mult_num (Num.num_of_int 2) kv)
+                                                  (Num.num_of_int bits)) then
+                                 refused := a :: !refused
+                               else begin
+                                 let th = fwd_norm_word_th
+                                   (fwd_imp_inst bits FWD_VAL_SUBWORD_JOIN_SPLIT [h;l;ki]) in
+                                 let (lhs,_) = dest_eq (concl th) in
+                                 if not (aconv lhs a) then refused := a :: !refused
+                                 else begin
+                                   add_row th;
+                                   (match fwd_dest_word_sub h with
+                                    | Some V -> fwd_register_neg_word neg_done
+                                                  mod_done neg_reqs out_rows V h ki
+                                    | None -> ());
+                                   (match fwd_dest_word_sub l with
+                                    | Some V -> fwd_register_neg_word neg_done
+                                                  mod_done neg_reqs out_rows V l ki
+                                    | None -> ())
+                                 end
+                               end
+                             with Failure _ -> refused := a :: !refused)
+                        | None -> refused := a :: !refused)
+                   | None -> ())))
+    | None -> ()) atoms;
+  (List.rev !out_rows, List.rev !shl_bounds, List.rev !refused,
+   List.rev !neg_reqs);;
+
+let fwd_tighten_bounds atoms shl_bounds tbl =
+  let tbl = ref tbl in
+  let set_hi a hi th =
+    let (lo,_) = fwd_tbl_find !tbl a in
+    tbl := fwd_tbl_set !tbl a (lo, Some(hi,th)) in
+  List.iter (fun (a,hi,th) -> set_hi a hi th) shl_bounds;
+  List.iter (fun a ->
+    match fwd_dest_val_word_atom a with
+    | Some w ->
+        (match fwd_dest_word_subword w with
+         | Some(x,ki,li) ->
+             (try
+                let kv = dest_numeral ki in
+                let lv = dest_numeral li in
+                let bits = bridge_word_width (type_of x) in
+                if Num.eq_num kv fwd_zero &&
+                   Num.le_num lv (Num.num_of_int bits) then begin
+                  let th = fwd_norm_word_th
+                    (fwd_imp_inst bits FWD_VAL_SUBWORD_HI [x;li]) in
+                  let (lhs,rhs) = dest_binop `(<=):int->int->bool` (concl th) in
+                  if aconv lhs a then
+                    let hi = dest_numeral rhs in
+                    set_hi a hi th
+                end
+              with Failure _ -> ())
+         | None ->
+             (match fwd_dest_word_shift "word_ushr" w with
+              | Some(x,k) ->
+                  (try
+                     let kv = dest_numeral k in
+                     let bits = bridge_word_width (type_of x) in
+                     let th = fwd_norm_word_th
+                       (fwd_imp_inst bits FWD_VAL_USHR_HI_INT [x;k]) in
+                     let (lhs,rhs) = dest_binop `(<=):int->int->bool` (concl th) in
+                     if aconv lhs a then
+                       let hi = dest_numeral rhs in
+                       set_hi a hi th
+                   with Failure _ -> ())
+              | None ->
+                  (match fwd_dest_word_binary "word_and" w with
+                   | Some(maskw,x) ->
+                       (match fwd_dest_word_const maskw with
+                        | Some mnum ->
+                            let bits = bridge_word_width (type_of x) in
+                            (try
+                               let m_tm = mk_numeral mnum in
+                               let th = fwd_norm_word_th
+                                 (SPECL [x; m_tm]
+                                   (INST_TYPE [bridge_finty bits,`:N`] FWD_VAL_AND_WORD_LE)) in
+                               let (l,r) = dest_binop `(<=):int->int->bool` (concl th) in
+                               if aconv l a then
+                                 let hi = dest_numeral (rand r) in
+                                 set_hi a hi th
+                             with _ -> ())
+                        | None -> ())
+                   | None -> ())))
+    | None -> ()) atoms;
+  !tbl;;
+
+(* Resolve deferred `word_sub (word 0) V' requests once all decoded and
+   word-operation rows are available.  The lower bound on V is derived by
+   the same exact integer interval propagation; refusal stores the offending
+   value atom so the final diagnostic can name it. *)
+let fwd_resolve_neg_words atoms rows shl_bounds neg_reqs =
+  if neg_reqs = [] then (rows, []) else begin
+    let refused = ref [] in
+    let pending = ref (List.rev neg_reqs) in
+    let rows_acc = ref rows in
+    let atoms_acc = ref atoms in
+    let rounds = ref 0 in
+    let changed = ref true in
+    while !changed && !rounds < 4 do
+      incr rounds;
+      changed := false;
+      let ats = setify (fwd_collect_atoms !rows_acc @ !atoms_acc) in
+      atoms_acc := ats;
+      let tb0 = fwd_tighten_bounds ats shl_bounds (fwd_initial_tbl ats) in
+      let tb = fwd_propagate !rows_acc tb0 in
+      let added = ref [] in
+      let still = ref [] in
+      List.iter (fun ((V,xw,k) as req) ->
+        let vatom = fwd_mk_int_val_atom V in
+        let (lo,_) = fwd_tbl_find tb vatom in
+        match lo with
+        | Some(lv,lth) when Num.le_num fwd_one lv ->
+            let bits = bridge_word_width (type_of V) in
+            let one_le =
+              if Num.eq_num lv fwd_one then lth
+              else fwd_prove_imps_mp "fwd_neg_nonzero_bound" [lth]
+                     (BRIDGE_INT_LE (bridge_int_lit fwd_one) vatom) in
+            let ne_th =
+              MP (SPEC V (INST_TYPE [bridge_finty bits,`:N`] FWD_VAL_WORD_NE_ZERO))
+                 one_le in
+            let sub_th =
+              MP (SPEC V (INST_TYPE [bridge_finty bits,`:N`] FWD_VAL_WORD_SUB_ZERO))
+                 ne_th in
+            added := fwd_row_add_row !added sub_th;
+            changed := true
+        | _ -> still := req :: !still) !pending;
+      pending := List.rev !still;
+      if !added <> [] then
+        rows_acc := !rows_acc @ List.rev !added
+    done;
+    List.iter (fun (_,xw,_) ->
+      refused := fwd_mk_int_val_atom xw :: !refused) !pending;
+    (!rows_acc, List.rev !refused)
+  end;;
+
+let fwd_derive_mask_pairs base_rows rows_plus tbl mask_records =
+  let out = ref [] in
+  let row_atoms row = List.map fst (fst (snd row)) in
+  List.iter (fun (cb, ca, wm, va, val_th, ths_mask) ->
+    ignore cb; ignore val_th; ignore ths_mask;
+    let bb = fwd_pow2 (bridge_word_width (type_of wm)) in
+    let cands = ref [] in
+    List.iter (fun (_,(xs,_)) ->
+      if Num.lt_num (bridge_lf_coeff va xs) fwd_zero then
+        List.iter (fun (a,k) ->
+          if Num.eq_num k bb then
+            match fwd_dest_bitval_atom a with
+            | Some _ when not (aconv a ca) &&
+                          not (List.exists (aconv a) !cands) ->
+                cands := a :: !cands
+            | _ -> ()) xs) rows_plus;
+    let occ a =
+      List.fold_left (fun n (_,(xs,_)) ->
+        if Num.eq_num (bridge_lf_coeff a xs) fwd_zero then n else n+1) 0 rows_plus in
+    let uniq = List.filter (fun a -> occ a = 1) !cands in
+    let target = match uniq with
+      | t :: _ -> Some t
+      | [] -> (match !cands with t :: _ -> Some t | [] -> None) in
+    match target with
+    | None -> ()
+    | Some t ->
+        let selected = ref [] and seen = ref [] in
+        let is_seen row =
+          List.exists (fun r -> concl (fst r) = concl (fst row)) !seen in
+        let addrow row =
+          if not (is_seen row) then begin
+            selected := row :: !selected;
+            seen := row :: !seen
+          end in
+        let is_derived row =
+          not (List.exists (fun r ->
+            aconv (concl (fst r)) (concl (fst row))) base_rows) in
+        let is_carry a =
+          match fwd_dest_bitval_atom a with Some _ -> true | None -> false in
+        (* Step 1: carry-chain closure from the pair endpoints. *)
+        let frontier = ref [ca; t] in
+        let changed = ref true in
+        while !changed do
+          changed := false;
+          List.iter (fun row ->
+            if not (is_seen row) then begin
+              let carries = List.filter is_carry (row_atoms row) in
+              if List.exists (fun a ->
+                   List.exists (aconv a) !frontier) carries then begin
+                addrow row;
+                List.iter (fun a ->
+                  if not (List.exists (aconv a) !frontier) then begin
+                    frontier := a :: !frontier;
+                    changed := true
+                  end) carries
+              end
+            end) rows_plus
+        done;
+        (* Step 2: include derived defining rows for the touched atoms. *)
+        let needed = ref [] in
+        List.iter (fun row ->
+          List.iter (fun a ->
+            if not (List.exists (aconv a) !needed) then
+              needed := a :: !needed) (row_atoms row)) !selected;
+        changed := true;
+        while !changed do
+          changed := false;
+          List.iter (fun row ->
+            if not (is_seen row) && is_derived row then begin
+              let ats = row_atoms row in
+              if List.exists (fun a ->
+                   List.exists (aconv a) !needed) ats then begin
+                addrow row;
+                List.iter (fun a ->
+                  if not (List.exists (aconv a) !needed) then begin
+                    needed := a :: !needed;
+                    changed := true
+                  end) ats
+              end
+            end) rows_plus
+        done;
+        let sel = List.rev !selected in
+        let sel_atoms =
+          setify (List.concat (List.map row_atoms sel)) in
+        let bnd_ths =
+          List.concat (List.map (fwd_bound_ths tbl) sel_atoms) in
+        let proof_ths = List.map fst sel @ bnd_ths in
+        let goal =
+          mk_eq(mk_binop bridge_int_add_tm ca t, bridge_int_lit fwd_one) in
+        (try
+           let th = fwd_prove_imps_mp "fwd_carry_pair" proof_ths goal in
+           let rows = fwd_row_add_row [] th in
+           List.iter (fun r -> out := r :: !out) rows
+         with Failure _ -> ())) mask_records;
+  List.rev !out;;
+
+let fwd_linearise_decoded rows atoms tbl0 =
+  ignore tbl0;
+  let base_rows = rows in
+  let defs = fwd_push_def_rows atoms in
+  let rows = rows @ defs in
+  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let (wn_rows, wn_map) = fwd_word_not_linearise atoms in
+  let rows = rows @ wn_rows in
+  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let tbl_pre0 = fwd_initial_tbl atoms in
+  let (mask_rows, mask_records, binary_records) =
+    fwd_derive_mask_facts rows atoms tbl_pre0 wn_map in
+  let rows = rows @ mask_rows in
+  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let (wx_rows, refused1) =
+    fwd_word_and_xor_linearise atoms mask_records binary_records in
+  let rows = rows @ wx_rows in
+  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let (wo_rows, shl_bounds, refused2, neg_reqs) =
+    fwd_word_ops_linearise atoms in
+  let rows = rows @ wo_rows in
+  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let (rows, neg_refused) =
+    fwd_resolve_neg_words atoms rows shl_bounds neg_reqs in
+  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let tbl_words = fwd_initial_tbl atoms in
+  let tbl_tight = fwd_tighten_bounds atoms shl_bounds tbl_words in
+  let tbl_final = fwd_propagate rows tbl_tight in
+  (base_rows, rows, atoms, tbl_final, mask_records,
+   refused1 @ refused2 @ neg_refused);;
 
 let fwd_expand_bignum_int w_num =
   let w_conv = BIGNUM_OF_WORDLIST_CONV w_num in
@@ -1699,21 +2840,96 @@ let fwd_prove_w_lt_p rows tbl atoms forbidden w_int_tm pnum =
     | _ -> failwith "FWD_REAL: cannot linearise bound definition" in
   let rows_aug = (h_eq_th, eq_form) :: rows in
   let tbl_aug = fwd_tbl_set tbl wv (Some(pnum, h_ge_th), None) in
-  fwd_contra_ref := None;
-  let fth =
-    try
-      ignore(fwd_propagate rows_aug tbl_aug);
-      failwith "FWD_REAL: could not prove output bound"
-    with Failure s when s = "FWD_REAL_CONTRADICTION" ->
-      (match !fwd_contra_ref with
-       | Some th -> th
-       | None -> failwith "FWD_REAL: lost contradiction proof") in
+  let lit_of_int i = bridge_int_lit (Num.num_of_int i) in
+  let bound_ths_for a v eq_th =
+    let n = lit_of_int v in
+    let lo = MP (fwd_prove_imps "fwd_split_bound" [eq_th]
+        (BRIDGE_INT_LE n a)) eq_th in
+    let hi = MP (fwd_prove_imps "fwd_split_bound" [eq_th]
+        (BRIDGE_INT_LE a n)) eq_th in
+    (lo, hi) in
+  let goal_atoms = match bridge_lf_of_term w_int_tm with
+    | Some (xs,_) -> List.map fst xs
+    | None -> [] in
+  let add_cand acc a =
+    if fwd_dest_bitval_atom a = None then acc
+    else if List.exists (aconv a) acc then acc
+    else acc @ [a] in
+  let row_cands pred =
+    List.fold_left (fun acc row ->
+      if pred row then List.fold_left (fun acc a -> add_cand acc a)
+          acc (fwd_row_atoms row)
+      else acc) [] rows in
+  let related = row_cands (fun row ->
+      let ats = fwd_row_atoms row in
+      List.exists (fun a -> List.exists (aconv a) goal_atoms) ats) in
+  let others = List.fold_left add_cand [] atoms in
+  let candidates = related @
+    List.filter (fun a -> not (List.exists (aconv a) related)) others in
+  let split_budget = ref 64 in
+  let rec prove_assumed depth tbl_step =
+    if !split_budget <= 0 then None
+    else begin
+      decr split_budget;
+      fwd_contra_ref := None;
+      let prop =
+        try Some (fwd_propagate rows_aug tbl_step)
+        with Failure s when s = "FWD_REAL_CONTRADICTION" -> None in
+      match prop with
+      | None ->
+          (match !fwd_contra_ref with Some th -> Some th | None -> None)
+      | Some tbl_next ->
+          if depth <= 0 then None
+          else begin
+            let is_cand a =
+              (match fwd_dest_bitval_atom a with Some _ -> true | None -> false) &&
+              (match fwd_tbl_find tbl_next a with
+               | Some(lv,_), Some(hv,_) ->
+                   Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
+               | _ -> false) in
+            let solve_branch a v =
+              let n = lit_of_int v in
+              let eq_tm = mk_eq(a, n) in
+              let eq_th = ASSUME eq_tm in
+              let (lo_th, hi_th) = bound_ths_for a v eq_th in
+              let vnum = Num.num_of_int v in
+              let tbl_b = fwd_tbl_set tbl_next a
+                  (Some(vnum, lo_th), Some(vnum, hi_th)) in
+              let res = prove_assumed (depth - 1) tbl_b in
+              (eq_tm, res) in
+            let rec try_cands = function
+              | [] -> None
+              | a :: rest ->
+                  if not (is_cand a) then try_cands rest
+                  else if !split_budget <= 0 then None
+                  else begin
+                    let (_, r0) = solve_branch a 0 in
+                    match r0 with
+                    | None -> try_cands rest
+                    | Some fth0 ->
+                        let (_, r1) = solve_branch a 1 in
+                        (match r1 with
+                         | None -> try_cands rest
+                         | Some fth1 ->
+                             let disj_th =
+                               let h0 = BRIDGE_BOUND_NONNEG a in
+                               let h1 = BRIDGE_BOUND_BITVAL_HI a in
+                               MP (SPEC a FWD_INT_BINARY_CASES) (CONJ h0 h1) in
+                             Some (DISJ_CASES disj_th fth0 fth1))
+                  end in
+            try_cands candidates
+          end
+    end in
+  let fth = match prove_assumed fwd_split_limit tbl_aug with
+    | Some th -> th
+    | None -> failwith (Printf.sprintf
+        "FWD_SPLIT_LIMIT: could not prove output < modulus within %d split levels"
+        fwd_split_limit) in
   let imp1 = DISCH h_eq_tm (DISCH h_ge_tm fth) in
   let gen = GEN wv imp1 in
   let spec = SPEC w_int_tm gen in
   let le_false = MP spec (REFL w_int_tm) in
-  let lt_int = EQ_MP (ISPECL [bridge_int_lit pnum; w_int_tm] FWD_LE_FALSE_LT) le_false in
-  lt_int;;
+  EQ_MP (ISPECL [bridge_int_lit pnum; w_int_tm] FWD_LE_FALSE_LT) le_false;;
 
 let fwd_factor_rewrite_tac : tactic = fun (asl,w) ->
   if not (is_eq w) then failwith "FWD_REAL: goal is not an equality" else
@@ -1749,25 +2965,36 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
   let w_form = match bridge_lf_of_term w_int_tm with
     | Some f -> f
     | None -> failwith "FWD_REAL: cannot linearise written bignum" in
-  let rows = fwd_initial_rows asl in
-  let atoms0 = fwd_collect_atoms rows in
-  let atoms = setify (atoms0 @ fwd_lf_atoms w_form) in
-  let ia = match fwd_find_atom_by_num atoms operand with
-    | Some t -> t
-    | None -> failwith "FWD_REAL: input operand atom not found in decoded rows" in
-  let target_form = bridge_lf_add ([(ia, rnum)], fwd_zero)
-                       (bridge_lf_neg w_form) in
-  let tbl0 = fwd_initial_tbl atoms in
-  fwd_contra_ref := None;
-  let final_th =
-    try
-      let tbl = fwd_propagate rows tbl0 in
+  let split_req = ref None in
+  let rec prove_depth extra =
+    split_req := None;
+    fwd_contra_ref := None;
+    let final_th =
+      try
+        let asl_cur = asl @ extra in
+        let bool_rows = fwd_bool_fact_rows asl_cur in
+        let ineq_ths = fwd_ineq_ths asl_cur in
+        let rows = fwd_initial_rows asl_cur @ bool_rows in
+        let atoms0 = fwd_collect_atoms rows in
+        let atoms = setify (atoms0 @ fwd_lf_atoms w_form) in
+        let ia = match fwd_find_atom_by_num atoms operand with
+          | Some t -> t
+          | None -> failwith "FWD_REAL: input operand atom not found in decoded rows" in
+        let target_form = bridge_lf_add ([(ia, rnum)], fwd_zero)
+                             (bridge_lf_neg w_form) in
+        let tbl0 = fwd_initial_tbl atoms in
+        let (base_rows, rows, atoms, tbl0, mask_records, refused_ops) =
+          fwd_linearise_decoded rows atoms tbl0 in
+        let tbl = fwd_propagate rows tbl0 in
       let forced = fwd_forced_eqs tbl atoms in
       let forced_rows = List.filter_map (fun (a,lv,eqth) ->
           match bridge_lf_row_of_thm eqth with
           | Some f when not (fwd_lf_zero f) -> Some(eqth,f)
           | _ -> None) forced in
-      let rows_plus = rows @ forced_rows in
+      let pair_rows =
+        fwd_derive_mask_pairs (base_rows @ forced_rows) (rows @ forced_rows)
+          tbl mask_records in
+      let rows_plus = rows @ forced_rows @ pair_rows in
       let row_forms = List.map snd rows_plus in
       let input_atoms =
         List.concat (List.filter_map (fun (_,(xs,_)) ->
@@ -1837,7 +3064,11 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
                 end) cands;
             !tb in
       let rec solve_residual rows_acc forced_acc tbl_acc =
+        fwd_extra_ineq_ths := ineq_ths;
         let row_forms = List.map snd rows_acc in
+        let free_atoms = List.filter (fun a ->
+            not (List.exists (fun (a',_,_) -> aconv a a') forced_acc))
+            free_atoms in
         let residual = fwd_unit_elim target_form row_forms free_atoms in
         let bad = List.filter (fun (a,k) ->
             not (Num.eq_num (Num.mod_num k pnum) fwd_zero)) (fst residual) in
@@ -1845,7 +3076,15 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
             (* constant not divisible: keep going with atoms *) bad else bad in
         let bad = List.filter (fun (a,_) ->
             not (List.exists (fun (a',_,_) -> aconv a a') forced_acc)) bad in
-        if bad = [] then (rows_acc, residual, forced_acc, tbl_acc)
+        let residual_divisible =
+          List.for_all (fun (_,k) ->
+            Num.eq_num (Num.mod_num k pnum) fwd_zero) (fst residual) &&
+          Num.eq_num (Num.mod_num (snd residual) pnum) fwd_zero in
+        if bad = [] && not residual_divisible then
+          failwith (Printf.sprintf
+            "FWD_UNCERTIFIABLE_ATOM: residual not divisible by modulus after forcing (atoms %d)"
+            (List.length (fst residual)))
+        else if bad = [] then (rows_acc, residual, forced_acc, tbl_acc)
         else begin
           let progressed = ref false in
           let refused = ref [] in
@@ -1872,33 +3111,67 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
             let tb' = try_tight_bounds !rows_acc !tbl_ref in
             if tb' != !tbl_ref then solve_residual !rows_acc !forced_acc tb'
             else begin
-            if !refused <> [] then
-              failwith (Printf.sprintf
-                "FWD_UNCERTIFIABLE_ATOM: %d of %d residual quotient atoms not decidable to 0/1; first: %s"
-                (List.length !refused) (List.length bad)
-                (List.hd (List.rev !refused)))
-            else
+            if !refused <> [] then begin
+              let bad_atoms = List.map fst bad in
+              match List.find_opt (fun a ->
+                  List.exists (aconv a) refused_ops) bad_atoms with
+              | Some a ->
+                  failwith ("FWD_WORD_OP_REFUSED: symbolic word operation not linearisable: " ^
+                            string_of_term a)
+              | None ->
+                  let split_cands = List.filter (fun a ->
+                      match fwd_tbl_find !tbl_ref a with
+                      | Some((lv,_)), Some((hv,_)) ->
+                          Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
+                      | _ -> false) bad_atoms in
+                  let uncertifiable () =
+                    failwith (Printf.sprintf
+                      "FWD_UNCERTIFIABLE_ATOM: %d of %d residual quotient atoms not decidable to 0/1; atoms: %s; first: %s"
+                      (List.length !refused) (List.length bad)
+                      (String.concat ", " (List.map string_of_term bad_atoms))
+                      (List.hd (List.rev !refused))) in
+                  (match fwd_split_plan fwd_split_limit bad_atoms with
+                   | ("refuse", _, n) ->
+                       failwith (Printf.sprintf
+                         "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
+                         n fwd_split_limit)
+                   | _ when List.length split_cands > fwd_split_limit ->
+                       failwith (Printf.sprintf
+                         "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
+                         (List.length split_cands) fwd_split_limit)
+                   | _ ->
+                       (match split_cands with
+                        | a :: _ ->
+                            let (lo_opt, hi_opt) = fwd_tbl_find !tbl_ref a in
+                            (match lo_opt, hi_opt with
+                             | Some(lv,lo_th), Some(hv,hi_th)
+                                 when Num.eq_num lv fwd_zero &&
+                                      Num.eq_num hv fwd_one ->
+                                 split_req := Some (a, lo_th, hi_th);
+                                 failwith "FWD_SPLIT_BLOCKED"
+                             | _ -> uncertifiable ())
+                        | [] -> uncertifiable ()))
+            end else
               failwith "FWD_REAL: cannot force residual quotient atoms"
           end
         end
         end in
       let (rows_plus, residual, forced_all, tbl_solved) = solve_residual rows_plus forced tbl in
       let row_forms = List.map snd rows_plus in
-      let q_form = fwd_quotient pnum residual in
-      let q_num_tm = fwd_num_lin_term q_form in
+      let q_form = fwd_quotient_signed pnum residual in
+      let q_int_tm = bridge_lf_term q_form in
       let left_num = mk_binop `(*):num->num->num` rterm operand in
-      let right_num = mk_binop `(+):num->num->num`
-          (mk_binop `(*):num->num->num` q_num_tm pterm) w_num in
-      let want_num_eq_tm = mk_eq(left_num, right_num) in
-      let w_conv = BIGNUM_OF_WORDLIST_CONV w_num in
-      let th_w = REWRITE_CONV [w_conv] want_num_eq_tm in
-      let expanded = rand (concl th_w) in
-      let th_i = NUM_TO_INT_CONV expanded in
-      let norm_conv = fwd_num_const_conv THENC
-                      REWRITE_CONV bridge_int_clean_rules in
-      let th_i_norm = CONV_RULE (RAND_CONV norm_conv) th_i in
-      let th_conv = TRANS th_w th_i_norm in
-      let want_int_tm = rand (concl th_conv) in
+      let left_int0 = mk_comb(`int_of_num:num->int`, left_num) in
+      let left_int_th =
+        CONV_RULE (RAND_CONV (fwd_push_of_num_conv THENC fwd_num_const_conv))
+          (REFL left_int0) in
+      let left_int_tm = rand (concl left_int_th) in
+      let p_int_tm = mk_comb(`int_of_num:num->int`, pterm) in
+      let want_int_tm =
+        mk_eq(left_int_tm,
+              mk_binop bridge_int_add_tm
+                (mk_binop bridge_int_mul_tm q_int_tm p_int_tm)
+                w_int_tm) in
       let goal_form = match fwd_lf_of_eq_tm want_int_tm with
         | Some f -> f
         | None -> failwith "FWD_REAL: converted goal is not linear" in
@@ -1907,8 +3180,8 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
       let imp = try fwd_prove_imps "fwd_final_certificate" [combined] want_int_tm
         with _ -> failwith "FWD_REAL: linear certificate did not bridge to goal" in
       let want_int_th = MP imp combined in
-      let want_num_eq_th = EQ_MP (SYM th_conv) want_int_th in
-      let forbidden = List.map (fun (_,th) -> concl th) asl @ [w] in
+      let rows = rows_plus in
+      let forbidden = List.map (fun (_,th) -> concl th) asl_cur @ [w] in
       let tbl_final = List.fold_left (fun tb (a,v,eqth) ->
           update_tbl_eq tb a v eqth) tbl_solved forced_all in
       let lt_int = fwd_prove_w_lt_p rows tbl_final atoms forbidden w_int_tm pnum in
@@ -1916,7 +3189,37 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
       let w_lt_num = EQ_MP (ISPECL [w_num; pterm] FWD_LT_LT) lt_int' in
       let pos_th = prove(mk_binop `(<):num->num->bool` `0` pterm,
                          CONV_TAC NUM_LT_CONV) in
-      let base = ISPECL [pterm; rterm; operand; q_num_tm; w_num] FWD_MOD_UNIQ_CURRY in
+      let p_pos_int_th =
+        EQ_MP (SYM (ISPECL [`0:num`; pterm] INT_OF_NUM_LT)) pos_th in
+      let w_int_neg = mk_comb(`int_of_num:num->int`, w_num) in
+      let eq_int =
+        TRANS left_int_th
+          (REWRITE_RULE [SYM w_eq_int_th] want_int_th) in
+      let x_nonneg_th = prove(BRIDGE_INT_LE (bridge_int_lit fwd_zero) left_int0,
+                              REWRITE_TAC[INT_OF_NUM_LE; LE_0]) in
+      let q_nonneg_th =
+        let ant = end_itlist CONJ [x_nonneg_th; p_pos_int_th; lt_int'; eq_int] in
+        MP (SPECL [left_int0; q_int_tm; p_int_tm; w_int_neg]
+              FWD_INT_QUOTIENT_NONNEG) ant in
+      let q_num_tm = mk_comb(`num_of_int:int->num`, q_int_tm) in
+      let q_rep_th = MP (ISPEC q_int_tm INT_OF_NUM_OF_INT) q_nonneg_th in
+      let qv = mk_var("fwd_qnum", `:int`) in
+      let q_lam = mk_abs(qv,
+        mk_binop bridge_int_add_tm
+          (mk_binop bridge_int_mul_tm qv p_int_tm) w_int_neg) in
+      let q_sub_th = CONV_RULE
+        ((LAND_CONV BETA_CONV) THENC (RAND_CONV BETA_CONV))
+        (AP_TERM q_lam q_rep_th) in
+      let eq_int_q = TRANS eq_int (SYM q_sub_th) in
+      let prod_num_tm = mk_binop `(*):num->num->num` q_num_tm pterm in
+      let h_mul = ISPECL [q_num_tm; pterm] INT_OF_NUM_MUL in
+      let h_add = ISPECL [prod_num_tm; w_num] INT_OF_NUM_ADD in
+      let eq_int2 = CONV_RULE (RAND_CONV (REWRITE_CONV [h_mul; h_add])) eq_int_q in
+      let rhs_num_tm = mk_binop `(+):num->num->num` prod_num_tm w_num in
+      let want_num_eq_th =
+        EQ_MP (ISPECL [left_num; rhs_num_tm] INT_OF_NUM_EQ) eq_int2 in
+      let base = ISPECL [pterm; rterm; operand; q_num_tm; w_num]
+          FWD_MOD_UNIQ_CURRY in
       let th1 = MP base pos_th in
       let th2 = MP th1 want_num_eq_th in
       let th3 = MP th2 w_lt_num in
@@ -1925,6 +3228,31 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
       (match !fwd_contra_ref with
        | Some fth -> CONTR w fth
        | None -> failwith "FWD_REAL: lost contradiction proof") in
+    final_th
+  in
+  let rec prove_split depth extra =
+    try prove_depth extra
+    with Failure s when s = "FWD_SPLIT_BLOCKED" ->
+      let (a, lo_th, hi_th) = match !split_req with
+        | Some r -> split_req := None; r
+        | None -> failwith "FWD_REAL: lost split request" in
+      if depth <= 0 then
+        failwith (Printf.sprintf
+          "FWD_SPLIT_LIMIT: refusing to split atom %s beyond %d split levels"
+          (string_of_term a) fwd_split_limit)
+      else begin
+        let prove_branch v =
+          let n = bridge_int_lit (Num.num_of_int v) in
+          let eq_tm = mk_eq(a, n) in
+          let eq_th = ASSUME eq_tm in
+          prove_split (depth - 1) (extra @ [("", eq_th)]) in
+        let th0 = prove_branch 0 in
+        let th1 = prove_branch 1 in
+        let disj = MP (SPEC a FWD_INT_BINARY_CASES) (CONJ lo_th hi_th) in
+        DISJ_CASES disj th0 th1
+      end
+  in
+  let final_th = prove_split fwd_split_limit [] in
   ACCEPT_TAC final_th (asl,w);;
 
 

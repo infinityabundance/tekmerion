@@ -1073,30 +1073,6 @@
         "title": "Production integration and coverage acceleration. Integrate bounded certificates with snapshots, canonicalisation, generalisation, liveness, DSFB, dependency invalidation and memory-aware planning; avoid standalone prototypes; translate memory efficiency into new strict admissions toward 898/898; prioritise production measurements over roadmap expansion. Focus on asymptotic memory efficiency (a 10× constant win that retains exponential growth eventually fails)"
       },
       {
-        "acceptance": "generic linearisation implementation + tests + dev run/verdict or exact blocker/receipt; pushed/mirrored.",
-        "id": "T11.126.1",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Linearise carry and word-operation atoms generically for every bridge. Add each instruction's weighted-sum carry row `val s + 2^64*c_out = val x + val y + c_in` using the generic carry telescope (`DEV_WC_TEL_N`), so carries are determined by inputs and the residual lies in the span with no case split. Add exact defining facts proved once: `val(word_not x)=2^64-1-val x` (linear); `word_shl x k`/`word_ushr x k` exact equation + bounded integer quotient/remainder auxiliary (rounding handles); `word_subword` quotient/remainder split with bounds; recognise constant-time mask patterns such as `word_and (word_neg carry_bit) c` as `carry * val c` (linear), and refuse `and`/`xor` of two symbolic values. Each defining fact proved generically once; no target special case. Retry development `tomont_p384` under decision 0028; measure live heap/cgroup/ ledger gate; seek kernel-checked verdict or exact next blocker"
-      },
-      {
-        "acceptance": "guard/tests/measurements; pushed/mirrored.",
-        "id": "T11.126.2",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Bounded case-split fallback only. If any split remains, limit it to at most 2–4 splits and refuse beyond; never branch over 32 free carry atoms. Ensure a bounded path cannot reintroduce exponential memory growth; classify refusal explicitly"
-      },
-      {
         "acceptance": "pinned baseline, measured fix or exact blocker, gate/tests/receipt; pushed/mirrored.",
         "id": "T11.126.3",
         "latest_progress": null,
@@ -1235,13 +1211,13 @@
         "blocked": 0,
         "heading": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
         "in_progress": 0,
-        "open": 8,
-        "p0": 6,
+        "open": 6,
+        "p0": 4,
         "p1": 2,
-        "todo": 8
+        "todo": 6
       }
     ],
-    "open_items_in_review_intakes": 180,
+    "open_items_in_review_intakes": 178,
     "priority_ordering": {
       "items": [
         {
@@ -1346,6 +1322,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3510,
-    "total_open_items": 2030
+    "total_open_items": 2028
   }
 }

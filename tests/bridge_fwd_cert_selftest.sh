@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# T11.123.9: verify the generic guarded arithmetic close and the bounded
-# explicit linear certificate in a real HOL Light kernel session.
+# T11.123.9 / T11.126.1: verify the generic guarded arithmetic close, the
+# bounded explicit linear certificate, and the generic word-operation
+# linearisation facts in a real HOL Light kernel session.
 #
-# The block between BEGIN/END FWD_CERT_STANDALONE in tools/bridge_fwd_mont.ml
-# is extracted verbatim and prepended with tests/bridge_fwd_cert_shim.ml and
-# tests/bridge_fwd_cert_selftest_driver.ml.  The run is capped (one process,
-# 4G, timeout) through tools/cap.sh and never touches the bench or the network.
+# The blocks between BEGIN/END FWD_CERT_STANDALONE and BEGIN/END
+# FWD_WORD_STANDALONE in tools/bridge_fwd_mont.ml are extracted verbatim,
+# prepended with tests/bridge_fwd_cert_shim.ml and followed by
+# tests/bridge_fwd_cert_selftest_driver.ml.  Library/words.ml supplies the
+# word library for the word block.  The run is capped (one process, 4G,
+# timeout) through tools/cap.sh and never touches the bench or the network.
 #
 # Skips cleanly when the stamped HOL Light image is absent (.bench is not CI).
 #
@@ -28,21 +31,41 @@ cleanup() { rm -rf "$tmp"; }
 trap cleanup EXIT
 
 block="$tmp/fwd_cert.ml"
+word_block="$tmp/fwd_word.ml"
 awk '/BEGIN FWD_CERT_STANDALONE/{on=1; next} /END FWD_CERT_STANDALONE/{on=0} on' \
   tools/bridge_fwd_mont.ml > "$block"
+awk '/BEGIN FWD_WORD_STANDALONE/{on=1; next} /END FWD_WORD_STANDALONE/{on=0} on' \
+  tools/bridge_fwd_mont.ml > "$word_block"
 
 for wanted in fwd_int_arith_guard_limit fwd_guarded_int_arith \
               fwd_cert_lp_feasible fwd_cert_nonneg fwd_linear_cert_prove \
               fwd_prove_imps FWD_ARITH_GUARD FWD_CERT_NOMATCH; do
   if ! grep -q "$wanted" "$block"; then
-    echo "FAIL: $wanted not found in the extracted block" >&2
+    echo "FAIL: $wanted not found in the extracted certificate block" >&2
+    exit 1
+  fi
+done
+
+for wanted in FWD_WC_TEL_2 FWD_WC_TEL_3 FWD_VAL_WORD_NOT_ZERO \
+              FWD_VAL_WORD_NOT_CONST FWD_VAL_WORD_AND_BINARY \
+              FWD_BITVAL_TRUE FWD_BITVAL_FALSE \
+              FWD_INT_QUOTIENT_NONNEG FWD_MASK_AND_EQ \
+              FWD_VAL_DIVMOD_SUBWORD FWD_VAL_SHL_LOW \
+              FWD_VAL_SUBWORD_JOIN_SPLIT FWD_VAL_WORD_SUB_ZERO \
+              FWD_VAL_USHR_HI_INT FWD_MASK_AND_WORD_SYM \
+              FWD_INT_BINARY_CASES fwd_split_limit \
+              fwd_split_plan fwd_word_op_shape; do
+  if ! grep -q "$wanted" "$word_block"; then
+    echo "FAIL: $wanted not found in the extracted word block" >&2
     exit 1
   fi
 done
 
 {
+  echo 'needs "Library/words.ml";;'
   cat tests/bridge_fwd_cert_shim.ml
   cat "$block"
+  cat "$word_block"
   cat tests/bridge_fwd_cert_selftest_driver.ml
   echo 'exit 0;;'
 } > "$tmp/selftest.ml"

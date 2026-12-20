@@ -308,5 +308,126 @@ let () =
     (!fwd_reclaim_count = rc1);
 ;;
 
+(* --- 7. Generic word-operation linearisation facts (T11.126) -------- *)
+
+let dest_val_word tm =
+  match tm with
+  | Comb(Const("int_of_num",_), Comb(Const("val",_), w)) -> w
+  | _ -> failwith "dest_val_word: not &(val w)";;
+
+let word_head_is name w =
+  match w with
+  | Comb(Const(nm,_),_) when nm = name -> true
+  | Comb(Comb(Const(nm,_),_),_) when nm = name -> true
+  | _ -> false;;
+
+let rec find_val_word name tm =
+  match tm with
+  | Comb(Const("int_of_num",_), Comb(Const("val",_), w))
+      when word_head_is name w -> w
+  | Comb(a,b) ->
+      (try find_val_word name a with Failure _ -> find_val_word name b)
+  | Abs(_,b) -> find_val_word name b
+  | _ -> failwith ("find_val_word: " ^ name);;
+
+let () =
+  let word_lemmas = [
+    ("FWD_WC_TEL_2", FWD_WC_TEL_2);
+    ("FWD_WC_TEL_3", FWD_WC_TEL_3);
+    ("FWD_VAL_WORD_NOT_ZERO", FWD_VAL_WORD_NOT_ZERO);
+    ("FWD_VAL_WORD_NOT", FWD_VAL_WORD_NOT);
+    ("FWD_VAL_WORD_NOT_CONST", FWD_VAL_WORD_NOT_CONST);
+    ("FWD_VAL_WORD_AND_BINARY", FWD_VAL_WORD_AND_BINARY);
+    ("FWD_BITVAL_TRUE", FWD_BITVAL_TRUE);
+    ("FWD_BITVAL_FALSE", FWD_BITVAL_FALSE);
+    ("FWD_MASK_AND_EQ", FWD_MASK_AND_EQ);
+    ("FWD_MASK_AND_WORD", FWD_MASK_AND_WORD);
+    ("FWD_VAL_DIVMOD_SUBWORD", FWD_VAL_DIVMOD_SUBWORD);
+    ("FWD_VAL_SHL_LOW", FWD_VAL_SHL_LOW);
+    ("FWD_VAL_SUBWORD_JOIN_SPLIT", FWD_VAL_SUBWORD_JOIN_SPLIT);
+    ("FWD_VAL_WORD_SUB_ZERO", FWD_VAL_WORD_SUB_ZERO);
+    ("FWD_VAL_USHR_HI_INT", FWD_VAL_USHR_HI_INT);
+    ("FWD_MASK_AND_WORD_SYM", FWD_MASK_AND_WORD_SYM);
+    ("FWD_INT_QUOTIENT_NONNEG", FWD_INT_QUOTIENT_NONNEG);
+    ("FWD_INT_BINARY_CASES", FWD_INT_BINARY_CASES);
+  ] in
+  List.iter (fun (name,th) ->
+      check ("word: " ^ name ^ " closed") (hyp th = []);
+      check ("word: " ^ name ^ " stamps bounded")
+        (List.for_all (fun s -> List.mem s [1;2;3]) (stamp_of th)))
+    word_lemmas;
+
+  let wnot = dest_val_word (lhand (concl FWD_VAL_WORD_NOT_ZERO)) in
+  check "word_op: not shape" (fwd_word_op_shape wnot = "not");
+  let word0 = rand wnot in
+  let wordc = rator word0 in
+  let wty = type_of word0 in
+  let wx = mk_var("wx", wty) in
+  check "word: word 0 is constant" (fwd_is_word_const_tm word0);
+  check "word: variable is not constant" (not (fwd_is_word_const_tm wx));
+
+  let body = snd (strip_forall (concl FWD_VAL_WORD_AND_BINARY)) in
+  let (_, aconcl) = dest_imp body in
+  let andterm = dest_val_word (lhand aconcl) in
+  check "word_op: symbolic and shape"
+    (fwd_word_op_shape andterm = "and_symbolic");
+  let andc = rator(rator andterm) in
+  let maskw = rand(rator andterm) in
+  let wordc2 = rator maskw in
+  let xv = rand andterm in
+  let wnum n = mk_comb(wordc2, mk_numeral(Num.num_of_int n)) in
+  let aleft = mk_comb(mk_comb(andc, wnum 3), xv) in
+  let aright = mk_comb(mk_comb(andc, xv), wnum 3) in
+  check "word_op: and_const_left"
+    (fwd_word_op_shape aleft = "and_const_left");
+  check "word_op: and_const_right"
+    (fwd_word_op_shape aright = "and_const_right");
+  check "word_op: symbolic and and_const shapes differ"
+    (fwd_word_op_shape aleft <> fwd_word_op_shape andterm);
+
+  let xorself = find_val_word "word_xor" (concl VAL_XOR_AND_XOR) in
+  check "word_op: xor_and_self shape"
+    (fwd_word_op_shape xorself = "xor_and_self");
+  let xor_c = rator(rator xorself) in
+  let xv2 = rand xorself in
+  let yv2 = mk_var("wy", type_of xv2) in
+  let xconst = mk_comb(wordc, mk_numeral(Num.num_of_int 3)) in
+  let xconst2 = mk_comb(wordc, mk_numeral(Num.num_of_int 1)) in
+  let xorr_const = mk_comb(mk_comb(xor_c, xconst), xconst2) in
+  let xorr_sym = mk_comb(mk_comb(xor_c, xv2), yv2) in
+  check "word_op: xor_const shape"
+    (fwd_word_op_shape xorr_const = "xor_const");
+  check "word_op: xor_symbolic shape"
+    (fwd_word_op_shape xorr_sym = "xor_symbolic");
+
+  let shl = find_val_word "word_shl" (concl FWD_VAL_SHL_LOW) in
+  check "word_op: shl shape" (fwd_word_op_shape shl = "shl");
+  let ushr = find_val_word "word_ushr" (concl FWD_VAL_USHR_HI_INT) in
+  check "word_op: ushr shape" (fwd_word_op_shape ushr = "ushr");
+  let subw = find_val_word "word_subword" (concl FWD_VAL_SUBWORD_JOIN_SPLIT) in
+  check "word_op: subword shape" (fwd_word_op_shape subw = "subword");
+
+  let bit_atom name =
+    mk_comb(bridge_int_of_num_tm,
+      mk_comb(mk_const("bitval",[]), mk_var(name, `:bool`))) in
+  let b1 = bit_atom "sb1" and b2 = bit_atom "sb2" and b3 = bit_atom "sb3"
+  and b4 = bit_atom "sb4" and b5 = bit_atom "sb5" in
+  check "split: limit is 4" (fwd_split_limit = 4);
+  let (tag3, bs3, n3) = fwd_split_plan 4 [b1;b2;b3] in
+  check "split: 3 bit atoms plans split"
+    (tag3 = "split" && n3 = 3 && List.length bs3 = 3);
+  let (tag5, _, n5) = fwd_split_plan 4 [b1;b2;b3;b4;b5] in
+  check "split: 5 bit atoms refused" (tag5 = "refuse" && n5 = 5);
+  let (tagn, _, nn) = fwd_split_plan 4 [var "notbit"] in
+  check "split: non-bit atoms plan none" (tagn = "none" && nn = 0);
+
+  check "word: quotient_signed divisible constant"
+    (let (xq, qc) = fwd_quotient_signed (i 3) ([], i 6) in
+     xq = [] && Num.eq_num qc (i 2));
+  ignore (expect_failure "word: quotient_signed non-multiple refused"
+    (fun s -> starts_with "FWD_REAL: residual is not a multiple of the modulus" s)
+    (fun () -> fwd_quotient_signed (i 3) ([], i 1)));
+;;
+
 Printf.printf "BRIDGE_FWD_CERT_OK checks=%d failures=%d\n%!" !checks !failures;;
 if !failures <> 0 then exit 1;;

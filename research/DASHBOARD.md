@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19); T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19); T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19); T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2030 open items in `TODO.md` (180 in review-intake sections; 40 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2028 open items in `TODO.md` (178 in review-intake sections; 38 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -76,7 +76,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19) | 15 | 15 | 0 | 0 | 0 | 15 |
 | T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19) | 11 | 9 | 2 | 0 | 0 | 11 |
 | T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19) | 6 | 6 | 0 | 0 | 0 | 6 |
-| T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) | 8 | 6 | 2 | 0 | 0 | 8 |
+| T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) | 6 | 4 | 2 | 0 | 0 | 6 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -215,14 +215,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 #### T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)
-
-- **T11.126.1 (P0; [ ] todo)** Linearise carry and word-operation atoms generically for every bridge. Add each instruction's weighted-sum carry row `val s + 2^64*c_out = val x + val y + c_in` using the generic carry telescope (`DEV_WC_TEL_N`), so carries are determined by inputs and the residual lies in the span with no case split. Add exact defining facts proved once: `val(word_not x)=2^64-1-val x` (linear); `word_shl x k`/`word_ushr x k` exact equation + bounded integer quotient/remainder auxiliary (rounding handles); `word_subword` quotient/remainder split with bounds; recognise constant-time mask patterns such as `word_and (word_neg carry_bit) c` as `carry * val c` (linear), and refuse `and`/`xor` of two symbolic values. Each defining fact proved generically once; no target special case. Retry development `tomont_p384` under decision 0028; measure live heap/cgroup/ ledger gate; seek kernel-checked verdict or exact next blocker
-  - **Acceptance:** generic linearisation implementation + tests + dev run/verdict or exact blocker/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.126.2 (P0; [ ] todo)** Bounded case-split fallback only. If any split remains, limit it to at most 2–4 splits and refuse beyond; never branch over 32 free carry atoms. Ensure a bounded path cannot reintroduce exponential memory growth; classify refusal explicitly
-  - **Acceptance:** guard/tests/measurements; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.126.3 (P0; [ ] todo)** Pin memory gate to the pre-programme baseline and find the extra ~54 MB. Use the honest matched pre-change baseline 404,275,200 B, not the post-programme 454 MB value; do not re-baseline after each change. Current witness 458,412,032 B / ratio 1.133911 / gate fail is the real comparison. Answer grew only ~16 KB, so investigate loading/ compiling the larger bridge and reclaim the extra ~54 MB or report exact cause. Keep the gate pinned and permanent
   - **Acceptance:** pinned baseline, measured fix or exact blocker, gate/tests/receipt; pushed/mirrored.

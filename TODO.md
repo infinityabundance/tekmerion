@@ -848,28 +848,6 @@ with generic exact equations the linear system can use so the final identity
 holds symbolically for every input. Carry case splitting is at most a bounded
 last resort (2–4 splits) and refused beyond.
 
-- [ ] **T11.126.1 (P0) Linearise carry and word-operation atoms generically for
-  every bridge.** Add each instruction's weighted-sum carry row
-  `val s + 2^64*c_out = val x + val y + c_in` using the generic carry telescope
-  (`DEV_WC_TEL_N`), so carries are determined by inputs and the residual lies
-  in the span with no case split. Add exact defining facts proved once:
-  `val(word_not x)=2^64-1-val x` (linear); `word_shl x k`/`word_ushr x k`
-  exact equation + bounded integer quotient/remainder auxiliary (rounding
-  handles); `word_subword` quotient/remainder split with bounds; recognise
-  constant-time mask patterns such as `word_and (word_neg carry_bit) c` as
-  `carry * val c` (linear), and refuse `and`/`xor` of two symbolic values.
-  Each defining fact proved generically once; no target special case. Retry
-  development `tomont_p384` under decision 0028; measure live heap/cgroup/
-  ledger gate; seek kernel-checked verdict or exact next blocker. *Acceptance:*
-  generic linearisation implementation + tests + dev run/verdict or exact
-  blocker/receipt; pushed/mirrored.
-
-- [ ] **T11.126.2 (P0) Bounded case-split fallback only.** If any split remains,
-  limit it to at most 2–4 splits and refuse beyond; never branch over 32 free
-  carry atoms. Ensure a bounded path cannot reintroduce exponential memory
-  growth; classify refusal explicitly. *Acceptance:* guard/tests/measurements;
-  pushed/mirrored.
-
 - [ ] **T11.126.3 (P0) Pin memory gate to the pre-programme baseline and find
   the extra ~54 MB.** Use the honest matched pre-change baseline
   404,275,200 B, not the post-programme 454 MB value; do not re-baseline after

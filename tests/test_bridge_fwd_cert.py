@@ -38,15 +38,23 @@ def load_module(name: str, path: Path):
 TMD = load_module("tomont_memory_diagnosis", DIAGNOSIS)
 
 
-def extract_block(text: str) -> str:
+def extract_named_block(text: str, name: str) -> str:
     m = re.search(
-        r"\(\* BEGIN FWD_CERT_STANDALONE \*\)(.*?)\(\* END FWD_CERT_STANDALONE \*\)",
+        rf"\(\* BEGIN {name} \*\)(.*?)\(\* END {name} \*\)",
         text,
         re.S,
     )
     if not m:
-        raise AssertionError("FWD_CERT_STANDALONE block not found")
+        raise AssertionError(f"{name} block not found")
     return m.group(1)
+
+
+def extract_block(text: str) -> str:
+    return extract_named_block(text, "FWD_CERT_STANDALONE")
+
+
+def extract_word_block(text: str) -> str:
+    return extract_named_block(text, "FWD_WORD_STANDALONE")
 
 
 def strip_ocaml_comments(text: str) -> str:
@@ -67,6 +75,8 @@ class BridgeFwdCertStructural(unittest.TestCase):
     def setUpClass(cls):
         cls.text = BRIDGE_FWD.read_text(encoding="utf-8")
         cls.block = extract_block(cls.text)
+        cls.word_block = extract_word_block(cls.text)
+        cls.word_code = strip_ocaml_strings(strip_ocaml_comments(cls.word_block))
         cls.code = strip_ocaml_strings(strip_ocaml_comments(cls.block))
 
     def test_markers_unique(self):
@@ -213,6 +223,47 @@ class BridgeFwdCertStructural(unittest.TestCase):
             self.assertEqual(self.text.count(anchor), 1, what)
             self.assertIn(anchor, replacement, what)
 
+    def test_word_linearisation_structural(self):
+        self.assertEqual(self.text.count("(* BEGIN FWD_WORD_STANDALONE *)"), 1)
+        self.assertEqual(self.text.count("(* END FWD_WORD_STANDALONE *)"), 1)
+        for rule in (
+            "FWD_WC_TEL_2",
+            "FWD_WC_TEL_3",
+            "FWD_VAL_WORD_NOT_ZERO",
+            "FWD_VAL_WORD_NOT_CONST",
+            "FWD_VAL_WORD_AND_BINARY",
+            "FWD_BITVAL_TRUE",
+            "FWD_BITVAL_FALSE",
+            "FWD_INT_QUOTIENT_NONNEG",
+            "FWD_MASK_AND_EQ",
+            "FWD_VAL_DIVMOD_SUBWORD",
+            "FWD_VAL_SHL_LOW",
+            "FWD_VAL_SUBWORD_JOIN_SPLIT",
+            "FWD_VAL_WORD_SUB_ZERO",
+            "FWD_VAL_USHR_HI_INT",
+            "FWD_MASK_AND_WORD_SYM",
+        ):
+            self.assertIn(rule, self.word_code, rule)
+        self.assertIn("let fwd_split_limit = 4", self.word_code)
+        self.assertIn("fwd_split_plan", self.word_code)
+        self.assertIn("fwd_word_op_shape", self.word_code)
+        self.assertIn("fwd_is_word_const_tm", self.word_code)
+        # Bounded split fallback and explicit symbolic refusal live outside the
+        # word block in the linearisation driver.
+        self.assertIn("FWD_SPLIT_LIMIT", self.text)
+        self.assertIn("FWD_WORD_OP_REFUSED", self.text)
+        self.assertIn("FWD_INT_BINARY_CASES", self.word_code)
+        self.assertIn("FWD_UNCERTIFIABLE_ATOM", self.text)
+
+    def test_bool_fact_rows_and_inequalities_are_threaded(self):
+        self.assertIn("fwd_bool_fact_rows", self.text)
+        self.assertIn("fwd_ineq_ths", self.text)
+        self.assertIn("fwd_bool_ty", self.text)
+        self.assertIn("fwd_int_ty", self.text)
+        self.assertIn("fwd_extra_ineq_ths", self.text)
+        self.assertIn("FWD_BITVAL_TRUE", self.text)
+        self.assertIn("FWD_BITVAL_FALSE", self.text)
+
     def test_selftest_assets(self):
         self.assertTrue(SELFTEST.is_file())
         self.assertTrue(SHIM.is_file())
@@ -220,6 +271,9 @@ class BridgeFwdCertStructural(unittest.TestCase):
         script = SELFTEST.read_text(encoding="utf-8")
         self.assertIn("BEGIN FWD_CERT_STANDALONE", script)
         self.assertIn("END FWD_CERT_STANDALONE", script)
+        self.assertIn("BEGIN FWD_WORD_STANDALONE", script)
+        self.assertIn("END FWD_WORD_STANDALONE", script)
+        self.assertIn('needs "Library/words.ml"', script)
         self.assertIn("BRIDGE_FWD_CERT_OK", script)
         self.assertIn("tools/cap.sh", script)
         self.assertIn("LINE_EDITOR=env", script)
@@ -245,6 +299,26 @@ class BridgeFwdCertStructural(unittest.TestCase):
             "decide: 3*x=y",
             "decide: non-binary range",
             "decide: 2*x=1 is infeasible",
+            "FWD_WC_TEL_2",
+            "FWD_VAL_WORD_NOT_CONST",
+            "FWD_VAL_WORD_AND_BINARY",
+            "FWD_MASK_AND_EQ",
+            "FWD_VAL_SHL_LOW",
+            "FWD_VAL_SUBWORD_JOIN_SPLIT",
+            "word_op: not shape",
+            "word_op: and_const_left",
+            "word_op: symbolic and shape",
+            "word_op: xor_and_self shape",
+            "word_op: xor_const shape",
+            "word_op: xor_symbolic shape",
+            "word_op: shl shape",
+            "word_op: ushr shape",
+            "word_op: subword shape",
+            "split: limit is 4",
+            "split: 3 bit atoms plans split",
+            "split: 5 bit atoms refused",
+            "split: non-bit atoms plan none",
+            "word: quotient_signed",
         ):
             self.assertIn(token, driver, token)
         shim = SHIM.read_text(encoding="utf-8")
