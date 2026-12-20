@@ -1,0 +1,21 @@
+test_analyze_from_store_and_corruption_failure (tests.test_evidence_store.EvidenceStoreTests.test_analyze_from_store_and_corruption_failure) ... ok
+test_analyze_oversized_input_and_cli_aliases (tests.test_evidence_store.EvidenceStoreTests.test_analyze_oversized_input_and_cli_aliases) ... ok
+test_dedup_and_stats (tests.test_evidence_store.EvidenceStoreTests.test_dedup_and_stats) ... ok
+test_get_refuses_overwrite_and_oversized_output (tests.test_evidence_store.EvidenceStoreTests.test_get_refuses_overwrite_and_oversized_output) ... ok
+test_index_lookup_all_keys_and_stale_index_refusal (tests.test_evidence_store.EvidenceStoreTests.test_index_lookup_all_keys_and_stale_index_refusal) ... ok
+test_manifest_determinism_id_conflict_and_settings_mismatch (tests.test_evidence_store.EvidenceStoreTests.test_manifest_determinism_id_conflict_and_settings_mismatch) ... ok
+test_pack_get_roundtrip_byte_identical_all_shapes (tests.test_evidence_store.EvidenceStoreTests.test_pack_get_roundtrip_byte_identical_all_shapes) ... ok
+test_refusal_of_forbidden_paths_and_protected_writes (tests.test_evidence_store.EvidenceStoreTests.test_refusal_of_forbidden_paths_and_protected_writes) ... ok
+test_refusal_of_oversized_input_and_store_limits_with_rollback (tests.test_evidence_store.EvidenceStoreTests.test_refusal_of_oversized_input_and_store_limits_with_rollback) ... ok
+test_stats_and_verify_fail_on_missing_object (tests.test_evidence_store.EvidenceStoreTests.test_stats_and_verify_fail_on_missing_object) ... ok
+test_streaming_summary_handles_non_finite_and_rejects_bad_json (tests.test_evidence_store.EvidenceStoreTests.test_streaming_summary_handles_non_finite_and_rejects_bad_json) ... ok
+test_streaming_summary_json_matches_naive_and_chunking_invariant (tests.test_evidence_store.EvidenceStoreTests.test_streaming_summary_json_matches_naive_and_chunking_invariant) ... ok
+test_streaming_summary_jsonl (tests.test_evidence_store.EvidenceStoreTests.test_streaming_summary_jsonl) ... ok
+test_symlink_refused (tests.test_evidence_store.EvidenceStoreTests.test_symlink_refused) ... ok
+test_verify_detects_object_corruption_and_get_fails_cleanly (tests.test_evidence_store.EvidenceStoreTests.test_verify_detects_object_corruption_and_get_fails_cleanly) ... ok
+test_verify_detects_truncated_missing_and_manifest_tamper (tests.test_evidence_store.EvidenceStoreTests.test_verify_detects_truncated_missing_and_manifest_tamper) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.059s
+
+OK

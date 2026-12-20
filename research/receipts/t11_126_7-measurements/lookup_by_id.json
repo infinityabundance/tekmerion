@@ -1,0 +1,23 @@
+{
+  "index_bytes": 225280,
+  "manifest_sha256": "e1829d16883d1765b6e043d34dd4d7c3ff79d1115c5ac8370efb568da12be401",
+  "query": {
+    "id": "research/receipts/t11_126_3-measurements/dev_real_p384.json"
+  },
+  "results": [
+    {
+      "chunks": 19,
+      "id": "research/receipts/t11_126_3-measurements/dev_real_p384.json",
+      "kind": "measurement",
+      "media_type": "application/json",
+      "references": [
+        "T11.126.7"
+      ],
+      "sha256": "e190692686d2039589602cea9e89cbb72e2f8c9534b2ecc3fec1f2a47050f488",
+      "size": 2111907,
+      "source_path": "research/receipts/t11_126_3-measurements/dev_real_p384.json",
+      "workload": "receipts-large"
+    }
+  ],
+  "store": ".bench/t11_126_7/store_receipts"
+}

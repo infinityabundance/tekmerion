@@ -1,0 +1,30 @@
+=== STREAMING 2MB CLI cap.sh stderr ===
+cap.sh: preflight memory available_gb=41 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+cap.sh: group=3209462 rc=0 sampled_group_peak_rss_kb=29456 max_process_vmhwm_kb=29864 elapsed_s=0.216
+=== STREAMING 2MB self resource output ===
+stream_bytes 2111907 markers 320
+stream_elapsed_s 0.17
+stream_ru_maxrss_kb 24288
+=== STREAMING 2MB self cap.sh stderr ===
+cap.sh: preflight memory available_gb=41 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+cap.sh: group=3211374 rc=0 sampled_group_peak_rss_kb=24376 max_process_vmhwm_kb=24376 elapsed_s=0.204
+=== NAIVE 2MB self output ===
+naive_bytes 2111907 markers 320 objects 2500
+naive_elapsed_s 0.0072
+naive_ru_maxrss_kb 20052
+=== NAIVE 2MB cap.sh stderr ===
+cap.sh: preflight memory available_gb=41 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+cap.sh: group=3209521 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.032
+=== STREAMING HUGE cap.sh stderr ===
+cap.sh: preflight memory available_gb=41 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+cap.sh: group=3209572 rc=0 sampled_group_peak_rss_kb=31344 max_process_vmhwm_kb=31344 elapsed_s=15.215
+=== NAIVE HUGE self output ===
+naive_bytes 192182696 markers 51824 objects 0
+naive_elapsed_s 0.561
+naive_ru_maxrss_kb 435408
+=== NAIVE HUGE cap.sh stderr ===
+cap.sh: preflight memory available_gb=41 requested_cap_kb=6291456 required_available_kb=18874368 safety_factor=3 verdict=allow override=0
+cap.sh: group=3209978 rc=0 sampled_group_peak_rss_kb=436088 max_process_vmhwm_kb=436088 elapsed_s=0.653
+=== STREAMING HUGE FROM STORE cap.sh stderr ===
+cap.sh: preflight memory available_gb=40 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+cap.sh: group=3210840 rc=0 sampled_group_peak_rss_kb=33088 max_process_vmhwm_kb=33088 elapsed_s=15.801

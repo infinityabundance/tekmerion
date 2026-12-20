@@ -1,0 +1,94 @@
+{
+  "index_bytes": 225280,
+  "manifest_sha256": "e1829d16883d1765b6e043d34dd4d7c3ff79d1115c5ac8370efb568da12be401",
+  "query": {
+    "chunk_digest": "6671a6854b75ef0d46f85a37be497e2a4139ccc11c39ee26813df77ed8355054"
+  },
+  "results": [
+    {
+      "chunks": 18,
+      "id": "research/receipts/t11_123_9-measurements/dev_real_p384_final.json",
+      "kind": "measurement",
+      "matched_chunk_digest": "6671a6854b75ef0d46f85a37be497e2a4139ccc11c39ee26813df77ed8355054",
+      "media_type": "application/json",
+      "references": [
+        "T11.126.7"
+      ],
+      "sha256": "e0a9e60deddef2a19456938eabce917e00dbdfa4e1c133ea8e344a4804551820",
+      "size": 2111842,
+      "source_path": "research/receipts/t11_123_9-measurements/dev_real_p384_final.json",
+      "workload": "receipts-large"
+    },
+    {
+      "chunks": 18,
+      "id": "research/receipts/t11_124_1-measurements/dev_real_p384.json",
+      "kind": "measurement",
+      "matched_chunk_digest": "6671a6854b75ef0d46f85a37be497e2a4139ccc11c39ee26813df77ed8355054",
+      "media_type": "application/json",
+      "references": [
+        "T11.126.7"
+      ],
+      "sha256": "37ad9d5e6599d62812e72fde6084cf4bd82f2ac9ba204fcb66dc2b8783434918",
+      "size": 2111755,
+      "source_path": "research/receipts/t11_124_1-measurements/dev_real_p384.json",
+      "workload": "receipts-large"
+    },
+    {
+      "chunks": 19,
+      "id": "research/receipts/t11_124_3-measurements/dev_real_p384_old_matched.json",
+      "kind": "measurement",
+      "matched_chunk_digest": "6671a6854b75ef0d46f85a37be497e2a4139ccc11c39ee26813df77ed8355054",
+      "media_type": "application/json",
+      "references": [
+        "T11.126.7"
+      ],
+      "sha256": "bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a",
+      "size": 2111016,
+      "source_path": "research/receipts/t11_124_3-measurements/dev_real_p384_old_matched.json",
+      "workload": "receipts-large"
+    },
+    {
+      "chunks": 19,
+      "id": "research/receipts/t11_126_1-measurements/dev_real_p384.json",
+      "kind": "measurement",
+      "matched_chunk_digest": "6671a6854b75ef0d46f85a37be497e2a4139ccc11c39ee26813df77ed8355054",
+      "media_type": "application/json",
+      "references": [
+        "T11.126.7"
+      ],
+      "sha256": "ea51d17aab8f55e42cda5575bed47310348e549deeaf3f1b5af2efa77e17fb9b",
+      "size": 2111796,
+      "source_path": "research/receipts/t11_126_1-measurements/dev_real_p384.json",
+      "workload": "receipts-large"
+    },
+    {
+      "chunks": 19,
+      "id": "research/receipts/t11_126_3-measurements/dev_real_p384.json",
+      "kind": "measurement",
+      "matched_chunk_digest": "6671a6854b75ef0d46f85a37be497e2a4139ccc11c39ee26813df77ed8355054",
+      "media_type": "application/json",
+      "references": [
+        "T11.126.7"
+      ],
+      "sha256": "e190692686d2039589602cea9e89cbb72e2f8c9534b2ecc3fec1f2a47050f488",
+      "size": 2111907,
+      "source_path": "research/receipts/t11_126_3-measurements/dev_real_p384.json",
+      "workload": "receipts-large"
+    },
+    {
+      "chunks": 17,
+      "id": "research/receipts/t11_126_5-measurements/dev_real_p384_old_linscan_matched.json",
+      "kind": "measurement",
+      "matched_chunk_digest": "6671a6854b75ef0d46f85a37be497e2a4139ccc11c39ee26813df77ed8355054",
+      "media_type": "application/json",
+      "references": [
+        "T11.126.7"
+      ],
+      "sha256": "c23acd5f7b8b4d50f033148fd527f6a381565e1073cd5a21c5f12788dbecb067",
+      "size": 2111180,
+      "source_path": "research/receipts/t11_126_5-measurements/dev_real_p384_old_linscan_matched.json",
+      "workload": "receipts-large"
+    }
+  ],
+  "store": ".bench/t11_126_7/store_receipts"
+}

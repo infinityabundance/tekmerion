@@ -1,0 +1,12 @@
+store=.bench/t11_126_7/store_receipts
+manifest_path=.bench/t11_126_7/store_receipts/manifest.json bytes=53432 sha256=e1829d16883d1765b6e043d34dd4d7c3ff79d1115c5ac8370efb568da12be401
+index_path=.bench/t11_126_7/store_receipts/index.sqlite3 bytes=225280 sha256=369aef4d106a5bc1cfc88dd87775a9c5aa0ea0284c8a25cebe65072887c24ce1
+object_files=495 object_bytes=2126312 listing_sha256=4a58700fb9c73c6850e898fb459de909fb656f0b32816a7c1d52374be28051f0
+store_total_file_bytes_including_index=2405024
+entries=32 referenced_chunks=495
+store=.bench/t11_126_7/store_huge
+manifest_path=.bench/t11_126_7/store_huge/manifest.json bytes=112800 sha256=10604a638389a4c4a7bee3a5e72be792f8acebffdd4b42d341bb4890e1188922
+index_path=(absent)
+object_files=1517 object_bytes=4070270 listing_sha256=09b0a847c436229b95ae22e883c9a61961a27d4d8ed99b0b0cf5bd3de3f97355
+store_total_file_bytes=4183070
+entries=1 referenced_chunks=1517

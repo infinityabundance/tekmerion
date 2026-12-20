@@ -1,0 +1,9 @@
+index_lookup_id loops=1000 min_us=91.2 median_us=95.2 p95_us=99.9 last_results=1
+index_lookup_sha256 loops=1000 min_us=94.0 median_us=97.4 p95_us=101.1 last_results=1
+index_lookup_workload loops=1000 min_us=339.7 median_us=346.5 p95_us=377.4 last_results=32
+index_lookup_chunk_digest loops=1000 min_us=144.6 median_us=148.7 p95_us=162.1 last_results=6
+manifest_linear_scan_workload loops=1000 min_us=0.9 median_us=0.9 p95_us=0.9 last_results=32
+manifest_linear_scan_id loops=1000 min_us=0.8 median_us=0.9 p95_us=0.9 last_results=1
+index_bytes 225280
+manifest_bytes 53432
+entries 32

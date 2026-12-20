@@ -1073,18 +1073,6 @@
         "title": "Production integration and coverage acceleration. Integrate bounded certificates with snapshots, canonicalisation, generalisation, liveness, DSFB, dependency invalidation and memory-aware planning; avoid standalone prototypes; translate memory efficiency into new strict admissions toward 898/898; prioritise production measurements over roadmap expansion. Focus on asymptotic memory efficiency (a 10× constant win that retains exponential growth eventually fails)"
       },
       {
-        "acceptance": "storage/ tooling prototype + measured size/lookup improvement or exact blocker; pushed/mirrored.",
-        "id": "T11.126.7",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Compact evidence infrastructure. Address the 426,571 added lines / large uncompressed JSON measurement artifacts using content-addressed storage, compression, streaming analysis, compact event encodings and deduplication of repeated trace metadata; preserve complete original evidence, integrity and reproducibility"
-      },
-      {
         "acceptance": "tracked progress/integrated measurements/receipt; pushed/ mirrored.",
         "id": "T11.126.8",
         "latest_progress": null,
@@ -1175,13 +1163,13 @@
         "blocked": 0,
         "heading": "T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
         "in_progress": 0,
-        "open": 3,
+        "open": 2,
         "p0": 1,
-        "p1": 2,
-        "todo": 3
+        "p1": 1,
+        "todo": 2
       }
     ],
-    "open_items_in_review_intakes": 175,
+    "open_items_in_review_intakes": 174,
     "priority_ordering": {
       "items": [
         {
@@ -1286,6 +1274,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3516,
-    "total_open_items": 2025
+    "total_open_items": 2024
   }
 }

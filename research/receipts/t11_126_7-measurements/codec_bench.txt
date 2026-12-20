@@ -1,0 +1,12 @@
+python 3.14.10
+zstd_module_version 1.6.0
+file research/receipts/t11_126_3-measurements/dev_real_p384.json
+file_bytes 2111907
+zstd level=1 compressed_bytes=97549 ratio=21.65 elapsed_s=0.0010
+zstd level=9 compressed_bytes=87588 ratio=24.11 elapsed_s=0.0069
+zstd level=15 compressed_bytes=83384 ratio=25.33 elapsed_s=0.0410
+zstd level=19 compressed_bytes=70393 ratio=30.00 elapsed_s=0.4710
+gzip level=6 compressed_bytes=117017 ratio=18.05 elapsed_s=0.0053
+xz preset=0 compressed_bytes=94444 ratio=22.36 elapsed_s=0.0132
+xz preset=6 compressed_bytes=74008 ratio=28.54 elapsed_s=0.1926
+xz preset=9 compressed_bytes=74008 ratio=28.54 elapsed_s=0.1938

@@ -848,14 +848,6 @@ with generic exact equations the linear system can use so the final identity
 holds symbolically for every input. Carry case splitting is at most a bounded
 last resort (2–4 splits) and refused beyond.
 
-- [ ] **T11.126.7 (P1) Compact evidence infrastructure.** Address the 426,571
-  added lines / large uncompressed JSON measurement artifacts using
-  content-addressed storage, compression, streaming analysis, compact event
-  encodings and deduplication of repeated trace metadata; preserve complete
-  original evidence, integrity and reproducibility. *Acceptance:* storage/
-  tooling prototype + measured size/lookup improvement or exact blocker;
-  pushed/mirrored.
-
 - [ ] **T11.126.8 (P1) Adopt the architectural doctrine and keep 898/898 as
   the objective.** Never compute twice what can be snapshotted; never solve
   twice what can be canonicalised; never prove individually what can be

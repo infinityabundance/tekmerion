@@ -1,0 +1,1760 @@
+{
+  "array_stats": {
+    "meta.patched_answer.patch.replacements": {
+      "arrays": 1,
+      "max_length": 29,
+      "total_elements": 29
+    },
+    "meta.phase_answer.command": {
+      "arrays": 1,
+      "max_length": 17,
+      "total_elements": 17
+    },
+    "meta.run.command": {
+      "arrays": 1,
+      "max_length": 34,
+      "total_elements": 34
+    },
+    "parsed.cap_lines": {
+      "arrays": 1,
+      "max_length": 5,
+      "total_elements": 5
+    },
+    "parsed.markers": {
+      "arrays": 1,
+      "max_length": 320,
+      "total_elements": 320
+    },
+    "parsed.objects": {
+      "arrays": 1,
+      "max_length": 2500,
+      "total_elements": 2500
+    }
+  },
+  "bytes_read": 2111907,
+  "counts": {
+    "arrays": 6,
+    "booleans": 6,
+    "max_depth": 6,
+    "non_finite_numbers": 15,
+    "nulls": 6,
+    "numbers": 54706,
+    "objects": 2867,
+    "strings": 9486
+  },
+  "distinct_keys": 235,
+  "format": "json",
+  "numeric_fields": {
+    "meta.manifest_bytes": {
+      "count": 1,
+      "last": 1563,
+      "max": 1563,
+      "min": 1563,
+      "non_finite": 0
+    },
+    "meta.object_bytes": {
+      "count": 1,
+      "last": 1432,
+      "max": 1432,
+      "min": 1432,
+      "non_finite": 0
+    },
+    "meta.options.inner_timeout": {
+      "count": 1,
+      "last": 480,
+      "max": 480,
+      "min": 480,
+      "non_finite": 0
+    },
+    "meta.options.limb_width": {
+      "count": 1,
+      "last": 6,
+      "max": 6,
+      "min": 6,
+      "non_finite": 0
+    },
+    "meta.options.max_nodes": {
+      "count": 1,
+      "last": 250000,
+      "max": 250000,
+      "min": 250000,
+      "non_finite": 0
+    },
+    "meta.options.objects": {
+      "count": 1,
+      "last": 8,
+      "max": 8,
+      "min": 8,
+      "non_finite": 0
+    },
+    "meta.options.outer_timeout": {
+      "count": 1,
+      "last": 600,
+      "max": 600,
+      "min": 600,
+      "non_finite": 0
+    },
+    "meta.options.step_stride": {
+      "count": 1,
+      "last": 1,
+      "max": 1,
+      "min": 1,
+      "non_finite": 0
+    },
+    "meta.options.top_relations": {
+      "count": 1,
+      "last": 8,
+      "max": 8,
+      "min": 8,
+      "non_finite": 0
+    },
+    "meta.patched_answer.bytes": {
+      "count": 1,
+      "last": 545724,
+      "max": 545724,
+      "min": 545724,
+      "non_finite": 0
+    },
+    "meta.patched_answer.patch.answer_bytes": {
+      "count": 1,
+      "last": 545724,
+      "max": 545724,
+      "min": 545724,
+      "non_finite": 0
+    },
+    "meta.patched_answer.patch.replacements[].count": {
+      "count": 29,
+      "last": 1,
+      "max": 1,
+      "min": 1,
+      "non_finite": 0
+    },
+    "meta.patched_answer.patch.replacements[].last": {
+      "count": 1,
+      "last": 224,
+      "max": 224,
+      "min": 224,
+      "non_finite": 0
+    },
+    "meta.phase_answer.bytes": {
+      "count": 1,
+      "last": 541059,
+      "max": 541059,
+      "min": 541059,
+      "non_finite": 0
+    },
+    "meta.phase_answer.child_maxrss_kb_after": {
+      "count": 1,
+      "last": 113204,
+      "max": 113204,
+      "min": 113204,
+      "non_finite": 0
+    },
+    "meta.phase_answer.child_maxrss_kb_before": {
+      "count": 1,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "meta.phase_answer.child_peak_rss_kb": {
+      "count": 1,
+      "last": 113204,
+      "max": 113204,
+      "min": 113204,
+      "non_finite": 0
+    },
+    "meta.phase_answer.rc": {
+      "count": 1,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "meta.phase_answer.wall_s": {
+      "count": 1,
+      "last": 0.030590057373046875,
+      "max": 0.030590057373046875,
+      "min": 0.030590057373046875,
+      "non_finite": 0
+    },
+    "meta.probe.library.compile_rc": {
+      "count": 1,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "meta.query_bytes": {
+      "count": 1,
+      "last": 727,
+      "max": 727,
+      "min": 727,
+      "non_finite": 0
+    },
+    "meta.run.finished_epoch": {
+      "count": 1,
+      "last": 1797731399.360261,
+      "max": 1797731399.360261,
+      "min": 1797731399.360261,
+      "non_finite": 0
+    },
+    "meta.run.rc": {
+      "count": 1,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "meta.run.started_epoch": {
+      "count": 1,
+      "last": 1797731226.9977012,
+      "max": 1797731226.9977012,
+      "min": 1797731226.9977012,
+      "non_finite": 0
+    },
+    "meta.run.wall_s": {
+      "count": 1,
+      "last": 172.36255979537964,
+      "max": 172.36255979537964,
+      "min": 172.36255979537964,
+      "non_finite": 0
+    },
+    "meta.statement_bytes": {
+      "count": 1,
+      "last": 727,
+      "max": 727,
+      "min": 727,
+      "non_finite": 0
+    },
+    "parsed.markers[].amp": {
+      "count": 320,
+      "last": 0.0,
+      "max": 8.254082,
+      "min": 0.0,
+      "non_finite": 0
+    },
+    "parsed.markers[].anon_rollup_kb": {
+      "count": 320,
+      "last": 221260,
+      "max": 221260,
+      "min": 221252,
+      "non_finite": 0
+    },
+    "parsed.markers[].asl_count": {
+      "count": 320,
+      "last": 0,
+      "max": 208,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].asl_max_dep_edges": {
+      "count": 320,
+      "last": 0,
+      "max": 2186,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].asl_max_depth": {
+      "count": 320,
+      "last": 0,
+      "max": 333,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].asl_max_hash": {
+      "count": 11,
+      "last": 32862323,
+      "max": 8.04e+41,
+      "min": 1993160,
+      "non_finite": 3
+    },
+    "parsed.markers[].asl_max_idx": {
+      "count": 320,
+      "last": -1,
+      "max": 183,
+      "min": -1,
+      "non_finite": 0
+    },
+    "parsed.markers[].asl_max_tree_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 53280,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].asl_max_tree_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 2220,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].asl_max_unique_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 27024,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].asl_max_unique_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 1126,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].asl_total_tree_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 1213920,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].asl_total_tree_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 50580,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].byte_sharing_ratio": {
+      "count": 320,
+      "last": 0.0,
+      "max": 8.254082,
+      "min": 0.0,
+      "non_finite": 0
+    },
+    "parsed.markers[].byte_sharing_savings": {
+      "count": 320,
+      "last": 0.0,
+      "max": 0.878848,
+      "min": 0.0,
+      "non_finite": 0
+    },
+    "parsed.markers[].cg_current_bytes": {
+      "count": 320,
+      "last": 269062144,
+      "max": 270970880,
+      "min": 266903552,
+      "non_finite": 0
+    },
+    "parsed.markers[].cg_events_max": {
+      "count": 320,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].cg_events_oom": {
+      "count": 320,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].cg_events_oom_kill": {
+      "count": 320,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].cg_max_bytes": {
+      "count": 320,
+      "last": 2147483648,
+      "max": 2147483648,
+      "min": 2147483648,
+      "non_finite": 0
+    },
+    "parsed.markers[].cg_peak_bytes": {
+      "count": 320,
+      "last": 349376512,
+      "max": 349376512,
+      "min": 349376512,
+      "non_finite": 0
+    },
+    "parsed.markers[].cg_swap_max_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].cpu_s": {
+      "count": 320,
+      "last": 164.129453,
+      "max": 164.129453,
+      "min": 32.7481,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_alloc_bytes": {
+      "count": 320,
+      "last": 121269766960,
+      "max": 121269766960,
+      "min": 96854123584,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_compactions": {
+      "count": 320,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_forced_major": {
+      "count": 320,
+      "last": 319,
+      "max": 319,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_fragments": {
+      "count": 320,
+      "last": 131960,
+      "max": 132694,
+      "min": 16959,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_free_words": {
+      "count": 320,
+      "last": 1514723,
+      "max": 6446344,
+      "min": 981198,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_full": {
+      "count": 320,
+      "last": 1,
+      "max": 1,
+      "min": 1,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_full_calls": {
+      "count": 320,
+      "last": 320,
+      "max": 320,
+      "min": 1,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_full_free_words": {
+      "count": 320,
+      "last": 6282034,
+      "max": 6471511,
+      "min": 1958444,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_full_heap_words": {
+      "count": 320,
+      "last": 12930431,
+      "max": 15465855,
+      "min": 12922239,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_full_live_blocks": {
+      "count": 320,
+      "last": 2141636,
+      "max": 3758399,
+      "min": 2075490,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_full_live_bytes": {
+      "count": 320,
+      "last": 53052016,
+      "max": 105298680,
+      "min": 51470208,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_full_live_words": {
+      "count": 320,
+      "last": 6631502,
+      "max": 13162335,
+      "min": 6433776,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_full_ms": {
+      "count": 320,
+      "last": 72.079897,
+      "max": 92.787027,
+      "min": 54.733038,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_full_top_heap_words": {
+      "count": 320,
+      "last": 28626427,
+      "max": 28626427,
+      "min": 28626427,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_heap_words": {
+      "count": 320,
+      "last": 15303860,
+      "max": 22617471,
+      "min": 12922239,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_live_blocks": {
+      "count": 320,
+      "last": 3911126,
+      "max": 5494544,
+      "min": 2080928,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_live_bytes": {
+      "count": 320,
+      "last": 109257416,
+      "max": 162279120,
+      "min": 51671408,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_live_words": {
+      "count": 320,
+      "last": 13657177,
+      "max": 20284890,
+      "min": 6458926,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_major_collections": {
+      "count": 320,
+      "last": 1038,
+      "max": 1038,
+      "min": 81,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_major_words": {
+      "count": 320,
+      "last": 319488286,
+      "max": 319488286,
+      "min": 186081850,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_minor_collections": {
+      "count": 320,
+      "last": 59918,
+      "max": 59918,
+      "min": 46219,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_minor_heap_words": {
+      "count": 320,
+      "last": 262144,
+      "max": 262144,
+      "min": 262144,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_minor_words": {
+      "count": 320,
+      "last": 15150902353,
+      "max": 15150902353,
+      "min": 12104516592,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_promoted_words": {
+      "count": 320,
+      "last": 311669769,
+      "max": 311669769,
+      "min": 183832994,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_space_overhead": {
+      "count": 320,
+      "last": 120,
+      "max": 120,
+      "min": 120,
+      "non_finite": 0
+    },
+    "parsed.markers[].gc_top_heap_words": {
+      "count": 320,
+      "last": 28626427,
+      "max": 28626427,
+      "min": 28626427,
+      "non_finite": 0
+    },
+    "parsed.markers[].goal_dep_edges": {
+      "count": 320,
+      "last": 0,
+      "max": 1198,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].goal_depth": {
+      "count": 320,
+      "last": 0,
+      "max": 389,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].goal_hash": {
+      "count": 15,
+      "last": 4534825,
+      "max": 191765000.0,
+      "min": 623073,
+      "non_finite": 2
+    },
+    "parsed.markers[].goal_sharing_ratio": {
+      "count": 320,
+      "last": 0.0,
+      "max": 2.150602,
+      "min": 0.0,
+      "non_finite": 0
+    },
+    "parsed.markers[].goal_total_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 1357,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].goal_tree_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 32568,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].goal_unique_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 25032,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].goal_unique_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 1043,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].goals_count": {
+      "count": 320,
+      "last": 0,
+      "max": 1,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].hyp_count": {
+      "count": 320,
+      "last": 0,
+      "max": 208,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].hyps_max_depth": {
+      "count": 320,
+      "last": 0,
+      "max": 71,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].hyps_max_tree_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 12216,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].hyps_max_tree_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 509,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].hyps_total_tree_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 491088,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].hyps_total_tree_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 20462,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].largest_asl_term_dep_edges": {
+      "count": 320,
+      "last": 0,
+      "max": 2020,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].largest_asl_term_depth": {
+      "count": 320,
+      "last": 0,
+      "max": 333,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].largest_asl_term_hash": {
+      "count": 11,
+      "last": 32862323,
+      "max": 8.04e+41,
+      "min": 1993160,
+      "non_finite": 3
+    },
+    "parsed.markers[].largest_asl_term_tree_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 48504,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].largest_asl_term_tree_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 2021,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].largest_asl_term_unique_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 24648,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].largest_asl_term_unique_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 1027,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].max_term_depth": {
+      "count": 320,
+      "last": 0,
+      "max": 596,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].mp_major": {
+      "count": 320,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].mp_minor": {
+      "count": 320,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].mp_normal": {
+      "count": 320,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].mp_other": {
+      "count": 320,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].mp_promote": {
+      "count": 320,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].mp_samples": {
+      "count": 320,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].mp_words": {
+      "count": 320,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].pss_anon_kb": {
+      "count": 320,
+      "last": 221260,
+      "max": 221260,
+      "min": 221252,
+      "non_finite": 0
+    },
+    "parsed.markers[].pss_file_kb": {
+      "count": 320,
+      "last": 16000,
+      "max": 16000,
+      "min": 15907,
+      "non_finite": 0
+    },
+    "parsed.markers[].pss_kb": {
+      "count": 320,
+      "last": 237260,
+      "max": 237260,
+      "min": 237167,
+      "non_finite": 0
+    },
+    "parsed.markers[].roots": {
+      "count": 320,
+      "last": 0,
+      "max": 417,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].rss_kb": {
+      "count": 320,
+      "last": 239992,
+      "max": 239992,
+      "min": 239852,
+      "non_finite": 0
+    },
+    "parsed.markers[].rss_rollup_kb": {
+      "count": 320,
+      "last": 239992,
+      "max": 239992,
+      "min": 239852,
+      "non_finite": 0
+    },
+    "parsed.markers[].seq": {
+      "count": 320,
+      "last": 320,
+      "max": 320,
+      "min": 1,
+      "non_finite": 0
+    },
+    "parsed.markers[].sharing_ratio": {
+      "count": 320,
+      "last": 0.0,
+      "max": 8.254082,
+      "min": 0.0,
+      "non_finite": 0
+    },
+    "parsed.markers[].sharing_savings": {
+      "count": 320,
+      "last": 0.0,
+      "max": 0.878848,
+      "min": 0.0,
+      "non_finite": 0
+    },
+    "parsed.markers[].term_live_ratio": {
+      "count": 320,
+      "last": 0.0,
+      "max": 0.009431,
+      "min": 0.0,
+      "non_finite": 0
+    },
+    "parsed.markers[].thm_concl_total_tree_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 50580,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].thm_count": {
+      "count": 320,
+      "last": 0,
+      "max": 208,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].thm_max_concl_depth": {
+      "count": 320,
+      "last": 0,
+      "max": 333,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].thm_max_concl_tree_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 48504,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].thm_max_concl_tree_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 2021,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].thm_max_concl_unique_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 24648,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].thm_max_concl_unique_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 1027,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].thm_max_depth": {
+      "count": 320,
+      "last": 0,
+      "max": 333,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].thm_max_tree_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 53280,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].thm_max_tree_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 2220,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].thm_max_unique_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 27024,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].thm_max_unique_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 1126,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].total_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 161824,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].tree_node_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 3883776,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].truncated": {
+      "count": 320,
+      "last": 0,
+      "max": 0,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].unaccounted_live_bytes": {
+      "count": 320,
+      "last": 109257416,
+      "max": 162268920,
+      "min": 51660512,
+      "non_finite": 0
+    },
+    "parsed.markers[].unique_node_bytes": {
+      "count": 320,
+      "last": 0,
+      "max": 1017840,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].unique_nodes": {
+      "count": 320,
+      "last": 0,
+      "max": 42410,
+      "min": 0,
+      "non_finite": 0
+    },
+    "parsed.markers[].vmhwm_kb": {
+      "count": 320,
+      "last": 239992,
+      "max": 239992,
+      "min": 239852,
+      "non_finite": 0
+    },
+    "parsed.markers[].vmpeak_kb": {
+      "count": 320,
+      "last": 506792,
+      "max": 506792,
+      "min": 506792,
+      "non_finite": 0
+    },
+    "parsed.markers[].vmsize_kb": {
+      "count": 320,
+      "last": 506792,
+      "max": 506792,
+      "min": 506792,
+      "non_finite": 0
+    },
+    "parsed.markers[].wall_s": {
+      "count": 320,
+      "last": 133.733172,
+      "max": 133.733172,
+      "min": 2.153067,
+      "non_finite": 0
+    },
+    "parsed.objects[].dep_edges": {
+      "count": 2500,
+      "last": 482,
+      "max": 2186,
+      "min": 6,
+      "non_finite": 0
+    },
+    "parsed.objects[].depth": {
+      "count": 2500,
+      "last": 74,
+      "max": 389,
+      "min": 4,
+      "non_finite": 0
+    },
+    "parsed.objects[].hash": {
+      "count": 36,
+      "last": 32862323,
+      "max": 8.04e+41,
+      "min": 623073,
+      "non_finite": 7
+    },
+    "parsed.objects[].idx": {
+      "count": 2500,
+      "last": 50,
+      "max": 206,
+      "min": -1,
+      "non_finite": 0
+    },
+    "parsed.objects[].seq": {
+      "count": 2500,
+      "last": 283,
+      "max": 283,
+      "min": 1,
+      "non_finite": 0
+    },
+    "parsed.objects[].tree_bytes": {
+      "count": 2500,
+      "last": 11616,
+      "max": 53280,
+      "min": 168,
+      "non_finite": 0
+    },
+    "parsed.objects[].tree_nodes": {
+      "count": 2500,
+      "last": 484,
+      "max": 2220,
+      "min": 7,
+      "non_finite": 0
+    },
+    "parsed.objects[].unique_bytes": {
+      "count": 2500,
+      "last": 6720,
+      "max": 27024,
+      "min": 144,
+      "non_finite": 0
+    },
+    "parsed.objects[].unique_nodes": {
+      "count": 2500,
+      "last": 280,
+      "max": 1126,
+      "min": 6,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.bytes": {
+      "count": 1,
+      "last": 23255,
+      "max": 23255,
+      "min": 23255,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.delta_first_last_bytes": {
+      "count": 1,
+      "last": 42942464,
+      "max": 42942464,
+      "min": 42942464,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.first_bytes": {
+      "count": 1,
+      "last": 1994752,
+      "max": 1994752,
+      "min": 1994752,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.first_elapsed_s": {
+      "count": 1,
+      "last": 0.0,
+      "max": 0.0,
+      "min": 0.0,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.first_epoch_s": {
+      "count": 1,
+      "last": 1797731227.08,
+      "max": 1797731227.08,
+      "min": 1797731227.08,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.last_bytes": {
+      "count": 1,
+      "last": 44937216,
+      "max": 44937216,
+      "min": 44937216,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.last_elapsed_s": {
+      "count": 1,
+      "last": 172.251,
+      "max": 172.251,
+      "min": 172.251,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.last_epoch_s": {
+      "count": 1,
+      "last": 1797731399.331,
+      "max": 1797731399.331,
+      "min": 1797731399.331,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.max_bytes": {
+      "count": 1,
+      "last": 298561536,
+      "max": 298561536,
+      "min": 298561536,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.max_peak_bytes": {
+      "count": 1,
+      "last": 349376512,
+      "max": 349376512,
+      "min": 349376512,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.min_bytes": {
+      "count": 1,
+      "last": 1994752,
+      "max": 1994752,
+      "min": 1994752,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.n_samples": {
+      "count": 1,
+      "last": 174,
+      "max": 174,
+      "min": 174,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.overall_slope_bytes_per_s": {
+      "count": 1,
+      "last": 815701.115,
+      "max": 815701.115,
+      "min": 815701.115,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.overall_slope_mib_per_s": {
+      "count": 1,
+      "last": 0.777913,
+      "max": 0.777913,
+      "min": 0.777913,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.span_s": {
+      "count": 1,
+      "last": 172.251,
+      "max": 172.251,
+      "min": 172.251,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.tail_samples": {
+      "count": 1,
+      "last": 44,
+      "max": 44,
+      "min": 44,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.tail_slope_bytes_per_s": {
+      "count": 1,
+      "last": -651233.123,
+      "max": -651233.123,
+      "min": -651233.123,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.tail_slope_mib_per_s": {
+      "count": 1,
+      "last": -0.621064,
+      "max": -0.621064,
+      "min": -0.621064,
+      "non_finite": 0
+    },
+    "parsed.rss_summary.tail_window_s": {
+      "count": 1,
+      "last": 43.063,
+      "max": 43.063,
+      "min": 43.063,
+      "non_finite": 0
+    }
+  },
+  "peak_metrics": [
+    {
+      "count": 11,
+      "max": 8.04e+41,
+      "min": 1993160,
+      "path": "parsed.markers[].asl_max_hash"
+    },
+    {
+      "count": 320,
+      "max": 2147483648,
+      "min": 2147483648,
+      "path": "parsed.markers[].cg_max_bytes"
+    },
+    {
+      "count": 320,
+      "max": 349376512,
+      "min": 349376512,
+      "path": "parsed.markers[].cg_peak_bytes"
+    },
+    {
+      "count": 1,
+      "max": 349376512,
+      "min": 349376512,
+      "path": "parsed.rss_summary.max_peak_bytes"
+    },
+    {
+      "count": 1,
+      "max": 298561536,
+      "min": 298561536,
+      "path": "parsed.rss_summary.max_bytes"
+    },
+    {
+      "count": 320,
+      "max": 506792,
+      "min": 506792,
+      "path": "parsed.markers[].vmpeak_kb"
+    },
+    {
+      "count": 320,
+      "max": 506792,
+      "min": 506792,
+      "path": "parsed.markers[].vmsize_kb"
+    },
+    {
+      "count": 1,
+      "max": 250000,
+      "min": 250000,
+      "path": "meta.options.max_nodes"
+    },
+    {
+      "count": 320,
+      "max": 239992,
+      "min": 239852,
+      "path": "parsed.markers[].rss_kb"
+    },
+    {
+      "count": 320,
+      "max": 239992,
+      "min": 239852,
+      "path": "parsed.markers[].rss_rollup_kb"
+    },
+    {
+      "count": 320,
+      "max": 239992,
+      "min": 239852,
+      "path": "parsed.markers[].vmhwm_kb"
+    },
+    {
+      "count": 320,
+      "max": 237260,
+      "min": 237167,
+      "path": "parsed.markers[].pss_kb"
+    },
+    {
+      "count": 320,
+      "max": 221260,
+      "min": 221252,
+      "path": "parsed.markers[].pss_anon_kb"
+    },
+    {
+      "count": 1,
+      "max": 113204,
+      "min": 113204,
+      "path": "meta.phase_answer.child_maxrss_kb_after"
+    },
+    {
+      "count": 1,
+      "max": 113204,
+      "min": 113204,
+      "path": "meta.phase_answer.child_peak_rss_kb"
+    },
+    {
+      "count": 320,
+      "max": 53280,
+      "min": 0,
+      "path": "parsed.markers[].asl_max_tree_bytes"
+    },
+    {
+      "count": 320,
+      "max": 53280,
+      "min": 0,
+      "path": "parsed.markers[].thm_max_tree_bytes"
+    },
+    {
+      "count": 320,
+      "max": 48504,
+      "min": 0,
+      "path": "parsed.markers[].thm_max_concl_tree_bytes"
+    },
+    {
+      "count": 320,
+      "max": 27024,
+      "min": 0,
+      "path": "parsed.markers[].asl_max_unique_bytes"
+    },
+    {
+      "count": 320,
+      "max": 27024,
+      "min": 0,
+      "path": "parsed.markers[].thm_max_unique_bytes"
+    },
+    {
+      "count": 320,
+      "max": 24648,
+      "min": 0,
+      "path": "parsed.markers[].thm_max_concl_unique_bytes"
+    },
+    {
+      "count": 320,
+      "max": 16000,
+      "min": 15907,
+      "path": "parsed.markers[].pss_file_kb"
+    },
+    {
+      "count": 320,
+      "max": 12216,
+      "min": 0,
+      "path": "parsed.markers[].hyps_max_tree_bytes"
+    },
+    {
+      "count": 320,
+      "max": 2220,
+      "min": 0,
+      "path": "parsed.markers[].asl_max_tree_nodes"
+    },
+    {
+      "count": 320,
+      "max": 2220,
+      "min": 0,
+      "path": "parsed.markers[].thm_max_tree_nodes"
+    },
+    {
+      "count": 320,
+      "max": 2186,
+      "min": 0,
+      "path": "parsed.markers[].asl_max_dep_edges"
+    },
+    {
+      "count": 320,
+      "max": 2021,
+      "min": 0,
+      "path": "parsed.markers[].thm_max_concl_tree_nodes"
+    },
+    {
+      "count": 320,
+      "max": 1126,
+      "min": 0,
+      "path": "parsed.markers[].asl_max_unique_nodes"
+    },
+    {
+      "count": 320,
+      "max": 1126,
+      "min": 0,
+      "path": "parsed.markers[].thm_max_unique_nodes"
+    },
+    {
+      "count": 320,
+      "max": 1027,
+      "min": 0,
+      "path": "parsed.markers[].thm_max_concl_unique_nodes"
+    },
+    {
+      "count": 320,
+      "max": 596,
+      "min": 0,
+      "path": "parsed.markers[].max_term_depth"
+    },
+    {
+      "count": 320,
+      "max": 509,
+      "min": 0,
+      "path": "parsed.markers[].hyps_max_tree_nodes"
+    }
+  ],
+  "records": 0,
+  "schema": "tekmerion.evidence-stream-summary/1",
+  "schema_defs": {
+    "020e13a6bd0b17feab97de2125968efa201ba070ecd131789a8b2e740d979124": [
+      "amp",
+      "anon_rollup_kb",
+      "asl_count",
+      "asl_max_dep_edges",
+      "asl_max_depth",
+      "asl_max_hash",
+      "asl_max_idx",
+      "asl_max_tree_bytes",
+      "asl_max_tree_nodes",
+      "asl_max_unique_bytes",
+      "asl_max_unique_nodes",
+      "asl_total_tree_bytes",
+      "asl_total_tree_nodes",
+      "byte_sharing_ratio",
+      "byte_sharing_savings",
+      "cg_current_bytes",
+      "cg_events_max",
+      "cg_events_oom",
+      "cg_events_oom_kill",
+      "cg_max_bytes",
+      "cg_peak_bytes",
+      "cg_swap_max_bytes",
+      "cpu_s",
+      "gc_alloc_bytes",
+      "gc_compactions",
+      "gc_forced_major",
+      "gc_fragments",
+      "gc_free_words",
+      "gc_full",
+      "gc_full_calls",
+      "gc_full_free_words",
+      "gc_full_heap_words",
+      "gc_full_live_blocks",
+      "gc_full_live_bytes",
+      "gc_full_live_words",
+      "gc_full_ms",
+      "gc_full_top_heap_words",
+      "gc_heap_words",
+      "gc_live_blocks",
+      "gc_live_bytes",
+      "gc_live_words",
+      "gc_major_collections",
+      "gc_major_words",
+      "gc_minor_collections",
+      "gc_minor_heap_words",
+      "gc_minor_words",
+      "gc_promoted_words",
+      "gc_space_overhead",
+      "gc_top_heap_words",
+      "goal_dep_edges",
+      "goal_depth",
+      "goal_hash",
+      "goal_sharing_ratio",
+      "goal_total_nodes",
+      "goal_tree_bytes",
+      "goal_unique_bytes",
+      "goal_unique_nodes",
+      "goals_count",
+      "hyp_count",
+      "hyps_max_depth",
+      "hyps_max_tree_bytes",
+      "hyps_max_tree_nodes",
+      "hyps_total_tree_bytes",
+      "hyps_total_tree_nodes",
+      "label",
+      "largest_asl_term_dep_edges",
+      "largest_asl_term_depth",
+      "largest_asl_term_hash",
+      "largest_asl_term_tree_bytes",
+      "largest_asl_term_tree_nodes",
+      "largest_asl_term_unique_bytes",
+      "largest_asl_term_unique_nodes",
+      "max_term_depth",
+      "mp_major",
+      "mp_minor",
+      "mp_normal",
+      "mp_other",
+      "mp_promote",
+      "mp_samples",
+      "mp_top_sites",
+      "mp_words",
+      "pss_anon_kb",
+      "pss_file_kb",
+      "pss_kb",
+      "roots",
+      "rss_kb",
+      "rss_rollup_kb",
+      "seq",
+      "sharing_ratio",
+      "sharing_savings",
+      "term_live_ratio",
+      "thm_concl_total_tree_nodes",
+      "thm_count",
+      "thm_max_concl_depth",
+      "thm_max_concl_tree_bytes",
+      "thm_max_concl_tree_nodes",
+      "thm_max_concl_unique_bytes",
+      "thm_max_concl_unique_nodes",
+      "thm_max_depth",
+      "thm_max_tree_bytes",
+      "thm_max_tree_nodes",
+      "thm_max_unique_bytes",
+      "thm_max_unique_nodes",
+      "top_relations",
+      "total_nodes",
+      "tree_node_bytes",
+      "truncated",
+      "unaccounted_live_bytes",
+      "unique_node_bytes",
+      "unique_nodes",
+      "vmhwm_kb",
+      "vmpeak_kb",
+      "vmsize_kb",
+      "wall_s"
+    ],
+    "031f60ae40303721960dbfb0d69400f7f863bc3904ddae8c6d119437c0f0d011": [
+      "bytes",
+      "delta_first_last_bytes",
+      "first_bytes",
+      "first_elapsed_s",
+      "first_epoch_s",
+      "input",
+      "last_bytes",
+      "last_elapsed_s",
+      "last_epoch_s",
+      "max_bytes",
+      "max_peak_bytes",
+      "min_bytes",
+      "n_samples",
+      "overall_slope_bytes_per_s",
+      "overall_slope_mib_per_s",
+      "path",
+      "schema",
+      "sha256",
+      "span_s",
+      "tail_samples",
+      "tail_slope_bytes_per_s",
+      "tail_slope_mib_per_s",
+      "tail_window_s"
+    ],
+    "19cce692e98b832eeb79df5bfd17001e61040e7dcaa3cb891259afdfe95f9a60": [
+      "arch",
+      "compile_memory_policy",
+      "emitter",
+      "emitter_sha256",
+      "kind",
+      "manifest_bytes",
+      "manifest_sha256",
+      "object_bytes",
+      "object_sha256",
+      "op",
+      "options",
+      "patched_answer",
+      "phase_answer",
+      "pinned_answer",
+      "probe",
+      "query_bytes",
+      "query_sha256",
+      "run",
+      "rust_allocation_profiler",
+      "schema",
+      "statement_bytes",
+      "statement_sha256",
+      "task",
+      "workload"
+    ],
+    "21e9df8a5fc1ae871adca9e4e1e9013088df71ca4881c5b39e2209d63a927c98": [
+      "count",
+      "what"
+    ],
+    "47f3aa069984d51323cef66cccdd9563de0db0c615e02acf20e43867dc93218c": [
+      "line",
+      "source"
+    ],
+    "6b23c9e8d96f90ba210022a1614c0dd49e4936949c45a026482718c6c198ccdf": [
+      "cap",
+      "decision",
+      "force_gc",
+      "full_gc",
+      "full_gc_interval_s",
+      "full_gc_max_mb",
+      "inner_timeout",
+      "limb_width",
+      "margin",
+      "max_nodes",
+      "memprof",
+      "memprof_rate",
+      "memprof_sites",
+      "objects",
+      "outer_timeout",
+      "policy",
+      "reserve",
+      "rss_log",
+      "skip_decoded",
+      "step_stride",
+      "top_relations",
+      "trace"
+    ],
+    "6c3d209e15469224d8150d847b86770e7091e3f2a594396fdbb5042bb5c9139d": [
+      "meta",
+      "parsed"
+    ],
+    "70a581806199997a6d75247a5cb59d94dc01edcf7452dd03031013d5e08540ea": [
+      "capture_dir",
+      "command",
+      "finished_epoch",
+      "log",
+      "rc",
+      "rss_log",
+      "started_epoch",
+      "wall_s"
+    ],
+    "73378cc80427862e79eea57581fad80ba3b7b9354ca52d6925229188bbe8d825": [
+      "compile_rc",
+      "files"
+    ],
+    "8812e05c900381bc1e6eba6e18d0b912326217c76be7c09fbb3bbb3f6df4099e": [
+      "library",
+      "source",
+      "source_sha256"
+    ],
+    "8b217b25995047ee0e9f803b9b5b47551087c90c993986816e892550037c5247": [
+      "answer_bytes",
+      "answer_sha256",
+      "replacements"
+    ],
+    "bf0aa0f5885343d50b9bbff726cf0876e84d4cada94e10a8d920034d0ca51cc0": [
+      "tek_mem_probe.cmi",
+      "tek_mem_probe.cmx",
+      "tek_mem_probe.ml",
+      "tek_mem_probe.o",
+      "x25_defs.cmi",
+      "x25_defs.cmx",
+      "x25_defs.ml",
+      "x25_defs.o",
+      "x25_prelude_arm.cmi",
+      "x25_prelude_arm.cmx",
+      "x25_prelude_arm.ml",
+      "x25_prelude_arm.o"
+    ],
+    "cc801ee2b42f1437c76b7815577b71a77a3b9bbbd9b3f0eb589fc6c82ae74da8": [
+      "count",
+      "last",
+      "what"
+    ],
+    "cc8d51ac43e77e058ceecbe828ec5865367a2a0662912a1dc71af3abfcb4e29f": [
+      "ocamlparam",
+      "scope"
+    ],
+    "cd49ea92144b6d7d52c74a1f15c0635d4f0dec9eef9ef331badfee1e50a45b2c": [
+      "bytes",
+      "child_maxrss_kb_after",
+      "child_maxrss_kb_before",
+      "child_peak_rss_kb",
+      "command",
+      "path",
+      "rc",
+      "sha256",
+      "wall_s"
+    ],
+    "e4a487599d803540b323098eb756d2676e97ad5529fe42993697bec5f6e135f1": [
+      "cap_lines",
+      "checked",
+      "compile_cap",
+      "markers",
+      "objects",
+      "rss_summary",
+      "transcript",
+      "transcript_sha256",
+      "verdict_line"
+    ],
+    "eb7daa05fb905926de66fe811a72c7a05f46573ca1b3d17a2ba1a561186604e3": [
+      "dep_edges",
+      "depth",
+      "hash",
+      "idx",
+      "label",
+      "role",
+      "seq",
+      "tree_bytes",
+      "tree_nodes",
+      "unique_bytes",
+      "unique_nodes"
+    ],
+    "fe4a6ee840d40443e628bc3d1b996d35d3089a27465a3313b02af10cc77491f0": [
+      "bytes",
+      "patch",
+      "sha256"
+    ]
+  },
+  "schemas": {
+    "": {
+      "6c3d209e15469224d8150d847b86770e7091e3f2a594396fdbb5042bb5c9139d": 1
+    },
+    "meta": {
+      "19cce692e98b832eeb79df5bfd17001e61040e7dcaa3cb891259afdfe95f9a60": 1
+    },
+    "meta.compile_memory_policy": {
+      "cc8d51ac43e77e058ceecbe828ec5865367a2a0662912a1dc71af3abfcb4e29f": 1
+    },
+    "meta.options": {
+      "6b23c9e8d96f90ba210022a1614c0dd49e4936949c45a026482718c6c198ccdf": 1
+    },
+    "meta.patched_answer": {
+      "fe4a6ee840d40443e628bc3d1b996d35d3089a27465a3313b02af10cc77491f0": 1
+    },
+    "meta.patched_answer.patch": {
+      "8b217b25995047ee0e9f803b9b5b47551087c90c993986816e892550037c5247": 1
+    },
+    "meta.patched_answer.patch.replacements[]": {
+      "21e9df8a5fc1ae871adca9e4e1e9013088df71ca4881c5b39e2209d63a927c98": 28,
+      "cc801ee2b42f1437c76b7815577b71a77a3b9bbbd9b3f0eb589fc6c82ae74da8": 1
+    },
+    "meta.phase_answer": {
+      "cd49ea92144b6d7d52c74a1f15c0635d4f0dec9eef9ef331badfee1e50a45b2c": 1
+    },
+    "meta.probe": {
+      "8812e05c900381bc1e6eba6e18d0b912326217c76be7c09fbb3bbb3f6df4099e": 1
+    },
+    "meta.probe.library": {
+      "73378cc80427862e79eea57581fad80ba3b7b9354ca52d6925229188bbe8d825": 1
+    },
+    "meta.probe.library.files": {
+      "bf0aa0f5885343d50b9bbff726cf0876e84d4cada94e10a8d920034d0ca51cc0": 1
+    },
+    "meta.run": {
+      "70a581806199997a6d75247a5cb59d94dc01edcf7452dd03031013d5e08540ea": 1
+    },
+    "parsed": {
+      "e4a487599d803540b323098eb756d2676e97ad5529fe42993697bec5f6e135f1": 1
+    },
+    "parsed.cap_lines[]": {
+      "47f3aa069984d51323cef66cccdd9563de0db0c615e02acf20e43867dc93218c": 5
+    },
+    "parsed.markers[]": {
+      "020e13a6bd0b17feab97de2125968efa201ba070ecd131789a8b2e740d979124": 320
+    },
+    "parsed.objects[]": {
+      "eb7daa05fb905926de66fe811a72c7a05f46573ca1b3d17a2ba1a561186604e3": 2500
+    },
+    "parsed.rss_summary": {
+      "031f60ae40303721960dbfb0d69400f7f863bc3904ddae8c6d119437c0f0d011": 1
+    }
+  },
+  "source": {
+    "bytes": 2111907,
+    "path": "research/receipts/t11_126_3-measurements/dev_real_p384.json"
+  },
+  "source_sha256": "e190692686d2039589602cea9e89cbb72e2f8c9534b2ecc3fec1f2a47050f488",
+  "top_level_keys": [
+    "meta",
+    "parsed"
+  ],
+  "truncated": {
+    "keys": false,
+    "numeric_fields": false,
+    "schemas": false
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "chunk_dedup_fraction": 0.03891355171840972,
+  "chunk_refs_total": 510,
+  "compression_ratio": 23.761471035294914,
+  "dedup_saved_raw_bytes": 1966080,
+  "entries": 32,
+  "entries_detail": null,
+  "index_bytes": 225280,
+  "input_bytes": 50524301,
+  "largest_stored_file_bytes": 225280,
+  "manifest_bytes": 53432,
+  "manifest_sha256": "e1829d16883d1765b6e043d34dd4d7c3ff79d1115c5ac8370efb568da12be401",
+  "max_store_file_bytes": 8388608,
+  "orphan_bytes": 0,
+  "orphan_objects": 0,
+  "overall_ratio": 21.007815722421064,
+  "schema": "tekmerion.evidence-store-stats/1",
+  "shared_chunks": 3,
+  "shared_saved_raw_bytes": 1966080,
+  "store": ".bench/t11_126_7/store_receipts",
+  "stored_object_bytes": 2126312,
+  "stored_total_bytes": 2405024,
+  "top_shared_chunks": [
+    {
+      "digest": "6671a6854b75ef0d46f85a37be497e2a4139ccc11c39ee26813df77ed8355054",
+      "raw_bytes": 131072,
+      "refs": 6,
+      "saved_raw_bytes": 655360
+    },
+    {
+      "digest": "8501f4d5b74ab577ae8d6b2fe2ba80d90c14017ebfb6d33c063669d46ec51243",
+      "raw_bytes": 131072,
+      "refs": 6,
+      "saved_raw_bytes": 655360
+    },
+    {
+      "digest": "da5760ee663dcb22e24bd89be193fb16da80bde7ab493f82fa294dcf52adb981",
+      "raw_bytes": 131072,
+      "refs": 6,
+      "saved_raw_bytes": 655360
+    }
+  ],
+  "unique_chunks": 495,
+  "unique_raw_chunk_bytes": 48558221,
+  "within_commit_limit": true
+}

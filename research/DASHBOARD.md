@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19); T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19); T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19); T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2025 open items in `TODO.md` (175 in review-intake sections; 35 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2024 open items in `TODO.md` (174 in review-intake sections; 34 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -76,7 +76,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19) | 15 | 15 | 0 | 0 | 0 | 15 |
 | T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19) | 11 | 9 | 2 | 0 | 0 | 11 |
 | T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19) | 6 | 6 | 0 | 0 | 0 | 6 |
-| T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) | 3 | 1 | 2 | 0 | 0 | 3 |
+| T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) | 2 | 1 | 1 | 0 | 0 | 2 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -215,10 +215,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 #### T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)
-
-- **T11.126.7 (P1; [ ] todo)** Compact evidence infrastructure. Address the 426,571 added lines / large uncompressed JSON measurement artifacts using content-addressed storage, compression, streaming analysis, compact event encodings and deduplication of repeated trace metadata; preserve complete original evidence, integrity and reproducibility
-  - **Acceptance:** storage/ tooling prototype + measured size/lookup improvement or exact blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.126.8 (P1; [ ] todo)** Adopt the architectural doctrine and keep 898/898 as the objective. Never compute twice what can be snapshotted; never solve twice what can be canonicalised; never prove individually what can be generalised; never reconstruct what can be incrementally extended; never expand what can be represented compactly; never retain what is mathematically dead; never search blindly where an exact obstruction can guide discovery. Fail cheaply, discover efficiently, remember selectively, verify rigorously; integrate memory efficiency with DSFB/transactions/snapshots/canonicalisation/ provenance/adjudication and translate into strict admissions toward 898/898
   - **Acceptance:** tracked progress/integrated measurements/receipt; pushed/ mirrored.

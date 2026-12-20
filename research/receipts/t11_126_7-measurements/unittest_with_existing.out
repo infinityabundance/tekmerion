@@ -1,0 +1,28 @@
+test_a_source_digest_change_moves_the_identity (tests.test_evidence_source_identity.SourceIdentityTests.test_a_source_digest_change_moves_the_identity) ... ok
+test_b_a_rebuild_with_unchanged_source_does_not_move_identity (tests.test_evidence_source_identity.SourceIdentityTests.test_b_a_rebuild_with_unchanged_source_does_not_move_identity) ... ok
+test_c_matching_source_identity_and_match_is_yes (tests.test_evidence_source_identity.SourceIdentityTests.test_c_matching_source_identity_and_match_is_yes) ... ok
+test_census_appends_source_column_last (tests.test_evidence_source_identity.SourceIdentityTests.test_census_appends_source_column_last) ... ok
+test_d_stale_source_identity_is_unknown (tests.test_evidence_source_identity.SourceIdentityTests.test_d_stale_source_identity_is_unknown) ... ok
+test_legacy_row_without_source_identity_keeps_binary_binding (tests.test_evidence_source_identity.SourceIdentityTests.test_legacy_row_without_source_identity_keeps_binary_binding) ... ok
+test_source_identity_is_well_formed (tests.test_evidence_source_identity.SourceIdentityTests.test_source_identity_is_well_formed) ... ok
+test_analyze_from_store_and_corruption_failure (tests.test_evidence_store.EvidenceStoreTests.test_analyze_from_store_and_corruption_failure) ... ok
+test_analyze_oversized_input_and_cli_aliases (tests.test_evidence_store.EvidenceStoreTests.test_analyze_oversized_input_and_cli_aliases) ... ok
+test_dedup_and_stats (tests.test_evidence_store.EvidenceStoreTests.test_dedup_and_stats) ... ok
+test_get_refuses_overwrite_and_oversized_output (tests.test_evidence_store.EvidenceStoreTests.test_get_refuses_overwrite_and_oversized_output) ... ok
+test_index_lookup_all_keys_and_stale_index_refusal (tests.test_evidence_store.EvidenceStoreTests.test_index_lookup_all_keys_and_stale_index_refusal) ... ok
+test_manifest_determinism_id_conflict_and_settings_mismatch (tests.test_evidence_store.EvidenceStoreTests.test_manifest_determinism_id_conflict_and_settings_mismatch) ... ok
+test_pack_get_roundtrip_byte_identical_all_shapes (tests.test_evidence_store.EvidenceStoreTests.test_pack_get_roundtrip_byte_identical_all_shapes) ... ok
+test_refusal_of_forbidden_paths_and_protected_writes (tests.test_evidence_store.EvidenceStoreTests.test_refusal_of_forbidden_paths_and_protected_writes) ... ok
+test_refusal_of_oversized_input_and_store_limits_with_rollback (tests.test_evidence_store.EvidenceStoreTests.test_refusal_of_oversized_input_and_store_limits_with_rollback) ... ok
+test_stats_and_verify_fail_on_missing_object (tests.test_evidence_store.EvidenceStoreTests.test_stats_and_verify_fail_on_missing_object) ... ok
+test_streaming_summary_handles_non_finite_and_rejects_bad_json (tests.test_evidence_store.EvidenceStoreTests.test_streaming_summary_handles_non_finite_and_rejects_bad_json) ... ok
+test_streaming_summary_json_matches_naive_and_chunking_invariant (tests.test_evidence_store.EvidenceStoreTests.test_streaming_summary_json_matches_naive_and_chunking_invariant) ... ok
+test_streaming_summary_jsonl (tests.test_evidence_store.EvidenceStoreTests.test_streaming_summary_jsonl) ... ok
+test_symlink_refused (tests.test_evidence_store.EvidenceStoreTests.test_symlink_refused) ... ok
+test_verify_detects_object_corruption_and_get_fails_cleanly (tests.test_evidence_store.EvidenceStoreTests.test_verify_detects_object_corruption_and_get_fails_cleanly) ... ok
+test_verify_detects_truncated_missing_and_manifest_tamper (tests.test_evidence_store.EvidenceStoreTests.test_verify_detects_truncated_missing_and_manifest_tamper) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.092s
+
+OK
