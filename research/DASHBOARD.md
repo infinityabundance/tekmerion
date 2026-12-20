@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19); T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19); T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19); T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2027 open items in `TODO.md` (177 in review-intake sections; 37 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2026 open items in `TODO.md` (176 in review-intake sections; 36 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -76,7 +76,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19) | 15 | 15 | 0 | 0 | 0 | 15 |
 | T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19) | 11 | 9 | 2 | 0 | 0 | 11 |
 | T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19) | 6 | 6 | 0 | 0 | 0 | 6 |
-| T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) | 5 | 3 | 2 | 0 | 0 | 5 |
+| T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) | 4 | 2 | 2 | 0 | 0 | 4 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -218,10 +218,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 - **T11.126.4 (P0; [ ] todo)** Mathematical transactions as a core architectural primitive. Every speculative construction behaves as a transaction: rollback discards expensive intermediate state while retaining compact admissible obstruction/knowledge for DSFB and defeater ledger. Establish failure isolation, snapshot isolation, structural sharing, explicit lifetimes, compact failure evidence, bounded caches, resource-aware scheduling and verified commit; investigate persistent DAGs, transaction-scoped arenas, weak interning and dependency-directed reclamation. For the OCaml path first remove retaining references at source (forced GC is not a substitute for correct object lifetimes)
   - **Acceptance:** design/invariant + prototype/tests/ measurements or exact blockers; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.126.6 (P0; [ ] todo)** Permanent failed-construction scaling benchmark. Measure 1, 10, 100, 1,000 and 10,000 failed constructions, mixed successful/failed constructions, and repeated snapshot restoration; require return near baseline live heap, no cumulative retention trend, bounded live-state consumption and stable long-running execution; distinguish legitimate growth of established knowledge from abandoned construction state
-  - **Acceptance:** benchmark harness + matched measurements/scaling curve/ tests/receipt; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
 - **T11.126.7 (P1; [ ] todo)** Compact evidence infrastructure. Address the 426,571 added lines / large uncompressed JSON measurement artifacts using content-addressed storage, compression, streaming analysis, compact event encodings and deduplication of repeated trace metadata; preserve complete original evidence, integrity and reproducibility

@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 72,
-    "archive": 1488,
+    "active": 71,
+    "archive": 1489,
     "blocked": 100,
-    "done": 1488,
+    "done": 1489,
     "in_progress": 220,
-    "open": 2027,
+    "open": 2026,
     "open_backlog": 1955,
-    "todo": 1707,
+    "todo": 1706,
     "total": 3515
   },
   "duplicate_ids": [
@@ -11735,16 +11735,18 @@
       "title": "(P0) Measurement taxonomy and matched methodology as permanent acceptance requirements.** Track separately peak RSS, peak PSS, cgroup memory peak, live OCaml heap, reserved heap..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.126",
       "id": "T11.126.6",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_126_6-failed-construction-scaling.md"
+      ],
       "section": "T11.126 \u2014 Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.126.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Permanent failed-construction scaling benchmark.** Measure 1, 10, 100, 1,000 and 10,000 failed constructions, mixed successful/failed constructions, and repeated snapshot r..."
     },
     {

@@ -860,15 +860,6 @@ last resort (2–4 splits) and refused beyond.
   correct object lifetimes). *Acceptance:* design/invariant + prototype/tests/
   measurements or exact blockers; pushed/mirrored.
 
-- [ ] **T11.126.6 (P0) Permanent failed-construction scaling benchmark.**
-  Measure 1, 10, 100, 1,000 and 10,000 failed constructions, mixed
-  successful/failed constructions, and repeated snapshot restoration; require
-  return near baseline live heap, no cumulative retention trend, bounded
-  live-state consumption and stable long-running execution; distinguish
-  legitimate growth of established knowledge from abandoned construction
-  state. *Acceptance:* benchmark harness + matched measurements/scaling curve/
-  tests/receipt; pushed/mirrored.
-
 - [ ] **T11.126.7 (P1) Compact evidence infrastructure.** Address the 426,571
   added lines / large uncompressed JSON measurement artifacts using
   content-addressed storage, compression, streaming analysis, compact event

@@ -1,0 +1,13 @@
+# T11.126.6 out-of-band raw measurement reference
+(blobs over 8 MiB are referenced, not committed)
+raw_log_path=.bench/t11_126_6/run_full/failed_construction_benchmark.log
+raw_log_bytes=17719079
+raw_log_sha256=db477c20590c4034b98a86151fc4d6f8acd67e1a170e3e17dd105891ae48fe92
+generated_script_path=.bench/t11_126_6/run_full/failed_construction_benchmark.ml
+generated_script_bytes=116645
+generated_script_sha256=78bdabc143816eaf9c1e533518da1cd3be1766e3b10adc314850a7201337ad2c
+report_log_bytes=17719079
+report_log_sha256=db477c20590c4034b98a86151fc4d6f8acd67e1a170e3e17dd105891ae48fe92
+report_wall_s=171.006338
+report_rc=0
+note=the raw log contains the full per-step FCB_STEP rows and TEK_MEM checkpoints; the committed report JSON contains the compact per-case summaries, scaling points, restoration series and gate result.
