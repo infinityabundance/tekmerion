@@ -1,0 +1,7 @@
+cap.sh: preflight memory available_gb=74 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+cap.sh: cgroup-only mode: RLIMIT_AS is NOT applied (memory is enforced by the outer cgroup v2 memory.max)
+    * HOL-Light syntax in effect *
+
+probe compile_rc=0 link_rc=0 nested=1
+cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2938658-i2890885.scope rss_cap_bytes=4294967296 rss_cap=4G rc=0 memory.max=4294967296 memory.swap.max=0 memory.peak_bytes=347959296 memory.peak_kb=339804 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=none rss_samples=0 rss_sampler_rc=na decision=none rlimit_as=unlimited
+cap.sh: group=2938632 rc=0 sampled_group_peak_rss_kb=323976 max_process_vmhwm_kb=283912 elapsed_s=7.266 rlimit_as=disabled

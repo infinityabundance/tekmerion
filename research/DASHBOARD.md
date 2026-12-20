@@ -76,7 +76,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19) | 15 | 15 | 0 | 0 | 0 | 15 |
 | T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19) | 11 | 9 | 2 | 0 | 0 | 11 |
 | T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19) | 6 | 6 | 0 | 0 | 0 | 6 |
-| T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) | 6 | 4 | 2 | 0 | 0 | 6 |
+| T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19) | 6 | 3 | 3 | 0 | 0 | 6 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -236,15 +236,18 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** implementation/tests + completed dev verdict or exact next blocker + measurement/gate/receipt; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
-- **T11.126.12 (P0; [ ] todo)** Attribute and reclaim the matched-policy witness cgroup gap. Under the same `OCAMLPARAM=_,linscan=1` policy, the historical pre-programme answer and the current witness compare as 269,930,496 B -> 349,376,512 B cgroup peak (1.294320x fail; peak live and RSS pass). Compile cap was 251,516 kB old vs 261,796 kB current; cgroup high-water differs by ~79 MB. Attribute the gap between compile stage, page cache, wrapper/harness processes and runtime, eliminate any avoidable overhead, and produce a matched-policy comparison that honestly passes or record the exact residual cost; keep the permanent 404,275,200 B pin unchanged and record a decision if the trusted measurement configuration changes
-  - **Acceptance:** measured attribution + fix or exact blocker + tests/gate/receipt; pushed/mirrored.
+- **T11.126.13 (P1; [ ] todo)** Decision record and gate scope for runtime-stage cgroup memory. T11.126.12 attributed the residual matched-policy witness gap to intrinsic compile-stage growth of the larger proof answer: after `_,linscan=1,nodynlink=1,compact=1`, runtime stage is matched while overall matched-policy cgroup is 268,271,616 B -> 333,594,624 B (1.243496x fail; peak live/RSS/allocations/sharing pass). Write a decision record for whether the permanent regression gate should compare the runtime-stage cgroup high-water mark (now exposed by `rss_stage_attribution`) or consistently exclude harness compile setup from the measured runtime cgroup, without moving the 404,275,200 B pin or thresholds silently; implement the chosen gate/tests and report all metrics honestly
+  - **Acceptance:** decision record + updated gate/tests/receipt; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.126.12` (done)
 
 ## Dependency relationships
 
 ### Cross-references from current open items
 
-_No cross-references found in current open items._
+| Source item | Referenced item | Referenced status in TODO |
+| --- | --- | --- |
+| `T11.126.13` | `T11.126.12` | done |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 

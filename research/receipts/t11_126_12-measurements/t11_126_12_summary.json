@@ -1,0 +1,446 @@
+{
+ "after_fix_matched_pair": {
+  "current_witness": {
+   "bytes": 2112497,
+   "bytes_accounting": {
+    "allocated_in_run_bytes": 24415652328,
+    "peak_cgroup_bytes": 333594624,
+    "peak_live_bytes": 105298712,
+    "peak_pss_kb": 238076,
+    "peak_rss_kb": 240864
+   },
+   "cap_rss_line": "cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2971545-i3002696.scope rss_cap_bytes=2147483648 rss_cap=2G rc=0 memory.max=2147483648 memory.swap.max=0 memory.peak_bytes=333594624 memory.peak_kb=325776 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/.bench/t11_126_12/current_witness_fix/rss-samples.jsonl rss_samples=175 rss_sampler_rc=0 decision=none rlimit_as=4194304",
+   "checked": true,
+   "compile_cap": "cap.sh: group=2971656 rc=0 sampled_group_peak_rss_kb=270796 max_process_vmhwm_kb=270796 elapsed_s=6.805 rlimit_as=disabled",
+   "compile_memory_policy": {
+    "effective_ocamlparam": "_,linscan=1,nodynlink=1,compact=1",
+    "ocamlparam": "_,linscan=1,nodynlink=1,compact=1",
+    "scope": "measurement harness sealed.ml compile/link only; answer bytes, probe markers and kernel checks unchanged"
+   },
+   "effective_ocamlparam": "_,linscan=1,nodynlink=1,compact=1",
+   "marker_count": 320,
+   "object_record_count": 2500,
+   "patched_answer": {
+    "bytes": 545724,
+    "sha256": "2c7dabd00b15de8e68b2593b2ad5af0625e5a090976a9466389464f46be45e01"
+   },
+   "path": ".bench/t11_126_12/current_witness_fix.json",
+   "peak_sharing_ratio": 3.815704,
+   "phase_answer": {
+    "bytes": 541059,
+    "sha256": "8f2fd00aece56444688d894f7b22b3f2a4d7553cb5dae0ac9998cadbdeb2bd6a"
+   },
+   "probe_source_sha256": "606d4223a61283fe6f693f0f19c3fe3631e4307f9715fdd9d93587d76f86faa5",
+   "rss_stage_attribution": {
+    "boundary_epoch_s": 1797739628.6652327,
+    "boundary_source": "capture/sealed.exe mtime (link completion, before kernel launch)",
+    "compile_stage_max_current_bytes": 239550464,
+    "compile_stage_peak_bytes": 333594624,
+    "compile_stage_samples": 8,
+    "first_runtime_sample_peak_bytes": 333594624,
+    "input": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_12/current_witness_fix/rss-samples.jsonl",
+    "note": "memory.peak_bytes is cumulative and sampled at the rss_sampler interval; compile_stage_peak_bytes is the high-water mark at the last compile-stage sample, first_runtime_sample_peak_bytes is the cumulative high-water mark observed at the first post-build sample (it includes any compile-stage peak that fell between samples), and runtime_stage_cumulative_peak_bytes includes any earlier compile peak",
+    "peak_stage": "compile",
+    "peak_through_first_runtime_sample_bytes": 333594624,
+    "runtime_stage_cumulative_peak_bytes": 333594624,
+    "runtime_stage_max_current_bytes": 271958016,
+    "runtime_stage_samples": 167,
+    "schema": "tekmerion.rss-stage-summary/v1"
+   },
+   "rss_summary": {
+    "bytes": 23564,
+    "delta_first_last_bytes": 43405312,
+    "first_bytes": 1650688,
+    "first_elapsed_s": 0.0,
+    "first_epoch_s": 1797739621.461,
+    "input": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_12/current_witness_fix/rss-samples.jsonl",
+    "last_bytes": 45056000,
+    "last_elapsed_s": 173.401,
+    "last_epoch_s": 1797739794.862,
+    "max_bytes": 271958016,
+    "max_peak_bytes": 333594624,
+    "min_bytes": 1650688,
+    "n_samples": 175,
+    "overall_slope_bytes_per_s": 857782.055,
+    "overall_slope_mib_per_s": 0.818045,
+    "path": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_12/current_witness_fix/rss-samples.jsonl",
+    "schema": "tekmerion.rss-sample-summary/v1",
+    "sha256": "9062dee67016c71a33cb78bec758cc51a4db654b7863209480b3de11870c716c",
+    "span_s": 173.401,
+    "tail_samples": 44,
+    "tail_slope_bytes_per_s": -661527.327,
+    "tail_slope_mib_per_s": -0.630882,
+    "tail_window_s": 43.35
+   },
+   "sha256": "b56e3dd7f8bf0b38e8179227e586d63c62d6f121cbb9a5bcce2069973b800c65",
+   "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338"
+  },
+  "old": {
+   "bytes": 2112306,
+   "bytes_accounting": {
+    "allocated_in_run_bytes": 23175948568,
+    "peak_cgroup_bytes": 268271616,
+    "peak_live_bytes": 105262344,
+    "peak_pss_kb": 234501,
+    "peak_rss_kb": 237200
+   },
+   "cap_rss_line": "cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2939623-i2934953.scope rss_cap_bytes=2147483648 rss_cap=2G rc=0 memory.max=2147483648 memory.swap.max=0 memory.peak_bytes=268271616 memory.peak_kb=261984 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/.bench/t11_126_12/old_fix/rss-samples.jsonl rss_samples=168 rss_sampler_rc=0 decision=none rlimit_as=4194304",
+   "checked": true,
+   "compile_cap": "cap.sh: group=2939734 rc=0 sampled_group_peak_rss_kb=184952 max_process_vmhwm_kb=184952 elapsed_s=5.024 rlimit_as=disabled",
+   "compile_memory_policy": {
+    "effective_ocamlparam": "_,linscan=1,nodynlink=1,compact=1",
+    "ocamlparam": "_,linscan=1,nodynlink=1,compact=1",
+    "scope": "measurement harness sealed.ml compile/link only; answer bytes, probe markers and kernel checks unchanged"
+   },
+   "effective_ocamlparam": "_,linscan=1,nodynlink=1,compact=1",
+   "marker_count": 320,
+   "object_record_count": 2500,
+   "patched_answer": {
+    "bytes": 435334,
+    "sha256": "0190fd3b5a849257527d77a338b5f9e9346ec62a749b501e5e26a7fbdd34ea90"
+   },
+   "path": ".bench/t11_126_12/old_fix.json",
+   "peak_sharing_ratio": 3.816796,
+   "phase_answer": {
+    "bytes": 430669,
+    "sha256": "860fbac5c2541b411bcef6c3400ca8784455726a90841f64037969e327356d39"
+   },
+   "probe_source_sha256": "606d4223a61283fe6f693f0f19c3fe3631e4307f9715fdd9d93587d76f86faa5",
+   "rss_stage_attribution": {
+    "boundary_epoch_s": 1797739241.863182,
+    "boundary_source": "capture/sealed.exe mtime (link completion, before kernel launch)",
+    "compile_stage_max_current_bytes": 216276992,
+    "compile_stage_peak_bytes": 216276992,
+    "compile_stage_samples": 6,
+    "first_runtime_sample_peak_bytes": 255479808,
+    "input": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_12/old_fix/rss-samples.jsonl",
+    "note": "memory.peak_bytes is cumulative and sampled at the rss_sampler interval; compile_stage_peak_bytes is the high-water mark at the last compile-stage sample, first_runtime_sample_peak_bytes is the cumulative high-water mark observed at the first post-build sample (it includes any compile-stage peak that fell between samples), and runtime_stage_cumulative_peak_bytes includes any earlier compile peak",
+    "peak_stage": "runtime_or_unobserved",
+    "peak_through_first_runtime_sample_bytes": 255479808,
+    "runtime_stage_cumulative_peak_bytes": 268271616,
+    "runtime_stage_max_current_bytes": 267190272,
+    "runtime_stage_samples": 162,
+    "schema": "tekmerion.rss-stage-summary/v1"
+   },
+   "rss_summary": {
+    "bytes": 22614,
+    "delta_first_last_bytes": 41312256,
+    "first_bytes": 1867776,
+    "first_elapsed_s": 0.0,
+    "first_epoch_s": 1797739236.434,
+    "input": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_12/old_fix/rss-samples.jsonl",
+    "last_bytes": 43180032,
+    "last_elapsed_s": 166.651,
+    "last_epoch_s": 1797739403.086,
+    "max_bytes": 267190272,
+    "max_peak_bytes": 268271616,
+    "min_bytes": 1867776,
+    "n_samples": 168,
+    "overall_slope_bytes_per_s": 871747.622,
+    "overall_slope_mib_per_s": 0.831363,
+    "path": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_12/old_fix/rss-samples.jsonl",
+    "schema": "tekmerion.rss-sample-summary/v1",
+    "sha256": "e991a7343c28f5cda148834c8c36c62a809a68da112e80fad63c550793a5d6d1",
+    "span_s": 166.651,
+    "tail_samples": 43,
+    "tail_slope_bytes_per_s": -683243.184,
+    "tail_slope_mib_per_s": -0.651591,
+    "tail_window_s": 41.663
+   },
+   "sha256": "6deb406b4fe719d6f9d7bbdb0cf90421d6aa912747b22ea6a32aef962bd35d86",
+   "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338"
+  }
+ },
+ "before_fix_reference_pair": {
+  "current_witness": {
+   "bytes": 2111907,
+   "bytes_accounting": {
+    "allocated_in_run_bytes": 24415643376,
+    "peak_cgroup_bytes": 349376512,
+    "peak_live_bytes": 105298680,
+    "peak_pss_kb": 237260,
+    "peak_rss_kb": 239992
+   },
+   "cap_rss_line": "cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2676457-i2669271.scope rss_cap_bytes=2147483648 rss_cap=2G rc=0 memory.max=2147483648 memory.swap.max=0 memory.peak_bytes=349376512 memory.peak_kb=341188 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/.bench/t11_126_3/witness/rss-samples.jsonl rss_samples=174 rss_sampler_rc=0 decision=none rlimit_as=4194304",
+   "checked": true,
+   "compile_cap": "cap.sh: group=2676577 rc=0 sampled_group_peak_rss_kb=261796 max_process_vmhwm_kb=261796 elapsed_s=7.054 rlimit_as=disabled",
+   "compile_memory_policy": {
+    "ocamlparam": "_,linscan=1",
+    "scope": "measurement harness sealed.ml compile/link only; answer bytes, probe markers and kernel checks unchanged"
+   },
+   "effective_ocamlparam": null,
+   "marker_count": 320,
+   "object_record_count": 2500,
+   "patched_answer": {
+    "bytes": 545724,
+    "sha256": "2c7dabd00b15de8e68b2593b2ad5af0625e5a090976a9466389464f46be45e01"
+   },
+   "path": "research/receipts/t11_126_3-measurements/dev_real_p384.json",
+   "peak_sharing_ratio": 3.815704,
+   "phase_answer": {
+    "bytes": 541059,
+    "sha256": "8f2fd00aece56444688d894f7b22b3f2a4d7553cb5dae0ac9998cadbdeb2bd6a"
+   },
+   "probe_source_sha256": "606d4223a61283fe6f693f0f19c3fe3631e4307f9715fdd9d93587d76f86faa5",
+   "rss_stage_attribution": {
+    "boundary_epoch_s": 1797731234.529064,
+    "boundary_source": "capture/sealed.exe mtime (link completion, before kernel launch)",
+    "compile_stage_max_current_bytes": 298561536,
+    "compile_stage_peak_bytes": 298561536,
+    "compile_stage_samples": 8,
+    "first_runtime_sample_peak_bytes": 349376512,
+    "input": ".bench/t11_126_3/witness/rss-samples.jsonl",
+    "note": "memory.peak_bytes is cumulative and sampled at the rss_sampler interval; compile_stage_peak_bytes is the high-water mark at the last compile-stage sample, first_runtime_sample_peak_bytes is the cumulative high-water mark observed at the first post-build sample (it includes any compile-stage peak that fell between samples), and runtime_stage_cumulative_peak_bytes includes any earlier compile peak",
+    "peak_stage": "compile",
+    "peak_through_first_runtime_sample_bytes": 349376512,
+    "runtime_stage_cumulative_peak_bytes": 349376512,
+    "runtime_stage_max_current_bytes": 270893056,
+    "runtime_stage_samples": 166,
+    "schema": "tekmerion.rss-stage-summary/v1"
+   },
+   "rss_summary": {
+    "bytes": 23255,
+    "delta_first_last_bytes": 42942464,
+    "first_bytes": 1994752,
+    "first_elapsed_s": 0.0,
+    "first_epoch_s": 1797731227.08,
+    "input": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_3/witness/rss-samples.jsonl",
+    "last_bytes": 44937216,
+    "last_elapsed_s": 172.251,
+    "last_epoch_s": 1797731399.331,
+    "max_bytes": 298561536,
+    "max_peak_bytes": 349376512,
+    "min_bytes": 1994752,
+    "n_samples": 174,
+    "overall_slope_bytes_per_s": 815701.115,
+    "overall_slope_mib_per_s": 0.777913,
+    "path": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_3/witness/rss-samples.jsonl",
+    "schema": "tekmerion.rss-sample-summary/v1",
+    "sha256": "69fdb35bb7416bc0c813c16ea1a15e32262a4ab687f84818ee1f0d314575be63",
+    "span_s": 172.251,
+    "tail_samples": 44,
+    "tail_slope_bytes_per_s": -651233.123,
+    "tail_slope_mib_per_s": -0.621064,
+    "tail_window_s": 43.063
+   },
+   "sha256": "e190692686d2039589602cea9e89cbb72e2f8c9534b2ecc3fec1f2a47050f488",
+   "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338"
+  },
+  "old": {
+   "bytes": 2111180,
+   "bytes_accounting": {
+    "allocated_in_run_bytes": 23175939600,
+    "peak_cgroup_bytes": 269930496,
+    "peak_live_bytes": 105262344,
+    "peak_pss_kb": 236027,
+    "peak_rss_kb": 238788
+   },
+   "cap_rss_line": "cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2899761-i2886285.scope rss_cap_bytes=2147483648 rss_cap=2G rc=0 memory.max=2147483648 memory.swap.max=0 memory.peak_bytes=269930496 memory.peak_kb=263604 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/.bench/t11_126_5/old_linscan/rss-samples.jsonl rss_samples=170 rss_sampler_rc=0 decision=none rlimit_as=4194304",
+   "checked": true,
+   "compile_cap": "cap.sh: group=2899872 rc=0 sampled_group_peak_rss_kb=251516 max_process_vmhwm_kb=213440 elapsed_s=5.143 rlimit_as=disabled",
+   "compile_memory_policy": {
+    "effective_ocamlparam": "_,linscan=1",
+    "ocamlparam": "_,linscan=1",
+    "scope": "measurement harness sealed.ml compile/link only; answer bytes, probe markers and kernel checks unchanged"
+   },
+   "effective_ocamlparam": "_,linscan=1",
+   "marker_count": 320,
+   "object_record_count": 2500,
+   "patched_answer": {
+    "bytes": 435334,
+    "sha256": "0190fd3b5a849257527d77a338b5f9e9346ec62a749b501e5e26a7fbdd34ea90"
+   },
+   "path": "research/receipts/t11_126_5-measurements/dev_real_p384_old_linscan_matched.json",
+   "peak_sharing_ratio": 3.816796,
+   "phase_answer": {
+    "bytes": 430669,
+    "sha256": "860fbac5c2541b411bcef6c3400ca8784455726a90841f64037969e327356d39"
+   },
+   "probe_source_sha256": "606d4223a61283fe6f693f0f19c3fe3631e4307f9715fdd9d93587d76f86faa5",
+   "rss_stage_attribution": {
+    "boundary_epoch_s": 1797738378.795001,
+    "boundary_source": "capture/sealed.exe mtime (link completion, before kernel launch)",
+    "compile_stage_max_current_bytes": 201797632,
+    "compile_stage_peak_bytes": 201797632,
+    "compile_stage_samples": 6,
+    "first_runtime_sample_peak_bytes": 265990144,
+    "input": ".bench/t11_126_5/old_linscan/rss-samples.jsonl",
+    "note": "memory.peak_bytes is cumulative and sampled at the rss_sampler interval; compile_stage_peak_bytes is the high-water mark at the last compile-stage sample, first_runtime_sample_peak_bytes is the cumulative high-water mark observed at the first post-build sample (it includes any compile-stage peak that fell between samples), and runtime_stage_cumulative_peak_bytes includes any earlier compile peak",
+    "peak_stage": "runtime_or_unobserved",
+    "peak_through_first_runtime_sample_bytes": 265990144,
+    "runtime_stage_cumulative_peak_bytes": 269930496,
+    "runtime_stage_max_current_bytes": 268455936,
+    "runtime_stage_samples": 164,
+    "schema": "tekmerion.rss-stage-summary/v1"
+   },
+   "rss_summary": {
+    "bytes": 22884,
+    "delta_first_last_bytes": 40812544,
+    "first_bytes": 2080768,
+    "first_elapsed_s": 0.0,
+    "first_epoch_s": 1797738373.252,
+    "input": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_5/old_linscan/rss-samples.jsonl",
+    "last_bytes": 42893312,
+    "last_elapsed_s": 168.351,
+    "last_epoch_s": 1797738541.603,
+    "max_bytes": 268455936,
+    "max_peak_bytes": 269930496,
+    "min_bytes": 2080768,
+    "n_samples": 170,
+    "overall_slope_bytes_per_s": 876548.106,
+    "overall_slope_mib_per_s": 0.835941,
+    "path": "/mnt/1tb_kingston/Tekmerion/.bench/t11_126_5/old_linscan/rss-samples.jsonl",
+    "schema": "tekmerion.rss-sample-summary/v1",
+    "sha256": "b5ded7a574cbfeb6874ab103315f58e3c45c40594349e412693a50e57dee40cc",
+    "span_s": 168.351,
+    "tail_samples": 43,
+    "tail_slope_bytes_per_s": -681104.585,
+    "tail_slope_mib_per_s": -0.649552,
+    "tail_window_s": 42.088
+   },
+   "sha256": "c23acd5f7b8b4d50f033148fd527f6a381565e1073cd5a21c5f12788dbecb067",
+   "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338"
+  }
+ },
+ "deltas": {
+  "after_fix_current_vs_old_cgroup_ratio": 1.2434957860021987,
+  "before_fix_current_vs_old_cgroup_ratio": 1.2943202682812096,
+  "current_witness_cgroup_peak_delta_bytes": -15781888,
+  "old_cgroup_peak_delta_bytes": -1658880,
+  "runtime_stage_max_current_after": 271958016,
+  "runtime_stage_max_current_before": 270893056
+ },
+ "matched_gate_after_fix": {
+  "comparability_reasons": [],
+  "comparable": true,
+  "comparison_mode": "matched_policy_pair",
+  "compile_policy_classification": "matched",
+  "matched_instrumentation": true,
+  "matched_workload": true,
+  "metrics": [
+   {
+    "baseline": 105262344,
+    "candidate": 105298712,
+    "direction": "le",
+    "metric": "peak_live_bytes",
+    "pass": true,
+    "status": "pass",
+    "threshold": "candidate <= 1.1000 * baseline"
+   },
+   {
+    "baseline": 237200,
+    "candidate": 240864,
+    "direction": "le",
+    "metric": "peak_rss_kb",
+    "pass": true,
+    "status": "pass",
+    "threshold": "candidate <= 1.1000 * baseline"
+   },
+   {
+    "baseline": 23175948568,
+    "candidate": 24415652328,
+    "direction": "le",
+    "metric": "allocated_in_run_bytes",
+    "pass": true,
+    "status": "pass",
+    "threshold": "candidate <= 1.1000 * baseline"
+   },
+   {
+    "baseline": 268271616,
+    "candidate": 333594624,
+    "direction": "le",
+    "metric": "peak_cgroup_bytes",
+    "pass": false,
+    "status": "fail",
+    "threshold": "candidate <= 1.1000 * baseline"
+   },
+   {
+    "baseline": 3.816796,
+    "candidate": 3.815704,
+    "direction": "ge",
+    "metric": "peak_sharing_ratio",
+    "pass": true,
+    "status": "pass",
+    "threshold": "candidate >= 0.9000 * baseline"
+   }
+  ],
+  "overall": "fail",
+  "permanent_pin_peak_cgroup_bytes": 404275200,
+  "permanent_pin_verified": true,
+  "thresholds": {
+   "alloc_factor": 1.1,
+   "min_sharing_factor": 0.9,
+   "peak_cgroup_factor": 1.1,
+   "peak_live_factor": 1.1,
+   "peak_rss_factor": 1.1
+  }
+ },
+ "pinned_gate_after_fix": {
+  "comparability_reasons": [
+   "compile_memory_policy_mismatch: baseline=unrecorded_legacy_default_flags candidate=explicit_ocamlparam:_,linscan=1,nodynlink=1,compact=1"
+  ],
+  "comparable": false,
+  "comparison_mode": "permanent_pin",
+  "compile_policy_classification": "mismatch_recorded_vs_unrecorded",
+  "matched_instrumentation": false,
+  "matched_workload": true,
+  "metrics": [
+   {
+    "baseline": 105262376,
+    "candidate": 105298712,
+    "direction": "le",
+    "metric": "peak_live_bytes",
+    "pass": null,
+    "status": "not_comparable",
+    "threshold": "candidate <= 1.1000 * baseline"
+   },
+   {
+    "baseline": 237560,
+    "candidate": 240864,
+    "direction": "le",
+    "metric": "peak_rss_kb",
+    "pass": null,
+    "status": "not_comparable",
+    "threshold": "candidate <= 1.1000 * baseline"
+   },
+   {
+    "baseline": 23175948472,
+    "candidate": 24415652328,
+    "direction": "le",
+    "metric": "allocated_in_run_bytes",
+    "pass": null,
+    "status": "not_comparable",
+    "threshold": "candidate <= 1.1000 * baseline"
+   },
+   {
+    "baseline": 404275200,
+    "candidate": 333594624,
+    "direction": "le",
+    "metric": "peak_cgroup_bytes",
+    "pass": null,
+    "status": "not_comparable",
+    "threshold": "candidate <= 1.1000 * baseline"
+   },
+   {
+    "baseline": 3.816796,
+    "candidate": 3.815704,
+    "direction": "ge",
+    "metric": "peak_sharing_ratio",
+    "pass": null,
+    "status": "not_comparable",
+    "threshold": "candidate >= 0.9000 * baseline"
+   }
+  ],
+  "overall": "not_comparable",
+  "permanent_pin_peak_cgroup_bytes": 404275200,
+  "permanent_pin_verified": true,
+  "thresholds": {
+   "alloc_factor": 1.1,
+   "min_sharing_factor": 0.9,
+   "peak_cgroup_factor": 1.1,
+   "peak_live_factor": 1.1,
+   "peak_rss_factor": 1.1
+  }
+ },
+ "schema": "tekmerion.t11_126_12.matched-policy-cgroup-gap-summary/v1"
+}

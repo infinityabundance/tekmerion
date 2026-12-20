@@ -36,14 +36,17 @@ CAPTURE = ROOT / "tools/sealed_capture.sh"
 PROBE_SOURCE = ROOT / "tools/tomont_memory_probe.ml"
 RSS_SAMPLER = ROOT / "tools/rss_sampler.py"
 
-# T11.126.3: compile-stage memory policy for the measurement harness.  The
-# sealed answer is a very large single OCaml compilation unit; OCaml's linear
-# scan register allocator (same native semantics, no proof or instrumentation
-# change) cuts peak compiler RSS substantially versus the default
-# graph-colouring allocator.  Applied via OCAMLPARAM to the capture subprocess
-# (sealed.ml compile/link) only; the tracked answer bytes and probe markers are
-# unchanged.
-COMPILE_OCAMLPARAM = "_,linscan=1"
+# T11.126.3 / T11.126.12: compile-stage memory policy for the measurement
+# harness.  The sealed answer is a very large single OCaml compilation unit;
+# OCaml's linear scan register allocator cuts peak compiler RSS substantially
+# versus the default graph-colouring allocator.  `nodynlink=1` allows the
+# compiler to use non-dynlinked optimisations (semantics-preserving compiler
+# codegen) which also shrinks the emitted assembly and its `as` child, and
+# `compact=1` optimises for code size rather than speed.  All three are
+# semantics-preserving OCaml compiler flags; the proof kernel verdict and the
+# answer bytes / probe markers are unchanged.  Applied via OCAMLPARAM to the
+# capture subprocess (sealed.ml compile/link) only.
+COMPILE_OCAMLPARAM = "_,linscan=1,nodynlink=1,compact=1"
 
 
 def apply_compile_memory_policy(env: dict) -> dict:
@@ -594,6 +597,101 @@ def parse_obj_lines(path: Path) -> list[dict]:
     return out
 
 
+def summarize_rss_stages(path: Path | None, boundary_epoch: float | None) -> dict | None:
+    """Split an rss_sampler JSONL log at the build-completion boundary.
+
+    ``boundary_epoch`` is the completion time of the capture build (the
+    ``sealed.exe`` mtime written by the link step before the kernel starts).
+    Samples at or before it are compile-stage; later samples are runtime-stage.
+    ``memory.peak_bytes`` is cumulative, so the compile-stage peak is the
+    high-water mark reached by the last compile-stage sample and the runtime
+    cumulative peak includes any earlier compile peak; the runtime stage also
+    reports its own sampled ``memory_current_bytes`` maximum.
+    """
+    if path is None or boundary_epoch is None:
+        return None
+    path = Path(path)
+    if not path.is_file():
+        return None
+    compile_samples: list[dict] = []
+    runtime_samples: list[dict] = []
+    try:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            rec = json.loads(line)
+            if not isinstance(rec, dict):
+                continue
+            epoch = rec.get("epoch_s")
+            cur = rec.get("memory_current_bytes")
+            if isinstance(epoch, bool) or not isinstance(epoch, (int, float)):
+                continue
+            if isinstance(cur, bool) or not isinstance(cur, int) or cur < 0:
+                continue
+            elapsed = rec.get("elapsed_s")
+            peak = rec.get("memory_peak_bytes")
+            item = {
+                "epoch_s": float(epoch),
+                "elapsed_s": float(elapsed)
+                if isinstance(elapsed, (int, float)) and not isinstance(elapsed, bool)
+                else None,
+                "memory_current_bytes": cur,
+                "memory_peak_bytes": int(peak)
+                if isinstance(peak, int) and not isinstance(peak, bool) and peak >= 0
+                else None,
+            }
+            if item["epoch_s"] <= boundary_epoch:
+                compile_samples.append(item)
+            else:
+                runtime_samples.append(item)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        return {"error": str(exc), "path": str(path)}
+
+    def _peak(samples: list[dict]) -> int | None:
+        peaks = [s["memory_peak_bytes"] for s in samples if s["memory_peak_bytes"] is not None]
+        return max(peaks) if peaks else None
+
+    compile_peak = _peak(compile_samples)
+    runtime_peak = _peak(runtime_samples)
+    compile_max_cur = max(
+        (s["memory_current_bytes"] for s in compile_samples), default=None
+    )
+    runtime_max_cur = max(
+        (s["memory_current_bytes"] for s in runtime_samples), default=None
+    )
+    first_runtime_peak = (
+        runtime_samples[0]["memory_peak_bytes"] if runtime_samples else None
+    )
+    peak_through_boundary = max(
+        [v for v in (compile_peak, first_runtime_peak) if v is not None],
+        default=None,
+    )
+    peak_stage = None
+    if peak_through_boundary is not None and runtime_max_cur is not None:
+        peak_stage = (
+            "compile" if peak_through_boundary > runtime_max_cur else "runtime_or_unobserved"
+        )
+    elif peak_through_boundary is not None:
+        peak_stage = "compile"
+    return {
+        "schema": "tekmerion.rss-stage-summary/v1",
+        "input": str(path),
+        "boundary_epoch_s": boundary_epoch,
+        "boundary_source": "capture/sealed.exe mtime (link completion, before kernel launch)",
+        "compile_stage_samples": len(compile_samples),
+        "compile_stage_max_current_bytes": compile_max_cur,
+        "compile_stage_peak_bytes": compile_peak,
+        "runtime_stage_samples": len(runtime_samples),
+        "runtime_stage_max_current_bytes": runtime_max_cur,
+        "runtime_stage_cumulative_peak_bytes": runtime_peak,
+        "first_runtime_sample_peak_bytes": first_runtime_peak,
+        "peak_through_first_runtime_sample_bytes": peak_through_boundary,
+        "peak_stage": peak_stage,
+        "note": "memory.peak_bytes is cumulative and sampled at the rss_sampler interval; compile_stage_peak_bytes is the high-water mark at the last compile-stage sample, first_runtime_sample_peak_bytes is the cumulative high-water mark observed at the first post-build sample (it includes any compile-stage peak that fell between samples), and runtime_stage_cumulative_peak_bytes includes any earlier compile peak",
+    }
+
+
 def summarize_rss_log(path: Path | None) -> dict | None:
     if path is None:
         return None
@@ -800,6 +898,16 @@ def parse_capture(workdir: Path, capture_dir: Path) -> dict:
         except (OSError, json.JSONDecodeError):
             rss_log = None
     rss_summary = summarize_rss_log(Path(rss_log) if rss_log else None)
+    sealed_exe = capture_dir / "sealed.exe"
+    link_done_epoch = None
+    if sealed_exe.is_file():
+        try:
+            link_done_epoch = sealed_exe.stat().st_mtime
+        except OSError:
+            link_done_epoch = None
+    rss_stage_attribution = summarize_rss_stages(
+        Path(rss_log) if rss_log else None, link_done_epoch
+    )
     cap_lines = []
     compile_cap = None
     for name, path in [("capture", workdir / "capture.log"),
@@ -832,6 +940,7 @@ def parse_capture(workdir: Path, capture_dir: Path) -> dict:
         "markers": mem,
         "objects": objs,
         "rss_summary": rss_summary,
+        "rss_stage_attribution": rss_stage_attribution,
         "cap_lines": cap_lines,
         "compile_cap": compile_cap,
         "verdict_line": verdict_line,

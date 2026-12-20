@@ -627,12 +627,18 @@ class MemoryLedgerTest(unittest.TestCase):
         self.assertNotIn("fwd_prove_imps \"fwd_try_force_atom\"", patched)
 
     def test_compile_memory_policy_adds_linscan_without_clobbering_ocamlparam(self):
-        self.assertEqual(TMD.COMPILE_OCAMLPARAM, "_,linscan=1")
+        self.assertEqual(
+            TMD.COMPILE_OCAMLPARAM,
+            "_,linscan=1,nodynlink=1,compact=1",
+        )
         env = {}
-        self.assertEqual(TMD.apply_compile_memory_policy(env)["OCAMLPARAM"], "_,linscan=1")
+        self.assertEqual(
+            TMD.apply_compile_memory_policy(env)["OCAMLPARAM"],
+            "_,linscan=1,nodynlink=1,compact=1",
+        )
         existing = {"OCAMLPARAM": "_,verbose=1"}
         merged = TMD.apply_compile_memory_policy(existing)["OCAMLPARAM"]
-        self.assertEqual(merged, "_,verbose=1,_,linscan=1")
+        self.assertEqual(merged, "_,verbose=1,_,linscan=1,nodynlink=1,compact=1")
 
     def test_measurement_taxonomy_report_and_honest_unavailable(self):
         required = {

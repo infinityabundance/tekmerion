@@ -1,0 +1,143 @@
+{
+ "clean_probes": {
+  "clean_new_base": {
+   "compile_elapsed_s": 6.97,
+   "peak_bytes": 345411584
+  },
+  "clean_new_fix": {
+   "compile_elapsed_s": 6.808,
+   "peak_bytes": 330047488
+  },
+  "clean_old_base": {
+   "compile_elapsed_s": 5.174,
+   "peak_bytes": 262602752
+  },
+  "clean_old_fix": {
+   "compile_elapsed_s": 5.083,
+   "peak_bytes": 252690432
+  }
+ },
+ "fix_delta_clean_new_base_minus_fix_bytes": 15364096,
+ "fix_delta_clean_old_base_minus_fix_bytes": 9912320,
+ "nested_capture_replication_probe": {
+  "cgroup_peak_bytes": 347959296,
+  "command_note": "nested tools/cap.sh replication of sealed_capture build_unit under tools/cap_rss.sh 4G; external poller.py samples the cgroup from outside the scope; OCAMLPARAM=_,linscan=1; sealed.ml = T11.126.3 current witness",
+  "compile_elapsed_s": 6.991,
+  "poller": {
+   "n_samples": 144,
+   "poller_peak_current_bytes": 337731584,
+   "poller_peak_elapsed_s": 6.945,
+   "processes_at_peak_kb": [
+    {
+     "comm": "ocamlopt.byte",
+     "rss_kb": 283912,
+     "vmhwm_kb": 283912
+    },
+    {
+     "comm": "as",
+     "rss_kb": 43488,
+     "vmhwm_kb": 43488
+    },
+    {
+     "comm": "bash",
+     "rss_kb": 6196,
+     "vmhwm_kb": 6196
+    },
+    {
+     "comm": "bash",
+     "rss_kb": 6160,
+     "vmhwm_kb": 6160
+    },
+    {
+     "comm": "bash",
+     "rss_kb": 6012,
+     "vmhwm_kb": 6012
+    },
+    {
+     "comm": "bash",
+     "rss_kb": 4500,
+     "vmhwm_kb": 4500
+    },
+    {
+     "comm": "sleep",
+     "rss_kb": 4484,
+     "vmhwm_kb": 4484
+    },
+    {
+     "comm": "sleep",
+     "rss_kb": 4480,
+     "vmhwm_kb": 4480
+    },
+    {
+     "comm": "bash",
+     "rss_kb": 2004,
+     "vmhwm_kb": 2004
+    }
+   ],
+   "stat": {
+    "active_file": 0,
+    "anon": 327331840,
+    "anon_thp": 8388608,
+    "file": 7213056,
+    "file_dirty": 12288,
+    "file_writeback": 0,
+    "inactive_file": 16384,
+    "kernel": 1601536,
+    "pagetables": 1146880,
+    "shmem": 7196672,
+    "slab": 286592
+   }
+  }
+ },
+ "old_answer_in_scope_poller_probe": {
+  "cgroup_peak_bytes": null,
+  "command_note": "in-scope poller.py compile probe of old answer sealed.ml with OCAMLPARAM=_,linscan=1 (poller process included in the probe scope, so clean probes are the peak references)",
+  "compile_elapsed_s": 5.209,
+  "poller": {
+   "n_samples": 112,
+   "poller_peak_current_bytes": 260657152,
+   "poller_peak_elapsed_s": 5.378,
+   "processes_at_peak_kb": [
+    {
+     "comm": "ocamlopt.byte",
+     "rss_kb": 214188,
+     "vmhwm_kb": 214188
+    },
+    {
+     "comm": "as",
+     "rss_kb": 35088,
+     "vmhwm_kb": 35088
+    },
+    {
+     "comm": "python3",
+     "rss_kb": 14360,
+     "vmhwm_kb": 14360
+    },
+    {
+     "comm": "bash",
+     "rss_kb": 6140,
+     "vmhwm_kb": 6140
+    },
+    {
+     "comm": "bash",
+     "rss_kb": 5984,
+     "vmhwm_kb": 5984
+    }
+   ],
+   "stat": {
+    "active_file": 0,
+    "anon": 251785216,
+    "anon_thp": 6291456,
+    "file": 5431296,
+    "file_dirty": 65536,
+    "file_writeback": 0,
+    "inactive_file": 69632,
+    "kernel": 1064960,
+    "pagetables": 794624,
+    "shmem": 5365760,
+    "slab": 171096
+   }
+  }
+ },
+ "schema": "tekmerion.t11_126_12.compile-probe-summary/v1"
+}

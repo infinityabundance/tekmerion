@@ -1,0 +1,58 @@
+test_adjudicate_rejects_tampered_ledger (tests.test_memory_ledger.MemoryLedgerTest.test_adjudicate_rejects_tampered_ledger) ... ok
+test_build_is_deterministic_and_accounts_objects_and_phases (tests.test_memory_ledger.MemoryLedgerTest.test_build_is_deterministic_and_accounts_objects_and_phases) ... ok
+test_committed_ledger_if_present_is_fresh_and_valid (tests.test_memory_ledger.MemoryLedgerTest.test_committed_ledger_if_present_is_fresh_and_valid) ... ok
+test_compile_memory_policy_adds_linscan_without_clobbering_ocamlparam (tests.test_memory_ledger.MemoryLedgerTest.test_compile_memory_policy_adds_linscan_without_clobbering_ocamlparam) ... ok
+test_decision_0028_scope_and_authorization (tests.test_memory_ledger.MemoryLedgerTest.test_decision_0028_scope_and_authorization) ... ok
+test_gate_compile_policy_and_taxonomy_classification (tests.test_memory_ledger.MemoryLedgerTest.test_gate_compile_policy_and_taxonomy_classification) ... ok
+test_gate_pins_dev_real_p384_baseline (tests.test_memory_ledger.MemoryLedgerTest.test_gate_pins_dev_real_p384_baseline) ... ok
+test_hotspot_classification_mechanisms (tests.test_memory_ledger.MemoryLedgerTest.test_hotspot_classification_mechanisms) ... ok
+test_ledger_integration_references_existing_lifecycle_receipt (tests.test_memory_ledger.MemoryLedgerTest.test_ledger_integration_references_existing_lifecycle_receipt) ... ok
+test_measurement_taxonomy_report_and_honest_unavailable (tests.test_memory_ledger.MemoryLedgerTest.test_measurement_taxonomy_report_and_honest_unavailable) ... ok
+test_parse_objects_and_rss_summary (tests.test_memory_ledger.MemoryLedgerTest.test_parse_objects_and_rss_summary) ... ok
+test_patch_compat_preserves_legacy_code_path (tests.test_memory_ledger.MemoryLedgerTest.test_patch_compat_preserves_legacy_code_path) ... ok
+test_pinned_pin_preserved_and_matched_policy_pair (tests.test_memory_ledger.MemoryLedgerTest.test_pinned_pin_preserved_and_matched_policy_pair) ... ok
+test_pinned_pre_programme_dev_real_p384_baseline (tests.test_memory_ledger.MemoryLedgerTest.test_pinned_pre_programme_dev_real_p384_baseline) ... ok
+test_probe_patch_is_measurement_only_and_handles_all_anchors (tests.test_memory_ledger.MemoryLedgerTest.test_probe_patch_is_measurement_only_and_handles_all_anchors) ... ok
+test_probe_source_has_required_accounting_fields (tests.test_memory_ledger.MemoryLedgerTest.test_probe_source_has_required_accounting_fields) ... ok
+test_proof_consultations_log_stays_empty (tests.test_memory_ledger.MemoryLedgerTest.test_proof_consultations_log_stays_empty) ... ok
+test_regression_gate_and_gate_adjudication (tests.test_memory_ledger.MemoryLedgerTest.test_regression_gate_and_gate_adjudication) ... ok
+test_compile_policy_flags_are_known_safe_ocaml_compiler_options (tests.test_tomont_memory_diagnosis.StageAttributionTests.test_compile_policy_flags_are_known_safe_ocaml_compiler_options) ... ok
+test_parse_capture_absent_exe_yields_no_stage_attribution (tests.test_tomont_memory_diagnosis.StageAttributionTests.test_parse_capture_absent_exe_yields_no_stage_attribution) ... ok
+test_parse_capture_records_stage_attribution_from_exe_mtime (tests.test_tomont_memory_diagnosis.StageAttributionTests.test_parse_capture_records_stage_attribution_from_exe_mtime) ... ok
+test_summarize_rss_stages_first_runtime_sample_carries_compile_burst (tests.test_tomont_memory_diagnosis.StageAttributionTests.test_summarize_rss_stages_first_runtime_sample_carries_compile_burst) ... ok
+test_summarize_rss_stages_honest_absence (tests.test_tomont_memory_diagnosis.StageAttributionTests.test_summarize_rss_stages_honest_absence) ... ok
+test_summarize_rss_stages_runtime_dominated (tests.test_tomont_memory_diagnosis.StageAttributionTests.test_summarize_rss_stages_runtime_dominated) ... ok
+test_summarize_rss_stages_splits_compile_and_runtime (tests.test_tomont_memory_diagnosis.StageAttributionTests.test_summarize_rss_stages_splits_compile_and_runtime) ... ok
+test_large_rss_and_long_span_preserved (tests.test_rss_sampler.RssSamplerTests.test_large_rss_and_long_span_preserved) ... ok
+test_malformed_cgroup_and_unwritable_output_refuse (tests.test_rss_sampler.RssSamplerTests.test_malformed_cgroup_and_unwritable_output_refuse) ... ok
+test_missing_cgroup_refused_without_output (tests.test_rss_sampler.RssSamplerTests.test_missing_cgroup_refused_without_output) ... ok
+test_samples_cgroup_and_summarizes_curve (tests.test_rss_sampler.RssSamplerTests.test_samples_cgroup_and_summarizes_curve) ... ok
+test_summarize_rejects_empty_or_malformed (tests.test_rss_sampler.RssSamplerTests.test_summarize_rejects_empty_or_malformed) ... ok
+test_allocation_over_cap_is_oom_killed (tests.test_cap_rss.CapRssTests.test_allocation_over_cap_is_oom_killed) ... ok
+test_arguments_and_exit_status_passthrough (tests.test_cap_rss.CapRssTests.test_arguments_and_exit_status_passthrough) ... ok
+test_at_most_one_heavy_session (tests.test_cap_rss.CapRssTests.test_at_most_one_heavy_session) ... ok
+test_decision_0026_authorizes_200g_cgroup_only (tests.test_cap_rss.CapRssTests.test_decision_0026_authorizes_200g_cgroup_only) ... ok
+test_decision_authorizes_17g_up_to_28g (tests.test_cap_rss.CapRssTests.test_decision_authorizes_17g_up_to_28g) ... ok
+test_decision_validation_fail_closed (tests.test_cap_rss.CapRssTests.test_decision_validation_fail_closed) ... ok
+test_default_cap_is_6g (tests.test_cap_rss.CapRssTests.test_default_cap_is_6g) ... ok
+test_invalid_limit_or_missing_command_refused (tests.test_cap_rss.CapRssTests.test_invalid_limit_or_missing_command_refused) ... ok
+test_legacy_as_cap_is_not_applied_as_rlimit_as (tests.test_cap_rss.CapRssTests.test_legacy_as_cap_is_not_applied_as_rlimit_as) ... ok
+test_nested_cap_sh_under_cap_rss_has_no_rlimit_as (tests.test_cap_rss.CapRssTests.test_nested_cap_sh_under_cap_rss_has_no_rlimit_as) ... ok
+test_nested_cap_sh_under_cap_rss_still_enforces_cgroup_oom (tests.test_cap_rss.CapRssTests.test_nested_cap_sh_under_cap_rss_still_enforces_cgroup_oom) ... ok
+test_normal_cap_sh_ignores_invalid_inherited_contract (tests.test_cap_rss.CapRssTests.test_normal_cap_sh_ignores_invalid_inherited_contract) ... ok
+test_normal_cap_sh_still_applies_rlimit_as (tests.test_cap_rss.CapRssTests.test_normal_cap_sh_still_applies_rlimit_as) ... ok
+test_outer_group_sampler_sees_nested_cap_session (tests.test_cap_rss.CapRssTests.test_outer_group_sampler_sees_nested_cap_session) ... ok
+test_refuses_above_16g_without_decision_and_above_28g_always (tests.test_cap_rss.CapRssTests.test_refuses_above_16g_without_decision_and_above_28g_always) ... ok
+test_refuses_limit_above_16g (tests.test_cap_rss.CapRssTests.test_refuses_limit_above_16g) ... ok
+test_rss_log_samples_once_per_second_and_reports_peak (tests.test_cap_rss.CapRssTests.test_rss_log_samples_once_per_second_and_reports_peak) ... ok
+test_rss_log_survives_workload_oom_and_records_final_sample (tests.test_cap_rss.CapRssTests.test_rss_log_survives_workload_oom_and_records_final_sample) ... ok
+test_rss_log_unwritable_refuses_before_command (tests.test_cap_rss.CapRssTests.test_rss_log_unwritable_refuses_before_command) ... ok
+test_small_allocation_succeeds_under_128m (tests.test_cap_rss.CapRssTests.test_small_allocation_succeeds_under_128m) ... ok
+test_standalone_cap_rss_keeps_3x_preflight_fail_closed (tests.test_cap_rss.CapRssTests.test_standalone_cap_rss_keeps_3x_preflight_fail_closed) ... ok
+test_unavailable_enforcement_refuses_without_running (tests.test_cap_rss.CapRssTests.test_unavailable_enforcement_refuses_without_running) ... ok
+
+----------------------------------------------------------------------
+Ran 52 tests in 10.603s
+
+OK
+rc=0

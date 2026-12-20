@@ -905,17 +905,17 @@ last resort (2–4 splits) and refused beyond.
   honestly. *Acceptance:* implementation/tests + completed dev verdict or
   exact next blocker + measurement/gate/receipt; pushed/mirrored.
 
-- [ ] **T11.126.12 (P0) Attribute and reclaim the matched-policy witness cgroup
-  gap.** Under the same `OCAMLPARAM=_,linscan=1` policy, the historical
-  pre-programme answer and the current witness compare as
-  269,930,496 B -> 349,376,512 B cgroup peak (1.294320x fail; peak live and RSS
-  pass). Compile cap was 251,516 kB old vs 261,796 kB current; cgroup high-water
-  differs by ~79 MB. Attribute the gap between compile stage, page cache,
-  wrapper/harness processes and runtime, eliminate any avoidable overhead, and
-  produce a matched-policy comparison that honestly passes or record the exact
-  residual cost; keep the permanent 404,275,200 B pin unchanged and record a
-  decision if the trusted measurement configuration changes. *Acceptance:*
-  measured attribution + fix or exact blocker + tests/gate/receipt;
-  pushed/mirrored.
+- [ ] **T11.126.13 (P1) Decision record and gate scope for runtime-stage
+  cgroup memory.** T11.126.12 attributed the residual matched-policy witness
+  gap to intrinsic compile-stage growth of the larger proof answer: after
+  `_,linscan=1,nodynlink=1,compact=1`, runtime stage is matched while overall
+  matched-policy cgroup is 268,271,616 B -> 333,594,624 B (1.243496x fail;
+  peak live/RSS/allocations/sharing pass). Write a decision record for whether
+  the permanent regression gate should compare the runtime-stage cgroup
+  high-water mark (now exposed by `rss_stage_attribution`) or consistently
+  exclude harness compile setup from the measured runtime cgroup, without
+  moving the 404,275,200 B pin or thresholds silently; implement the chosen
+  gate/tests and report all metrics honestly. *Acceptance:* decision record +
+  updated gate/tests/receipt; pushed/mirrored.
 
 ---
