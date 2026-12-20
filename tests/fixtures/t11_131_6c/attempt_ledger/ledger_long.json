@@ -1,0 +1,39 @@
+{
+  "arch": "arm",
+  "attempts": [
+    {
+      "adjudicator_rc": null,
+      "attempt_index": 1,
+      "automatic_retry": false,
+      "constructor": "ARM_MK_EXEC_RULE",
+      "default_constructor": "ARM_MK_EXEC_RULE",
+      "explicit_constructor": false,
+      "failure_information": {
+        "failure_class": "process_failure",
+        "message_bytes": 1206,
+        "message_lines": 64,
+        "message_sha256": "ccc327a60d00d1ba91ee15bf3e17e19868a0586cf4dae7e3d62bd9bc82f1ea1e",
+        "message_truncated": true
+      },
+      "hand_choice": false,
+      "hand_choice_kind": "",
+      "kernel_rc": 1,
+      "manual_switch": false,
+      "reason": "kernel-exit-1",
+      "status": "failed",
+      "switch_kind": "default",
+      "switch_reason": "default",
+      "transcript": "transcripts/long.txt",
+      "transcript_bytes": 1890,
+      "transcript_retained": true,
+      "transcript_sha256": "c684c293ada1ef54c45eec2e8ca7d2ef8c4447101a9e3d4939c151800117f5c3"
+    }
+  ],
+  "default_constructor": "ARM_MK_EXEC_RULE",
+  "final_attempt_index": 1,
+  "hand_choice_count": 0,
+  "hand_choices": [],
+  "outcome": "incomplete",
+  "schema": "tekmerion.kernel-attempt-ledger/v1",
+  "task": "long"
+}

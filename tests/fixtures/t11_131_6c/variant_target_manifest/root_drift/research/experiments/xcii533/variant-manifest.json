@@ -1,0 +1,20 @@
+{
+  "experiment": "XCII.533",
+  "operators_order": [
+    "register_permutation"
+  ],
+  "variants": [
+    {
+      "operator": "register_permutation",
+      "index": 1,
+      "object_path": ".bench/obj/s533.o",
+      "object_sha256": "ffcbfa87eb58761c6ceac95238670c2e9d6db0c573bc817041951df3d5baaadb",
+      "query_path": ".bench/q/s533.txt",
+      "query_sha256": "48bd248976e63606f5ccc497e0f1fcaadc2dfea6f9ba8658c2b78b745a9ca876",
+      "kernel_status": "checked",
+      "conclusion_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "id": "xcii533:register_permutation:001",
+      "experiment": "XCII.533"
+    }
+  ]
+}

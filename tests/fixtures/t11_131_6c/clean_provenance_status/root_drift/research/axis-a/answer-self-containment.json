@@ -1,0 +1,24 @@
+{
+  "schema": "tekmerion.answer-self-containment.v1",
+  "rows": [
+    {
+      "task": "demo.a.CLEAN",
+      "status": "self_contained",
+      "unbound_identifiers": []
+    },
+    {
+      "task": "demo.b.CONSULTED",
+      "status": "self_contained",
+      "unbound_identifiers": []
+    },
+    {
+      "task": "demo.c.PRELOCK",
+      "status": "unbound",
+      "unbound_identifiers": [
+        {
+          "name": "foo"
+        }
+      ]
+    }
+  ]
+}

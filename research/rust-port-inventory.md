@@ -16,8 +16,8 @@ Python was prototyping only. New scripts, tests, hooks and tooling must be Rust;
 - Total bytes: 9163054
 - Total lines: 222794
 - Status counts:
-  - `pending`: 247
-  - `ported`: 75
+  - `pending`: 242
+  - `ported`: 80
   - `blocking`: 0
   - `retired`: 0
 
@@ -296,14 +296,14 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/arith_boundary.py` | 595 | 22168 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 25 | `src/bin/arith_boundary.rs` |
 | `tools/arm_registry_coverage.py` | 332 | 12429 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 7 | `src/bin/arm_registry_coverage.rs` |
 | `tools/attempt_budget.py` | 1277 | 51030 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 23 | `src/bin/attempt_budget.rs` |
-| `tools/attempt_ledger.py` | 1205 | 49863 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 16 | `src/bin/attempt_ledger.rs` |
+| `tools/attempt_ledger.py` | 1205 | 49863 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 18 | `src/bin/attempt_ledger.rs` |
 | `tools/bound_observation_from_capture.py` | 654 | 26699 | `reference-api` | T11.131.2 | P0 | ported | 23 | `src/tools/bound_observation.rs` |
 | `tools/bounded_parallel_bench.py` | 539 | 20261 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 4 | `src/bin/bounded_parallel_bench.rs` |
 | `tools/carry_mask_replay.py` | 92 | 3272 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 5 | `src/bin/carry_mask_replay.rs` |
 | `tools/claim_assessment.py` | 1045 | 39884 | `reference-api` | T11.131.2 | P0 | ported | 41 | `src/tools/claim_assessment.rs` |
 | `tools/claim_range_check.py` | 265 | 8718 | `reference-api` | T11.131.2 | P0 | ported | 7 | `src/tools/claim_range_check.rs` |
 | `tools/classify_sealed_targets.py` | 987 | 35980 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 9 | `src/bin/classify_sealed_targets.rs` |
-| `tools/clean_provenance_status.py` | 640 | 28595 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 6 | `src/bin/clean_provenance_status.rs` |
+| `tools/clean_provenance_status.py` | 640 | 28595 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 8 | `src/bin/clean_provenance_status.rs` |
 | `tools/commit_attribution.py` | 278 | 10446 | `governance` | T11.131.5 | P0 | ported | 5 | `src/bin/commit_attribution.rs` |
 | `tools/commit_subject_check.py` | 1771 | 58378 | `governance` | T11.131.5 | P0 | ported | 18 | `src/bin/commit_subject_check.rs` |
 | `tools/concrete_counterexample.py` | 1399 | 54519 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 13 | `src/bin/concrete_counterexample.rs` |
@@ -368,7 +368,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/research_dashboard.py` | 1846 | 78712 | `measurement` | T11.131.3 | P0 | ported | 116 | `src/bin/research_dashboard.rs` |
 | `tools/reserve_populations.py` | 2361 | 106384 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 22 | `src/bin/reserve_populations.rs` |
 | `tools/reserve_scope.py` | 981 | 38344 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 35 | `src/bin/reserve_scope.rs` |
-| `tools/reserve_v4_metadata.py` | 436 | 18035 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 9 | `src/bin/reserve_v4_metadata.rs` |
+| `tools/reserve_v4_metadata.py` | 436 | 18035 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 11 | `src/bin/reserve_v4_metadata.rs` |
 | `tools/rss_sampler.py` | 264 | 10048 | `measurement` | T11.131.3 | P0 | ported | 28 | `src/bin/rss_sampler.rs` |
 | `tools/sampled_mutation.py` | 2172 | 91038 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 8 | `src/bin/sampled_mutation.rs` |
 | `tools/scalar_calculus_metrics.py` | 216 | 6855 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 4 | `src/bin/scalar_calculus_metrics.rs` |
@@ -403,7 +403,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/todo_split.py` | 256 | 9119 | `governance` | T11.131.5 | P0 | ported | 7 | `src/bin/todo_split.rs` |
 | `tools/tomont_memory_diagnosis.py` | 1139 | 50498 | `measurement` | T11.131.3 | P0 | ported | 30 | `src/bin/tomont_memory_diagnosis.rs` |
 | `tools/validate_barrier_manifest.py` | 195 | 6620 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 6 | `src/bin/validate_barrier_manifest.rs` |
-| `tools/variant_manifest.py` | 612 | 25940 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 12 | `src/bin/variant_manifest.rs` |
-| `tools/variant_target_manifest.py` | 1440 | 58219 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 4 | `src/bin/variant_target_manifest.rs` |
+| `tools/variant_manifest.py` | 612 | 25940 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 14 | `src/bin/variant_manifest.rs` |
+| `tools/variant_target_manifest.py` | 1440 | 58219 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 6 | `src/bin/variant_target_manifest.rs` |
 
 Caller references, related tests, notes, receipts and hashes are recorded per file in `research/rust-port-inventory.json`.

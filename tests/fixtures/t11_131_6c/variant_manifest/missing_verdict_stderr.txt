@@ -1,0 +1,1 @@
+variant_manifest: REFUSED: register verdict transcript missing: .bench/xcii474/sealed_001/verdict.transcript

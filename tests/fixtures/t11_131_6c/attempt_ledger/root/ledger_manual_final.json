@@ -1,0 +1,46 @@
+{
+  "arch": "x86",
+  "attempts": [
+    {
+      "adjudicator_rc": 2,
+      "attempt_index": 1,
+      "automatic_retry": false,
+      "constructor": "X86_MK_CORE_EXEC_RULE",
+      "default_constructor": "X86_MK_EXEC_RULE",
+      "explicit_constructor": true,
+      "failure_information": {
+        "failure_class": "tactic_exception",
+        "message_bytes": 61,
+        "message_lines": 2,
+        "message_sha256": "a3a2ddeea6ede2fc5c4979769eb978fc79b310959c45510e651d4560cace4487",
+        "message_truncated": false
+      },
+      "hand_choice": true,
+      "hand_choice_kind": "exec-ctor-manual-switch",
+      "kernel_rc": 1,
+      "manual_switch": true,
+      "reason": "refused",
+      "status": "failed",
+      "switch_kind": "manual_switch",
+      "switch_reason": "manual-explicit-override",
+      "transcript": "transcripts/tactic_fail.txt",
+      "transcript_bytes": 61,
+      "transcript_retained": true,
+      "transcript_sha256": "a3a2ddeea6ede2fc5c4979769eb978fc79b310959c45510e651d4560cace4487"
+    }
+  ],
+  "default_constructor": "X86_MK_EXEC_RULE",
+  "final_attempt_index": 1,
+  "hand_choice_count": 1,
+  "hand_choices": [
+    {
+      "attempt_index": 1,
+      "choice": "execution constructor X86_MK_CORE_EXEC_RULE chosen manually instead of default X86_MK_EXEC_RULE",
+      "evidence": "transcripts/tactic_fail.txt",
+      "kind": "exec-ctor-manual-switch"
+    }
+  ],
+  "outcome": "refused",
+  "schema": "tekmerion.kernel-attempt-ledger/v1",
+  "task": "demo.manual.M"
+}

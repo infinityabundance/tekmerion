@@ -1,0 +1,2 @@
+attempt_ledger: problem: attempt[2]:transcript-sha256-mismatch:recorded=37d8e1bc968c0f3d7dfab823cee72cb354ad76df5d1904c89826b93c43c0725e:actual=92e78d0b032962f47792a9fa95fd981ef63e1e3ef074d536d6304c75eddbe29f
+attempt_ledger: problem: attempt[2]:transcript-bytes-mismatch:recorded=255:actual=9

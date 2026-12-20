@@ -1,0 +1,2 @@
+attempts=1 final=1 outcome=incomplete hand_choice_count=0
+attempt 1 constructor=ARM_MK_EXEC_RULE rc=1 adjudicator_rc=None status=failed reason=kernel-exit-1 switch_kind=default automatic_retry=False manual_switch=False hand_choice=False transcript=transcripts/long.txt sha256=c684c293ada1ef54c45eec2e8ca7d2ef8c4447101a9e3d4939c151800117f5c3 failure_class=process_failure message_bytes=1206 message_lines=64

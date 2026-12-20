@@ -1,0 +1,60 @@
+{
+  "arch": "x86",
+  "attempt_budget": 2,
+  "attempts": [
+    {
+      "adjudicator_rc": null,
+      "attempt_index": 1,
+      "automatic_retry": false,
+      "constructor": "X86_MK_EXEC_RULE",
+      "default_constructor": "X86_MK_EXEC_RULE",
+      "explicit_constructor": false,
+      "failure_information": {
+        "failure_class": "structural_signature",
+        "message_bytes": 55,
+        "message_lines": 1,
+        "message_sha256": "1b1458b56ff9ac3d3053457b7aca1ff0a19519f1ddf5d09a50fccd75deb9f730",
+        "message_truncated": false
+      },
+      "hand_choice": false,
+      "hand_choice_kind": "",
+      "kernel_rc": 1,
+      "manual_switch": false,
+      "reason": "bytes_loaded-constructor-mismatch",
+      "status": "failed",
+      "switch_kind": "default",
+      "switch_reason": "default",
+      "transcript": "transcripts/fail_x86.txt",
+      "transcript_bytes": 84,
+      "transcript_retained": true,
+      "transcript_sha256": "692a9f7307b9d4eb59e02dee44f5f4428f8205fc5c54cc2ed52d6d78d558b993"
+    },
+    {
+      "adjudicator_rc": null,
+      "attempt_index": 2,
+      "automatic_retry": true,
+      "constructor": "X86_MK_CORE_EXEC_RULE",
+      "default_constructor": "X86_MK_EXEC_RULE",
+      "explicit_constructor": false,
+      "hand_choice": false,
+      "hand_choice_kind": "",
+      "kernel_rc": 0,
+      "manual_switch": false,
+      "reason": "kernel-exit-0",
+      "status": "unknown",
+      "switch_kind": "automatic_retry",
+      "switch_reason": "automatic-retry-after-bytes_loaded-constructor-mismatch",
+      "transcript": "transcripts/ok.txt",
+      "transcript_bytes": 255,
+      "transcript_retained": true,
+      "transcript_sha256": "37d8e1bc968c0f3d7dfab823cee72cb354ad76df5d1904c89826b93c43c0725e"
+    }
+  ],
+  "default_constructor": "X86_MK_EXEC_RULE",
+  "final_attempt_index": 2,
+  "hand_choice_count": 0,
+  "hand_choices": [],
+  "outcome": "incomplete",
+  "schema": "tekmerion.kernel-attempt-ledger/v1",
+  "task": "demo.task.DEMO_CORRECT"
+}

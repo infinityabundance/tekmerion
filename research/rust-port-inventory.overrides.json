@@ -359,14 +359,14 @@
       "notes": "Pending exact blocker: 3340-line template provenance auditor (multi-source OCaml/HOL proof extraction, provenance graph checks and template classification); no native port or compact parity fixture yet."
     },
     "tools/variant_manifest.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 612-line XCII.464 variant identity manifest builder scanning .bench objects/queries/verdict transcripts (including answer prologue fallbacks and kernel-verdict binding); no native port started."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6c-rust-remaining-corpus-sealed-tools.md",
+      "notes": "T11.131.6c port: src/tools/variant_manifest.rs + src/bin/variant_manifest.rs. Digest recomputation, per-variant verdict binding, JSON/Markdown/summary output and digest/missing/wrong-object refusals match recorded Python fixtures."
     },
     "tools/variant_target_manifest.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 1440-line XCII.464/XCII.533 bound-target manifest generator/validator with committed-manifest fallbacks and verdict binding; no native port started."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6c-rust-remaining-corpus-sealed-tools.md",
+      "notes": "T11.131.6c port: src/tools/variant_target_manifest.rs + src/bin/variant_target_manifest.rs. Bound-target generation/validation for xcii464/xcii533 with committed-manifest fallbacks; recorded Python JSON/stdout and refusal outputs match."
     },
     "tools/extract_sealed_queries.py": {
       "status": "ported",
@@ -424,14 +424,14 @@
       "notes": "T11.131.6b port: src/tools/self_containment_status.rs (report/CLI) + src/bin/self_containment_status.rs. Strict 279-row fixture summary/write/check outputs match recorded Python JSON/Markdown/stdout; drift and missing-allowlist refusals tested; original strict gate retained."
     },
     "tools/attempt_ledger.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 1205-line kernel attempt ledger/validator (v1 schema, failure-information accounting, transcript retention/digests, attempt-budget and exhausted-outcome checks) not ported; needs compact ledger fixtures and a native implementation."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6c-rust-remaining-corpus-sealed-tools.md",
+      "notes": "T11.131.6c port: src/tools/attempt_ledger.rs + src/bin/attempt_ledger.rs. Full init/record/finalize/validate/summary CLI, bounded failure-information accounting, attempt-budget checks and manual-switch hand-choice validation are native; recorded Python parity fixtures match ledger bytes, stdout/stderr and exit codes, including refusal paths."
     },
     "tools/clean_provenance_status.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 640-line third-headline clean-provenance status derivation over the 279 accepted rows (template-provenance rows/map, lock metadata, scanner and strict-status cross-checks) with JSON/Markdown renderers; no native port or compact 279-row fixture recorded yet."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6c-rust-remaining-corpus-sealed-tools.md",
+      "notes": "T11.131.6c port: src/tools/clean_provenance_status.rs + src/bin/clean_provenance_status.rs. Compact status derivation, JSON/Markdown renderers, --write/--check and schema refusal paths match recorded Python bytes/stdout/exit codes."
     },
     "tools/mutation_harness.py": {
       "status": "pending",
@@ -459,9 +459,9 @@
       "notes": "Pending exact blocker: 2361-line reserve-populations generator/validator (witness/metadata/eligibility tables across v1-v4, committed fallbacks) depends on unported reserve_v4_metadata/attempt_ledger helpers; not ported."
     },
     "tools/reserve_v4_metadata.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 436-line v4 target-contract/witness-metadata writer/checker built on reserve_scope v4 derivation and the 43.8 MB problems dataset; reserve_scope v4 derivation is native but the writer/check CLI and compact fixtures are not ported yet."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6c-rust-remaining-corpus-sealed-tools.md",
+      "notes": "T11.131.6c port: src/tools/reserve_v4_metadata.rs + src/bin/reserve_v4_metadata.rs. Native build_contracts_document/annotate_witnesses_document built on reserve_scope v4 primitives, proof-path read guard, canonical JSON and --write-contracts/--write-witnesses/--check; recorded Python fixture outputs match byte-for-byte."
     },
     "tools/sampled_mutation.py": {
       "status": "pending",

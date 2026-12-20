@@ -1,0 +1,18 @@
+{
+  "schema": "tekmerion.self-containment-admission-status.v1",
+  "summary": {
+    "self_contained_accepted": 2,
+    "pending_repair_unbound": 1
+  },
+  "rows": [
+    {
+      "task": "demo.a.CLEAN"
+    },
+    {
+      "task": "demo.b.CONSULTED"
+    },
+    {
+      "task": "demo.c.PRELOCK"
+    }
+  ]
+}

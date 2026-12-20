@@ -1,0 +1,124 @@
+{
+  "experiment": "XCII.464-demo",
+  "task": "DEMO_TASK",
+  "operators_order": [
+    "register_permutation",
+    "schedule_reordering",
+    "instruction_substitution"
+  ],
+  "baseline_original": {
+    "object_sha256": "a3c23809e027370e905bade6894a9e83be4bb30ff124ab4bcc576cfacb5ae39b",
+    "answer_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "conclusion_sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+  },
+  "operators": {
+    "register_permutation": {
+      "variants": [
+        {
+          "index": 1,
+          "object": ".bench/obj/reg_001.o",
+          "object_sha256": "2ad0af885d52163f79c6f3b363ec9639e88605f352f0205196fc6a5fa99294e4",
+          "generated_query": ".bench/q/reg_001.txt",
+          "generated_query_sha256": "b44930e570a61c80b0feaacaadc9e51a16ba950603591fd172f6b5fff7fda1c2",
+          "generated_query_equals_frozen": true
+        }
+      ],
+      "arms": {
+        "generated_query": {
+          "results": [
+            {
+              "index": 1,
+              "wrote": true,
+              "answer": ".bench/xcii464/answer/register_permutation_001.generated.answer",
+              "answer_sha256": "9c0164b57906191751a86abbae44d7b9e23b357fa0a0f69924d47e06a0d812d5",
+              "answer_bytes": 11
+            }
+          ]
+        }
+      }
+    },
+    "schedule_reordering": {
+      "variants": [
+        {
+          "index": 1,
+          "object": ".bench/obj/sched_001.o",
+          "object_sha256": "de451b71da5fdcd9d5b7436769f49de325fe7b198197ed10f35f465dabfbce1e",
+          "generated_query": ".bench/q/sched_001.txt",
+          "generated_query_sha256": "3fc70652232eab16030797a49eca77a645bb8beb3dc535ab24d3ad86a3353c81"
+        },
+        {
+          "index": 2,
+          "object": ".bench/obj/sched_002.o",
+          "object_sha256": "968d71f97fe4b567ec7879536a9061692fee974033f050c154cc0fc71774ce1d",
+          "generated_query": ".bench/q/sched_002.txt",
+          "generated_query_sha256": "aec6dc699f748d76e9f150067d53a1b30c4b948a22977e38d60ff67a7ffd9e0f"
+        },
+        {
+          "index": 3,
+          "object": ".bench/obj/sched_003.o",
+          "object_sha256": "7501758290901c1aee5fcb2b05f07383ed822645c08112c7a8015ee4fc644925",
+          "generated_query": ".bench/q/sched_003.txt",
+          "generated_query_sha256": "0064d84cb65863fb88d4f9dde9eaccf12bbf86e1c62af3bc8552991cb9041f93"
+        }
+      ],
+      "arms": {
+        "generated_query": {
+          "results": [
+            {
+              "index": 1,
+              "wrote": true,
+              "answer": ".bench/xcii464/answer/schedule_reordering_001.generated.answer",
+              "answer_sha256": "8d4b6ddf9c490db9566b1cc60a140fb665d7170f5d9586e92d9438868475a14c",
+              "answer_bytes": 14
+            },
+            {
+              "index": 2,
+              "wrote": true,
+              "answer": ".bench/xcii483/answer/schedule_reordering_002.generated.answer",
+              "answer_sha256": "60fb9830350efd48943212ca4b982cafa8c188b930097d822d8b95a835e8492e",
+              "answer_bytes": 14
+            }
+          ]
+        }
+      }
+    },
+    "instruction_substitution": {
+      "variants": [
+        {
+          "index": 1,
+          "object": ".bench/obj/base.o",
+          "object_sha256": "a3c23809e027370e905bade6894a9e83be4bb30ff124ab4bcc576cfacb5ae39b",
+          "generated_query": ".bench/q/inst_001.txt",
+          "generated_query_sha256": "962eac7d0073ef59a47ac08bcc582b2fc6e6326b0c8d9d1ed20ff64e6c50ef8a"
+        },
+        {
+          "index": 2,
+          "object": ".bench/obj/inst_002.o",
+          "object_sha256": "53a62ca81dbbb6f7c8c41cd598e94b7571532a1a5ef42b140a5420fe6cdea1df",
+          "generated_query": ".bench/q/inst_002.txt",
+          "generated_query_sha256": "a0ed570d84b9a076bd4fee9077c8f0b852d5d255dd461c60f86d30680a936e57"
+        }
+      ],
+      "arms": {
+        "generated_query": {
+          "results": [
+            {
+              "index": 1,
+              "wrote": true,
+              "answer": ".bench/xcii490/answer/001.answer",
+              "answer_sha256": "d382fe6f640d2fc05fac9edb6dfce9ef708a009dec199a3403f9bc35a1db8e0c",
+              "answer_bytes": 13
+            },
+            {
+              "index": 2,
+              "wrote": true,
+              "answer": ".bench/xcii464/answer/instruction_substitution_002.generated.answer",
+              "answer_sha256": "9597edcfebc0a556766df06de9b218d1f86b8ab3f7c21cbb5f98f005d77e4d43",
+              "answer_bytes": 13
+            }
+          ]
+        }
+      }
+    }
+  }
+}

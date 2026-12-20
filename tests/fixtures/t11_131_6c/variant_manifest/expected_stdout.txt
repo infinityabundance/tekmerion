@@ -1,0 +1,8 @@
+variant_manifest: 6 entries from research/experiments/xcii464/manifest.json
+operator                  total emitted checked admitted ObjectMismatch ConclusionMismatch not-checked not-emitted
+register_permutation          1       1       1        0              1                 0           0          0
+schedule_reordering           3       2       1        0              1                 0           1          1
+instruction_substitution      2       2       1        1              0                 0           1          0
+all                           6       5       3        1              2                 0           2          1
+wrote research/experiments/xcii464/variant-manifest.json
+wrote research/experiments/xcii464/variant-manifest.md

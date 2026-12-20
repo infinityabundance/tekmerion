@@ -1,0 +1,1 @@
+clean_provenance_status: OK official_accepted=3 strict_self_contained=2 included=1 post_lock_rows=2 excluded=1 headline='1 post-lock clean-provenance self-contained accepted row(s) (demo.a.CLEAN)'

@@ -1,0 +1,7 @@
+{
+  "schema": "tekmerion.sealed-reserve/v1",
+  "tasks": [
+    "demo.task.MONT",
+    "demo.task.CMUL"
+  ]
+}

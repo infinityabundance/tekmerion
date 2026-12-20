@@ -1,0 +1,29 @@
+{
+  "schema": "tekmerion.reserve-classification/v1",
+  "rows": [
+    {
+      "task": "demo.task.CMUL",
+      "arch": "x86",
+      "op": "cmul",
+      "family": "cmul",
+      "query_shape_class": "constant_multiply_mod",
+      "query_sha256": "2b8f4e343584561ecde8186ea1c6de045933c84e6a74ea3f482a8b0f8048f9b8"
+    },
+    {
+      "task": "demo.task.MONT",
+      "arch": "arm",
+      "op": "tomont",
+      "family": "tomont",
+      "query_shape_class": "forward_montgomery_conversion",
+      "query_sha256": "0ee524f7d4ac1205a3246e770a1304ab0359aa57b633791e51662fb3a5d64d34"
+    },
+    {
+      "task": "demo.task.UNSUP",
+      "arch": "x86",
+      "op": "other",
+      "family": "other",
+      "query_shape_class": "variable_length_montgomery_reduction",
+      "query_sha256": "2ac9877c5551c0e72d2c8591847d9b80ac4e8220cc89319befae4a0e37b3ce11"
+    }
+  ]
+}

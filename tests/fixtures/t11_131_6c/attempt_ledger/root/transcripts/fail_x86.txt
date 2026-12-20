@@ -1,0 +1,3 @@
+tactic output
+Error: can't find `bytes_loaded` constant in step rule
+further detail

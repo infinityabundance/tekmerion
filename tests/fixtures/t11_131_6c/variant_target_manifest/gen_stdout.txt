@@ -1,0 +1,17 @@
+xcii464: 3 bound target(s) from research/experiments/xcii464/variant-manifest.json
+operator                  total checked not-checked concl-bound concl-null object-bytes statement-bytes verdict-bytes superseded
+register_permutation          1       1           0           1          0            1               1             1          1
+schedule_reordering           1       1           0           1          0            0               0             0          0
+instruction_substitution      1       0           1           0          1            1               1             0          0
+all                           3       2           1           2          1            2               2             1          1
+  theorem=DEMO_T object_recomputed=2/3 statement_recomputed=2/3 verdict_recomputed=1/2 fallbacks=3
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 conclusion_sha256 (research/experiments/xcii464/variant-manifest-reconciled.json) via committed-manifest-fallback
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 object_sha256 (.bench/obj/sched_missing.o) via committed-manifest-fallback
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 query_sha256 (.bench/q/sched_missing.txt) via committed-manifest-fallback
+  wrote research/experiments/xcii464/variant-target-manifests.json
+xcii533: 1 bound target(s) from research/experiments/xcii533/variant-manifest.json
+operator                  total checked not-checked concl-bound concl-null object-bytes statement-bytes verdict-bytes superseded
+register_permutation          1       1           0           1          0            1               1             1          0
+all                           1       1           0           1          0            1               1             1          0
+  theorem=DEMO_533 object_recomputed=1/1 statement_recomputed=1/1 verdict_recomputed=1/1 fallbacks=0
+  wrote research/experiments/xcii533/variant-target-manifests.json

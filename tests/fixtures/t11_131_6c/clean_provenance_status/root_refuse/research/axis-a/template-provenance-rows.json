@@ -1,0 +1,123 @@
+{
+  "schema": "tekmerion.template-provenance-rows.v1",
+  "scope": {
+    "lock": {
+      "history_status": "determined",
+      "decision_record": "research/decisions/0002-lock.md",
+      "commit": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
+      "timestamp": "2026-12-16T10:42:19Z",
+      "date": "2026-12-16",
+      "subject": "lock subject",
+      "rule": "locked rule text"
+    }
+  },
+  "counts": {
+    "rows_by_origin_resolution": {
+      "classified-from-construction-receipt": 2,
+      "unresolved": 1
+    }
+  },
+  "rows": [
+    {
+      "task": "demo.a.CLEAN",
+      "arch": "x86",
+      "construction_receipt": "research/receipts/demo.a.CLEAN.md",
+      "construction_receipt_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "construction_receipt_timestamp": "2026-12-16T12:00:00Z",
+      "construction_receipt_date": "2026-12-16",
+      "construction_lock_relation": "post-lock",
+      "template_origin_exposure_summary": "post-lock-no-human-proof-recorded",
+      "template_origin_exposure_classes": [
+        "post-lock-no-human-proof-recorded"
+      ],
+      "template_origin_legacy_exposure_class": "candidate-clean",
+      "row_construction_exposure_class": "candidate-clean",
+      "construction_record": "research/construction/demo.a.json",
+      "origin_classification": {
+        "status": "classified",
+        "exposure_class": "post-lock-no-human-proof-recorded",
+        "human_proof_consulted": "no human proof"
+      },
+      "template_tags": [
+        {
+          "id": "tpl1"
+        }
+      ],
+      "template_ids": [
+        "tpl1"
+      ],
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "unbound_identifiers": [],
+      "answer_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "task": "demo.b.CONSULTED",
+      "arch": "x86",
+      "construction_receipt": "research/receipts/demo.b.CONSULTED.md",
+      "construction_receipt_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "construction_receipt_timestamp": "2026-12-16T12:00:00Z",
+      "construction_receipt_date": "2026-12-16",
+      "construction_lock_relation": "post-lock",
+      "template_origin_exposure_summary": "consulted-proof-derived",
+      "template_origin_exposure_classes": [
+        "consulted-proof-derived"
+      ],
+      "template_origin_legacy_exposure_class": "candidate-clean",
+      "row_construction_exposure_class": "candidate-clean",
+      "construction_record": null,
+      "origin_classification": {
+        "status": "classified",
+        "exposure_class": "post-lock-no-human-proof-recorded",
+        "human_proof_consulted": "no human proof"
+      },
+      "template_tags": [
+        {
+          "id": "tpl1"
+        }
+      ],
+      "template_ids": [
+        "tpl1"
+      ],
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "unbound_identifiers": [],
+      "answer_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "task": "demo.c.PRELOCK",
+      "arch": "x86",
+      "construction_receipt": "research/receipts/demo.c.PRELOCK.md",
+      "construction_receipt_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "construction_receipt_timestamp": "2026-12-16T12:00:00Z",
+      "construction_receipt_date": "2026-12-16",
+      "construction_lock_relation": "pre-lock",
+      "template_origin_exposure_summary": "post-lock-no-human-proof-recorded",
+      "template_origin_exposure_classes": [
+        "post-lock-no-human-proof-recorded"
+      ],
+      "template_origin_legacy_exposure_class": "candidate-clean",
+      "row_construction_exposure_class": "candidate-clean",
+      "construction_record": "research/construction/missing.json",
+      "origin_classification": {
+        "status": "classified",
+        "exposure_class": "post-lock-no-human-proof-recorded",
+        "human_proof_consulted": "no human proof"
+      },
+      "template_tags": [
+        {
+          "id": "tplmissing"
+        }
+      ],
+      "template_ids": [
+        "tpl1"
+      ],
+      "self_contained_status": "not_self_contained",
+      "strict_admission_eligible": false,
+      "unbound_identifiers": [
+        "foo"
+      ],
+      "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+  ]
+}

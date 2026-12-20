@@ -1,0 +1,12 @@
+{
+  "schema": "tekmerion.template-provenance.v1",
+  "templates": [
+    {
+      "id": "tpl1",
+      "exposure_class": "post-lock-no-human-proof-recorded",
+      "human_proof_consulted": "no human proof",
+      "legacy_exposure_class": "candidate-clean"
+    }
+  ],
+  "related_lemma_sources": []
+}

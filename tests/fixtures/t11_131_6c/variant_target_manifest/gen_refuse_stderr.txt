@@ -1,0 +1,1 @@
+variant_target_manifest: REFUSED: ObjectDigestMismatch: xcii464:register_permutation:001: object bytes .bench/obj/reg_001.o hash to 92e78d0b032962f47792a9fa95fd981ef63e1e3ef074d536d6304c75eddbe29f, committed manifest records a5f7345029652e2d88d8ae7a9ea034095f52ff05dde346386e6423ff16164d86

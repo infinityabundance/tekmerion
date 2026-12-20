@@ -1,0 +1,80 @@
+{
+  "schema": "tekmerion.variant-target-manifest/1",
+  "manifest": "research/experiments/xcii533/variant-target-manifests.json",
+  "deliverable": "T11.103.7",
+  "experiment": "XCII.533",
+  "source_variant_manifest": "research/experiments/xcii533/variant-manifest.json",
+  "source_variant_manifest_sha256": "de4889f308d29ba6c5a4fed34fc793132b3624caa12b910ab95eefe056cc6be0",
+  "authority_variant_manifest": "research/experiments/xcii533/variant-manifest.json",
+  "authority_variant_manifest_sha256": "de4889f308d29ba6c5a4fed34fc793132b3624caa12b910ab95eefe056cc6be0",
+  "authority_note": "variant-manifest.json records per-variant kernel check results; conclusions are re-derived from the sealed verdict transcripts.",
+  "theorem": "DEMO_533",
+  "operators_order": [
+    "register_permutation"
+  ],
+  "binding_note": "Each transformed implementation is bound to its own target manifest: object bytes identity (object_path/object_sha256), statement/query bytes identity (statement_path=query_path, statement_sha256=query_sha256), and a conclusion identity only when a checked per-variant kernel verdict exists. conclusion_sha256=null means no checked verdict exists and must not be read as a bound conclusion. Admission is evaluated against this variant-bound target; the original-target admission checks in src/tools/verdict.rs (ConclusionMismatch, ObjectMismatch, MissingIdentity, ...) are unchanged and not weakened.",
+  "byte_recomputation": {
+    "object_recomputed_from_bytes": 1,
+    "object_committed_manifest_fallback": 0,
+    "statement_recomputed_from_bytes": 1,
+    "statement_committed_manifest_fallback": 0,
+    "verdict_recomputed_from_bytes": 1,
+    "conclusion_committed_manifest_fallback": 0,
+    "fallbacks": []
+  },
+  "counts": {
+    "register_permutation": {
+      "total": 1,
+      "checked": 1,
+      "not_checked": 0,
+      "conclusions_bound": 1,
+      "conclusions_null": 0,
+      "object_recomputed_from_bytes": 1,
+      "object_committed_manifest_fallback": 0,
+      "statement_recomputed_from_bytes": 1,
+      "statement_committed_manifest_fallback": 0,
+      "verdict_recomputed_from_bytes": 1,
+      "conclusion_committed_manifest_fallback": 0,
+      "source_conclusion_superseded": 0
+    },
+    "all": {
+      "total": 1,
+      "checked": 1,
+      "not_checked": 0,
+      "conclusions_bound": 1,
+      "conclusions_null": 0,
+      "object_recomputed_from_bytes": 1,
+      "object_committed_manifest_fallback": 0,
+      "statement_recomputed_from_bytes": 1,
+      "statement_committed_manifest_fallback": 0,
+      "verdict_recomputed_from_bytes": 1,
+      "conclusion_committed_manifest_fallback": 0,
+      "source_conclusion_superseded": 0
+    }
+  },
+  "targets": [
+    {
+      "id": "xcii533:register_permutation:001",
+      "experiment": "XCII.533",
+      "operator": "register_permutation",
+      "index": 1,
+      "theorem": "DEMO_533",
+      "object_path": ".bench/obj/s533.o",
+      "object_sha256": "ffcbfa87eb58761c6ceac95238670c2e9d6db0c573bc817041951df3d5baaadb",
+      "object_origin": "bytes",
+      "statement_path": ".bench/q/s533.txt",
+      "statement_sha256": "48bd248976e63606f5ccc497e0f1fcaadc2dfea6f9ba8658c2b78b745a9ca876",
+      "statement_origin": "bytes",
+      "query_path": ".bench/q/s533.txt",
+      "query_sha256": "48bd248976e63606f5ccc497e0f1fcaadc2dfea6f9ba8658c2b78b745a9ca876",
+      "query_origin": "bytes",
+      "kernel_status": "checked",
+      "conclusion_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "conclusion_source": "verdict-transcript",
+      "verdict_path": ".bench/xcii533/sealed_reg_001/verdict.transcript",
+      "verdict_sha256": "b041f7cc229fff3049e5de39402cfa805656bbbb22f7c73015b38a931f28c0d2",
+      "verdict_object_sha256": "ffcbfa87eb58761c6ceac95238670c2e9d6db0c573bc817041951df3d5baaadb",
+      "source_conclusion_superseded": false
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+`!z c x a pc.
+        nonoverlapping (word pc,0x20) (z,8 * 6)
+        ==> ensures x86
+             (\s. bytes_loaded s (word pc) (BUTLAST bignum_cmul_x86_n6_tmc) /\
+                  read RIP s = word pc /\
+                  C_ARGUMENTS [z; c; x] s /\
+                  bignum_from_memory (x,6) s = a)
+             (\s. read RIP s = word (pc + 0x20) /\
+                  (a < p_priv_dev
+                   ==> bignum_from_memory (z,6) s =
+                       (val c * a) MOD p_priv_dev))
+             (MAYCHANGE [RIP; RAX] ,, MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`

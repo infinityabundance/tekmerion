@@ -1,0 +1,6 @@
+xcii464: accepted 3/3 bound target(s) (checked=2, not-checked=1; object-bytes=2/3, statement-bytes=2/3, query-bytes=2/3, verdict-bytes=1/2; fallbacks=4)
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 object_sha256 (.bench/obj/sched_missing.o) via committed-manifest-fallback
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 query_sha256 (.bench/q/sched_missing.txt) via committed-manifest-fallback
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 statement_sha256 (.bench/q/sched_missing.txt) via committed-manifest-fallback
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 verdict_path (None) via committed-manifest-fallback
+xcii533: accepted 1/1 bound target(s) (checked=1, not-checked=0; object-bytes=1/1, statement-bytes=1/1, query-bytes=1/1, verdict-bytes=1/1; fallbacks=0)

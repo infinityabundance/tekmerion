@@ -1,0 +1,1 @@
+attempts=0 final=0 outcome=incomplete hand_choice_count=0 attempt_budget=2

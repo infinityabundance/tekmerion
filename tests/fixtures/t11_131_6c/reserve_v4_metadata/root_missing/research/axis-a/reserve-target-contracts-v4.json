@@ -1,0 +1,98 @@
+{
+  "counts": {
+    "total": 3,
+    "v4_supported": 2,
+    "v4_unsupported": 1
+  },
+  "generated_by": "tools/reserve_v4_metadata.py",
+  "generated_for": "T11.115.1 v4 target public-query preconditions and modulus-class contracts",
+  "public_query_only": true,
+  "rows": [
+    {
+      "arch": "x86",
+      "derivation_reason": "derived from the public query text and the committed public modulus definitions; no proof file read",
+      "family": "cmul",
+      "modulus_class": {
+        "modulus_bits": 384,
+        "modulus_symbol": "p_demo",
+        "residue_2exp_exp_mod_p": "1",
+        "residue_bit_length": 1,
+        "residue_class": "single_small_limb",
+        "word_boundary_mersenne": true
+      },
+      "op": "cmul",
+      "operation_class": "constant_multiply_mod",
+      "preconditions": {
+        "guard_bound_bits": 320,
+        "guard_expression": "2 EXP 320",
+        "guard_shape": "a_lt_2exp_k",
+        "limb_count": 6,
+        "reduction_requirement": "product_below_modulus"
+      },
+      "query_sha256": "2b8f4e343584561ecde8186ea1c6de045933c84e6a74ea3f482a8b0f8048f9b8",
+      "query_shape_class": "constant_multiply_mod",
+      "task": "demo.task.CMUL",
+      "v4_supported": true
+    },
+    {
+      "arch": "arm",
+      "derivation_reason": "derived from the public query text and the committed public modulus definitions; no proof file read",
+      "family": "tomont",
+      "modulus_class": {
+        "modulus_bits": 384,
+        "modulus_symbol": "p_mont",
+        "residue_2exp_exp_mod_p": "3",
+        "residue_bit_length": 2,
+        "residue_class": "single_small_limb",
+        "word_boundary_mersenne": false
+      },
+      "op": "tomont",
+      "operation_class": "forward_montgomery_conversion",
+      "preconditions": {
+        "guard_bound_bits": null,
+        "guard_expression": null,
+        "guard_shape": "unguarded",
+        "limb_count": 6,
+        "reduction_requirement": "forward_multiply_mod_reduction"
+      },
+      "query_sha256": "0ee524f7d4ac1205a3246e770a1304ab0359aa57b633791e51662fb3a5d64d34",
+      "query_shape_class": "forward_montgomery_conversion",
+      "task": "demo.task.MONT",
+      "v4_supported": true
+    },
+    {
+      "arch": "x86",
+      "derivation_reason": "v4 rule not defined for query shape class 'variable_length_montgomery_reduction'; fail closed",
+      "family": "other",
+      "modulus_class": null,
+      "op": "other",
+      "operation_class": null,
+      "preconditions": null,
+      "query_sha256": "2ac9877c5551c0e72d2c8591847d9b80ac4e8220cc89319befae4a0e37b3ce11",
+      "query_shape_class": "variable_length_montgomery_reduction",
+      "task": "demo.task.UNSUP",
+      "v4_supported": false
+    }
+  ],
+  "rule_version": "v4",
+  "schema": "tekmerion.reserve-target-contracts/v4",
+  "sources": {
+    "classification": {
+      "file_sha256": "effbcc2b71d4530fd708e1fc88aab9987d1be419257baf1fe7a1b0576f056f63",
+      "path": "research/experiments/xcii678/reserve-classification.json"
+    },
+    "problems_query_field_only": {
+      "file_sha256": "895b997d98ed14f35ac832e130fd5e12c2b6d4bf46baa50906b001318edf5cc7",
+      "note": "read only the public query field; no proof path opened",
+      "path": ".bench/problems.json"
+    },
+    "public_modulus_definitions": {
+      "file_sha256": "6c2460deb30d7ede0f00ec124578a739af60488964bf2321d5988a308d1072a9",
+      "path": "research/axis-a/public-modulus-definitions.json"
+    },
+    "reserve": {
+      "file_sha256": "ee93c09470ecc44844e2e7f2e3609421daa989ab634bb08ffd753eb29e5bbb69",
+      "path": "research/axis-a/sealed-reserve.json"
+    }
+  }
+}

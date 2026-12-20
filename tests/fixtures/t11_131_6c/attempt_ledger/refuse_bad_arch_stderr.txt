@@ -1,0 +1,12 @@
+usage: attempt_ledger.py record [-h] --ledger LEDGER --task TASK
+                                --arch {arm,x86}
+                                --default-constructor DEFAULT_CONSTRUCTOR
+                                --constructor CONSTRUCTOR
+                                [--switch-kind {default,automatic_retry,manual_switch}]
+                                [--explicit-constructor] --kernel-rc KERNEL_RC
+                                [--adjudicator-rc ADJUDICATOR_RC]
+                                [--reason REASON]
+                                [--status {failed,passing,unknown}]
+                                --transcript TRANSCRIPT
+                                [--attempt-budget ATTEMPT_BUDGET]
+attempt_ledger.py record: error: argument --arch: invalid choice: 'mips' (choose from 'arm', 'x86')

@@ -1,0 +1,2 @@
+attempts=1 final=1 outcome=incomplete hand_choice_count=0
+attempt 1 constructor=X86_MK_EXEC_RULE rc=1 adjudicator_rc=None status=failed reason=bytes_loaded-constructor-mismatch switch_kind=default automatic_retry=False manual_switch=False hand_choice=False transcript=transcripts/fail_x86.txt sha256=692a9f7307b9d4eb59e02dee44f5f4428f8205fc5c54cc2ed52d6d78d558b993 failure_class=structural_signature message_bytes=55 message_lines=1

@@ -1,0 +1,4 @@
+wrote research/axis-a/reserve-target-contracts-v4.json
+contracts total=3 v4_supported=2 v4_unsupported=1 sha256=a249208a1701dcabaef9f1fb86fdefc7a63a5f20a8698d17ff93d05d66ceccc0
+wrote research/axis-a/reserve-shape-witnesses.json
+witnesses annotated=3 sha256=faf4aaa091f5253d89cf1c54d5f73cc006fa2fff03daf0fcce028faa61a6afe8

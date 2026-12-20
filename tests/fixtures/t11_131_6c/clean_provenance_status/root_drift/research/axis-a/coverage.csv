@@ -1,0 +1,5 @@
+task,status,note
+demo.a.CLEAN,official_accepted,x
+demo.b.CONSULTED,official_accepted,y
+demo.c.PRELOCK,official_accepted,z
+demo.d.REJECTED,rejected,w

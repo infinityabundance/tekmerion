@@ -1,0 +1,28 @@
+{
+  "schema": "tekmerion.reserve-shape-witnesses/v1",
+  "classes": {
+    "constant_multiply_mod": {
+      "witnesses": [
+        {
+          "task": "demo.task.CMUL",
+          "source_class": "exposed",
+          "verdict_line": "===VERDICT=== status=checked theorem=D T"
+        },
+        {
+          "task": "demo.task.PRIV",
+          "source_class": "private_dev_corpus",
+          "verdict_line": "object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa extra"
+        }
+      ]
+    },
+    "forward_montgomery_conversion": {
+      "witnesses": [
+        {
+          "task": "demo.task.MONT",
+          "source_class": "exposed",
+          "verdict_line": "x"
+        }
+      ]
+    }
+  }
+}

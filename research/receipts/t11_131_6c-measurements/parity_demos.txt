@@ -1,0 +1,92 @@
+=== attempt_ledger
+CMD: (cd /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/al && attempt_ledger validate --ledger ledger_ok.json --expect-outcome checked)
+attempts=2 final=2 outcome=checked hand_choice_count=0
+attempt 1 constructor=X86_MK_EXEC_RULE rc=1 adjudicator_rc=None status=failed reason=bytes_loaded-constructor-mismatch switch_kind=default automatic_retry=False manual_switch=False hand_choice=False transcript=transcripts/fail_x86.txt sha256=692a9f7307b9d4eb59e02dee44f5f4428f8205fc5c54cc2ed52d6d78d558b993 failure_class=structural_signature message_bytes=55 message_lines=1
+attempt 2 constructor=X86_MK_CORE_EXEC_RULE rc=0 adjudicator_rc=0 status=passing reason=adjudicated-checked switch_kind=automatic_retry automatic_retry=True manual_switch=False hand_choice=False transcript=transcripts/ok.txt sha256=37d8e1bc968c0f3d7dfab823cee72cb354ad76df5d1904c89826b93c43c0725e failure_class=- message_bytes=- message_lines=-
+attempt_ledger: OK
+RC=0
+91b26149fa1b56a65a7fbfea8776000b2cdfcc5329841ebdfdccfa6be9ad5859  ledger_ok.json
+CMD: (cd /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/al && attempt_ledger summary --ledger ledger_ok.json)
+attempts=2 final=2 outcome=checked hand_choice_count=0
+attempt 1 constructor=X86_MK_EXEC_RULE rc=1 adjudicator_rc=None status=failed reason=bytes_loaded-constructor-mismatch switch_kind=default automatic_retry=False manual_switch=False hand_choice=False transcript=transcripts/fail_x86.txt sha256=692a9f7307b9d4eb59e02dee44f5f4428f8205fc5c54cc2ed52d6d78d558b993 failure_class=structural_signature message_bytes=55 message_lines=1
+attempt 2 constructor=X86_MK_CORE_EXEC_RULE rc=0 adjudicator_rc=0 status=passing reason=adjudicated-checked switch_kind=automatic_retry automatic_retry=True manual_switch=False hand_choice=False transcript=transcripts/ok.txt sha256=37d8e1bc968c0f3d7dfab823cee72cb354ad76df5d1904c89826b93c43c0725e failure_class=- message_bytes=- message_lines=-
+RC=0
+REFUSAL_CMD: (cd /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/al && attempt_ledger init --ledger ledger_ok.json --task t --arch x86 --default-constructor X86_MK_EXEC_RULE)
+attempt_ledger: REFUSED: ledger-exists:ledger_ok.json
+RC=1
+=== reserve_v4_metadata
+CMD: reserve_v4_metadata --root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/rv4 --write-contracts --write-witnesses
+wrote research/axis-a/reserve-target-contracts-v4.json
+contracts total=3 v4_supported=2 v4_unsupported=1 sha256=a249208a1701dcabaef9f1fb86fdefc7a63a5f20a8698d17ff93d05d66ceccc0
+wrote research/axis-a/reserve-shape-witnesses.json
+witnesses annotated=3 sha256=faf4aaa091f5253d89cf1c54d5f73cc006fa2fff03daf0fcce028faa61a6afe8
+RC=0
+a249208a1701dcabaef9f1fb86fdefc7a63a5f20a8698d17ff93d05d66ceccc0  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/rv4/research/axis-a/reserve-target-contracts-v4.json
+faf4aaa091f5253d89cf1c54d5f73cc006fa2fff03daf0fcce028faa61a6afe8  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/rv4/research/axis-a/reserve-shape-witnesses.json
+CMD: reserve_v4_metadata --root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/rv4 --check
+check: OK contracts and witness v4 metadata match deterministic derivation
+RC=0
+REFUSAL_CMD: reserve_v4_metadata --root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/rv4u --write-contracts
+reserve_v4_metadata: active reserve task list is empty or unsorted
+RC=1
+=== clean_provenance_status
+CMD: clean_provenance_status --root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/cp --write
+clean_provenance_status: wrote research/axis-a/clean-provenance-status.json (10151 bytes), research/axis-a/clean-provenance-status.md (5050 bytes); official_accepted=3 strict_self_contained=2 included=1 post_lock_rows=2 excluded=1 headline='1 post-lock clean-provenance self-contained accepted row(s) (demo.a.CLEAN)'
+RC=0
+088ab9afeccb59e099349a6138fa2f8daed833a7bb7eba234272483a0516f059  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/cp/research/axis-a/clean-provenance-status.json
+de9e12308f8561e315d9d04662b081a070f87b39939ed06b137ba1a9dd105b91  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/cp/research/axis-a/clean-provenance-status.md
+CMD: clean_provenance_status --root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/cp --check
+clean_provenance_status: OK official_accepted=3 strict_self_contained=2 included=1 post_lock_rows=2 excluded=1 headline='1 post-lock clean-provenance self-contained accepted row(s) (demo.a.CLEAN)'
+RC=0
+REFUSAL_CMD: clean_provenance_status --root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/cpr
+clean_provenance_status: REFUSED: answer-self-containment.json schema mismatch
+RC=2
+=== variant_manifest
+CMD: (cd /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/vm && env TEKMERION_REPO_ROOT=/mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/vm variant_manifest)
+variant_manifest: 6 entries from research/experiments/xcii464/manifest.json
+operator                  total emitted checked admitted ObjectMismatch ConclusionMismatch not-checked not-emitted
+register_permutation          1       1       1        0              1                 0           0          0
+schedule_reordering           3       2       1        0              1                 0           1          1
+instruction_substitution      2       2       1        1              0                 0           1          0
+all                           6       5       3        1              2                 0           2          1
+wrote research/experiments/xcii464/variant-manifest.json
+wrote research/experiments/xcii464/variant-manifest.md
+RC=0
+3612b4a5d3f9826ee9679e1410ed0ab4fe3784bc4db5d4d29645420436ad91df  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/vm/research/experiments/xcii464/variant-manifest.json
+d32631a627a5881ffe0c2766a58d72cc739575732ece1e614800e058aebd8419  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/vm/research/experiments/xcii464/variant-manifest.md
+REFUSAL_CMD: (cd /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/vmd && env TEKMERION_REPO_ROOT=/mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/vmd variant_manifest)
+variant_manifest: REFUSED: object digest disagrees with the committed manifest: .bench/obj/reg_001.o recorded=2ad0af885d52163f79c6f3b363ec9639e88605f352f0205196fc6a5fa99294e4 recomputed=92e78d0b032962f47792a9fa95fd981ef63e1e3ef074d536d6304c75eddbe29f
+RC=1
+=== variant_target_manifest
+CMD: variant_target_manifest --root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/vt
+xcii464: 3 bound target(s) from research/experiments/xcii464/variant-manifest.json
+operator                  total checked not-checked concl-bound concl-null object-bytes statement-bytes verdict-bytes superseded
+register_permutation          1       1           0           1          0            1               1             1          1
+schedule_reordering           1       1           0           1          0            0               0             0          0
+instruction_substitution      1       0           1           0          1            1               1             0          0
+all                           3       2           1           2          1            2               2             1          1
+  theorem=DEMO_T object_recomputed=2/3 statement_recomputed=2/3 verdict_recomputed=1/2 fallbacks=3
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 conclusion_sha256 (research/experiments/xcii464/variant-manifest-reconciled.json) via committed-manifest-fallback
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 object_sha256 (.bench/obj/sched_missing.o) via committed-manifest-fallback
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 query_sha256 (.bench/q/sched_missing.txt) via committed-manifest-fallback
+  wrote research/experiments/xcii464/variant-target-manifests.json
+xcii533: 1 bound target(s) from research/experiments/xcii533/variant-manifest.json
+operator                  total checked not-checked concl-bound concl-null object-bytes statement-bytes verdict-bytes superseded
+register_permutation          1       1           0           1          0            1               1             1          0
+all                           1       1           0           1          0            1               1             1          0
+  theorem=DEMO_533 object_recomputed=1/1 statement_recomputed=1/1 verdict_recomputed=1/1 fallbacks=0
+  wrote research/experiments/xcii533/variant-target-manifests.json
+RC=0
+dcd10204b219ae41ad829a2853a1227a0f7f93d9868cbdd1ed44eab9e8f60707  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/vt/research/experiments/xcii464/variant-target-manifests.json
+6629b8507d9d4a50acf2d502e77424d07e823e0ec99c8a062a12c27e8fbd19e2  /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/vt/research/experiments/xcii533/variant-target-manifests.json
+CMD: variant_target_manifest --root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/vt --check
+xcii464: accepted 3/3 bound target(s) (checked=2, not-checked=1; object-bytes=2/3, statement-bytes=2/3, query-bytes=2/3, verdict-bytes=1/2; fallbacks=4)
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 object_sha256 (.bench/obj/sched_missing.o) via committed-manifest-fallback
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 query_sha256 (.bench/q/sched_missing.txt) via committed-manifest-fallback
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 statement_sha256 (.bench/q/sched_missing.txt) via committed-manifest-fallback
+  not-recomputed-from-bytes: xcii464:schedule_reordering:001 verdict_path (None) via committed-manifest-fallback
+xcii533: accepted 1/1 bound target(s) (checked=1, not-checked=0; object-bytes=1/1, statement-bytes=1/1, query-bytes=1/1, verdict-bytes=1/1; fallbacks=0)
+RC=0
+REFUSAL_CMD: variant_target_manifest --root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6c/demo.2UumFf/vtr --experiment xcii464
+variant_target_manifest: REFUSED: ObjectDigestMismatch: xcii464:register_permutation:001: object bytes .bench/obj/reg_001.o hash to 92e78d0b032962f47792a9fa95fd981ef63e1e3ef074d536d6304c75eddbe29f, committed manifest records a5f7345029652e2d88d8ae7a9ea034095f52ff05dde346386e6423ff16164d86
+RC=1

@@ -1,0 +1,1 @@
+attempt_ledger: REFUSED: automatic-retry-without-prior-attempt

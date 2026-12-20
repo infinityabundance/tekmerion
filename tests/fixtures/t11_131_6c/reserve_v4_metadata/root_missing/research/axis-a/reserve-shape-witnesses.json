@@ -1,0 +1,111 @@
+{
+  "schema": "tekmerion.reserve-shape-witnesses/v1",
+  "classes": {
+    "constant_multiply_mod": {
+      "witnesses": [
+        {
+          "task": "demo.task.CMUL",
+          "source_class": "exposed",
+          "verdict_line": "===VERDICT=== status=checked theorem=D T",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "constant_multiply_mod",
+            "preconditions": {
+              "limb_count": 6,
+              "guard_shape": "a_lt_2exp_k",
+              "guard_bound_bits": 320,
+              "guard_expression": "2 EXP 320",
+              "reduction_requirement": "product_below_modulus"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_demo",
+              "modulus_bits": 384,
+              "residue_2exp_exp_mod_p": "1",
+              "residue_bit_length": 1,
+              "residue_class": "single_small_limb",
+              "word_boundary_mersenne": true
+            },
+            "source": {
+              "query_path": ".bench/problems.json#demo.task.CMUL.query",
+              "query_sha256": "2b8f4e343584561ecde8186ea1c6de045933c84e6a74ea3f482a8b0f8048f9b8",
+              "modulus_source": "research/axis-a/public-modulus-definitions.json",
+              "problems_file_sha256": "895b997d98ed14f35ac832e130fd5e12c2b6d4bf46baa50906b001318edf5cc7",
+              "kind": "public query field only"
+            }
+          }
+        },
+        {
+          "task": "demo.task.PRIV",
+          "source_class": "private_dev_corpus",
+          "verdict_line": "object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa extra",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "constant_multiply_mod",
+            "preconditions": {
+              "limb_count": 6,
+              "guard_shape": "a_lt_p",
+              "guard_bound_bits": null,
+              "guard_expression": "p_priv_dev",
+              "reduction_requirement": "full_modular_reduction"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_priv_dev",
+              "modulus_bits": 384,
+              "residue_2exp_exp_mod_p": "1",
+              "residue_bit_length": 1,
+              "residue_class": "single_small_limb",
+              "word_boundary_mersenne": true
+            },
+            "source": {
+              "query_path": "research/dev-corpus/cmul/query_cmul_dev_n6.txt",
+              "query_sha256": "2b99ea2f10822375e16ff51b7266d6df96c6fc0e8703af1b0b7e0c800e342a9a",
+              "modulus_symbol": "p_priv_dev",
+              "modulus_decimal": "39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306815",
+              "modulus_source": "research/dev-corpus/cmul/manifest.json",
+              "manifest_sha256": "23bc4d4fd62c19b54d9d98fea892e73b98a305cdc25ff71bc0c2a8bae254497e",
+              "kind": "private dev-corpus query and manifest modulus"
+            }
+          }
+        }
+      ]
+    },
+    "forward_montgomery_conversion": {
+      "witnesses": [
+        {
+          "task": "demo.task.MONT",
+          "source_class": "exposed",
+          "verdict_line": "x",
+          "v4_metadata": {
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "rule_version": "v4",
+            "operation_class": "forward_montgomery_conversion",
+            "preconditions": {
+              "limb_count": 6,
+              "guard_shape": "unguarded",
+              "guard_bound_bits": null,
+              "guard_expression": null,
+              "reduction_requirement": "forward_multiply_mod_reduction"
+            },
+            "modulus_class": {
+              "modulus_symbol": "p_mont",
+              "modulus_bits": 384,
+              "residue_2exp_exp_mod_p": "3",
+              "residue_bit_length": 2,
+              "residue_class": "single_small_limb",
+              "word_boundary_mersenne": false
+            },
+            "source": {
+              "query_path": ".bench/problems.json#demo.task.MONT.query",
+              "query_sha256": "0ee524f7d4ac1205a3246e770a1304ab0359aa57b633791e51662fb3a5d64d34",
+              "modulus_source": "research/axis-a/public-modulus-definitions.json",
+              "problems_file_sha256": "895b997d98ed14f35ac832e130fd5e12c2b6d4bf46baa50906b001318edf5cc7",
+              "kind": "public query field only"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

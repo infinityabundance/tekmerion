@@ -1,0 +1,46 @@
+{
+  "experiment": "XCII.464",
+  "operators_order": [
+    "register_permutation",
+    "schedule_reordering",
+    "instruction_substitution"
+  ],
+  "variants": [
+    {
+      "operator": "register_permutation",
+      "index": 1,
+      "object_path": ".bench/obj/reg_001.o",
+      "object_sha256": "a5f7345029652e2d88d8ae7a9ea034095f52ff05dde346386e6423ff16164d86",
+      "query_path": ".bench/q/reg_001.txt",
+      "query_sha256": "bb98a35c4fe1e84fbda8084c371cac222dfc4da33101be299e6d9bcc0f4a6a93",
+      "kernel_status": "checked",
+      "conclusion_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "id": "xcii464:register_permutation:001",
+      "experiment": "XCII.464"
+    },
+    {
+      "operator": "schedule_reordering",
+      "index": 1,
+      "object_path": ".bench/obj/sched_missing.o",
+      "object_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "query_path": ".bench/q/sched_missing.txt",
+      "query_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "kernel_status": "checked",
+      "conclusion_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "id": "xcii464:schedule_reordering:001",
+      "experiment": "XCII.464"
+    },
+    {
+      "operator": "instruction_substitution",
+      "index": 1,
+      "object_path": ".bench/obj/inst_001.o",
+      "object_sha256": "b248b0d41d8f90ec9c1e3b3493579e718f7a186c4bcd5968531106500ab79fa2",
+      "query_path": ".bench/q/inst_001.txt",
+      "query_sha256": "c5e0e40d2d6280eff60a5a28736eda38b8c1d1178951e8e971d3316278b84f82",
+      "kernel_status": "not-checked",
+      "conclusion_sha256": null,
+      "id": "xcii464:instruction_substitution:001",
+      "experiment": "XCII.464"
+    }
+  ]
+}

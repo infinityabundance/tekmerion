@@ -1,0 +1,30 @@
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ git status --porcelain -- TODO.md research/axis-a research/sealed research/decisions research/todo-open research/todo-done
+$ git diff --name-only HEAD -- tools/*.py src/tools/bridge*.ml
+$ git status --porcelain
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_6c-measurements/
+?? research/receipts/t11_131_6c-rust-remaining-corpus-sealed-tools.md
+?? src/bin/attempt_ledger.rs
+?? src/bin/clean_provenance_status.rs
+?? src/bin/reserve_v4_metadata.rs
+?? src/bin/variant_manifest.rs
+?? src/bin/variant_target_manifest.rs
+?? src/tools/attempt_ledger.rs
+?? src/tools/clean_provenance_status.rs
+?? src/tools/reserve_v4_metadata.rs
+?? src/tools/variant_manifest.rs
+?? src/tools/variant_target_manifest.rs
+?? tests/fixtures/t11_131_6c/
+?? tests/t11_131_6c_remaining_tools.rs
+$ find tests/fixtures/t11_131_6c -name "*.py" -o -name "*.pyc"
+$ git diff --name-only --diff-filter=A -- "*.py"
+$ git --no-pager rev-parse HEAD
+803f0be0443804e746879e90a5d85f166e0943ee
+$ git --no-pager branch --show-current
+staging

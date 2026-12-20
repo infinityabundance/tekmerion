@@ -1,0 +1,1 @@
+variant_manifest: REFUSED: object digest disagrees with the committed manifest: .bench/obj/reg_001.o recorded=2ad0af885d52163f79c6f3b363ec9639e88605f352f0205196fc6a5fa99294e4 recomputed=92e78d0b032962f47792a9fa95fd981ef63e1e3ef074d536d6304c75eddbe29f
