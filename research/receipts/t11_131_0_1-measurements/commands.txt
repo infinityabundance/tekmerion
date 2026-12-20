@@ -1,0 +1,102 @@
+=== build ===
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_DEV_DEBUG=0 cargo build --offline --bin port_inventory
+cap.sh: preflight memory available_gb=59 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+    Finished `dev` profile [unoptimized] target(s) in 0.12s
+cap.sh: group=1849767 rc=0 sampled_group_peak_rss_kb=25948 max_process_vmhwm_kb=25948 elapsed_s=0.137
+rc=0
+=== inventory write ===
+$ ./target/debug/port_inventory --write
+PORT_INVENTORY_WRITE_OK files=322 bytes=9163054 lines=222794 json_bytes=362991 markdown_bytes=51105
+wrote ./research/rust-port-inventory.json and ./research/rust-port-inventory.md
+rc=0
+=== inventory check ===
+$ ./target/debug/port_inventory --check
+PORT_INVENTORY_CHECK_OK files=322 bytes=9163054 lines=222794 json_bytes=362991 markdown_bytes=51105
+rc=0
+=== inventory json stdout roundtrip ===
+$ ./target/debug/port_inventory --json > .bench/t11_131_0_1/inventory_stdout.json
+rc=0
+$ cmp research/rust-port-inventory.json .bench/t11_131_0_1/inventory_stdout.json
+rc=0
+=== inventory artifact sizes ===
+$ wc -c research/rust-port-inventory.json research/rust-port-inventory.md research/rust-port-inventory.overrides.json
+362991 research/rust-port-inventory.json
+ 51105 research/rust-port-inventory.md
+   294 research/rust-port-inventory.overrides.json
+414390 total
+rc=0
+=== inventory artifact sha256 ===
+$ sha256sum research/rust-port-inventory.json research/rust-port-inventory.md research/rust-port-inventory.overrides.json
+86599607d0599a026394a0de6bcb9a91ddc5ee96887ac8ac4ecb0a45db37a460  research/rust-port-inventory.json
+5ab585327707cf53a509610c5460cbcc6bbfa0cef3868b6feea1e67ef21654d3  research/rust-port-inventory.md
+7955581d4be92be64e0988a66012a002345ddd7d2f4de7c26004818edf935200  research/rust-port-inventory.overrides.json
+rc=0
+=== artificial unclassified/new-file/stale fixture ===
+$ ./target/debug/port_inventory --root .bench/t11_131_0_1/fixture --write
+PORT_INVENTORY_WRITE_OK files=1 bytes=39 lines=2 json_bytes=2894 markdown_bytes=2706
+wrote .bench/t11_131_0_1/fixture/research/rust-port-inventory.json and .bench/t11_131_0_1/fixture/research/rust-port-inventory.md
+rc=0
+$ ./target/debug/port_inventory --root .bench/t11_131_0_1/fixture --check
+PORT_INVENTORY_CHECK_OK files=1 bytes=39 lines=2 json_bytes=2894 markdown_bytes=2706
+rc=0
+--- after adding unclassified novel.py ---
+$ ./target/debug/port_inventory --root .bench/t11_131_0_1/fixture --check
+PORT_INVENTORY_ERROR unclassified-python novel.py: Python file is not matched by built-in rules or overrides
+PORT_INVENTORY_CHECK_FAIL problems=1 codes=unclassified-python
+rc=1
+--- write must refuse while unclassified ---
+$ ./target/debug/port_inventory --root .bench/t11_131_0_1/fixture --write
+PORT_INVENTORY_ERROR unclassified-python novel.py: Python file is not matched by built-in rules or overrides
+rc=1
+--- after modifying an existing classified file (stale) ---
+$ ./target/debug/port_inventory --root .bench/t11_131_0_1/fixture --check
+PORT_INVENTORY_ERROR inventory-json-stale research/rust-port-inventory.json: ledger is stale: added=[] removed=[] modified=["tools/tekmerion_api.py"]
+PORT_INVENTORY_ERROR inventory-md-stale research/rust-port-inventory.md: Markdown tracker differs from the generated output
+PORT_INVENTORY_CHECK_FAIL problems=2 codes=inventory-json-stale,inventory-md-stale
+rc=1
+=== git state ===
+$ git --no-optional-locks diff --stat
+ src/bin/obligations.rs         |   2 +
+ src/tools/cli_config.rs        |   2 +
+ src/tools/guard.rs             |   2 +
+ src/tools/json.rs              | 294 ++++++++++++++++++++++++++++++++++++++++-
+ src/tools/mod.rs               |   8 ++
+ src/tools/schema_validate.rs   |  42 +++---
+ src/tools/sha256.rs            | 106 ++++++++++++++-
+ src/tools/trace_conformance.rs |   2 +
+ 8 files changed, 438 insertions(+), 20 deletions(-)
+rc=0
+$ git --no-optional-locks status --short --untracked-files=all
+ M src/bin/obligations.rs
+ M src/tools/cli_config.rs
+ M src/tools/guard.rs
+ M src/tools/json.rs
+ M src/tools/mod.rs
+ M src/tools/schema_validate.rs
+ M src/tools/sha256.rs
+ M src/tools/trace_conformance.rs
+?? research/receipts/t11_131_0_1-measurements/commands.txt
+?? research/receipts/t11_131_0_1-measurements/existing-other-unit-tests.txt
+?? research/receipts/t11_131_0_1-measurements/foundation-unit-tests.txt
+?? research/receipts/t11_131_0_1-measurements/free-g.txt
+?? research/receipts/t11_131_0_1-measurements/integration-test.txt
+?? research/receipts/t11_131_0_1-measurements/t11_130_observability-tests.txt
+?? research/rust-port-inventory.json
+?? research/rust-port-inventory.md
+?? research/rust-port-inventory.overrides.json
+?? src/bin/port_inventory.rs
+?? src/tools/argv.rs
+?? src/tools/csv.rs
+?? src/tools/exit.rs
+?? src/tools/fsutil.rs
+?? src/tools/path_safety.rs
+?? src/tools/port_inventory.rs
+?? src/tools/state.rs
+?? src/tools/subprocess.rs
+?? tests/t11_131_0_1_inventory_foundation.rs
+rc=0
+$ git --no-optional-locks diff --name-only -- "*.py"
+rc=0
+$ git ls-files "*.py" | wc -l
+322

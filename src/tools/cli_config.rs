@@ -314,6 +314,8 @@ fn parse_profile(name: &str, value: &Json) -> Result<ProfileSettings, String> {
             match value {
                 Json::Null => {}
                 Json::Num(n) if *n >= 0.0 && n.fract() == 0.0 => *slot = Some(*n as u64),
+                Json::Int(n) if *n >= 0 => *slot = Some(*n as u64),
+                Json::UInt(n) => *slot = Some(*n),
                 _ => {
                     return Err(format!(
                         "profile {name:?}.{field} must be a non-negative integer or null"

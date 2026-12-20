@@ -1059,30 +1059,6 @@
         "title": "Six-operation contract integration and latency targets. Map the extensions onto reason/check/discover/generalize/retrieve/inspect and measure actual against aspirational targets: retrieve known fact <50 ms, cached evidence applicability <50 ms, simple exact arithmetic verification <100 ms, small derivation <500 ms, common counterexample <1 s, context checkpoint retrieval <100 ms, default compact response <500 tokens, zero invalid proof acceptance"
       },
       {
-        "acceptance": "inventory/ledger/check + tests + receipt; pushed/mirrored.",
-        "id": "T11.131.0",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Complete Python inventory and porting ledger. Enumerate every Python file in the repository (tools/, dev/, tests/, root scripts), classify by subsystem, callers, tests, CLI/API contracts and target Rust module/binary; generate a compact machine-readable inventory and"
-      },
-      {
-        "acceptance": "shared modules/tests + offline build; pushed/mirrored.",
-        "id": "T11.131.1",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Rust shared tooling foundation. Extend the Rust tooling layer (JSON number/object helpers, canonical/sorted JSON, CSV, SHA-256, argv/CLI parsing, error/exit-code model, subprocess helper, path-confine/ refusal rules, deterministic time/state) enough to replace Python stdlib patterns used by the reference API/CLI without external crates (or only already-vendored/cached crates subject to dependency policy)"
-      },
-      {
         "acceptance": "parity tests + binary/CLI + receipt; pushed/mirrored.",
         "id": "T11.131.2",
         "latest_progress": null,
@@ -1281,13 +1257,13 @@
         "blocked": 0,
         "heading": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
         "in_progress": 0,
-        "open": 10,
-        "p0": 9,
+        "open": 8,
+        "p0": 7,
         "p1": 1,
-        "todo": 10
+        "todo": 8
       }
     ],
-    "open_items_in_review_intakes": 213,
+    "open_items_in_review_intakes": 211,
     "priority_ordering": {
       "items": [
         {
@@ -1392,6 +1368,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3573,
-    "total_open_items": 2067
+    "total_open_items": 2065
   }
 }

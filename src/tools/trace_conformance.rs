@@ -207,6 +207,8 @@ fn py_repr(value: &Json) -> String {
         Json::Null => "None".to_string(),
         Json::Bool(b) => (if *b { "True" } else { "False" }).to_string(),
         Json::Num(n) => py_float(*n),
+        Json::Int(n) => n.to_string(),
+        Json::UInt(n) => n.to_string(),
         Json::Str(s) => py_str_repr(s),
         Json::Arr(items) => {
             let parts: Vec<String> = items.iter().map(py_repr).collect();

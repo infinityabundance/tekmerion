@@ -1,0 +1,11 @@
+{
+  "schema": "tekmerion.rust-port-overrides/1",
+  "rules_version": 1,
+  "no_new_python": true,
+  "files": {
+    "tools/tekmerion_api.py": {
+      "status": "blocking",
+      "notes": "T11.131.2 reference API entry point; blocks Python runtime removal until Rust parity tests pass"
+    }
+  }
+}

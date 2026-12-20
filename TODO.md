@@ -1163,22 +1163,6 @@ Python must be ported to Rust. No new Python is permitted; T11.130 must be
 implemented in Rust. Port in dependency order, preserve behaviour/exit codes/
 schemas, add Rust tests, and remove Python only after its callers are ported.
 
-- [ ] **T11.131.0 (P0) Complete Python inventory and porting ledger.** Enumerate
-  every Python file in the repository (tools/, dev/, tests/, root scripts),
-  classify by subsystem, callers, tests, CLI/API contracts and target Rust
-  module/binary; generate a compact machine-readable inventory and progress
-  tracker that fails if an unclassified Python file exists. Record migration
-  order and no-new-Python rule. *Acceptance:* inventory/ledger/check + tests +
-  receipt; pushed/mirrored.
-
-- [ ] **T11.131.1 (P0) Rust shared tooling foundation.** Extend the Rust tooling
-  layer (JSON number/object helpers, canonical/sorted JSON, CSV, SHA-256,
-  argv/CLI parsing, error/exit-code model, subprocess helper, path-confine/
-  refusal rules, deterministic time/state) enough to replace Python stdlib
-  patterns used by the reference API/CLI without external crates (or only
-  already-vendored/cached crates subject to dependency policy). *Acceptance:*
-  shared modules/tests + offline build; pushed/mirrored.
-
 - [ ] **T11.131.2 (P0) Port the reference API and CLI surface to Rust.** Port
   `tools/tekmerion_api.py` operations/schemas/exit codes/canonical envelope and
   its developer dependencies (`tools/claim_assessment.py`,

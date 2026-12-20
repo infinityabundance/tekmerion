@@ -91,14 +91,15 @@ fn validate_at(schema: &Json, value: &Json, path: &str, errors: &mut Vec<String>
                 }
             }
         }
-        Json::Num(number) => {
-            if let Some(Json::Num(minimum)) = schema.get("minimum") {
-                if *number < *minimum {
+        Json::Num(_) | Json::Int(_) | Json::UInt(_) => {
+            let number = value.as_f64().unwrap_or(0.0);
+            if let Some(minimum) = schema.get("minimum").and_then(Json::as_f64) {
+                if number < minimum {
                     errors.push(format!("{path}: {number} is below minimum {minimum}"));
                 }
             }
-            if let Some(Json::Num(maximum)) = schema.get("maximum") {
-                if *number > *maximum {
+            if let Some(maximum) = schema.get("maximum").and_then(Json::as_f64) {
+                if number > maximum {
                     errors.push(format!("{path}: {number} exceeds maximum {maximum}"));
                 }
             }
@@ -170,10 +171,12 @@ fn type_matches(name: &str, value: &Json) -> bool {
         "object" => matches!(value, Json::Obj(_)),
         "array" => matches!(value, Json::Arr(_)),
         "string" => matches!(value, Json::Str(_)),
-        "number" => matches!(value, Json::Num(_)),
-        "integer" => {
-            matches!(value, Json::Num(number) if number.is_finite() && number.fract() == 0.0)
-        }
+        "number" => matches!(value, Json::Num(_) | Json::Int(_) | Json::UInt(_)),
+        "integer" => match value {
+            Json::Int(_) | Json::UInt(_) => true,
+            Json::Num(number) => number.is_finite() && number.fract() == 0.0,
+            _ => false,
+        },
         "boolean" => matches!(value, Json::Bool(_)),
         "null" => matches!(value, Json::Null),
         _ => true,
@@ -181,20 +184,23 @@ fn type_matches(name: &str, value: &Json) -> bool {
 }
 
 fn type_name(value: &Json) -> &'static str {
-    match value {
-        Json::Null => "null",
-        Json::Bool(_) => "boolean",
-        Json::Num(_) => "number",
-        Json::Str(_) => "string",
-        Json::Arr(_) => "array",
-        Json::Obj(_) => "object",
-    }
+    value.type_name()
 }
 
 fn equal(left: &Json, right: &Json) -> bool {
     match (left, right) {
         (Json::Num(a), Json::Num(b)) => a == b,
-        _ => left == right,
+        (Json::Int(a), Json::Int(b)) => a == b,
+        (Json::UInt(a), Json::UInt(b)) => a == b,
+        _ => {
+            if let (Some(a), Some(b)) = (left.as_i64(), right.as_i64()) {
+                a == b
+            } else if let (Some(a), Some(b)) = (left.as_u64(), right.as_u64()) {
+                a == b
+            } else {
+                left == right
+            }
+        }
     }
 }
 

@@ -858,6 +858,8 @@ fn json_value_label(v: &Json) -> String {
         Json::Null => "None".to_string(),
         Json::Bool(b) => b.to_string(),
         Json::Num(n) => n.to_string(),
+        Json::Int(n) => n.to_string(),
+        Json::UInt(n) => n.to_string(),
         Json::Str(s) => format!("{s:?}"),
         Json::Arr(_) => "[]".to_string(),
         Json::Obj(_) => "{}".to_string(),

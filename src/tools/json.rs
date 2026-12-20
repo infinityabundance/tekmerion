@@ -11,6 +11,12 @@ pub enum Json {
     Null,
     Bool(bool),
     Num(f64),
+    /// Exact signed integer (T11.131.1). [`parse`] keeps returning [`Json::Num`]
+    /// for backwards compatibility; use [`parse_exact`] to obtain exact
+    /// integers where representable.
+    Int(i64),
+    /// Exact unsigned integer (T11.131.1).
+    UInt(u64),
     Str(String),
     Arr(Vec<Json>),
     Obj(BTreeMap<String, Json>),
@@ -31,7 +37,64 @@ impl Json {
         }
     }
 
+    pub fn as_bool(&self) -> Option<bool> {
+        match self {
+            Json::Bool(b) => Some(*b),
+            _ => None,
+        }
+    }
+
+    pub fn as_f64(&self) -> Option<f64> {
+        match self {
+            Json::Num(n) => Some(*n),
+            Json::Int(n) => Some(*n as f64),
+            Json::UInt(n) => Some(*n as f64),
+            _ => None,
+        }
+    }
+
+    /// Exact integer view. `Num` is accepted only when finite, integral and
+    /// representable as `i64`; `UInt` only when it fits `i64`.
+    pub fn as_i64(&self) -> Option<i64> {
+        match self {
+            Json::Int(n) => Some(*n),
+            Json::UInt(n) => i64::try_from(*n).ok(),
+            Json::Num(n) if n.is_finite() && n.fract() == 0.0 => {
+                if *n >= i64::MIN as f64 && *n < 9223372036854775808.0 {
+                    Some(*n as i64)
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        }
+    }
+
+    /// Exact unsigned integer view. Negative signed values and non-integral
+    /// numbers are refused rather than wrapped.
+    pub fn as_u64(&self) -> Option<u64> {
+        match self {
+            Json::UInt(n) => Some(*n),
+            Json::Int(n) => u64::try_from(*n).ok(),
+            Json::Num(n) if n.is_finite() && n.fract() == 0.0 => {
+                if *n >= 0.0 && *n < 18446744073709551616.0 {
+                    Some(*n as u64)
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        }
+    }
+
     pub fn as_obj(&self) -> Option<&BTreeMap<String, Json>> {
+        match self {
+            Json::Obj(m) => Some(m),
+            _ => None,
+        }
+    }
+
+    pub fn as_obj_mut(&mut self) -> Option<&mut BTreeMap<String, Json>> {
         match self {
             Json::Obj(m) => Some(m),
             _ => None,
@@ -43,6 +106,73 @@ impl Json {
             Json::Arr(v) => Some(v),
             _ => None,
         }
+    }
+
+    pub fn as_array_mut(&mut self) -> Option<&mut Vec<Json>> {
+        match self {
+            Json::Arr(v) => Some(v),
+            _ => None,
+        }
+    }
+
+    pub fn is_null(&self) -> bool {
+        matches!(self, Json::Null)
+    }
+
+    pub fn type_name(&self) -> &'static str {
+        match self {
+            Json::Null => "null",
+            Json::Bool(_) => "boolean",
+            Json::Num(_) | Json::Int(_) | Json::UInt(_) => "number",
+            Json::Str(_) => "string",
+            Json::Arr(_) => "array",
+            Json::Obj(_) => "object",
+        }
+    }
+
+    /// Build an object from key/value pairs. Later duplicates deterministically
+    /// overwrite earlier ones.
+    pub fn object<I, K>(members: I) -> Json
+    where
+        I: IntoIterator<Item = (K, Json)>,
+        K: Into<String>,
+    {
+        let mut map = BTreeMap::new();
+        for (key, value) in members {
+            map.insert(key.into(), value);
+        }
+        Json::Obj(map)
+    }
+
+    pub fn array<I>(items: I) -> Json
+    where
+        I: IntoIterator<Item = Json>,
+    {
+        Json::Arr(items.into_iter().collect())
+    }
+
+    pub fn get_str(&self, key: &str) -> Option<&str> {
+        self.get(key).and_then(Json::as_str)
+    }
+
+    pub fn get_bool(&self, key: &str) -> Option<bool> {
+        self.get(key).and_then(Json::as_bool)
+    }
+
+    pub fn get_i64(&self, key: &str) -> Option<i64> {
+        self.get(key).and_then(Json::as_i64)
+    }
+
+    pub fn get_u64(&self, key: &str) -> Option<u64> {
+        self.get(key).and_then(Json::as_u64)
+    }
+
+    pub fn get_array(&self, key: &str) -> Option<&[Json]> {
+        self.get(key).and_then(Json::as_array)
+    }
+
+    pub fn get_obj(&self, key: &str) -> Option<&BTreeMap<String, Json>> {
+        self.get(key).and_then(Json::as_obj)
     }
 }
 
@@ -60,6 +190,7 @@ pub fn top_level_members(bytes: &[u8]) -> Result<Vec<(String, &[u8])>, String> {
     let mut p = Parser {
         s: s.as_bytes(),
         i: 0,
+        exact: false,
     };
     p.ws();
     p.eat(b'{')?;
@@ -101,10 +232,22 @@ pub fn top_level_members(bytes: &[u8]) -> Result<Vec<(String, &[u8])>, String> {
 }
 
 pub fn parse(bytes: &[u8]) -> Result<Json, String> {
+    parse_with_mode(bytes, false)
+}
+
+/// Strict parser that preserves integers exactly as [`Json::Int`] /
+/// [`Json::UInt`] when they fit, falling back to [`Json::Num`] for fractional
+/// or out-of-range numbers. [`parse`] remains unchanged for existing users.
+pub fn parse_exact(bytes: &[u8]) -> Result<Json, String> {
+    parse_with_mode(bytes, true)
+}
+
+fn parse_with_mode(bytes: &[u8], exact: bool) -> Result<Json, String> {
     let s = std::str::from_utf8(bytes).map_err(|_| "input is not UTF-8".to_string())?;
     let mut p = Parser {
         s: s.as_bytes(),
         i: 0,
+        exact,
     };
     p.ws();
     let v = p.value()?;
@@ -127,6 +270,34 @@ pub fn encode(value: &Json) -> String {
     out
 }
 
+/// Explicit name for the canonical compact encoding; identical to [`encode`].
+pub fn encode_canonical(value: &Json) -> String {
+    encode(value)
+}
+
+/// Pretty, still key-sorted JSON with two-space indentation and no trailing
+/// newline (matching Python `json.dumps(..., sort_keys=True, indent=2)`).
+pub fn encode_pretty(value: &Json, indent: usize) -> String {
+    let mut out = String::new();
+    encode_pretty_into(value, &mut out, 0, indent);
+    out
+}
+
+/// Escape a string and return it with the surrounding quotes, matching the
+/// encoder used by [`encode`].
+pub fn quote_string(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    encode_string(text, &mut out);
+    out
+}
+
+/// Escape a string body without the surrounding quotes.
+pub fn escape_string_body(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    encode_string_body(text, &mut out);
+    out
+}
+
 fn encode_into(value: &Json, out: &mut String) {
     match value {
         Json::Null => out.push_str("null"),
@@ -139,6 +310,8 @@ fn encode_into(value: &Json, out: &mut String) {
                 out.push_str("null");
             }
         }
+        Json::Int(number) => out.push_str(&number.to_string()),
+        Json::UInt(number) => out.push_str(&number.to_string()),
         Json::Str(text) => encode_string(text, out),
         Json::Arr(items) => {
             out.push('[');
@@ -165,8 +338,53 @@ fn encode_into(value: &Json, out: &mut String) {
     }
 }
 
+fn encode_pretty_into(value: &Json, out: &mut String, depth: usize, indent: usize) {
+    let pad = |out: &mut String, level: usize| {
+        for _ in 0..level * indent {
+            out.push(' ');
+        }
+    };
+    match value {
+        Json::Arr(items) if !items.is_empty() => {
+            out.push_str("[\n");
+            for (index, item) in items.iter().enumerate() {
+                pad(out, depth + 1);
+                encode_pretty_into(item, out, depth + 1, indent);
+                if index + 1 < items.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            pad(out, depth);
+            out.push(']');
+        }
+        Json::Obj(members) if !members.is_empty() => {
+            out.push_str("{\n");
+            let total = members.len();
+            for (index, (key, item)) in members.iter().enumerate() {
+                pad(out, depth + 1);
+                encode_string(key, out);
+                out.push_str(": ");
+                encode_pretty_into(item, out, depth + 1, indent);
+                if index + 1 < total {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            pad(out, depth);
+            out.push('}');
+        }
+        _ => encode_into(value, out),
+    }
+}
+
 fn encode_string(text: &str, out: &mut String) {
     out.push('"');
+    encode_string_body(text, out);
+    out.push('"');
+}
+
+fn encode_string_body(text: &str, out: &mut String) {
     for ch in text.chars() {
         match ch {
             '"' => out.push_str("\\\""),
@@ -182,12 +400,12 @@ fn encode_string(text: &str, out: &mut String) {
             other => out.push(other),
         }
     }
-    out.push('"');
 }
 
 struct Parser<'a> {
     s: &'a [u8],
     i: usize,
+    exact: bool,
 }
 
 impl<'a> Parser<'a> {
@@ -459,6 +677,23 @@ impl<'a> Parser<'a> {
         }
         let text =
             std::str::from_utf8(&self.s[start..self.i]).map_err(|_| "bad number".to_string())?;
+        if self.exact && !text.contains(['.', 'e', 'E']) {
+            if let Some(rest) = text.strip_prefix('-') {
+                if let Ok(value) = rest.parse::<u64>() {
+                    if let Ok(value) = i64::try_from(value) {
+                        return Ok(Json::Int(-value));
+                    }
+                    if value == (i64::MAX as u64) + 1 {
+                        return Ok(Json::Int(i64::MIN));
+                    }
+                }
+            } else if let Ok(value) = text.parse::<u64>() {
+                if let Ok(value) = i64::try_from(value) {
+                    return Ok(Json::Int(value));
+                }
+                return Ok(Json::UInt(value));
+            }
+        }
         text.parse::<f64>()
             .map(Json::Num)
             .map_err(|_| format!("bad number {text:?}"))
@@ -529,5 +764,62 @@ mod tests {
         assert!(top_level_members(br#"{"a":1,"a":2}"#).is_err());
         assert!(top_level_members(br#"{} x"#).is_err());
         assert!(top_level_members(br#"[]"#).is_err());
+    }
+
+    #[test]
+    fn exact_numbers_and_typed_getters() {
+        let value = parse_exact(
+            br#"{"a":-9223372036854775808,"b":9223372036854775807,"c":18446744073709551615,"d":1.5,"e":true,"f":null}"#,
+        )
+        .unwrap();
+        assert_eq!(value.get("a"), Some(&Json::Int(i64::MIN)));
+        assert_eq!(value.get("b"), Some(&Json::Int(i64::MAX)));
+        assert_eq!(value.get("c"), Some(&Json::UInt(u64::MAX)));
+        assert_eq!(value.get("c").and_then(Json::as_i64), None);
+        assert_eq!(value.get("c").and_then(Json::as_u64), Some(u64::MAX));
+        assert_eq!(value.get("a").and_then(Json::as_i64), Some(i64::MIN));
+        assert_eq!(value.get("a").and_then(Json::as_u64), None);
+        assert_eq!(value.get("d").and_then(Json::as_i64), None);
+        assert_eq!(value.get("d").and_then(Json::as_f64), Some(1.5));
+        assert_eq!(value.get_bool("e"), Some(true));
+        assert!(value.get("f").unwrap().is_null());
+        assert_eq!(encode(&value), "{\"a\":-9223372036854775808,\"b\":9223372036854775807,\"c\":18446744073709551615,\"d\":1.5,\"e\":true,\"f\":null}");
+        assert_eq!(parse_exact(encode(&value).as_bytes()).unwrap(), value);
+    }
+
+    #[test]
+    fn parse_remains_f64_for_existing_users() {
+        assert_eq!(parse(b"42").unwrap(), Json::Num(42.0));
+        assert_eq!(parse_exact(b"42").unwrap(), Json::Int(42));
+    }
+
+    #[test]
+    fn canonical_and_pretty_encoding_are_sorted_and_round_trip() {
+        let value = Json::object([
+            ("z", Json::Int(-2)),
+            (
+                "a",
+                Json::array([Json::Int(1), Json::Null, Json::Bool(false)]),
+            ),
+            ("m", Json::object([("b", Json::Str("line\n\"q\"".into()))])),
+        ]);
+        let compact = encode_canonical(&value);
+        assert_eq!(
+            compact,
+            "{\"a\":[1,null,false],\"m\":{\"b\":\"line\\n\\\"q\\\"\"},\"z\":-2}"
+        );
+        let pretty = encode_pretty(&value, 2);
+        assert!(pretty.contains("\n  \"a\": [\n    1,\n    null,\n    false\n  ],\n"));
+        assert!(pretty.contains("\"m\": {\n    \"b\": \"line\\n\\\"q\\\"\"\n  }"));
+        assert_eq!(parse_exact(pretty.as_bytes()).unwrap(), value);
+        assert_eq!(quote_string("a\tb"), "\"a\\tb\"");
+        assert_eq!(escape_string_body("a\tb"), "a\\tb");
+    }
+
+    #[test]
+    fn object_builder_overwrites_duplicates_deterministically() {
+        let value = Json::object([("k", Json::Int(1)), ("k", Json::Int(2))]);
+        assert_eq!(value.get_i64("k"), Some(2));
+        assert_eq!(encode(&value), "{\"k\":2}");
     }
 }

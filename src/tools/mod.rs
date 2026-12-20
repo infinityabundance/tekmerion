@@ -4,6 +4,7 @@
 //! receipts. They are ordinary Rust with no new dependencies, and
 //! `native::check` never calls them.
 
+pub mod argv;
 pub mod arith_derive;
 pub mod attempt_id;
 pub mod attempt_lifecycle;
@@ -19,6 +20,7 @@ pub mod config;
 pub mod corpus;
 pub mod cost;
 pub mod coverage;
+pub mod csv;
 pub mod curve_check;
 pub mod derive;
 pub mod disasm;
@@ -27,12 +29,14 @@ pub mod dropin;
 pub mod emit;
 pub mod estimator;
 pub mod execution_event;
+pub mod exit;
 pub mod fail_open;
 pub mod failure;
 pub mod failure_explain;
 pub mod fcdist;
 pub mod forensics;
 pub mod freeze;
+pub mod fsutil;
 pub mod guard;
 pub mod holes;
 pub mod inline_answer;
@@ -46,6 +50,8 @@ pub mod mutate_lifecycle;
 pub mod mutate_native;
 pub mod observability;
 pub mod patch_wrapper;
+pub mod path_safety;
+pub mod port_inventory;
 pub mod postcond;
 pub mod proc;
 pub mod proof_dag;
@@ -60,6 +66,8 @@ pub mod script_gate;
 pub mod sealed_court;
 pub mod sha256;
 pub mod shift_ir;
+pub mod state;
+pub mod subprocess;
 pub mod todo_inventory;
 pub mod trace_conformance;
 pub mod trust_cutset;

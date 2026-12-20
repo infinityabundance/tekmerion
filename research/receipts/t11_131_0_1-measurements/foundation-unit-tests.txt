@@ -1,0 +1,128 @@
+cap.sh: preflight memory available_gb=58 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+=== json:: ===
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 10 tests
+test tools::json::tests::decodes_surrogate_pairs ... ok
+test tools::json::tests::parse_remains_f64_for_existing_users ... ok
+test tools::json::tests::object_builder_overwrites_duplicates_deterministically ... ok
+test tools::json::tests::parses_escapes_and_nesting ... ok
+test tools::json::tests::encode_round_trips_through_parse ... ok
+test tools::json::tests::exact_numbers_and_typed_getters ... ok
+test tools::json::tests::canonical_and_pretty_encoding_are_sorted_and_round_trip ... ok
+test tools::json::tests::refuses_duplicate_keys_and_trailing_bytes ... ok
+test tools::json::tests::top_level_members_preserve_the_source_bytes ... ok
+test tools::json::tests::top_level_members_refuse_duplicates_and_trailing_bytes ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 1215 filtered out; finished in 0.00s
+
+=== csv:: ===
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 5 tests
+test tools::csv::tests::empty_input_and_trailing_delimiter ... ok
+test tools::csv::tests::parses_quotes_embedded_newlines_and_crlf ... ok
+test tools::csv::tests::refuses_unterminated_quotes_and_text_after_quote ... ok
+test tools::csv::tests::writes_deterministic_quoted_output_and_round_trips ... ok
+test tools::csv::tests::dicts_validate_header_and_width ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1220 filtered out; finished in 0.00s
+
+=== argv:: ===
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 6 tests
+test tools::argv::tests::levenshtein_and_closest_are_deterministic ... ok
+test tools::argv::tests::help_short_circuits_validation_and_usage_lists_options ... ok
+test tools::argv::tests::unknown_option_suggests_nearest_known ... ok
+test tools::argv::tests::parses_flags_values_equals_and_positionals ... ok
+test tools::argv::tests::short_aliases_and_double_dash_terminator ... ok
+test tools::argv::tests::refuses_missing_values_duplicates_and_missing_required ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1219 filtered out; finished in 0.00s
+
+=== exit:: ===
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 3 tests
+test tools::exit::tests::exit_codes_match_the_reference_api ... ok
+test tools::exit::tests::success_envelope_keeps_result_and_null_error ... ok
+test tools::exit::tests::error_object_and_envelope_are_canonical_json ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1222 filtered out; finished in 0.00s
+
+=== fsutil:: ===
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 3 tests
+test tools::fsutil::tests::read_errors_include_the_path ... ok
+test tools::fsutil::tests::atomic_write_creates_parents_replaces_and_leaves_no_temp ... ok
+test tools::fsutil::tests::scan_is_sorted_and_excludes_and_filters ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1222 filtered out; finished in 0.00s
+
+=== path_safety:: ===
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 3 tests
+test tools::path_safety::tests::accepts_relative_paths_and_refuses_absolute_parent_nul ... ok
+test tools::path_safety::tests::repo_relative_and_task_component ... ok
+test tools::path_safety::tests::refuses_symlink_escape_and_accepts_internal_symlink ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1222 filtered out; finished in 0.00s
+
+=== state:: ===
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 2 tests
+test tools::state::tests::state_dir_precedence_and_relative_resolution ... ok
+test tools::state::tests::injected_clock_is_used_before_system_time ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1223 filtered out; finished in 0.00s
+
+=== subprocess:: ===
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 4 tests
+test tools::subprocess::tests::bounds_captured_output_and_reports_truncation ... ok
+test tools::subprocess::tests::captures_stdout_stderr_and_exit_status ... ok
+test tools::subprocess::tests::cwd_and_environment_are_applied_and_spawn_errors_are_clean ... ok
+test tools::subprocess::tests::timeout_kills_the_process_group_and_returns_quickly ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1221 filtered out; finished in 0.16s
+
+=== sha256:: ===
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 4 tests
+test tools::sha256::tests::matches_known_vectors ... ok
+test tools::sha256::tests::matches_multiblock_nist_vectors ... ok
+test tools::sha256::tests::matches_padding_and_block_boundaries ... ok
+test tools::sha256::tests::file_and_digest_helpers ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1221 filtered out; finished in 0.00s
+
+=== port_inventory:: ===
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-7f4241803e2f08d6)
+
+running 6 tests
+test tools::port_inventory::tests::classifies_known_paths_and_rejects_unknown_root_python ... ok
+test tools::port_inventory::tests::retired_status_is_accepted_and_invalid_status_priority_are_refused ... ok
+test tools::port_inventory::tests::overrides_refine_classification_and_validate_unknown_paths_and_ported_receipts ... ok
+test tools::port_inventory::tests::scans_excludes_and_analyzes_fixture_deterministically ... ok
+test tools::port_inventory::tests::new_classified_python_is_still_refused_as_stale ... ok
+test tools::port_inventory::tests::check_passes_after_write_and_fails_on_stale_or_new_file ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1219 filtered out; finished in 0.00s
+
+cap.sh: group=1844050 rc=0 sampled_group_peak_rss_kb=6072 max_process_vmhwm_kb=6072 elapsed_s=0.283

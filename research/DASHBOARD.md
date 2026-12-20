@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20); T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20); T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20); T11.131 — Rust port of all Python tooling (review intake 2026-12-20). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2067 open items in `TODO.md` (213 in review-intake sections; 41 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2065 open items in `TODO.md` (211 in review-intake sections; 39 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -80,7 +80,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20) | 14 | 11 | 3 | 0 | 0 | 14 |
 | T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20) | 8 | 8 | 0 | 0 | 0 | 8 |
 | T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20) | 9 | 7 | 2 | 0 | 0 | 9 |
-| T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 10 | 9 | 1 | 0 | 0 | 10 |
+| T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 8 | 7 | 1 | 0 | 0 | 8 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -215,14 +215,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 #### T11.131 — Rust port of all Python tooling (review intake 2026-12-20)
-
-- **T11.131.0 (P0; [ ] todo)** Complete Python inventory and porting ledger. Enumerate every Python file in the repository (tools/, dev/, tests/, root scripts), classify by subsystem, callers, tests, CLI/API contracts and target Rust module/binary; generate a compact machine-readable inventory and
-  - **Acceptance:** inventory/ledger/check + tests + receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.131.1 (P0; [ ] todo)** Rust shared tooling foundation. Extend the Rust tooling layer (JSON number/object helpers, canonical/sorted JSON, CSV, SHA-256, argv/CLI parsing, error/exit-code model, subprocess helper, path-confine/ refusal rules, deterministic time/state) enough to replace Python stdlib patterns used by the reference API/CLI without external crates (or only already-vendored/cached crates subject to dependency policy)
-  - **Acceptance:** shared modules/tests + offline build; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.131.2 (P0; [ ] todo)** Port the reference API and CLI surface to Rust. Port `tools/tekmerion_api.py` operations/schemas/exit codes/canonical envelope and its developer dependencies (`tools/claim_assessment.py`, `tools/evidence_dimensions.py`, `dev/failure_store/store.py`, `tools/supersession.py`, coverage lookup, failure/obstruction analysis) to a Rust binary/library with behavioral parity tests against recorded Python outputs (generated before removal), including stable errors and path confinement. No Python at runtime
   - **Acceptance:** parity tests + binary/CLI + receipt; pushed/mirrored.

@@ -493,6 +493,8 @@ fn render_json(value: &Json, level: usize, out: &mut String) {
         Json::Null => out.push_str("null"),
         Json::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
         Json::Num(number) => out.push_str(&number.to_string()),
+        Json::Int(number) => out.push_str(&number.to_string()),
+        Json::UInt(number) => out.push_str(&number.to_string()),
         Json::Str(text) => out.push_str(&encode(&Json::Str(text.clone()))),
         Json::Arr(items) => {
             if items.is_empty() {
