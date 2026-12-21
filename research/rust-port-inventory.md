@@ -362,7 +362,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/rate_confidence_report.py` | 932 | 41959 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 14 | `src/bin/rate_confidence_report.rs` |
 | `tools/rate_stats.py` | 979 | 40383 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 17 | `src/bin/rate_stats.rs` |
 | `tools/re_adjudicate.py` | 1234 | 48982 | `governance` | T11.131.5 | P0 | ported | 34 | `src/bin/re_adjudicate.rs` |
-| `tools/receipt_lint.py` | 662 | 23490 | `governance` | T11.131.5 | P0 | ported | 136 | `src/bin/receipt_lint.rs` |
+| `tools/receipt_lint.py` | 662 | 23490 | `governance` | T11.131.5 | P0 | ported | 137 | `src/bin/receipt_lint.rs` |
 | `tools/redteam_corpus.py` | 1755 | 70640 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 19 | `src/bin/redteam_corpus.rs` |
 | `tools/redteam_pipeline.py` | 2282 | 93634 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 22 | `src/bin/redteam_pipeline.rs` |
 | `tools/research_dashboard.py` | 1846 | 78712 | `measurement` | T11.131.3 | P0 | ported | 118 | `src/bin/research_dashboard.rs` |

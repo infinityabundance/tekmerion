@@ -721,7 +721,112 @@ impl ExecutionEvent {
     }
 
     pub fn to_ndjson_line(&self) -> String {
-        json::encode(&self.to_json())
+        let mut out = String::with_capacity(512);
+        self.write_ndjson_into(&mut out);
+        out
+    }
+
+    /// Append the canonical compact NDJSON event object (no trailing newline)
+    /// directly to `out`. The bytes are identical to
+    /// `json::encode(&self.to_json())`; this path exists to avoid building the
+    /// intermediate `BTreeMap`/`Json` tree per event while emitting the exact
+    /// same sorted keys, values and escaping.
+    pub fn write_ndjson_into(&self, out: &mut String) {
+        out.push_str("{\"correlation_id\":");
+        json::write_quoted(&self.correlation_id, out);
+        out.push_str(",\"detail\":");
+        write_optional_str(self.detail.as_deref(), out);
+        out.push_str(",\"elapsed_ms\":");
+        json::write_number(self.elapsed_ms, out);
+        out.push_str(",\"error\":");
+        match &self.error {
+            Some(error) => {
+                out.push_str("{\"code\":");
+                json::write_quoted(&error.code, out);
+                out.push_str(",\"message\":");
+                json::write_quoted(&error.message, out);
+                out.push_str(",\"recovery\":");
+                write_optional_str(error.recovery.as_deref(), out);
+                out.push_str(",\"retryable\":");
+                write_bool(error.retryable, out);
+                out.push('}');
+            }
+            None => out.push_str("null"),
+        }
+        out.push_str(",\"eta\":{\"basis\":");
+        json::write_quoted(&self.eta.basis, out);
+        out.push_str(",\"confidence\":");
+        json::write_quoted(self.eta.confidence.as_str(), out);
+        out.push_str(",\"lower_ms\":");
+        write_optional_f64(self.eta.lower_ms, out);
+        out.push_str(",\"point_ms\":");
+        write_optional_f64(self.eta.point_ms, out);
+        out.push_str(",\"upper_ms\":");
+        write_optional_f64(self.eta.upper_ms, out);
+        out.push_str("},\"event\":");
+        json::write_quoted(&self.event, out);
+        out.push_str(",\"event_id\":");
+        json::write_quoted(&self.event_id(), out);
+        out.push_str(",\"mathematical_progress\":");
+        match self.metrics.get("mathematical_progress") {
+            Some(value) => write_mathematical_progress(&MathematicalProgress::from_json(value), out),
+            None => out.push_str(
+                "{\"available\":false,\"current_operation\":null,\"determinacy\":\"unavailable\",\"latest_achievement\":null,\"progress_stopped\":false,\"source\":\"event.metrics\",\"stall_note\":null,\"stall_threshold_ms\":null,\"time_since_meaningful_progress_ms\":null,\"unavailable_reason\":\"not recorded for this event\",\"why_needed\":null}",
+            ),
+        }
+        out.push_str(",\"metrics\":{");
+        let mut first = true;
+        for (key, value) in &self.metrics {
+            if key == "mathematical_progress" {
+                continue;
+            }
+            if !first {
+                out.push(',');
+            }
+            first = false;
+            json::write_quoted(key, out);
+            out.push(':');
+            json::write_into(value, out);
+        }
+        out.push_str("},\"obligation_id\":");
+        write_optional_str(self.obligation_id.as_deref(), out);
+        out.push_str(",\"phase\":");
+        json::write_quoted(&self.phase, out);
+        out.push_str(",\"progress\":{\"completed\":");
+        write_optional_u64_as_f64(self.progress.completed, out);
+        out.push_str(",\"source\":");
+        json::write_quoted(&self.progress.source, out);
+        out.push_str(",\"total\":");
+        write_optional_u64_as_f64(self.progress.total, out);
+        out.push_str(",\"unit\":");
+        json::write_quoted(&self.progress.unit, out);
+        out.push_str("},\"resources\":{\"live_heap_bytes\":");
+        write_optional_u64_as_f64(self.resources.live_heap_bytes, out);
+        out.push_str(",\"note\":");
+        json::write_quoted(&self.resources.note, out);
+        out.push_str(",\"peak_rss_bytes\":");
+        write_optional_u64_as_f64(self.resources.peak_rss_bytes, out);
+        out.push_str(",\"rss_bytes\":");
+        write_optional_u64_as_f64(self.resources.rss_bytes, out);
+        out.push_str(",\"sample_age_ms\":");
+        write_optional_u64_as_f64(self.resources.sample_age_ms, out);
+        out.push_str(",\"source\":");
+        json::write_quoted(&self.resources.source, out);
+        out.push_str(",\"vm_size_bytes\":");
+        write_optional_u64_as_f64(self.resources.vm_size_bytes, out);
+        out.push_str("},\"reused_from\":");
+        write_optional_str(self.metrics.get("reused_from").and_then(Json::as_str), out);
+        out.push_str(",\"run_id\":");
+        json::write_quoted(&self.run_id, out);
+        out.push_str(",\"schema\":");
+        json::write_quoted(EXECUTION_EVENT_SCHEMA, out);
+        out.push_str(",\"schema_version\":");
+        json::write_number(self.schema_version as f64, out);
+        out.push_str(",\"sequence\":");
+        json::write_number(self.sequence as f64, out);
+        out.push_str(",\"target\":");
+        write_optional_str(self.target.as_deref(), out);
+        out.push('}');
     }
 
     pub fn from_json(value: &Json) -> Result<ExecutionEvent, String> {
@@ -877,6 +982,58 @@ impl ExecutionEvent {
             detail: obj.get("detail").and_then(Json::as_str).map(str::to_string),
         })
     }
+}
+
+fn write_bool(value: bool, out: &mut String) {
+    out.push_str(if value { "true" } else { "false" });
+}
+
+fn write_optional_str(value: Option<&str>, out: &mut String) {
+    match value {
+        Some(text) => json::write_quoted(text, out),
+        None => out.push_str("null"),
+    }
+}
+
+fn write_optional_u64_as_f64(value: Option<u64>, out: &mut String) {
+    match value {
+        Some(number) => json::write_number(number as f64, out),
+        None => out.push_str("null"),
+    }
+}
+
+fn write_optional_f64(value: Option<f64>, out: &mut String) {
+    match value {
+        Some(number) => json::write_number(number, out),
+        None => out.push_str("null"),
+    }
+}
+
+/// Append the canonical encoding of [`MathematicalProgress::to_json`] directly.
+fn write_mathematical_progress(progress: &MathematicalProgress, out: &mut String) {
+    out.push_str("{\"available\":");
+    write_bool(progress.available, out);
+    out.push_str(",\"current_operation\":");
+    write_optional_str(progress.current_operation.as_deref(), out);
+    out.push_str(",\"determinacy\":");
+    json::write_quoted(progress.determinacy.as_str(), out);
+    out.push_str(",\"latest_achievement\":");
+    write_optional_str(progress.latest_achievement.as_deref(), out);
+    out.push_str(",\"progress_stopped\":");
+    write_bool(progress.progress_stopped, out);
+    out.push_str(",\"source\":");
+    json::write_quoted(&progress.source, out);
+    out.push_str(",\"stall_note\":");
+    write_optional_str(progress.stall_note.as_deref(), out);
+    out.push_str(",\"stall_threshold_ms\":");
+    write_optional_u64_as_f64(progress.stall_threshold_ms, out);
+    out.push_str(",\"time_since_meaningful_progress_ms\":");
+    write_optional_f64(progress.time_since_meaningful_progress_ms, out);
+    out.push_str(",\"unavailable_reason\":");
+    write_optional_str(progress.unavailable_reason.as_deref(), out);
+    out.push_str(",\"why_needed\":");
+    write_optional_str(progress.why_needed.as_deref(), out);
+    out.push('}');
 }
 
 /// A bounded in-memory queue for subscribers. The journal itself is written
@@ -1394,7 +1551,9 @@ impl RunStore {
     }
 
     pub fn append_event(&self, paths: &RunPaths, event: &ExecutionEvent) -> Result<(), String> {
-        let line = format!("{}\n", event.to_ndjson_line());
+        let mut line = String::with_capacity(512);
+        event.write_ndjson_into(&mut line);
+        line.push('\n');
         let existing = fs::metadata(&paths.events).map(|m| m.len()).unwrap_or(0);
         let bound = journal_max_bytes();
         if existing.saturating_add(line.len() as u64) > bound {
@@ -2009,6 +2168,199 @@ mod tests {
         let event = sample_event(1).to_json();
         crate::tools::schema_validate::validate_file(&schema_path, &event)
             .expect("sample event validates against schemas/tekmerion.execution-event.v1.json");
+    }
+
+    fn all_variant_events() -> Vec<ExecutionEvent> {
+        let minimal = ExecutionEvent {
+            schema_version: EXECUTION_EVENT_SCHEMA_VERSION,
+            event: "run.started".to_string(),
+            run_id: "bench-0".to_string(),
+            correlation_id: "corr-0".to_string(),
+            sequence: 0,
+            phase: Phase::LoadSemantics.as_str().to_string(),
+            obligation_id: None,
+            target: None,
+            elapsed_ms: 0.0,
+            progress: Progress::unavailable("no work"),
+            eta: Eta::unavailable(""),
+            resources: Resources::from_sample(crate::tools::proc::MemSample::default(), 0),
+            metrics: BTreeMap::new(),
+            error: None,
+            detail: None,
+        };
+
+        let mut metrics = BTreeMap::new();
+        metrics.insert("reused_from".to_string(), Json::Str("run-old".to_string()));
+        metrics.insert("count".to_string(), Json::Num(42.0));
+        metrics.insert("exact".to_string(), Json::UInt(18446744073709551615));
+        metrics.insert(
+            "escaped".to_string(),
+            Json::Str(
+                "quote \" backslash \\ newline\n tab\t control\u{0001} unicode λ".to_string(),
+            ),
+        );
+        metrics.insert(
+            "nested".to_string(),
+            Json::object([
+                ("b", Json::Bool(true)),
+                (
+                    "a",
+                    Json::Arr(vec![
+                        Json::Null,
+                        Json::Num(1.25),
+                        Json::Str("x".to_string()),
+                    ]),
+                ),
+            ]),
+        );
+        let math_progress = MathematicalProgress {
+            available: true,
+            current_operation: Some("check lrat".to_string()),
+            why_needed: Some("obligation".to_string()),
+            latest_achievement: Some("step done".to_string()),
+            determinacy: Determinacy::Determinate,
+            unavailable_reason: None,
+            progress_stopped: true,
+            time_since_meaningful_progress_ms: Some(12.5),
+            stall_threshold_ms: Some(5000),
+            stall_note: Some("note".to_string()),
+            source: "engine".to_string(),
+        };
+        metrics.insert("mathematical_progress".to_string(), math_progress.to_json());
+
+        let populated = ExecutionEvent {
+            schema_version: EXECUTION_EVENT_SCHEMA_VERSION,
+            event: "obligation.completed".to_string(),
+            run_id: "run-α".to_string(),
+            correlation_id: "corr-β".to_string(),
+            sequence: 7,
+            phase: Phase::DischargeObligations.as_str().to_string(),
+            obligation_id: Some("step:4".to_string()),
+            target: Some("path/with\"quote.cert".to_string()),
+            elapsed_ms: 123.456,
+            progress: Progress::measured(4, 9, "obligation", "checker"),
+            eta: Eta {
+                lower_ms: Some(10.0),
+                upper_ms: Some(20.0),
+                point_ms: Some(15.5),
+                confidence: Confidence::High,
+                basis: "profile".to_string(),
+            },
+            resources: Resources {
+                live_heap_bytes: Some(1024),
+                rss_bytes: Some(2048),
+                peak_rss_bytes: Some(4096),
+                vm_size_bytes: Some(8192),
+                sample_age_ms: Some(0),
+                source: "/proc/self/status".to_string(),
+                note: "real\nnote\u{0001}".to_string(),
+            },
+            metrics,
+            error: Some(EventError {
+                code: "E_TEST".to_string(),
+                message: "broken \"thing\"".to_string(),
+                recovery: Some("retry".to_string()),
+                retryable: true,
+            }),
+            detail: Some("detail \"/\\ λ".to_string()),
+        };
+
+        let mut non_finite = sample_event(9);
+        non_finite.elapsed_ms = f64::NAN;
+        non_finite.eta.point_ms = Some(f64::INFINITY);
+        non_finite.progress.completed = Some(u64::MAX);
+
+        vec![minimal, sample_event(1), populated, non_finite]
+    }
+
+    #[test]
+    fn direct_ndjson_writer_is_byte_identical_to_json_tree() {
+        for event in all_variant_events() {
+            let expected = json::encode(&event.to_json());
+            let direct = event.to_ndjson_line();
+            assert_eq!(direct, expected, "event sequence {}", event.sequence);
+
+            let mut reused = String::from("stale bytes that must be overwritten");
+            reused.clear();
+            event.write_ndjson_into(&mut reused);
+            assert_eq!(reused, expected, "reused buffer write");
+
+            let parsed_exact = json::parse_exact(direct.as_bytes()).expect("valid JSON line");
+            assert_eq!(
+                json::encode(&parsed_exact),
+                expected,
+                "exact JSON round-trip preserves every value"
+            );
+            let parsed = json::parse(direct.as_bytes()).expect("valid JSON line");
+            if !event.elapsed_ms.is_finite() {
+                assert!(ExecutionEvent::from_json(&parsed).is_err());
+                continue;
+            }
+            let back = ExecutionEvent::from_json(&parsed).expect("direct line round-trips");
+            assert_eq!(back.sequence, event.sequence);
+            assert_eq!(back.run_id, event.run_id);
+            assert_eq!(back.correlation_id, event.correlation_id);
+            assert_eq!(back.event, event.event);
+            assert_eq!(back.phase, event.phase);
+            assert_eq!(back.obligation_id, event.obligation_id);
+            assert_eq!(back.target, event.target);
+            assert_eq!(back.detail, event.detail);
+            assert_eq!(back.progress.unit, event.progress.unit);
+            assert_eq!(back.eta.basis, event.eta.basis);
+            assert_eq!(back.resources.source, event.resources.source);
+            assert_eq!(
+                back.error
+                    .as_ref()
+                    .map(|e| (e.code.as_str(), e.message.as_str(), e.retryable)),
+                event
+                    .error
+                    .as_ref()
+                    .map(|e| (e.code.as_str(), e.message.as_str(), e.retryable))
+            );
+            assert_eq!(
+                back.metrics.get("reused_from").and_then(Json::as_str),
+                event.metrics.get("reused_from").and_then(Json::as_str)
+            );
+        }
+    }
+
+    #[test]
+    fn direct_ndjson_writer_validates_against_schema_for_representative_events() {
+        let schema_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("schemas")
+            .join("tekmerion.execution-event.v1.json");
+        for event in all_variant_events().into_iter().take(3) {
+            let line = event.to_ndjson_line();
+            let parsed = json::parse(line.as_bytes()).unwrap();
+            crate::tools::schema_validate::validate_file(&schema_path, &parsed).unwrap_or_else(
+                |errors| {
+                    panic!(
+                        "schema validation failed for sequence {}: {errors:?}",
+                        event.sequence
+                    )
+                },
+            );
+        }
+    }
+
+    #[test]
+    fn direct_ndjson_writer_reuses_buffer_capacity() {
+        let event = sample_event(2);
+        let line = event.to_ndjson_line();
+        let mut buffer = String::with_capacity(line.len() + 16);
+        event.write_ndjson_into(&mut buffer);
+        assert_eq!(buffer, line);
+        let capacity = buffer.capacity();
+        for _ in 0..8 {
+            buffer.clear();
+            event.write_ndjson_into(&mut buffer);
+            assert_eq!(buffer, line);
+            assert_eq!(
+                buffer.capacity(),
+                capacity,
+                "capacity is reused without growth"
+            );
+        }
     }
 
     #[test]

@@ -282,6 +282,28 @@ pub fn encode_canonical(value: &Json) -> String {
     encode(value)
 }
 
+/// Append the canonical compact encoding of `value` to `out` without building
+/// an intermediate `String`. Produces exactly the bytes of [`encode`].
+pub fn write_into(value: &Json, out: &mut String) {
+    encode_into(value, out);
+}
+
+/// Append `text` as a quoted, escaped JSON string. Identical bytes to
+/// `encode(&Json::Str(text.to_string()))`.
+pub fn write_quoted(text: &str, out: &mut String) {
+    encode_string(text, out);
+}
+
+/// Append a canonical JSON number exactly as `encode` writes `Json::Num`: a
+/// finite float uses Rust's `f64` formatting, non-finite becomes `null`.
+pub fn write_number(number: f64, out: &mut String) {
+    if number.is_finite() {
+        out.push_str(&number.to_string());
+    } else {
+        out.push_str("null");
+    }
+}
+
 /// Pretty, still key-sorted JSON with two-space indentation and no trailing
 /// newline (matching Python `json.dumps(..., sort_keys=True, indent=2)`).
 pub fn encode_pretty(value: &Json, indent: usize) -> String {
@@ -310,13 +332,7 @@ fn encode_into(value: &Json, out: &mut String) {
         Json::Null => out.push_str("null"),
         Json::Bool(true) => out.push_str("true"),
         Json::Bool(false) => out.push_str("false"),
-        Json::Num(number) => {
-            if number.is_finite() {
-                out.push_str(&number.to_string());
-            } else {
-                out.push_str("null");
-            }
-        }
+        Json::Num(number) => write_number(*number, out),
         Json::Int(number) => out.push_str(&number.to_string()),
         Json::UInt(number) => out.push_str(&number.to_string()),
         Json::Str(text) => encode_string(text, out),

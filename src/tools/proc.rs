@@ -27,21 +27,51 @@ pub struct SystemMemory {
 
 /// Read `/proc/self/status` fields `VmRSS`, `VmHWM`, `VmSize` (values are kB).
 pub fn sample_self_memory() -> MemSample {
-    let Ok(text) = std::fs::read_to_string("/proc/self/status") else {
+    let mut buffer = Vec::with_capacity(2048);
+    sample_self_memory_into(&mut buffer)
+}
+
+/// Same readings as [`sample_self_memory`], reading into a caller-owned buffer
+/// so repeated samples reuse one allocation.
+fn sample_self_memory_into(buffer: &mut Vec<u8>) -> MemSample {
+    use std::io::Read;
+    buffer.clear();
+    let Ok(mut file) = std::fs::File::open("/proc/self/status") else {
         return MemSample::default();
     };
+    if file.read_to_end(buffer).is_err() {
+        return MemSample::default();
+    }
     let mut sample = MemSample::default();
-    for line in text.lines() {
-        let mut parts = line.split_whitespace();
-        let Some(key) = parts.next() else { continue };
-        let value = parts
-            .next()
-            .and_then(|word| word.parse::<u64>().ok())
-            .map(|kb| kb.saturating_mul(1024));
+    for line in buffer.split(|byte| *byte == b'\n') {
+        let Some(colon) = line.iter().position(|byte| *byte == b':') else {
+            continue;
+        };
+        let key = &line[..colon];
+        if !matches!(key, b"VmRSS" | b"VmHWM" | b"VmSize") {
+            continue;
+        }
+        let rest = &line[colon + 1..];
+        let mut start = 0;
+        while start < rest.len() && rest[start].is_ascii_whitespace() {
+            start += 1;
+        }
+        let mut end = start;
+        while end < rest.len() && !rest[end].is_ascii_whitespace() {
+            end += 1;
+        }
+        let value = if end > start {
+            std::str::from_utf8(&rest[start..end])
+                .ok()
+                .and_then(|word| word.parse::<u64>().ok())
+                .map(|kb| kb.saturating_mul(1024))
+        } else {
+            None
+        };
         match key {
-            "VmRSS:" => sample.rss_bytes = value,
-            "VmHWM:" => sample.peak_rss_bytes = value,
-            "VmSize:" => sample.vm_size_bytes = value,
+            b"VmRSS" => sample.rss_bytes = value,
+            b"VmHWM" => sample.peak_rss_bytes = value,
+            b"VmSize" => sample.vm_size_bytes = value,
             _ => {}
         }
     }
@@ -53,11 +83,15 @@ pub fn sample_self_memory() -> MemSample {
 /// cached live reading is never mistaken for a fresh one.
 pub struct ResourceSampler {
     last: Option<(std::time::Instant, MemSample)>,
+    buffer: Vec<u8>,
 }
 
 impl Default for ResourceSampler {
     fn default() -> Self {
-        ResourceSampler { last: None }
+        ResourceSampler {
+            last: None,
+            buffer: Vec::with_capacity(2048),
+        }
     }
 }
 
@@ -74,7 +108,7 @@ impl ResourceSampler {
                 return (sample, elapsed.as_millis() as u64);
             }
         }
-        let sample = sample_self_memory();
+        let sample = sample_self_memory_into(&mut self.buffer);
         self.last = Some((now, sample));
         (sample, 0)
     }

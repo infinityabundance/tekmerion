@@ -1,0 +1,48 @@
+== tracked modified blobs
+42239 8c347cd0899589b6937a78757cf4ceabd5d40c32 
+75517 a27b6a7f0a47cfc4a95c3f8e1591f0a25acf0614 
+27670 b748bbd9bbb808df2b8a4798a1f26c3e57289ea7 
+9639 4fec8f04c0857f304803989bfe573e30f90f6c7a 
+== new untracked files (wc -c)
+ 12107 tests/t11_130_13_overhead_target.rs
+ 19576 research/receipts/t11_130_13-overhead-target.md
+  1149 research/receipts/t11_130_13-measurements/bench-after-15iter-5g.txt
+  1147 research/receipts/t11_130_13-measurements/bench-after-31iter-run1.txt
+  1148 research/receipts/t11_130_13-measurements/bench-after-31iter-run2.txt
+  1148 research/receipts/t11_130_13-measurements/bench-after-alt-15iter.txt
+  1148 research/receipts/t11_130_13-measurements/bench-after-alt-31iter-run1.txt
+  1148 research/receipts/t11_130_13-measurements/bench-after-alt-31iter-run2.txt
+  1148 research/receipts/t11_130_13-measurements/bench-after-alt-31iter-run3.txt
+  1148 research/receipts/t11_130_13-measurements/bench-after-alt-31iter-run4.txt
+  1147 research/receipts/t11_130_13-measurements/bench-after-alt-31iter-run5.txt
+  1149 research/receipts/t11_130_13-measurements/bench-after-alt-31iter-run6.txt
+  1149 research/receipts/t11_130_13-measurements/bench-after-alt-31iter-run7.txt
+  1148 research/receipts/t11_130_13-measurements/bench-after-alt-7iter.txt
+  1149 research/receipts/t11_130_13-measurements/bench-before-15iter-5g.txt
+  1150 research/receipts/t11_130_13-measurements/bench-final-15iter.txt
+  1148 research/receipts/t11_130_13-measurements/bench-final-31iter-run1.txt
+  1147 research/receipts/t11_130_13-measurements/bench-final-31iter-run2.txt
+  1148 research/receipts/t11_130_13-measurements/bench-final-31iter-run3.txt
+  1147 research/receipts/t11_130_13-measurements/bench-final-7iter.txt
+   248 research/receipts/t11_130_13-measurements/blob-sizes.txt
+ 56598 research/receipts/t11_130_13-measurements/build-after-capped-5g.txt
+ 54511 research/receipts/t11_130_13-measurements/build-after-capped-6g.txt
+ 54509 research/receipts/t11_130_13-measurements/build-before-capped-5g.txt
+ 54662 research/receipts/t11_130_13-measurements/build-final-capped-5g.txt
+ 54511 research/receipts/t11_130_13-measurements/build-final-capped-6g.txt
+   305 research/receipts/t11_130_13-measurements/cap-8g-refusal.txt
+   207 research/receipts/t11_130_13-measurements/free-g-before.txt
+   207 research/receipts/t11_130_13-measurements/free-g-final-build.txt
+   207 research/receipts/t11_130_13-measurements/free-g-tests.txt
+   238 research/receipts/t11_130_13-measurements/git-status.txt
+   100 research/receipts/t11_130_13-measurements/port-inventory-check.txt
+    44 research/receipts/t11_130_13-measurements/proof-consultations-lines.txt
+     0 research/receipts/t11_130_13-measurements/python-files-status.txt
+   711 research/receipts/t11_130_13-measurements/receipt-lint-before.txt
+ 13135 research/receipts/t11_130_13-measurements/schema-conformance.json
+     0 research/receipts/t11_130_13-measurements/schema-conformance.stderr.txt
+ 57853 research/receipts/t11_130_13-measurements/tests-required.txt
+ 56672 research/receipts/t11_130_13-measurements/tests-unit-encoder.txt
+ 55508 research/receipts/t11_130_13-measurements/test-t11_130_13-first.txt
+ 55028 research/receipts/t11_130_13-measurements/test-t11_130_13.txt
+567603 total

@@ -808,66 +808,33 @@ pub fn benchmark_overhead(
         .append(true)
         .open(&journal_path)
         .map_err(|error| format!("cannot open benchmark journal: {error}"))?;
+    let mut line = String::with_capacity(512);
+    // Warm up both paths once (code, fixture pages, /proc read, journal write)
+    // without recording a timing.
+    let _ = bench_plain_pass(fixture)?;
+    let _ = bench_instrumented_pass(fixture, &fixture_sha, u32::MAX, &mut journal, &mut line)?;
     for iteration in 0..iterations {
-        let start = Instant::now();
-        let report = refcheck::diagnose(fixture);
-        let elapsed = start.elapsed().as_secs_f64() * 1000.0;
-        if !report.accepted() {
-            return Err(format!(
-                "benchmark run unexpectedly refused: {}",
-                report.verdict()
-            ));
+        // Alternate order so slow drift in host load or CPU frequency does not
+        // bias one side of the comparison.
+        if iteration % 2 == 0 {
+            plain_ms.push(bench_plain_pass(fixture)?);
+            instrumented_ms.push(bench_instrumented_pass(
+                fixture,
+                &fixture_sha,
+                iteration,
+                &mut journal,
+                &mut line,
+            )?);
+        } else {
+            instrumented_ms.push(bench_instrumented_pass(
+                fixture,
+                &fixture_sha,
+                iteration,
+                &mut journal,
+                &mut line,
+            )?);
+            plain_ms.push(bench_plain_pass(fixture)?);
         }
-        plain_ms.push(elapsed);
-
-        let start = Instant::now();
-        let run_id = format!("bench-{iteration}");
-        let correlation_id = derive_run_id(&fixture_sha, now_unix_ms(), std::process::id());
-        let mut sequence = 0u64;
-        let mut resource_sampler = crate::tools::proc::ResourceSampler::new();
-        let instrumented_report = refcheck::diagnose_with_control(fixture, |stage_result| {
-            let completed = sequence + 1;
-            let event = ExecutionEvent {
-                schema_version: EXECUTION_EVENT_SCHEMA_VERSION,
-                event: "phase.completed".to_string(),
-                run_id: run_id.clone(),
-                correlation_id: correlation_id.clone(),
-                sequence,
-                phase: stage_phase_for_bench(stage_result.stage)
-                    .as_str()
-                    .to_string(),
-                obligation_id: stage_result.step_id.map(|id| format!("step:{id}")),
-                target: Some(fixture.to_string_lossy().into_owned()),
-                elapsed_ms: elapsed,
-                progress: Progress::measured(
-                    completed,
-                    refcheck::Stage::ALL.len() as u64,
-                    "stage",
-                    "benchmark",
-                ),
-                eta: crate::tools::execution_event::Eta::unavailable("benchmark"),
-                resources: {
-                    let (sample, age) = resource_sampler.sample();
-                    Resources::from_sample(sample, age)
-                },
-                metrics: BTreeMap::new(),
-                error: None,
-                detail: Some(stage_result.detail.clone()),
-            };
-            sequence += 1;
-            let line = format!("{}\n", event.to_ndjson_line());
-            use std::io::Write;
-            let _ = journal.write_all(line.as_bytes());
-            true
-        });
-        if !instrumented_report.accepted() {
-            return Err(format!(
-                "instrumented benchmark run unexpectedly refused: {}",
-                instrumented_report.verdict()
-            ));
-        }
-        let elapsed = start.elapsed().as_secs_f64() * 1000.0;
-        instrumented_ms.push(elapsed);
     }
     let _ = journal.flush();
     let _ = fs::remove_dir_all(&bench_dir);
@@ -955,6 +922,76 @@ pub fn benchmark_overhead(
         ),
     );
     Ok(Json::Obj(map))
+}
+
+fn bench_plain_pass(fixture: &Path) -> Result<f64, String> {
+    let start = Instant::now();
+    let report = refcheck::diagnose(fixture);
+    let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+    if !report.accepted() {
+        return Err(format!(
+            "benchmark run unexpectedly refused: {}",
+            report.verdict()
+        ));
+    }
+    Ok(elapsed)
+}
+
+fn bench_instrumented_pass(
+    fixture: &Path,
+    fixture_sha: &str,
+    iteration: u32,
+    journal: &mut fs::File,
+    line: &mut String,
+) -> Result<f64, String> {
+    let start = Instant::now();
+    let run_id = format!("bench-{iteration}");
+    let correlation_id = derive_run_id(fixture_sha, now_unix_ms(), std::process::id());
+    let mut sequence = 0u64;
+    let mut resource_sampler = crate::tools::proc::ResourceSampler::new();
+    let instrumented_report = refcheck::diagnose_with_control(fixture, |stage_result| {
+        let completed = sequence + 1;
+        let event = ExecutionEvent {
+            schema_version: EXECUTION_EVENT_SCHEMA_VERSION,
+            event: "phase.completed".to_string(),
+            run_id: run_id.clone(),
+            correlation_id: correlation_id.clone(),
+            sequence,
+            phase: stage_phase_for_bench(stage_result.stage)
+                .as_str()
+                .to_string(),
+            obligation_id: stage_result.step_id.map(|id| format!("step:{id}")),
+            target: Some(fixture.to_string_lossy().into_owned()),
+            elapsed_ms: stage_result.millis(),
+            progress: Progress::measured(
+                completed,
+                refcheck::Stage::ALL.len() as u64,
+                "stage",
+                "benchmark",
+            ),
+            eta: crate::tools::execution_event::Eta::unavailable("benchmark"),
+            resources: {
+                let (sample, age) = resource_sampler.sample();
+                Resources::from_sample(sample, age)
+            },
+            metrics: BTreeMap::new(),
+            error: None,
+            detail: Some(stage_result.detail.clone()),
+        };
+        sequence += 1;
+        line.clear();
+        event.write_ndjson_into(line);
+        line.push('\n');
+        let _ = journal.write_all(line.as_bytes());
+        true
+    });
+    if !instrumented_report.accepted() {
+        return Err(format!(
+            "instrumented benchmark run unexpectedly refused: {}",
+            instrumented_report.verdict()
+        ));
+    }
+    Ok(start.elapsed().as_secs_f64() * 1000.0)
 }
 
 fn stage_phase_for_bench(stage: refcheck::Stage) -> Phase {
