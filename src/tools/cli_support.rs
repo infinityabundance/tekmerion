@@ -387,6 +387,36 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
             "schemas/tekmerion.cli-scorecard.v1.json",
             "output",
         ),
+        (
+            "tekmerion.run-prune/1",
+            "schemas/tekmerion.run-prune.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.help/1",
+            "schemas/tekmerion.help.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.search/1",
+            "schemas/tekmerion.search.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.status/1",
+            "schemas/tekmerion.status.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.inspect/1",
+            "schemas/tekmerion.inspect.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.schema-list/1",
+            "schemas/tekmerion.schema-list.v1.json",
+            "output",
+        ),
     ];
     let mut schemas = Vec::new();
     for (id, relative, role) in expected_schemas {
@@ -592,7 +622,7 @@ pub fn render_capabilities_human() -> String {
     out.push_str("ai-native flags: --json --ndjson --schema --summary --fields <a,b> --detail <compact|full> --presentation <compact|detailed|interactive> --max-output-bytes <N> --output <path> --limit <N> --cursor <token> --since <seq|time> --artifact-ref --non-interactive --offline --reproducible --jobs <1> --max-attempts <1> --explain\n");
     out.push_str("outcome classes: VERIFIED, REUSED (reused_from set; no checker executed this run; refused at admission/sealed/reserve/census), CONDITIONAL (reserved, producible=false), DISPROVED, INCONCLUSIVE, UNSUPPORTED, RESOURCE_EXHAUSTED, INTERRUPTED, INVALID_EVIDENCE, INVALID_INPUT, INTERNAL_ERROR (schema tekmerion.outcome-taxonomy/1)\n");
     out.push_str("diagnostic codes: stable TKM-Exxxx (errors/reasons) and TKM-Oxxxx (outcomes/obstruction classes); structured errors, explain output and completion reports answer what happened, where, why, what remains valid and what to do next (table: tekmerion.diagnostic-codes/1)\n");
-    out.push_str("schemas: schemas/tekmerion.execution-event.v1.json, completion-report, runtime-estimate, execution-plan, verification-plan, run-profile, config, coverage-dashboard, doctor, capabilities-cli, api-request, api-response, outcome-taxonomy, cli-error, diagnostic, diagnostic-codes, obstruction-explanation, run-status, run-wait, run-events, run-explain, critical-path, execution-reuse, request-fingerprint, evidence-diff, evidence-impact, evidence-portable\n");
+    out.push_str("schemas: schemas/tekmerion.execution-event.v1.json, completion-report, runtime-estimate, execution-plan, verification-plan, run-profile, config, coverage-dashboard, doctor, capabilities-cli, api-request, api-response, outcome-taxonomy, cli-error, diagnostic, diagnostic-codes, obstruction-explanation, run-status, run-wait, run-events, run-explain, critical-path, execution-reuse, request-fingerprint, evidence-diff, evidence-impact, evidence-portable, run-prune\n");
     out
 }
 

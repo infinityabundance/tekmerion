@@ -10,10 +10,11 @@
 //! **Not on the verdict path.** The execution event stream is observability:
 //! the independent checker's verdict is computed from certificate bytes alone.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::tools::json::{self, Json};
@@ -30,6 +31,25 @@ pub const META_FILE: &str = "meta.json";
 pub const RESULT_FILE: &str = "result.json";
 pub const RENDER_LOG_FILE: &str = "render.log";
 pub const LOG_FILE: &str = "process.log";
+
+/// Bounded retention: the state directory is capped by run count and total run
+/// artifact bytes. Both limits are configurable per invocation via environment
+/// variables (or the `runs prune --retain/--max-bytes` flags). Active (running
+/// or paused) runs, the newest run and any run referenced as a reuse source are
+/// never pruned; if only protected runs remain, the bound is reported as
+/// exceeded rather than destroying them.
+pub const RETENTION_RUNS_ENV: &str = "TEKMERION_RUN_RETENTION";
+pub const RETENTION_BYTES_ENV: &str = "TEKMERION_RUN_RETENTION_BYTES";
+pub const DEFAULT_MAX_RETAINED_RUNS: usize = 128;
+pub const DEFAULT_MAX_RETAINED_BYTES: u64 = 256 * 1024 * 1024;
+
+/// Per-journal and per-result byte bounds. A journal append that would exceed
+/// the bound fails closed with an explicit error instead of growing without
+/// limit; the default (16 MiB) is far above a normal verification journal.
+pub const JOURNAL_MAX_BYTES_ENV: &str = "TEKMERION_JOURNAL_MAX_BYTES";
+pub const RESULT_MAX_BYTES_ENV: &str = "TEKMERION_RESULT_MAX_BYTES";
+pub const DEFAULT_MAX_JOURNAL_BYTES: u64 = 16 * 1024 * 1024;
+pub const DEFAULT_MAX_RESULT_BYTES: u64 = 16 * 1024 * 1024;
 
 /// Execution phases used by the live interface. The six proof phases are the
 /// ones named by T11.130.1; `finalize`, `replay` and `resume` are lifecycle
@@ -525,7 +545,19 @@ pub struct ExecutionEvent {
     pub detail: Option<String>,
 }
 
+/// Stable deterministic event identity: derived only from the run id and the
+/// contiguous event sequence, so it is unchanged across repeated polls,
+/// restarts, rendering modes and process invocations.
+pub fn event_id_for(run_id: &str, sequence: u64) -> String {
+    let digest = sha256::hex(format!("{run_id}:{sequence}").as_bytes());
+    format!("ev-{}", &digest[..16])
+}
+
 impl ExecutionEvent {
+    pub fn event_id(&self) -> String {
+        event_id_for(&self.run_id, self.sequence)
+    }
+
     /// The event's truthful mathematical progress, stored additively in the
     /// metrics map so the struct layout used by other modules stays stable.
     pub fn mathematical_progress(&self) -> MathematicalProgress {
@@ -557,6 +589,7 @@ impl ExecutionEvent {
             "schema_version".into(),
             Json::Num(self.schema_version as f64),
         );
+        map.insert("event_id".into(), Json::Str(self.event_id()));
         map.insert("event".into(), Json::Str(self.event.clone()));
         map.insert("run_id".into(), Json::Str(self.run_id.clone()));
         map.insert(
@@ -810,12 +843,25 @@ impl ExecutionEvent {
         };
         metrics.insert("mathematical_progress".to_string(), math_progress.to_json());
         let error = obj.get("error").and_then(EventError::from_json);
+        let run_id = string("run_id")?;
+        let sequence = number("sequence")?;
+        if let Some(recorded_id) = obj.get("event_id") {
+            let recorded_id = recorded_id
+                .as_str()
+                .ok_or_else(|| "event.event_id is not a string".to_string())?;
+            let expected = event_id_for(&run_id, sequence);
+            if recorded_id != expected {
+                return Err(format!(
+                    "event.event_id mismatch: recorded {recorded_id:?}, expected {expected:?}"
+                ));
+            }
+        }
         Ok(ExecutionEvent {
             schema_version,
             event: string("event")?,
-            run_id: string("run_id")?,
+            run_id,
             correlation_id: string("correlation_id")?,
-            sequence: number("sequence")?,
+            sequence,
             phase: string("phase")?,
             obligation_id: obj
                 .get("obligation_id")
@@ -1005,6 +1051,260 @@ impl RunMeta {
     }
 }
 
+/// Journal completeness classification exposed by status/inspect/explain/replay.
+/// Only `complete` may be treated as authoritative evidence; every other value
+/// is reported explicitly and fails closed for reuse.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum JournalCompleteness {
+    Complete,
+    Incomplete,
+    Truncated,
+    MissingResult,
+    Corrupt,
+}
+
+impl JournalCompleteness {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            JournalCompleteness::Complete => "complete",
+            JournalCompleteness::Incomplete => "incomplete",
+            JournalCompleteness::Truncated => "truncated",
+            JournalCompleteness::MissingResult => "missing-result",
+            JournalCompleteness::Corrupt => "corrupt",
+        }
+    }
+
+    pub fn is_complete(self) -> bool {
+        matches!(self, JournalCompleteness::Complete)
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct JournalReport {
+    pub status: JournalCompleteness,
+    pub events: Vec<ExecutionEvent>,
+    pub complete_line_count: usize,
+    pub trailing_bytes: usize,
+    pub has_trailing_newline: bool,
+    pub meta_status: String,
+    pub meta_error: Option<String>,
+    pub meta: Option<RunMeta>,
+    pub result_present: bool,
+    pub result_error: Option<String>,
+    pub issues: Vec<String>,
+}
+
+impl JournalReport {
+    pub fn is_complete(&self) -> bool {
+        self.status.is_complete()
+    }
+
+    /// Authoritative evidence requires a complete journal, readable meta and a
+    /// parseable result. Observational events alone never establish authority.
+    pub fn is_authoritative(&self) -> bool {
+        self.is_complete()
+            && self.meta_status == "ok"
+            && self.result_present
+            && self.result_error.is_none()
+    }
+
+    pub fn summary_json(&self) -> Json {
+        Json::object([
+            ("status", Json::Str(self.status.as_str().to_string())),
+            ("complete", Json::Bool(self.is_complete())),
+            ("authoritative", Json::Bool(self.is_authoritative())),
+            ("event_count", Json::Num(self.events.len() as f64)),
+            (
+                "complete_line_count",
+                Json::Num(self.complete_line_count as f64),
+            ),
+            (
+                "last_sequence",
+                self.events
+                    .last()
+                    .map(|event| Json::Num(event.sequence as f64))
+                    .unwrap_or(Json::Null),
+            ),
+            ("trailing_bytes", Json::Num(self.trailing_bytes as f64)),
+            (
+                "has_trailing_newline",
+                Json::Bool(self.has_trailing_newline),
+            ),
+            ("meta_status", Json::Str(self.meta_status.clone())),
+            (
+                "meta_error",
+                self.meta_error.clone().map(Json::Str).unwrap_or(Json::Null),
+            ),
+            ("result_present", Json::Bool(self.result_present)),
+            (
+                "result_error",
+                self.result_error
+                    .clone()
+                    .map(Json::Str)
+                    .unwrap_or(Json::Null),
+            ),
+            (
+                "issues",
+                Json::Arr(self.issues.iter().cloned().map(Json::Str).collect()),
+            ),
+        ])
+    }
+}
+
+/// Bounded retention policy for the local run state directory.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RetentionPolicy {
+    pub max_runs: usize,
+    pub max_total_bytes: u64,
+}
+
+impl Default for RetentionPolicy {
+    fn default() -> Self {
+        RetentionPolicy {
+            max_runs: DEFAULT_MAX_RETAINED_RUNS,
+            max_total_bytes: DEFAULT_MAX_RETAINED_BYTES,
+        }
+    }
+}
+
+impl RetentionPolicy {
+    pub fn from_env() -> Self {
+        RetentionPolicy {
+            max_runs: std::env::var(RETENTION_RUNS_ENV)
+                .ok()
+                .and_then(|value| value.trim().parse::<usize>().ok())
+                .filter(|value| *value > 0)
+                .unwrap_or(DEFAULT_MAX_RETAINED_RUNS),
+            max_total_bytes: std::env::var(RETENTION_BYTES_ENV)
+                .ok()
+                .and_then(|value| parse_size(&value))
+                .filter(|value| *value > 0)
+                .unwrap_or(DEFAULT_MAX_RETAINED_BYTES),
+        }
+    }
+
+    pub fn resolve(max_runs: Option<usize>, max_total_bytes: Option<u64>) -> Self {
+        let mut policy = Self::from_env();
+        if let Some(value) = max_runs {
+            policy.max_runs = value.max(1);
+        }
+        if let Some(value) = max_total_bytes {
+            policy.max_total_bytes = value.max(1);
+        }
+        policy
+    }
+}
+
+pub fn parse_size(value: &str) -> Option<u64> {
+    let text = value.trim();
+    if text.is_empty() {
+        return None;
+    }
+    let (digits, multiplier) = match text.chars().last()? {
+        'k' | 'K' => (&text[..text.len() - 1], 1024u64),
+        'm' | 'M' => (&text[..text.len() - 1], 1024u64 * 1024),
+        'g' | 'G' => (&text[..text.len() - 1], 1024u64 * 1024 * 1024),
+        _ => (text, 1u64),
+    };
+    let base: u64 = digits.trim().parse().ok()?;
+    base.checked_mul(multiplier)
+}
+
+pub fn journal_max_bytes() -> u64 {
+    std::env::var(JOURNAL_MAX_BYTES_ENV)
+        .ok()
+        .and_then(|value| parse_size(&value))
+        .filter(|value| *value > 0)
+        .unwrap_or(DEFAULT_MAX_JOURNAL_BYTES)
+}
+
+pub fn result_max_bytes() -> u64 {
+    std::env::var(RESULT_MAX_BYTES_ENV)
+        .ok()
+        .and_then(|value| parse_size(&value))
+        .filter(|value| *value > 0)
+        .unwrap_or(DEFAULT_MAX_RESULT_BYTES)
+}
+
+pub const RUN_PRUNE_SCHEMA: &str = "tekmerion.run-prune/1";
+
+#[derive(Clone, Debug)]
+pub struct PruneResult {
+    pub removed: Vec<String>,
+    pub removed_bytes: u64,
+    pub retained: Vec<String>,
+    pub protected: Vec<(String, String)>,
+    pub bytes_before: u64,
+    pub bytes_after: u64,
+    pub runs_before: usize,
+    pub runs_after: usize,
+    pub within_bounds: bool,
+    pub dry_run: bool,
+    pub policy: RetentionPolicy,
+}
+
+impl PruneResult {
+    pub fn to_json(&self) -> Json {
+        Json::object([
+            ("schema", Json::Str(RUN_PRUNE_SCHEMA.to_string())),
+            ("dry_run", Json::Bool(self.dry_run)),
+            ("removed", Json::Num(self.removed.len() as f64)),
+            ("removed_bytes", Json::Num(self.removed_bytes as f64)),
+            (
+                "removed_run_ids",
+                Json::Arr(self.removed.iter().cloned().map(Json::Str).collect()),
+            ),
+            (
+                "retained",
+                Json::Arr(self.retained.iter().cloned().map(Json::Str).collect()),
+            ),
+            (
+                "protected",
+                Json::Arr(
+                    self.protected
+                        .iter()
+                        .map(|(id, reason)| {
+                            Json::object([
+                                ("run_id", Json::Str(id.clone())),
+                                ("reason", Json::Str(reason.clone())),
+                            ])
+                        })
+                        .collect(),
+                ),
+            ),
+            ("bytes_before", Json::Num(self.bytes_before as f64)),
+            ("bytes_after", Json::Num(self.bytes_after as f64)),
+            ("runs_before", Json::Num(self.runs_before as f64)),
+            ("runs_after", Json::Num(self.runs_after as f64)),
+            ("within_bounds", Json::Bool(self.within_bounds)),
+            (
+                "policy",
+                Json::object([
+                    ("max_runs", Json::Num(self.policy.max_runs as f64)),
+                    ("max_total_bytes", Json::Num(self.policy.max_total_bytes as f64)),
+                ]),
+            ),
+            (
+                "note",
+                Json::Str(
+                    "active (running/paused) runs, the newest run and runs referenced as reuse sources are never pruned; when only protected runs remain the bound is reported as exceeded instead of destroying them"
+                        .to_string(),
+                ),
+            ),
+        ])
+    }
+}
+
+/// One run directory entry, including directories whose meta is missing or
+/// corrupt, so inspection can report the corruption explicitly.
+#[derive(Clone, Debug)]
+pub struct RunEntry {
+    pub run_id: String,
+    pub paths: RunPaths,
+    pub meta: Option<RunMeta>,
+    pub meta_error: Option<String>,
+}
+
 /// Paths of one run directory.
 #[derive(Clone, Debug)]
 pub struct RunPaths {
@@ -1084,20 +1384,43 @@ impl RunStore {
         File::create(&paths.events).map_err(|error| {
             format!("cannot create journal {}: {error}", paths.events.display())
         })?;
+        if let Ok(dir) = File::open(&paths.dir) {
+            let _ = dir.sync_all();
+        }
+        // Best-effort bounded retention on run creation; failures never prevent
+        // journaling the new run (a later explicit `runs prune` reports them).
+        let _ = self.prune(&RetentionPolicy::from_env(), false);
         Ok(paths)
     }
 
     pub fn append_event(&self, paths: &RunPaths, event: &ExecutionEvent) -> Result<(), String> {
+        let line = format!("{}\n", event.to_ndjson_line());
+        let existing = fs::metadata(&paths.events).map(|m| m.len()).unwrap_or(0);
+        let bound = journal_max_bytes();
+        if existing.saturating_add(line.len() as u64) > bound {
+            return Err(format!(
+                "journal byte bound exceeded ({} + {} > {} bytes from {}); event sequence {} not appended",
+                existing,
+                line.len(),
+                bound,
+                JOURNAL_MAX_BYTES_ENV,
+                event.sequence
+            ));
+        }
         let mut file = OpenOptions::new()
             .create(true)
             .append(true)
             .open(&paths.events)
             .map_err(|error| format!("cannot open journal {}: {error}", paths.events.display()))?;
-        let line = format!("{}\n", event.to_ndjson_line());
+        // A single append of the complete NDJSON line (with trailing newline),
+        // followed by sync_data, makes crashes leave either the previous
+        // complete lines or a detectable truncated final line.
         file.write_all(line.as_bytes())
             .map_err(|error| format!("cannot append journal: {error}"))?;
         file.flush()
             .map_err(|error| format!("cannot flush journal: {error}"))?;
+        file.sync_data()
+            .map_err(|error| format!("cannot sync journal: {error}"))?;
         Ok(())
     }
 
@@ -1118,6 +1441,195 @@ impl RunStore {
         Ok(events)
     }
 
+    /// Parse the journal for crash-consistency, reconstructing the available
+    /// complete events and classifying truncation, corruption, missing result or
+    /// missing/corrupt meta explicitly. Never treats a partial journal as
+    /// authoritative evidence.
+    pub fn journal_report(&self, paths: &RunPaths) -> JournalReport {
+        let mut issues: Vec<String> = Vec::new();
+        let meta_path = &paths.meta;
+        let (meta_status, meta_error, meta) = if !meta_path.exists() {
+            issues.push("meta.json is missing".to_string());
+            (
+                "missing".to_string(),
+                Some(format!("meta.json is missing ({})", meta_path.display())),
+                None,
+            )
+        } else {
+            match fs::read(meta_path)
+                .map_err(|error| format!("cannot read meta: {error}"))
+                .and_then(|bytes| {
+                    json::parse(&bytes).map_err(|error| format!("meta.json is not JSON: {error}"))
+                })
+                .and_then(|value| RunMeta::from_json(&value))
+            {
+                Ok(meta) => ("ok".to_string(), None, Some(meta)),
+                Err(error) => {
+                    issues.push(format!("meta.json is corrupt: {error}"));
+                    ("corrupt".to_string(), Some(error), None)
+                }
+            }
+        };
+
+        let mut events: Vec<ExecutionEvent> = Vec::new();
+        let mut complete_line_count = 0usize;
+        let mut trailing_bytes = 0usize;
+        let mut has_trailing_newline = false;
+        let mut corrupt = false;
+        let mut truncated = false;
+        match fs::read(&paths.events) {
+            Err(error) => {
+                corrupt = true;
+                issues.push(format!("journal is missing or unreadable: {error}"));
+            }
+            Ok(data) => {
+                has_trailing_newline = data.last() == Some(&b'\n');
+                let mut segments: Vec<&[u8]> = data.split(|byte| *byte == b'\n').collect();
+                if has_trailing_newline {
+                    segments.pop();
+                }
+                if data.is_empty() {
+                    segments.clear();
+                }
+                let segment_count = segments.len();
+                for (index, segment) in segments.into_iter().enumerate() {
+                    let terminated = has_trailing_newline || index + 1 < segment_count;
+                    if segment.iter().all(|byte| byte.is_ascii_whitespace()) {
+                        continue;
+                    }
+                    let parsed = std::str::from_utf8(segment)
+                        .map_err(|error| format!("not UTF-8: {error}"))
+                        .and_then(|text| {
+                            json::parse(text.as_bytes())
+                                .map_err(|error| format!("not JSON: {error}"))
+                        })
+                        .and_then(|value| ExecutionEvent::from_json(&value));
+                    match parsed {
+                        Ok(event) => {
+                            if !terminated {
+                                truncated = true;
+                                issues.push(format!(
+                                    "final journal line ({index}) has no trailing newline; treated as truncated"
+                                ));
+                            }
+                            if let Some(first) = events.first() {
+                                if event.run_id != first.run_id
+                                    || event.correlation_id != first.correlation_id
+                                {
+                                    corrupt = true;
+                                    issues.push(format!(
+                                        "journal line {} mixes run_id/correlation_id values ({} vs {})",
+                                        index + 1,
+                                        event.run_id,
+                                        first.run_id
+                                    ));
+                                }
+                            }
+                            let expected = events.len() as u64;
+                            if event.sequence != expected {
+                                corrupt = true;
+                                issues.push(format!(
+                                    "journal line {} sequence {} is not contiguous (expected {})",
+                                    index + 1,
+                                    event.sequence,
+                                    expected
+                                ));
+                            }
+                            if terminated {
+                                complete_line_count += 1;
+                            }
+                            events.push(event);
+                        }
+                        Err(error) => {
+                            if !terminated {
+                                truncated = true;
+                                trailing_bytes = segment.len();
+                                issues.push(format!(
+                                    "final journal line is incomplete/truncated ({} byte(s) without newline): {error}",
+                                    segment.len()
+                                ));
+                            } else {
+                                corrupt = true;
+                                issues.push(format!(
+                                    "journal line {} is invalid: {error}",
+                                    index + 1
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let result_present = paths.result.exists();
+        let mut result_error = None;
+        if result_present {
+            match fs::read(&paths.result)
+                .map_err(|error| format!("cannot read result: {error}"))
+                .and_then(|bytes| {
+                    json::parse(&bytes).map_err(|error| format!("result.json is not JSON: {error}"))
+                }) {
+                Ok(_) => {}
+                Err(error) => {
+                    issues.push(format!("result.json is corrupt: {error}"));
+                    result_error = Some(error);
+                }
+            }
+        }
+
+        let status = if corrupt || meta_status != "ok" || result_error.is_some() {
+            JournalCompleteness::Corrupt
+        } else if truncated {
+            JournalCompleteness::Truncated
+        } else if let Some(meta) = meta.as_ref() {
+            let terminal = matches!(
+                meta.status.as_str(),
+                "completed" | "failed" | "stopped" | "cancelled" | "canceled" | "paused"
+            );
+            if terminal && !result_present {
+                issues.push(format!(
+                    "meta.status is {} but result.json is missing",
+                    meta.status
+                ));
+                JournalCompleteness::MissingResult
+            } else if meta.status == "completed"
+                && !events.iter().any(|event| event.event == "verdict")
+            {
+                issues.push(
+                    "meta.status is completed but the journal has no verdict event".to_string(),
+                );
+                JournalCompleteness::Incomplete
+            } else if meta.status == "running" && !crate::tools::proc::process_alive(meta.pid) {
+                issues.push(format!(
+                    "meta.status is running but pid {} is not alive and no terminal result was recorded",
+                    meta.pid
+                ));
+                JournalCompleteness::Incomplete
+            } else if events.is_empty() {
+                issues.push("no execution events have been recorded yet".to_string());
+                JournalCompleteness::Incomplete
+            } else {
+                JournalCompleteness::Complete
+            }
+        } else {
+            JournalCompleteness::Corrupt
+        };
+
+        JournalReport {
+            status,
+            events,
+            complete_line_count,
+            trailing_bytes,
+            has_trailing_newline,
+            meta_status,
+            meta_error,
+            meta,
+            result_present,
+            result_error,
+            issues,
+        }
+    }
+
     pub fn journal_sha256(&self, paths: &RunPaths) -> Result<String, String> {
         let bytes = fs::read(&paths.events)
             .map_err(|error| format!("cannot read journal for digest: {error}"))?;
@@ -1125,6 +1637,14 @@ impl RunStore {
     }
 
     pub fn write_result(&self, paths: &RunPaths, report: &Json) -> Result<(), String> {
+        let encoded_len = json::encode(report).len() as u64 + 1;
+        let bound = result_max_bytes();
+        if encoded_len > bound {
+            return Err(format!(
+                "result.json byte bound exceeded ({} > {} bytes from {})",
+                encoded_len, bound, RESULT_MAX_BYTES_ENV
+            ));
+        }
         write_json_atomic(&paths.result, report)
     }
 
@@ -1151,9 +1671,9 @@ impl RunStore {
         RunMeta::from_json(&value)
     }
 
-    /// Every run directory under `runs/`, sorted by `run_id`. A directory
-    /// without `meta.json` is listed as `corrupt` rather than silently hidden.
-    pub fn list_runs(&self) -> Result<Vec<(RunMeta, RunPaths)>, String> {
+    /// Every run directory under `runs/`, sorted by `run_id`, including
+    /// directories whose meta is missing or corrupt (with the error recorded).
+    pub fn list_run_entries(&self) -> Result<Vec<RunEntry>, String> {
         let dir = self.runs_dir();
         if !dir.exists() {
             return Ok(Vec::new());
@@ -1166,11 +1686,48 @@ impl RunStore {
         entries.sort();
         let mut runs = Vec::new();
         for path in entries {
+            let run_id = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("")
+                .to_string();
             let paths = RunPaths::for_dir(path);
-            let meta = self.read_meta(&paths).map_err(|error| {
-                format!("corrupt run directory {}: {error}", paths.dir.display())
-            })?;
-            runs.push((meta, paths));
+            let (meta, meta_error) = match self.read_meta(&paths) {
+                Ok(meta) => (Some(meta), None),
+                Err(error) => (None, Some(error)),
+            };
+            runs.push(RunEntry {
+                run_id,
+                paths,
+                meta,
+                meta_error,
+            });
+        }
+        runs.sort_by(|a, b| a.run_id.cmp(&b.run_id));
+        Ok(runs)
+    }
+
+    /// Every readable run directory under `runs/`, sorted by `run_id`. A
+    /// directory without a readable `meta.json` is reported as corrupt rather
+    /// than silently hidden.
+    pub fn list_runs(&self) -> Result<Vec<(RunMeta, RunPaths)>, String> {
+        let mut runs = Vec::new();
+        for entry in self.list_run_entries()? {
+            match (entry.meta, entry.meta_error) {
+                (Some(meta), _) => runs.push((meta, entry.paths)),
+                (None, Some(error)) => {
+                    return Err(format!(
+                        "corrupt run directory {}: {error}",
+                        entry.paths.dir.display()
+                    ))
+                }
+                (None, None) => {
+                    return Err(format!(
+                        "corrupt run directory {}: missing meta",
+                        entry.paths.dir.display()
+                    ))
+                }
+            }
         }
         runs.sort_by(|a, b| a.0.run_id.cmp(&b.0.run_id));
         Ok(runs)
@@ -1190,6 +1747,150 @@ impl RunStore {
             1 => Ok((matches[0].0.clone(), matches[0].1.clone())),
             _ => Err(format!("run prefix {selector:?} is ambiguous")),
         }
+    }
+
+    pub fn run_dir_bytes(paths: &RunPaths) -> u64 {
+        fn dir_bytes(path: &Path) -> u64 {
+            let mut total = 0u64;
+            if let Ok(entries) = fs::read_dir(path) {
+                for entry in entries.flatten() {
+                    let entry_path = entry.path();
+                    match fs::symlink_metadata(&entry_path) {
+                        Ok(meta) if meta.is_dir() => {
+                            total = total.saturating_add(dir_bytes(&entry_path))
+                        }
+                        Ok(meta) if meta.is_file() => {
+                            total = total.saturating_add(meta.len());
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            total
+        }
+        dir_bytes(&paths.dir)
+    }
+
+    /// Deterministically prune old terminal runs until the retention bounds are
+    /// met. Protected runs (active, newest, reuse sources, unreadable meta) are
+    /// never removed. Returns the full deterministic selection result.
+    pub fn prune(&self, policy: &RetentionPolicy, dry_run: bool) -> Result<PruneResult, String> {
+        let entries = self.list_run_entries()?;
+        let runs_before = entries.len();
+        let mut bytes_before = 0u64;
+        let mut sizes: BTreeMap<String, u64> = BTreeMap::new();
+        for entry in &entries {
+            let bytes = Self::run_dir_bytes(&entry.paths);
+            sizes.insert(entry.run_id.clone(), bytes);
+            bytes_before = bytes_before.saturating_add(bytes);
+        }
+        // Collect reuse-source references from every readable meta/result.
+        let mut referenced_sources: BTreeSet<String> = BTreeSet::new();
+        for entry in &entries {
+            if let Some(meta) = &entry.meta {
+                if let Some(source) = &meta.reused_from {
+                    referenced_sources.insert(source.clone());
+                }
+            }
+            if let Ok(Some(result)) = self.read_result(&entry.paths) {
+                for key in ["reused_from"] {
+                    if let Some(source) = result.get(key).and_then(Json::as_str) {
+                        referenced_sources.insert(source.to_string());
+                    }
+                }
+                if let Some(source) = result
+                    .get("execution_reuse")
+                    .and_then(|reuse| reuse.get("source_run_id"))
+                    .and_then(Json::as_str)
+                {
+                    referenced_sources.insert(source.to_string());
+                }
+            }
+        }
+        // Newest readable run by (started_unix_ms, run_id).
+        let latest_id = entries
+            .iter()
+            .filter_map(|entry| {
+                entry
+                    .meta
+                    .as_ref()
+                    .map(|meta| (meta.started_unix_ms, entry.run_id.clone()))
+            })
+            .max()
+            .map(|(_, id)| id);
+
+        let mut protected: Vec<(String, String)> = Vec::new();
+        let mut candidates: Vec<(u64, String, u64)> = Vec::new();
+        for entry in &entries {
+            let reason = if entry.meta.is_none() {
+                Some("unreadable-meta".to_string())
+            } else if Some(&entry.run_id) == latest_id.as_ref() {
+                Some("latest".to_string())
+            } else if referenced_sources.contains(&entry.run_id) {
+                Some("reuse-source".to_string())
+            } else {
+                let meta = entry.meta.as_ref().unwrap();
+                if matches!(meta.status.as_str(), "running" | "paused") {
+                    Some("active".to_string())
+                } else if matches!(
+                    meta.status.as_str(),
+                    "completed" | "failed" | "stopped" | "cancelled" | "canceled"
+                ) {
+                    None
+                } else {
+                    Some(format!("status-{}", meta.status))
+                }
+            };
+            if let Some(reason) = reason {
+                protected.push((entry.run_id.clone(), reason));
+            } else {
+                let meta = entry.meta.as_ref().unwrap();
+                let size = *sizes.get(&entry.run_id).unwrap_or(&0);
+                candidates.push((meta.started_unix_ms, entry.run_id.clone(), size));
+            }
+        }
+        candidates.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+
+        let mut removed: Vec<String> = Vec::new();
+        let mut removed_bytes = 0u64;
+        let mut runs_after = runs_before;
+        let mut bytes_after = bytes_before;
+        for (_, run_id, size) in &candidates {
+            if runs_after <= policy.max_runs && bytes_after <= policy.max_total_bytes {
+                break;
+            }
+            removed.push(run_id.clone());
+            removed_bytes = removed_bytes.saturating_add(*size);
+            runs_after = runs_after.saturating_sub(1);
+            bytes_after = bytes_after.saturating_sub(*size);
+            if !dry_run {
+                if let Ok(paths) = self.run_paths(run_id) {
+                    fs::remove_dir_all(&paths.dir).map_err(|error| {
+                        format!("cannot prune run {}: {error}", paths.dir.display())
+                    })?;
+                }
+            }
+        }
+        let removed_set: BTreeSet<String> = removed.iter().cloned().collect();
+        let retained: Vec<String> = entries
+            .iter()
+            .map(|entry| entry.run_id.clone())
+            .filter(|id| !removed_set.contains(id))
+            .collect();
+        let within_bounds = runs_after <= policy.max_runs && bytes_after <= policy.max_total_bytes;
+        Ok(PruneResult {
+            removed,
+            removed_bytes,
+            retained,
+            protected,
+            bytes_before,
+            bytes_after,
+            runs_before,
+            runs_after,
+            within_bounds,
+            dry_run,
+            policy: policy.clone(),
+        })
     }
 }
 
@@ -1222,19 +1923,44 @@ pub fn derive_run_id(spec_digest: &str, now_ms: u64, pid: u32) -> String {
     format!("run-{now_ms}-{}", &digest[..12])
 }
 
+static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
 pub fn write_json_atomic(path: &Path, value: &Json) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)
             .map_err(|error| format!("cannot create {}: {error}", parent.display()))?;
     }
-    let temp = path.with_extension(format!("tmp-{}-{}", std::process::id(), now_unix_ms()));
+    let serial = TEMP_COUNTER.fetch_add(1, Ordering::SeqCst);
+    let filename = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("json");
+    let temp = path.with_file_name(format!(
+        ".{filename}.tmp-{}-{}-{serial}",
+        std::process::id(),
+        now_unix_ms()
+    ));
     let encoded = format!("{}\n", json::encode(value));
-    fs::write(&temp, encoded)
-        .map_err(|error| format!("cannot write {}: {error}", temp.display()))?;
+    {
+        let mut file = File::create(&temp)
+            .map_err(|error| format!("cannot write {}: {error}", temp.display()))?;
+        file.write_all(encoded.as_bytes())
+            .map_err(|error| format!("cannot write {}: {error}", temp.display()))?;
+        file.flush()
+            .map_err(|error| format!("cannot flush {}: {error}", temp.display()))?;
+        file.sync_all()
+            .map_err(|error| format!("cannot sync {}: {error}", temp.display()))?;
+    }
     fs::rename(&temp, path).map_err(|error| {
         let _ = fs::remove_file(&temp);
         format!("cannot rename {}: {error}", path.display())
-    })
+    })?;
+    if let Some(parent) = path.parent() {
+        if let Ok(dir) = File::open(parent) {
+            let _ = dir.sync_all();
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

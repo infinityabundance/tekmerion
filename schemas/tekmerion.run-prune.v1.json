@@ -1,0 +1,57 @@
+{
+  "$id": "tekmerion.run-prune/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion bounded run retention prune result (v1)",
+  "description": "Deterministic bounded-retention result: which old terminal runs were (or would be) removed, which runs were protected (active/running/paused, newest, reuse-source, unreadable meta), and the byte/run counts before and after. Protected runs are never destroyed even when the policy bound is exceeded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "dry_run",
+    "removed",
+    "removed_bytes",
+    "removed_run_ids",
+    "retained",
+    "protected",
+    "bytes_before",
+    "bytes_after",
+    "runs_before",
+    "runs_after",
+    "within_bounds",
+    "policy",
+    "note"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.run-prune/1" },
+    "dry_run": { "type": "boolean" },
+    "removed": { "type": "integer", "minimum": 0 },
+    "removed_bytes": { "type": "integer", "minimum": 0 },
+    "removed_run_ids": { "type": "array", "items": { "type": "string" } },
+    "retained": { "type": "array", "items": { "type": "string" } },
+    "protected": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["run_id", "reason"],
+        "properties": {
+          "run_id": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "bytes_before": { "type": "integer", "minimum": 0 },
+    "bytes_after": { "type": "integer", "minimum": 0 },
+    "runs_before": { "type": "integer", "minimum": 0 },
+    "runs_after": { "type": "integer", "minimum": 0 },
+    "within_bounds": { "type": "boolean" },
+    "policy": {
+      "type": "object",
+      "required": ["max_runs", "max_total_bytes"],
+      "properties": {
+        "max_runs": { "type": "integer", "minimum": 1 },
+        "max_total_bytes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "note": { "type": "string", "minLength": 1 }
+  }
+}

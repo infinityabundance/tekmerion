@@ -212,6 +212,7 @@ pub mod rss_sampler;
 pub mod run_traces_inject;
 pub mod sampled_mutation;
 pub mod scalar_calculus_metrics;
+pub mod schema_conformance;
 pub mod schema_validate;
 pub mod script_gate;
 pub mod script_support;

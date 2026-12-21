@@ -11,7 +11,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
 use crate::tools::execution_event::{
-    Eta, ExecutionEvent, Phase, Progress, Resources, RunMeta, RunPaths, RunStore,
+    Eta, ExecutionEvent, JournalCompleteness, Phase, Progress, Resources, RunMeta, RunPaths,
+    RunStore,
 };
 use crate::tools::json::{self, Json};
 use crate::tools::observability::{replay_events, ErrorClass, StructuredError};
@@ -74,6 +75,119 @@ fn sorted_runs(store: &RunStore) -> Result<Vec<(RunMeta, RunPaths)>, StructuredE
     Ok(runs)
 }
 
+/// A resolved run selector where meta may be missing/corrupt; callers exposing
+/// status/inspect/explain/replay report that explicitly instead of hiding it.
+#[derive(Clone, Debug)]
+pub struct ResolvedRun {
+    pub run_id: String,
+    pub meta: RunMeta,
+    pub meta_status: String,
+    pub meta_error: Option<String>,
+    pub paths: RunPaths,
+}
+
+fn placeholder_meta(run_id: &str) -> RunMeta {
+    RunMeta {
+        schema: "tekmerion.run-meta/1".to_string(),
+        run_id: run_id.to_string(),
+        correlation_id: run_id.to_string(),
+        operation: "unavailable".to_string(),
+        target: "unavailable".to_string(),
+        target_kind: "unknown".to_string(),
+        input_digest: None,
+        spec_digest: "unavailable".to_string(),
+        started_unix_ms: 0,
+        updated_unix_ms: 0,
+        status: "corrupt".to_string(),
+        verdict: None,
+        exit_code: None,
+        pid: 0,
+        tool_version: "unknown".to_string(),
+        spec: None,
+        reused_from: None,
+    }
+}
+
+/// Resolve a selector over every run directory (including corrupt meta) so
+/// status/inspect/explain can report corruption rather than fail opaquely.
+pub fn resolve_selector_lenient(
+    store: &RunStore,
+    selector: &str,
+) -> Result<ResolvedRun, StructuredError> {
+    let trimmed = selector.trim();
+    if trimmed.is_empty() {
+        return Err(not_found("run selector is empty", selector));
+    }
+    let mut entries = store.list_run_entries().map_err(internal)?;
+    entries.sort_by(|a, b| {
+        let a_key = (
+            a.meta.as_ref().map(|m| m.started_unix_ms).unwrap_or(0),
+            &a.run_id,
+        );
+        let b_key = (
+            b.meta.as_ref().map(|m| m.started_unix_ms).unwrap_or(0),
+            &b.run_id,
+        );
+        a_key.cmp(&b_key)
+    });
+    let to_resolved = |entry: &crate::tools::execution_event::RunEntry| -> ResolvedRun {
+        match (&entry.meta, &entry.meta_error) {
+            (Some(meta), _) => ResolvedRun {
+                run_id: meta.run_id.clone(),
+                meta: meta.clone(),
+                meta_status: "ok".to_string(),
+                meta_error: None,
+                paths: entry.paths.clone(),
+            },
+            (None, error) => ResolvedRun {
+                run_id: entry.run_id.clone(),
+                meta: placeholder_meta(&entry.run_id),
+                meta_status: if entry.paths.meta.exists() {
+                    "corrupt".to_string()
+                } else {
+                    "missing".to_string()
+                },
+                meta_error: error.clone(),
+                paths: entry.paths.clone(),
+            },
+        }
+    };
+    if trimmed == "latest" || trimmed == "previous" {
+        if entries.is_empty() {
+            return Err(not_found(
+                format!("no runs are recorded in {}", store.root.display()),
+                trimmed,
+            ));
+        }
+        if trimmed == "latest" {
+            return Ok(to_resolved(entries.last().unwrap()));
+        }
+        if entries.len() < 2 {
+            return Err(not_found(
+                "only one run is recorded; `previous` requires at least two runs",
+                trimmed,
+            ));
+        }
+        return Ok(to_resolved(&entries[entries.len() - 2]));
+    }
+    if let Some(found) = entries.iter().find(|entry| entry.run_id == trimmed) {
+        return Ok(to_resolved(found));
+    }
+    let matches: Vec<&crate::tools::execution_event::RunEntry> = entries
+        .iter()
+        .filter(|entry| entry.run_id.starts_with(trimmed))
+        .collect();
+    match matches.len() {
+        0 => Err(not_found(format!("run {selector:?} not found"), selector)),
+        1 => Ok(to_resolved(matches[0])),
+        _ => {
+            let candidates: Vec<String> =
+                matches.iter().map(|entry| entry.run_id.clone()).collect();
+            Err(ambiguous(selector, &candidates))
+        }
+    }
+}
+
 /// Resolve a run selector deterministically. `latest` is the newest run by
 /// `(started_unix_ms, run_id)` and `previous` is the one before it; a missing or
 /// ambiguous selector fails closed instead of guessing.
@@ -81,47 +195,181 @@ pub fn resolve_selector(
     store: &RunStore,
     selector: &str,
 ) -> Result<(RunMeta, RunPaths), StructuredError> {
-    let trimmed = selector.trim();
-    if trimmed.is_empty() {
-        return Err(not_found("run selector is empty", selector));
+    let resolved = resolve_selector_lenient(store, selector)?;
+    if resolved.meta_status != "ok" {
+        let detail = resolved
+            .meta_error
+            .clone()
+            .unwrap_or_else(|| format!("meta.json is {}", resolved.meta_status));
+        return Err(internal(format!(
+            "corrupt run directory {}: {detail}",
+            resolved.paths.dir.display()
+        )));
     }
-    let runs = sorted_runs(store)?;
-    if trimmed == "latest" || trimmed == "previous" {
-        if runs.is_empty() {
-            return Err(not_found(
-                format!("no runs are recorded in {}", store.root.display()),
-                trimmed,
-            ));
+    Ok((resolved.meta, resolved.paths))
+}
+
+/// Shared explicit record integrity fields for status/explain/events/wait.
+fn insert_journal_fields(
+    map: &mut BTreeMap<String, Json>,
+    report: &crate::tools::execution_event::JournalReport,
+) {
+    let authoritative = report.is_authoritative();
+    map.insert(
+        "journal_status".into(),
+        Json::Str(report.status.as_str().to_string()),
+    );
+    map.insert("journal_complete".into(), Json::Bool(report.is_complete()));
+    map.insert("journal_authoritative".into(), Json::Bool(authoritative));
+    map.insert("authoritative".into(), Json::Bool(authoritative));
+    map.insert("meta_status".into(), Json::Str(report.meta_status.clone()));
+    map.insert(
+        "meta_error".into(),
+        report
+            .meta_error
+            .clone()
+            .map(Json::Str)
+            .unwrap_or(Json::Null),
+    );
+    map.insert(
+        "result_error".into(),
+        report
+            .result_error
+            .clone()
+            .map(Json::Str)
+            .unwrap_or(Json::Null),
+    );
+    map.insert(
+        "journal_issues".into(),
+        Json::Arr(report.issues.iter().cloned().map(Json::Str).collect()),
+    );
+    map.insert(
+        "complete_line_count".into(),
+        Json::Num(report.complete_line_count as f64),
+    );
+}
+
+/// Reconstruct a compact execution summary strictly from recorded events and
+/// (when authoritative) result.json. Missing data is reported as unavailable.
+pub fn reconstruct_summary(
+    events: &[ExecutionEvent],
+    result: Option<&Json>,
+    authoritative: bool,
+) -> Json {
+    let mut phases: Vec<String> = Vec::new();
+    let mut achievements: Vec<Json> = Vec::new();
+    let mut obstructions: Vec<Json> = Vec::new();
+    let mut peak_rss: Option<u64> = None;
+    for event in events {
+        if !phases.contains(&event.phase) {
+            phases.push(event.phase.clone());
         }
-        if trimmed == "latest" {
-            return Ok(runs[runs.len() - 1].clone());
+        if let Some(peak) = event.resources.peak_rss_bytes {
+            peak_rss = Some(peak_rss.map_or(peak, |current| current.max(peak)));
         }
-        if runs.len() < 2 {
-            return Err(not_found(
-                "only one run is recorded; `previous` requires at least two runs",
-                trimmed,
-            ));
+        if matches!(
+            event.event.as_str(),
+            "discovery" | "phase.completed" | "obligation.completed"
+        ) {
+            achievements.push(Json::object([
+                ("sequence", Json::Num(event.sequence as f64)),
+                ("phase", Json::Str(event.phase.clone())),
+                ("event", Json::Str(event.event.clone())),
+                (
+                    "detail",
+                    event.detail.clone().map(Json::Str).unwrap_or(Json::Null),
+                ),
+                (
+                    "obligation_id",
+                    event
+                        .obligation_id
+                        .clone()
+                        .map(Json::Str)
+                        .unwrap_or(Json::Null),
+                ),
+            ]));
         }
-        return Ok(runs[runs.len() - 2].clone());
+        if event.error.is_some()
+            || matches!(
+                event.event.as_str(),
+                "diagnostic" | "stall" | "obstruction" | "error"
+            )
+        {
+            obstructions.push(Json::object([
+                ("sequence", Json::Num(event.sequence as f64)),
+                ("phase", Json::Str(event.phase.clone())),
+                ("event", Json::Str(event.event.clone())),
+                (
+                    "code",
+                    event
+                        .error
+                        .as_ref()
+                        .map(|error| Json::Str(error.code.clone()))
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "detail",
+                    event.detail.clone().map(Json::Str).unwrap_or(Json::Null),
+                ),
+            ]));
+        }
     }
-    if let Some(found) = runs.iter().find(|(meta, _)| meta.run_id == trimmed) {
-        return Ok(found.clone());
-    }
-    let matches: Vec<&(RunMeta, RunPaths)> = runs
-        .iter()
-        .filter(|(meta, _)| meta.run_id.starts_with(trimmed))
-        .collect();
-    match matches.len() {
-        0 => Err(not_found(format!("run {selector:?} not found"), selector)),
-        1 => Ok(matches[0].clone()),
-        _ => {
-            let candidates: Vec<String> = matches
-                .iter()
-                .map(|(meta, _)| meta.run_id.clone())
-                .collect();
-            Err(ambiguous(selector, &candidates))
-        }
-    }
+    let recorded_verdict = result
+        .and_then(|value| value.get("verdict"))
+        .cloned()
+        .unwrap_or(Json::Null);
+    let authoritative_verdict = if authoritative {
+        recorded_verdict.clone()
+    } else {
+        Json::Null
+    };
+    let mut map = BTreeMap::new();
+    map.insert(
+        "phases".into(),
+        Json::Arr(phases.into_iter().map(Json::Str).collect()),
+    );
+    map.insert("achievements".into(), Json::Arr(achievements));
+    map.insert("obstructions".into(), Json::Arr(obstructions));
+    map.insert(
+        "peak_rss_from_events_bytes".into(),
+        peak_rss
+            .map(|value| Json::Num(value as f64))
+            .unwrap_or(Json::Null),
+    );
+    map.insert(
+        "last_event_resources".into(),
+        events
+            .last()
+            .map(|event| event.resources.to_json())
+            .unwrap_or(Json::Null),
+    );
+    map.insert(
+        "verdict".into(),
+        Json::object([
+            ("value", authoritative_verdict),
+            ("recorded", recorded_verdict),
+            ("authoritative", Json::Bool(authoritative)),
+            (
+                "source",
+                Json::Str(
+                    if authoritative {
+                        "result.json"
+                    } else {
+                        "unavailable"
+                    }
+                    .to_string(),
+                ),
+            ),
+        ]),
+    );
+    map.insert(
+        "note".into(),
+        Json::Str(
+            "reconstructed only from recorded events.ndjson and (when authoritative) result.json; observational event successes never establish a verified verdict"
+                .to_string(),
+        ),
+    );
+    Json::Obj(map)
 }
 
 fn read_events_required(
@@ -186,22 +434,36 @@ pub fn run_status_json(
     include_critical_path: bool,
     since: Option<RunEventSince>,
 ) -> Result<Json, StructuredError> {
-    let (meta, paths) = resolve_selector(store, selector)?;
-    let all_events = read_events_required(store, &paths)?;
+    let resolved = resolve_selector_lenient(store, selector)?;
+    let meta = resolved.meta;
+    let paths = resolved.paths;
+    let report = store.journal_report(&paths);
+    let all_events = report.events.clone();
     let events: Vec<ExecutionEvent> = all_events
         .iter()
         .filter(|event| since.is_none_or(|filter| event_passes_run_since(event, filter)))
         .cloned()
         .collect();
-    let result = read_result_required(store, &paths)?;
+    let result = store.read_result(&paths).ok().flatten();
+    let authoritative = report.is_authoritative();
     let last = last_event_phase(&events);
-    let (verdict, exit_code, outcome_class) = result_verdict(result.as_ref());
-    let journal_sha = store.journal_sha256(&paths).unwrap_or_default();
-    let process_alive = if meta.status == "running" || meta.status == "paused" {
-        Some(proc::process_alive(meta.pid))
+    let (recorded_verdict, recorded_exit, recorded_outcome) = result_verdict(result.as_ref());
+    let (verdict, exit_code, outcome_class) = if authoritative {
+        (
+            recorded_verdict.clone(),
+            recorded_exit.clone(),
+            recorded_outcome.clone(),
+        )
     } else {
-        None
+        (Json::Null, Json::Null, Json::Null)
     };
+    let journal_sha = store.journal_sha256(&paths).unwrap_or_default();
+    let process_alive =
+        if resolved.meta_status == "ok" && (meta.status == "running" || meta.status == "paused") {
+            Some(proc::process_alive(meta.pid))
+        } else {
+            None
+        };
     let mut unavailable = BTreeMap::new();
     if last.is_none() {
         unavailable.insert(
@@ -234,6 +496,35 @@ pub fn run_status_json(
             "exit_code".to_string(),
             format!("result.json is not present yet (status={})", meta.status),
         );
+    } else if !authoritative {
+        unavailable.insert(
+            "verdict".to_string(),
+            format!(
+                "journal status is {}; recorded result is not authoritative evidence and is not reported as a verified verdict",
+                report.status.as_str()
+            ),
+        );
+        unavailable.insert(
+            "exit_code".to_string(),
+            format!(
+                "journal status is {}; recorded exit_code is not authoritative",
+                report.status.as_str()
+            ),
+        );
+    }
+    if !authoritative {
+        unavailable.insert(
+            "authoritative".to_string(),
+            format!(
+                "journal status is {} (issues: {})",
+                report.status.as_str(),
+                if report.issues.is_empty() {
+                    "none recorded".to_string()
+                } else {
+                    report.issues.join("; ")
+                }
+            ),
+        );
     }
     if process_alive.is_none() {
         unavailable.insert(
@@ -253,6 +544,7 @@ pub fn run_status_json(
     map.insert("target".into(), Json::Str(meta.target.clone()));
     map.insert("target_kind".into(), Json::Str(meta.target_kind.clone()));
     map.insert("status".into(), Json::Str(meta.status.clone()));
+    insert_journal_fields(&mut map, &report);
     map.insert(
         "phase".into(),
         last.map(|event| Json::Str(event.phase.clone()))
@@ -301,6 +593,7 @@ pub fn run_status_json(
             .unwrap_or(Json::Null),
     );
     map.insert("verdict".into(), verdict);
+    map.insert("recorded_verdict".into(), recorded_verdict);
     map.insert("exit_code".into(), exit_code);
     map.insert("outcome_class".into(), outcome_class);
     map.insert(
@@ -341,7 +634,11 @@ pub fn run_status_json(
             Json::Str(journal_sha)
         },
     );
-    let can_resume = meta.status == "paused";
+    map.insert(
+        "reconstructed".into(),
+        reconstruct_summary(&all_events, result.as_ref(), authoritative),
+    );
+    let can_resume = resolved.meta_status == "ok" && meta.status == "paused";
     let resume_command = if can_resume {
         Json::Str(format!("tekmerion runs resume {}", meta.run_id))
     } else {
@@ -381,7 +678,13 @@ pub fn run_status_json(
         ),
     );
     if include_critical_path {
-        let critical = build_critical_path(repo_root, &meta, &paths, &all_events, result.as_ref());
+        let critical = build_critical_path(
+            repo_root,
+            &meta,
+            &paths,
+            &all_events,
+            if authoritative { result.as_ref() } else { None },
+        );
         map.insert("critical_path".into(), critical);
     }
     Ok(Json::Obj(map))
@@ -512,10 +815,16 @@ pub fn wait_run(
         std::thread::sleep(Duration::from_millis(sleep_for));
     }
     let waited_ms = started.elapsed().as_secs_f64() * 1000.0;
-    let events = read_events_required(store, &paths)?;
-    let result = read_result_required(store, &paths)?;
+    let report = store.journal_report(&paths);
+    let events = report.events.clone();
+    let result = store.read_result(&paths).ok().flatten();
+    let authoritative = report.is_authoritative();
     let last = events.last();
-    let (verdict, exit_code, outcome_class) = result_verdict(result.as_ref());
+    let (verdict, exit_code, outcome_class) = if authoritative {
+        result_verdict(result.as_ref())
+    } else {
+        (Json::Null, Json::Null, Json::Null)
+    };
     let process_alive = if meta.status == "running" || meta.status == "paused" {
         Some(proc::process_alive(meta.pid))
     } else {
@@ -538,6 +847,7 @@ pub fn wait_run(
     );
     map.insert("poll_interval_ms".into(), Json::Num(poll_interval as f64));
     map.insert("status".into(), Json::Str(meta.status.clone()));
+    insert_journal_fields(&mut map, &report);
     map.insert(
         "phase".into(),
         last.map(|event| Json::Str(event.phase.clone()))
@@ -575,7 +885,13 @@ pub fn wait_run(
     if include_critical_path {
         map.insert(
             "critical_path".into(),
-            build_critical_path(repo_root, &meta, &paths, &events, result.as_ref()),
+            build_critical_path(
+                repo_root,
+                &meta,
+                &paths,
+                &events,
+                if authoritative { result.as_ref() } else { None },
+            ),
         );
     }
     Ok((Json::Obj(map), outcome_exit_code))
@@ -632,22 +948,39 @@ pub fn run_events_json(
     selector: &str,
     since: Option<RunEventSince>,
 ) -> Result<Json, StructuredError> {
-    let (meta, paths) = resolve_selector(store, selector)?;
-    let events = read_events_required(store, &paths)?;
+    let resolved = resolve_selector_lenient(store, selector)?;
+    let meta = resolved.meta;
+    let paths = resolved.paths;
+    let report = store.journal_report(&paths);
+    let events = report.events.clone();
     let total = events.len();
-    let kept: Vec<Json> = events
+    let filtered: Vec<&ExecutionEvent> = events
         .iter()
         .filter(|event| since.is_none_or(|filter| event_passes_run_since(event, filter)))
-        .map(ExecutionEvent::to_json)
         .collect();
+    let kept: Vec<Json> = filtered.iter().map(|event| event.to_json()).collect();
+    let next_sequence = filtered
+        .last()
+        .map(|event| event.sequence + 1)
+        .or_else(|| match since {
+            Some(RunEventSince::Sequence(min)) => Some(min),
+            _ => events.last().map(|event| event.sequence + 1),
+        })
+        .unwrap_or(0);
+    let last_event_id = filtered.last().map(|event| event.event_id());
     let journal_sha = store.journal_sha256(&paths).unwrap_or_default();
     let mut map = BTreeMap::new();
     map.insert("schema".into(), Json::Str(RUN_EVENTS_SCHEMA.to_string()));
     map.insert("run_id".into(), Json::Str(meta.run_id.clone()));
     map.insert("status".into(), Json::Str(meta.status.clone()));
+    insert_journal_fields(&mut map, &report);
     map.insert(
         "verdict".into(),
-        meta.verdict.clone().map(Json::Str).unwrap_or(Json::Null),
+        if report.is_authoritative() && resolved.meta_status == "ok" {
+            meta.verdict.clone().map(Json::Str).unwrap_or(Json::Null)
+        } else {
+            Json::Null
+        },
     );
     map.insert(
         "journal_path".into(),
@@ -663,6 +996,11 @@ pub fn run_events_json(
     );
     map.insert("event_count".into(), Json::Num(total as f64));
     map.insert("returned_count".into(), Json::Num(kept.len() as f64));
+    map.insert("next_sequence".into(), Json::Num(next_sequence as f64));
+    map.insert(
+        "last_event_id".into(),
+        last_event_id.map(Json::Str).unwrap_or(Json::Null),
+    );
     map.insert(
         "since".into(),
         match since {
@@ -1299,14 +1637,19 @@ pub fn run_explain_json(
     include_critical_path: bool,
     since: Option<RunEventSince>,
 ) -> Result<Json, StructuredError> {
-    let (meta, paths) = resolve_selector(store, selector)?;
-    let all_events = read_events_required(store, &paths)?;
+    let resolved = resolve_selector_lenient(store, selector)?;
+    let meta = resolved.meta;
+    let paths = resolved.paths;
+    let report = store.journal_report(&paths);
+    let all_events = report.events.clone();
     let events: Vec<ExecutionEvent> = all_events
         .iter()
         .filter(|event| since.is_none_or(|filter| event_passes_run_since(event, filter)))
         .cloned()
         .collect();
-    let result = read_result_required(store, &paths)?;
+    let result = store.read_result(&paths).ok().flatten();
+    let authoritative = report.is_authoritative();
+    let effective_result = if authoritative { result.as_ref() } else { None };
     let journal_sha = store.journal_sha256(&paths).unwrap_or_default();
     let timeline = build_phase_timeline(&events, &meta.status);
 
@@ -1357,36 +1700,39 @@ pub fn run_explain_json(
     }
 
     let mut unavailable = BTreeMap::new();
-    let (verdict, exit_code, outcome_class) = result_verdict(result.as_ref());
-    let reason_code = result
-        .as_ref()
+    let (recorded_verdict, recorded_exit, recorded_outcome) = result_verdict(result.as_ref());
+    let (verdict, exit_code, outcome_class) = if authoritative {
+        (
+            recorded_verdict.clone(),
+            recorded_exit.clone(),
+            recorded_outcome.clone(),
+        )
+    } else {
+        (Json::Null, Json::Null, Json::Null)
+    };
+    let reason_code = effective_result
         .and_then(|r| r.get("verdict_reason"))
         .and_then(|r| r.get("code"))
         .cloned()
         .unwrap_or(Json::Null);
-    let reason_message = result
-        .as_ref()
+    let reason_message = effective_result
         .and_then(|r| r.get("verdict_reason"))
         .and_then(|r| r.get("message"))
         .cloned()
         .unwrap_or(Json::Null);
-    let duration_ms = result
-        .as_ref()
+    let duration_ms = effective_result
         .and_then(|r| r.get("duration_ms"))
         .cloned()
         .unwrap_or(Json::Null);
-    let peak_memory_bytes = result
-        .as_ref()
+    let peak_memory_bytes = effective_result
         .and_then(|r| r.get("peak_memory_bytes"))
         .cloned()
         .unwrap_or(Json::Null);
-    let result_diagnostic = result
-        .as_ref()
+    let result_diagnostic = effective_result
         .and_then(|r| r.get("diagnostic"))
         .cloned()
         .unwrap_or(Json::Null);
-    let diagnostic_code = result
-        .as_ref()
+    let diagnostic_code = effective_result
         .and_then(|r| r.get("diagnostic_code"))
         .cloned()
         .unwrap_or(Json::Null);
@@ -1414,6 +1760,25 @@ pub fn run_explain_json(
             "no completion report yet; use `runs wait`/`runs status` or inspect the event timeline"
                 .to_string(),
         );
+    } else if !authoritative {
+        unavailable.insert(
+            "verdict".to_string(),
+            format!(
+                "journal status is {}; recorded result is not authoritative evidence and is not reported as a verified verdict",
+                report.status.as_str()
+            ),
+        );
+        unavailable.insert(
+            "reason".to_string(),
+            format!("journal status is {}", report.status.as_str()),
+        );
+        unavailable.insert(
+            "guarantees".to_string(),
+            format!(
+                "journal status is {}; completion-report guarantees are not treated as authoritative",
+                report.status.as_str()
+            ),
+        );
     }
     if discoveries.is_empty() {
         unavailable.insert(
@@ -1427,20 +1792,18 @@ pub fn run_explain_json(
             "no obstruction/diagnostic/stall event was recorded in this journal".to_string(),
         );
     }
-    let next_actions = result
-        .as_ref()
+    let next_actions = effective_result
         .and_then(|r| r.get("next_actions"))
         .and_then(Json::as_array)
         .map(|items| items.to_vec())
         .unwrap_or_default();
-    if next_actions.is_empty() && result.is_some() {
+    if next_actions.is_empty() && effective_result.is_some() {
         unavailable.insert(
             "next_actions".to_string(),
             "the completion report recorded no next_actions".to_string(),
         );
     }
-    let budget = result
-        .as_ref()
+    let budget = effective_result
         .and_then(|r| r.get("budget"))
         .cloned()
         .unwrap_or(Json::Null);
@@ -1475,7 +1838,13 @@ pub fn run_explain_json(
     map.insert("target".into(), Json::Str(meta.target.clone()));
     map.insert("target_kind".into(), Json::Str(meta.target_kind.clone()));
     map.insert("status".into(), Json::Str(meta.status.clone()));
+    insert_journal_fields(&mut map, &report);
     map.insert("verdict".into(), verdict);
+    map.insert("recorded_verdict".into(), recorded_verdict);
+    map.insert(
+        "reconstructed".into(),
+        reconstruct_summary(&all_events, result.as_ref(), authoritative),
+    );
     map.insert("verdict_reason_code".into(), reason_code);
     map.insert("verdict_reason_message".into(), reason_message);
     map.insert("exit_code".into(), exit_code);
@@ -1566,64 +1935,56 @@ pub fn run_explain_json(
         Json::object([
             (
                 "verdict",
-                result
-                    .as_ref()
+                effective_result
                     .and_then(|r| r.get("verdict"))
                     .cloned()
                     .unwrap_or(Json::Null),
             ),
             (
                 "verdict_reason",
-                result
-                    .as_ref()
+                effective_result
                     .and_then(|r| r.get("verdict_reason"))
                     .cloned()
                     .unwrap_or(Json::Null),
             ),
             (
                 "guarantees",
-                result
-                    .as_ref()
+                effective_result
                     .and_then(|r| r.get("guarantees"))
                     .cloned()
                     .unwrap_or(Json::Null),
             ),
             (
                 "independent_checker",
-                result
-                    .as_ref()
+                effective_result
                     .and_then(|r| r.get("independent_checker"))
                     .cloned()
                     .unwrap_or(Json::Null),
             ),
             (
                 "obligations",
-                result
-                    .as_ref()
+                effective_result
                     .and_then(|r| r.get("obligations"))
                     .cloned()
                     .unwrap_or(Json::Null),
             ),
             (
                 "evidence",
-                result
-                    .as_ref()
+                effective_result
                     .and_then(|r| r.get("evidence"))
                     .cloned()
                     .unwrap_or(Json::Null),
             ),
             (
                 "execution_reuse",
-                result
-                    .as_ref()
+                effective_result
                     .and_then(|r| r.get("execution_reuse"))
                     .cloned()
                     .unwrap_or(Json::Null),
             ),
             (
                 "receipt_hash",
-                result
-                    .as_ref()
+                effective_result
                     .and_then(|r| r.get("receipt_hash"))
                     .cloned()
                     .unwrap_or(Json::Null),
@@ -1647,7 +2008,7 @@ pub fn run_explain_json(
     if include_critical_path {
         map.insert(
             "critical_path".into(),
-            build_critical_path(repo_root, &meta, &paths, &all_events, result.as_ref()),
+            build_critical_path(repo_root, &meta, &paths, &all_events, effective_result),
         );
     }
     Ok(Json::Obj(map))
@@ -1699,6 +2060,25 @@ fn validate_reusable_evidence(
     meta: &RunMeta,
     paths: &RunPaths,
 ) -> Result<(Json, Json), String> {
+    let report = store.journal_report(paths);
+    if report.meta_status != "ok" {
+        return Err(format!(
+            "journal meta is {}: {}",
+            report.meta_status,
+            report.meta_error.clone().unwrap_or_default()
+        ));
+    }
+    if report.status != JournalCompleteness::Complete {
+        return Err(format!(
+            "journal completeness is {} ({}); incomplete or corrupt journal is not authoritative evidence",
+            report.status.as_str(),
+            if report.issues.is_empty() {
+                "no further detail".to_string()
+            } else {
+                report.issues.join("; ")
+            }
+        ));
+    }
     let result = store
         .read_result(paths)
         .map_err(|error| format!("result unreadable: {error}"))?
@@ -1792,9 +2172,7 @@ fn validate_reusable_evidence(
             "journal digest mismatch (recorded {recorded_journal_sha}, current {current_journal_sha})"
         ));
     }
-    let events = store
-        .read_events(paths)
-        .map_err(|error| format!("journal unreadable: {error}"))?;
+    let events = report.events.clone();
     let replay =
         replay_events(&events).map_err(|error| format!("journal replay failed: {error}"))?;
     let verdict_event = replay.get("verdict_event");
@@ -2004,6 +2382,25 @@ pub fn lookup_reuse(store: &RunStore, request: &ReuseRequest<'_>) -> ReuseLookup
     let mut reasons = Vec::new();
     let mut differences = Vec::new();
     let mut considered_run_id = None;
+    // A pruned or missing reuse source is detected explicitly so reuse fails
+    // closed with a reason instead of silently breaking.
+    let present_ids: BTreeSet<String> = runs.iter().map(|(meta, _)| meta.run_id.clone()).collect();
+    for (meta, _paths) in runs.iter() {
+        if let Some(source) = &meta.reused_from {
+            if !present_ids.contains(source) {
+                let reason = format!(
+                    "reused run {} references source run {source} which is no longer present in the state directory (pruned or removed); failing closed to recomputation",
+                    meta.run_id
+                );
+                if !reasons.contains(&reason) {
+                    reasons.push(reason);
+                }
+                if considered_run_id.is_none() {
+                    considered_run_id = Some(source.clone());
+                }
+            }
+        }
+    }
     for (run_id, reason) in integrity_failures.iter().take(5) {
         reasons.push(format!(
             "equivalent verified run {run_id} failed evidence integrity checks ({reason}); failing closed to recomputation"

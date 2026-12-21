@@ -1,0 +1,16 @@
+{
+  "$id": "tekmerion.search/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion deterministic search result (v1)",
+  "description": "Read-only classified search over committed ledgers and command vocabularies; results never resolve a single target and are deterministically paginated.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema"],
+  "properties": {
+    "schema": { "const": "tekmerion.search/1" },
+    "counts": { "type": "object" },
+    "limit": { "type": ["integer", "null"], "minimum": 0 },
+    "matches": { "type": "array" },
+    "pagination": { "type": "object" }
+  }
+}

@@ -227,7 +227,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tests/test_dev_jail.py` | 169 | 5759 | `tests` | T11.131.8 | P0 | ported | 6 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_doctrine_progress.py` | 278 | 11900 | `tests` | T11.131.8 | P0 | ported | 5 | `tests/t11_131_8c_python_test_batch.rs` |
 | `tests/test_dsfb_discovery.py` | 602 | 25717 | `tests` | T11.131.8 | P0 | pending | 3 | `tests/test_dsfb_discovery.rs` |
-| `tests/test_engine_prediction.py` | 783 | 35132 | `tests` | T11.131.8 | P0 | pending | 4 | `tests/test_engine_prediction.rs` |
+| `tests/test_engine_prediction.py` | 783 | 35132 | `tests` | T11.131.8 | P0 | pending | 5 | `tests/test_engine_prediction.rs` |
 | `tests/test_evidence_source_identity.py` | 165 | 6353 | `tests` | T11.131.8 | P0 | ported | 7 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_evidence_store.py` | 695 | 29657 | `tests` | T11.131.8 | P0 | pending | 4 | `tests/test_evidence_store.rs` |
 | `tests/test_extract_sealed_queries.py` | 114 | 4243 | `tests` | T11.131.8 | P0 | ported | 3 | `tests/t11_131_8a_python_test_batch.rs` |
@@ -321,7 +321,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/dev_corpus_tomont_real.py` | 1197 | 46841 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 9 | `src/bin/dev_corpus_tomont_real.rs` |
 | `tools/doctrine_progress.py` | 1597 | 76450 | `measurement` | T11.131.3 | P0 | ported | 16 | `src/bin/doctrine_progress.rs` |
 | `tools/emission_census.py` | 399 | 15271 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 67 | `src/bin/emission_census.rs` |
-| `tools/engine_prediction.py` | 1508 | 60912 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 10 | `src/bin/engine_prediction.rs` |
+| `tools/engine_prediction.py` | 1508 | 60912 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 11 | `src/bin/engine_prediction.rs` |
 | `tools/evidence_dimensions.py` | 9533 | 407616 | `reference-api` | T11.131.2 | P0 | ported | 257 | `src/tools/evidence_dimensions.rs` |
 | `tools/evidence_store.py` | 2307 | 92918 | `evidence-benchmark` | T11.131.4 | P0 | ported | 16 | `src/bin/evidence_store.rs` |
 | `tools/extract_sealed_queries.py` | 268 | 9774 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 22 | `src/bin/extract_sealed_queries.rs` |

@@ -29,7 +29,9 @@ use tekmerion::tools::coverage::{self, CoverageFilters};
 use tekmerion::tools::diagnostics;
 use tekmerion::tools::doctor;
 use tekmerion::tools::evidence_intelligence;
-use tekmerion::tools::execution_event::{now_unix_ms, validate_run_id, RunStore};
+use tekmerion::tools::execution_event::{
+    now_unix_ms, parse_size, validate_run_id, RetentionPolicy, RunStore,
+};
 use tekmerion::tools::failure_explain;
 use tekmerion::tools::flight_recorder;
 use tekmerion::tools::json::{self, Json};
@@ -812,6 +814,7 @@ fn print_help(topic: Option<&str>) {
                 println!("  replay <run-id>  (deterministic reconstruction from recorded events)");
                 println!("  compare <a> <b>  (compare two runs: verdict, reason, target, digests, event counts)");
                 println!("  stop <run-id>    (SIGTERM to the recorded process group/pid for detached runs)");
+                println!("  prune [--retain <N>] [--max-bytes <bytes|K|M|G>] [--dry-run]  (bounded retention; active/latest/reuse-source runs are never pruned)");
                 println!(
                     "run ids may be abbreviated to a unique prefix (e.g. `runs inspect run-123`)."
                 );
@@ -1632,6 +1635,119 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
     }
     let store = RunStore::new(&common.state_dir);
     match sub {
+        "prune" => {
+            let mut retain: Option<usize> = None;
+            let mut max_bytes: Option<u64> = None;
+            let mut dry_run = false;
+            let mut index = 1;
+            while index < args.len() {
+                match args[index].as_str() {
+                    "--retain" => match args.get(index + 1) {
+                        Some(value) => match value.trim().parse::<usize>() {
+                            Ok(parsed) if parsed > 0 => {
+                                retain = Some(parsed);
+                                index += 2;
+                            }
+                            _ => {
+                                return emit_error(
+                                    format,
+                                    &StructuredError::new(
+                                        ErrorClass::InvalidInput,
+                                        format!("--retain {value:?} must be a positive integer"),
+                                    ),
+                                )
+                            }
+                        },
+                        None => {
+                            return emit_error(
+                                format,
+                                &StructuredError::new(
+                                    ErrorClass::InvalidInput,
+                                    "--retain requires a positive integer",
+                                ),
+                            )
+                        }
+                    },
+                    "--max-bytes" => match args.get(index + 1) {
+                        Some(value) => match parse_size(value) {
+                            Some(parsed) if parsed > 0 => {
+                                max_bytes = Some(parsed);
+                                index += 2;
+                            }
+                            _ => {
+                                return emit_error(
+                                    format,
+                                    &StructuredError::new(
+                                        ErrorClass::InvalidInput,
+                                        format!("--max-bytes {value:?} must be a positive byte size (bytes or K/M/G suffix)"),
+                                    ),
+                                )
+                            }
+                        },
+                        None => {
+                            return emit_error(
+                                format,
+                                &StructuredError::new(
+                                    ErrorClass::InvalidInput,
+                                    "--max-bytes requires a byte size",
+                                ),
+                            )
+                        }
+                    },
+                    "--dry-run" => {
+                        dry_run = true;
+                        index += 1;
+                    }
+                    other if other.starts_with('-') => {
+                        return unknown_option(
+                            "runs prune",
+                            other,
+                            format,
+                            &["--retain <N>", "--max-bytes <bytes|K|M|G>", "--dry-run", "--format"],
+                        );
+                    }
+                    other => {
+                        return emit_error(
+                            format,
+                            &StructuredError::new(
+                                ErrorClass::InvalidInput,
+                                format!("runs prune takes no positional argument (got {other:?})"),
+                            ),
+                        )
+                    }
+                }
+            }
+            if global.contract.limit.is_some()
+                || global.contract.cursor.is_some()
+                || global.contract.since.is_some()
+            {
+                return contract_refusal(
+                    format,
+                    "runs prune",
+                    "--limit/--cursor/--since",
+                    "prune applies bounded retention and returns one report document",
+                    "remove --limit/--cursor/--since",
+                );
+            }
+            let policy = RetentionPolicy::resolve(retain, max_bytes);
+            match store.prune(&policy, dry_run) {
+                Ok(result) => {
+                    let doc = result.to_json();
+                    output_doc(
+                        global,
+                        "runs",
+                        &doc,
+                        format,
+                        &common.state_dir,
+                        common.quiet,
+                        render_prune_human,
+                    )
+                }
+                Err(message) => {
+                    emit_error(format, &StructuredError::new(ErrorClass::Internal, message))
+                }
+            }
+        }
         "list" => {
             let mut include_events = false;
             let mut index = 1;
@@ -2328,6 +2444,39 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
             emit_error(format, &error)
         }
     }
+}
+
+fn render_prune_human(doc: &Json) -> String {
+    let mut out = String::new();
+    out.push_str(&format!(
+        "prune dry_run={} removed={} removed_bytes={} retained={} runs_before={} runs_after={} bytes_before={} bytes_after={} within_bounds={}\n",
+        doc.get("dry_run").and_then(Json::as_bool).unwrap_or(false),
+        doc.get("removed").and_then(Json::as_u64).unwrap_or(0),
+        doc.get("removed_bytes").and_then(Json::as_u64).unwrap_or(0),
+        doc.get("retained").and_then(Json::as_array).map(|a| a.len()).unwrap_or(0),
+        doc.get("runs_before").and_then(Json::as_u64).unwrap_or(0),
+        doc.get("runs_after").and_then(Json::as_u64).unwrap_or(0),
+        doc.get("bytes_before").and_then(Json::as_u64).unwrap_or(0),
+        doc.get("bytes_after").and_then(Json::as_u64).unwrap_or(0),
+        doc.get("within_bounds").and_then(Json::as_bool).unwrap_or(false)
+    ));
+    if let Some(Json::Arr(removed)) = doc.get("removed_run_ids") {
+        for id in removed {
+            if let Some(id) = id.as_str() {
+                out.push_str(&format!("  removed: {id}\n"));
+            }
+        }
+    }
+    if let Some(Json::Arr(protected)) = doc.get("protected") {
+        for item in protected {
+            out.push_str(&format!(
+                "  protected: {} ({})\n",
+                item.get("run_id").and_then(Json::as_str).unwrap_or("?"),
+                item.get("reason").and_then(Json::as_str).unwrap_or("?")
+            ));
+        }
+    }
+    out
 }
 
 fn run_stop(store: &RunStore, selector: &str, format: OutputFormat) -> i32 {

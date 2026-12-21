@@ -321,12 +321,12 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
     },
     CommandHelp {
         name: "runs",
-        summary: "Inspect the local run journal: list | inspect | status | wait | events | explain | resume | replay | compare | stop (run id, unique prefix, or deterministic latest/previous).",
-        usage: "tekmerion runs <list|inspect|status|wait|events|explain|resume|replay|compare|stop> [run-id|latest|previous] [options]",
+        summary: "Inspect the local run journal: list | inspect | status | wait | events | explain | resume | replay | compare | stop | prune (run id, unique prefix, or deterministic latest/previous).",
+        usage: "tekmerion runs <list|inspect|status|wait|events|explain|resume|replay|compare|stop|prune> [run-id|latest|previous] [options]",
         arguments: &["<run-id>: exact run id, unique prefix, or deterministic latest/previous"],
         options: &[
-            "list", "inspect", "status", "wait", "events", "explain", "resume", "replay", "compare", "stop",
-            "--timeout <ms|s>", "--critical-path", "--replay", "--events",
+            "list", "inspect", "status", "wait", "events", "explain", "resume", "replay", "compare", "stop", "prune",
+            "--timeout <ms|s>", "--critical-path", "--replay", "--events", "--retain <N>", "--max-bytes <bytes|K|M|G>", "--dry-run",
             "--format", "--json", "--ndjson", "--schema", "--summary", "--fields <a,b>",
             "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>",
             "--limit <N>", "--cursor <token>", "--since <seq|elapsed|unix-ms>", "--artifact-ref",
@@ -346,6 +346,9 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
             "runs wait is bounded polling over the state directory and returns structured timeout/interrupted outcomes; it never blocks indefinitely",
             "runs explain reports phase timeline, obstructions/diagnostics, resources, verdict/guarantees and next actions from recorded events only; unavailable fields are explicit",
             "--critical-path adds a bounded JSON critical-path tree; unavailable dependency data is reported with a reason instead of inventing a path",
+            "bounded retention: TEKMERION_RUN_RETENTION (max runs, default 128) and TEKMERION_RUN_RETENTION_BYTES (max total run bytes, default 256M); `runs prune [--retain N] [--max-bytes SIZE] [--dry-run]` applies it deterministically. Active (running/paused), newest and reuse-source runs are never pruned; a pruned/missing reuse source fails reuse closed with a reason",
+            "journal completeness: status/inspect/explain/replay/events report journal_status complete|incomplete|truncated|missing-result|corrupt and meta_status; incomplete/corrupt journals are never authoritative evidence or a verified verdict, though available complete events are reconstructed with explicit warnings",
+            "events include deterministic event_id derived from run_id+sequence; run-events returns next_sequence so incremental --since polls return only newer events without duplicate payloads",
         ],
     },
     CommandHelp {
@@ -1184,6 +1187,10 @@ pub fn manifest_extension(repo_root: &Path) -> BTreeMap<String, Json> {
                 (
                     "obstruction_explanation_schema",
                     Json::Str("tekmerion.obstruction-explanation/1".to_string()),
+                ),
+                (
+                    "run_prune_schema",
+                    Json::Str(crate::tools::execution_event::RUN_PRUNE_SCHEMA.to_string()),
                 ),
             ]),
         ),

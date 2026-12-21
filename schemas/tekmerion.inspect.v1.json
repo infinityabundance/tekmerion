@@ -1,0 +1,17 @@
+{
+  "$id": "tekmerion.inspect/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion generic inspect document (v1)",
+  "description": "Read-only inspection of a run id, native certificate, claim, evidence-bundle manifest or task metadata. Never manufactures a verification verdict.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema"],
+  "properties": {
+    "schema": { "const": "tekmerion.inspect/1" },
+    "kind": { "type": "string" },
+    "target": { "type": ["string", "null"] },
+    "authority": { "type": "object" },
+    "run": { "type": ["object", "null"] },
+    "certificate": { "type": ["object", "null"] }
+  }
+}

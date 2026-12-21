@@ -18,7 +18,7 @@
 //! fail-closed without pretending the in-progress stage completed.
 
 use std::collections::BTreeMap;
-use std::fs::{self, File, OpenOptions};
+use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -1868,7 +1868,6 @@ struct Session {
     target_label: String,
     target_kind: String,
     initial_estimate: Option<Estimate>,
-    journal_file: Option<File>,
     resource_sampler: crate::tools::proc::ResourceSampler,
     stall_announced: bool,
     attribution_phases: BTreeMap<String, Vec<Json>>,
@@ -1901,7 +1900,6 @@ impl Session {
         meta.pid = std::process::id();
         meta.status = "running".to_string();
         let now = Instant::now();
-        let journal_file = OpenOptions::new().append(true).open(&paths.events).ok();
         Session {
             opts,
             store,
@@ -1919,7 +1917,6 @@ impl Session {
             target_label: String::new(),
             target_kind: String::new(),
             initial_estimate,
-            journal_file,
             resource_sampler: crate::tools::proc::ResourceSampler::new(),
             stall_announced: false,
             attribution_phases: BTreeMap::new(),
@@ -2120,13 +2117,7 @@ impl Session {
             error,
             detail,
         };
-        let line = format!("{}\n", event_struct.to_ndjson_line());
-        let write_result = if let Some(file) = &mut self.journal_file {
-            file.write_all(line.as_bytes())
-                .map_err(|error| error.to_string())
-        } else {
-            self.store.append_event(&self.paths, &event_struct)
-        };
+        let write_result = self.store.append_event(&self.paths, &event_struct);
         if let Err(error) = write_result {
             self.renderer
                 .on_diagnostic("error", &format!("journal append failed: {error}"));
@@ -6119,23 +6110,63 @@ pub fn inspect_run_json(
     repo_root: &Path,
     include_critical_path: bool,
 ) -> Result<Json, StructuredError> {
-    let (meta, paths) = flight_recorder::resolve_selector(store, selector)?;
-    let events = store.read_events(&paths).map_err(|message| {
-        StructuredError::new(crate::tools::observability::ErrorClass::Internal, message)
-    })?;
-    let result = store.read_result(&paths).map_err(|message| {
-        StructuredError::new(crate::tools::observability::ErrorClass::Internal, message)
-    })?;
-    let replay_doc = replay_events(&events).map_err(|message| {
-        StructuredError::new(crate::tools::observability::ErrorClass::Internal, message)
-    })?;
-    let replay_matches = compare_replay_with_result(&replay_doc, result.as_ref());
+    let resolved = flight_recorder::resolve_selector_lenient(store, selector)?;
+    let meta = resolved.meta;
+    let paths = resolved.paths;
+    let report = store.journal_report(&paths);
+    let events = report.events.clone();
+    let result = store.read_result(&paths).ok().flatten();
+    let authoritative = report.is_authoritative();
+    let replay_doc = match replay_events(&events) {
+        Ok(doc) => doc,
+        Err(error) => Json::object([
+            ("schema", Json::Str("tekmerion.run-replay/1".to_string())),
+            ("available", Json::Bool(false)),
+            ("reason", Json::Str(error)),
+        ]),
+    };
+    let replay_matches = if authoritative {
+        compare_replay_with_result(&replay_doc, result.as_ref())
+    } else {
+        Json::object([
+            ("match", Json::Bool(false)),
+            (
+                "reason",
+                Json::Str(format!(
+                    "journal status is {}; replay is not authoritative evidence",
+                    report.status.as_str()
+                )),
+            ),
+        ])
+    };
     let mut map = BTreeMap::new();
     map.insert(
         "schema".into(),
         Json::Str("tekmerion.run-inspect/1".to_string()),
     );
     map.insert("meta".into(), meta.to_json());
+    map.insert(
+        "meta_status".into(),
+        Json::Str(resolved.meta_status.clone()),
+    );
+    map.insert(
+        "meta_error".into(),
+        resolved
+            .meta_error
+            .clone()
+            .map(Json::Str)
+            .unwrap_or(Json::Null),
+    );
+    map.insert(
+        "journal_status".into(),
+        Json::Str(report.status.as_str().to_string()),
+    );
+    map.insert("journal_complete".into(), Json::Bool(report.is_complete()));
+    map.insert("authoritative".into(), Json::Bool(authoritative));
+    map.insert(
+        "journal_issues".into(),
+        Json::Arr(report.issues.iter().cloned().map(Json::Str).collect()),
+    );
     map.insert(
         "journal_path".into(),
         Json::Str(paths.events.to_string_lossy().into_owned()),
@@ -6148,6 +6179,10 @@ pub fn inspect_run_json(
             .unwrap_or(Json::Null),
     );
     map.insert("event_count".into(), Json::Num(events.len() as f64));
+    map.insert(
+        "complete_line_count".into(),
+        Json::Num(report.complete_line_count as f64),
+    );
     if include_events {
         map.insert(
             "events".into(),
@@ -6164,7 +6199,7 @@ pub fn inspect_run_json(
             &meta,
             &paths,
             &events,
-            result.as_ref(),
+            if authoritative { result.as_ref() } else { None },
         );
         map.insert("critical_path".into(), critical);
     }
@@ -6175,6 +6210,30 @@ pub fn inspect_run_json(
         .or_else(|| meta.reused_from.clone().map(Json::Str))
         .unwrap_or(Json::Null);
     map.insert("reused_from".into(), reused_from);
+    map.insert(
+        "verdict".into(),
+        if authoritative {
+            result
+                .as_ref()
+                .and_then(|r| r.get("verdict"))
+                .cloned()
+                .unwrap_or(Json::Null)
+        } else {
+            Json::Null
+        },
+    );
+    map.insert(
+        "recorded_verdict".into(),
+        result
+            .as_ref()
+            .and_then(|r| r.get("verdict"))
+            .cloned()
+            .unwrap_or(Json::Null),
+    );
+    map.insert(
+        "reconstructed".into(),
+        flight_recorder::reconstruct_summary(&events, result.as_ref(), authoritative),
+    );
     map.insert("result".into(), result.unwrap_or(Json::Null));
     Ok(Json::Obj(map))
 }
@@ -6398,21 +6457,55 @@ pub fn render_compare_human(doc: &Json) -> String {
 }
 
 pub fn replay_run_json(store: &RunStore, selector: &str) -> Result<Json, StructuredError> {
-    let (meta, paths) = flight_recorder::resolve_selector(store, selector)?;
-    let events = store.read_events(&paths).map_err(|message| {
-        StructuredError::new(crate::tools::observability::ErrorClass::Internal, message)
-    })?;
-    let replay_doc = replay_events(&events).map_err(|message| {
-        StructuredError::new(crate::tools::observability::ErrorClass::Internal, message)
-    })?;
+    let resolved = flight_recorder::resolve_selector_lenient(store, selector)?;
+    let meta = resolved.meta;
+    let paths = resolved.paths;
+    let report = store.journal_report(&paths);
+    let events = report.events.clone();
+    let authoritative = report.is_authoritative();
+    let replay_doc = match replay_events(&events) {
+        Ok(doc) => doc,
+        Err(error) => Json::object([
+            ("schema", Json::Str("tekmerion.run-replay/1".to_string())),
+            ("available", Json::Bool(false)),
+            ("reason", Json::Str(error)),
+        ]),
+    };
     let result = store.read_result(&paths).ok().flatten();
-    let comparison = compare_replay_with_result(&replay_doc, result.as_ref());
+    let comparison = if authoritative {
+        compare_replay_with_result(&replay_doc, result.as_ref())
+    } else {
+        Json::object([
+            ("match", Json::Bool(false)),
+            (
+                "reason",
+                Json::Str(format!(
+                    "journal status is {}; replay is not authoritative evidence",
+                    report.status.as_str()
+                )),
+            ),
+        ])
+    };
     let mut map = BTreeMap::new();
     map.insert(
         "schema".into(),
         Json::Str("tekmerion.run-replay-envelope/1".to_string()),
     );
     map.insert("run_id".into(), Json::Str(meta.run_id));
+    map.insert(
+        "journal_status".into(),
+        Json::Str(report.status.as_str().to_string()),
+    );
+    map.insert("journal_complete".into(), Json::Bool(report.is_complete()));
+    map.insert("authoritative".into(), Json::Bool(authoritative));
+    map.insert(
+        "journal_issues".into(),
+        Json::Arr(report.issues.iter().cloned().map(Json::Str).collect()),
+    );
+    map.insert(
+        "reconstructed".into(),
+        flight_recorder::reconstruct_summary(&events, result.as_ref(), authoritative),
+    );
     map.insert("replay".into(), replay_doc);
     map.insert("comparison".into(), comparison);
     Ok(Json::Obj(map))

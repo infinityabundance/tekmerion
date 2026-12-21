@@ -4565,9 +4565,10 @@
         "research/decisions/0022-engine-result-prediction-and-calibration.md",
         "research/receipts/xcii762-engine-result-prediction-and-calibration.md",
         "research/rust-port-acceptance-matrix.json",
-        "research/rust-port-acceptance-matrix.md"
+        "research/rust-port-acceptance-matrix.md",
+        "research/schema-compatibility-policy.md"
       ],
-      "callers_total": 4,
+      "callers_total": 5,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -7337,11 +7338,12 @@
         "research/receipts/xcii770-template-provenance-tags.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
+        "research/schema-compatibility-policy.md",
         "research/todo-archive/T11.117.md",
         "src/tools/engine_prediction.rs",
         "tests/test_engine_prediction.py"
       ],
-      "callers_total": 10,
+      "callers_total": 11,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",

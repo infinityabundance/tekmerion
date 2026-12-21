@@ -26,6 +26,11 @@
   "properties": {
     "schema": { "const": "tekmerion.execution-event/1" },
     "schema_version": { "const": 1 },
+    "event_id": {
+      "type": "string",
+      "pattern": "^ev-[0-9a-f]{16}$",
+      "description": "Stable deterministic identity derived from run_id and sequence; unchanged across polls and renderings"
+    },
     "event": {
       "type": "string",
       "enum": [

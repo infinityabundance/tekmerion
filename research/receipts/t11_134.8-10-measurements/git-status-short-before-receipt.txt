@@ -1,0 +1,27 @@
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M schemas/tekmerion.engine-prediction.v1.json
+ M schemas/tekmerion.execution-event.v1.json
+ M schemas/tekmerion.run-events.v1.json
+ M schemas/tekmerion.run-explain.v1.json
+ M schemas/tekmerion.run-status.v1.json
+ M schemas/tekmerion.run-wait.v1.json
+ M src/bin/tekmerion.rs
+ M src/tools/cli_discovery.rs
+ M src/tools/cli_support.rs
+ M src/tools/execution_event.rs
+ M src/tools/flight_recorder.rs
+ M src/tools/mod.rs
+ M src/tools/verify.rs
+?? research/receipts/t11_134.8-10-measurements/
+?? research/schema-compatibility-policy.md
+?? schemas/tekmerion.help.v1.json
+?? schemas/tekmerion.inspect.v1.json
+?? schemas/tekmerion.run-prune.v1.json
+?? schemas/tekmerion.schema-list.v1.json
+?? schemas/tekmerion.search.v1.json
+?? schemas/tekmerion.status.v1.json
+?? src/bin/schema_conformance.rs
+?? src/tools/schema_conformance.rs
+?? tests/t11_134_8_hardening_schema_lifecycle.rs
+?? tests/t11_134_8_support/

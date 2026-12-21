@@ -65,7 +65,7 @@
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:Z|\\+00:00)$",
       "type": "string"
     },
-    "outcome": {
+    "outcome_value": {
       "enum": [
         "accepted",
         "refused",
@@ -160,7 +160,7 @@
           ]
         },
         "expected_outcome": {
-          "$ref": "#/$defs/outcome"
+          "$ref": "#/$defs/outcome_value"
         },
         "identity": {
           "oneOf": [
@@ -277,7 +277,7 @@
           ]
         },
         "actual_outcome": {
-          "$ref": "#/$defs/outcome"
+          "$ref": "#/$defs/outcome_value"
         },
         "evidence": {
           "additionalProperties": false,

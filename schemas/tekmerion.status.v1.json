@@ -1,0 +1,16 @@
+{
+  "$id": "tekmerion.status/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion status summary (v1)",
+  "description": "Read-only status summary combining doctor environment checks, local run state, verification history and committed coverage.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema"],
+  "properties": {
+    "schema": { "const": "tekmerion.status/1" },
+    "coverage": { "type": "object" },
+    "environment": { "type": "object" },
+    "runs": { "type": "object" },
+    "state_dir": { "type": "string" }
+  }
+}

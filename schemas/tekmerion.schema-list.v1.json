@@ -1,0 +1,31 @@
+{
+  "$id": "tekmerion.schema-list/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion schema list (v1)",
+  "description": "Sorted read-only listing of committed schemas/*.json with strict parse status, $id, title, bytes and sha256.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema", "source", "count", "schemas"],
+  "properties": {
+    "schema": { "const": "tekmerion.schema-list/1" },
+    "source": { "type": "string", "minLength": 1 },
+    "count": { "type": "integer", "minimum": 0 },
+    "schemas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["filename", "path", "valid_json"],
+        "properties": {
+          "filename": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "minLength": 1 },
+          "id": { "type": ["string", "null"] },
+          "title": { "type": ["string", "null"] },
+          "bytes": { "type": "integer", "minimum": 0 },
+          "valid_json": { "type": "boolean" },
+          "parse_error": { "type": ["string", "null"] },
+          "sha256": { "type": "string" }
+        }
+      }
+    }
+  }
+}

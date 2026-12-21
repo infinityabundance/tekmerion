@@ -1,0 +1,17 @@
+{
+  "$id": "tekmerion.help/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion machine-readable help (v1)",
+  "description": "Machine-readable command help and command inventory emitted by `tekmerion help [command] --json`.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema"],
+  "properties": {
+    "schema": { "const": "tekmerion.help/1" },
+    "command": { "type": ["string", "null"] },
+    "commands": { "type": "array" },
+    "summary": { "type": "string" },
+    "usage": { "type": "string" },
+    "options": { "type": "array" }
+  }
+}
