@@ -460,6 +460,7 @@ impl Estimate {
 #[derive(Clone, Debug)]
 pub struct PlanEstimate {
     pub steps: Vec<Estimate>,
+    pub total_point_ms: Option<f64>,
     pub total_lower_ms: Option<f64>,
     pub total_upper_ms: Option<f64>,
     pub confidence: Confidence,
@@ -473,9 +474,17 @@ impl PlanEstimate {
             "schema".into(),
             Json::Str("tekmerion.plan-estimate/1".to_string()),
         );
+        let available =
+            !self.steps.is_empty() && self.steps.iter().all(|step| step.point_ms.is_some());
+        map.insert("available".into(), Json::Bool(available));
+        map.insert("step_count".into(), Json::Num(self.steps.len() as f64));
         map.insert(
             "steps".into(),
             Json::Arr(self.steps.iter().map(Estimate::to_json).collect()),
+        );
+        map.insert(
+            "total_point_ms".into(),
+            self.total_point_ms.map(Json::Num).unwrap_or(Json::Null),
         );
         map.insert(
             "total_lower_ms".into(),
@@ -491,6 +500,68 @@ impl PlanEstimate {
         );
         map.insert("note".into(), Json::Str(self.note.clone()));
         Json::Obj(map)
+    }
+}
+
+/// Shared summation rule for `estimate_plan` and phase-plan estimates: report
+/// a total only when every step has an interval; otherwise withhold it and say
+/// why. No partial or imputed total is produced.
+pub fn plan_estimate_from_estimates(estimates: Vec<Estimate>) -> PlanEstimate {
+    let all_bounded = !estimates.is_empty()
+        && estimates
+            .iter()
+            .all(|estimate| estimate.lower_ms.is_some() && estimate.upper_ms.is_some());
+    let (point, lower, upper) = if all_bounded {
+        (
+            estimates
+                .iter()
+                .all(|estimate| estimate.point_ms.is_some())
+                .then(|| {
+                    round3(
+                        estimates
+                            .iter()
+                            .filter_map(|estimate| estimate.point_ms)
+                            .sum::<f64>(),
+                    )
+                }),
+            Some(round3(
+                estimates
+                    .iter()
+                    .filter_map(|estimate| estimate.lower_ms)
+                    .sum::<f64>(),
+            )),
+            Some(round3(
+                estimates
+                    .iter()
+                    .filter_map(|estimate| estimate.upper_ms)
+                    .sum::<f64>(),
+            )),
+        )
+    } else {
+        (None, None, None)
+    };
+    let confidence = estimates
+        .iter()
+        .map(|estimate| estimate.confidence)
+        .min_by_key(|confidence| confidence.rank())
+        .unwrap_or(Confidence::Unavailable);
+    let note = if estimates.is_empty() {
+        "total withheld: no step estimates were supplied".to_string()
+    } else if all_bounded {
+        format!(
+            "sum of {} step estimates; each step interval is from its own recorded history",
+            estimates.len()
+        )
+    } else {
+        "total withheld: at least one step has no historical estimate".to_string()
+    };
+    PlanEstimate {
+        steps: estimates,
+        total_point_ms: point,
+        total_lower_ms: lower,
+        total_upper_ms: upper,
+        confidence,
+        note,
     }
 }
 
@@ -842,41 +913,82 @@ impl ProfileStore {
             .iter()
             .map(|(operation, class, bytes)| self.estimate(operation, class, *bytes))
             .collect();
-        let all_bounded = estimates
-            .iter()
-            .all(|estimate| estimate.lower_ms.is_some() && estimate.upper_ms.is_some());
-        let (lower, upper) = if all_bounded && !estimates.is_empty() {
-            (
-                Some(round3(
-                    estimates.iter().filter_map(|e| e.lower_ms).sum::<f64>(),
-                )),
-                Some(round3(
-                    estimates.iter().filter_map(|e| e.upper_ms).sum::<f64>(),
-                )),
-            )
-        } else {
-            (None, None)
+        plan_estimate_from_estimates(estimates)
+    }
+
+    /// Build a multi-phase plan estimate from recorded per-phase timing
+    /// history. Each step is one ordered phase; the total uses the same
+    /// summation rule as `estimate_plan` (a total is reported only when every
+    /// phase has an interval, and the confidence is the weakest step). The
+    /// profile calibration factor is applied to each phase point/bound and
+    /// stated in `basis`.
+    pub fn estimate_phase_plan(
+        &self,
+        operation: &str,
+        target_class: &str,
+        input_bytes: u64,
+        phase_costs: &[PhaseCost],
+    ) -> PlanEstimate {
+        let profile = self.profile(operation, target_class);
+        let factor = profile
+            .map(|profile| profile.calibration.factor.clamp(0.25, 4.0))
+            .unwrap_or(1.0);
+        let observations = profile
+            .map(|profile| profile.calibration.observations)
+            .unwrap_or(0);
+        let counts = profile.map(outcome_counts).unwrap_or_default();
+        let (peak_memory_bytes, peak_memory_confidence, peak_memory_basis) = match profile {
+            Some(profile) => predict_peak_memory(profile, input_bytes),
+            None => (None, Confidence::Unavailable, "none".to_string()),
         };
-        let confidence = estimates
+        let estimates: Vec<Estimate> = phase_costs
             .iter()
-            .map(|estimate| estimate.confidence)
-            .min_by_key(|confidence| confidence.rank())
-            .unwrap_or(Confidence::Unavailable);
-        let note = if all_bounded && !estimates.is_empty() {
-            format!(
-                "sum of {} phase estimates; each phase interval is from its own history",
-                estimates.len()
-            )
-        } else {
-            "total withheld: at least one phase has no historical estimate".to_string()
-        };
-        PlanEstimate {
-            steps: estimates,
-            total_lower_ms: lower,
-            total_upper_ms: upper,
-            confidence,
-            note,
-        }
+            .map(|cost| {
+                let step_operation = format!("{operation}:phase:{}", cost.phase);
+                let bounded = cost.available
+                    && cost.ms.is_some()
+                    && cost.lower_ms.is_some()
+                    && cost.upper_ms.is_some();
+                if !bounded {
+                    let reason = cost.note.clone().unwrap_or_else(|| {
+                        "no historical timing recorded for this phase".to_string()
+                    });
+                    let mut estimate =
+                        Estimate::unavailable(&step_operation, target_class, input_bytes, &reason);
+                    estimate.basis = cost.basis.clone();
+                    estimate.calibration_factor = factor;
+                    estimate.calibration_observations = observations;
+                    return estimate;
+                }
+                let ms = cost.ms.unwrap_or(0.0);
+                let lower = cost.lower_ms.unwrap_or(ms);
+                let upper = cost.upper_ms.unwrap_or(ms).max(ms);
+                Estimate {
+                    operation: step_operation,
+                    target_class: target_class.to_string(),
+                    input_bytes,
+                    sample_count: cost.sample_count,
+                    lower_ms: Some(round3((lower * factor).max(0.0))),
+                    upper_ms: Some(round3((upper * factor).max(lower * factor).max(0.0))),
+                    point_ms: Some(round3((ms * factor).max(0.0))),
+                    confidence: cost.confidence,
+                    calibration_factor: factor,
+                    calibration_observations: observations,
+                    basis: format!("phase_history:{} * calibration:{factor:.3}", cost.basis),
+                    note: cost.note.clone(),
+                    history_samples: counts.total as usize,
+                    successes: counts.successes,
+                    failures: counts.failures,
+                    interrupted: counts.interrupted,
+                    resource_exhausted: counts.resource_exhausted,
+                    resource_exhausted_rate: counts.resource_exhausted_rate(),
+                    peak_memory_bytes,
+                    peak_memory_confidence,
+                    peak_memory_basis: peak_memory_basis.clone(),
+                }
+            })
+            .collect();
+        plan_estimate_from_estimates(estimates)
     }
 
     /// Predict peak memory, budget-exceed likelihood, cache benefit and

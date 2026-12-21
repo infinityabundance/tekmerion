@@ -3740,6 +3740,26 @@ impl Renderer for HumanRenderer {
                             .unwrap_or("?")
                     ));
                 }
+                if let Some(phase_plan) = document.get("multi_phase_estimate") {
+                    if !phase_plan.is_null() {
+                        out.push_str(&format!(
+                            "  multi_phase_estimate: available={} total_point_ms={} total_lower_ms={} total_upper_ms={} steps={} confidence={}\n",
+                            phase_plan
+                                .get("available")
+                                .and_then(Json::as_bool)
+                                .map(|b| b.to_string())
+                                .unwrap_or_else(|| "?".to_string()),
+                            json::encode(phase_plan.get("total_point_ms").unwrap_or(&Json::Null)),
+                            json::encode(phase_plan.get("total_lower_ms").unwrap_or(&Json::Null)),
+                            json::encode(phase_plan.get("total_upper_ms").unwrap_or(&Json::Null)),
+                            json::encode(phase_plan.get("step_count").unwrap_or(&Json::Null)),
+                            phase_plan
+                                .get("confidence")
+                                .and_then(Json::as_str)
+                                .unwrap_or("?")
+                        ));
+                    }
+                }
                 if let Some(memory) = document.get("expected_peak_memory") {
                     out.push_str(&format!(
                         "  expected_peak_memory: available={} bytes={} confidence={}\n",

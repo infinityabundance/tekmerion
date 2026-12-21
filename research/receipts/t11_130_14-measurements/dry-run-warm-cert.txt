@@ -1,0 +1,23 @@
+verification plan (dry-run): target tests/fixtures/native/add_comm_8.cert (certificate)
+  estimated_duration: available=true total_ms=4.466 remaining_ms=4.466 confidence=moderate
+  critical_path_eta: available=true point_ms=4.146 lower_ms=4.048 upper_ms=4.268 parallelism=1 confidence=low
+  multi_phase_estimate: available=true total_point_ms=4.146 total_lower_ms=4.048 total_upper_ms=4.268 steps=5 confidence=low
+  expected_peak_memory: available=true bytes=9779200 confidence=moderate
+  dominant_remaining_dependency: available=true kind=critical-path-segment id=load_semantics
+  eta_change: available=true delta_ms=0 causes=["sample_count_changed","outcome_mix_changed"]
+  resource_contract: timeout_ms=null memory_limit_bytes=null jobs=1 max_attempts=1
+  input_digest: 5588fc0294cdb346fffb477b70c955518eee3cc1a9e5ada6c5ff2afa471ed2fe
+  spec_digest: 1f0939d9f2aa7bda38f4455fb603d5e45775b1857cbbe5106ae76709f4e807d3
+  phases (9):
+    load_semantics read
+    load_semantics parse
+    resolve_dependencies digests
+    construct_certificate cnf
+    construct_certificate encoding
+    discharge_obligations lrat_grammar
+    discharge_obligations lrat_accept
+    independent_verification root
+    independent_verification result
+  estimator: confidence=moderate point_ms=4.466 lower_ms=4.426 upper_ms=4.837 basis=history:size-matched(12 of 14)
+  cache: 6 historical sample(s) for verify/certificate; calibration factor 1.000 (0 observation(s))
+  note: dry-run: no verification stage was executed and no run journal was created

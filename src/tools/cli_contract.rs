@@ -1609,6 +1609,7 @@ const COMPLETION_REPORT_FIELDS: &[&str] = &[
     "most_expensive_remaining_dependency",
     "dominant_remaining_dependency",
     "eta_change",
+    "multi_phase_estimate",
     "new_constructions",
     "existing_evidence_available",
     "independent_checker_available",

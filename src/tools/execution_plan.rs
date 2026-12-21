@@ -260,6 +260,410 @@ pub fn construction_method_json(repo_root: &Path, target_kind: &str, target: &st
     ])
 }
 
+fn json_number_like(value: Option<&Json>) -> Option<f64> {
+    match value? {
+        Json::Num(number) if number.is_finite() => Some(*number),
+        Json::Str(text) => text
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|number| number.is_finite()),
+        _ => None,
+    }
+}
+
+/// Construction-throughput signal from the committed marginal-cost index.
+/// Only rows whose construction receipt carries a measured session footer are
+/// reported as available; whole-receipt elapsed time is disclosed as such and
+/// is never divided into an invented per-target cost.
+pub fn construction_throughput_json(repo_root: &Path, target_kind: &str, target: &str) -> Json {
+    const REL: &str = "research/axis-a/marginal-cost.json";
+    let Some(doc) = fs::read(repo_root.join(REL))
+        .ok()
+        .and_then(|bytes| json::parse(&bytes).ok())
+    else {
+        return Json::object([
+            ("available", Json::Bool(false)),
+            ("value", Json::Null),
+            ("source", Json::Str(REL.to_string())),
+            (
+                "reason",
+                Json::Str(
+                    "research/axis-a/marginal-cost.json is absent or unreadable; construction throughput withheld"
+                        .to_string(),
+                ),
+            ),
+        ]);
+    };
+    let rows: Vec<Json> = doc
+        .get("accepted_rows")
+        .and_then(Json::as_array)
+        .map(|items| items.to_vec())
+        .unwrap_or_default();
+    let measured_rows: Vec<&Json> = rows
+        .iter()
+        .filter(|row| {
+            row.get("construction_receipt_measured")
+                .and_then(Json::as_bool)
+                == Some(true)
+        })
+        .collect();
+    let mut measured_receipts: Vec<String> = measured_rows
+        .iter()
+        .filter_map(|row| {
+            row.get("construction_receipt")
+                .and_then(Json::as_str)
+                .map(str::to_string)
+        })
+        .collect();
+    measured_receipts.sort();
+    measured_receipts.dedup();
+    let mut windows_json = Vec::new();
+    if let Some(windows) = doc.get("windows").and_then(Json::as_array) {
+        for window in windows {
+            let Some(linked) = window.get("construction_linked") else {
+                continue;
+            };
+            if linked.get("status").and_then(Json::as_str)
+                != Some("measured-linked-construction-receipts")
+            {
+                continue;
+            }
+            windows_json.push(Json::object([
+                ("id", window.get("id").cloned().unwrap_or(Json::Null)),
+                (
+                    "elapsed_s",
+                    linked.get("elapsed_s").cloned().unwrap_or(Json::Null),
+                ),
+                (
+                    "kernel_sessions",
+                    linked.get("kernel_sessions").cloned().unwrap_or(Json::Null),
+                ),
+                (
+                    "linked_rows",
+                    linked.get("linked_rows").cloned().unwrap_or(Json::Null),
+                ),
+                (
+                    "accepted_delta",
+                    window.get("accepted_delta").cloned().unwrap_or(Json::Null),
+                ),
+                (
+                    "marginal_elapsed_s_per_additional_accepted_theorem",
+                    linked
+                        .get("marginal_elapsed_s_per_additional_accepted_theorem")
+                        .and_then(|metric| metric.get("value"))
+                        .cloned()
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "source",
+                    Json::Str(format!("{REL}#windows[].construction_linked")),
+                ),
+            ]));
+        }
+    }
+    let aggregate = Json::object([
+        ("available", Json::Bool(!measured_rows.is_empty())),
+        ("accepted_rows_total", Json::Num(rows.len() as f64)),
+        (
+            "accepted_rows_with_measured_construction_receipt",
+            Json::Num(measured_rows.len() as f64),
+        ),
+        (
+            "measured_construction_receipts",
+            Json::Arr(measured_receipts.into_iter().map(Json::Str).collect()),
+        ),
+        (
+            "windows_with_measured_construction_linked_receipt",
+            Json::Arr(windows_json),
+        ),
+        (
+            "source",
+            Json::Str(format!("{REL}#accepted_rows,windows")),
+        ),
+        (
+            "note",
+            Json::Str(
+                "counts, elapsed_s and kernel_sessions are copied from the committed marginal-cost index; elapsed_s is whole-receipt capped harness time, not isolated per-target incremental cost"
+                    .to_string(),
+            ),
+        ),
+    ]);
+    if target_kind != "task" {
+        let reason = format!(
+            "construction throughput does not apply to {target_kind} verification: no new construction is performed"
+        );
+        return Json::object([
+            ("available", Json::Bool(false)),
+            ("value", Json::Null),
+            ("source", Json::Str(REL.to_string())),
+            (
+                "per_target",
+                Json::object([
+                    ("available", Json::Bool(false)),
+                    ("target", Json::Str(target.to_string())),
+                    ("reason", Json::Str(reason.clone())),
+                ]),
+            ),
+            ("aggregate", aggregate),
+            ("reason", Json::Str(reason)),
+        ]);
+    }
+    let Some(row) = rows
+        .iter()
+        .find(|row| row.get("task").and_then(Json::as_str) == Some(target))
+    else {
+        let reason = format!("task row not found in {REL}; construction throughput withheld");
+        return Json::object([
+            ("available", Json::Bool(false)),
+            ("value", Json::Null),
+            ("source", Json::Str(REL.to_string())),
+            (
+                "per_target",
+                Json::object([
+                    ("available", Json::Bool(false)),
+                    ("target", Json::Str(target.to_string())),
+                    ("row_present", Json::Bool(false)),
+                    ("reason", Json::Str(reason.clone())),
+                ]),
+            ),
+            ("aggregate", aggregate),
+            ("reason", Json::Str(reason)),
+        ]);
+    };
+    let measured = row
+        .get("construction_receipt_measured")
+        .and_then(Json::as_bool)
+        == Some(true);
+    let elapsed_s = json_number_like(row.get("construction_receipt_elapsed_s"));
+    let per_target = match (measured, elapsed_s) {
+        (true, Some(elapsed_s)) => Json::object([
+            ("available", Json::Bool(true)),
+            ("target", Json::Str(target.to_string())),
+            ("elapsed_s", Json::Num(elapsed_s)),
+            (
+                "kernel_sessions",
+                row.get("construction_receipt_kernel_sessions")
+                    .cloned()
+                    .unwrap_or(Json::Null),
+            ),
+            (
+                "window",
+                row.get("construction_receipt_window")
+                    .cloned()
+                    .unwrap_or(Json::Null),
+            ),
+            (
+                "receipt",
+                row.get("construction_receipt")
+                    .cloned()
+                    .unwrap_or(Json::Null),
+            ),
+            (
+                "construction",
+                row.get("construction")
+                    .cloned()
+                    .unwrap_or(Json::Null),
+            ),
+            (
+                "method",
+                row.get("construction_record_method")
+                    .cloned()
+                    .unwrap_or(Json::Null),
+            ),
+            (
+                "scope",
+                Json::Str(
+                    "whole receipt elapsed time (capped harness sessions) copied from the committed marginal-cost index; one receipt may cover multiple accepted tasks and is not divided per task"
+                        .to_string(),
+                ),
+            ),
+        ]),
+        _ => {
+            let reason = if measured {
+                format!(
+                    "construction_receipt_elapsed_s is absent or not numeric in {REL} for this task"
+                )
+            } else {
+                format!(
+                    "task row exists in {REL} but construction_receipt_measured=false (no measured receipt footer)"
+                )
+            };
+            Json::object([
+                ("available", Json::Bool(false)),
+                ("target", Json::Str(target.to_string())),
+                ("row_present", Json::Bool(true)),
+                ("measured", Json::Bool(measured)),
+                (
+                    "receipt",
+                    row.get("construction_receipt")
+                        .cloned()
+                        .unwrap_or(Json::Null),
+                ),
+                ("reason", Json::Str(reason)),
+            ])
+        }
+    };
+    let available = per_target
+        .get("available")
+        .and_then(Json::as_bool)
+        .unwrap_or(false);
+    let reason = if available {
+        Json::Null
+    } else {
+        per_target.get("reason").cloned().unwrap_or_else(|| {
+            Json::Str("no measured construction throughput for this task".to_string())
+        })
+    };
+    Json::object([
+        ("available", Json::Bool(available)),
+        (
+            "value",
+            if available {
+                per_target.clone()
+            } else {
+                Json::Null
+            },
+        ),
+        (
+            "source",
+            Json::Str(format!("{REL}#accepted_rows[task={target}]")),
+        ),
+        ("per_target", per_target),
+        ("aggregate", aggregate),
+        ("reason", reason),
+    ])
+}
+
+fn record_mentions_task(record: &Json, task: &str) -> bool {
+    for key in ["attempt", "obligation", "context", "task"] {
+        if record
+            .get(key)
+            .and_then(Json::as_str)
+            .is_some_and(|value| value.contains(task))
+        {
+            return true;
+        }
+    }
+    for child in ["before", "observation"] {
+        if record
+            .get(child)
+            .and_then(|value| value.get("task"))
+            .and_then(Json::as_str)
+            .is_some_and(|value| value == task || value.contains(task))
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// Committed failure records that literally mention a task target. This is a
+/// real committed source for the prior-obstruction-pattern signal; causality
+/// is not inferred and non-task targets are not matched.
+pub fn committed_failure_records_json(repo_root: &Path, target_kind: &str, target: &str) -> Json {
+    if target_kind != "task" {
+        return Json::object([
+            ("available", Json::Bool(false)),
+            ("source", Json::Str("research/failures".to_string())),
+            (
+                "reason",
+                Json::Str(format!(
+                    "committed failure records are keyed by task ids; {target_kind} targets are not matched"
+                )),
+            ),
+            ("records", Json::Arr(Vec::new())),
+        ]);
+    }
+    let Ok(records) = crate::tools::failure_explain::load_all(repo_root) else {
+        return Json::object([
+            ("available", Json::Bool(false)),
+            ("source", Json::Str("research/failures".to_string())),
+            (
+                "reason",
+                Json::Str("committed failure store could not be read".to_string()),
+            ),
+            ("records", Json::Arr(Vec::new())),
+        ]);
+    };
+    let mut matched = Vec::new();
+    let mut by_kind: BTreeMap<String, u64> = BTreeMap::new();
+    for record in &records {
+        if record.record_class == "link" || record.record_class == "negative-knowledge" {
+            continue;
+        }
+        if !record_mentions_task(&record.record, target) {
+            continue;
+        }
+        let kind = record
+            .record
+            .get("kind")
+            .and_then(Json::as_str)
+            .or_else(|| {
+                record
+                    .record
+                    .get("outcome")
+                    .and_then(|outcome| outcome.get("type"))
+                    .and_then(Json::as_str)
+            })
+            .unwrap_or("");
+        if !kind.is_empty() {
+            *by_kind.entry(kind.to_string()).or_insert(0) += 1;
+        }
+        let relative = record
+            .path
+            .strip_prefix(repo_root)
+            .map(|path| path.to_string_lossy().replace('\\', "/"))
+            .unwrap_or_else(|_| record.path.to_string_lossy().into_owned());
+        matched.push(Json::object([
+            ("record_id", Json::Str(record.id.clone())),
+            ("record_class", Json::Str(record.record_class.clone())),
+            (
+                "kind",
+                if kind.is_empty() {
+                    Json::Null
+                } else {
+                    Json::Str(kind.to_string())
+                },
+            ),
+            ("source", Json::Str(relative)),
+        ]));
+    }
+    matched.sort_by(|a, b| json::encode(a).cmp(&json::encode(b)));
+    let available = !matched.is_empty();
+    Json::object([
+        ("available", Json::Bool(available)),
+        ("target", Json::Str(target.to_string())),
+        ("record_count", Json::Num(matched.len() as f64)),
+        (
+            "by_kind",
+            Json::Obj(
+                by_kind
+                    .into_iter()
+                    .map(|(kind, count)| (kind, Json::Num(count as f64)))
+                    .collect(),
+            ),
+        ),
+        ("records", Json::Arr(matched)),
+        ("source", Json::Str("research/failures".to_string())),
+        (
+            "reason",
+            if available {
+                Json::Null
+            } else {
+                Json::Str("no committed failure record mentions this task id literally".to_string())
+            },
+        ),
+        (
+            "note",
+            Json::Str(
+                "literal task-id mention in committed failure records; the association is recorded, causality is not proved"
+                    .to_string(),
+            ),
+        ),
+    ])
+}
+
 /// Build the resource-attribution object for a completion report/event from
 /// phase entries that carry real elapsed measurements. `phases` maps phase name
 /// to measured stage/role entries. When empty, per-phase attribution is

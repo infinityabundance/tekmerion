@@ -1470,7 +1470,7 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
         presentation: global.presentation,
         contract: global.contract.clone(),
     };
-    if plan && !opts.contract.artifact_ref {
+    if (plan || dry_run) && !opts.contract.artifact_ref {
         opts.contract.suppress_artifact_writes = true;
     }
     if detach {

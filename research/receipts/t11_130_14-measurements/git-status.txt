@@ -1,0 +1,12 @@
+ M schemas/tekmerion.execution-plan.v1.json
+ M schemas/tekmerion.verification-plan.v1.json
+ M src/bin/tekmerion.rs
+ M src/tools/cli_contract.rs
+ M src/tools/estimator.rs
+ M src/tools/execution_plan.rs
+ M src/tools/observability.rs
+ M src/tools/verify.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/receipts/t11_130_14-estimator-signals.md
+?? research/receipts/t11_130_14-measurements/
+?? tests/t11_130_14_estimator_signals.rs

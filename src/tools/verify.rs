@@ -1151,6 +1151,52 @@ fn spec_json(opts: &VerifyOptions, target: &DetectedTarget) -> Json {
     Json::Obj(map)
 }
 
+fn prior_obstruction_pattern_json(
+    profiles: &ProfileStore,
+    operation: &str,
+    target_class: &str,
+    committed_failure_records: Json,
+) -> Json {
+    let profile_part = profiles.profile_outcomes_json(operation, target_class);
+    let profile_available = profile_part
+        .get("available")
+        .and_then(Json::as_bool)
+        .unwrap_or(false);
+    let committed_available = committed_failure_records
+        .get("available")
+        .and_then(Json::as_bool)
+        .unwrap_or(false);
+    let mut map = match profile_part {
+        Json::Obj(map) => map,
+        _ => BTreeMap::new(),
+    };
+    map.insert("profile_available".into(), Json::Bool(profile_available));
+    map.insert(
+        "committed_failure_records".into(),
+        committed_failure_records,
+    );
+    map.insert(
+        "available".into(),
+        Json::Bool(profile_available || committed_available),
+    );
+    if profile_available || committed_available {
+        map.remove("reason");
+    } else if !map.contains_key("reason") {
+        map.insert(
+            "reason".into(),
+            Json::Str(
+                "no persisted profile outcomes and no committed failure record mentions this target"
+                    .to_string(),
+            ),
+        );
+    }
+    if !profile_available {
+        map.entry("error_counts".into())
+            .or_insert_with(|| Json::Obj(BTreeMap::new()));
+    }
+    Json::Obj(map)
+}
+
 pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredError> {
     let target = detect_target(&opts.repo_root, input, opts.kind.as_deref())?;
     let spec = spec_json(opts, &target);
@@ -1235,6 +1281,13 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
         opts.cpu_limit_ms,
     );
     let estimate = prediction.estimate.clone();
+    let multi_phase_estimate = profiles.estimate_phase_plan(
+        "verify",
+        target_class,
+        target.input_bytes,
+        &prediction.phase_costs,
+    );
+    let multi_phase_json = multi_phase_estimate.to_json();
 
     // Critical-path path specification: use per-dependency history when every
     // obligation/dependency step has recorded dependency durations; otherwise
@@ -1494,6 +1547,16 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
         target.kind.as_str(),
         &target.target,
     );
+    let construction_throughput = execution_plan::construction_throughput_json(
+        &opts.repo_root,
+        target.kind.as_str(),
+        &target.target,
+    );
+    let committed_failure_records = execution_plan::committed_failure_records_json(
+        &opts.repo_root,
+        target.kind.as_str(),
+        &target.target,
+    );
 
     let estimator_json = estimate.to_json();
     let dominant_dependency = profiles.dominant_remaining_dependency_json(
@@ -1688,6 +1751,61 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
         ),
     ]);
 
+    let cache_profile_observed = prediction.cache_benefit.sample_count > 0;
+    let cache_source = if cache_profile_observed {
+        "profile_cache_observations"
+    } else if prediction.cache_benefit.available {
+        "engine_cache_policy"
+    } else {
+        "none"
+    };
+    let cache_availability = Json::object([
+        ("available", Json::Bool(prediction.cache_benefit.available)),
+        ("source", Json::Str(cache_source.to_string())),
+        ("profile_observed", Json::Bool(cache_profile_observed)),
+        (
+            "sample_count",
+            Json::Num(prediction.cache_benefit.sample_count as f64),
+        ),
+        (
+            "existing_evidence_available",
+            Json::Bool(existing_evidence_available),
+        ),
+        (
+            "expected_hit_rate",
+            prediction
+                .cache_benefit
+                .expected_hit_rate
+                .map(Json::Num)
+                .unwrap_or(Json::Null),
+        ),
+        (
+            "expected_saved_ms",
+            prediction
+                .cache_benefit
+                .expected_saved_ms
+                .map(Json::Num)
+                .unwrap_or(Json::Null),
+        ),
+        (
+            "confidence",
+            Json::Str(prediction.cache_benefit.confidence.as_str().to_string()),
+        ),
+        (
+            "policy_derived",
+            Json::Bool(!cache_profile_observed && prediction.cache_benefit.available),
+        ),
+        ("basis", Json::Str(prediction.cache_benefit.basis.clone())),
+        (
+            "note",
+            prediction
+                .cache_benefit
+                .note
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        ),
+    ]);
     let signals = Json::object([
         (
             "dependency_graph",
@@ -1702,6 +1820,13 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
                             .as_ref()
                             .map(|claim| claim.chain.len().saturating_sub(1) as f64)
                             .unwrap_or(0.0),
+                    ),
+                ),
+                (
+                    "edges_basis",
+                    Json::Str(
+                        "claim chain transitions (chain length - 1); other target kinds have no explicit edge list"
+                            .to_string(),
                     ),
                 ),
                 (
@@ -1733,6 +1858,24 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
                     "critical_path_confidence",
                     Json::Str(critical_path.confidence.as_str().to_string()),
                 ),
+                (
+                    "critical_path_segments",
+                    Json::Num(critical_path.segments.len() as f64),
+                ),
+                (
+                    "critical_path_segment_ids",
+                    Json::Arr(
+                        critical_path
+                            .segments
+                            .iter()
+                            .map(|segment| Json::Str(segment.id.clone()))
+                            .collect(),
+                    ),
+                ),
+                (
+                    "critical_path_calibration_factor",
+                    Json::Num(critical_path.calibration_factor),
+                ),
                 ("parallelism", critical_path.parallelism_json()),
                 (
                     "reason",
@@ -1762,45 +1905,19 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
                 ),
             ]),
         ),
-        (
-            "construction_throughput",
-            Json::object([
-                ("available", Json::Bool(false)),
-                ("value", Json::Null),
-                (
-                    "reason",
-                    Json::Str(
-                        "no committed per-target construction-throughput measurements are present in run profiles"
-                            .to_string(),
-                    ),
-                ),
-            ]),
-        ),
-        (
-            "cache_availability",
-            Json::object([
-                ("available", Json::Bool(true)),
-                ("existing_evidence_available", Json::Bool(existing_evidence_available)),
-                (
-                    "expected_hit_rate",
-                    prediction
-                        .cache_benefit
-                        .expected_hit_rate
-                        .map(Json::Num)
-                        .unwrap_or(Json::Null),
-                ),
-                ("basis", Json::Str(prediction.cache_benefit.basis.clone())),
-            ]),
-        ),
+        ("construction_throughput", construction_throughput),
+        ("cache_availability", cache_availability),
         (
             "resource_contention",
             Json::object([
                 ("available", Json::Bool(false)),
                 ("value", Json::Null),
+                ("deterministic_plan", Json::Bool(true)),
+                ("live_sampled", Json::Bool(false)),
                 (
                     "reason",
                     Json::Str(
-                        "not sampled: the pre-execution plan is deterministic given inputs and profiles, so live host contention is not an input"
+                        "live host contention is not sampled: the pre-execution plan is a deterministic pure function of inputs and persisted profiles, so wall-clock host load is excluded by design"
                             .to_string(),
                     ),
                 ),
@@ -1811,6 +1928,7 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
             Json::object([
                 ("available", Json::Bool(false)),
                 ("value", Json::Null),
+                ("engine_exposes_state", Json::Bool(false)),
                 (
                     "reason",
                     Json::Str(
@@ -1822,7 +1940,12 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
         ),
         (
             "prior_obstruction_pattern",
-            profiles.profile_outcomes_json("verify", target_class),
+            prior_obstruction_pattern_json(
+                &profiles,
+                "verify",
+                target_class,
+                committed_failure_records,
+            ),
         ),
         (
             "new_constructions",
@@ -1988,6 +2111,7 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
     );
     plan.insert("dominant_remaining_dependency".into(), dominant_dependency);
     plan.insert("eta_change".into(), eta_change);
+    plan.insert("multi_phase_estimate".into(), multi_phase_json);
     plan.insert(
         "new_constructions".into(),
         Json::Num(new_constructions as f64),
