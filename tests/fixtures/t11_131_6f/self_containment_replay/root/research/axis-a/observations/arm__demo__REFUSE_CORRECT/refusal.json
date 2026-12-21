@@ -1,0 +1,5 @@
+{
+  "reason": "capture-refused: Unbound value unbound_fixture_name",
+  "status": "refused",
+  "task": "arm.demo.REFUSE_CORRECT"
+}

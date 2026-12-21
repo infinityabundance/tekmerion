@@ -1,0 +1,25 @@
+TIMED_HOL module_init_end 200.000000
+TIMED_HOL define_from_elf 200.100000 0.010000
+TIMED_HOL arm_mk_exec_rule 201.000000 0.900000
+TIMED_TACTIC tactic_entry 201.100000
+TIMED_TACTIC linear_inner 201.200000
+TIMED_TACTIC lemmas_setup_done 201.300000
+TIMED_TACTIC main_tactic_begin 201.400000
+TIMED_TACTIC before_accsteps 201.500000
+TIMED_TACTIC after_accsteps 204.000000
+TIMED_TACTIC attempt_begin_recurrence 204.100000
+TIMED_TACTIC attempt_end_recurrence 205.100000
+TIMED_TACTIC attempt_begin_correction 205.200000
+TIMED_TACTIC attempt_end_correction 205.500000
+TIMED_TACTIC answer_start 200.500000
+TIMED_TACTIC answer_end 206.000000
+PROF tactic_entry vmhwm_kb=1000 kB heap=10 live=8 top=12 minor=5 major=1
+PROF mid_probe vmhwm_kb=1100 kB heap=12 live=9 top=14 minor=7 major=1
+PROF correction_done vmhwm_kb=1200 kB heap=15 live=11 top=20 minor=9 major=2
+Stepping to state s0
+CPU time (user): 0.25
+CPU time (user): 0.50
+CheckedVerdict theorem=DEMO_CORRECT conclusion_sha256=aa answer_sha256=bb object_sha256=cc hyp=0 frees=0 mask=[1, 2, 3] source=arm.demo.DEMO_CORRECT
+sealed: CHECKED: kernel rc=0, adjudicator rc=0
+===VERDICT=== status=checked theorem=DEMO_CORRECT conclusion_sha256=aa object_sha256=cc hyp=0 frees=0 axiom_mask=1,2,3
+cap.sh: group=123 rc=0 sampled_group_peak_rss_kb=100 max_process_vmhwm_kb=200 elapsed_s=1.500

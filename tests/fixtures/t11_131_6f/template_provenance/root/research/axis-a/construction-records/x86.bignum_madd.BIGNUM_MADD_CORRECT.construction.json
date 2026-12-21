@@ -1,0 +1,35 @@
+{
+  "schema": "tekmerion.construction-record/1",
+  "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+  "method": "templated",
+  "emitter_reproduces": true,
+  "exposure": {
+    "exposure_class": "unknown"
+  },
+  "evidence": [
+    {
+      "path": "src/tools/emit.rs",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "hand_choices": {
+    "count": 1,
+    "premises": [
+      {
+        "x": 1
+      }
+    ],
+    "terminal_stitch_facts": [],
+    "items": [
+      {
+        "id": "item1",
+        "kind": "premise",
+        "index": 0,
+        "state": "derived",
+        "choice": "fixture",
+        "evidence": "fixture"
+      }
+    ],
+    "hand_authored_texts": []
+  }
+}

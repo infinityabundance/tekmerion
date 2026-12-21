@@ -1,0 +1,9 @@
++@100.000000 build_unit 1
+++@100.500000 python3 tools/library_trust_guard.py --task arm.demo.DEMO_CORRECT --extra-module x
++@101.000000 ocamlc -c sealed.mli
++@101.200000 ocamlopt.byte -c sealed.ml
++@102.000000 ocamlfind ocamlopt sealed.cmx -o sealed.exe
++@102.100000 ./sealed.exe --task arm.demo.DEMO_CORRECT
++@110.000000 cat verdict.transcript
++@110.100000 adjudicate --conclusion-sha256 abc123
++@112.000000 done

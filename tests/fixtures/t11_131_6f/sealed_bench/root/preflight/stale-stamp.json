@@ -1,0 +1,8 @@
+{
+  "protocol": "tekmerion-sealed-preflight",
+  "version": 1,
+  "ok": true,
+  "digests": {
+    "manifest": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

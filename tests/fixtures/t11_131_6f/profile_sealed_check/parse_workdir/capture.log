@@ -1,0 +1,3 @@
+===VERDICT=== status=checked theorem=DEMO_CORRECT conclusion_sha256=aa object_sha256=cc hyp=0 frees=0 axiom_mask=1,2,3
+CheckedVerdict theorem=DEMO_CORRECT conclusion_sha256=aa answer_sha256=bb object_sha256=cc hyp=0 frees=0 mask=[1,2,3] source=arm.demo.DEMO_CORRECT
+sealed: CHECKED: kernel rc=0, adjudicator rc=0

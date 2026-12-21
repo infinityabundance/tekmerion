@@ -1,0 +1,3 @@
+task,object_path,object_sha256,derivation
+arm.demo.PASS_CORRECT,objects/pass.o,c3e6d27d24bcd21803b5c291daa0289e2b44f8cc3b8d872246dfe01f19f3bb4d,fixture
+arm.demo.REFUSE_CORRECT,objects/pass.o,c3e6d27d24bcd21803b5c291daa0289e2b44f8cc3b8d872246dfe01f19f3bb4d,fixture

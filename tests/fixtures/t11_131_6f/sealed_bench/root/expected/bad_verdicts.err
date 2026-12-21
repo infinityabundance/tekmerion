@@ -1,0 +1,2 @@
+SEALED_PREFLIGHT WARNING: no --preflight/--require-preflight stamp supplied; the blocking preflight gate did NOT run and this run is UNGATED.
+SEALED_REFUSED --kernel-verdicts['synthetic.x86.ok.OK_CORRECT']='proved' is not one of not-run, checked, residual, refused

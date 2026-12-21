@@ -1,0 +1,414 @@
+{
+  "schema": "tekmerion.construction-record/1",
+  "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+  "method": "templated",
+  "emitter_reproduces": true,
+  "exposure": {
+    "exposure_class": "unknown"
+  },
+  "evidence": [
+    {
+      "path": "src/tools/emit.rs",
+      "sha256": "5423e28dc08da6983e459263f830da480c9bbb0750abbf11d5b73beae9626dcf"
+    }
+  ],
+  "hand_choices": {
+    "count": 1,
+    "premises": [
+      {
+        "x": 1
+      }
+    ],
+    "terminal_stitch_facts": [],
+    "items": [
+      {
+        "id": "item1",
+        "kind": "premise",
+        "index": 0,
+        "state": "derived",
+        "choice": "fixture",
+        "evidence": "fixture"
+      }
+    ],
+    "hand_authored_texts": []
+  },
+  "template_provenance": {
+    "schema": "tekmerion.template-provenance-tag/1",
+    "map": "research/axis-a/template-provenance.json",
+    "map_sha256": "27b0cd1a1be532c816ed7fa1e89bf4c5fb601f9a3352c33cef8aa6e0c749fdb4",
+    "templates": [
+      {
+        "id": "emit.rs::EXIT_BITVAL_CONG_LEMMA",
+        "name": "EXIT_BITVAL_CONG_LEMMA",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "f1b2a62b98e9efc57880236e729f31cdacfe23d0ae33cb40a49fab50c1877f35",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii435-exit-carrier.md",
+            "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure."
+      },
+      {
+        "id": "emit.rs::EXIT_SHIFT_CARRY_LEMMA",
+        "name": "EXIT_SHIFT_CARRY_LEMMA",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "f90832f3cc45f7697bd25d6b27ab115b24ee202e495f4c8db3f32d494c31775f",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii435-exit-carrier.md",
+            "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure."
+      },
+      {
+        "id": "emit.rs::EXIT_SHIFT_NO_TOP_LEMMA",
+        "name": "EXIT_SHIFT_NO_TOP_LEMMA",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "d3c66955f6fc9cc2b5fbfbc3472e24fdd970fcd9c42ea6b6258c3238c7638a60",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii435-exit-carrier.md",
+            "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure."
+      },
+      {
+        "id": "emit.rs::EXIT_STORE_CARRY_LEMMA",
+        "name": "EXIT_STORE_CARRY_LEMMA",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "f7b4f0e628f7b31e80c1105ce46f9194c4064b2d06f0b020d6bea7b1a5cd4579",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii435-exit-carrier.md",
+            "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure."
+      },
+      {
+        "id": "emit.rs::EXIT_SUM_BOUND_LEMMA",
+        "name": "EXIT_SUM_BOUND_LEMMA",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "c879b433c1b78a53e9e881ea7de9ce1b4f5725c9880308e4e39799572bc7d3ae",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii435-exit-carrier.md",
+            "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure."
+      },
+      {
+        "id": "emit.rs::EXIT_TOP_BOUND_LEMMA",
+        "name": "EXIT_TOP_BOUND_LEMMA",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "e8b8ae70daba038a20424b5ac32230b9cc32bc547cb5ec01a32d51b0ca9bdf45",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii435-exit-carrier.md",
+            "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure."
+      },
+      {
+        "id": "emit.rs::MADD_PROLOGUE_BRANCH_HELPERS",
+        "name": "MADD_PROLOGUE_BRANCH_HELPERS",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "a1227d36c02f64c7f4382a999741d614076d3099e42bfe37a2ea3d81a860034d",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii224-ensures.md",
+            "role": "§2: generic inline lemmas (MADD_VAL_CSEL_MIN/SUB/LS_PURE) added for the decoded b.ls residual; no human proof cited"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Residual/decoded-derivation helpers (XCII.224); pre-decision-0002, no withholding record, exposure unknown."
+      },
+      {
+        "id": "emit.rs::MADD_X86_INIT_HELPERS",
+        "name": "MADD_X86_INIT_HELPERS",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "fec4ba5a327f38e59fa3ac1c899c4a015c5e14bebaa0795872a6e1c5a12c76c9",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii427-zero-trip-routing.md",
+            "role": "§2/§3: INNER_INIT_WORD_ADD/RBX etc. derived from the zero-trip initialisation residual"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Zero-trip routing helpers derived from the residual (XCII.427); pre-lock unknown exposure."
+      },
+      {
+        "id": "emit.rs::MADD_ZERO_TRIP_HELPERS",
+        "name": "MADD_ZERO_TRIP_HELPERS",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "448982861e266e4da5cf198a8339733d963057f9365b5af36a34f5da7098b95e",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii245-zero-trip.md",
+            "role": "§1/§2: verified probe proofs MADD_ACC_FOLD/ZT_FOLD/NSUM_APPEND_I and the goal-1 close template"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Zero-trip probe/residual close (XCII.245); pre-lock unknown exposure."
+      },
+      {
+        "id": "emit.rs::MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE",
+        "name": "MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "13f81ba1ae60d07cb4d1b5b77a8a1393233207ac03b6bb7107356d9734626f64",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii428-store-frame.md",
+            "role": "§2/§3: general STORE_FRAME_CONSERVATION lemma and register-only store-frame instantiation derived from decoded operations"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Register-only store-frame close derived from the decoded operations (XCII.428); pre-lock unknown exposure."
+      },
+      {
+        "id": "emit.rs::X86_EXIT_CONSERVATION_CLOSE_TEMPLATE",
+        "name": "X86_EXIT_CONSERVATION_CLOSE_TEMPLATE",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "db7252d9da804c1759936aa44b5a9e89da45a8101508f809092e383fdc5d8fb2",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii435-exit-carrier.md",
+            "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure."
+      },
+      {
+        "id": "emit.rs::X86_PADOWN_BRANCH_HELPERS",
+        "name": "X86_PADOWN_BRANCH_HELPERS",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "87545bec5bd7b4a9230d3da1b2acf02474536e2013641debd01110a67cc4e428",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii364-x86-madd.md",
+            "role": "T11.63.5 generic x86 branch-resolution obligation (INNER_JBE_WORD/TAKEN_*)"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Generic x86 branch-resolution helpers (XCII.364); pre-lock unknown exposure."
+      },
+      {
+        "id": "src/tools/arith_derive/pass_close.rs::PASS_CLOSE_TACTIC",
+        "name": "PASS_CLOSE_TACTIC",
+        "source": "src/tools/arith_derive/pass_close.rs",
+        "kind": "const",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-local-source",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "no: ported verbatim from the programme's own verified .bench/xcii437/closing_v6.ml; upstream proof read=no",
+        "proof_local_helpers": [],
+        "source_sha256": "0927e4a1222a6a482bf6384fcd1d62f4bc0aa94a28ff4ec423d44e31d6c5ab92",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii437-pass-contribution.md",
+            "role": "§16: local closing_v6.ml verified closing"
+          },
+          {
+            "path": "research/receipts/xcii438-emitter-closing.md",
+            "role": "§3 lines 50-96: PASS_CLOSE_TACTIC embedded verbatim from closing_v6.ml; line 340 upstream proof was not read"
+          },
+          {
+            "path": "research/receipts/xcii442-hand-authored-texts.md",
+            "role": "PASS_CLOSE_TACTIC recorded as hand-authored closing template"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Local programme closing, not a human proof; pre-decision-0002 so no withholding record. PASS_CLOSE_TACTIC_DIAGNOSTIC is the same closing with diagnostic wrapping."
+      },
+      {
+        "id": "src/tools/arith_derive/pass_close_primitives.rs",
+        "name": "pass_close_primitives.rs",
+        "source": "src/tools/arith_derive/pass_close_primitives.rs",
+        "kind": "file-group",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_subject": "fixture base",
+        "exposure_class": "pre-lock-local-source",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "no: local programme lemma script (.bench/xcii437/closing_v6.ml; XCII.437/438)",
+        "proof_local_helpers": [],
+        "source_sha256": "a5f3d7ba91a4f5ef4cff506d968402b40e858593cd8c43e03a0dc45b662c13f9",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii437-pass-contribution.md",
+            "role": "§16: verified local closing_v6.ml lemmas and shape selectors"
+          },
+          {
+            "path": "research/receipts/xcii438-emitter-closing.md",
+            "role": "§3: PASS_CLOSE_TACTIC is the verified local closing embedded verbatim; upstream proof read=no"
+          },
+          {
+            "path": "research/receipts/xcii650-pass-close-primitives.md",
+            "role": "typed extraction of the pass-close arithmetic primitives"
+          }
+        ],
+        "notes": "14 macro-generated proof primitives assembled into PASS_CLOSE_TACTIC; local programme source, pre-decision-0002 so no withholding record."
+      }
+    ],
+    "origin_exposure_classes": [
+      "pre-lock-local-source",
+      "pre-lock-unknown"
+    ],
+    "origin_exposure_summary": "mixed",
+    "legacy_template_exposure_class": "unknown",
+    "row_construction_exposure_class": "unknown",
+    "self_contained_claim_separate": true,
+    "independently_built_claim": false,
+    "notes": "Template-origin exposure carried into the construction level. Self-containment is a separate audit (research/axis-a/answer-self-containment.json). No row is claimed independently constructed; no coverage/admission change is made."
+  }
+}

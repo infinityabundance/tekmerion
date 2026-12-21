@@ -1,0 +1,3640 @@
+{
+  "accepted_rows_by_template": {
+    "emit.rs::EXIT_BITVAL_CONG_LEMMA": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::EXIT_SHIFT_CARRY_LEMMA": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::EXIT_SHIFT_NO_TOP_LEMMA": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::EXIT_STORE_CARRY_LEMMA": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::EXIT_SUM_BOUND_LEMMA": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::EXIT_TOP_BOUND_LEMMA": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::MADD_PROLOGUE_BRANCH_HELPERS": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::MADD_X86_INIT_HELPERS": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::MADD_ZERO_TRIP_HELPERS": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::MONT_P256_MUL_CLOSE": [
+      "arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT"
+    ],
+    "emit.rs::X86_EXIT_CONSERVATION_CLOSE_TEMPLATE": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::X86_PADOWN_BRANCH_HELPERS": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "src/tools/arith_derive/pass_close.rs::PASS_CLOSE_TACTIC": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "src/tools/arith_derive/pass_close_primitives.rs": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ]
+  },
+  "counts": {
+    "by_exposure_class": {
+      "consulted-proof-derived": 44,
+      "post-lock-no-human-proof-recorded": 3,
+      "pre-lock-local-source": 3,
+      "pre-lock-unknown": 31
+    },
+    "by_file": {
+      "src/tools/arith_derive/exit_frame.rs": 1,
+      "src/tools/arith_derive/mont_unguarded_primitives.rs": 2,
+      "src/tools/arith_derive/pass_close.rs": 2,
+      "src/tools/arith_derive/pass_conservation.rs": 2,
+      "src/tools/emit.rs": 62,
+      "src/tools/inline_answer.rs": 4,
+      "src/tools/mod_loop_templates.rs": 8
+    },
+    "by_introducing_commit": {
+      "ac69f3b74d38434779f6456512ce3800d6a250e8": 81
+    },
+    "by_legacy_exposure_class": {
+      "candidate-clean": 3,
+      "development-exposed": 44,
+      "unknown": 34
+    },
+    "const_templates": 77,
+    "consulted_proof_derived": 44,
+    "dynamic_templates": 4,
+    "post_lock_no_human_proof_recorded": 3,
+    "pre_lock_local_source": 3,
+    "pre_lock_unknown": 31,
+    "related_lemma_sources": 8,
+    "templates_total": 81,
+    "unknown_introducing_commit": 0,
+    "unknown_needs_review": 0,
+    "with_proof_local_helpers": 1
+  },
+  "exposure_classes": {
+    "consulted-proof-derived": "development-exposed",
+    "post-lock-no-human-proof-recorded": "candidate-clean",
+    "pre-lock-local-source": "unknown",
+    "pre-lock-unknown": "unknown",
+    "unknown-needs-review": "unknown"
+  },
+  "generated_by": "tools/template_provenance.py",
+  "related_lemma_sources": [
+    {
+      "bytes": 45,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii635-cmadd-emitter.md",
+          "role": "T11.105.9 cmadd emitter assembly module"
+        },
+        {
+          "path": "research/receipts/xcii689-typed-cmadd-operators.md",
+          "role": "typed construction operators extraction"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "src/tools/arith_derive/cmadd.rs",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse --format=%H|%ad|%s --date=short --diff-filter=A -- src/tools/arith_derive/cmadd.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "file-group",
+      "legacy_exposure_class": "unknown",
+      "name": "cmadd.rs",
+      "notes": "Emitter assembly module that expands tools/cmadd_tactic_template.ml; file-level provenance entry, not a template-string constant.",
+      "path": "src/tools/arith_derive/cmadd.rs",
+      "sha256": "09d1f25bc8e579d066d8be181bf757f8d6ace398b8cf55920970c6a39c8af65c",
+      "source_tagging": "not-tagged-content-addressed"
+    },
+    {
+      "bytes": 33,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii636-cmadd-coverage.md",
+          "role": "XCII.636 cmadd provenance and coverage"
+        },
+        {
+          "path": "research/receipts/xcii689-typed-cmadd-operators.md",
+          "role": "typed single-source m1 primitives extracted in XCII.689"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "src/tools/arith_derive/cmadd_primitives.rs",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse --format=%H|%ad|%s --date=short --diff-filter=A -- src/tools/arith_derive/cmadd_primitives.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "file-group",
+      "legacy_exposure_class": "unknown",
+      "name": "cmadd_primitives.rs",
+      "notes": "Macro-generated proof primitives used by the cmadd route; group-level provenance entry.",
+      "path": "src/tools/arith_derive/cmadd_primitives.rs",
+      "sha256": "f6cfc7699d267177e721f32efcacf8c7cb5152a0a39b2efd952422ba6bf2e0b8",
+      "source_tagging": "not-tagged-content-addressed"
+    },
+    {
+      "bytes": 854,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii700-mont-unguarded-primitives.md",
+          "role": "T11.112.2 extracted 74 typed primitives from the XCII.681 unguarded closes; no human proof was read"
+        },
+        {
+          "path": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+          "role": "§10: no human proof file was opened or read"
+        }
+      ],
+      "exposure_class": "post-lock-no-human-proof-recorded",
+      "history_status": "determined",
+      "human_proof_consulted": "no",
+      "id": "src/tools/arith_derive/mont_unguarded_primitives.rs",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse --format=%H|%ad|%s --date=short --diff-filter=A -- src/tools/arith_derive/mont_unguarded_primitives.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "file-group",
+      "legacy_exposure_class": "candidate-clean",
+      "name": "mont_unguarded_primitives.rs",
+      "notes": "Macro-generated primary primitives (file group) plus the two explicit composed template constants MONT_UNGUARDED_MASK_TACTIC and MONT_UNGUARDED_CONDITIONAL_TACTIC scanned as templates above.",
+      "path": "src/tools/arith_derive/mont_unguarded_primitives.rs",
+      "sha256": "bea0c291e0ce98166d9b77b62922d6bbb118ac394d065f289a49a68d873b1544",
+      "source_tagging": "not-tagged-content-addressed"
+    },
+    {
+      "bytes": 34,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii437-pass-contribution.md",
+          "role": "§16: verified local closing_v6.ml lemmas and shape selectors"
+        },
+        {
+          "path": "research/receipts/xcii438-emitter-closing.md",
+          "role": "§3: PASS_CLOSE_TACTIC is the verified local closing embedded verbatim; upstream proof read=no"
+        },
+        {
+          "path": "research/receipts/xcii650-pass-close-primitives.md",
+          "role": "typed extraction of the pass-close arithmetic primitives"
+        }
+      ],
+      "exposure_class": "pre-lock-local-source",
+      "history_status": "determined",
+      "human_proof_consulted": "no: local programme lemma script (.bench/xcii437/closing_v6.ml; XCII.437/438)",
+      "id": "src/tools/arith_derive/pass_close_primitives.rs",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse --format=%H|%ad|%s --date=short --diff-filter=A -- src/tools/arith_derive/pass_close_primitives.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "file-group",
+      "legacy_exposure_class": "unknown",
+      "name": "pass_close_primitives.rs",
+      "notes": "14 macro-generated proof primitives assembled into PASS_CLOSE_TACTIC; local programme source, pre-decision-0002 so no withholding record.",
+      "path": "src/tools/arith_derive/pass_close_primitives.rs",
+      "sha256": "a5f3d7ba91a4f5ef4cff506d968402b40e858593cd8c43e03a0dc45b662c13f9",
+      "source_tagging": "not-tagged-content-addressed"
+    },
+    {
+      "bytes": 33,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii635-cmadd-emitter.md",
+          "role": "T11.105.9 cmadd emitter route assembly"
+        },
+        {
+          "path": "research/receipts/xcii689-typed-cmadd-operators.md",
+          "role": "typed construction operators extracted in XCII.689"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "src/tools/arith_derive/structured_answer.rs",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse --format=%H|%ad|%s --date=short --diff-filter=A -- src/tools/arith_derive/structured_answer.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "file-group",
+      "legacy_exposure_class": "unknown",
+      "name": "structured_answer.rs",
+      "notes": "Typed answer-assembly operators used by cmadd; group-level provenance entry.",
+      "path": "src/tools/arith_derive/structured_answer.rs",
+      "sha256": "7c5e3004139dcf22f11f2fb5ca150c396a2721df8d1ae4afe4bcafb2e4d770c0",
+      "source_tagging": "not-tagged-content-addressed"
+    },
+    {
+      "bytes": 16,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii635-cmadd-emitter.md",
+          "role": "T11.105.9 hand-authored outer library inlined by the cmadd route"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "no withholding protocol was in force before the lock"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "tools/cmadd_library_check.ml",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse --format=%H|%ad|%s --date=short --diff-filter=A -- tools/cmadd_library_check.ml",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "file-group",
+      "legacy_exposure_class": "unknown",
+      "name": "cmadd_library_check.ml",
+      "notes": "Hand-authored outer library script; content-addressed, not comment-tagged.",
+      "path": "tools/cmadd_library_check.ml",
+      "sha256": "c0032d24171e1b7be336e0e9098e87dfaf9de74c99e2bb4fc534e41f7afbb388",
+      "source_tagging": "not-tagged-content-addressed"
+    },
+    {
+      "bytes": 16,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii634-cmadd-min-case.md",
+          "role": "XCII.634 MIN p n = 1 helper script"
+        },
+        {
+          "path": "research/receipts/xcii635-cmadd-emitter.md",
+          "role": "T11.105.9 cmadd emitter route"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "tools/cmadd_m1_library_check.ml",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse --format=%H|%ad|%s --date=short --diff-filter=A -- tools/cmadd_m1_library_check.ml",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "file-group",
+      "legacy_exposure_class": "unknown",
+      "name": "cmadd_m1_library_check.ml",
+      "notes": "Historical MIN p n = 1 helper script; later extracted into typed primitives in cmadd_primitives.rs. Content-addressed, not comment-tagged.",
+      "path": "tools/cmadd_m1_library_check.ml",
+      "sha256": "c0032d24171e1b7be336e0e9098e87dfaf9de74c99e2bb4fc534e41f7afbb388",
+      "source_tagging": "not-tagged-content-addressed"
+    },
+    {
+      "bytes": 41,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii635-cmadd-emitter.md",
+          "role": "T11.105.9 cmadd emitter route; iterative construction against the benchmark object"
+        },
+        {
+          "path": "research/receipts/xcii636-cmadd-coverage.md",
+          "role": "XCII.636 provenance audit: structural classification, 0.683333 token-LCS"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "no withholding protocol was in force before the lock"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "tools/cmadd_tactic_template.ml",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse --format=%H|%ad|%s --date=short --diff-filter=A -- tools/cmadd_tactic_template.ml",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "file-group",
+      "legacy_exposure_class": "unknown",
+      "name": "cmadd_tactic_template.ml",
+      "notes": "Routine-specific hand-authored route template inlined by the cmadd emitter. Not edited by this tool because its bytes are emitted into answer.fed.",
+      "path": "tools/cmadd_tactic_template.ml",
+      "sha256": "a92cf4735179c64ce7653f46c556565c499563c286781b0f31f8c7b2238539f8",
+      "source_tagging": "not-tagged-content-addressed"
+    }
+  ],
+  "row_origin_resolution_counts": {
+    "classified-from-construction-receipt": 1,
+    "matched-template": 2,
+    "unresolved": 1
+  },
+  "schema": "tekmerion.template-provenance.v1",
+  "scope": {
+    "hash_definition": "text_sha256 is the SHA-256 of the decoded literal text for literal constants and of the declaration/function source span for macro/concat/dynamic templates; bytes is the decoded literal length or the source-span length",
+    "scanned_files": [
+      "src/tools/emit.rs",
+      "src/tools/arith_derive/exit_frame.rs",
+      "src/tools/arith_derive/pass_conservation.rs",
+      "src/tools/arith_derive/pass_close.rs",
+      "src/tools/arith_derive/mont_unguarded_primitives.rs",
+      "src/tools/mod_loop_templates.rs",
+      "src/tools/inline_answer.rs"
+    ],
+    "tagged_files": [
+      "src/tools/emit.rs",
+      "src/tools/arith_derive/exit_frame.rs",
+      "src/tools/arith_derive/pass_conservation.rs",
+      "src/tools/arith_derive/pass_close.rs",
+      "src/tools/arith_derive/mont_unguarded_primitives.rs",
+      "src/tools/mod_loop_templates.rs",
+      "src/tools/inline_answer.rs"
+    ],
+    "template_definition": "every const &str in the scanned files that is a multiline raw proof/template string, a proof/tactic-bearing string, or a known explicit template macro/concat constant; plus the dynamic template functions in src/tools/emit.rs; queries/statements and plain config strings are excluded"
+  },
+  "templates": [
+    {
+      "bytes": 44,
+      "end_line": 4,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii429-nested-conservation.md",
+          "role": "NESTED_PRODUCT_BRIDGE from the nested conservation work"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/arith_derive/exit_frame.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "src/tools/arith_derive/exit_frame.rs::PRODUCT_BRIDGE_LEMMA",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const PRODUCT_BRIDGE_LEMMA' -- src/tools/arith_derive/exit_frame.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "PRODUCT_BRIDGE_LEMMA",
+      "notes": "General product-bridge lemma (T11.71.3b); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "aa064a8302d488a17b0753c27e9c6e770ca4c96be6e9a8a5fb11b80bc53d9357",
+      "source_tagging": "comment",
+      "start_line": 4,
+      "symbol": null,
+      "text_sha256": "65b43dbc1f1329e92d17cf88dfa0283f9c05d0a2d63a6f5413ee26569c99f0e7"
+    },
+    {
+      "bytes": 57,
+      "end_line": 4,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+          "role": "§10: no human proof file was opened or read during the XCII.681 unguarded construction"
+        },
+        {
+          "path": "research/receipts/xcii700-mont-unguarded-primitives.md",
+          "role": "T11.112.2 extracted the closes into typed primitives; no human proof read"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "post-lock-no-human-proof-recorded",
+      "file": "src/tools/arith_derive/mont_unguarded_primitives.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "no",
+      "id": "src/tools/arith_derive/mont_unguarded_primitives.rs::MONT_UNGUARDED_CONDITIONAL_TACTIC",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S MONT_UNGUARDED_MASK_TACTIC -- src/tools/emit.rs src/tools/arith_derive/mont_unguarded_primitives.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "candidate-clean",
+      "name": "MONT_UNGUARDED_CONDITIONAL_TACTIC",
+      "notes": "Post-lock unguarded close templates; XCII.681 introduced the text, XCII.700 moved it into typed primitives. No human proof consultation recorded; not an independence claim.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "2c125395dbe0f55b9efad2315b411439018f6ee44339ecaf60f34a36142cca99",
+      "source_tagging": "comment",
+      "start_line": 4,
+      "symbol": null,
+      "text_sha256": "735680b539a215e3381ca39b7c4baefd2d493b83cd36a1d8e9bf9ffb2440a663"
+    },
+    {
+      "bytes": 50,
+      "end_line": 7,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+          "role": "§10: no human proof file was opened or read during the XCII.681 unguarded construction"
+        },
+        {
+          "path": "research/receipts/xcii700-mont-unguarded-primitives.md",
+          "role": "T11.112.2 extracted the closes into typed primitives; no human proof read"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "post-lock-no-human-proof-recorded",
+      "file": "src/tools/arith_derive/mont_unguarded_primitives.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "no",
+      "id": "src/tools/arith_derive/mont_unguarded_primitives.rs::MONT_UNGUARDED_MASK_TACTIC",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S MONT_UNGUARDED_MASK_TACTIC -- src/tools/emit.rs src/tools/arith_derive/mont_unguarded_primitives.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "candidate-clean",
+      "name": "MONT_UNGUARDED_MASK_TACTIC",
+      "notes": "Post-lock unguarded close templates; XCII.681 introduced the text, XCII.700 moved it into typed primitives. No human proof consultation recorded; not an independence claim.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "6de61fbcfe75a58e25ac2bc2eeddba69af3912f8940196f6d879d34ad763eccb",
+      "source_tagging": "comment",
+      "start_line": 7,
+      "symbol": null,
+      "text_sha256": "314038e0edb3d46992907fec0682cd903917d38abdbacccb7c80443c7396779f"
+    },
+    {
+      "bytes": 41,
+      "end_line": 4,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii437-pass-contribution.md",
+          "role": "§16: local closing_v6.ml verified closing"
+        },
+        {
+          "path": "research/receipts/xcii438-emitter-closing.md",
+          "role": "§3 lines 50-96: PASS_CLOSE_TACTIC embedded verbatim from closing_v6.ml; line 340 upstream proof was not read"
+        },
+        {
+          "path": "research/receipts/xcii442-hand-authored-texts.md",
+          "role": "PASS_CLOSE_TACTIC recorded as hand-authored closing template"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-local-source",
+      "file": "src/tools/arith_derive/pass_close.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "no: ported verbatim from the programme's own verified .bench/xcii437/closing_v6.ml; upstream proof read=no",
+      "id": "src/tools/arith_derive/pass_close.rs::PASS_CLOSE_TACTIC",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const PASS_CLOSE_TACTIC' -- src/tools/arith_derive/pass_close.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "PASS_CLOSE_TACTIC",
+      "notes": "Local programme closing, not a human proof; pre-decision-0002 so no withholding record. PASS_CLOSE_TACTIC_DIAGNOSTIC is the same closing with diagnostic wrapping.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "2885d27db1818cd5d060225c2df526f1616cef154676fc50edbba25cd3bd27ce",
+      "source_tagging": "comment",
+      "start_line": 4,
+      "symbol": null,
+      "text_sha256": "0927e4a1222a6a482bf6384fcd1d62f4bc0aa94a28ff4ec423d44e31d6c5ab92"
+    },
+    {
+      "bytes": 52,
+      "end_line": 7,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii437-pass-contribution.md",
+          "role": "§16: local closing_v6.ml verified closing"
+        },
+        {
+          "path": "research/receipts/xcii438-emitter-closing.md",
+          "role": "§3 lines 50-96: PASS_CLOSE_TACTIC embedded verbatim from closing_v6.ml; line 340 upstream proof was not read"
+        },
+        {
+          "path": "research/receipts/xcii442-hand-authored-texts.md",
+          "role": "PASS_CLOSE_TACTIC recorded as hand-authored closing template"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-local-source",
+      "file": "src/tools/arith_derive/pass_close.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "no: ported verbatim from the programme's own verified .bench/xcii437/closing_v6.ml; upstream proof read=no",
+      "id": "src/tools/arith_derive/pass_close.rs::PASS_CLOSE_TACTIC_DIAGNOSTIC",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const PASS_CLOSE_TACTIC_DIAGNOSTIC' -- src/tools/arith_derive/pass_close.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "PASS_CLOSE_TACTIC_DIAGNOSTIC",
+      "notes": "Local programme closing, not a human proof; pre-decision-0002 so no withholding record. PASS_CLOSE_TACTIC_DIAGNOSTIC is the same closing with diagnostic wrapping.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "afc65e5795a4877f08542996ba26e6964133009ed65e0f23845b56224a4f6551",
+      "source_tagging": "comment",
+      "start_line": 7,
+      "symbol": null,
+      "text_sha256": "8eedcdbc782d41ae845763c23075d7dfc93ae18fc6d9e363b54c31abde6f2507"
+    },
+    {
+      "bytes": 39,
+      "end_line": 4,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii429-nested-conservation.md",
+          "role": "nested pass-transport/step lemmas (T11.71.3)"
+        },
+        {
+          "path": "research/receipts/xcii435-exit-carrier.md",
+          "role": "exit carrier consumes the nested pass transport"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/arith_derive/pass_conservation.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "src/tools/arith_derive/pass_conservation.rs::PASS_STEP_LEMMA",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const PASS_STEP_LEMMA' -- src/tools/arith_derive/pass_conservation.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "PASS_STEP_LEMMA",
+      "notes": "Nested pass conservation lemmas (T11.71.3); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "980994e07855ff09380137515c0f46efd6b6dc3791a9bfe0cb99748f724d6a79",
+      "source_tagging": "comment",
+      "start_line": 4,
+      "symbol": null,
+      "text_sha256": "e6cf90f806a6e56d30964b6dea1c27ae665da3dc793d5e626017922c079d0084"
+    },
+    {
+      "bytes": 44,
+      "end_line": 7,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii429-nested-conservation.md",
+          "role": "nested pass-transport/step lemmas (T11.71.3)"
+        },
+        {
+          "path": "research/receipts/xcii435-exit-carrier.md",
+          "role": "exit carrier consumes the nested pass transport"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/arith_derive/pass_conservation.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "src/tools/arith_derive/pass_conservation.rs::PASS_TRANSPORT_LEMMA",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const PASS_TRANSPORT_LEMMA' -- src/tools/arith_derive/pass_conservation.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "PASS_TRANSPORT_LEMMA",
+      "notes": "Nested pass conservation lemmas (T11.71.3); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "2cb9425553b7cd3e0ccba7b5ab2eff0dd8d5946cfc2b9ef2dce36dc4b3502ae8",
+      "source_tagging": "comment",
+      "start_line": 7,
+      "symbol": null,
+      "text_sha256": "3fb442d3f34a609c504a752b28249b56c737c86a8d445b1cf01bc143d4b3b65f"
+    },
+    {
+      "bytes": 46,
+      "end_line": 5,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii435-exit-carrier.md",
+          "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::EXIT_BITVAL_CONG_LEMMA",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const EXIT_BITVAL_CONG_LEMMA' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "EXIT_BITVAL_CONG_LEMMA",
+      "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "2a61e599b2ae4d1cee27ba3b4ff062e6a0818d5522fc568f63fc5c9dcb0e7d48",
+      "source_tagging": "comment",
+      "start_line": 5,
+      "symbol": null,
+      "text_sha256": "f1b2a62b98e9efc57880236e729f31cdacfe23d0ae33cb40a49fab50c1877f35"
+    },
+    {
+      "bytes": 46,
+      "end_line": 8,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii435-exit-carrier.md",
+          "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::EXIT_SHIFT_CARRY_LEMMA",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const EXIT_SHIFT_CARRY_LEMMA' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "EXIT_SHIFT_CARRY_LEMMA",
+      "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "0990780363f4cf5074295903227d29e75cd2f540d8ad55e071f2fb772ca3e139",
+      "source_tagging": "comment",
+      "start_line": 8,
+      "symbol": null,
+      "text_sha256": "f90832f3cc45f7697bd25d6b27ab115b24ee202e495f4c8db3f32d494c31775f"
+    },
+    {
+      "bytes": 47,
+      "end_line": 11,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii435-exit-carrier.md",
+          "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::EXIT_SHIFT_NO_TOP_LEMMA",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const EXIT_SHIFT_NO_TOP_LEMMA' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "EXIT_SHIFT_NO_TOP_LEMMA",
+      "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "81ddc25fd4d87ce17c25bb4e606065cdf0709c6e66f09e84bb8adfb97a8b3f16",
+      "source_tagging": "comment",
+      "start_line": 11,
+      "symbol": null,
+      "text_sha256": "d3c66955f6fc9cc2b5fbfbc3472e24fdd970fcd9c42ea6b6258c3238c7638a60"
+    },
+    {
+      "bytes": 46,
+      "end_line": 14,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii435-exit-carrier.md",
+          "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::EXIT_STORE_CARRY_LEMMA",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const EXIT_STORE_CARRY_LEMMA' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "EXIT_STORE_CARRY_LEMMA",
+      "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "c98c61d1f538022db6b0aef7bd89def11a3de53f6ef3ccca67e358b886a22309",
+      "source_tagging": "comment",
+      "start_line": 14,
+      "symbol": null,
+      "text_sha256": "f7b4f0e628f7b31e80c1105ce46f9194c4064b2d06f0b020d6bea7b1a5cd4579"
+    },
+    {
+      "bytes": 44,
+      "end_line": 17,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii435-exit-carrier.md",
+          "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::EXIT_SUM_BOUND_LEMMA",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const EXIT_SUM_BOUND_LEMMA' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "EXIT_SUM_BOUND_LEMMA",
+      "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "4fa168f04403e910c0663491656341c39f0f3749c0764769dc6f1f6cedaf6e8a",
+      "source_tagging": "comment",
+      "start_line": 17,
+      "symbol": null,
+      "text_sha256": "c879b433c1b78a53e9e881ea7de9ce1b4f5725c9880308e4e39799572bc7d3ae"
+    },
+    {
+      "bytes": 44,
+      "end_line": 20,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii435-exit-carrier.md",
+          "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::EXIT_TOP_BOUND_LEMMA",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const EXIT_TOP_BOUND_LEMMA' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "EXIT_TOP_BOUND_LEMMA",
+      "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "14cdd85a5cd5da7e5b06f0502f458b473097ae0c48750662cd82c5b687e8dac1",
+      "source_tagging": "comment",
+      "start_line": 20,
+      "symbol": null,
+      "text_sha256": "e8b8ae70daba038a20424b5ac32230b9cc32bc547cb5ec01a32d51b0ca9bdf45"
+    },
+    {
+      "bytes": 33,
+      "end_line": 23,
+      "evidence": [
+        {
+          "path": "research/receipts/ix65-same-obligation-and-phases.md",
+          "role": "IX.65 measurement phase markers; instrumentation text, no proof lemma content"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::INIT_MARK",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const INIT_MARK' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "INIT_MARK",
+      "notes": "Measurement-mode csat_mark instrumentation; pre-lock with no withholding record.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "b92282982bb323370f2cd939e91af8977b95a179c8352058cf3d04934e54c71e",
+      "source_tagging": "comment",
+      "start_line": 23,
+      "symbol": null,
+      "text_sha256": "7bed481354a756b7db65dbce36c7f6514d3a11abab7c97c4e2ad64e35ba7cca7"
+    },
+    {
+      "bytes": 48,
+      "end_line": 26,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii14-karatsuba-3limb.md",
+          "role": "§intro lines 9-12 and §2/§4: mul_6_12 is the ported upstream staged proof, not a from-scratch derivation"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::KARATSUBA_MUL_6_12_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const KARATSUBA_MUL_6_12_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "KARATSUBA_MUL_6_12_CLOSE",
+      "notes": "Ported upstream staged Karatsuba mul_6_12 close (XCII.14).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "8bfa33eb0a137308c38a18d75ede9757e1ddd580106660fd402a7fcf49600c47",
+      "source_tagging": "comment",
+      "start_line": 26,
+      "symbol": null,
+      "text_sha256": "30190c0ac26d0c1f8cb13155a3873605035f227b899ba5c314ad57fc90c2bf1f"
+    },
+    {
+      "bytes": 46,
+      "end_line": 29,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii239-close.md",
+          "role": "§2/§3: MADD_ADC_CARRY and MADD_ACC_FOLD added from the prologue residual; proved in the local probe"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::MADD_ACC_CLOSE_HELPERS",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MADD_ACC_CLOSE_HELPERS' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "MADD_ACC_CLOSE_HELPERS",
+      "notes": "Residual-derived madd accumulator helpers (XCII.239); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "2bbf2177e3a08b5e933b742d59c7b2f82cc116ab2ab993bc284a4e9e756e5fa0",
+      "source_tagging": "comment",
+      "start_line": 29,
+      "symbol": null,
+      "text_sha256": "d096ec42e60d86decd7ec2fdb045bb3d45fe08dfbbe2cd4e904d4fe70ea3fa47"
+    },
+    {
+      "bytes": 52,
+      "end_line": 32,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii224-ensures.md",
+          "role": "§2: generic inline lemmas (MADD_VAL_CSEL_MIN/SUB/LS_PURE) added for the decoded b.ls residual; no human proof cited"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::MADD_PROLOGUE_BRANCH_HELPERS",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MADD_PROLOGUE_BRANCH_HELPERS' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "MADD_PROLOGUE_BRANCH_HELPERS",
+      "notes": "Residual/decoded-derivation helpers (XCII.224); pre-decision-0002, no withholding record, exposure unknown.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "5daff599cbc270f8f29e05b13302ab0786a7345ccbea54094d343e840a85d142",
+      "source_tagging": "comment",
+      "start_line": 32,
+      "symbol": null,
+      "text_sha256": "a1227d36c02f64c7f4382a999741d614076d3099e42bfe37a2ea3d81a860034d"
+    },
+    {
+      "bytes": 45,
+      "end_line": 35,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii427-zero-trip-routing.md",
+          "role": "§2/§3: INNER_INIT_WORD_ADD/RBX etc. derived from the zero-trip initialisation residual"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::MADD_X86_INIT_HELPERS",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MADD_X86_INIT_HELPERS' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "MADD_X86_INIT_HELPERS",
+      "notes": "Zero-trip routing helpers derived from the residual (XCII.427); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "fbead54f1930331c05b52147467d69bdbec3214b1976d7d87d41d06485e38dbb",
+      "source_tagging": "comment",
+      "start_line": 35,
+      "symbol": null,
+      "text_sha256": "fec4ba5a327f38e59fa3ac1c899c4a015c5e14bebaa0795872a6e1c5a12c76c9"
+    },
+    {
+      "bytes": 53,
+      "end_line": 38,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii245-zero-trip.md",
+          "role": "§1/§2: verified probe proofs MADD_ACC_FOLD/ZT_FOLD/NSUM_APPEND_I and the goal-1 close template"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::MADD_ZERO_TRIP_CLOSE_TEMPLATE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MADD_ZERO_TRIP_CLOSE_TEMPLATE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "MADD_ZERO_TRIP_CLOSE_TEMPLATE",
+      "notes": "Zero-trip probe/residual close (XCII.245); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "ca2c5f83347c41178e713c81139b812b365d66889b7e17f084a54f587d9d708a",
+      "source_tagging": "comment",
+      "start_line": 38,
+      "symbol": null,
+      "text_sha256": "2736f0d9f083dd6992a2d382537d0df65fa390a3eb23ac7c4571850f4f786693"
+    },
+    {
+      "bytes": 46,
+      "end_line": 41,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii245-zero-trip.md",
+          "role": "§1/§2: verified probe proofs MADD_ACC_FOLD/ZT_FOLD/NSUM_APPEND_I and the goal-1 close template"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::MADD_ZERO_TRIP_HELPERS",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MADD_ZERO_TRIP_HELPERS' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "MADD_ZERO_TRIP_HELPERS",
+      "notes": "Zero-trip probe/residual close (XCII.245); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "6efafa2be94e9ba7439d0fe6e3d9d511f834b3325a90662ccc81d195efdbbc09",
+      "source_tagging": "comment",
+      "start_line": 41,
+      "symbol": null,
+      "text_sha256": "448982861e266e4da5cf198a8339733d963057f9365b5af36a34f5da7098b95e"
+    },
+    {
+      "bytes": 57,
+      "end_line": 44,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii428-store-frame.md",
+          "role": "§2/§3: general STORE_FRAME_CONSERVATION lemma and register-only store-frame instantiation derived from decoded operations"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE",
+      "notes": "Register-only store-frame close derived from the decoded operations (XCII.428); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "7fa969d92174ccd8dde49391faa8785590d3ab57dca915446523877d5139b2a9",
+      "source_tagging": "comment",
+      "start_line": 44,
+      "symbol": null,
+      "text_sha256": "13f81ba1ae60d07cb4d1b5b77a8a1393233207ac03b6bb7107356d9734626f64"
+    },
+    {
+      "bytes": 53,
+      "end_line": 47,
+      "evidence": [
+        {
+          "path": "research/receipts/xxx-state-propagation-feasibility.md",
+          "role": "portable measurement hooks discussion; instrumentation preamble, not proof text"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::MEASURE_PREAMBLE_INSTRUMENTED",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MEASURE_PREAMBLE_INSTRUMENTED' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "MEASURE_PREAMBLE_INSTRUMENTED",
+      "notes": "Measurement-hook OCaml preamble; pre-lock with no withholding record.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "d841e0a69c861fc8690bdb97c1218a0f0ec126115e330d2c97d9270b4602cfe2",
+      "source_tagging": "comment",
+      "start_line": 47,
+      "symbol": null,
+      "text_sha256": "e9af85bae46a8021adb88fba266b0d7a609f06c3034e32a03a0ba9c7eea620d9"
+    },
+    {
+      "bytes": 49,
+      "end_line": 50,
+      "evidence": [
+        {
+          "path": "research/receipts/xxx-state-propagation-feasibility.md",
+          "role": "portable measurement hooks discussion; instrumentation preamble, not proof text"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::MEASURE_PREAMBLE_PORTABLE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MEASURE_PREAMBLE_PORTABLE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "MEASURE_PREAMBLE_PORTABLE",
+      "notes": "Measurement-hook OCaml preamble; pre-lock with no withholding record.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "5fb382b80496729f72b0601576fc1faddcf6ee12af57a6cd05aab6a6178e8af4",
+      "source_tagging": "comment",
+      "start_line": 50,
+      "symbol": null,
+      "text_sha256": "29d923e97c1a30af1cf0fe6990e7361af23c43cdf233b23d3b9975434fa3b6d4"
+    },
+    {
+      "bytes": 47,
+      "end_line": 53,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii16-compositional-modp.md",
+          "role": "§4 lines 179-204: the arithmetic tail is ported from the upstream staged proof; lines 347-348 state the port"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MODMUL_P256K1_MUL_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MODMUL_P256K1_MUL_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MODMUL_P256K1_MUL_CLOSE",
+      "notes": "Ported upstream staged MOD p close (XCII.16); recogniser-gated port.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "f723f7ea97b7d1bffd193f73ee37e0c8bfc8ceeb049beac7c046a6a3fbd2015e",
+      "source_tagging": "comment",
+      "start_line": 53,
+      "symbol": null,
+      "text_sha256": "382bd1dfcec9e7706a8305f42a7004a0b0131bc440e95d841eaa071d9e61aae9"
+    },
+    {
+      "bytes": 47,
+      "end_line": 56,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii16-compositional-modp.md",
+          "role": "§4 lines 179-204: the arithmetic tail is ported from the upstream staged proof; lines 347-348 state the port"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MODMUL_P256K1_SQR_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MODMUL_P256K1_SQR_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MODMUL_P256K1_SQR_CLOSE",
+      "notes": "Ported upstream staged MOD p close (XCII.16); recogniser-gated port.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "d2f09027e871f3cf54664b1e27fe4a2dba9bda1ff75ee365d5655f28832a2563",
+      "source_tagging": "comment",
+      "start_line": 56,
+      "symbol": null,
+      "text_sha256": "467253ccdda063311bf801f04f1b8f13490cb55a7c71ecee2b8e60746672cad6"
+    },
+    {
+      "bytes": 45,
+      "end_line": 59,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii16-compositional-modp.md",
+          "role": "§4 lines 179-204: the arithmetic tail is ported from the upstream staged proof; lines 347-348 state the port"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MODMUL_P521_MUL_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MODMUL_P521_MUL_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MODMUL_P521_MUL_CLOSE",
+      "notes": "Ported upstream staged MOD p close (XCII.16); recogniser-gated port.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "6e982df0d18d13cc824c4fbda971e30bdcfe2861beeb52f71a246de3aa6d396f",
+      "source_tagging": "comment",
+      "start_line": 59,
+      "symbol": null,
+      "text_sha256": "39b9f5aacedec94a999086090dc16cea7c242ceb7df8457d4de945256ffb8b41"
+    },
+    {
+      "bytes": 45,
+      "end_line": 62,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii16-compositional-modp.md",
+          "role": "§4 lines 179-204: the arithmetic tail is ported from the upstream staged proof; lines 347-348 state the port"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MODMUL_P521_SQR_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MODMUL_P521_SQR_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MODMUL_P521_SQR_CLOSE",
+      "notes": "Ported upstream staged MOD p close (XCII.16); recogniser-gated port.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "634836befd672ff05e8d9e35f311514e72de0d4a4a81c95bf91e2e6e0a7c308a",
+      "source_tagging": "comment",
+      "start_line": 62,
+      "symbol": null,
+      "text_sha256": "88edb0a52a89b24d1833c220ec62aca54398b518d5a93a43c8f9a28660f8158c"
+    },
+    {
+      "bytes": 52,
+      "end_line": 65,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii18-montgomery-nonalt.md",
+          "role": "§intro lines 19-27 and §3 lines 174-196: full port of the upstream almost-Montgomery script; regions/route structural"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_AMONTMUL_P256_ALT_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_AMONTMUL_P256_ALT_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_AMONTMUL_P256_ALT_CLOSE",
+      "notes": "ARM almost-Montgomery staged close, full port of the upstream script (XCII.18).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "c3f898010bbaf0a391f6adacbcfbba2e09ba716ee2e31cccdd53dcfc0cec2096",
+      "source_tagging": "comment",
+      "start_line": 65,
+      "symbol": null,
+      "text_sha256": "975c0c7e2c236e952eea329dd617795015529cda5673becbdbe82b235b0f7e24"
+    },
+    {
+      "bytes": 52,
+      "end_line": 68,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii18-montgomery-nonalt.md",
+          "role": "§intro lines 19-27 and §3 lines 174-196: full port of the upstream almost-Montgomery script; regions/route structural"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_AMONTMUL_P384_ALT_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_AMONTMUL_P384_ALT_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_AMONTMUL_P384_ALT_CLOSE",
+      "notes": "ARM almost-Montgomery staged close, full port of the upstream script (XCII.18).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "76ef780475b6370f6b66b49f1fc44738c8b058b4bcda27bc6b5983f555ce47be",
+      "source_tagging": "comment",
+      "start_line": 68,
+      "symbol": null,
+      "text_sha256": "54dd1a2ff341511c0224355eaacb940cffcb98b0776b1c07ad6560df24d2449f"
+    },
+    {
+      "bytes": 52,
+      "end_line": 71,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii712-amontsqr-production-generalisation.md",
+          "role": "§1 line 104: four ported closes added; §7 lines 474-480: no new human proof text was read or copied, reusing the mmlemma/swlemma convention"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 66: XCII.712 reuses the consulted-proof p384 mmlemma/swlemma convention without new human-proof text"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "inherited: XCII.712 records no new human proof file opened or read; the templates are ported closes reusing the consulted-proof-derived p384 mmlemma/swlemma convention",
+      "id": "emit.rs::MONT_AMONTSQR_P256_ALT_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_AMONTSQR_P256_ALT_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_AMONTSQR_P256_ALT_CLOSE",
+      "notes": "XCII.712 almost-Montgomery square close; post-lock port reusing the consulted-proof-derived template family/convention. Exposure is inherited; not an independence claim.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "35b73cd5044fc3f8d16ae8a67dc7bece8e24047ff6cacc781666f87751d007c4",
+      "source_tagging": "comment",
+      "start_line": 71,
+      "symbol": null,
+      "text_sha256": "c32d4eaae0bd55dfe224ab4b133c53b7785ce07bde72c983b4e46d115165c017"
+    },
+    {
+      "bytes": 52,
+      "end_line": 74,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii712-amontsqr-production-generalisation.md",
+          "role": "§1 line 104: four ported closes added; §7 lines 474-480: no new human proof text was read or copied, reusing the mmlemma/swlemma convention"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 66: XCII.712 reuses the consulted-proof p384 mmlemma/swlemma convention without new human-proof text"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "inherited: XCII.712 records no new human proof file opened or read; the templates are ported closes reusing the consulted-proof-derived p384 mmlemma/swlemma convention",
+      "id": "emit.rs::MONT_AMONTSQR_P384_ALT_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_AMONTSQR_P384_ALT_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_AMONTSQR_P384_ALT_CLOSE",
+      "notes": "XCII.712 almost-Montgomery square close; post-lock port reusing the consulted-proof-derived template family/convention. Exposure is inherited; not an independence claim.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "19b22f98d2723da8cb33b4200d686bb4d716ef5c8edc4353c376580bc0a19922",
+      "source_tagging": "comment",
+      "start_line": 74,
+      "symbol": null,
+      "text_sha256": "154112421e0ecbc9b953a0e366d3aecf132ce58425248d5158c36339445d7de1"
+    },
+    {
+      "bytes": 43,
+      "end_line": 77,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii17-montgomery.md",
+          "role": "§4 lines 210-234 and lines 399-403: the entire applied proof text is a port of the pinned upstream proof"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 64: mmlemma entered the ARM p384 close templates in commit 8c05be4f (T4.1)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_P256_MUL_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_P256_MUL_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_P256_MUL_CLOSE",
+      "notes": "ARM Montgomery staged close ported from the upstream proof (XCII.17). The p384 pair references mmlemma without a local definition.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "0cbeea74ef014a9c8ecc26df156a3a5ae72e18698f3f0865fe519497ead7e53b",
+      "source_tagging": "comment",
+      "start_line": 77,
+      "symbol": null,
+      "text_sha256": "c425e2a1f38aa15f598ff0b9aba60d144803d58aea2511c726cb43f2df480cba"
+    },
+    {
+      "bytes": 43,
+      "end_line": 80,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii17-montgomery.md",
+          "role": "§4 lines 210-234 and lines 399-403: the entire applied proof text is a port of the pinned upstream proof"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 64: mmlemma entered the ARM p384 close templates in commit 8c05be4f (T4.1)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_P256_SQR_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_P256_SQR_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_P256_SQR_CLOSE",
+      "notes": "ARM Montgomery staged close ported from the upstream proof (XCII.17). The p384 pair references mmlemma without a local definition.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "9ae7d104e5eb4db64c10744f627d657033a8093bf2f9b659c9c269f9d4cc25ee",
+      "source_tagging": "comment",
+      "start_line": 80,
+      "symbol": null,
+      "text_sha256": "95a92570494ee4d3d8247d934839bd6b487635ac3a48ab24fcfcfa5d5a077bc2"
+    },
+    {
+      "bytes": 43,
+      "end_line": 83,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii17-montgomery.md",
+          "role": "§4 lines 210-234 and lines 399-403: the entire applied proof text is a port of the pinned upstream proof"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 64: mmlemma entered the ARM p384 close templates in commit 8c05be4f (T4.1)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_P384_MUL_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_P384_MUL_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_P384_MUL_CLOSE",
+      "notes": "ARM Montgomery staged close ported from the upstream proof (XCII.17). The p384 pair references mmlemma without a local definition.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "66e6ff2294ec4f53942e1223d4ad11ffb556d21ce0a3ee62de58cbe50ad4d909",
+      "source_tagging": "comment",
+      "start_line": 83,
+      "symbol": null,
+      "text_sha256": "8e007c1dd997671e4a9ea800c5ad1e546c713a8bb8e23ee92d0495a9125f6c45"
+    },
+    {
+      "bytes": 43,
+      "end_line": 86,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii17-montgomery.md",
+          "role": "§4 lines 210-234 and lines 399-403: the entire applied proof text is a port of the pinned upstream proof"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 64: mmlemma entered the ARM p384 close templates in commit 8c05be4f (T4.1)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_P384_SQR_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_P384_SQR_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_P384_SQR_CLOSE",
+      "notes": "ARM Montgomery staged close ported from the upstream proof (XCII.17). The p384 pair references mmlemma without a local definition.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "cf4601b3cf1558241b124d0f6eb3b8e7cb47952cce7c6bfb5a789fbb7ac264c7",
+      "source_tagging": "comment",
+      "start_line": 86,
+      "symbol": null,
+      "text_sha256": "4148993d139a321a2077cad9ab33caf244b7596f3494c2b4f3b0c8316ae4bfa8"
+    },
+    {
+      "bytes": 43,
+      "end_line": 89,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii17-montgomery.md",
+          "role": "§4 lines 210-234 and lines 399-403: the entire applied proof text is a port of the pinned upstream proof"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 64: mmlemma entered the ARM p384 close templates in commit 8c05be4f (T4.1)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_P521_MUL_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_P521_MUL_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_P521_MUL_CLOSE",
+      "notes": "ARM Montgomery staged close ported from the upstream proof (XCII.17). The p384 pair references mmlemma without a local definition.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "b6d655b279f482bde4dad01018221761c0693021610828640ddf03af60a2c2f5",
+      "source_tagging": "comment",
+      "start_line": 89,
+      "symbol": null,
+      "text_sha256": "d1e489b665408a123193333e5ee18a647df082b36bf6c8f74b521e73a54b7504"
+    },
+    {
+      "bytes": 43,
+      "end_line": 92,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii17-montgomery.md",
+          "role": "§4 lines 210-234 and lines 399-403: the entire applied proof text is a port of the pinned upstream proof"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 64: mmlemma entered the ARM p384 close templates in commit 8c05be4f (T4.1)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_P521_SQR_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_P521_SQR_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_P521_SQR_CLOSE",
+      "notes": "ARM Montgomery staged close ported from the upstream proof (XCII.17). The p384 pair references mmlemma without a local definition.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "5906fa4a93eecf66197c4b00cc271835ea7b20eeafc05b6be7e90173c6d74f3c",
+      "source_tagging": "comment",
+      "start_line": 92,
+      "symbol": null,
+      "text_sha256": "4a0eee678a9dc48e29c2e16609fcf2e7d7607aa3c8e26ed3087a265b28e7f786"
+    },
+    {
+      "bytes": 56,
+      "end_line": 95,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii20-x86-amontmul.md",
+          "role": "§intro lines 13-27 and lines 62-65: applied arithmetic body is a port of the genuine upstream proof/tails"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_AMONTMUL_P256_ALT_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_AMONTMUL_P256_ALT_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_AMONTMUL_P256_ALT_CLOSE",
+      "notes": "x86 AMONTMUL and mulx direct close ports from the genuine upstream proofs (XCII.20).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "5eafbd2e13e62b147e6aa9aa3746ac1386b31f7c93d2e7e0eab4dee8c1eec53c",
+      "source_tagging": "comment",
+      "start_line": 95,
+      "symbol": null,
+      "text_sha256": "ba8b4f7f6ea9454fe376dda2e2a444fd86a5619a60b7564b7b70ef1f901c3e37"
+    },
+    {
+      "bytes": 56,
+      "end_line": 98,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii20-x86-amontmul.md",
+          "role": "§intro lines 13-27 and lines 62-65: applied arithmetic body is a port of the genuine upstream proof/tails"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_AMONTMUL_P384_ALT_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_AMONTMUL_P384_ALT_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_AMONTMUL_P384_ALT_CLOSE",
+      "notes": "x86 AMONTMUL and mulx direct close ports from the genuine upstream proofs (XCII.20).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "d7009466a7a1b406735fabbc1fa57e1ffb5252c5758ae845b1fcae36f80a7845",
+      "source_tagging": "comment",
+      "start_line": 98,
+      "symbol": null,
+      "text_sha256": "aa2d0ec6fddf74f096b718eb035bbcdc07f6e236f36e2369880f3795de344ec0"
+    },
+    {
+      "bytes": 56,
+      "end_line": 101,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii712-amontsqr-production-generalisation.md",
+          "role": "§1 line 104: four ported closes added; §7 lines 474-480: no new human proof text was read or copied, reusing the mmlemma/swlemma convention"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 66: XCII.712 reuses the consulted-proof p384 mmlemma/swlemma convention without new human-proof text"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "inherited: XCII.712 records no new human proof file opened or read; the templates are ported closes reusing the consulted-proof-derived p384 mmlemma/swlemma convention",
+      "id": "emit.rs::MONT_X86_AMONTSQR_P256_ALT_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_AMONTSQR_P256_ALT_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_AMONTSQR_P256_ALT_CLOSE",
+      "notes": "XCII.712 almost-Montgomery square close; post-lock port reusing the consulted-proof-derived template family/convention. Exposure is inherited; not an independence claim.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "93c696ea60b4787204c6bfd95525a8226c0d195c63a9b7243ce464476188f75e",
+      "source_tagging": "comment",
+      "start_line": 101,
+      "symbol": null,
+      "text_sha256": "47f49f8e62c1f39d7e3758996995d03306bc620bd9ecb5f58e58963bbaf7c6a6"
+    },
+    {
+      "bytes": 56,
+      "end_line": 104,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii712-amontsqr-production-generalisation.md",
+          "role": "§1 line 104: four ported closes added; §7 lines 474-480: no new human proof text was read or copied, reusing the mmlemma/swlemma convention"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 66: XCII.712 reuses the consulted-proof p384 mmlemma/swlemma convention without new human-proof text"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "inherited: XCII.712 records no new human proof file opened or read; the templates are ported closes reusing the consulted-proof-derived p384 mmlemma/swlemma convention",
+      "id": "emit.rs::MONT_X86_AMONTSQR_P384_ALT_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_AMONTSQR_P384_ALT_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_AMONTSQR_P384_ALT_CLOSE",
+      "notes": "XCII.712 almost-Montgomery square close; post-lock port reusing the consulted-proof-derived template family/convention. Exposure is inherited; not an independence claim.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "5b78204d2a26341678bdf5571d451d90ea8c6186b244291c205c117d4fcb5f1b",
+      "source_tagging": "comment",
+      "start_line": 104,
+      "symbol": null,
+      "text_sha256": "d123a20129983b27353e243a1cf40d4c123ec27ed565de748186925bf659cf4d"
+    },
+    {
+      "bytes": 56,
+      "end_line": 107,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii20-x86-amontmul.md",
+          "role": "§intro lines 13-27 and lines 62-65: applied arithmetic body is a port of the genuine upstream proof/tails"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_MULX_P256_MONTMUL_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_MULX_P256_MONTMUL_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_MULX_P256_MONTMUL_CLOSE",
+      "notes": "x86 AMONTMUL and mulx direct close ports from the genuine upstream proofs (XCII.20).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "1d531ed9b942ea6dd7783e64a5787210eeaba591a13bbdf2b50fc81aae4509aa",
+      "source_tagging": "comment",
+      "start_line": 107,
+      "symbol": null,
+      "text_sha256": "9e212dc8beaf59c4a3bf0217069b8f8fb0636611b3a7d57488bf1cfa48b9611c"
+    },
+    {
+      "bytes": 56,
+      "end_line": 110,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii20-x86-amontmul.md",
+          "role": "§intro lines 13-27 and lines 62-65: applied arithmetic body is a port of the genuine upstream proof/tails"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_MULX_P256_MONTSQR_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_MULX_P256_MONTSQR_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_MULX_P256_MONTSQR_CLOSE",
+      "notes": "x86 AMONTMUL and mulx direct close ports from the genuine upstream proofs (XCII.20).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "6725a4c1dedc84ec94f96af8ece83d09338feb6461cfcfc23c84b4ad4ef5e456",
+      "source_tagging": "comment",
+      "start_line": 110,
+      "symbol": null,
+      "text_sha256": "54fa41d18d789b001505a1d16aa7d721395100239545da055ff49429ae93c330"
+    },
+    {
+      "bytes": 56,
+      "end_line": 113,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii20-x86-amontmul.md",
+          "role": "§intro lines 13-27 and lines 62-65: applied arithmetic body is a port of the genuine upstream proof/tails"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_MULX_P384_MONTMUL_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_MULX_P384_MONTMUL_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_MULX_P384_MONTMUL_CLOSE",
+      "notes": "x86 AMONTMUL and mulx direct close ports from the genuine upstream proofs (XCII.20).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "7988a13b5391c5c2908d2661d1ecb3d88428bd878b3c6472d505f5b93738cc90",
+      "source_tagging": "comment",
+      "start_line": 113,
+      "symbol": null,
+      "text_sha256": "542a4ecb3737ed16831bf62d981e3e69f4a92d0c394ee2bd78aabbef02699c8b"
+    },
+    {
+      "bytes": 56,
+      "end_line": 116,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii20-x86-amontmul.md",
+          "role": "§intro lines 13-27 and lines 62-65: applied arithmetic body is a port of the genuine upstream proof/tails"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_MULX_P384_MONTSQR_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_MULX_P384_MONTSQR_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_MULX_P384_MONTSQR_CLOSE",
+      "notes": "x86 AMONTMUL and mulx direct close ports from the genuine upstream proofs (XCII.20).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "3f8372a02ed68cfa1bf2ffb67fd76a23affd1fd475ef0ff1ab0347f5a11b51c7",
+      "source_tagging": "comment",
+      "start_line": 116,
+      "symbol": null,
+      "text_sha256": "5053576b6010a320a05b6fcc0031e26f3a03e45033e49169775abe5b1ad97eed"
+    },
+    {
+      "bytes": 56,
+      "end_line": 119,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii20-x86-amontmul.md",
+          "role": "§intro lines 13-27 and lines 62-65: applied arithmetic body is a port of the genuine upstream proof/tails"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_MULX_P521_MONTMUL_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_MULX_P521_MONTMUL_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_MULX_P521_MONTMUL_CLOSE",
+      "notes": "x86 AMONTMUL and mulx direct close ports from the genuine upstream proofs (XCII.20).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "810444b78a8d539825965afe769592c4a1f896b740cb894b60ffe8af49ab8aa6",
+      "source_tagging": "comment",
+      "start_line": 119,
+      "symbol": null,
+      "text_sha256": "a2ab08f18f066368025d522e1d8833be631934fe469989651a30665a43b7696e"
+    },
+    {
+      "bytes": 56,
+      "end_line": 122,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii20-x86-amontmul.md",
+          "role": "§intro lines 13-27 and lines 62-65: applied arithmetic body is a port of the genuine upstream proof/tails"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_MULX_P521_MONTSQR_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_MULX_P521_MONTSQR_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_MULX_P521_MONTSQR_CLOSE",
+      "notes": "x86 AMONTMUL and mulx direct close ports from the genuine upstream proofs (XCII.20).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "8945defc506826dfd8ce69cb758745cdfa3aef0d8e8acb80b7acf921a94e6f68",
+      "source_tagging": "comment",
+      "start_line": 122,
+      "symbol": null,
+      "text_sha256": "fb827d6036eaed57b2310db3ee197af79747bce8a73e2e14e9215aef4e552f21"
+    },
+    {
+      "bytes": 47,
+      "end_line": 125,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii19-x86-montgomery.md",
+          "role": "§5 lines 193-207: all six are staged closes with the entire applied arithmetic body ported from the upstream proof"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 65: swlemma entered the x86 p384 close templates in commit c91ba8fb (T4.3)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_P256_MUL_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_P256_MUL_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_P256_MUL_CLOSE",
+      "notes": "x86 Montgomery staged close, full port of the upstream proof (XCII.19). The p384 pair defines mmlemma locally but references swlemma without a local definition.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "5985ee6848b29930bb5e11da28a59d9078cbb3d700fa1ef039ff8ba7400bbade",
+      "source_tagging": "comment",
+      "start_line": 125,
+      "symbol": null,
+      "text_sha256": "aa10e63394c5b3412345a8553f31d931286651c2cf0306a8b2c1a9e89b02791b"
+    },
+    {
+      "bytes": 47,
+      "end_line": 128,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii19-x86-montgomery.md",
+          "role": "§5 lines 193-207: all six are staged closes with the entire applied arithmetic body ported from the upstream proof"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 65: swlemma entered the x86 p384 close templates in commit c91ba8fb (T4.3)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_P256_SQR_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_P256_SQR_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_P256_SQR_CLOSE",
+      "notes": "x86 Montgomery staged close, full port of the upstream proof (XCII.19). The p384 pair defines mmlemma locally but references swlemma without a local definition.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "2793f47f5e43992f8b2cf85bc898eb57170f8c0d080bb327500682c36caf8b67",
+      "source_tagging": "comment",
+      "start_line": 128,
+      "symbol": null,
+      "text_sha256": "6854ec784b01b4bc8cc02cc9752195e6f2576fcd5e208ebfa6eaff83893548b7"
+    },
+    {
+      "bytes": 47,
+      "end_line": 131,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii19-x86-montgomery.md",
+          "role": "§5 lines 193-207: all six are staged closes with the entire applied arithmetic body ported from the upstream proof"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 65: swlemma entered the x86 p384 close templates in commit c91ba8fb (T4.3)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_P384_MUL_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_P384_MUL_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_P384_MUL_CLOSE",
+      "notes": "x86 Montgomery staged close, full port of the upstream proof (XCII.19). The p384 pair defines mmlemma locally but references swlemma without a local definition.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "a9eb0be7b6367a418c49257415a66b458864b1931cb99aacf3fd492d1b53194f",
+      "source_tagging": "comment",
+      "start_line": 131,
+      "symbol": null,
+      "text_sha256": "ee6107775f008f298d939ec9ba3d6859d9fbfe8dc6e17644221389feaea3e68f"
+    },
+    {
+      "bytes": 47,
+      "end_line": 134,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii19-x86-montgomery.md",
+          "role": "§5 lines 193-207: all six are staged closes with the entire applied arithmetic body ported from the upstream proof"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 65: swlemma entered the x86 p384 close templates in commit c91ba8fb (T4.3)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_P384_SQR_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_P384_SQR_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_P384_SQR_CLOSE",
+      "notes": "x86 Montgomery staged close, full port of the upstream proof (XCII.19). The p384 pair defines mmlemma locally but references swlemma without a local definition.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "4a8706a333dac1b5e1c538b5af1d8a00e8d2d2543de57c29314ce44ed4c55d62",
+      "source_tagging": "comment",
+      "start_line": 134,
+      "symbol": null,
+      "text_sha256": "95359aabcee75a5f19ed49a94c038c216d2e5684fe6c41e1f6a34aa557c49af6"
+    },
+    {
+      "bytes": 47,
+      "end_line": 137,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii19-x86-montgomery.md",
+          "role": "§5 lines 193-207: all six are staged closes with the entire applied arithmetic body ported from the upstream proof"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 65: swlemma entered the x86 p384 close templates in commit c91ba8fb (T4.3)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_P521_MUL_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_P521_MUL_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_P521_MUL_CLOSE",
+      "notes": "x86 Montgomery staged close, full port of the upstream proof (XCII.19). The p384 pair defines mmlemma locally but references swlemma without a local definition.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "a8a23ccef8b25717de18fd0877cf6ad583a5a2ae14152a9528f69475a8f42def",
+      "source_tagging": "comment",
+      "start_line": 137,
+      "symbol": null,
+      "text_sha256": "95b96fe115cc6789a0be6c66328c5da0cbf257b42b8e331b1233467ca2e77cba"
+    },
+    {
+      "bytes": 47,
+      "end_line": 140,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii19-x86-montgomery.md",
+          "role": "§5 lines 193-207: all six are staged closes with the entire applied arithmetic body ported from the upstream proof"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "line 65: swlemma entered the x86 p384 close templates in commit c91ba8fb (T4.3)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::MONT_X86_P521_SQR_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MONT_X86_P521_SQR_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_X86_P521_SQR_CLOSE",
+      "notes": "x86 Montgomery staged close, full port of the upstream proof (XCII.19). The p384 pair defines mmlemma locally but references swlemma without a local definition.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "3da800d45f1722c0f78b8b7285ea1243bfcd0e2e430bab537e83513f5cd1c4eb",
+      "source_tagging": "comment",
+      "start_line": 140,
+      "symbol": null,
+      "text_sha256": "48d3c97281fdd59fe841d64d3ff75e7cceabe872729f8bfab3f3d65d5148b2ae"
+    },
+    {
+      "bytes": 44,
+      "end_line": 143,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii318-muladd-partial.md",
+          "role": "lines 109-112: MULADD_FOLD_N and its proof are copied verbatim from tools/muladd_check.ml into a HOL comment"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-local-source",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "no: copied verbatim from the local kernel-checked tools/muladd_check.ml",
+      "id": "emit.rs::MULADD_FOLD_N_HELPER",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const MULADD_FOLD_N_HELPER' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "MULADD_FOLD_N_HELPER",
+      "notes": "Copied from the local kernel-checked lemma script (XCII.317/318), not a human proof; pre-decision-0002 so no withholding record.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "1f167264a3222aba7ff3806eee3fc48017e70b2a89ed96442317a6c887ba7dbb",
+      "source_tagging": "comment",
+      "start_line": 143,
+      "symbol": null,
+      "text_sha256": "d111b82c88bbe965a320ce77ca8a8c8aac1ffbd69bd8678378aeb84a1d46f788"
+    },
+    {
+      "bytes": 38,
+      "end_line": 146,
+      "evidence": [
+        {
+          "path": "research/receipts/slice-b-rust-emitters.md",
+          "role": "Rust emitter port of the Python proof-production chain (27/27 byte-identical); no human proof consultation recorded for this fragment"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::NEG_CF_REWRITE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const NEG_CF_REWRITE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "NEG_CF_REWRITE",
+      "notes": "Pre-lock tactic fragment introduced in the Rust emitter port (d19388d1); no committed receipt decides human-proof exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "a5a10274177bcc251419ee50710b82589310bb03a766e5062f8308a3aa179738",
+      "source_tagging": "comment",
+      "start_line": 146,
+      "symbol": null,
+      "text_sha256": "73232b9ccc40906f172d0660a5bd54c190484d66f1b348554a70d523ebc69b31"
+    },
+    {
+      "bytes": 36,
+      "end_line": 149,
+      "evidence": [
+        {
+          "path": "research/receipts/ix65-same-obligation-and-phases.md",
+          "role": "IX.65 measurement phase markers; instrumentation text, no proof lemma content"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::PHASE_PREFIX",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const PHASE_PREFIX' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "PHASE_PREFIX",
+      "notes": "Measurement-mode csat_mark instrumentation; pre-lock with no withholding record.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "ccd9fc03f5c92c6feb3518c2bf49d721459b0f25fe3ff60da8d9bda4bb36ef2f",
+      "source_tagging": "comment",
+      "start_line": 149,
+      "symbol": null,
+      "text_sha256": "997f916fca2f1cba99bbc183a1d9a53153655b9b08d5e4f2f420f200a0e30100"
+    },
+    {
+      "bytes": 28,
+      "end_line": 153,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii236-strict-controls.md",
+          "role": "negative-control tail strings for the strict tests; no proof lemma content"
+        },
+        {
+          "path": "research/receipts/xcii245-zero-trip.md",
+          "role": "break_zero_trip_close negative control"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::TAIL#break_accumulator_chain",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'fn break_accumulator_chain' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "TAIL",
+      "notes": "Local negative-control literal used by strict/break controls; pre-lock unknown exposure.",
+      "owner": "break_accumulator_chain",
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "044c5e1d2a1fa0c1efc2525526b12fdc051671b03034747f1194ffc4bf89b0b3",
+      "source_tagging": "comment",
+      "start_line": 153,
+      "symbol": null,
+      "text_sha256": "a18d3d5aa0a34fff875001683e06eb3b0eb7e8fe1675af16c51f3e82123fd785"
+    },
+    {
+      "bytes": 28,
+      "end_line": 158,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii236-strict-controls.md",
+          "role": "negative-control tail strings for the strict tests; no proof lemma content"
+        },
+        {
+          "path": "research/receipts/xcii245-zero-trip.md",
+          "role": "break_zero_trip_close negative control"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::TAIL#break_p3_chain",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'fn break_p3_chain' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "TAIL",
+      "notes": "Local negative-control literal used by strict/break controls; pre-lock unknown exposure.",
+      "owner": "break_p3_chain",
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "044c5e1d2a1fa0c1efc2525526b12fdc051671b03034747f1194ffc4bf89b0b3",
+      "source_tagging": "comment",
+      "start_line": 158,
+      "symbol": null,
+      "text_sha256": "a18d3d5aa0a34fff875001683e06eb3b0eb7e8fe1675af16c51f3e82123fd785"
+    },
+    {
+      "bytes": 28,
+      "end_line": 163,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii236-strict-controls.md",
+          "role": "negative-control tail strings for the strict tests; no proof lemma content"
+        },
+        {
+          "path": "research/receipts/xcii245-zero-trip.md",
+          "role": "break_zero_trip_close negative control"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::TAIL#break_zero_trip_close",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'fn break_zero_trip_close' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "TAIL",
+      "notes": "Local negative-control literal used by strict/break controls; pre-lock unknown exposure.",
+      "owner": "break_zero_trip_close",
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "044c5e1d2a1fa0c1efc2525526b12fdc051671b03034747f1194ffc4bf89b0b3",
+      "source_tagging": "comment",
+      "start_line": 163,
+      "symbol": null,
+      "text_sha256": "a18d3d5aa0a34fff875001683e06eb3b0eb7e8fe1675af16c51f3e82123fd785"
+    },
+    {
+      "bytes": 48,
+      "end_line": 167,
+      "evidence": [
+        {
+          "path": "src/tools/emit.rs",
+          "role": "TEKMERION_ARM_TACTIC doc comment: copy of arm/proofs/arm.ml:ARM_STEP_TAC with two substitutions"
+        },
+        {
+          "path": "research/receipts/ix103-supersede-state-update.md",
+          "role": "lines 15-19: TEKMERION_ARM_STEP_TAC mirrors the framework's ARM_STEP_TAC; TEKMERION_ARM_ACCSTEPS_TAC mirrors ARM_ACCSTEPS_TAC"
+        },
+        {
+          "path": "research/receipts/xxx-state-propagation-feasibility.md",
+          "role": "framework-derived state propagation feasibility record"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::TEKMERION_ARM_SIMULATION",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const TEKMERION_ARM_SIMULATION' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "TEKMERION_ARM_SIMULATION",
+      "notes": "Tekmerion-owned ARM simulation tactic copied/mirrored from the upstream framework proof file arm/proofs/arm.ml (IX.103).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "e3240a61b182a571cb07c1d773c7b2794a59d91ee735030fa757768250a04784",
+      "source_tagging": "comment",
+      "start_line": 167,
+      "symbol": null,
+      "text_sha256": "8918fe8cdbab2b1ba6a559d9fd562e5b6717e5932cd28516a394f54618514623"
+    },
+    {
+      "bytes": 44,
+      "end_line": 170,
+      "evidence": [
+        {
+          "path": "src/tools/emit.rs",
+          "role": "TEKMERION_ARM_TACTIC doc comment: copy of arm/proofs/arm.ml:ARM_STEP_TAC with two substitutions"
+        },
+        {
+          "path": "research/receipts/ix103-supersede-state-update.md",
+          "role": "lines 15-19: TEKMERION_ARM_STEP_TAC mirrors the framework's ARM_STEP_TAC; TEKMERION_ARM_ACCSTEPS_TAC mirrors ARM_ACCSTEPS_TAC"
+        },
+        {
+          "path": "research/receipts/xxx-state-propagation-feasibility.md",
+          "role": "framework-derived state propagation feasibility record"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::TEKMERION_ARM_TACTIC",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const TEKMERION_ARM_TACTIC' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "TEKMERION_ARM_TACTIC",
+      "notes": "Tekmerion-owned ARM simulation tactic copied/mirrored from the upstream framework proof file arm/proofs/arm.ml (IX.103).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "984e27de11ad42a206ac504c4eb8cdec2a9e9913d217039b5f2f4b2144ad0e9d",
+      "source_tagging": "comment",
+      "start_line": 170,
+      "symbol": null,
+      "text_sha256": "c8ba4227ead341040008c1ebd081736b2c56d7fcf3dea6aa70852d8a9d60e758"
+    },
+    {
+      "bytes": 51,
+      "end_line": 173,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii35-word-functional.md",
+          "role": "§3.3 and §6 lines 243-272: the byte-reverse closes share at most a simulation line with upstream; structural classification, no human-proof consultation recorded"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::WORD_BYTE_REVERSE_ARM_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const WORD_BYTE_REVERSE_ARM_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "WORD_BYTE_REVERSE_ARM_CLOSE",
+      "notes": "Structural word-byte-reverse close (XCII.35); pre-lock, no committed statement that the human proof was not read, so exposure remains unknown.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "c2c94e189e71830f73b9c67cd15d0c55a37dd8546ebe680a8f11a71a9cfdfae1",
+      "source_tagging": "comment",
+      "start_line": 173,
+      "symbol": null,
+      "text_sha256": "7b31470eeabce6056bd9a27797023aef13d059cd96767a9e48ec8354882f06ee"
+    },
+    {
+      "bytes": 51,
+      "end_line": 176,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii35-word-functional.md",
+          "role": "§3.3 and §6 lines 243-272: the byte-reverse closes share at most a simulation line with upstream; structural classification, no human-proof consultation recorded"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::WORD_BYTE_REVERSE_X86_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const WORD_BYTE_REVERSE_X86_CLOSE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "WORD_BYTE_REVERSE_X86_CLOSE",
+      "notes": "Structural word-byte-reverse close (XCII.35); pre-lock, no committed statement that the human proof was not read, so exposure remains unknown.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "1c1c808c7a1ed5a0fb47499b067a34c14c9810cd0d52252cc36d2794a20a9b98",
+      "source_tagging": "comment",
+      "start_line": 176,
+      "symbol": null,
+      "text_sha256": "27f2f3ab9654a76f9f06a015633f0062dafb793fdc1e8dc6c06d1a0f1c703098"
+    },
+    {
+      "bytes": 60,
+      "end_line": 179,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii435-exit-carrier.md",
+          "role": "§5: decoded x86 exit conservation close corrected from sealed residual errors; general kernel lemmas"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::X86_EXIT_CONSERVATION_CLOSE_TEMPLATE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const X86_EXIT_CONSERVATION_CLOSE_TEMPLATE' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "X86_EXIT_CONSERVATION_CLOSE_TEMPLATE",
+      "notes": "Decoded x86 exit-conservation close and general lemmas (T11.71.3f / XCII.435); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "64a95efa014a7c5de48ba26b3b05f866b5ab204e1ab0415f4719db261701527a",
+      "source_tagging": "comment",
+      "start_line": 179,
+      "symbol": null,
+      "text_sha256": "db7252d9da804c1759936aa44b5a9e89da45a8101508f809092e383fdc5d8fb2"
+    },
+    {
+      "bytes": 49,
+      "end_line": 182,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii364-x86-madd.md",
+          "role": "T11.63.5 generic x86 branch-resolution obligation (INNER_JBE_WORD/TAKEN_*)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "emit.rs::X86_PADOWN_BRANCH_HELPERS",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const X86_PADOWN_BRANCH_HELPERS' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "X86_PADOWN_BRANCH_HELPERS",
+      "notes": "Generic x86 branch-resolution helpers (XCII.364); pre-lock unknown exposure.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "ab3ce5f6cd1b676fab71cdd6090ad4c877635b6cd3195dbe6ab865e9c98b217f",
+      "source_tagging": "comment",
+      "start_line": 182,
+      "symbol": null,
+      "text_sha256": "87545bec5bd7b4a9230d3da1b2acf02474536e2013641debd01110a67cc4e428"
+    },
+    {
+      "bytes": 63,
+      "end_line": 187,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii667-x86-demont-p384.md",
+          "role": "§3 the decoded shift-cancel close added in de86d5fb; §2 records the read-only human-proof inspection"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "provenance trace of the p384 close templates"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "function-source-span",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::dynamic::MONT_SHIFT_CANCEL_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'fn mont_shift_cancel_close' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "dynamic-template-fn",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_SHIFT_CANCEL_CLOSE",
+      "notes": "Dynamic close for the decoded shift-cancel route; selected when plan.shift_cancel is Some.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "8893dce8680632179fb002675bc54e35b244d3f350a98e123b35a9c8d6caff43",
+      "source_tagging": "comment",
+      "start_line": 185,
+      "symbol": "mont_shift_cancel_close",
+      "text_sha256": "8893dce8680632179fb002675bc54e35b244d3f350a98e123b35a9c8d6caff43"
+    },
+    {
+      "bytes": 64,
+      "end_line": 192,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii667-x86-demont-p384.md",
+          "role": "§2 lines 126-142: both p384 human proof files were read read-only during the decoded shift-cancel construction; the identities match swlemma/trivsublemma/mmlemma"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "provenance trace; shift-cancel generator added in de86d5fb (T11.108.1)"
+        },
+        {
+          "path": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+          "role": "§2 records the dynamic generator as the shift-cancel source for the deamont rows"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "XCII.667 is the last consulted case; consulted construction is development-exposed"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "function-source-span",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'fn mont_shift_cancel_lemmas' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "dynamic-template-fn",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_SHIFT_CANCEL_LEMMAS",
+      "notes": "Dynamic template (format! in mont_shift_cancel_lemmas); emits local swlemma/trivsublemma/mmlemma/mmlemma_comm definitions. Origin is the consulted XCII.667 shift-cancel work.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "d7149e0c4d3db88b7a600e97069eeab2f367b79634ed1743e1339afcaccd3fcc",
+      "source_tagging": "comment",
+      "start_line": 190,
+      "symbol": "mont_shift_cancel_lemmas",
+      "text_sha256": "d7149e0c4d3db88b7a600e97069eeab2f367b79634ed1743e1339afcaccd3fcc"
+    },
+    {
+      "bytes": 99,
+      "end_line": 198,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii667-x86-demont-p384.md",
+          "role": "§3 shift-cancel simulation branch added in de86d5fb; §2 records the read-only human-proof inspection"
+        },
+        {
+          "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+          "role": "provenance trace of swlemma/mmlemma in the p384 templates and the XCII.667 generator"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "function-source-span",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'REWRITE_RULE[trivsublemma]' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "dynamic-template-fn",
+      "legacy_exposure_class": "development-exposed",
+      "name": "MONT_SHIFT_CANCEL_SIMULATION",
+      "notes": "Dynamic shift-cancel branch inside mont_reduction_simulation; emitted only when plan.shift_cancel is Some.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [
+        "trivsublemma"
+      ],
+      "source_span_sha256": "7eaf9d9abfd8f51516d1f7675374feddcd977b46411e55c465cb8ca5e600441f",
+      "source_tagging": "comment",
+      "start_line": 195,
+      "symbol": "mont_reduction_simulation",
+      "text_sha256": "7eaf9d9abfd8f51516d1f7675374feddcd977b46411e55c465cb8ca5e600441f"
+    },
+    {
+      "bytes": 70,
+      "end_line": 203,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+          "role": "§1/§10: no human proof file was opened or read during the XCII.681 unguarded construction (decision 0002)"
+        },
+        {
+          "path": "research/receipts/xcii700-mont-unguarded-primitives.md",
+          "role": "T11.112.2 extracted the unguarded closes into typed primitives; no human proof was read"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule after XCII.667"
+        }
+      ],
+      "exposure_class": "post-lock-no-human-proof-recorded",
+      "file": "src/tools/emit.rs",
+      "hash_kind": "function-source-span",
+      "history_status": "determined",
+      "human_proof_consulted": "no",
+      "id": "emit.rs::dynamic::MONT_UNGUARDED_CLOSE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'fn mont_reduction_close_unguarded' -- src/tools/emit.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "dynamic-template-fn",
+      "legacy_exposure_class": "candidate-clean",
+      "name": "MONT_UNGUARDED_CLOSE",
+      "notes": "Dynamic dispatch/close function; delegates to the typed primitives in src/tools/arith_derive/mont_unguarded_primitives.rs. Post-lock with no human-proof consultation recorded; not an independence claim.",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "96fc30c1a53cdad81201d47be870b750ae09b1835d1fe1b13ffe2c42d8236203",
+      "source_tagging": "comment",
+      "start_line": 201,
+      "symbol": "mont_reduction_close_unguarded",
+      "text_sha256": "96fc30c1a53cdad81201d47be870b750ae09b1835d1fe1b13ffe2c42d8236203"
+    },
+    {
+      "bytes": 39,
+      "end_line": 4,
+      "evidence": [
+        {
+          "path": "research/receipts/slice-b-rust-emitters.md",
+          "role": "Slice D Rust port of the research Python files; no human proof consultation recorded"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/inline_answer.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "src/tools/inline_answer.rs::TACTIC_ADD_P384",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const TACTIC_ADD_P384' -- src/tools/inline_answer.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "TACTIC_ADD_P384",
+      "notes": "Inline-answer phrase tactics ported in Slice D; not emitted by the current accepted route templates (scanned related source).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "707a741d2c79a09fc9619c5da9e2a41a1dffcb1e7dac0e67bf01957963cedf0b",
+      "source_tagging": "comment",
+      "start_line": 4,
+      "symbol": null,
+      "text_sha256": "1b25d0a1fd7a0d6063b180ed5ba6cc793980cb8d3679e8fa55ec27e448c02296"
+    },
+    {
+      "bytes": 38,
+      "end_line": 7,
+      "evidence": [
+        {
+          "path": "research/receipts/slice-b-rust-emitters.md",
+          "role": "Slice D Rust port of the research Python files; no human proof consultation recorded"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/inline_answer.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "src/tools/inline_answer.rs::TACTIC_ADD_REF",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const TACTIC_ADD_REF' -- src/tools/inline_answer.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "TACTIC_ADD_REF",
+      "notes": "Inline-answer phrase tactics ported in Slice D; not emitted by the current accepted route templates (scanned related source).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "34c15b237b844fe44f167af3456f3da09b0468b67ecce09116bf8578a387919f",
+      "source_tagging": "comment",
+      "start_line": 7,
+      "symbol": null,
+      "text_sha256": "53fe7a0e3d74fdf7e44da9fa4fffbcf56632a4db59b0b0eecec937b6cd42618e"
+    },
+    {
+      "bytes": 34,
+      "end_line": 10,
+      "evidence": [
+        {
+          "path": "research/receipts/slice-b-rust-emitters.md",
+          "role": "Slice D Rust port of the research Python files; no human proof consultation recorded"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/inline_answer.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "src/tools/inline_answer.rs::TACTIC_NEG",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const TACTIC_NEG' -- src/tools/inline_answer.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "TACTIC_NEG",
+      "notes": "Inline-answer phrase tactics ported in Slice D; not emitted by the current accepted route templates (scanned related source).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "efca58f4d4fa13dc21f188ec1783a23e51ed9104eceb5e6341845c167f969bd9",
+      "source_tagging": "comment",
+      "start_line": 10,
+      "symbol": null,
+      "text_sha256": "290e43099cda5c43393a4669f5c5ed9561767675cd6bb3b7a4d6a76c24aad9b0"
+    },
+    {
+      "bytes": 34,
+      "end_line": 13,
+      "evidence": [
+        {
+          "path": "research/receipts/slice-b-rust-emitters.md",
+          "role": "Slice D Rust port of the research Python files; no human proof consultation recorded"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "pre-lock-unknown",
+      "file": "src/tools/inline_answer.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "unknown",
+      "id": "src/tools/inline_answer.rs::TACTIC_SUB",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const TACTIC_SUB' -- src/tools/inline_answer.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "unknown",
+      "name": "TACTIC_SUB",
+      "notes": "Inline-answer phrase tactics ported in Slice D; not emitted by the current accepted route templates (scanned related source).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "979bb22ec0120966bdddc7c0c524dc2a12ee3094c21a8ccda9ed4fee79b92576",
+      "source_tagging": "comment",
+      "start_line": 13,
+      "symbol": null,
+      "text_sha256": "12eddf2653ea4a6d9fb4963bf278361d41d2fb33f6c716030761b1e412a08a6f"
+    },
+    {
+      "bytes": 34,
+      "end_line": 4,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii53-modular-loops.md",
+          "role": "§2 lines 98-131 and §4 lines 368-406: all eight are disclosed ports of the pinned upstream tactic bodies (lcs 0.993802-1.0)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/mod_loop_templates.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "src/tools/mod_loop_templates.rs::ARM_MODADD",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const ARM_MODADD' -- src/tools/mod_loop_templates.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "ARM_MODADD",
+      "notes": "Disclosed port of the pinned upstream modular-correction tactic (XCII.53).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "2081489a9c0b96a8f068c0045d19ea8193ca0e9dbd9580e86de29640ecadd593",
+      "source_tagging": "comment",
+      "start_line": 4,
+      "symbol": null,
+      "text_sha256": "aa28c11c3be437ba03d5380bf4ce2c58ce64fb93bb92b30c4436d338a4aaab45"
+    },
+    {
+      "bytes": 37,
+      "end_line": 7,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii53-modular-loops.md",
+          "role": "§2 lines 98-131 and §4 lines 368-406: all eight are disclosed ports of the pinned upstream tactic bodies (lcs 0.993802-1.0)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/mod_loop_templates.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "src/tools/mod_loop_templates.rs::ARM_MODDOUBLE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const ARM_MODDOUBLE' -- src/tools/mod_loop_templates.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "ARM_MODDOUBLE",
+      "notes": "Disclosed port of the pinned upstream modular-correction tactic (XCII.53).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "f2e53dea9e815a0f31e088b1d55303819c23fbbb2e84710a84039cad34b6db33",
+      "source_tagging": "comment",
+      "start_line": 7,
+      "symbol": null,
+      "text_sha256": "cb9d07b2c3db422a584f92bca17de26bfce37728420a2ae5e47bf67c38a4003b"
+    },
+    {
+      "bytes": 37,
+      "end_line": 10,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii53-modular-loops.md",
+          "role": "§2 lines 98-131 and §4 lines 368-406: all eight are disclosed ports of the pinned upstream tactic bodies (lcs 0.993802-1.0)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/mod_loop_templates.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "src/tools/mod_loop_templates.rs::ARM_MODOPTNEG",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const ARM_MODOPTNEG' -- src/tools/mod_loop_templates.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "ARM_MODOPTNEG",
+      "notes": "Disclosed port of the pinned upstream modular-correction tactic (XCII.53).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "0ea552fbf93b9a7798a444e0f78b6fb4716929c43d976e178d1420c4c19e2f15",
+      "source_tagging": "comment",
+      "start_line": 10,
+      "symbol": null,
+      "text_sha256": "75d0ea6be9a3cae45f506f74f667ecfa43eaf3dc1e3ddf1da05a46fc47e86f30"
+    },
+    {
+      "bytes": 34,
+      "end_line": 13,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii53-modular-loops.md",
+          "role": "§2 lines 98-131 and §4 lines 368-406: all eight are disclosed ports of the pinned upstream tactic bodies (lcs 0.993802-1.0)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/mod_loop_templates.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "src/tools/mod_loop_templates.rs::ARM_MODSUB",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const ARM_MODSUB' -- src/tools/mod_loop_templates.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "ARM_MODSUB",
+      "notes": "Disclosed port of the pinned upstream modular-correction tactic (XCII.53).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "e05a5e06e949b1e4c1a3620befaa48a0c66b5347d7fa7324ff5f5f0f68cf00ff",
+      "source_tagging": "comment",
+      "start_line": 13,
+      "symbol": null,
+      "text_sha256": "63bf9f4f280965d63d78888742bba854e965a741108647aa0b8f0f717db49a3d"
+    },
+    {
+      "bytes": 34,
+      "end_line": 16,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii53-modular-loops.md",
+          "role": "§2 lines 98-131 and §4 lines 368-406: all eight are disclosed ports of the pinned upstream tactic bodies (lcs 0.993802-1.0)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/mod_loop_templates.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "src/tools/mod_loop_templates.rs::X86_MODADD",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const X86_MODADD' -- src/tools/mod_loop_templates.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "X86_MODADD",
+      "notes": "Disclosed port of the pinned upstream modular-correction tactic (XCII.53).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "a3857350d7fc6fbfb7043c127d86ab9926bf8f55ad620d6ffb780a86e51261ad",
+      "source_tagging": "comment",
+      "start_line": 16,
+      "symbol": null,
+      "text_sha256": "0171a21b29e84c43ee73ea5a59a9c20e800a6d21d23f5981e130540a8cbc8fed"
+    },
+    {
+      "bytes": 37,
+      "end_line": 19,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii53-modular-loops.md",
+          "role": "§2 lines 98-131 and §4 lines 368-406: all eight are disclosed ports of the pinned upstream tactic bodies (lcs 0.993802-1.0)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/mod_loop_templates.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "src/tools/mod_loop_templates.rs::X86_MODDOUBLE",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const X86_MODDOUBLE' -- src/tools/mod_loop_templates.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "X86_MODDOUBLE",
+      "notes": "Disclosed port of the pinned upstream modular-correction tactic (XCII.53).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "d929ba4dcd1f4ac6199e6fbd49a9dacd4c39e7179590e756c5412268dfaf953d",
+      "source_tagging": "comment",
+      "start_line": 19,
+      "symbol": null,
+      "text_sha256": "03c64f281d22cf4f2009384400b0b33c4eea129c911cb9d3a54c56c6576b4a21"
+    },
+    {
+      "bytes": 37,
+      "end_line": 22,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii53-modular-loops.md",
+          "role": "§2 lines 98-131 and §4 lines 368-406: all eight are disclosed ports of the pinned upstream tactic bodies (lcs 0.993802-1.0)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/mod_loop_templates.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "src/tools/mod_loop_templates.rs::X86_MODOPTNEG",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const X86_MODOPTNEG' -- src/tools/mod_loop_templates.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "X86_MODOPTNEG",
+      "notes": "Disclosed port of the pinned upstream modular-correction tactic (XCII.53).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "46688d8cc93d3d61fb1c5aac0931b1e779847d61b6db117cb4366220cffbf58b",
+      "source_tagging": "comment",
+      "start_line": 22,
+      "symbol": null,
+      "text_sha256": "2f3d48f188cd1560ee7ce75b11e47dc6deb80ef4d54135644cab48fbcddcd941"
+    },
+    {
+      "bytes": 34,
+      "end_line": 25,
+      "evidence": [
+        {
+          "path": "research/receipts/xcii53-modular-loops.md",
+          "role": "§2 lines 98-131 and §4 lines 368-406: all eight are disclosed ports of the pinned upstream tactic bodies (lcs 0.993802-1.0)"
+        },
+        {
+          "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+          "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+        }
+      ],
+      "exposure_class": "consulted-proof-derived",
+      "file": "src/tools/mod_loop_templates.rs",
+      "hash_kind": "decoded-literal",
+      "history_status": "determined",
+      "human_proof_consulted": "yes",
+      "id": "src/tools/mod_loop_templates.rs::X86_MODSUB",
+      "independently_built": false,
+      "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "introducing_commit_date": "2000-01-01",
+      "introducing_method": "git --no-pager log --reverse '--format=%H|%ad|%s' --date=short -S 'const X86_MODSUB' -- src/tools/mod_loop_templates.rs",
+      "introducing_output": "ac69f3b74d38434779f6456512ce3800d6a250e8|2000-01-01|fixture base",
+      "introducing_subject": "fixture base",
+      "kind": "const",
+      "legacy_exposure_class": "development-exposed",
+      "name": "X86_MODSUB",
+      "notes": "Disclosed port of the pinned upstream modular-correction tactic (XCII.53).",
+      "owner": null,
+      "proof_local_helper_defs": [],
+      "proof_local_helpers": [],
+      "source_span_sha256": "49db0b9d9cba6f24a6343174f1b3ab97d3a1ec47734978b2a35f3e94d807d360",
+      "source_tagging": "comment",
+      "start_line": 25,
+      "symbol": null,
+      "text_sha256": "2f845aa67c54615a7c1f4c8080dc32d8fcba68091408281a0d19b60ba5d5d932"
+    }
+  ],
+  "unknown_or_mixed": {
+    "note": "Rows with a scanned-template match carry the template origin class; rows without a scanned-template match are classified from their committed construction receipt, source route and read-only git history. Genuine unknowns stay unknown-needs-review with an explicit reason. No row is implied independent.",
+    "row_exposure_summary_counts": {
+      "consulted-proof-derived": 2,
+      "mixed": 1,
+      "unknown-needs-review": 1
+    },
+    "row_origin_resolution_counts": {
+      "classified-from-construction-receipt": 1,
+      "matched-template": 2,
+      "unresolved": 1
+    },
+    "row_unmatched_lock_relation_counts": {
+      "pre-lock": 1,
+      "unknown": 1
+    },
+    "templates_pre_lock_unknown": [
+      "src/tools/arith_derive/exit_frame.rs::PRODUCT_BRIDGE_LEMMA",
+      "src/tools/arith_derive/pass_conservation.rs::PASS_STEP_LEMMA",
+      "src/tools/arith_derive/pass_conservation.rs::PASS_TRANSPORT_LEMMA",
+      "emit.rs::EXIT_BITVAL_CONG_LEMMA",
+      "emit.rs::EXIT_SHIFT_CARRY_LEMMA",
+      "emit.rs::EXIT_SHIFT_NO_TOP_LEMMA",
+      "emit.rs::EXIT_STORE_CARRY_LEMMA",
+      "emit.rs::EXIT_SUM_BOUND_LEMMA",
+      "emit.rs::EXIT_TOP_BOUND_LEMMA",
+      "emit.rs::INIT_MARK",
+      "emit.rs::MADD_ACC_CLOSE_HELPERS",
+      "emit.rs::MADD_PROLOGUE_BRANCH_HELPERS",
+      "emit.rs::MADD_X86_INIT_HELPERS",
+      "emit.rs::MADD_ZERO_TRIP_CLOSE_TEMPLATE",
+      "emit.rs::MADD_ZERO_TRIP_HELPERS",
+      "emit.rs::MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE",
+      "emit.rs::MEASURE_PREAMBLE_INSTRUMENTED",
+      "emit.rs::MEASURE_PREAMBLE_PORTABLE",
+      "emit.rs::NEG_CF_REWRITE",
+      "emit.rs::PHASE_PREFIX",
+      "emit.rs::TAIL#break_accumulator_chain",
+      "emit.rs::TAIL#break_p3_chain",
+      "emit.rs::TAIL#break_zero_trip_close",
+      "emit.rs::WORD_BYTE_REVERSE_ARM_CLOSE",
+      "emit.rs::WORD_BYTE_REVERSE_X86_CLOSE",
+      "emit.rs::X86_EXIT_CONSERVATION_CLOSE_TEMPLATE",
+      "emit.rs::X86_PADOWN_BRANCH_HELPERS",
+      "src/tools/inline_answer.rs::TACTIC_ADD_P384",
+      "src/tools/inline_answer.rs::TACTIC_ADD_REF",
+      "src/tools/inline_answer.rs::TACTIC_NEG",
+      "src/tools/inline_answer.rs::TACTIC_SUB"
+    ],
+    "templates_unknown_needs_review": []
+  }
+}

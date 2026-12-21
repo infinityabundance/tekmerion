@@ -1,0 +1,2 @@
+SEALED_PREFLIGHT WARNING: no --preflight/--require-preflight stamp supplied; the blocking preflight gate did NOT run and this run is UNGATED.
+SEALED_REFUSED construction-path: upstream proof module visible at <WORK>/proofs/ok.ml

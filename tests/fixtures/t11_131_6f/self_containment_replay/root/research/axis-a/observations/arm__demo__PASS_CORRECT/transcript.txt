@@ -1,0 +1,1 @@
+===VERDICT=== status=checked theorem=PASS_CORRECT conclusion_sha256=b213dcb3277eb0918f861825def9e064f3894632d97731fa2710906f072584a6 object_sha256=c3e6d27d24bcd21803b5c291daa0289e2b44f8cc3b8d872246dfe01f19f3bb4d hyp=0 frees=0 axiom_mask=1,2,3

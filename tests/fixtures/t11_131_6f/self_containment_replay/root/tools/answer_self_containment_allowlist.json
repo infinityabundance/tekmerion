@@ -1,0 +1,11 @@
+{
+  "base_symbols": [
+    "prove",
+    "ARITH_TAC",
+    "REWRITE_TAC",
+    "ALL_TAC"
+  ],
+  "description": "fixture allowlist",
+  "generic_hol_globs": [],
+  "schema": "tekmerion.answer-self-containment-allowlist.v1"
+}

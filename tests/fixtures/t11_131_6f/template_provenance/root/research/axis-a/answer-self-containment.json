@@ -1,0 +1,36 @@
+{
+  "rows": [
+    {
+      "status": "self_contained",
+      "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+      "unbound_count": 0,
+      "unbound_identifiers": []
+    },
+    {
+      "status": "unbound",
+      "task": "arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT",
+      "unbound_count": 1,
+      "unbound_identifiers": [
+        {
+          "class": "unbound-proof-local",
+          "first_line": 1,
+          "name": "unknown_fixture",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "status": "self_contained",
+      "task": "x86.bignum_add.BIGNUM_ADD_CORRECT",
+      "unbound_count": 0,
+      "unbound_identifiers": []
+    },
+    {
+      "status": "self_contained",
+      "task": "arm.demo.UNRESOLVED_CORRECT",
+      "unbound_count": 0,
+      "unbound_identifiers": []
+    }
+  ],
+  "schema": "tekmerion.answer-self-containment.v1"
+}

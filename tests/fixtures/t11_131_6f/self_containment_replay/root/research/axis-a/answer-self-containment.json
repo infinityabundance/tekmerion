@@ -1,0 +1,34 @@
+{
+  "allowlist_sha256": "4af4eec3a18f1889994301535ad8c5977341dff66f4b32d27d425bf5657b12c3",
+  "coverage_sha256": "220b15588b920b6b2e7e4ebf7458c534122524667c747896145b51b806362b2c",
+  "rows": [
+    {
+      "answer_path": "research/axis-a/observations/arm__demo__PASS_CORRECT/answer.fed",
+      "answer_sha256": "b97d5ebcfcc1b9cbd2e59ba11ab96425bdcc95c5544be1a210ea6ac09198beeb",
+      "query_path": "research/axis-a/observations/arm__demo__PASS_CORRECT/statement.txt",
+      "query_sha256": "0918394a721c1ae4f9abdd32edb49c187c8a19c6298378d172ca84a3ca1b6184",
+      "status": "self_contained",
+      "task": "arm.demo.PASS_CORRECT",
+      "unbound_count": 0,
+      "unbound_identifiers": []
+    },
+    {
+      "answer_path": "research/axis-a/observations/arm__demo__REFUSE_CORRECT/answer.fed",
+      "answer_sha256": "578c87b9ba2113544b3f8309ae1d0652d3ccf3e8dbd3e8c856860d051bb9a5a5",
+      "query_path": "research/axis-a/observations/arm__demo__REFUSE_CORRECT/statement.txt",
+      "query_sha256": "e37ff154f14c2c684e0d609f26b8c18715103e345093cc39130690f131563615",
+      "status": "unbound",
+      "task": "arm.demo.REFUSE_CORRECT",
+      "unbound_count": 1,
+      "unbound_identifiers": [
+        {
+          "class": "unbound-proof-local",
+          "first_line": 1,
+          "name": "unbound_fixture_name",
+          "occurrences": 1
+        }
+      ]
+    }
+  ],
+  "schema": "tekmerion.answer-self-containment.v1"
+}

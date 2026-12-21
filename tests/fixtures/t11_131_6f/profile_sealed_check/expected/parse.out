@@ -1,0 +1,32 @@
+profile_sealed_check: wrote <WORKDIR>/profile-report.json
+profile_sealed_check: measured buckets (s):
+  shell_validation_before_build: 0.000
+  guard_invocation: 0.500
+  shell_validation_other: -0.500
+  compile_sealed_mli: 0.200
+  compile_sealed_ml: 0.800
+  link_sealed_exe: 0.100
+  manifest_pre_kernel: 0.000
+  kernel_xtrace_wall: 7.900
+  environment_startup_and_helper_loading: 97.900
+  hol_define_from_elf: 0.010
+  hol_arm_mk_exec_rule_instruction_decode: 0.900
+  hol_validation_goal_setup_total: 0.500
+  hol_validation_statement_goal_residual: -0.410
+  hol_tactic_helper_lemma_setup: 0.600
+  hol_goal_intro_digitize: 0.100
+  hol_symbolic_simulation_instruction_effects: 2.500
+  hol_final_state_rewrite: 0.100
+  hol_recurrence_arithmetic_proof_construction: 1.000
+  hol_branch_switch: 0.100
+  hol_correction_arithmetic_proof_construction: 0.300
+  hol_final_kernel_justification_reconstruction: 0.500
+  hol_tactic_total: 5.500
+  kernel_final_residual_verdict_serialization: -96.000
+  post_kernel_shell_before_adjudicator: 0.100
+  evidence_transcript_echo_cat: 0.100
+  post_kernel_evidence_manifest_binding: 0.000
+  adjudicator_replay: 1.900
+profile_sealed_check: verdict_checked=True rc=0
+profile_sealed_check: ===VERDICT=== status=checked theorem=DEMO_CORRECT conclusion_sha256=aa object_sha256=cc hyp=0 frees=0 axiom_mask=1,2,3
+profile_sealed_check: CheckedVerdict theorem=DEMO_CORRECT conclusion_sha256=aa answer_sha256=bb object_sha256=cc hyp=0 frees=0 mask=[1,2,3] source=arm.demo.DEMO_CORRECT

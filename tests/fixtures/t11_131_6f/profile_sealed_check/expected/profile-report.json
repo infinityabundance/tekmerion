@@ -1,0 +1,212 @@
+{
+  "buckets": {
+    "adjudicator_replay": 1.9000000000000057,
+    "compile_sealed_ml": 0.7999999999999972,
+    "compile_sealed_mli": 0.20000000000000284,
+    "environment_startup_and_helper_loading": 97.9,
+    "evidence_transcript_echo_cat": 0.09999999999999432,
+    "guard_invocation": 0.5,
+    "hol_arm_mk_exec_rule_instruction_decode": 0.9,
+    "hol_branch_switch": 0.09999999999999432,
+    "hol_correction_arithmetic_proof_construction": 0.30000000000001137,
+    "hol_define_from_elf": 0.01,
+    "hol_final_kernel_justification_reconstruction": 0.5,
+    "hol_final_state_rewrite": 0.09999999999999432,
+    "hol_goal_intro_digitize": 0.09999999999999432,
+    "hol_recurrence_arithmetic_proof_construction": 1.0,
+    "hol_symbolic_simulation_instruction_effects": 2.5,
+    "hol_tactic_helper_lemma_setup": 0.5999999999999943,
+    "hol_tactic_total": 5.5,
+    "hol_validation_goal_setup_total": 0.5,
+    "hol_validation_statement_goal_residual": -0.41000000000000003,
+    "kernel_final_residual_verdict_serialization": -96.0,
+    "kernel_xtrace_wall": 7.900000000000006,
+    "link_sealed_exe": 0.09999999999999432,
+    "manifest_pre_kernel": 0.0,
+    "post_kernel_evidence_manifest_binding": 0.0,
+    "post_kernel_shell_before_adjudicator": 0.09999999999999432,
+    "shell_validation_before_build": 0.0,
+    "shell_validation_other": -0.5
+  },
+  "cap_summaries": {
+    "compile_ml": {
+      "elapsed_s": 0.5,
+      "group": 122,
+      "max_process_vmhwm_kb": 75,
+      "rc": 0,
+      "sampled_group_peak_rss_kb": 50
+    },
+    "kernel": {
+      "elapsed_s": 1.5,
+      "group": 123,
+      "max_process_vmhwm_kb": 200,
+      "rc": 0,
+      "sampled_group_peak_rss_kb": 100
+    }
+  },
+  "cpu_time_lines": {
+    "count": 2,
+    "max_user_s": 0.5,
+    "simulation_count": 1,
+    "simulation_max_user_s": 0.25,
+    "simulation_sum_user_s": 0.25,
+    "sum_user_s": 0.75
+  },
+  "gc_stats": {
+    "first_heap_words": 10,
+    "first_major_words": 1,
+    "first_minor_words": 5,
+    "first_tag": "tactic_entry",
+    "last_heap_words": 15,
+    "last_major_words": 2,
+    "last_minor_words": 9,
+    "last_tag": "correction_done",
+    "peak_heap_words": 15,
+    "peak_top_heap_words": 20,
+    "peak_vmhwm_kb": 1200,
+    "probes": 3
+  },
+  "meta": {
+    "note": "fixture",
+    "task": "arm.demo.DEMO_CORRECT"
+  },
+  "prof": [
+    {
+      "heap_words": 10,
+      "live_words": 8,
+      "major_words": 1,
+      "minor_words": 5,
+      "tag": "tactic_entry",
+      "top_heap_words": 12,
+      "vmhwm_kb": 1000
+    },
+    {
+      "heap_words": 12,
+      "live_words": 9,
+      "major_words": 1,
+      "minor_words": 7,
+      "tag": "mid_probe",
+      "top_heap_words": 14,
+      "vmhwm_kb": 1100
+    },
+    {
+      "heap_words": 15,
+      "live_words": 11,
+      "major_words": 2,
+      "minor_words": 9,
+      "tag": "correction_done",
+      "top_heap_words": 20,
+      "vmhwm_kb": 1200
+    }
+  ],
+  "run": {
+    "rc": 0,
+    "wall_s": 12.5
+  },
+  "tactic_marker_spans": {
+    "after_accsteps->attempt_begin_recurrence": 0.09999999999999432,
+    "answer_start->tactic_entry": 0.5999999999999943,
+    "attempt_begin_correction->attempt_end_correction": 0.30000000000001137,
+    "attempt_begin_recurrence->attempt_end_recurrence": 1.0,
+    "attempt_end_correction->answer_end": 0.5,
+    "attempt_end_recurrence->attempt_begin_correction": 0.09999999999999432,
+    "before_accsteps->after_accsteps": 2.5,
+    "main_tactic_begin->before_accsteps": 0.09999999999999432,
+    "tactic_entry->main_tactic_begin": 0.30000000000001137
+  },
+  "timed_hol": {
+    "arm_mk_exec_rule": {
+      "duration_s": 0.9,
+      "epoch": 201.0
+    },
+    "define_from_elf": {
+      "duration_s": 0.01,
+      "epoch": 200.1
+    },
+    "module_init_end": {
+      "epoch": 200.0
+    }
+  },
+  "timed_tactic": {
+    "after_accsteps": 204.0,
+    "answer_end": 206.0,
+    "answer_start": 200.5,
+    "attempt_begin_correction": 205.2,
+    "attempt_begin_recurrence": 204.1,
+    "attempt_end_correction": 205.5,
+    "attempt_end_recurrence": 205.1,
+    "before_accsteps": 201.5,
+    "lemmas_setup_done": 201.3,
+    "linear_inner": 201.2,
+    "main_tactic_begin": 201.4,
+    "tactic_entry": 201.1
+  },
+  "verdict": {
+    "checked": true,
+    "checked_verdict": "CheckedVerdict theorem=DEMO_CORRECT conclusion_sha256=aa answer_sha256=bb object_sha256=cc hyp=0 frees=0 mask=[1,2,3] source=arm.demo.DEMO_CORRECT",
+    "error": null,
+    "verdict_line": "===VERDICT=== status=checked theorem=DEMO_CORRECT conclusion_sha256=aa object_sha256=cc hyp=0 frees=0 axiom_mask=1,2,3"
+  },
+  "xtrace": {
+    "adjudicator": {
+      "command": "adjudicate --conclusion-sha256 abc123",
+      "end": 112.0,
+      "index": 7,
+      "label": "adjudicator",
+      "start": 110.1
+    },
+    "build_unit": {
+      "command": "build_unit 1",
+      "end": 102.1,
+      "index": 0,
+      "label": "build_unit",
+      "start": 100.0
+    },
+    "cat_transcript": {
+      "command": "cat verdict.transcript",
+      "end": 110.1,
+      "index": 6,
+      "label": "cat_transcript",
+      "start": 110.0
+    },
+    "compile_ml": {
+      "command": "ocamlopt.byte -c sealed.ml",
+      "end": 102.0,
+      "index": 3,
+      "label": "compile_ml",
+      "start": 101.2
+    },
+    "compile_mli": {
+      "command": "ocamlc -c sealed.mli",
+      "end": 101.2,
+      "index": 2,
+      "label": "compile_mli",
+      "start": 101.0
+    },
+    "events": 9,
+    "first_ts": 100.0,
+    "guard": {
+      "command": "python3 tools/library_trust_guard.py --task arm.demo.DEMO_CORRECT --extra-module x",
+      "end": 101.0,
+      "index": 1,
+      "label": "library_trust_guard",
+      "start": 100.5
+    },
+    "kernel": {
+      "command": "./sealed.exe --task arm.demo.DEMO_CORRECT",
+      "end": 110.0,
+      "index": 5,
+      "label": "kernel",
+      "start": 102.1
+    },
+    "last_ts": 112.0,
+    "link": {
+      "command": "ocamlfind ocamlopt sealed.cmx -o sealed.exe",
+      "end": 102.1,
+      "index": 4,
+      "label": "link",
+      "start": 102.0
+    },
+    "shell_total_s": 12.0
+  }
+}

@@ -1,0 +1,1 @@
+let demo_ok = prove("x", ARITH_TAC)

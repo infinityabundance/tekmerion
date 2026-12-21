@@ -1,0 +1,1 @@
+let bad = prove(unbound_fixture_name, ARITH_TAC)

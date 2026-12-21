@@ -1,0 +1,183 @@
+{
+ "allowlist_sha256": "4af4eec3a18f1889994301535ad8c5977341dff66f4b32d27d425bf5657b12c3",
+ "coverage_sha256": "220b15588b920b6b2e7e4ebf7458c534122524667c747896145b51b806362b2c",
+ "environment": {
+  "available_g_after": "<AVAIL>",
+  "available_g_before": "<AVAIL>",
+  "cap": "16G",
+  "exposure_lines_after": 0,
+  "exposure_lines_before": 0,
+  "exposure_log_unchanged": true,
+  "free_g_after": [
+   "<FREE>"
+  ],
+  "free_g_before": [
+   "<FREE>"
+  ],
+  "human_proof_files_read": false,
+  "no_prefix": true,
+  "preloaded_image_allowed": false,
+  "proof_access_after": {
+   "content_read": false,
+   "locked": true,
+   "rc": 0
+  },
+  "proof_access_before": {
+   "content_read": false,
+   "locked": true,
+   "rc": 0
+  },
+  "timeout_s": 1800
+ },
+ "environment_ok": true,
+ "replay_verified_rows": [],
+ "rows": [
+  {
+   "answer": {
+    "bytes": 36,
+    "path": "research/axis-a/observations/arm__demo__PASS_CORRECT/answer.fed",
+    "sha256": "b97d5ebcfcc1b9cbd2e59ba11ab96425bdcc95c5544be1a210ea6ac09198beeb"
+   },
+   "arch": "arm",
+   "evidence": {
+    "archive": {
+     "capture_log": {
+      "encoding": "gzip",
+      "path": "research/axis-a/observations/arm__demo__PASS_CORRECT/capture.log.gz",
+      "sha256": "a743840eeaba59530f2a2a3d40bd92d1ae1eaa2df246bf7b5877ae2ae6008901"
+     },
+     "transcript": {
+      "encoding": null,
+      "path": "research/axis-a/observations/arm__demo__PASS_CORRECT/transcript.txt",
+      "sha256": "b244bf393e2b3c64459f75e0e0cd87014d299782b1054558e1295c2e1a028809"
+     }
+    },
+    "exposure": {
+     "exposure_class": "unknown"
+    },
+    "identity": null,
+    "problems": [],
+    "source": "observation",
+    "stale_refusal_present": false,
+    "status": "pass",
+    "transcript_sha256": "b244bf393e2b3c64459f75e0e0cd87014d299782b1054558e1295c2e1a028809"
+   },
+   "expected_statement_sha256": "b213dcb3277eb0918f861825def9e064f3894632d97731fa2710906f072584a6",
+   "object": {
+    "actual_sha256": "c3e6d27d24bcd21803b5c291daa0289e2b44f8cc3b8d872246dfe01f19f3bb4d",
+    "matches": true,
+    "path": "objects/pass.o",
+    "present": true,
+    "recorded_sha256": "c3e6d27d24bcd21803b5c291daa0289e2b44f8cc3b8d872246dfe01f19f3bb4d"
+   },
+   "query": {
+    "bytes": 26,
+    "path": "research/axis-a/observations/arm__demo__PASS_CORRECT/statement.txt",
+    "sha256": "0918394a721c1ae4f9abdd32edb49c187c8a19c6298378d172ca84a3ca1b6184"
+   },
+   "replay": {
+    "blocker": "",
+    "result": "pass",
+    "status": "evidence-derived"
+   },
+   "static_scan": {
+    "matches_committed_report": true,
+    "status": "self_contained",
+    "unbound_count": 0,
+    "unbound_identifiers": [],
+    "used_identifier_count": 4
+   },
+   "task": "arm.demo.PASS_CORRECT",
+   "theorem": "PASS_CORRECT"
+  },
+  {
+   "answer": {
+    "bytes": 49,
+    "path": "research/axis-a/observations/arm__demo__REFUSE_CORRECT/answer.fed",
+    "sha256": "578c87b9ba2113544b3f8309ae1d0652d3ccf3e8dbd3e8c856860d051bb9a5a5"
+   },
+   "arch": "arm",
+   "evidence": {
+    "evidence_refusals": {
+     "class": "unbound-proof-local",
+     "disposition": "refused",
+     "helper": "unbound_fixture_name",
+     "task": "arm.demo.REFUSE_CORRECT"
+    },
+    "problems": [],
+    "reason": "capture-refused: Unbound value unbound_fixture_name",
+    "source": "refusal",
+    "status": "fail",
+    "unbound_observed": [
+     "unbound_fixture_name"
+    ]
+   },
+   "expected_statement_sha256": "b213dcb3277eb0918f861825def9e064f3894632d97731fa2710906f072584a6",
+   "object": {
+    "actual_sha256": "c3e6d27d24bcd21803b5c291daa0289e2b44f8cc3b8d872246dfe01f19f3bb4d",
+    "matches": true,
+    "path": "objects/pass.o",
+    "present": true,
+    "recorded_sha256": "c3e6d27d24bcd21803b5c291daa0289e2b44f8cc3b8d872246dfe01f19f3bb4d"
+   },
+   "query": {
+    "bytes": 28,
+    "path": "research/axis-a/observations/arm__demo__REFUSE_CORRECT/statement.txt",
+    "sha256": "e37ff154f14c2c684e0d609f26b8c18715103e345093cc39130690f131563615"
+   },
+   "replay": {
+    "blocker": "",
+    "result": "fail",
+    "status": "evidence-derived"
+   },
+   "static_scan": {
+    "matches_committed_report": true,
+    "status": "unbound",
+    "unbound_count": 1,
+    "unbound_identifiers": [
+     "unbound_fixture_name"
+    ],
+    "used_identifier_count": 5
+   },
+   "task": "arm.demo.REFUSE_CORRECT",
+   "theorem": "REFUSE_CORRECT"
+  }
+ ],
+ "schema": "tekmerion.self-containment-replay.v1",
+ "summary": {
+  "accepted_rows": 2,
+  "evidence_derived_rows": 2,
+  "evidence_invalid_rows": 0,
+  "evidence_none_rows": 0,
+  "evidence_observation_pass_rows": 1,
+  "evidence_refusal_fail_rows": 1,
+  "overall_fail_rows": 1,
+  "overall_pass_rows": 1,
+  "replay_verified_blocked_rows": 0,
+  "replay_verified_fail_rows": 0,
+  "replay_verified_pass_rows": 0,
+  "replay_verified_rows": 0,
+  "static_committed_report_matches": 2,
+  "static_scanned_rows": 2,
+  "static_self_contained_rows": 1,
+  "static_unbound_rows": 1,
+  "unrun_rows": 0
+ },
+ "unbound_review": [
+  {
+   "action": "repair-or-removal-review; not auto-deleted; coverage unchanged",
+   "answer_sha256": "578c87b9ba2113544b3f8309ae1d0652d3ccf3e8dbd3e8c856860d051bb9a5a5",
+   "evidence_refusals_class": "unbound-proof-local",
+   "evidence_refusals_disposition": "refused",
+   "evidence_refusals_helper": "unbound_fixture_name",
+   "evidence_status": "fail",
+   "object_sha256": "c3e6d27d24bcd21803b5c291daa0289e2b44f8cc3b8d872246dfe01f19f3bb4d",
+   "query_sha256": "e37ff154f14c2c684e0d609f26b8c18715103e345093cc39130690f131563615",
+   "refusal_reason": "capture-refused: Unbound value unbound_fixture_name",
+   "task": "arm.demo.REFUSE_CORRECT",
+   "unbound_identifiers": [
+    "unbound_fixture_name"
+   ]
+  }
+ ]
+}

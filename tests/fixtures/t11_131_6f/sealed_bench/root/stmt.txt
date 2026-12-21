@@ -1,0 +1,1 @@
+forall s. ensures synthetic demo

@@ -1,0 +1,15 @@
+SEALED_SUMMARY synthetic=true tasks=4
+SEALED_CATEGORY synthetic=true status=valid expected=emitted observed=emitted count=1
+SEALED_CATEGORY synthetic=true status=valid expected=emitted observed=crashed count=1
+SEALED_CATEGORY synthetic=true status=invalid_binary expected=refused observed=refused count=1
+SEALED_CATEGORY synthetic=true status=invalid_spec expected=refused observed=crashed count=1
+SEALED_OBSERVED synthetic=true status=valid emitted=1 refused=0 crashed=1
+SEALED_OBSERVED synthetic=true status=invalid_binary emitted=0 refused=1 crashed=0
+SEALED_OBSERVED synthetic=true status=invalid_spec emitted=0 refused=0 crashed=1
+SEALED_KERNEL_VERDICT synthetic=true kernel_verdict=not-run count=2
+SEALED_KERNEL_VERDICT synthetic=true kernel_verdict=checked count=1
+SEALED_KERNEL_VERDICT synthetic=true kernel_verdict=residual count=1
+SEALED_CORRECT synthetic=true status=valid correct=1 incorrect=1
+SEALED_CORRECT synthetic=true status=invalid_binary correct=1 incorrect=0
+SEALED_CORRECT synthetic=true status=invalid_spec correct=0 incorrect=1
+SEALED_CSV <OUT>

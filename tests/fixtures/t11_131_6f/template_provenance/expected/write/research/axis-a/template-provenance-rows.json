@@ -1,0 +1,459 @@
+{
+  "accepted_rows_by_template": {
+    "emit.rs::EXIT_BITVAL_CONG_LEMMA": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::EXIT_SHIFT_CARRY_LEMMA": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::EXIT_SHIFT_NO_TOP_LEMMA": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::EXIT_STORE_CARRY_LEMMA": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::EXIT_SUM_BOUND_LEMMA": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::EXIT_TOP_BOUND_LEMMA": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::MADD_PROLOGUE_BRANCH_HELPERS": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::MADD_X86_INIT_HELPERS": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::MADD_ZERO_TRIP_HELPERS": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::MONT_P256_MUL_CLOSE": [
+      "arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT"
+    ],
+    "emit.rs::X86_EXIT_CONSERVATION_CLOSE_TEMPLATE": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "emit.rs::X86_PADOWN_BRANCH_HELPERS": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "src/tools/arith_derive/pass_close.rs::PASS_CLOSE_TACTIC": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ],
+    "src/tools/arith_derive/pass_close_primitives.rs": [
+      "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    ]
+  },
+  "counts": {
+    "accepted_rows": 4,
+    "rows_by_construction_lock_relation": {
+      "pre-lock": 3,
+      "unknown": 1
+    },
+    "rows_by_origin_resolution": {
+      "classified-from-construction-receipt": 1,
+      "matched-template": 2,
+      "unresolved": 1
+    },
+    "rows_by_row_construction_exposure_class": {
+      "development-exposed": 3,
+      "unknown": 1
+    },
+    "rows_by_self_contained_status": {
+      "self_contained": 3,
+      "unbound": 1
+    },
+    "rows_by_template_origin_exposure_class": {
+      "consulted-proof-derived": 2,
+      "pre-lock-local-source": 1,
+      "pre-lock-unknown": 1
+    },
+    "rows_by_template_origin_exposure_summary": {
+      "consulted-proof-derived": 2,
+      "mixed": 1,
+      "unknown-needs-review": 1
+    },
+    "rows_with_template_match": 2,
+    "rows_without_template_match": 2,
+    "rows_without_template_match_by_origin_exposure": {
+      "consulted-proof-derived": 1,
+      "unknown-needs-review": 1
+    },
+    "templates_with_accepted_rows": 15
+  },
+  "generated_by": "tools/template_provenance.py",
+  "rows": [
+    {
+      "answer_path": "research/axis-a/observations/arm__bignum_montmul_p256_alt__BIGNUM_MONTMUL_P256_ALT_CORRECT/answer.fed",
+      "answer_sha256": "960105eaf1ee70ed4f539a06261b80cde180aa4122ec445414c9d10d5a9dbedb",
+      "arch": "arm",
+      "base": "bignum_montmul_p256_alt",
+      "construction_kind": "generated",
+      "construction_lock_relation": "pre-lock",
+      "construction_receipt": "research/receipts/xcii85-add-close.md",
+      "construction_receipt_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "construction_receipt_date": "2000-01-01",
+      "construction_receipt_subject": "fixture base",
+      "construction_receipt_timestamp": "2000-01-01T00:00:00Z",
+      "construction_record": null,
+      "family": "",
+      "independently_constructed_claim": false,
+      "op": "add",
+      "origin_classification": null,
+      "origin_resolution": "matched-template",
+      "row_construction_exposure_class": "development-exposed",
+      "self_contained_status": "unbound",
+      "strict_admission_eligible": false,
+      "task": "arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT",
+      "template_ids": [
+        "emit.rs::MONT_P256_MUL_CLOSE"
+      ],
+      "template_origin_exposure_classes": [
+        "consulted-proof-derived"
+      ],
+      "template_origin_exposure_summary": "consulted-proof-derived",
+      "template_origin_legacy_exposure_class": "development-exposed",
+      "template_tags": [
+        {
+          "exposure_class": "consulted-proof-derived",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::MONT_P256_MUL_CLOSE",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "development-exposed",
+          "matched_by": "task dispatch arch=arm theorem=BIGNUM_MONTMUL_P256_ALT_CORRECT",
+          "name": "MONT_P256_MUL_CLOSE",
+          "proof_local_helpers": []
+        }
+      ],
+      "theorem": "BIGNUM_MONTMUL_P256_ALT_CORRECT",
+      "unbound_identifiers": [
+        "unknown_fixture"
+      ]
+    },
+    {
+      "answer_path": "research/axis-a/observations/arm__demo__UNRESOLVED_CORRECT/answer.fed",
+      "answer_sha256": "a168a817c5613f30373b257eb9b18da9c51ecf6d8da1a27baf364906e3f1939d",
+      "arch": "arm",
+      "base": "demo",
+      "construction_kind": "generated",
+      "construction_lock_relation": "unknown",
+      "construction_receipt": "research/receipts/unknown-receipt.md",
+      "construction_receipt_commit": "unknown",
+      "construction_receipt_date": "unknown",
+      "construction_receipt_subject": "unknown",
+      "construction_receipt_timestamp": "unknown",
+      "construction_record": null,
+      "family": "",
+      "independently_constructed_claim": false,
+      "op": "add",
+      "origin_classification": {
+        "build_date": "unknown",
+        "construction_exposure_override": {
+          "exposure_class": "development-exposed",
+          "human_proof_consulted": "yes",
+          "reason": "construction-exposure ledger target entry",
+          "source": "research/axis-a/construction-exposure.json"
+        },
+        "evidence": [
+          {
+            "path": "research/axis-a/construction-exposure.json",
+            "role": "construction-exposure ledger target entry"
+          }
+        ],
+        "exposure_class": "unknown-needs-review",
+        "human_proof_consulted": "unknown",
+        "introducing_commit": "unknown",
+        "introducing_commit_date": "unknown",
+        "lock_relation": "unknown",
+        "notes": "No deterministic route mapping for construction receipt 'research/receipts/unknown-receipt.md'.",
+        "route_id": "unresolved",
+        "source_files": [],
+        "status": "unresolved",
+        "unresolved_reason": "no route mapping for receipt 'research/receipts/unknown-receipt.md'"
+      },
+      "origin_resolution": "unresolved",
+      "row_construction_exposure_class": "development-exposed",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "arm.demo.UNRESOLVED_CORRECT",
+      "template_ids": [],
+      "template_origin_exposure_classes": [],
+      "template_origin_exposure_summary": "unknown-needs-review",
+      "template_origin_legacy_exposure_class": "unknown",
+      "template_tags": [],
+      "theorem": "UNRESOLVED_CORRECT",
+      "unbound_identifiers": []
+    },
+    {
+      "answer_path": "research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_CORRECT/answer.fed",
+      "answer_sha256": "be1e4075670161d391c3c9b671ac963e8817088796fe068cc8b92301a43f2314",
+      "arch": "x86",
+      "base": "bignum_add",
+      "construction_kind": "generated",
+      "construction_lock_relation": "pre-lock",
+      "construction_receipt": "research/receipts/xcii85-add-close.md",
+      "construction_receipt_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "construction_receipt_date": "2000-01-01",
+      "construction_receipt_subject": "fixture base",
+      "construction_receipt_timestamp": "2000-01-01T00:00:00Z",
+      "construction_record": null,
+      "family": "",
+      "independently_constructed_claim": false,
+      "op": "add",
+      "origin_classification": {
+        "build_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "build_date": "2000-01-01",
+        "build_timestamp": "2000-01-01T00:00:00Z",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii85-add-close.md",
+            "role": "construction receipt for the row"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: XCII.667 is the last consulted case; pre-lock has no withholding record; post-lock clean means no human proof recorded"
+          }
+        ],
+        "exposure_class": "consulted-proof-derived",
+        "human_proof_consulted": "yes: receipt §5.2 states the ARM generic slice bignum_add.ml was read to cross-check loop counts and flag conventions",
+        "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+        "introducing_commit_date": "2000-01-01",
+        "introducing_commit_timestamp": "2000-01-01T00:00:00Z",
+        "introducing_method": "git --no-pager log --reverse '--format=%H|%cI|%s' -S arith_add_close_arm -- src/tools/emit.rs",
+        "introducing_paths": [
+          "src/tools/emit.rs"
+        ],
+        "introducing_subject": "fixture base",
+        "introducing_token": "arith_add_close_arm",
+        "lock_relation": "pre-lock",
+        "notes": "XCII.85 §5.2 explicitly records reading the ARM generic bignum_add human slice to cross-check counts and flag conventions.",
+        "route_id": "src/tools/emit.rs::arith_add_close_arm",
+        "source_files": [
+          "src/tools/emit.rs"
+        ],
+        "status": "classified"
+      },
+      "origin_resolution": "classified-from-construction-receipt",
+      "row_construction_exposure_class": "development-exposed",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "x86.bignum_add.BIGNUM_ADD_CORRECT",
+      "template_ids": [],
+      "template_origin_exposure_classes": [
+        "consulted-proof-derived"
+      ],
+      "template_origin_exposure_summary": "consulted-proof-derived",
+      "template_origin_legacy_exposure_class": "development-exposed",
+      "template_tags": [],
+      "theorem": "BIGNUM_ADD_CORRECT",
+      "unbound_identifiers": []
+    },
+    {
+      "answer_path": "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/answer.fed",
+      "answer_sha256": "503d08eaab9afe36f2b8a084c1ac16235a54a3bcfa39331c08cacc2352bb7e4a",
+      "arch": "x86",
+      "base": "bignum_madd",
+      "construction_kind": "generated",
+      "construction_lock_relation": "pre-lock",
+      "construction_receipt": "research/receipts/xcii85-add-close.md",
+      "construction_receipt_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "construction_receipt_date": "2000-01-01",
+      "construction_receipt_subject": "fixture base",
+      "construction_receipt_timestamp": "2000-01-01T00:00:00Z",
+      "construction_record": "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
+      "family": "",
+      "independently_constructed_claim": false,
+      "op": "add",
+      "origin_classification": null,
+      "origin_resolution": "matched-template",
+      "row_construction_exposure_class": "unknown",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+      "template_ids": [
+        "emit.rs::EXIT_BITVAL_CONG_LEMMA",
+        "emit.rs::EXIT_SHIFT_CARRY_LEMMA",
+        "emit.rs::EXIT_SHIFT_NO_TOP_LEMMA",
+        "emit.rs::EXIT_STORE_CARRY_LEMMA",
+        "emit.rs::EXIT_SUM_BOUND_LEMMA",
+        "emit.rs::EXIT_TOP_BOUND_LEMMA",
+        "emit.rs::MADD_PROLOGUE_BRANCH_HELPERS",
+        "emit.rs::MADD_X86_INIT_HELPERS",
+        "emit.rs::MADD_ZERO_TRIP_HELPERS",
+        "emit.rs::MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE",
+        "emit.rs::X86_EXIT_CONSERVATION_CLOSE_TEMPLATE",
+        "emit.rs::X86_PADOWN_BRANCH_HELPERS",
+        "src/tools/arith_derive/pass_close.rs::PASS_CLOSE_TACTIC",
+        "src/tools/arith_derive/pass_close_primitives.rs"
+      ],
+      "template_origin_exposure_classes": [
+        "pre-lock-local-source",
+        "pre-lock-unknown"
+      ],
+      "template_origin_exposure_summary": "mixed",
+      "template_origin_legacy_exposure_class": "unknown",
+      "template_tags": [
+        {
+          "exposure_class": "pre-lock-unknown",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::EXIT_BITVAL_CONG_LEMMA",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "answer marker let BITVAL_CONG = prove",
+          "name": "EXIT_BITVAL_CONG_LEMMA",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-unknown",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::EXIT_SHIFT_CARRY_LEMMA",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "answer marker let STORE_FRAME_SHIFT_CARRY = prove",
+          "name": "EXIT_SHIFT_CARRY_LEMMA",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-unknown",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::EXIT_SHIFT_NO_TOP_LEMMA",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "answer marker let MADD_SHIFT_NO_TOP = prove",
+          "name": "EXIT_SHIFT_NO_TOP_LEMMA",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-unknown",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::EXIT_STORE_CARRY_LEMMA",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "answer marker let STORE_FRAME_CARRY = prove",
+          "name": "EXIT_STORE_CARRY_LEMMA",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-unknown",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::EXIT_SUM_BOUND_LEMMA",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "answer marker let MADD_EXIT_SUM_BOUND = prove",
+          "name": "EXIT_SUM_BOUND_LEMMA",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-unknown",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::EXIT_TOP_BOUND_LEMMA",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "answer marker let MADD_EXIT_TOP_BOUND_X = prove",
+          "name": "EXIT_TOP_BOUND_LEMMA",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-unknown",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::MADD_PROLOGUE_BRANCH_HELPERS",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "answer helper marker MADD_VAL_CSEL_MIN",
+          "name": "MADD_PROLOGUE_BRANCH_HELPERS",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-unknown",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::MADD_X86_INIT_HELPERS",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "answer marker INNER_INIT_WORD_ADD/INNER_INIT_RBX",
+          "name": "MADD_X86_INIT_HELPERS",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-unknown",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::MADD_ZERO_TRIP_HELPERS",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "answer helper marker ZT_FOLD/NSUM_APPEND_I",
+          "name": "MADD_ZERO_TRIP_HELPERS",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-unknown",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "answer marker STORE_FRAME_CONSERVATION",
+          "name": "MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-unknown",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::X86_EXIT_CONSERVATION_CLOSE_TEMPLATE",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "answer comment marker normalise the two carry bits",
+          "name": "X86_EXIT_CONSERVATION_CLOSE_TEMPLATE",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-unknown",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::X86_PADOWN_BRANCH_HELPERS",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "answer marker INNER_JBE_WORD",
+          "name": "X86_PADOWN_BRANCH_HELPERS",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-local-source",
+          "file": "src/tools/arith_derive/pass_close.rs",
+          "id": "src/tools/arith_derive/pass_close.rs::PASS_CLOSE_TACTIC",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "construction-record hand-authored-text PASS_CLOSE_TACTIC",
+          "name": "PASS_CLOSE_TACTIC",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-local-source",
+          "file": "src/tools/arith_derive/pass_close_primitives.rs",
+          "id": "src/tools/arith_derive/pass_close_primitives.rs",
+          "introducing_commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "construction-record hand-authored-text PASS_CLOSE_PRIMITIVES",
+          "name": "pass_close_primitives.rs",
+          "proof_local_helpers": []
+        }
+      ],
+      "theorem": "BIGNUM_MADD_CORRECT",
+      "unbound_identifiers": []
+    }
+  ],
+  "schema": "tekmerion.template-provenance-rows.v1",
+  "scope": {
+    "accepted_rows": 4,
+    "lock": {
+      "commit": "ac69f3b74d38434779f6456512ce3800d6a250e8",
+      "date": "2000-01-01",
+      "decision_record": "research/decisions/0002-constructor-development-without-human-proofs.md",
+      "history_status": "determined",
+      "rule": "Decision 0002 standing rule: constructors are developed without human-proof consultation; XCII.667 is the last consulted case; a consulted constructor is permanently development-exposed. Pre-lock rows have no withholding record. The lock boundary used here is the decision-record commit timestamp.",
+      "subject": "fixture base",
+      "timestamp": "2000-01-01T00:00:00Z"
+    },
+    "note": "Row-level construction-provenance view.  template_ids are matched from the template map by structural task dispatch, committed construction-record hand choices, and exact answer markers.  Rows with no scanned template match are classified from their committed construction receipt, source route and read-only git history; a genuine unknown stays unknown-needs-review with an explicit reason.  independently_constructed_claim is false for every row; self-containment is reported separately and does not imply independent construction.",
+    "self_containment_source": "research/axis-a/answer-self-containment.json",
+    "source_ledger": "research/axis-a/coverage.csv"
+  }
+}

@@ -1,0 +1,2 @@
+SEALED_PREFLIGHT WARNING: no --preflight/--require-preflight stamp supplied; the blocking preflight gate did NOT run and this run is UNGATED.
+SEALED_REFUSED digest-mismatch task=synthetic.x86.ok.OK_CORRECT object_path expected=0000000000000000000000000000000000000000000000000000000000000000 actual=6350f78fe25e69848d77832d2a572c5715a26c6a46dfa12ad2de58347df37b6e

@@ -1,0 +1,26 @@
+Literature consulted on 2026-12-21 (documentation only; no external code or data committed):
+
+1. W3C PROV-O / PROV family overview
+   Title: PROV-Overview — An Overview of the PROV Family of Documents (W3C Working Group Note, 30 April 2013)
+   URL: https://www.w3.org/TR/prov-overview/
+   Fetched: 2026-12-21 (actual page content returned by fetch tool)
+   Relevance: provenance as information about entities, activities and people involved in producing a thing, used for assessments of quality/reliability/trustworthiness; core concepts of identifying an object, attributing it, representing processing steps, reproducibility, versioning and derivation. Used as the conceptual reference for the template-provenance map's origin-exposure/evidence attribution and row-level propagation design.
+   Related cited W3C documents named in that page: PROV-DM (W3C Recommendation 30 April 2013), PROV-O (W3C Recommendation 30 April 2013).
+
+2. SLSA Provenance v1.0
+   Title: Provenance — SLSA specification (v1.0 page; page notes v1.2 is current and this page is marked Retired)
+   URL: https://slsa.dev/spec/v1.0/provenance
+   Predicate type: https://slsa.dev/provenance/v1 (in-toto Statement)
+   Fetched: 2026-12-21 (actual page content returned by fetch tool)
+   Relevance: verifiable provenance describing where, when and how software artifacts were produced; separates buildDefinition/externalParameters/resolvedDependencies from runDetails/builder/metadata; requires digest/URI ResourceDescriptors and explicit verification boundaries. Used as reference for digest-bound artifact/input records and separate run metadata in the sealed bench/profile/replay evidence.
+
+3. NIST SP 800-115
+   Title: Technical Guide to Information Security Testing and Assessment
+   Authors: Karen Scarfone, Murugiah Souppaya, Amanda Cody, Angela Orebaugh
+   Date published: September 2008
+   DOI: https://doi.org/10.6028/NIST.SP.800-115
+   URL: https://csrc.nist.gov/pubs/sp/800/115/final
+   Fetched: 2026-12-21 (actual CSRC publication page returned by fetch tool)
+   Relevance: methodology for planning/conducting bounded technical security tests and examinations, analyzing findings and verifying compliance with policy/requirements; used as reference for bounded, fail-closed negative-control/refusal checks in the sealed bench, profile and replay audits.
+
+All three pages were reachable; no literature claim in the receipt depends on an un-fetched or fabricated source.

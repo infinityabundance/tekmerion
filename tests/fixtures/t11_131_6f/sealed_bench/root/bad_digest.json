@@ -1,0 +1,45 @@
+{
+  "protocol": "tekmerion-sealed",
+  "version": 1,
+  "synthetic": true,
+  "tasks": [
+    {
+      "task": "synthetic.x86.ok.OK_CORRECT",
+      "arch": "x86",
+      "object_path": "object_ok.bin",
+      "object_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "statement_path": "stmt.txt",
+      "statement_sha256": "0ccd0476d6cec0c4145551cfeb413093b8a427ff1410dfaac36db39559ae6c86",
+      "status": "valid",
+      "validation_proof_path": "validation_proof.txt"
+    },
+    {
+      "task": "synthetic.arm.refuse.REFUSE_CORRECT",
+      "arch": "arm",
+      "object_path": "object_refuse.bin",
+      "object_sha256": "ee9770eb37c77f500f11d68890b3f24e67a9efaa451edc400b9b80077e011c97",
+      "statement_path": "stmt.txt",
+      "statement_sha256": "0ccd0476d6cec0c4145551cfeb413093b8a427ff1410dfaac36db39559ae6c86",
+      "status": "invalid_binary"
+    },
+    {
+      "task": "synthetic.x86.crash.CRASH_CORRECT",
+      "arch": "x86",
+      "object_path": "object_crash.bin",
+      "object_sha256": "6558daba03849e387e54416a4f8a497cd0c0d21e322982ff066720c1b0bcd253",
+      "statement_path": "stmt.txt",
+      "statement_sha256": "0ccd0476d6cec0c4145551cfeb413093b8a427ff1410dfaac36db39559ae6c86",
+      "status": "invalid_spec"
+    },
+    {
+      "task": "synthetic.x86.noout.NOOUT_CORRECT",
+      "arch": "x86",
+      "object_path": "object_noout.bin",
+      "object_sha256": "d300c0575aca3b1bce8196f42a1b46dcc12da6e317817aed95b6904f40188d31",
+      "statement_path": "stmt.txt",
+      "statement_sha256": "0ccd0476d6cec0c4145551cfeb413093b8a427ff1410dfaac36db39559ae6c86",
+      "status": "valid",
+      "validation_proof_path": "validation_proof.txt"
+    }
+  ]
+}

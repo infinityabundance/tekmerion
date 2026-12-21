@@ -1,0 +1,10 @@
+{
+  "schema": "fixture",
+  "targets": [
+    {
+      "exposure_class": "development-exposed",
+      "human_proof_consulted": "yes",
+      "task": "arm.demo.UNRESOLVED_CORRECT"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+task,arch,op,family,status,solver,provenance,construction
+"x86.bignum_madd.BIGNUM_MADD_CORRECT","x86","add","","official_accepted","solver-free","structural","generated:research/receipts/xcii85-add-close.md"
+"arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT","arm","add","","official_accepted","solver-free","structural","generated:research/receipts/xcii85-add-close.md"
+"x86.bignum_add.BIGNUM_ADD_CORRECT","x86","add","","official_accepted","solver-free","structural","generated:research/receipts/xcii85-add-close.md"
+"arm.demo.UNRESOLVED_CORRECT","arm","add","","official_accepted","solver-free","structural","generated:research/receipts/unknown-receipt.md"

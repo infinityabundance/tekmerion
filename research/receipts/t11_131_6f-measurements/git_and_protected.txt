@@ -1,0 +1,31 @@
+$ git --no-optional-locks diff --stat
+ research/rust-port-inventory.json           | 52 ++++++++++++++++-------------
+ research/rust-port-inventory.md             | 16 ++++-----
+ research/rust-port-inventory.overrides.json | 24 ++++++-------
+ src/tools/mod.rs                            |  5 +++
+ src/tools/port_inventory.rs                 |  4 +++
+ 5 files changed, 58 insertions(+), 43 deletions(-)
+$ git --no-optional-locks status --porcelain=v1
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_6f-measurements/
+?? research/receipts/t11_131_6f-rust-template-provenance-sealed-reports.md
+?? src/bin/profile_sealed_check.rs
+?? src/bin/sealed_bench.rs
+?? src/bin/self_containment_replay.rs
+?? src/bin/template_provenance.rs
+?? src/tools/profile_sealed_check.rs
+?? src/tools/sealed_bench.rs
+?? src/tools/self_containment_replay.rs
+?? src/tools/template_provenance.rs
+?? src/tools/template_provenance_registry.rs
+?? tests/fixtures/t11_131_6f/
+?? tests/t11_131_6f_template_provenance_sealed_reports.rs
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ git --no-optional-locks ls-files -- research/axis-a/proof-consultations.jsonl research/axis-a/current-emission.csv
+research/axis-a/current-emission.csv
+research/axis-a/proof-consultations.jsonl

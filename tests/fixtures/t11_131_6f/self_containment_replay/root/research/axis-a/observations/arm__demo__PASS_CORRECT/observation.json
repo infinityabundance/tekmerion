@@ -1,0 +1,62 @@
+{
+  "adjudication": {
+    "adjudicator_exit": 0,
+    "answer_sha256": "b97d5ebcfcc1b9cbd2e59ba11ab96425bdcc95c5544be1a210ea6ac09198beeb",
+    "bytes": 1231,
+    "conclusion_sha256": "b213dcb3277eb0918f861825def9e064f3894632d97731fa2710906f072584a6",
+    "encoding": "gzip",
+    "kernel_exit": 0,
+    "object_sha256": "c3e6d27d24bcd21803b5c291daa0289e2b44f8cc3b8d872246dfe01f19f3bb4d",
+    "path": "research/axis-a/observations/arm__demo__PASS_CORRECT/capture.log.gz",
+    "sha256": "a743840eeaba59530f2a2a3d40bd92d1ae1eaa2df246bf7b5877ae2ae6008901",
+    "statement_file_sha256": "0918394a721c1ae4f9abdd32edb49c187c8a19c6298378d172ca84a3ca1b6184"
+  },
+  "artifact": {
+    "sha256": "c3e6d27d24bcd21803b5c291daa0289e2b44f8cc3b8d872246dfe01f19f3bb4d"
+  },
+  "certificate": {
+    "sha256": "b97d5ebcfcc1b9cbd2e59ba11ab96425bdcc95c5544be1a210ea6ac09198beeb"
+  },
+  "exposure": {
+    "exposure_class": "unknown"
+  },
+  "observation": {
+    "answer_sha256": "b97d5ebcfcc1b9cbd2e59ba11ab96425bdcc95c5544be1a210ea6ac09198beeb",
+    "axiom_mask_ids": [
+      1,
+      2,
+      3
+    ],
+    "nfrees": 0,
+    "nhyps": 0,
+    "sha256": "85a06c9a7833a4c690f206e0af2934530b6393893b33021eb078428b0f45503d",
+    "status": "checked",
+    "task": "arm.demo.PASS_CORRECT"
+  },
+  "schema": "bound-observation/v1",
+  "statement": {
+    "expected_statement_sha256": "b213dcb3277eb0918f861825def9e064f3894632d97731fa2710906f072584a6",
+    "file_sha256": "0918394a721c1ae4f9abdd32edb49c187c8a19c6298378d172ca84a3ca1b6184"
+  },
+  "task": "arm.demo.PASS_CORRECT",
+  "transcript": {
+    "bytes": 243,
+    "encoding": null,
+    "path": "research/axis-a/observations/arm__demo__PASS_CORRECT/transcript.txt",
+    "sha256": "b244bf393e2b3c64459f75e0e0cd87014d299782b1054558e1295c2e1a028809"
+  },
+  "verdict": {
+    "axiom_mask_ids": [
+      1,
+      2,
+      3
+    ],
+    "conclusion_sha256": "b213dcb3277eb0918f861825def9e064f3894632d97731fa2710906f072584a6",
+    "nfrees": 0,
+    "nhyps": 0,
+    "object_sha256": "c3e6d27d24bcd21803b5c291daa0289e2b44f8cc3b8d872246dfe01f19f3bb4d",
+    "sha256": "7200b5d3c2b23d768f69608e315f4923d33e80b412a3e1968a6df71eb2ed73e9",
+    "status": "checked",
+    "theorem": "PASS_CORRECT"
+  }
+}

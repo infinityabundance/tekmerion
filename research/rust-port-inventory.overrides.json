@@ -354,9 +354,9 @@
       "notes": "T11.131.6d port: src/tools/dev_corpus_tomont_real.rs + src/tools/dev_corpus_common.rs + src/bin/dev_corpus_tomont_real.rs. Native ARM p384/p521 and x86 p384 real forward-Montgomery generators, renderers, queries, manifest and sealed-manifest, clang/llvm-objdump layout, ARM interpreter and native x86 harness selfchecks; `--assemble` refusal and CLI exit codes match. Recorded Python fixtures match byte-for-byte."
     },
     "tools/template_provenance.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "T11.131.6e examined only; exact blocker remains: 3340-line template provenance auditor requires native ports of build_map/build_rows/finalize_map (7-file Rust-source string/template scanner, 81-template constant registry, 279-row route classification, git log --reverse -S introducing-commit extraction, construction-record tag propagation, --apply-tags/--check census freshness) and the committed 200KB/848KB report outputs; no compact parity fixture recorded and no parity claimed."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6f-rust-template-provenance-sealed-reports.md",
+      "notes": "T11.131.6f port: src/tools/template_provenance.rs + src/tools/template_provenance_registry.rs + src/bin/template_provenance.rs. Full native port: 7-file Rust-source scanner (const declarations, raw/normal strings, expression statements, helper refs/defs, dynamic template functions), 77-const/4-dynamic/8-file-group registry, read-only git introducing-commit extraction, 279-row construction-record/marker/route classification, apply-tags, write, check (reports/tags/schema/records/census) and markdown/JSON renderers. Generated map/rows JSON/MD match the Python-generated committed reports byte-for-byte (sha256 a68dfd53…/96e0b3df…/89855b2c…/fce5c059…); compact deterministic fixture apply-tags/write/check parity and stale-report refusal tested without Python at runtime."
     },
     "tools/variant_manifest.py": {
       "status": "ported",
@@ -439,9 +439,9 @@
       "notes": "T11.131.6e port: src/tools/mutation_harness.rs + src/tools/concrete_counterexample.rs (generic task/flags support) + src/bin/mutation_harness.rs. Full generate/fast/emission/kernel/statements CLI, mutant operators, statement refusal and capture classification; recorded Python fixtures match (fast timing normalized)."
     },
     "tools/profile_sealed_check.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 735-line profiling-only harness for sealed dev-corpus check (probe OCaml module, timed tactic variant, bash -x trace parsing) depends on heavy kernel capture and .bench HOL assets; not ported."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6f-rust-template-provenance-sealed-reports.md",
+      "notes": "T11.131.6f port: src/tools/profile_sealed_check.rs + src/bin/profile_sealed_check.rs. Native instrumentation generation (using the ported dev-corpus profile tactic), library/probe preparation and captured-run driver, xtrace/TIMED_HOL/TIMED_TACTIC/PROF/cap/verdict parsing, measured-bucket and gc_stats summary, deterministic JSON report and markdown-free stdout. --check-instrumentation and --parse-only match Python stdout/stderr/rc, preview files and profile-report.json byte-for-byte on compact fixtures; no heavy kernel capture was run."
     },
     "tools/redteam_corpus.py": {
       "status": "pending",
@@ -469,9 +469,9 @@
       "notes": "T11.131.6e port: src/tools/sampled_mutation.rs + src/bin/sampled_mutation.rs. Deterministic 246/33 stratified sample, statement/instruction mutation evaluation, binding lookup, aggregation and report JSON/Markdown; sample.json, results.json, report.json and report.md match committed Python evidence byte-for-byte (`run --check`)."
     },
     "tools/sealed_bench.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 959-line sealed benchmark harness (manifest digest verification, proof-tree exclusion jail, frozen emitter execution, outcome classification and CSV/summary output) not ported; real runs would execute the frozen engine."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6f-rust-template-provenance-sealed-reports.md",
+      "notes": "T11.131.6f port: src/tools/sealed_bench.rs + src/bin/sealed_bench.rs. Native manifest/preflight verification, sealed-guard validation, SHA-256 digest checks, construction-path exclusion, shell-like compiler template formatting, bounded subprocess execution/cap wrapper, outcome classification, kernel-verdict mapping, CRLF CSV and category-separated summary. Compact synthetic fixture matches Python stdout/stderr/rc and normalized CSV byte-for-byte; digest mismatch, bad verdicts, missing/stale preflight and construction-path refusal (rc 2/3) match recorded Python paths (no real engine/proof run)."
     },
     "tools/sealed_clean_batch.py": {
       "status": "pending",
@@ -509,9 +509,9 @@
       "notes": "Pending exact blocker: 832-line blocking preflight (blindness relaxation parsing, freeze identity git checks, jail self-test execution, digest pins/stamp) not ported; needs temp-git and bounded jail fixtures."
     },
     "tools/self_containment_replay.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 1253-line self-containment replay/audit driver over answer/query fixtures and kernel outputs; not ported."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6f-rust-template-provenance-sealed-reports.md",
+      "notes": "T11.131.6f port: src/tools/self_containment_replay.rs + src/bin/self_containment_replay.rs. Native matrix collection over committed coverage/observations/refusals, static answer self-containment scan via ported answer_self_containment, observation identity checks via current_evidence, gzip capture/transcript verification, refusal/evidence checks, replay driver with cap/free-memory/exposure accounting, summary/markdown rendering and --check drift detection; proof_access status uses the native ported module. Committed fixture build_report/report markdown/check_committed and real-repository --check output match Python byte-for-byte (volatile free-memory fields normalized); rejected non-accepted replay task matches Python message."
     },
     "tools/carry_mask_replay.py": {
       "status": "ported",

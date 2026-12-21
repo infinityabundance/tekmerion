@@ -1,0 +1,8 @@
+template_provenance: tagged src/tools/emit.rs (62 template(s))
+template_provenance: tagged src/tools/arith_derive/exit_frame.rs (1 template(s))
+template_provenance: tagged src/tools/arith_derive/pass_conservation.rs (2 template(s))
+template_provenance: tagged src/tools/arith_derive/pass_close.rs (2 template(s))
+template_provenance: tagged src/tools/arith_derive/mont_unguarded_primitives.rs (2 template(s))
+template_provenance: tagged src/tools/mod_loop_templates.rs (8 template(s))
+template_provenance: tagged src/tools/inline_answer.rs (4 template(s))
+template_provenance: apply-tags changed_files=7

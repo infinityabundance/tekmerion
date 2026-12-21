@@ -1,0 +1,100 @@
+PARITY DEMOS (actual native-binary runs on compact fixtures/temp/read-only inputs)
+
+> target/debug/sealed_bench --manifest tests/fixtures/t11_131_6f/sealed_bench/root/manifest.json --compiler "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_6f/sealed_bench/root/dispatch.sh {task} {out}" --out /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6f/demo/sealed.csv --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6f/demo/sealed_wd --timeout 10 --kernel-verdicts tests/fixtures/t11_131_6f/sealed_bench/root/kernel_verdicts.json
+SEALED_PREFLIGHT WARNING: no --preflight/--require-preflight stamp supplied; the blocking preflight gate did NOT run and this run is UNGATED.
+SEALED_SUMMARY synthetic=true tasks=4
+SEALED_CATEGORY synthetic=true status=valid expected=emitted observed=emitted count=1
+SEALED_CATEGORY synthetic=true status=valid expected=emitted observed=crashed count=1
+SEALED_CATEGORY synthetic=true status=invalid_binary expected=refused observed=refused count=1
+SEALED_CATEGORY synthetic=true status=invalid_spec expected=refused observed=crashed count=1
+SEALED_OBSERVED synthetic=true status=valid emitted=1 refused=0 crashed=1
+SEALED_OBSERVED synthetic=true status=invalid_binary emitted=0 refused=1 crashed=0
+SEALED_OBSERVED synthetic=true status=invalid_spec emitted=0 refused=0 crashed=1
+SEALED_KERNEL_VERDICT synthetic=true kernel_verdict=not-run count=2
+SEALED_KERNEL_VERDICT synthetic=true kernel_verdict=checked count=1
+SEALED_KERNEL_VERDICT synthetic=true kernel_verdict=residual count=1
+SEALED_CORRECT synthetic=true status=valid correct=1 incorrect=1
+SEALED_CORRECT synthetic=true status=invalid_binary correct=1 incorrect=0
+SEALED_CORRECT synthetic=true status=invalid_spec correct=0 incorrect=1
+SEALED_CSV /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6f/demo/sealed.csv
+RC=0
+
+> target/debug/profile_sealed_check --parse-only --workdir .bench/t11_131_6f/demo/profile_parse
+profile_sealed_check: wrote /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6f/demo/profile_parse/profile-report.json
+profile_sealed_check: measured buckets (s):
+  shell_validation_before_build: 0.000
+  guard_invocation: 0.500
+  shell_validation_other: -0.500
+  compile_sealed_mli: 0.200
+  compile_sealed_ml: 0.800
+  link_sealed_exe: 0.100
+  manifest_pre_kernel: 0.000
+  kernel_xtrace_wall: 7.900
+  environment_startup_and_helper_loading: 97.900
+  hol_define_from_elf: 0.010
+  hol_arm_mk_exec_rule_instruction_decode: 0.900
+  hol_validation_goal_setup_total: 0.500
+  hol_validation_statement_goal_residual: -0.410
+  hol_tactic_helper_lemma_setup: 0.600
+  hol_goal_intro_digitize: 0.100
+  hol_symbolic_simulation_instruction_effects: 2.500
+  hol_final_state_rewrite: 0.100
+  hol_recurrence_arithmetic_proof_construction: 1.000
+  hol_branch_switch: 0.100
+  hol_correction_arithmetic_proof_construction: 0.300
+  hol_final_kernel_justification_reconstruction: 0.500
+  hol_tactic_total: 5.500
+  kernel_final_residual_verdict_serialization: -96.000
+  post_kernel_shell_before_adjudicator: 0.100
+  evidence_transcript_echo_cat: 0.100
+  post_kernel_evidence_manifest_binding: 0.000
+  adjudicator_replay: 1.900
+profile_sealed_check: verdict_checked=True rc=0
+profile_sealed_check: ===VERDICT=== status=checked theorem=DEMO_CORRECT conclusion_sha256=aa object_sha256=cc hyp=0 frees=0 axiom_mask=1,2,3
+profile_sealed_check: CheckedVerdict theorem=DEMO_CORRECT conclusion_sha256=aa answer_sha256=bb object_sha256=cc hyp=0 frees=0 mask=[1,2,3] source=arm.demo.DEMO_CORRECT
+RC=0
+
+> target/debug/profile_sealed_check --check-instrumentation --workdir .bench/t11_131_6f/demo/profile_instr
+{
+  "commitment": "instrumentation-only preview; no capture run",
+  "profile_answer_bytes": 57414,
+  "profile_answer_sha256": "eff772079f9fc64f6b287b4b68d26eab768fe281216607e0b5e32b58f5512da0"
+}
+RC=0
+
+> target/debug/self_containment_replay --check
+self_containment_replay: OK accepted=279 self_contained=246 unbound=33 replay_verified=11 evidence_derived=268 unrun=0 overall_pass=246 overall_fail=33
+RC=0
+
+> git init/commit fixed-date fixture root .bench/t11_131_6f/demo/tp_root
+> target/debug/template_provenance --root .bench/t11_131_6f/demo/tp_root --apply-tags
+ac69f3b74d38434779f6456512ce3800d6a250e8
+template_provenance: tagged src/tools/emit.rs (62 template(s))
+template_provenance: tagged src/tools/arith_derive/exit_frame.rs (1 template(s))
+template_provenance: tagged src/tools/arith_derive/pass_conservation.rs (2 template(s))
+template_provenance: tagged src/tools/arith_derive/pass_close.rs (2 template(s))
+template_provenance: tagged src/tools/arith_derive/mont_unguarded_primitives.rs (2 template(s))
+template_provenance: tagged src/tools/mod_loop_templates.rs (8 template(s))
+template_provenance: tagged src/tools/inline_answer.rs (4 template(s))
+template_provenance: apply-tags changed_files=7
+RC=0
+
+> target/debug/template_provenance --root .bench/t11_131_6f/demo/tp_root --write
+template_provenance: updated construction record x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json
+template_provenance: regenerated research/axis-a/construction-records/hand-choices.csv; records updated=1
+template_provenance: wrote research/axis-a/template-provenance.json (175797 bytes), research/axis-a/template-provenance.md (103713 bytes), research/axis-a/template-provenance-rows.json (19852 bytes), research/axis-a/template-provenance-rows.md (4245 bytes); templates=81 consulted=44 pre_lock_unknown=31 unknown_needs_review=0 rows=4 rows_matched=2 rows_classified=1 rows_unresolved=1
+RC=0
+
+> target/debug/template_provenance --root .bench/t11_131_6f/demo/tp_root --check
+template_provenance: OK templates=81 consulted=44 pre_lock_unknown=31 unknown_needs_review=0 rows=4 rows_matched=2 rows_classified=1 rows_unresolved=1 tags=ok schema=ok records=ok census=ok
+RC=0
+
+> sha256sum of generated reports/records (demo)
+27b0cd1a1be532c816ed7fa1e89bf4c5fb601f9a3352c33cef8aa6e0c749fdb4  .bench/t11_131_6f/demo/tp_root/research/axis-a/template-provenance.json
+075d672fef312db624af30cd8d3222c8abc8077f1a0e996a4755fe1eec51aee6  .bench/t11_131_6f/demo/tp_root/research/axis-a/template-provenance.md
+94e103c2022d634a443a6c7a9e650fd8300b16d5d0fba16fe7eb46e0790079bd  .bench/t11_131_6f/demo/tp_root/research/axis-a/template-provenance-rows.json
+56e1066a021cb98830287f001e5f4bf2232f151401c2e482e601bdd1a12f1dea  .bench/t11_131_6f/demo/tp_root/research/axis-a/template-provenance-rows.md
+df0bf9485da2ffcc55b9135d6ac7f407d233939557fe7330cc56b3b0336f3e7a  .bench/t11_131_6f/demo/tp_root/research/axis-a/construction-records/hand-choices.csv
+448a75f8e0be98c0b94d282c8ace69168c8c167f751db8b243415aab62030a8f  .bench/t11_131_6f/demo/sealed.csv
+fb599cb503e634325403ca17e0e9e5880d831be18716e48ddeddae8546ccb8c4  .bench/t11_131_6f/demo/profile_parse/profile-report.json
+eff772079f9fc64f6b287b4b68d26eab768fe281216607e0b5e32b58f5512da0  .bench/t11_131_6f/demo/profile_instr/profile_answer.preview.tactic

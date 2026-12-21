@@ -1,0 +1,3 @@
+task,arch,op,family,status,solver,provenance,construction
+"arm.demo.PASS_CORRECT","arm","demo","","official_accepted","solver-free","structural","generated:fixture"
+"arm.demo.REFUSE_CORRECT","arm","demo","","official_accepted","solver-free","structural","generated:fixture"

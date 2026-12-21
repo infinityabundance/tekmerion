@@ -1,0 +1,3 @@
+template_provenance: updated construction record x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json
+template_provenance: regenerated research/axis-a/construction-records/hand-choices.csv; records updated=1
+template_provenance: wrote research/axis-a/template-provenance.json (175797 bytes), research/axis-a/template-provenance.md (103713 bytes), research/axis-a/template-provenance-rows.json (19852 bytes), research/axis-a/template-provenance-rows.md (4245 bytes); templates=81 consulted=44 pre_lock_unknown=31 unknown_needs_review=0 rows=4 rows_matched=2 rows_classified=1 rows_unresolved=1

@@ -1,0 +1,3 @@
+task,statement_source,expected_statement_sha256,derivation
+arm.demo.PASS_CORRECT,fixture,b213dcb3277eb0918f861825def9e064f3894632d97731fa2710906f072584a6,fixture
+arm.demo.REFUSE_CORRECT,fixture,b213dcb3277eb0918f861825def9e064f3894632d97731fa2710906f072584a6,fixture
