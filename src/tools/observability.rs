@@ -3661,6 +3661,31 @@ impl Renderer for HumanRenderer {
                         .unwrap_or("?")
                 ));
                 }
+                if let Some(critical) = document
+                    .get("estimated_duration")
+                    .and_then(|duration| duration.get("critical_path_eta"))
+                {
+                    out.push_str(&format!(
+                        "  critical_path_eta: available={} point_ms={} lower_ms={} upper_ms={} parallelism={} confidence={}\n",
+                        critical
+                            .get("available")
+                            .and_then(Json::as_bool)
+                            .map(|b| b.to_string())
+                            .unwrap_or_else(|| "?".to_string()),
+                        json::encode(critical.get("point_ms").unwrap_or(&Json::Null)),
+                        json::encode(critical.get("lower_ms").unwrap_or(&Json::Null)),
+                        json::encode(critical.get("upper_ms").unwrap_or(&Json::Null)),
+                        critical
+                            .get("parallelism")
+                            .and_then(|p| p.get("workers"))
+                            .map(|v| json::encode(v))
+                            .unwrap_or_else(|| "?".to_string()),
+                        critical
+                            .get("confidence")
+                            .and_then(Json::as_str)
+                            .unwrap_or("?")
+                    ));
+                }
                 if let Some(memory) = document.get("expected_peak_memory") {
                     out.push_str(&format!(
                         "  expected_peak_memory: available={} bytes={} confidence={}\n",
@@ -3675,6 +3700,37 @@ impl Renderer for HumanRenderer {
                             .and_then(Json::as_str)
                             .unwrap_or("?")
                     ));
+                }
+                if let Some(dominant) = document.get("dominant_remaining_dependency") {
+                    if !dominant.is_null() {
+                        out.push_str(&format!(
+                            "  dominant_remaining_dependency: available={} kind={} id={}\n",
+                            dominant
+                                .get("available")
+                                .and_then(Json::as_bool)
+                                .map(|b| b.to_string())
+                                .unwrap_or_else(|| "?".to_string()),
+                            dominant
+                                .get("kind")
+                                .and_then(Json::as_str)
+                                .unwrap_or("none"),
+                            dominant.get("id").and_then(Json::as_str).unwrap_or("none")
+                        ));
+                    }
+                }
+                if let Some(change) = document.get("eta_change") {
+                    if !change.is_null() {
+                        out.push_str(&format!(
+                            "  eta_change: available={} delta_ms={} causes={}\n",
+                            change
+                                .get("available")
+                                .and_then(Json::as_bool)
+                                .map(|b| b.to_string())
+                                .unwrap_or_else(|| "?".to_string()),
+                            json::encode(change.get("delta_ms").unwrap_or(&Json::Null)),
+                            json::encode(change.get("cause_codes").unwrap_or(&Json::Null))
+                        ));
+                    }
                 }
                 if let Some(contract) = document.get("resource_contract") {
                     out.push_str(&format!(

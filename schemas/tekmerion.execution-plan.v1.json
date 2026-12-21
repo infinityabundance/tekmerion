@@ -136,6 +136,14 @@
       }
     },
     "most_expensive_remaining_dependency": { "type": ["object", "null"] },
+    "dominant_remaining_dependency": {
+      "type": ["object", "null"],
+      "additionalProperties": true
+    },
+    "eta_change": {
+      "type": ["object", "null"],
+      "additionalProperties": true
+    },
     "new_constructions": { "type": "integer", "minimum": 0 },
     "existing_evidence_available": { "type": "boolean" },
     "independent_checker_available": { "type": "boolean" },

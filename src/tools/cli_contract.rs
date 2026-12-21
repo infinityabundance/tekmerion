@@ -1522,6 +1522,8 @@ const COMPLETION_REPORT_FIELDS: &[&str] = &[
     "budget_exceed_likelihood",
     "cache_benefit",
     "most_expensive_remaining_dependency",
+    "dominant_remaining_dependency",
+    "eta_change",
     "new_constructions",
     "existing_evidence_available",
     "independent_checker_available",

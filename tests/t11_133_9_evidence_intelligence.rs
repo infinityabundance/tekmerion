@@ -120,6 +120,7 @@ fn sample(duration_ms: f64, input_bytes: u64, success: bool, recorded: u64) -> S
         predicted_ms: None,
         peak_memory_bytes: Some(4_000_000),
         phase_durations_ms: BTreeMap::new(),
+        dependency_durations_ms: BTreeMap::new(),
         cache_hits: None,
         cache_misses: None,
     }

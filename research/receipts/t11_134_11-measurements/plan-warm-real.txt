@@ -1,0 +1,22 @@
+verification plan (plan): target tests/fixtures/native/add_comm_8.cert (certificate)
+  estimated_duration: available=true total_ms=18.98 remaining_ms=18.98 confidence=low
+  critical_path_eta: available=true point_ms=16.732 lower_ms=16.564 upper_ms=18.24 parallelism=1 confidence=low
+  expected_peak_memory: available=true bytes=32927744 confidence=low
+  dominant_remaining_dependency: available=true kind=critical-path-segment id=load_semantics
+  eta_change: available=true delta_ms=13.717 causes=["sample_count_changed","calibration_changed","outcome_mix_changed"]
+  resource_contract: timeout_ms=5 memory_limit_bytes=30000000 jobs=1 max_attempts=1
+  input_digest: 5588fc0294cdb346fffb477b70c955518eee3cc1a9e5ada6c5ff2afa471ed2fe
+  spec_digest: 301e8a5fd5adc358537802f6e267fd6f21d811ba6250045c41b66887150895e9
+  phases (9):
+    load_semantics read
+    load_semantics parse
+    resolve_dependencies digests
+    construct_certificate cnf
+    construct_certificate encoding
+    discharge_obligations lrat_grammar
+    discharge_obligations lrat_accept
+    independent_verification root
+    independent_verification result
+  estimator: confidence=low point_ms=18.98 lower_ms=18.886 upper_ms=20.788 basis=history:size-matched(9 of 9)
+  cache: 5 historical sample(s) for verify/certificate; calibration factor 4.000 (8 observation(s))
+  note: plan: no verification stage was executed and no run journal was created

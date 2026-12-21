@@ -1,0 +1,13 @@
+ M schemas/tekmerion.execution-plan.v1.json
+ M schemas/tekmerion.run-profile.v1.json
+ M schemas/tekmerion.verification-plan.v1.json
+ M src/tools/cli_contract.rs
+ M src/tools/estimator.rs
+ M src/tools/observability.rs
+ M src/tools/verify.rs
+ M tests/t11_133_6_plan_estimator.rs
+ M tests/t11_133_9_evidence_intelligence.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/receipts/t11_134_11-critical-path-eta.md
+?? research/receipts/t11_134_11-measurements/
+?? tests/t11_134_11_critical_path_eta.rs

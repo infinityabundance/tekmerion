@@ -31,7 +31,10 @@ use crate::tools::claim::{
     assemble_assessment, load_claim, validate_claim_role, Claim, ClaimValidationError, RoleResult,
 };
 use crate::tools::coverage;
-use crate::tools::estimator::{evaluate_heldout, Estimate, ProfileStore, Sample};
+use crate::tools::estimator::{
+    evaluate_heldout, explain_eta_change, Estimate, PathSegmentSpec, ProfileStore,
+    RemainingDependency, Sample,
+};
 use crate::tools::execution_event::{
     derive_run_id, now_unix_ms, BoundedEventQueue, Determinacy, Eta, ExecutionEvent,
     MathematicalProgress, Phase, Progress, Resources, RunMeta, RunPaths, RunStore,
@@ -1233,6 +1236,106 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
     );
     let estimate = prediction.estimate.clone();
 
+    // Critical-path path specification: use per-dependency history when every
+    // obligation/dependency step has recorded dependency durations; otherwise
+    // use the recorded per-phase history for the ordered phases. Parallelism is
+    // honestly bounded at the single native verification worker (--jobs > 1 is
+    // refused).
+    let mut unique_phase_specs: Vec<PathSegmentSpec> = Vec::new();
+    for phase_name in &expected_phases {
+        unique_phase_specs.push(PathSegmentSpec {
+            id: phase_name.clone(),
+            phase: Some(phase_name.clone()),
+            dependency: None,
+        });
+    }
+    let mut dependency_specs: Vec<PathSegmentSpec> = Vec::new();
+    for item in &phases {
+        let phase_name = item.get("phase").and_then(Json::as_str);
+        let dependency_id = item.get("obligation_id").and_then(Json::as_str);
+        if let (Some(phase_name), Some(dependency_id)) = (phase_name, dependency_id) {
+            if !dependency_specs.iter().any(|spec| spec.id == dependency_id) {
+                dependency_specs.push(PathSegmentSpec {
+                    id: dependency_id.to_string(),
+                    phase: Some(phase_name.to_string()),
+                    dependency: Some(dependency_id.to_string()),
+                });
+            }
+        }
+    }
+    let dependency_keys: Vec<&str> = dependency_specs
+        .iter()
+        .filter_map(|spec| spec.dependency.as_deref())
+        .collect();
+    let path_specs = if !dependency_specs.is_empty()
+        && profiles.has_dependency_history("verify", target_class, &dependency_keys)
+    {
+        dependency_specs
+    } else {
+        unique_phase_specs
+    };
+    let parallelism = 1u64;
+    let permitted_jobs = 1u64;
+    let critical_path = profiles.predict_critical_path(
+        "verify",
+        target_class,
+        target.input_bytes,
+        &path_specs,
+        parallelism,
+        permitted_jobs,
+    );
+
+    // Deterministic ETA-change explanation against the immediately prior
+    // profile-history state (history without the deterministically latest
+    // sample). No prior state or unavailable current/prior point yields an
+    // explicit unavailable object with a reason.
+    let current_snapshot = profiles.eta_snapshot(
+        "verify",
+        target_class,
+        &prediction,
+        &critical_path,
+        parallelism,
+        permitted_jobs,
+        opts.timeout_ms,
+        opts.memory_limit_bytes,
+        opts.cpu_limit_ms,
+        "current_profile_history",
+    );
+    let prior_snapshot = profiles
+        .prior_store_without_latest("verify", target_class)
+        .map(|prior_store| {
+            let prior_prediction = prior_store.predict_plan(
+                "verify",
+                target_class,
+                target.input_bytes,
+                &phase_refs,
+                opts.timeout_ms,
+                opts.memory_limit_bytes,
+                opts.cpu_limit_ms,
+            );
+            let prior_critical_path = prior_store.predict_critical_path(
+                "verify",
+                target_class,
+                target.input_bytes,
+                &path_specs,
+                parallelism,
+                permitted_jobs,
+            );
+            prior_store.eta_snapshot(
+                "verify",
+                target_class,
+                &prior_prediction,
+                &prior_critical_path,
+                parallelism,
+                permitted_jobs,
+                opts.timeout_ms,
+                opts.memory_limit_bytes,
+                opts.cpu_limit_ms,
+                "profile_history_excluding_latest_sample",
+            )
+        });
+    let eta_change = explain_eta_change(prior_snapshot.as_ref(), &current_snapshot);
+
     // Dependency summary: real counts over the detected dependency list; a
     // dependency is reusable only when present and its digest matches when an
     // expected digest is recorded.
@@ -1242,6 +1345,7 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
     let mut stale_count = 0u64;
     let mut remaining_count = 0u64;
     let mut most_expensive_remaining: Option<(u64, Json)> = None;
+    let mut remaining_dependencies: Vec<RemainingDependency> = Vec::new();
     let mut largest_overall: Option<(u64, String, String)> = None;
     for dep in &target.dependencies {
         let digest_matches = match (&dep.expected_sha256, &dep.actual_sha256) {
@@ -1305,6 +1409,17 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
             {
                 most_expensive_remaining = Some((bytes, candidate));
             }
+            remaining_dependencies.push(RemainingDependency {
+                path: dep.path.clone(),
+                role: dep.role.clone(),
+                exists: dep.exists,
+                bytes: dep.bytes,
+                reason: if !dep.exists {
+                    "dependency is missing".to_string()
+                } else {
+                    "dependency digest does not match its expected digest".to_string()
+                },
+            });
         }
         dependency_items.push(dep.to_json());
     }
@@ -1381,6 +1496,13 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
     );
 
     let estimator_json = estimate.to_json();
+    let dominant_dependency = profiles.dominant_remaining_dependency_json(
+        "verify",
+        target_class,
+        target.input_bytes,
+        &remaining_dependencies,
+        &critical_path,
+    );
     let duration_json = Json::object([
         ("available", Json::Bool(estimate.point_ms.is_some())),
         (
@@ -1442,7 +1564,70 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
                     .to_string(),
             ),
         ),
+        (
+            "method",
+            Json::Str(
+                "total/remaining are the whole-run historical empirical estimate; critical_path_eta combines per-phase or per-dependency profile history along the serial critical path with bounded parallelism=1 and propagated quantile uncertainty"
+                    .to_string(),
+            ),
+        ),
+        ("parallelism", critical_path.parallelism_json()),
+        ("critical_path_eta", critical_path.to_json()),
     ]);
+    let mut memory_json = prediction.peak_memory.to_json();
+    if let Some(map) = memory_json.as_obj_mut() {
+        map.insert(
+            "budget".into(),
+            Json::object([
+                (
+                    "configured",
+                    Json::Bool(prediction.budget_exceed.memory.configured),
+                ),
+                (
+                    "limit_bytes",
+                    prediction
+                        .budget_exceed
+                        .memory
+                        .configured_value
+                        .map(|n| Json::Num(n as f64))
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "available",
+                    Json::Bool(prediction.budget_exceed.memory.available),
+                ),
+                (
+                    "exceed_likelihood",
+                    prediction
+                        .budget_exceed
+                        .memory
+                        .exceed_likelihood
+                        .map(Json::Num)
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "basis",
+                    Json::Str(prediction.budget_exceed.memory.basis.clone()),
+                ),
+                (
+                    "combined_budget_exceed_available",
+                    Json::Bool(prediction.budget_exceed.available),
+                ),
+                (
+                    "combined_budget_exceed_probability",
+                    prediction
+                        .budget_exceed
+                        .probability
+                        .map(Json::Num)
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "combined_method",
+                    Json::Str(prediction.budget_exceed.method.clone()),
+                ),
+            ]),
+        );
+    }
 
     let mut budget_likelihood = prediction.budget_exceed.to_json();
     if let Json::Obj(map) = &mut budget_likelihood {
@@ -1519,13 +1704,61 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
                             .unwrap_or(0.0),
                     ),
                 ),
-                ("critical_path_durations_available", Json::Bool(false)),
+                (
+                    "critical_path_durations_available",
+                    Json::Bool(critical_path.available),
+                ),
+                (
+                    "critical_path_point_ms",
+                    critical_path
+                        .point_ms
+                        .map(Json::Num)
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "critical_path_lower_ms",
+                    critical_path
+                        .lower_ms
+                        .map(Json::Num)
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "critical_path_upper_ms",
+                    critical_path
+                        .upper_ms
+                        .map(Json::Num)
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "critical_path_confidence",
+                    Json::Str(critical_path.confidence.as_str().to_string()),
+                ),
+                ("parallelism", critical_path.parallelism_json()),
                 (
                     "reason",
-                    Json::Str(
-                        "dependency entries and claim chain length are real; per-dependency duration history is not recorded in profiles, so critical-path timing is unavailable"
-                            .to_string(),
-                    ),
+                    Json::Str(match &critical_path.reason {
+                        Some(reason) => reason.clone(),
+                        None => format!(
+                            "critical-path durations derived from persisted profile history; {}",
+                            critical_path.basis
+                        ),
+                    }),
+                ),
+            ]),
+        ),
+        (
+            "parallelism",
+            Json::object([
+                ("available", Json::Bool(true)),
+                ("workers", Json::Num(critical_path.parallelism as f64)),
+                (
+                    "permitted_jobs",
+                    Json::Num(critical_path.permitted_jobs as f64),
+                ),
+                ("bounded", Json::Bool(true)),
+                (
+                    "basis",
+                    Json::Str(critical_path.parallelism_basis.clone()),
                 ),
             ]),
         ),
@@ -1744,10 +1977,7 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
         ]),
     );
     plan.insert("estimated_duration".into(), duration_json);
-    plan.insert(
-        "expected_peak_memory".into(),
-        prediction.peak_memory.to_json(),
-    );
+    plan.insert("expected_peak_memory".into(), memory_json);
     plan.insert("budget_exceed_likelihood".into(), budget_likelihood);
     plan.insert("cache_benefit".into(), prediction.cache_benefit.to_json());
     plan.insert(
@@ -1756,6 +1986,8 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
             .map(|(_, value)| value)
             .unwrap_or(Json::Null),
     );
+    plan.insert("dominant_remaining_dependency".into(), dominant_dependency);
+    plan.insert("eta_change".into(), eta_change);
     plan.insert(
         "new_constructions".into(),
         Json::Num(new_constructions as f64),
@@ -2024,6 +2256,29 @@ impl Session {
             if total > 0.0 {
                 durations.insert(phase.clone(), round3(total));
             }
+        }
+        durations
+    }
+
+    fn attribution_dependency_durations(&self) -> BTreeMap<String, f64> {
+        let mut durations: BTreeMap<String, f64> = BTreeMap::new();
+        for entries in self.attribution_phases.values() {
+            for entry in entries {
+                let Some(stage) = entry.get("stage").and_then(Json::as_str) else {
+                    continue;
+                };
+                let is_dependency = entry.get("kind").is_some()
+                    || entry.get("dependency").and_then(Json::as_bool) == Some(true);
+                if !is_dependency {
+                    continue;
+                }
+                if let Some(elapsed) = entry.get("elapsed_ms").and_then(Json::as_f64) {
+                    *durations.entry(stage.to_string()).or_insert(0.0) += elapsed;
+                }
+            }
+        }
+        for value in durations.values_mut() {
+            *value = round3(*value);
         }
         durations
     }
@@ -4296,6 +4551,7 @@ pub fn execute_verification(
                                 ),
                                 ("elapsed_ms", Json::Num(round3(*elapsed_ms))),
                                 ("detail", Json::Str(detail.clone())),
+                                ("dependency", Json::Bool(obligation_id.is_some())),
                             ]),
                             "worker observed phase-step wall time",
                         );
@@ -4505,6 +4761,7 @@ pub fn execute_verification(
         let _ = session.store.write_result(&session.paths, &pause_doc);
         session.renderer.on_pause(&pause_doc);
         let phase_durations = session.attribution_phase_durations();
+        let dependency_durations = session.attribution_dependency_durations();
         record_profile(
             &mut profiles,
             &profiles_path,
@@ -4515,6 +4772,7 @@ pub fn execute_verification(
             initial_estimate.point_ms,
             peak_memory_bytes,
             phase_durations,
+            dependency_durations,
             Some(cache_hits),
             Some(cache_misses),
         );
@@ -4925,6 +5183,7 @@ pub fn execute_verification(
         initial_estimate.point_ms,
         report.peak_memory_bytes,
         session.attribution_phase_durations(),
+        session.attribution_dependency_durations(),
         Some(report.cache_reuse.hits),
         Some(report.cache_reuse.misses),
     );
@@ -4942,6 +5201,7 @@ fn record_profile(
     predicted_ms: Option<f64>,
     peak_memory_bytes: Option<u64>,
     phase_durations_ms: BTreeMap<String, f64>,
+    dependency_durations_ms: BTreeMap<String, f64>,
     cache_hits: Option<u64>,
     cache_misses: Option<u64>,
 ) {
@@ -4957,6 +5217,7 @@ fn record_profile(
             predicted_ms,
             peak_memory_bytes,
             phase_durations_ms,
+            dependency_durations_ms,
             cache_hits,
             cache_misses,
         },

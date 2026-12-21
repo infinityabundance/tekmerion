@@ -116,6 +116,7 @@ fn rich_sample(
         predicted_ms: None,
         peak_memory_bytes,
         phase_durations_ms,
+        dependency_durations_ms: BTreeMap::new(),
         cache_hits,
         cache_misses,
     }

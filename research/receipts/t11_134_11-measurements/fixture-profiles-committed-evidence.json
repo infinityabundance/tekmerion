@@ -1,0 +1,240 @@
+{
+  "schema": "tekmerion.run-profiles/1",
+  "max_samples": 64,
+  "profiles": {
+    "verify|certificate": {
+      "operation": "verify",
+      "target_class": "certificate",
+      "samples": [
+        {
+          "duration_ms": 4.826,
+          "input_bytes": 27209,
+          "success": true,
+          "error_code": null,
+          "recorded_unix_ms": 1,
+          "predicted_ms": null,
+          "peak_memory_bytes": 29671424,
+          "phase_durations_ms": {
+            "construct_certificate": 0.366,
+            "discharge_obligations": 0.983,
+            "independent_verification": 1.171,
+            "load_semantics": 1.341,
+            "resolve_dependencies": 0.395
+          },
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        },
+        {
+          "duration_ms": 4.847,
+          "input_bytes": 27209,
+          "success": true,
+          "error_code": null,
+          "recorded_unix_ms": 2,
+          "predicted_ms": null,
+          "peak_memory_bytes": 29532160,
+          "phase_durations_ms": {
+            "construct_certificate": 0.363,
+            "discharge_obligations": 0.948,
+            "independent_verification": 1.15,
+            "load_semantics": 1.381,
+            "resolve_dependencies": 0.396
+          },
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        },
+        {
+          "duration_ms": 4.498,
+          "input_bytes": 27209,
+          "success": true,
+          "error_code": null,
+          "recorded_unix_ms": 3,
+          "predicted_ms": null,
+          "peak_memory_bytes": 9347072,
+          "phase_durations_ms": {
+            "construct_certificate": 0.351,
+            "discharge_obligations": 0.943,
+            "independent_verification": 1.153,
+            "load_semantics": 1.25,
+            "resolve_dependencies": 0.389
+          },
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        },
+        {
+          "duration_ms": 4.433,
+          "input_bytes": 27209,
+          "success": true,
+          "error_code": null,
+          "recorded_unix_ms": 4,
+          "predicted_ms": null,
+          "peak_memory_bytes": 7622656,
+          "phase_durations_ms": {},
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        },
+        {
+          "duration_ms": 4.434,
+          "input_bytes": 27209,
+          "success": true,
+          "error_code": null,
+          "recorded_unix_ms": 5,
+          "predicted_ms": null,
+          "peak_memory_bytes": 10211328,
+          "phase_durations_ms": {
+            "construct_certificate": 0.356,
+            "discharge_obligations": 0.942,
+            "independent_verification": 1.148,
+            "load_semantics": 1.206,
+            "resolve_dependencies": 0.383
+          },
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        },
+        {
+          "duration_ms": 0.663,
+          "input_bytes": 0,
+          "success": false,
+          "error_code": "certificate-refused",
+          "recorded_unix_ms": 6,
+          "predicted_ms": null,
+          "peak_memory_bytes": 8957952,
+          "phase_durations_ms": {
+            "construct_certificate": 0.0,
+            "discharge_obligations": 0.0,
+            "independent_verification": 0.0,
+            "load_semantics": 0.014,
+            "resolve_dependencies": 0.0
+          },
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        },
+        {
+          "duration_ms": 0.711,
+          "input_bytes": 0,
+          "success": false,
+          "error_code": "certificate-refused",
+          "recorded_unix_ms": 7,
+          "predicted_ms": null,
+          "peak_memory_bytes": 7663616,
+          "phase_durations_ms": {},
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        },
+        {
+          "duration_ms": 4.419,
+          "input_bytes": 27209,
+          "success": true,
+          "error_code": null,
+          "recorded_unix_ms": 8,
+          "predicted_ms": null,
+          "peak_memory_bytes": 7585792,
+          "phase_durations_ms": {},
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        },
+        {
+          "duration_ms": 350.614,
+          "input_bytes": 27209,
+          "success": false,
+          "error_code": "interrupted",
+          "recorded_unix_ms": 9,
+          "predicted_ms": null,
+          "peak_memory_bytes": 6111232,
+          "phase_durations_ms": {},
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        },
+        {
+          "duration_ms": 50.687,
+          "input_bytes": 27209,
+          "success": false,
+          "error_code": "resource-exhausted-timeout",
+          "recorded_unix_ms": 10,
+          "predicted_ms": null,
+          "peak_memory_bytes": 7835648,
+          "phase_durations_ms": {
+            "load_semantics": 0.368
+          },
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        },
+        {
+          "duration_ms": 0.218,
+          "input_bytes": 27209,
+          "success": false,
+          "error_code": "resource-exhausted-memory",
+          "recorded_unix_ms": 11,
+          "predicted_ms": null,
+          "peak_memory_bytes": 7659520,
+          "phase_durations_ms": {},
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        },
+        {
+          "duration_ms": 150.61,
+          "input_bytes": 27209,
+          "success": false,
+          "error_code": "resource-exhausted-timeout",
+          "recorded_unix_ms": 12,
+          "predicted_ms": null,
+          "peak_memory_bytes": 6221824,
+          "phase_durations_ms": {},
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        },
+        {
+          "duration_ms": 0.296,
+          "input_bytes": 27209,
+          "success": false,
+          "error_code": "resource-exhausted-memory",
+          "recorded_unix_ms": 13,
+          "predicted_ms": null,
+          "peak_memory_bytes": 5980160,
+          "phase_durations_ms": {},
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        },
+        {
+          "duration_ms": 0.161,
+          "input_bytes": 27209,
+          "success": false,
+          "error_code": "resource-exhausted-cpu",
+          "recorded_unix_ms": 14,
+          "predicted_ms": null,
+          "peak_memory_bytes": 6053888,
+          "phase_durations_ms": {},
+          "dependency_durations_ms": {},
+          "cache_hits": 0,
+          "cache_misses": 0
+        }
+      ],
+      "successes": 6,
+      "failures": 8,
+      "error_counts": {
+        "certificate-refused": 2,
+        "interrupted": 1,
+        "resource-exhausted-timeout": 2,
+        "resource-exhausted-memory": 2,
+        "resource-exhausted-cpu": 1
+      },
+      "calibration": {
+        "factor": 1,
+        "observations": 0,
+        "mean_abs_relative_error": null
+      }
+    }
+  }
+}
