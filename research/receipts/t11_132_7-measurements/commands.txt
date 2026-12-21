@@ -1,0 +1,21 @@
+## sealed_report
+python: python3 tools/sealed_report.py --root . --json-out /tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/sealed_report/out.json --md-out /tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/sealed_report/out.md
+native: ./target/debug/sealed_report --root . --json-out /tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/sealed_report/out.json --md-out /tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/sealed_report/out.md
+## self_containment_status
+python: python3 tools/self_containment_status.py --root . --write --json /tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/self_containment_status/status.json --md /tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/self_containment_status/status.md
+native: ./target/debug/self_containment_status --root . --write --json /tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/self_containment_status/status.json --md /tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/self_containment_status/status.md
+## select_sealed_targets
+python: python3 tools/select_sealed_targets.py --out /tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/select_sealed_targets/out.json
+native: ./target/debug/select_sealed_targets --out /tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/select_sealed_targets/out.json
+## classify_sealed_targets
+python: python3 tools/classify_sealed_targets.py --out /tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/classify_sealed_targets/out.json
+native: ./target/debug/classify_sealed_targets --out /tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/classify_sealed_targets/out.json
+## reserve_populations_live
+python: python3 tools/reserve_populations.py --root . --rederive-v4-report -
+native: ./target/debug/reserve_populations --root . --rederive-v4-report -
+## redteam_corpus
+python: python3 tools/redteam_corpus.py --json
+native: ./target/debug/redteam_corpus --json
+## redteam_pipeline
+python: python3 tools/redteam_pipeline.py --json
+native: ./target/debug/redteam_pipeline --json

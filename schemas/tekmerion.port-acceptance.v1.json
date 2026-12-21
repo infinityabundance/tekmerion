@@ -1,0 +1,357 @@
+{
+  "$id": "tekmerion.port-acceptance/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion Rust migration acceptance and retirement matrix (v1)",
+  "description": "Deterministic per-module six-criterion acceptance matrix and retirement plan derived from the committed port inventory, overrides, receipts, tests, frozen oracle manifest and recorded benchmark report. Criteria are met, partial or not-recorded from recorded evidence only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "title",
+    "generated_from",
+    "criteria",
+    "counts",
+    "phase_summary",
+    "retirement_plan",
+    "rows"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.port-acceptance/1" },
+    "task": { "const": "T11.132.4" },
+    "title": { "type": "string" },
+    "generated_from": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inventory_path",
+        "inventory_sha256",
+        "overrides_path",
+        "overrides_sha256",
+        "oracle_manifest_path",
+        "oracle_manifest_sha256",
+        "benchmark_report_path",
+        "benchmark_report_present"
+      ],
+      "properties": {
+        "inventory_path": { "type": "string" },
+        "inventory_sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "overrides_path": { "type": "string" },
+        "overrides_sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "oracle_manifest_path": { "type": "string" },
+        "oracle_manifest_sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "benchmark_report_path": { "type": "string" },
+        "benchmark_report_present": { "type": "boolean" }
+      }
+    },
+    "criteria": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "description"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "behavioural_parity",
+              "adversarial_parity",
+              "evidence_parity",
+              "runtime_independence",
+              "measured_improvement",
+              "retirement_state"
+            ]
+          },
+          "title": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inventory_files",
+        "inventory_status",
+        "ported",
+        "pending",
+        "acceptance_rows",
+        "frozen_oracles",
+        "ready_for_retirement",
+        "acceptance_gap_modules",
+        "criteria",
+        "retirement_states"
+      ],
+      "properties": {
+        "inventory_files": { "type": "integer", "minimum": 0 },
+        "inventory_status": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "ported": { "type": "integer", "minimum": 0 },
+        "pending": { "type": "integer", "minimum": 0 },
+        "acceptance_rows": { "type": "integer", "minimum": 0 },
+        "frozen_oracles": { "type": "integer", "minimum": 0 },
+        "ready_for_retirement": { "type": "integer", "minimum": 0 },
+        "acceptance_gap_modules": { "type": "integer", "minimum": 0 },
+        "criteria": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["all", "ported", "pending"],
+          "properties": {
+            "all": { "$comment": "criterion counts", "type": "object" },
+            "ported": { "type": "object" },
+            "pending": { "type": "object" }
+          }
+        },
+        "retirement_states": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "phase_summary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "phase",
+          "files",
+          "ported",
+          "pending",
+          "ready_for_retirement",
+          "frozen_oracles",
+          "blocked"
+        ],
+        "properties": {
+          "phase": { "type": "string" },
+          "files": { "type": "integer", "minimum": 0 },
+          "ported": { "type": "integer", "minimum": 0 },
+          "pending": { "type": "integer", "minimum": 0 },
+          "ready_for_retirement": { "type": "integer", "minimum": 0 },
+          "frozen_oracles": { "type": "integer", "minimum": 0 },
+          "blocked": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "retirement_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy",
+        "frozen_oracle_manifest",
+        "ready_for_retirement_after_acceptance",
+        "frozen_oracles_retained_permanently",
+        "blockers",
+        "python_runtime_gate"
+      ],
+      "properties": {
+        "policy": { "type": "string" },
+        "frozen_oracle_manifest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "sha256",
+            "retention_policy",
+            "oracle_count",
+            "verified_freeze",
+            "retained"
+          ],
+          "properties": {
+            "path": { "type": "string" },
+            "sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+            "retention_policy": { "type": "string" },
+            "oracle_count": { "type": "integer", "minimum": 0 },
+            "verified_freeze": { "type": "boolean" },
+            "retained": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "ready_for_retirement_after_acceptance": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "frozen_oracles_retained_permanently": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "blockers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pending_python_tests",
+            "python_spawning_rust_tests",
+            "inline_python_exceptions",
+            "modules_blocked_by_pending_related_tests",
+            "modules_blocked_by_acceptance_gaps"
+          ],
+          "properties": {
+            "pending_python_tests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "status", "phase", "subsystem", "kind", "notes"],
+                "properties": {
+                  "path": { "type": "string" },
+                  "status": { "type": "string" },
+                  "phase": { "type": "string" },
+                  "subsystem": { "type": "string" },
+                  "kind": { "type": "string", "enum": ["test", "fixture", "support"] },
+                  "notes": { "type": "string" },
+                  "receipt": { "type": "string" }
+                }
+              }
+            },
+            "python_spawning_rust_tests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "lines", "snippets"],
+                "properties": {
+                  "path": { "type": "string" },
+                  "lines": {
+                    "type": "array",
+                    "items": { "type": "integer", "minimum": 1 }
+                  },
+                  "snippets": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            },
+            "inline_python_exceptions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "line", "reason"],
+                "properties": {
+                  "path": { "type": "string" },
+                  "line": { "type": "integer", "minimum": 1 },
+                  "reason": { "type": "string" }
+                }
+              }
+            },
+            "modules_blocked_by_pending_related_tests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "pending_related_tests"],
+                "properties": {
+                  "path": { "type": "string" },
+                  "pending_related_tests": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            },
+            "modules_blocked_by_acceptance_gaps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "acceptance_gaps"],
+                "properties": {
+                  "path": { "type": "string" },
+                  "acceptance_gaps": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "python_runtime_gate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ok", "summary", "scanned_files", "scanned_lines", "exception_lines"],
+          "properties": {
+            "ok": { "type": "boolean" },
+            "summary": { "type": "string" },
+            "scanned_files": { "type": "integer", "minimum": 0 },
+            "scanned_lines": { "type": "integer", "minimum": 0 },
+            "exception_lines": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "status",
+          "subsystem",
+          "phase",
+          "priority",
+          "target_rust_owner",
+          "receipt",
+          "frozen_oracle",
+          "retirement_state",
+          "related_tests",
+          "notes",
+          "criteria"
+        ],
+        "properties": {
+          "path": { "type": "string" },
+          "status": { "type": "string", "enum": ["ported", "pending", "blocking", "retired"] },
+          "subsystem": { "type": "string" },
+          "phase": { "type": "string" },
+          "priority": { "type": "string" },
+          "target_rust_owner": { "type": "string" },
+          "receipt": { "type": ["string", "null"] },
+          "frozen_oracle": { "type": "boolean" },
+          "retirement_state": {
+            "type": "string",
+            "enum": [
+              "ready-for-retirement-after-acceptance",
+              "frozen-oracle-retained",
+              "blocked-pending-python-test",
+              "blocked-pending-python-tests",
+              "blocked-pending-acceptance"
+            ]
+          },
+          "related_tests": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "notes": { "type": "string" },
+          "criteria": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "behavioural_parity",
+              "adversarial_parity",
+              "evidence_parity",
+              "runtime_independence",
+              "measured_improvement",
+              "retirement_state"
+            ],
+            "properties": {
+              "behavioural_parity": { "type": "object" },
+              "adversarial_parity": { "type": "object" },
+              "evidence_parity": { "type": "object" },
+              "runtime_independence": { "type": "object" },
+              "measured_improvement": { "type": "object" },
+              "retirement_state": { "type": "object" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

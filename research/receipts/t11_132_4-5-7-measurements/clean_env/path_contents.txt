@@ -1,0 +1,5 @@
+PATH=/tmp/tekmerion-t11-132-5-empty-bin
+python3_present=no
+total 0
+drwxr-xr-x   2 one  one     40 Dec 21 13:14 .
+drwxrwxrwt 592 root root 37140 Dec 21 13:14 ..

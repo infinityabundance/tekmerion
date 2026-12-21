@@ -1,0 +1,1766 @@
+{
+  "candidate_by_arch": {
+    "arm": 122,
+    "x86": 108
+  },
+  "candidate_count": 230,
+  "exclusions": [
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "xts_decrypt",
+      "op": "aes",
+      "task": "arm.aes_xts_decrypt.AES_XTS_DECRYPT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "xts_decrypt",
+      "op": "aes",
+      "task": "arm.aes_xts_decrypt.AES_XTS_DECRYPT_LT_2BLOCK_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "xts_decrypt",
+      "op": "aes",
+      "task": "arm.aes_xts_decrypt.AES_XTS_DECRYPT_LT_3BLOCK_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "xts_decrypt",
+      "op": "aes",
+      "task": "arm.aes_xts_decrypt.AES_XTS_DECRYPT_LT_4BLOCK_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "xts_decrypt",
+      "op": "aes",
+      "task": "arm.aes_xts_decrypt.AES_XTS_DECRYPT_LT_5BLOCK_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "xts_decrypt",
+      "op": "aes",
+      "task": "arm.aes_xts_decrypt.AES_XTS_DECRYPT_LT_6BLOCK_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "xts_decrypt",
+      "op": "aes",
+      "task": "arm.aes_xts_decrypt.CIPHER_STEALING_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "xts_encrypt",
+      "op": "aes",
+      "task": "arm.aes_xts_encrypt.AES256_XTS_ENCRYPT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "xts_encrypt",
+      "op": "aes",
+      "task": "arm.aes_xts_encrypt.AES_XTS_ENCRYPT_LT_2BLOCK_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "xts_encrypt",
+      "op": "aes",
+      "task": "arm.aes_xts_encrypt.AES_XTS_ENCRYPT_LT_3BLOCK_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "xts_encrypt",
+      "op": "aes",
+      "task": "arm.aes_xts_encrypt.AES_XTS_ENCRYPT_LT_4BLOCK_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "xts_encrypt",
+      "op": "aes",
+      "task": "arm.aes_xts_encrypt.AES_XTS_ENCRYPT_LT_5BLOCK_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "xts_encrypt",
+      "op": "aes",
+      "task": "arm.aes_xts_encrypt.CIPHER_STEALING_ENC_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "",
+      "op": "amontsqr",
+      "task": "arm.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "duplicate_op_family",
+      "family": "",
+      "op": "cdiv",
+      "task": "arm.bignum_cdiv.BIGNUM_CDIV_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "",
+      "op": "cmadd",
+      "task": "arm.bignum_cmadd.BIGNUM_CMADD_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "duplicate_op_family",
+      "family": "",
+      "op": "cmnegadd",
+      "task": "arm.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "duplicate_op_family",
+      "family": "",
+      "op": "cmod",
+      "task": "arm.bignum_cmod.BIGNUM_CMOD_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "",
+      "op": "demont",
+      "task": "arm.bignum_demont.BIGNUM_DEMONT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "demont",
+      "task": "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256k1",
+      "op": "demont",
+      "task": "arm.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "demont",
+      "task": "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p521",
+      "op": "demont",
+      "task": "arm.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "demont",
+      "task": "arm.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519",
+      "op": "inv",
+      "task": "arm.bignum_inv_p25519.BIGNUM_INV_P25519_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519",
+      "op": "inv",
+      "task": "arm.bignum_inv_p25519.CORE_INV_P25519_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519",
+      "op": "inv",
+      "task": "arm.bignum_inv_p25519.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "inv",
+      "task": "arm.bignum_inv_p256.BIGNUM_INV_P256_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "inv",
+      "task": "arm.bignum_inv_p256.CORE_INV_P256_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "inv",
+      "task": "arm.bignum_inv_p256.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "inv",
+      "task": "arm.bignum_inv_p384.BIGNUM_INV_P384_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "inv",
+      "task": "arm.bignum_inv_p384.CORE_INV_P384_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "inv",
+      "task": "arm.bignum_inv_p384.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p521",
+      "op": "inv",
+      "task": "arm.bignum_inv_p521.BIGNUM_INV_P521_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p521",
+      "op": "inv",
+      "task": "arm.bignum_inv_p521.CORE_INV_P521_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p521",
+      "op": "inv",
+      "task": "arm.bignum_inv_p521.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "inv",
+      "task": "arm.bignum_inv_sm2.BIGNUM_INV_SM2_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "inv",
+      "task": "arm.bignum_inv_sm2.CORE_INV_SM2_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "inv",
+      "task": "arm.bignum_inv_sm2.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "duplicate_op_family",
+      "family": "16_32",
+      "op": "kmul",
+      "task": "arm.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "32_64",
+      "op": "kmul",
+      "task": "arm.bignum_kmul_32_64.LOCAL_KMUL_16_32_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "32_64",
+      "op": "kmul",
+      "task": "arm.bignum_kmul_32_64.LOCAL_KMUL_16_32_SUBR_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "32_64",
+      "op": "kmul",
+      "task": "arm.bignum_kmul_32_64.LOCAL_MUL_8_16_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "duplicate_op_family",
+      "family": "",
+      "op": "modexp",
+      "task": "arm.bignum_modexp.BIGNUM_MODEXP_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "montinv",
+      "task": "arm.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "montinv",
+      "task": "arm.bignum_montinv_p256.CORE_MONTINV_P256_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "montinv",
+      "task": "arm.bignum_montinv_p256.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "montinv",
+      "task": "arm.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "montinv",
+      "task": "arm.bignum_montinv_p384.CORE_INV_P384_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "montinv",
+      "task": "arm.bignum_montinv_p384.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "montinv",
+      "task": "arm.bignum_montinv_sm2.BIGNUM_MONTINV_SM2_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "montinv",
+      "task": "arm.bignum_montinv_sm2.CORE_MONTINV_SM2_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "montinv",
+      "task": "arm.bignum_montinv_sm2.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "duplicate_op_family",
+      "family": "",
+      "op": "montredc",
+      "task": "arm.bignum_montredc.BIGNUM_MONTREDC_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "",
+      "op": "negmodinv",
+      "task": "arm.bignum_negmodinv.BIGNUM_NEGMODINV_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519",
+      "op": "sqrt",
+      "task": "arm.bignum_sqrt_p25519.BIGNUM_SQRT_P25519_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519",
+      "op": "sqrt",
+      "task": "arm.bignum_sqrt_p25519.LOCAL_MUL_P25519_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519",
+      "op": "sqrt",
+      "task": "arm.bignum_sqrt_p25519.LOCAL_NSQR_P25519_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519_alt",
+      "op": "sqrt",
+      "task": "arm.bignum_sqrt_p25519_alt.BIGNUM_SQRT_P25519_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519_alt",
+      "op": "sqrt",
+      "task": "arm.bignum_sqrt_p25519_alt.LOCAL_MUL_P25519_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519_alt",
+      "op": "sqrt",
+      "task": "arm.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "decode",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_decode.EDWARDS25519_DECODE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "decode",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_decode.LOCAL_MUL_P25519_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "decode",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_decode.LOCAL_NSQR_P25519_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "decode_alt",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_decode_alt.EDWARDS25519_DECODE_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "decode_alt",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_decode_alt.LOCAL_MUL_P25519_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "decode_alt",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_decode_alt.LOCAL_NSQR_P25519_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "encode",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_encode.EDWARDS25519_ENCODE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "epadd",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_epadd.EDWARDS25519_EPADD_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "epadd_alt",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_epadd_alt.EDWARDS25519_EPADD_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "epdouble",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_epdouble.EDWARDS25519_EPDOUBLE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "epdouble_alt",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_epdouble_alt.EDWARDS25519_EPDOUBLE_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "pdouble",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_pdouble.EDWARDS25519_PDOUBLE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "pdouble_alt",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_pdouble_alt.EDWARDS25519_PDOUBLE_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "pepadd",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_pepadd.EDWARDS25519_PEPADD_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "pepadd_alt",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_pepadd_alt.EDWARDS25519_PEPADD_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmulbase",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_scalarmulbase.EDWARDS25519_SCALARMULBASE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmulbase_alt",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_scalarmulbase_alt.EDWARDS25519_SCALARMULBASE_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_scalarmuldouble.EDWARDS25519_SCALARMULDOUBLE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_scalarmuldouble.LOCAL_EPADD_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_scalarmuldouble.LOCAL_EPDOUBLE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_scalarmuldouble.LOCAL_PDOUBLE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_scalarmuldouble.LOCAL_PEPADD_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble_alt",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_scalarmuldouble_alt.EDWARDS25519_SCALARMULDOUBLE_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble_alt",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_scalarmuldouble_alt.LOCAL_EPADD_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble_alt",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_scalarmuldouble_alt.LOCAL_EPDOUBLE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble_alt",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_scalarmuldouble_alt.LOCAL_PDOUBLE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble_alt",
+      "op": "edwards25519",
+      "task": "arm.edwards25519_scalarmuldouble_alt.LOCAL_PEPADD_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "intt",
+      "op": "mldsa",
+      "task": "arm.mldsa_intt.MLDSA_INTT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "ntt",
+      "op": "mldsa",
+      "task": "arm.mldsa_ntt.MLDSA_NTT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "pointwise",
+      "op": "mldsa",
+      "task": "arm.mldsa_pointwise.MLDSA_POINTWISE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "pointwise_acc_l4",
+      "op": "mldsa",
+      "task": "arm.mldsa_pointwise_acc_l4.MLDSA_POINTWISE_ACC_L4_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "pointwise_acc_l5",
+      "op": "mldsa",
+      "task": "arm.mldsa_pointwise_acc_l5.MLDSA_POINTWISE_ACC_L5_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "pointwise_acc_l7",
+      "op": "mldsa",
+      "task": "arm.mldsa_pointwise_acc_l7.MLDSA_POINTWISE_ACC_L7_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "poly_use_hint_32",
+      "op": "mldsa",
+      "task": "arm.mldsa_poly_use_hint_32.MLDSA_USE_HINT_32_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "poly_use_hint_88",
+      "op": "mldsa",
+      "task": "arm.mldsa_poly_use_hint_88.MLDSA_USE_HINT_88_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "rej_uniform_VARIABLE_TIME",
+      "op": "mldsa",
+      "task": "arm.mldsa_rej_uniform_VARIABLE_TIME.MLDSA_REJ_UNIFORM_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "rej_uniform_eta2_VARIABLE_TIME",
+      "op": "mldsa",
+      "task": "arm.mldsa_rej_uniform_eta2_VARIABLE_TIME.MLDSA_REJ_UNIFORM_ETA2_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "rej_uniform_eta4_VARIABLE_TIME",
+      "op": "mldsa",
+      "task": "arm.mldsa_rej_uniform_eta4_VARIABLE_TIME.MLDSA_REJ_UNIFORM_ETA4_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "basemul_k2",
+      "op": "mlkem",
+      "task": "arm.mlkem_basemul_k2.MLKEM_BASEMUL_K2_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "basemul_k3",
+      "op": "mlkem",
+      "task": "arm.mlkem_basemul_k3.MLKEM_BASEMUL_K3_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "basemul_k4",
+      "op": "mlkem",
+      "task": "arm.mlkem_basemul_k4.MLKEM_BASEMUL_K4_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "intt",
+      "op": "mlkem",
+      "task": "arm.mlkem_intt.MLKEM_INTT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "mulcache_compute",
+      "op": "mlkem",
+      "task": "arm.mlkem_mulcache_compute.MLKEM_MULCACHE_COMPUTE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "ntt",
+      "op": "mlkem",
+      "task": "arm.mlkem_ntt.MLKEM_NTT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "reduce",
+      "op": "mlkem",
+      "task": "arm.mlkem_reduce.MLKEM_REDUCE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "rej_uniform_VARIABLE_TIME",
+      "op": "mlkem",
+      "task": "arm.mlkem_rej_uniform_VARIABLE_TIME.MLKEM_REJ_UNIFORM_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "tobytes",
+      "op": "mlkem",
+      "task": "arm.mlkem_tobytes.MLKEM_TOBYTES_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "tomont",
+      "op": "mlkem",
+      "task": "arm.mlkem_tomont.MLKEM_TOMONT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "keccak2_f1600",
+      "op": "sha3",
+      "task": "arm.sha3_keccak2_f1600.SHA3_KECCAK2_F1600_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "keccak2_f1600_alt",
+      "op": "sha3",
+      "task": "arm.sha3_keccak2_f1600_alt.SHA3_KECCAK2_F1600_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "keccak4_f1600",
+      "op": "sha3",
+      "task": "arm.sha3_keccak4_f1600.SHA3_KECCAK4_F1600_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "keccak4_f1600_alt",
+      "op": "sha3",
+      "task": "arm.sha3_keccak4_f1600_alt.SHA3_KECCAK4_F1600_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "keccak4_f1600_alt2",
+      "op": "sha3",
+      "task": "arm.sha3_keccak4_f1600_alt2.SHA3_KECCAK4_F1600_ALT2_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "keccak_f1600",
+      "op": "sha3",
+      "task": "arm.sha3_keccak_f1600.SHA3_KECCAK_F1600_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": "arch_quota_full",
+      "family": "keccak_f1600_alt",
+      "op": "sha3",
+      "task": "arm.sha3_keccak_f1600_alt.SHA3_KECCAK_F1600_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "duplicate_op_family",
+      "family": "",
+      "op": "amontredc",
+      "task": "x86.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "",
+      "op": "amontsqr",
+      "task": "x86.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "duplicate_op_family",
+      "family": "exact",
+      "op": "cdiv",
+      "task": "x86.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "",
+      "op": "cmadd",
+      "task": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "",
+      "op": "demont",
+      "task": "x86.bignum_demont.BIGNUM_DEMONT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "demont",
+      "task": "x86.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256_alt",
+      "op": "demont",
+      "task": "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256k1",
+      "op": "demont",
+      "task": "x86.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "demont",
+      "task": "x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384_alt",
+      "op": "demont",
+      "task": "x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p521",
+      "op": "demont",
+      "task": "x86.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "demont",
+      "task": "x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "duplicate_op_family",
+      "family": "",
+      "op": "divmod10",
+      "task": "x86.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519",
+      "op": "inv",
+      "task": "x86.bignum_inv_p25519.BIGNUM_INV_P25519_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519",
+      "op": "inv",
+      "task": "x86.bignum_inv_p25519.CORE_INV_P25519_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519",
+      "op": "inv",
+      "task": "x86.bignum_inv_p25519.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "inv",
+      "task": "x86.bignum_inv_p256.BIGNUM_INV_P256_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "inv",
+      "task": "x86.bignum_inv_p256.CORE_INV_P256_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "inv",
+      "task": "x86.bignum_inv_p256.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "inv",
+      "task": "x86.bignum_inv_p384.BIGNUM_INV_P384_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "inv",
+      "task": "x86.bignum_inv_p384.CORE_INV_P384_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "inv",
+      "task": "x86.bignum_inv_p384.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p521",
+      "op": "inv",
+      "task": "x86.bignum_inv_p521.BIGNUM_INV_P521_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p521",
+      "op": "inv",
+      "task": "x86.bignum_inv_p521.CORE_INV_P521_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p521",
+      "op": "inv",
+      "task": "x86.bignum_inv_p521.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "inv",
+      "task": "x86.bignum_inv_sm2.BIGNUM_INV_SM2_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "inv",
+      "task": "x86.bignum_inv_sm2.CORE_INV_SM2_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "inv",
+      "task": "x86.bignum_inv_sm2.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "32_64",
+      "op": "kmul",
+      "task": "x86.bignum_kmul_32_64.LOCAL_KMUL_16_32_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "duplicate_op_family",
+      "family": "16_32",
+      "op": "ksqr",
+      "task": "x86.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "32_64",
+      "op": "ksqr",
+      "task": "x86.bignum_ksqr_32_64.LOCAL_KSQR_16_32_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "duplicate_op_family",
+      "family": "",
+      "op": "montifier",
+      "task": "x86.bignum_montifier.BIGNUM_MONTIFIER_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "montinv",
+      "task": "x86.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "montinv",
+      "task": "x86.bignum_montinv_p256.CORE_MONTINV_P256_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p256",
+      "op": "montinv",
+      "task": "x86.bignum_montinv_p256.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "montinv",
+      "task": "x86.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "montinv",
+      "task": "x86.bignum_montinv_p384.CORE_INV_P384_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p384",
+      "op": "montinv",
+      "task": "x86.bignum_montinv_p384.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "montinv",
+      "task": "x86.bignum_montinv_sm2.BIGNUM_MONTINV_SM2_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "montinv",
+      "task": "x86.bignum_montinv_sm2.CORE_MONTINV_SM2_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "sm2",
+      "op": "montinv",
+      "task": "x86.bignum_montinv_sm2.LOCAL_WORD_DIVSTEP59_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "duplicate_op_family",
+      "family": "",
+      "op": "muladd10",
+      "task": "x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "",
+      "op": "negmodinv",
+      "task": "x86.bignum_negmodinv.BIGNUM_NEGMODINV_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519",
+      "op": "sqrt",
+      "task": "x86.bignum_sqrt_p25519.BIGNUM_SQRT_P25519_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519",
+      "op": "sqrt",
+      "task": "x86.bignum_sqrt_p25519.LOCAL_MUL_P25519_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519",
+      "op": "sqrt",
+      "task": "x86.bignum_sqrt_p25519.LOCAL_NSQR_P25519_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519_alt",
+      "op": "sqrt",
+      "task": "x86.bignum_sqrt_p25519_alt.BIGNUM_SQRT_P25519_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519_alt",
+      "op": "sqrt",
+      "task": "x86.bignum_sqrt_p25519_alt.LOCAL_MUL_P25519_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "p25519_alt",
+      "op": "sqrt",
+      "task": "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "decode",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_decode.EDWARDS25519_DECODE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "decode",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_decode.LOCAL_MUL_P25519_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "decode",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_decode.LOCAL_NSQR_P25519_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "decode_alt",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_decode_alt.EDWARDS25519_DECODE_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "decode_alt",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_decode_alt.LOCAL_MUL_P25519_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "decode_alt",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_decode_alt.LOCAL_NSQR_P25519_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "encode",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_encode.EDWARDS25519_ENCODE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "epadd",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_epadd.EDWARDS25519_EPADD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "epadd_alt",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_epadd_alt.EDWARDS25519_EPADD_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "epdouble",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_epdouble.EDWARDS25519_EPDOUBLE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "epdouble_alt",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_epdouble_alt.EDWARDS25519_EPDOUBLE_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "pdouble",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_pdouble.EDWARDS25519_PDOUBLE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "pdouble_alt",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_pdouble_alt.EDWARDS25519_PDOUBLE_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "pepadd",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_pepadd.EDWARDS25519_PEPADD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "pepadd_alt",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_pepadd_alt.EDWARDS25519_PEPADD_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmulbase",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_scalarmulbase.EDWARDS25519_SCALARMULBASE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmulbase_alt",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_scalarmulbase_alt.EDWARDS25519_SCALARMULBASE_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_scalarmuldouble.EDWARDS25519_SCALARMULDOUBLE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_scalarmuldouble.LOCAL_EPADD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_scalarmuldouble.LOCAL_EPDOUBLE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_scalarmuldouble.LOCAL_PDOUBLE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_scalarmuldouble.LOCAL_PEPADD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble_alt",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_scalarmuldouble_alt.EDWARDS25519_SCALARMULDOUBLE_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble_alt",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_scalarmuldouble_alt.LOCAL_EPADD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble_alt",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_scalarmuldouble_alt.LOCAL_EPDOUBLE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble_alt",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_scalarmuldouble_alt.LOCAL_PDOUBLE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "scalarmuldouble_alt",
+      "op": "edwards25519",
+      "task": "x86.edwards25519_scalarmuldouble_alt.LOCAL_PEPADD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "caddq",
+      "op": "mldsa",
+      "task": "x86.mldsa_caddq.MLDSA_CADDQ_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "intt",
+      "op": "mldsa",
+      "task": "x86.mldsa_intt.MLDSA_INTT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "ntt",
+      "op": "mldsa",
+      "task": "x86.mldsa_ntt.MLDSA_NTT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "nttunpack",
+      "op": "mldsa",
+      "task": "x86.mldsa_nttunpack.MLDSA_NTTUNPACK_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "pointwise",
+      "op": "mldsa",
+      "task": "x86.mldsa_pointwise.MLDSA_POINTWISE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "pointwise_acc_l4",
+      "op": "mldsa",
+      "task": "x86.mldsa_pointwise_acc_l4.MLDSA_POINTWISE_ACC_L4_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "pointwise_acc_l5",
+      "op": "mldsa",
+      "task": "x86.mldsa_pointwise_acc_l5.MLDSA_POINTWISE_ACC_L5_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "pointwise_acc_l7",
+      "op": "mldsa",
+      "task": "x86.mldsa_pointwise_acc_l7.MLDSA_POINTWISE_ACC_L7_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "reduce",
+      "op": "mldsa",
+      "task": "x86.mldsa_reduce.MLDSA_REDUCE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "rej_uniform_VARIABLE_TIME",
+      "op": "mldsa",
+      "task": "x86.mldsa_rej_uniform_VARIABLE_TIME.MLDSA_REJ_UNIFORM_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "rej_uniform_VARIABLE_TIME",
+      "op": "mldsa",
+      "task": "x86.mldsa_rej_uniform_VARIABLE_TIME.MLDSA_REJ_UNIFORM_CORRECT_BOUND"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "basemul_k2",
+      "op": "mlkem",
+      "task": "x86.mlkem_basemul_k2.MLKEM_BASEMUL_K2_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "basemul_k3",
+      "op": "mlkem",
+      "task": "x86.mlkem_basemul_k3.MLKEM_BASEMUL_K3_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "basemul_k4",
+      "op": "mlkem",
+      "task": "x86.mlkem_basemul_k4.MLKEM_BASEMUL_K4_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "frombytes",
+      "op": "mlkem",
+      "task": "x86.mlkem_frombytes.MLKEM_FROMBYTES_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "intt",
+      "op": "mlkem",
+      "task": "x86.mlkem_intt.MLKEM_INTT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "mulcache_compute",
+      "op": "mlkem",
+      "task": "x86.mlkem_mulcache_compute.MLKEM_MULCACHE_COMPUTE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "ntt",
+      "op": "mlkem",
+      "task": "x86.mlkem_ntt.MLKEM_NTT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "reduce",
+      "op": "mlkem",
+      "task": "x86.mlkem_reduce.MLKEM_REDUCE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "rej_uniform_VARIABLE_TIME",
+      "op": "mlkem",
+      "task": "x86.mlkem_rej_uniform_VARIABLE_TIME.MLKEM_REJ_UNIFORM_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "tobytes",
+      "op": "mlkem",
+      "task": "x86.mlkem_tobytes.MLKEM_TOBYTES_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "tomont",
+      "op": "mlkem",
+      "task": "x86.mlkem_tomont.MLKEM_TOMONT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "unpack",
+      "op": "mlkem",
+      "task": "x86.mlkem_unpack.MLKEM_UNPACK_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "keccak4_f1600",
+      "op": "sha3",
+      "task": "x86.sha3_keccak4_f1600.SHA3_KECCAK4_F1600_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "keccak4_f1600_alt",
+      "op": "sha3",
+      "task": "x86.sha3_keccak4_f1600_alt.SHA3_KECCAK4_F1600_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": "arch_quota_full",
+      "family": "keccak_f1600",
+      "op": "sha3",
+      "task": "x86.sha3_keccak_f1600.SHA3_KECCAK_F1600_CORRECT"
+    }
+  ],
+  "generated_by": "tools/select_sealed_targets.py",
+  "selection_rule": {
+    "candidate": "status != 'official_accepted' AND op not in touched_ops AND local object exists",
+    "min_distinct_ops": 6,
+    "object_root": ".bench/s2n-bignum",
+    "ordering": "targets sorted by task id",
+    "per_arch": {
+      "arm": 6,
+      "x86": 6
+    },
+    "preference": "group has a canonical task; then fewer receipt_mentions(op); then op; then family",
+    "receipt_mentions_rule": "number of receipt files naming op as an alphanumeric token (case-insensitive); ordering preference only",
+    "source": "research/axis-a/coverage.csv",
+    "touched_ops_rule": "coverage rows with non-empty solver/provenance/construction, plus ops whose exact task id or object basename appears in research/receipts (excluding research/receipts/xcii218-sealed-targets.md, the selection record itself), plus ops whose token appears in a receipt filename",
+    "unique_op_family": true,
+    "within_group": "first by (not canonical, task id)"
+  },
+  "targets": [
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "",
+      "object": ".bench/s2n-bignum/arm/generic/bignum_amontredc.o",
+      "object_sha256": "604d08e18ead08fea12d78f810e958e6ca930e083160aca6b1c7078f1f0b59f4",
+      "op": "amontredc",
+      "receipt_mentions": 1,
+      "spec": ".bench/s2n-bignum/arm/proofs/bignum_amontredc.ml",
+      "spec_sha256": "b913e46b596a6fe324705a1d86570f8fecc0be192abffe0764b8d99229bc3578",
+      "task": "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "exact",
+      "object": ".bench/s2n-bignum/arm/generic/bignum_cdiv_exact.o",
+      "object_sha256": "1e75ed1a72023cce85e7b904b698d25e90a103b69b459520996158e10614a969",
+      "op": "cdiv",
+      "receipt_mentions": 2,
+      "spec": ".bench/s2n-bignum/arm/proofs/bignum_cdiv_exact.ml",
+      "spec_sha256": "e88425e4019a7b61fc7ece8d889e4000d751a4a226d1adc154acd7043759c38c",
+      "task": "arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "",
+      "object": ".bench/s2n-bignum/arm/generic/bignum_divmod10.o",
+      "object_sha256": "ab008a0791d2dfdebaefeab86c35c2f9df03d2d361521373c879e96403c1fd74",
+      "op": "divmod10",
+      "receipt_mentions": 1,
+      "spec": ".bench/s2n-bignum/arm/proofs/bignum_divmod10.ml",
+      "spec_sha256": "dab238426000884cd2f279b962af734b9b0f685de56a8e3a16d4597e8bb62cfc",
+      "task": "arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "16_32",
+      "object": ".bench/s2n-bignum/arm/fastmul/bignum_ksqr_16_32.o",
+      "object_sha256": "8fef09f411a60d31dc336f95e87bccc4db4d6e5bde823f34df6ab14294a26cec",
+      "op": "ksqr",
+      "receipt_mentions": 1,
+      "spec": ".bench/s2n-bignum/arm/proofs/bignum_ksqr_16_32.ml",
+      "spec_sha256": "f5e5f587769439ac34a17424f5b473d28fe2b232ed5e305068af25ce73ce87c7",
+      "task": "arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "",
+      "object": ".bench/s2n-bignum/arm/generic/bignum_montifier.o",
+      "object_sha256": "3d1e23e02b8e9cc78f92eefe0c2a2b542104ca2cd84d7e5fa8731eb96a23fc62",
+      "op": "montifier",
+      "receipt_mentions": 2,
+      "spec": ".bench/s2n-bignum/arm/proofs/bignum_montifier.ml",
+      "spec_sha256": "bb693bdf16f9c382a4feca89a5ab971ab9088a8d362ee80389da0e3b96c8eba6",
+      "task": "arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "",
+      "object": ".bench/s2n-bignum/arm/generic/bignum_muladd10.o",
+      "object_sha256": "79edccbc94dbd03d7383684e1cfe04fc415fe54c5d301c6616b3229ac15b5574",
+      "op": "muladd10",
+      "receipt_mentions": 1,
+      "spec": ".bench/s2n-bignum/arm/proofs/bignum_muladd10.ml",
+      "spec_sha256": "b3642668fa46f29dc59148ca461a1ec6c5c9498cd19be09dfd0c6dfeb6a86ed0",
+      "task": "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cdiv.o",
+      "object_sha256": "3f7e7776b81dd924e347181f1ad0cf4fd7e1234c131d829104884226e4dfa413",
+      "op": "cdiv",
+      "receipt_mentions": 2,
+      "spec": ".bench/s2n-bignum/x86/proofs/bignum_cdiv.ml",
+      "spec_sha256": "d8157e1079f1f1b32937cb34124e910e73a5564c95a9883df5fe10c3ca286d0e",
+      "task": "x86.bignum_cdiv.BIGNUM_CDIV_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmnegadd.o",
+      "object_sha256": "5984230a08c7fe8494cb762f7412ffa359f5d3ce17d04be133a248d42b6eb896",
+      "op": "cmnegadd",
+      "receipt_mentions": 1,
+      "spec": ".bench/s2n-bignum/x86/proofs/bignum_cmnegadd.ml",
+      "spec_sha256": "86ea654371b6472f1228e37521255108966f9aaef3a688462a3029d052514bb6",
+      "task": "x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmod.o",
+      "object_sha256": "f0b5188d1b8dcbe3ce6011fd3441b779fcf45d3e683f72f11102f842c2fc011b",
+      "op": "cmod",
+      "receipt_mentions": 2,
+      "spec": ".bench/s2n-bignum/x86/proofs/bignum_cmod.ml",
+      "spec_sha256": "f761423f440fd87c33ae08fbb9460bc8e443a442042a8fc134ce1748dcae28de",
+      "task": "x86.bignum_cmod.BIGNUM_CMOD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "16_32",
+      "object": ".bench/s2n-bignum/x86/fastmul/bignum_kmul_16_32.o",
+      "object_sha256": "86027ae4181d642a06f41e45ea70d8dca834c03bc53422f83081c518acb5d25d",
+      "op": "kmul",
+      "receipt_mentions": 1,
+      "spec": ".bench/s2n-bignum/x86/proofs/bignum_kmul_16_32.ml",
+      "spec_sha256": "266ed1a02f1679f2b094d10c5dc09dcd47453691b0727a773fa95c5b3cf49f82",
+      "task": "x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_modexp.o",
+      "object_sha256": "6707a28b0b0c48c99f0690e5729f8e128fc7d8d536860b9ac5702088db7104d3",
+      "op": "modexp",
+      "receipt_mentions": 1,
+      "spec": ".bench/s2n-bignum/x86/proofs/bignum_modexp.ml",
+      "spec_sha256": "af9151d5efd3fb8bef098681603d05528f3d1866b5780c853df5a4ee61a5a132",
+      "task": "x86.bignum_modexp.BIGNUM_MODEXP_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_montredc.o",
+      "object_sha256": "597617e2d7eb65c9022fe0a588120202e6541fa8173d8ec535b1d2ba80637506",
+      "op": "montredc",
+      "receipt_mentions": 2,
+      "spec": ".bench/s2n-bignum/x86/proofs/bignum_montredc.ml",
+      "spec_sha256": "aeff2d545e7cd4411a439bc6e56405758985129152f8b3e94f6de302eacfd682",
+      "task": "x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT"
+    }
+  ],
+  "touched_ops": [
+    "add",
+    "amontifier",
+    "amontmul",
+    "bigendian",
+    "bitfield",
+    "bitsize",
+    "cld",
+    "clz",
+    "cmul",
+    "coprime",
+    "copy",
+    "ctd",
+    "ctz",
+    "curve25519",
+    "deamont",
+    "digit",
+    "digitsize",
+    "double",
+    "emontredc",
+    "eq",
+    "even",
+    "fromlebytes",
+    "ge",
+    "gt",
+    "half",
+    "invsqrt",
+    "iszero",
+    "le",
+    "littleendian",
+    "lt",
+    "madd",
+    "mod",
+    "modadd",
+    "moddouble",
+    "modifier",
+    "modinv",
+    "modoptneg",
+    "modsub",
+    "montmul",
+    "montsqr",
+    "mul",
+    "mux",
+    "mux16",
+    "neg",
+    "nonzero",
+    "normalize",
+    "odd",
+    "of",
+    "optadd",
+    "optneg",
+    "optsub",
+    "optsubadd",
+    "p256",
+    "p384",
+    "p521",
+    "pow2",
+    "secp256k1",
+    "shl",
+    "shr",
+    "sm2",
+    "sqr",
+    "sub",
+    "tolebytes",
+    "tomont",
+    "triple",
+    "word"
+  ]
+}

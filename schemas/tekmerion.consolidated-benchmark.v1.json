@@ -1,0 +1,235 @@
+{
+  "$id": "tekmerion.consolidated-benchmark/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion consolidated-system benchmark vs Python prototypes (v1)",
+  "description": "Bounded matched measurements of native Rust tools against the retained Python prototypes, with equivalence results, timing statistics, peak RSS, host context, excluded workloads, setup complexity and honest limits.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "title",
+    "methodology",
+    "host",
+    "workloads",
+    "excluded",
+    "limits",
+    "setup_complexity"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.consolidated-benchmark/1" },
+    "task": { "const": "T11.132.7" },
+    "title": { "type": "string" },
+    "methodology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timing",
+        "iterations",
+        "cold_definition",
+        "cap",
+        "per_process_timeout_s",
+        "native_build",
+        "parallelism",
+        "output_equivalence",
+        "setup_complexity",
+        "raw_dir"
+      ],
+      "properties": {
+        "timing": { "type": "string" },
+        "iterations": { "type": "integer", "minimum": 2 },
+        "cold_definition": { "type": "string" },
+        "cap": { "type": "string" },
+        "per_process_timeout_s": { "type": "integer", "minimum": 1 },
+        "native_build": { "type": "string" },
+        "parallelism": { "type": "string" },
+        "output_equivalence": { "type": "string" },
+        "setup_complexity": { "type": "string" },
+        "raw_dir": { "type": "string" }
+      }
+    },
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uname",
+        "nproc",
+        "free_g",
+        "rustc",
+        "cargo",
+        "python",
+        "llvm_objdump",
+        "git",
+        "target_debug_native_built",
+        "python_runtime_gate_summary"
+      ],
+      "properties": {
+        "uname": { "type": "string" },
+        "nproc": { "type": "string" },
+        "free_g": { "type": "string" },
+        "rustc": { "type": "string" },
+        "cargo": { "type": "string" },
+        "python": { "type": "string" },
+        "llvm_objdump": { "type": "string" },
+        "git": { "type": "string" },
+        "target_debug_native_built": { "type": "boolean" },
+        "python_runtime_gate_summary": { "type": "string" }
+      }
+    },
+    "setup_complexity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["python", "native", "external_verification_dependencies"],
+      "properties": {
+        "python": { "type": "string" },
+        "native": { "type": "string" },
+        "external_verification_dependencies": { "type": "string" }
+      }
+    },
+    "workloads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "description",
+          "tool",
+          "python_prototype",
+          "native",
+          "inputs",
+          "notes",
+          "equivalence",
+          "summary",
+          "raw_equivalence_dir"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "description": { "type": "string" },
+          "tool": { "type": "string" },
+          "python_prototype": { "type": "string" },
+          "native": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["binary", "module", "owner"],
+            "properties": {
+              "binary": { "type": "string" },
+              "module": { "type": "string" },
+              "owner": { "type": "string" }
+            }
+          },
+          "inputs": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "notes": { "type": "string" },
+          "equivalence": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "matched",
+              "byte_identical",
+              "rc_equal",
+              "stdout_equal",
+              "stderr_equal",
+              "artifacts_equal",
+              "canonical_decision_equal",
+              "python_rc",
+              "native_rc",
+              "python_stdout_sha256",
+              "native_stdout_sha256",
+              "python_stderr_sha256",
+              "native_stderr_sha256",
+              "artifacts",
+              "python_argv",
+              "native_argv"
+            ],
+            "properties": {
+              "matched": { "type": "boolean" },
+              "byte_identical": { "type": "boolean" },
+              "rc_equal": { "type": "boolean" },
+              "stdout_equal": { "type": "boolean" },
+              "stderr_equal": { "type": "boolean" },
+              "artifacts_equal": { "type": "boolean" },
+              "canonical_decision_equal": { "type": ["boolean", "null"] },
+              "python_rc": { "type": "integer" },
+              "native_rc": { "type": "integer" },
+              "python_stdout_sha256": { "type": "string" },
+              "native_stdout_sha256": { "type": "string" },
+              "python_stderr_sha256": { "type": "string" },
+              "native_stderr_sha256": { "type": "string" },
+              "artifacts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "label",
+                    "python_exists",
+                    "native_exists",
+                    "python_bytes",
+                    "native_bytes",
+                    "python_sha256",
+                    "native_sha256",
+                    "equal"
+                  ],
+                  "properties": {
+                    "label": { "type": "string" },
+                    "python_exists": { "type": "boolean" },
+                    "native_exists": { "type": "boolean" },
+                    "python_bytes": { "type": ["integer", "null"] },
+                    "native_bytes": { "type": ["integer", "null"] },
+                    "python_sha256": { "type": ["string", "null"] },
+                    "native_sha256": { "type": ["string", "null"] },
+                    "equal": { "type": "boolean" }
+                  }
+                }
+              },
+              "python_argv": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "native_argv": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          },
+          "summary": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "python",
+              "native",
+              "python_over_native_warm_median",
+              "native_slower_than_python_warm_median"
+            ],
+            "properties": {
+              "python": { "type": "object" },
+              "native": { "type": "object" },
+              "python_over_native_warm_median": { "type": "number" },
+              "native_slower_than_python_warm_median": { "type": "boolean" }
+            }
+          },
+          "raw_equivalence_dir": { "type": "string" }
+        }
+      }
+    },
+    "excluded": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "reason"],
+        "properties": {
+          "id": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "limits": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

@@ -1,0 +1,782 @@
+{
+  "excluded": [
+    {
+      "id": "native_certificate_verify",
+      "reason": "No prior Python certificate-verification CLI exists in the repository or the frozen oracle manifest; the native `tekmerion verify` path is a new Rust consolidation and has no matched Python baseline."
+    }
+  ],
+  "host": {
+    "cargo": "cargo 1.98.0 (797e8a9bc 2026-08-05)",
+    "free_g": "               total        used        free      shared  buff/cache   available\nMem:             125          86          32           0           8          39\nSwap:            125         125           0",
+    "git": "git version 2.56.1",
+    "llvm_objdump": "LLVM (http://llvm.org/):\n  LLVM version 23.1.7\n  Optimized build.\n\n\n  Registered Targets:\n    aarch64     - AArch64 (little endian)\n    aarch64_32  - AArch64 (little endian ILP32)\n    aarch64_be  - AArch64 (big endian)\n    amdgcn      - legacy name for amdgpu\n    amdgpu      - AMDGPU gfx6+\n    arm         - ARM\n    arm64       - ARM64 (little endian)\n    arm64_32    - ARM64 (little endian ILP32)\n    armeb       - ARM (big endian)\n    avr         - Atmel AVR Microcontroller\n    bpf         - BPF (host endian)\n    bpfeb       - BPF (big endian)\n    bpfel       - BPF (little endian)\n    hexagon     - Hexagon\n    lanai       - Lanai\n    loongarch32 - 32-bit LoongArch\n    loongarch64 - 64-bit LoongArch\n    mips        - MIPS (32-bit big endian)\n    mips64      - MIPS (64-bit big endian)\n    mips64el    - MIPS (64-bit little endian)\n    mipsel      - MIPS (32-bit little endian)\n    msp430      - MSP430 [experimental]\n    nvptx       - NVIDIA PTX 32-bit\n    nvptx64     - NVIDIA PTX 64-bit\n    ppc32       - PowerPC 32\n    ppc32le     - PowerPC 32 LE\n    ppc64       - PowerPC 64\n    ppc64le     - PowerPC 64 LE\n    r600        - AMD GPUs HD2XXX-HD6XXX\n    riscv32     - 32-bit RISC-V\n    riscv32be   - 32-bit big endian RISC-V\n    riscv64     - 64-bit RISC-V\n    riscv64be   - 64-bit big endian RISC-V\n    sparc       - Sparc\n    sparcel     - Sparc LE\n    sparcv9     - Sparc V9\n    spirv       - SPIR-V Logical\n    spirv32     - SPIR-V 32-bit\n    spirv64     - SPIR-V 64-bit\n    systemz     - SystemZ\n    thumb       - Thumb\n    thumbeb     - Thumb (big endian)\n    ve          - VE\n    wasm32      - WebAssembly 32-bit\n    wasm64      - WebAssembly 64-bit\n    x86         - 32-bit X86: Pentium-Pro and above\n    x86-64      - 64-bit X86: EM64T and AMD64\n    xcore       - XCore",
+    "nproc": "16",
+    "python": "Python 3.14.10",
+    "python_runtime_gate_summary": "PYTHON_RUNTIME_GATE_OK files=65 lines=12491 exceptions=16",
+    "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+    "target_debug_native_built": true,
+    "uname": "Linux vanir 7.3.9-2-cachyos #1 SMP PREEMPT_DYNAMIC Wed, 16 Dec 2026 12:40:33 +0000 x86_64 GNU/Linux"
+  },
+  "limits": [
+    "Measurements are wall-clock times from `tools/cap.sh` (wrapper-inclusive, identical methodology for both implementations); host load and page-cache state are not controlled beyond sequential runs.",
+    "The first iteration is reported as `cold`; warm statistics exclude it. Nine iterations were used; small workloads are sensitive to wrapper overhead and scheduler noise.",
+    "Peak RSS comes from `tools/cap.sh`: `max_process_vmhwm_kb` is exact for observed processes, while the 0.5 s group sampler can miss short peaks. A value of 0 means the sampler missed the short-lived process; it is reported honestly, not replaced with a fabricated number.",
+    "Red-team workloads compare canonical decision records; raw stdout is not byte-identical because of documented command-surface and two excerpt differences from T11.132.2. All byte-identical workloads compare exit code, stdout, stderr and generated artifacts.",
+    "No kernel, HOL Light proof, cargo proof, live compiler, network access or sealed capture was run; classify_sealed_targets reads committed object files and invokes llvm-objdump.",
+    "Native binaries were measured from the unoptimized target/debug dev profile (opt-level 0). Two bounded --release builds (opt-level 3 and opt-level 1) exceeded the 8G build cap on this host, so no optimized native timing is claimed; the debug build is a conservative measurement, not a production-release performance claim.",
+    "This is measurement of representative recorded workloads, not a universal superiority claim."
+  ],
+  "methodology": {
+    "cap": "4G",
+    "cold_definition": "iteration 1; warm statistics exclude iteration 1",
+    "iterations": 9,
+    "native_build": "target/debug dev profile (opt-level 0): the --release opt-level 3 and opt-level 1 builds both failed under the 8G cap on this host; recorded in the receipt",
+    "output_equivalence": "byte-identical rc/stdout/stderr/artifacts for the five deterministic gates; canonical decision record equality for the two red-team suites with raw stdout differences recorded",
+    "parallelism": "sequential (one process at a time)",
+    "per_process_timeout_s": 120,
+    "raw_dir": "./research/receipts/t11_132_7-measurements",
+    "setup_complexity": "Python requires a python3 interpreter/runtime plus stdlib; native binaries are standalone Rust executables with no Python runtime requirement (external git/llvm-objdump dependencies are recorded per workload)",
+    "timing": "tools/cap.sh elapsed_s from wrapper start to child completion, reported in ms"
+  },
+  "schema": "tekmerion.consolidated-benchmark/1",
+  "setup_complexity": {
+    "external_verification_dependencies": "git for repository/identity checks where applicable; llvm-objdump for classify_sealed_targets; tools/cap.sh itself is POSIX shell",
+    "native": "compiled Rust binary from cargo build --offline; no Python runtime, no interpreter startup",
+    "python": "python3 interpreter (3.x) is required to run the prototype; script imports repository tools modules"
+  },
+  "task": "T11.132.7",
+  "title": "Consolidated Rust system benchmark against previous Python prototypes",
+  "workloads": [
+    {
+      "description": "deterministic sealed-population JSON and Markdown report over committed sealed results",
+      "equivalence": {
+        "artifacts": [
+          {
+            "equal": true,
+            "label": "json",
+            "native_bytes": 46264,
+            "native_exists": true,
+            "native_sha256": "de549d07b6d24fc900ba22301f49cbc5725e59e7eb036e35ab779ec9c541cf09",
+            "python_bytes": 46264,
+            "python_exists": true,
+            "python_sha256": "de549d07b6d24fc900ba22301f49cbc5725e59e7eb036e35ab779ec9c541cf09"
+          },
+          {
+            "equal": true,
+            "label": "md",
+            "native_bytes": 21449,
+            "native_exists": true,
+            "native_sha256": "4340999625804be27f16366e3f75823aa242716a3d0422c2f2c53e436115211b",
+            "python_bytes": 21449,
+            "python_exists": true,
+            "python_sha256": "4340999625804be27f16366e3f75823aa242716a3d0422c2f2c53e436115211b"
+          }
+        ],
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "canonical_decision_equal": null,
+        "matched": true,
+        "native_argv": [
+          "./target/debug/sealed_report",
+          "--root",
+          ".",
+          "--json-out",
+          "/tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/sealed_report/out.json",
+          "--md-out",
+          "/tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/sealed_report/out.md"
+        ],
+        "native_rc": 0,
+        "native_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native_stdout_sha256": "e883d8557192e1c63f6d7f4b83b83d1d304ec21f8081ca0bd28deda1997d1f3d",
+        "python_argv": [
+          "python3",
+          "tools/sealed_report.py",
+          "--root",
+          ".",
+          "--json-out",
+          "/tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/sealed_report/out.json",
+          "--md-out",
+          "/tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/sealed_report/out.md"
+        ],
+        "python_rc": 0,
+        "python_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "python_stdout_sha256": "e883d8557192e1c63f6d7f4b83b83d1d304ec21f8081ca0bd28deda1997d1f3d",
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true
+      },
+      "id": "sealed_report",
+      "inputs": [
+        "research/axis-a/sealed-results.csv",
+        "research/axis-a/sealed-results-population2.csv",
+        "research/axis-a/sealed-results-population2-sealedguard2.csv",
+        "research/axis-a/sealed-refusals.json",
+        "research/sealed/population2/sealed-refusals-sealedguard2.json",
+        "research/axis-a/coverage.csv"
+      ],
+      "native": {
+        "binary": "src/bin/sealed_report.rs",
+        "module": "src/tools/sealed_report.rs",
+        "owner": "src/tools/sealed_report.rs"
+      },
+      "notes": "same temporary output paths; JSON and Markdown compared byte-for-byte",
+      "python_prototype": "tools/sealed_report.py",
+      "raw_equivalence_dir": "./research/receipts/t11_132_7-measurements/equivalence/sealed_report",
+      "summary": {
+        "native": {
+          "all": {
+            "max_ms": 29,
+            "mean_ms": 27.555555555555557,
+            "median_ms": 27,
+            "min_ms": 27,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 27,
+          "iterations": 9,
+          "peak_rss_kb_max": 0,
+          "peak_sampled_group_rss_kb_max": 0,
+          "peak_vmhwm_kb_max": 0,
+          "warm": {
+            "max_ms": 29,
+            "mean_ms": 27.625,
+            "median_ms": 27,
+            "min_ms": 27,
+            "n": 8
+          }
+        },
+        "native_slower_than_python_warm_median": false,
+        "python": {
+          "all": {
+            "max_ms": 56,
+            "mean_ms": 45.55555555555556,
+            "median_ms": 44,
+            "min_ms": 42,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 44,
+          "iterations": 9,
+          "peak_rss_kb_max": 26188,
+          "peak_sampled_group_rss_kb_max": 25304,
+          "peak_vmhwm_kb_max": 26188,
+          "warm": {
+            "max_ms": 56,
+            "mean_ms": 45.75,
+            "median_ms": 44.5,
+            "min_ms": 42,
+            "n": 8
+          }
+        },
+        "python_over_native_warm_median": 1.6481481481481481
+      },
+      "tool": "sealed_report"
+    },
+    {
+      "description": "full self-containment admission status JSON and Markdown over all official_accepted rows",
+      "equivalence": {
+        "artifacts": [
+          {
+            "equal": true,
+            "label": "json",
+            "native_bytes": 165427,
+            "native_exists": true,
+            "native_sha256": "98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0",
+            "python_bytes": 165427,
+            "python_exists": true,
+            "python_sha256": "98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0"
+          },
+          {
+            "equal": true,
+            "label": "md",
+            "native_bytes": 54684,
+            "native_exists": true,
+            "native_sha256": "ef4837963058d0690ba173948f8b1bec093efd1fed0083f9ac56278a57483761",
+            "python_bytes": 54684,
+            "python_exists": true,
+            "python_sha256": "ef4837963058d0690ba173948f8b1bec093efd1fed0083f9ac56278a57483761"
+          }
+        ],
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "canonical_decision_equal": null,
+        "matched": true,
+        "native_argv": [
+          "./target/debug/self_containment_status",
+          "--root",
+          ".",
+          "--write",
+          "--json",
+          "/tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/self_containment_status/status.json",
+          "--md",
+          "/tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/self_containment_status/status.md"
+        ],
+        "native_rc": 0,
+        "native_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native_stdout_sha256": "3408b0bbf8da3ccb4860ed596896ecdfb09fec0f369b0db5a6bd830d160c8279",
+        "python_argv": [
+          "python3",
+          "tools/self_containment_status.py",
+          "--root",
+          ".",
+          "--write",
+          "--json",
+          "/tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/self_containment_status/status.json",
+          "--md",
+          "/tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/self_containment_status/status.md"
+        ],
+        "python_rc": 0,
+        "python_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "python_stdout_sha256": "3408b0bbf8da3ccb4860ed596896ecdfb09fec0f369b0db5a6bd830d160c8279",
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true
+      },
+      "id": "self_containment_status",
+      "inputs": [
+        "research/axis-a/coverage.csv",
+        "research/axis-a/answer-self-containment.json",
+        "tools/answer_self_containment_allowlist.json"
+      ],
+      "native": {
+        "binary": "src/bin/self_containment_status.rs",
+        "module": "src/tools/self_containment_status.rs",
+        "owner": "src/tools/self_containment_status.rs"
+      },
+      "notes": "reads no answer text; same temporary output paths",
+      "python_prototype": "tools/self_containment_status.py",
+      "raw_equivalence_dir": "./research/receipts/t11_132_7-measurements/equivalence/self_containment_status",
+      "summary": {
+        "native": {
+          "all": {
+            "max_ms": 27,
+            "mean_ms": 26.666666666666668,
+            "median_ms": 27,
+            "min_ms": 26,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 27,
+          "iterations": 9,
+          "peak_rss_kb_max": 0,
+          "peak_sampled_group_rss_kb_max": 0,
+          "peak_vmhwm_kb_max": 0,
+          "warm": {
+            "max_ms": 27,
+            "mean_ms": 26.625,
+            "median_ms": 27,
+            "min_ms": 26,
+            "n": 8
+          }
+        },
+        "native_slower_than_python_warm_median": false,
+        "python": {
+          "all": {
+            "max_ms": 42,
+            "mean_ms": 39.77777777777778,
+            "median_ms": 39,
+            "min_ms": 38,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 39,
+          "iterations": 9,
+          "peak_rss_kb_max": 24592,
+          "peak_sampled_group_rss_kb_max": 24168,
+          "peak_vmhwm_kb_max": 24592,
+          "warm": {
+            "max_ms": 42,
+            "mean_ms": 39.875,
+            "median_ms": 39.5,
+            "min_ms": 38,
+            "n": 8
+          }
+        },
+        "python_over_native_warm_median": 1.462962962962963
+      },
+      "tool": "self_containment_status"
+    },
+    {
+      "description": "deterministic 12-target sealed selection from the committed Axis A ledger and freeze-epoch evidence",
+      "equivalence": {
+        "artifacts": [
+          {
+            "equal": true,
+            "label": "out",
+            "native_bytes": 50878,
+            "native_exists": true,
+            "native_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+            "python_bytes": 50878,
+            "python_exists": true,
+            "python_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605"
+          }
+        ],
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "canonical_decision_equal": null,
+        "matched": true,
+        "native_argv": [
+          "./target/debug/select_sealed_targets",
+          "--out",
+          "/tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/select_sealed_targets/out.json"
+        ],
+        "native_rc": 0,
+        "native_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native_stdout_sha256": "2c37599199fde40c92392a8edeb2f56c27e4774f5ed3005a0e8d73e1bdde53e5",
+        "python_argv": [
+          "python3",
+          "tools/select_sealed_targets.py",
+          "--out",
+          "/tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/select_sealed_targets/out.json"
+        ],
+        "python_rc": 0,
+        "python_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "python_stdout_sha256": "2c37599199fde40c92392a8edeb2f56c27e4774f5ed3005a0e8d73e1bdde53e5",
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true
+      },
+      "id": "select_sealed_targets",
+      "inputs": [
+        "research/axis-a/coverage.csv",
+        "research/sealed/coverage-at-freeze.csv",
+        "research/sealed/freeze-epoch-evidence.json",
+        "research/sealed/proof-spec-digests.json",
+        "research/sealed/targets.json"
+      ],
+      "native": {
+        "binary": "src/bin/select_sealed_targets.rs",
+        "module": "src/tools/select_sealed_targets.rs",
+        "owner": "src/tools/select_sealed_targets.rs"
+      },
+      "notes": "selection artifact compared byte-for-byte",
+      "python_prototype": "tools/select_sealed_targets.py",
+      "raw_equivalence_dir": "./research/receipts/t11_132_7-measurements/equivalence/select_sealed_targets",
+      "summary": {
+        "native": {
+          "all": {
+            "max_ms": 22859,
+            "mean_ms": 22768.777777777777,
+            "median_ms": 22795,
+            "min_ms": 22640,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 22821,
+          "iterations": 9,
+          "peak_rss_kb_max": 135456,
+          "peak_sampled_group_rss_kb_max": 135452,
+          "peak_vmhwm_kb_max": 135456,
+          "warm": {
+            "max_ms": 22859,
+            "mean_ms": 22762.25,
+            "median_ms": 22775,
+            "min_ms": 22640,
+            "n": 8
+          }
+        },
+        "native_slower_than_python_warm_median": true,
+        "python": {
+          "all": {
+            "max_ms": 1933,
+            "mean_ms": 1918.111111111111,
+            "median_ms": 1917,
+            "min_ms": 1904,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 1914,
+          "iterations": 9,
+          "peak_rss_kb_max": 156720,
+          "peak_sampled_group_rss_kb_max": 156232,
+          "peak_vmhwm_kb_max": 156720,
+          "warm": {
+            "max_ms": 1933,
+            "mean_ms": 1918.625,
+            "median_ms": 1921,
+            "min_ms": 1904,
+            "n": 8
+          }
+        },
+        "python_over_native_warm_median": 0.08434687156970362
+      },
+      "tool": "select_sealed_targets"
+    },
+    {
+      "description": "object-code-only stratification of the 12 frozen sealed targets",
+      "equivalence": {
+        "artifacts": [
+          {
+            "equal": true,
+            "label": "out",
+            "native_bytes": 98203,
+            "native_exists": true,
+            "native_sha256": "9250e4d4bd7580cba003df1680bb8d822376addeb2938602f01484333b94192d",
+            "python_bytes": 98203,
+            "python_exists": true,
+            "python_sha256": "9250e4d4bd7580cba003df1680bb8d822376addeb2938602f01484333b94192d"
+          }
+        ],
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "canonical_decision_equal": null,
+        "matched": true,
+        "native_argv": [
+          "./target/debug/classify_sealed_targets",
+          "--out",
+          "/tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/classify_sealed_targets/out.json"
+        ],
+        "native_rc": 0,
+        "native_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native_stdout_sha256": "233789e0dff23398b6a27ddb96071085466ef089b00b4b36c2403fef71383f53",
+        "python_argv": [
+          "python3",
+          "tools/classify_sealed_targets.py",
+          "--out",
+          "/tmp/tekmerion-t11-132-7-bench-3366384-1797858475/equivalence/classify_sealed_targets/out.json"
+        ],
+        "python_rc": 0,
+        "python_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "python_stdout_sha256": "233789e0dff23398b6a27ddb96071085466ef089b00b4b36c2403fef71383f53",
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true
+      },
+      "id": "classify_sealed_targets",
+      "inputs": [
+        "research/sealed/targets.json"
+      ],
+      "native": {
+        "binary": "src/bin/classify_sealed_targets.rs",
+        "module": "src/tools/classify_sealed_targets.rs",
+        "owner": "src/tools/classify_sealed_targets.rs"
+      },
+      "notes": "uses committed object files and llvm-objdump; never proof files",
+      "python_prototype": "tools/classify_sealed_targets.py",
+      "raw_equivalence_dir": "./research/receipts/t11_132_7-measurements/equivalence/classify_sealed_targets",
+      "summary": {
+        "native": {
+          "all": {
+            "max_ms": 139,
+            "mean_ms": 130.77777777777777,
+            "median_ms": 129,
+            "min_ms": 124,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 129,
+          "iterations": 9,
+          "peak_rss_kb_max": 60596,
+          "peak_sampled_group_rss_kb_max": 60596,
+          "peak_vmhwm_kb_max": 4324,
+          "warm": {
+            "max_ms": 139,
+            "mean_ms": 131,
+            "median_ms": 129,
+            "min_ms": 124,
+            "n": 8
+          }
+        },
+        "native_slower_than_python_warm_median": true,
+        "python": {
+          "all": {
+            "max_ms": 122,
+            "mean_ms": 120.44444444444444,
+            "median_ms": 120,
+            "min_ms": 119,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 122,
+          "iterations": 9,
+          "peak_rss_kb_max": 24784,
+          "peak_sampled_group_rss_kb_max": 24372,
+          "peak_vmhwm_kb_max": 24784,
+          "warm": {
+            "max_ms": 122,
+            "mean_ms": 120.25,
+            "median_ms": 120,
+            "min_ms": 119,
+            "n": 8
+          }
+        },
+        "python_over_native_warm_median": 0.9302325581395349
+      },
+      "tool": "classify_sealed_targets"
+    },
+    {
+      "description": "v4 reserve eligibility re-derivation over the live 33-id contract universe",
+      "equivalence": {
+        "artifacts": [],
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "canonical_decision_equal": null,
+        "matched": true,
+        "native_argv": [
+          "./target/debug/reserve_populations",
+          "--root",
+          ".",
+          "--rederive-v4-report",
+          "-"
+        ],
+        "native_rc": 0,
+        "native_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native_stdout_sha256": "db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78",
+        "python_argv": [
+          "python3",
+          "tools/reserve_populations.py",
+          "--root",
+          ".",
+          "--rederive-v4-report",
+          "-"
+        ],
+        "python_rc": 0,
+        "python_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "python_stdout_sha256": "db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78",
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true
+      },
+      "id": "reserve_populations_live",
+      "inputs": [
+        "research/axis-a/reserve-shape-witnesses.json",
+        "research/axis-a/reserve-target-contracts-v4.json",
+        "research/sealed/reserve-populations-v4.json",
+        "research/experiments/xcii678/reserve-classification.json",
+        "research/axis-a/sealed-reserve.json",
+        "research/axis-a/sealed-reserve-spent.json"
+      ],
+      "native": {
+        "binary": "src/bin/reserve_populations.rs",
+        "module": "src/tools/reserve_populations.rs",
+        "owner": "src/tools/reserve_populations.rs"
+      },
+      "notes": "stdout JSON compared byte-for-byte",
+      "python_prototype": "tools/reserve_populations.py",
+      "raw_equivalence_dir": "./research/receipts/t11_132_7-measurements/equivalence/reserve_populations_live",
+      "summary": {
+        "native": {
+          "all": {
+            "max_ms": 42,
+            "mean_ms": 42,
+            "median_ms": 42,
+            "min_ms": 42,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 42,
+          "iterations": 9,
+          "peak_rss_kb_max": 5192,
+          "peak_sampled_group_rss_kb_max": 5192,
+          "peak_vmhwm_kb_max": 5192,
+          "warm": {
+            "max_ms": 42,
+            "mean_ms": 42,
+            "median_ms": 42,
+            "min_ms": 42,
+            "n": 8
+          }
+        },
+        "native_slower_than_python_warm_median": false,
+        "python": {
+          "all": {
+            "max_ms": 45,
+            "mean_ms": 43.55555555555556,
+            "median_ms": 43,
+            "min_ms": 43,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 43,
+          "iterations": 9,
+          "peak_rss_kb_max": 26644,
+          "peak_sampled_group_rss_kb_max": 26016,
+          "peak_vmhwm_kb_max": 26644,
+          "warm": {
+            "max_ms": 45,
+            "mean_ms": 43.625,
+            "median_ms": 43.5,
+            "min_ms": 43,
+            "n": 8
+          }
+        },
+        "python_over_native_warm_median": 1.0357142857142858
+      },
+      "tool": "reserve_populations"
+    },
+    {
+      "description": "adversarial 12-category, 30-attack permanent refusal corpus",
+      "equivalence": {
+        "artifacts": [],
+        "artifacts_equal": true,
+        "byte_identical": false,
+        "canonical_decision_equal": true,
+        "matched": true,
+        "native_argv": [
+          "./target/debug/redteam_corpus",
+          "--json"
+        ],
+        "native_rc": 0,
+        "native_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native_stdout_sha256": "7f14adb42c2482afac4b2c7c5a8f1d9e513ac14ed38bb7ed86a9fd284785c9c2",
+        "python_argv": [
+          "python3",
+          "tools/redteam_corpus.py",
+          "--json"
+        ],
+        "python_rc": 0,
+        "python_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "python_stdout_sha256": "44c90e5dea343793a9f20aae55e31086d202cfe506eced5eff32eb37a9fdd492",
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": false
+      },
+      "id": "redteam_corpus",
+      "inputs": [],
+      "native": {
+        "binary": "src/bin/redteam_corpus.rs",
+        "module": "src/tools/redteam_corpus.rs",
+        "owner": "src/tools/redteam_corpus.rs"
+      },
+      "notes": "decision records compared canonically; documented raw command-surface differences are not byte-identical (T11.132.2)",
+      "python_prototype": "tools/redteam_corpus.py",
+      "raw_equivalence_dir": "./research/receipts/t11_132_7-measurements/equivalence/redteam_corpus",
+      "summary": {
+        "native": {
+          "all": {
+            "max_ms": 229,
+            "mean_ms": 226.44444444444446,
+            "median_ms": 226,
+            "min_ms": 226,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 227,
+          "iterations": 9,
+          "peak_rss_kb_max": 6076,
+          "peak_sampled_group_rss_kb_max": 6076,
+          "peak_vmhwm_kb_max": 6076,
+          "warm": {
+            "max_ms": 229,
+            "mean_ms": 226.375,
+            "median_ms": 226,
+            "min_ms": 226,
+            "n": 8
+          }
+        },
+        "native_slower_than_python_warm_median": false,
+        "python": {
+          "all": {
+            "max_ms": 526,
+            "mean_ms": 522.3333333333334,
+            "median_ms": 522,
+            "min_ms": 519,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 522,
+          "iterations": 9,
+          "peak_rss_kb_max": 26340,
+          "peak_sampled_group_rss_kb_max": 25872,
+          "peak_vmhwm_kb_max": 26340,
+          "warm": {
+            "max_ms": 526,
+            "mean_ms": 522.375,
+            "median_ms": 522,
+            "min_ms": 519,
+            "n": 8
+          }
+        },
+        "python_over_native_warm_median": 2.309734513274336
+      },
+      "tool": "redteam_corpus"
+    },
+    {
+      "description": "adversarial 7-category, 109-attack pipeline refusal suite",
+      "equivalence": {
+        "artifacts": [],
+        "artifacts_equal": true,
+        "byte_identical": false,
+        "canonical_decision_equal": true,
+        "matched": true,
+        "native_argv": [
+          "./target/debug/redteam_pipeline",
+          "--json"
+        ],
+        "native_rc": 0,
+        "native_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native_stdout_sha256": "e425183c61bd11d3af475277211769ce147a1fb6b0775406cf0a75a2b48dac68",
+        "python_argv": [
+          "python3",
+          "tools/redteam_pipeline.py",
+          "--json"
+        ],
+        "python_rc": 0,
+        "python_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "python_stdout_sha256": "c793893f4c737edcfc40e06c1a9dacde3555ac29f0ccec46991e89b851c29985",
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": false
+      },
+      "id": "redteam_pipeline",
+      "inputs": [],
+      "native": {
+        "binary": "src/bin/redteam_pipeline.rs",
+        "module": "src/tools/redteam_pipeline.rs",
+        "owner": "src/tools/redteam_pipeline.rs"
+      },
+      "notes": "decision records compared canonically; documented raw command-surface differences are not byte-identical (T11.132.2)",
+      "python_prototype": "tools/redteam_pipeline.py",
+      "raw_equivalence_dir": "./research/receipts/t11_132_7-measurements/equivalence/redteam_pipeline",
+      "summary": {
+        "native": {
+          "all": {
+            "max_ms": 1125,
+            "mean_ms": 1123.888888888889,
+            "median_ms": 1124,
+            "min_ms": 1123,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 1125,
+          "iterations": 9,
+          "peak_rss_kb_max": 8368,
+          "peak_sampled_group_rss_kb_max": 8368,
+          "peak_vmhwm_kb_max": 8368,
+          "warm": {
+            "max_ms": 1125,
+            "mean_ms": 1123.75,
+            "median_ms": 1124,
+            "min_ms": 1123,
+            "n": 8
+          }
+        },
+        "native_slower_than_python_warm_median": false,
+        "python": {
+          "all": {
+            "max_ms": 2323,
+            "mean_ms": 2310.1111111111113,
+            "median_ms": 2309,
+            "min_ms": 2300,
+            "n": 9
+          },
+          "all_rc_zero": true,
+          "cold_ms": 2309,
+          "iterations": 9,
+          "peak_rss_kb_max": 60468,
+          "peak_sampled_group_rss_kb_max": 60468,
+          "peak_vmhwm_kb_max": 34640,
+          "warm": {
+            "max_ms": 2323,
+            "mean_ms": 2310.25,
+            "median_ms": 2307.5,
+            "min_ms": 2300,
+            "n": 8
+          }
+        },
+        "python_over_native_warm_median": 2.0529359430604983
+      },
+      "tool": "redteam_pipeline"
+    }
+  ]
+}
