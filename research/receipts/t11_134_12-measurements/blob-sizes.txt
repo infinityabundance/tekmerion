@@ -1,0 +1,30 @@
+683206 total
+167931 tests/t11_134_8_support/schema_baseline.json
+ 99601 src/tools/agent_usability.rs
+ 70126 research/receipts/t11_134_12-measurements/cli-quality-fast.json
+ 58903 research/receipts/t11_134_12-measurements/tests-required-capped-6g.txt
+ 54445 research/receipts/t11_134_12-measurements/build-capped-6g.txt
+ 42239 src/tools/cli_support.rs
+ 29449 research/receipts/t11_134_12-measurements/agent-usability.json
+ 28353 tests/t11_134_12_agent_usability.rs
+ 19081 research/receipts/t11_134_12-measurements/cli-quality-scorecard-fast.json
+ 18790 research/receipts/t11_134_12-agent-usability-benchmark.md
+ 17371 research/receipts/t11_134_12-measurements/agent-usability.md
+ 16629 research/receipts/t11_134_12-measurements/cli-quality-fast.md
+ 14604 research/receipts/t11_134_12-measurements/cli-quality-scorecard-fast.md
+ 13135 research/receipts/t11_134_12-measurements/schema-conformance.json
+  9151 src/bin/agent_usability_bench.rs
+  8080 src/tools/mod.rs
+  7441 schemas/tekmerion.agent-usability.v1.json
+  2981 Cargo.toml
+  1664 research/receipts/t11_134_12-measurements/receipt-lint-before.txt
+  1664 research/receipts/t11_134_12-measurements/receipt-lint-after.txt
+   350 research/receipts/t11_134_12-measurements/harness-stdout.json
+   308 research/receipts/t11_134_12-measurements/git-status.txt
+   305 research/receipts/t11_134_12-measurements/cap-7g-refusal-build.txt
+   207 research/receipts/t11_134_12-measurements/free-g.txt
+   192 research/receipts/t11_134_12-measurements/harness-stderr.txt
+   100 research/receipts/t11_134_12-measurements/port-inventory-check.txt
+    62 research/receipts/t11_134_12-measurements/schema-conformance.txt
+    44 research/receipts/t11_134_12-measurements/proof-consultations-lines.txt
+     0 research/receipts/t11_134_12-measurements/python-files-status.txt

@@ -1,0 +1,204 @@
+{
+  "$id": "tekmerion.agent-usability/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion fresh-agent usability benchmark result (v1)",
+  "description": "Versioned machine-readable results from the offline, bounded fresh-agent usability benchmark. A deterministic scripted policy (no LLM, no network, no Python) invokes the real tekmerion CLI in isolated temporary HOME/state/working directories with an empty PATH. All counts, bytes and elapsed times are observed from real CLI subprocess runs; elapsed times are host-dependent wall-clock observations. The benchmark is diagnostic only and not on the verdict path, and it cannot substitute for human or LLM usability evaluation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "generated_unix_ms",
+    "environment",
+    "agent_model",
+    "scenarios",
+    "totals",
+    "limitations",
+    "notes"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.agent-usability/1" },
+    "generated_unix_ms": { "type": "integer", "minimum": 0 },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "os",
+        "arch",
+        "target_profile",
+        "tool_version",
+        "binary_bytes",
+        "binary_sha256",
+        "binary_path",
+        "repo_root",
+        "available_memory_bytes",
+        "available_parallelism",
+        "isolated_home",
+        "isolated_state",
+        "isolated_working_directory"
+      ],
+      "properties": {
+        "os": { "type": "string", "minLength": 1 },
+        "arch": { "type": "string", "minLength": 1 },
+        "target_profile": { "type": "string", "enum": ["debug", "release", "unknown"] },
+        "tool_version": { "type": "string", "minLength": 1 },
+        "binary_bytes": { "type": "integer", "minimum": 0 },
+        "binary_sha256": { "type": "string", "minLength": 1 },
+        "binary_path": { "type": "string", "minLength": 1 },
+        "repo_root": { "type": "string", "minLength": 1 },
+        "available_memory_bytes": { "type": ["integer", "null"], "minimum": 0 },
+        "available_parallelism": { "type": ["integer", "null"], "minimum": 0 },
+        "isolated_home": { "type": "boolean" },
+        "isolated_state": { "type": "boolean" },
+        "isolated_working_directory": { "type": "boolean" }
+      }
+    },
+    "agent_model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "llm_used",
+        "network_used",
+        "python_invoked",
+        "deterministic",
+        "path_isolated_empty",
+        "external_commands_reachable",
+        "source_of_measurements",
+        "description",
+        "honesty"
+      ],
+      "properties": {
+        "kind": { "const": "deterministic_scripted_agent_policy" },
+        "llm_used": { "type": "boolean" },
+        "network_used": { "type": "boolean" },
+        "python_invoked": { "type": "boolean" },
+        "deterministic": { "type": "boolean" },
+        "path_isolated_empty": { "type": "boolean" },
+        "external_commands_reachable": { "type": "boolean" },
+        "source_of_measurements": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "honesty": { "type": "string", "minLength": 1 }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "description",
+          "passed",
+          "invocations",
+          "stdout_bytes",
+          "stderr_bytes",
+          "output_bytes",
+          "unnecessary_recomputations",
+          "elapsed_ms",
+          "incorrect_agent_decisions",
+          "incorrect_decision_details",
+          "checks",
+          "evidence",
+          "invocation_log"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 1 },
+          "passed": { "type": "boolean" },
+          "invocations": { "type": "integer", "minimum": 0 },
+          "stdout_bytes": { "type": "integer", "minimum": 0 },
+          "stderr_bytes": { "type": "integer", "minimum": 0 },
+          "output_bytes": { "type": "integer", "minimum": 0 },
+          "unnecessary_recomputations": { "type": "integer", "minimum": 0 },
+          "elapsed_ms": { "type": "number", "minimum": 0 },
+          "incorrect_agent_decisions": { "type": "integer", "minimum": 0 },
+          "incorrect_decision_details": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "checks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "passed", "detail"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "passed": { "type": "boolean" },
+                "detail": { "type": "string" }
+              }
+            }
+          },
+          "evidence": { "type": "object" },
+          "invocation_log": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "exit_code",
+                "timed_out",
+                "stdout_bytes",
+                "stderr_bytes",
+                "elapsed_ms"
+              ],
+              "properties": {
+                "label": { "type": "string", "minLength": 1 },
+                "exit_code": { "type": ["integer", "null"] },
+                "timed_out": { "type": "boolean" },
+                "stdout_bytes": { "type": "integer", "minimum": 0 },
+                "stderr_bytes": { "type": "integer", "minimum": 0 },
+                "elapsed_ms": { "type": "number", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenarios_total",
+        "scenarios_passed",
+        "scenarios_failed",
+        "invocations",
+        "stdout_bytes",
+        "stderr_bytes",
+        "output_bytes",
+        "unnecessary_recomputations",
+        "incorrect_agent_decisions",
+        "elapsed_ms",
+        "all_passed"
+      ],
+      "properties": {
+        "scenarios_total": { "type": "integer", "minimum": 0 },
+        "scenarios_passed": { "type": "integer", "minimum": 0 },
+        "scenarios_failed": { "type": "integer", "minimum": 0 },
+        "invocations": { "type": "integer", "minimum": 0 },
+        "stdout_bytes": { "type": "integer", "minimum": 0 },
+        "stderr_bytes": { "type": "integer", "minimum": 0 },
+        "output_bytes": { "type": "integer", "minimum": 0 },
+        "unnecessary_recomputations": { "type": "integer", "minimum": 0 },
+        "incorrect_agent_decisions": { "type": "integer", "minimum": 0 },
+        "elapsed_ms": { "type": "number", "minimum": 0 },
+        "all_passed": { "type": "boolean" }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "notes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+ M Cargo.toml
+ M src/tools/cli_support.rs
+ M src/tools/mod.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/receipts/t11_134_12-measurements/
+?? schemas/tekmerion.agent-usability.v1.json
+?? src/bin/agent_usability_bench.rs
+?? src/tools/agent_usability.rs
+?? tests/t11_134_12_agent_usability.rs

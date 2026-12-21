@@ -1,0 +1,1 @@
+{"all_passed":true,"scenarios_passed":8,"scenarios_total":8,"schema":"tekmerion.agent-usability/1","totals":{"all_passed":true,"elapsed_ms":553.66,"incorrect_agent_decisions":0,"invocations":25,"output_bytes":560382,"scenarios_failed":0,"scenarios_passed":8,"scenarios_total":8,"stderr_bytes":0,"stdout_bytes":560382,"unnecessary_recomputations":0}}

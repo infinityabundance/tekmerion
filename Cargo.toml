@@ -67,6 +67,15 @@ fault-injection = []
 [profile.dev]
 codegen-units = 1
 
+# Existing dependency only: keep the checker-binary identity hash fast in the
+# debug/test profiles so startup/first-feedback stay below the CLI quality
+# target without changing reuse identity or adding a dependency.
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.test.package.sha2]
+opt-level = 3
+
 [profile.release]
 codegen-units = 1
 

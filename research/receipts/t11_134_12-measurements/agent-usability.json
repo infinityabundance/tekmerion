@@ -1,0 +1,809 @@
+{
+  "agent_model": {
+    "description": "Each scenario runs a fixed minimal CLI command sequence and compares the parsed CLI output against explicit deterministic ground truth. The policy is not an LLM; it models a fresh agent's minimal command sequence.",
+    "deterministic": true,
+    "external_commands_reachable": false,
+    "honesty": "This is a deterministic scripted-agent usability measurement, not a human or LLM evaluation. It cannot substitute for human/LLM judgment. All counts, bytes and elapsed times are observed from real CLI subprocesses; elapsed times are host-dependent wall-clock observations.",
+    "kind": "deterministic_scripted_agent_policy",
+    "llm_used": false,
+    "network_used": false,
+    "path_isolated_empty": true,
+    "python_invoked": false,
+    "source_of_measurements": "real tekmerion CLI subprocess runs in isolated temp HOME/state/cwd with an empty isolated PATH"
+  },
+  "environment": {
+    "arch": "x86_64",
+    "available_memory_bytes": 20997922816,
+    "available_parallelism": 16,
+    "binary_bytes": 21547600,
+    "binary_path": "/mnt/1tb_kingston/Tekmerion/target/debug/tekmerion",
+    "binary_sha256": "7042719844a738f83e9a1dc30b4babec15381969f1e8356598c6f90d431d2b43",
+    "isolated_home": true,
+    "isolated_state": true,
+    "isolated_working_directory": true,
+    "os": "linux",
+    "repo_root": "/mnt/1tb_kingston/Tekmerion",
+    "target_profile": "debug",
+    "tool_version": "0.5.7"
+  },
+  "generated_unix_ms": 1797886634667,
+  "limitations": [
+    "The fresh agent is a deterministic scripted policy with no LLM, human evaluation or network; it models a minimal command sequence and cannot substitute for human or LLM usability evaluation.",
+    "Elapsed times are wall-clock observations on this host via std::time::Instant; they vary between runs. Pass/fail decisions, counts and byte totals are deterministic and do not depend on timing.",
+    "Scenarios use small committed native certificate fixtures plus a locally constructed truncated certificate; no heavy proof builds, network or repository mutation were performed.",
+    "Discovery output is bounded at 131072 bytes for this benchmark; a larger contract would fail the bounded-output decision rather than being truncated.",
+    "Offline evidence validation in the harness measures valid exported evidence acceptance; tampered-evidence rejection is covered separately by the integration suite.",
+    "Only eight focused scenarios are measured; broad open-ended agent tasks, multi-step planning and human comprehension are out of scope."
+  ],
+  "notes": [
+    "Every measured value was produced by real tekmerion CLI subprocess invocations with isolated temporary HOME, TEKMERION_STATE_DIR, working directory and an empty isolated PATH so no external tool or Python is reachable.",
+    "No Python runtime, network, new crate dependency or repository mutation is used by the harness; committed fixtures are only read.",
+    "Agent decisions are checked against deterministic per-scenario ground truth; incorrect decisions are counted and described in incorrect_decision_details.",
+    "Elapsed time is observed on this host and labelled as observed; deterministic decisions and results are independent of wall-clock timing.",
+    "This harness is diagnostic only and is not on the verification verdict path; the verdict remains crate::native::check / crate::native::lrat::check."
+  ],
+  "scenarios": [
+    {
+      "checks": [
+        {
+          "detail": "exit_code=Some(0) timed_out=false",
+          "id": "exit_code_zero",
+          "passed": true
+        },
+        {
+          "detail": "stdout_bytes=74387 limit_bytes=131072",
+          "id": "bounded_output_bytes",
+          "passed": true
+        },
+        {
+          "detail": "invocations=1",
+          "id": "single_invocation",
+          "passed": true
+        },
+        {
+          "detail": "capabilities_cli_schema_ok=true capabilities_result_schema_ok=true",
+          "id": "capabilities_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "operations=21 required_checked=11 missing=0",
+          "id": "commands_discovered",
+          "passed": true
+        },
+        {
+          "detail": "schemas_listed=36 agent_usability_listed=true all_present_and_canonical=true",
+          "id": "schema_inventory_complete",
+          "passed": true
+        },
+        {
+          "detail": "python_invoked=Some(false) network=Some(false) trust_boundary=true ai_contract=true outcome_taxonomy=true diagnostic_codes=true",
+          "id": "authority_truthful",
+          "passed": true
+        }
+      ],
+      "description": "A fresh agent runs `tekmerion capabilities --json` once and must obtain commands, schemas, error/exit codes, trust boundary and the native-Rust authority within a bounded output size.",
+      "elapsed_ms": 17.188,
+      "evidence": {
+        "agent_usability_schema_listed": true,
+        "capabilities_schema_id": "tekmerion.capabilities-cli/1",
+        "capabilities_stdout_bytes": 74387,
+        "discovery_bound_bytes": 131072,
+        "network_used": false,
+        "operations_count": 21,
+        "python_invoked": false,
+        "required_commands_checked": 11,
+        "schemas_count": 36
+      },
+      "id": "discovery_one_invocation",
+      "incorrect_agent_decisions": 0,
+      "incorrect_decision_details": [],
+      "invocation_log": [
+        {
+          "elapsed_ms": 14.507,
+          "exit_code": 0,
+          "label": "capabilities_json",
+          "stderr_bytes": 0,
+          "stdout_bytes": 74387,
+          "timed_out": false
+        }
+      ],
+      "invocations": 1,
+      "output_bytes": 74387,
+      "passed": true,
+      "stderr_bytes": 0,
+      "stdout_bytes": 74387,
+      "title": "Discovery in one invocation",
+      "unnecessary_recomputations": 0
+    },
+    {
+      "checks": [
+        {
+          "detail": "exit_code=Some(6) timed_out=false",
+          "id": "exit_code_six_inconclusive",
+          "passed": true
+        },
+        {
+          "detail": "completion_report_schema_ok=true diagnostic_schema_ok=true",
+          "id": "structured_schemas_valid",
+          "passed": true
+        },
+        {
+          "detail": "outcome_class=Some(\"INVALID_EVIDENCE\") verdict=Some(\"inconclusive\") mathematical_disproof=Some(false) diagnostic_outcome=Some(\"INVALID_EVIDENCE\")",
+          "id": "outcome_classification_correct",
+          "passed": true
+        },
+        {
+          "detail": "diagnostic_code=Some(\"TKM-E0501\") code_present=true what_happened=true reason_present=true recovery_present=true next_actions=[\"repair_or_replace_evidence\", \"rerun\"]",
+          "id": "single_structured_diagnostic_complete",
+          "passed": true
+        },
+        {
+          "detail": "invocations=1",
+          "id": "single_invocation",
+          "passed": true
+        }
+      ],
+      "description": "A fresh agent verifies a truncated certificate once and must receive one structured diagnostic with outcome class, error code, reason, recovery/next actions and no false disproof classification.",
+      "elapsed_ms": 30.028,
+      "evidence": {
+        "diagnostic_code": "TKM-E0501",
+        "exit_code": 6,
+        "mathematical_disproof": false,
+        "next_actions": [
+          "repair_or_replace_evidence",
+          "rerun"
+        ],
+        "outcome_class": "INVALID_EVIDENCE",
+        "reason_present": true,
+        "recovery_present": true,
+        "verdict": "inconclusive"
+      },
+      "id": "failure_understanding_one_diagnostic",
+      "incorrect_agent_decisions": 0,
+      "incorrect_decision_details": [],
+      "invocation_log": [
+        {
+          "elapsed_ms": 28.858,
+          "exit_code": 6,
+          "label": "verify_truncated_certificate",
+          "stderr_bytes": 0,
+          "stdout_bytes": 15489,
+          "timed_out": false
+        }
+      ],
+      "invocations": 1,
+      "output_bytes": 15489,
+      "passed": true,
+      "stderr_bytes": 0,
+      "stdout_bytes": 15489,
+      "title": "Failure understanding in one structured diagnostic",
+      "unnecessary_recomputations": 0
+    },
+    {
+      "checks": [
+        {
+          "detail": "exit_code=Some(0) timed_out=false",
+          "id": "pause_run_started",
+          "passed": true
+        },
+        {
+          "detail": "status=Some(\"paused\")",
+          "id": "pause_status_reported",
+          "passed": true
+        },
+        {
+          "detail": "run_events_schema_ok=true execution_event_schema_ok=true",
+          "id": "initial_events_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "initial_event_count=4",
+          "id": "initial_events_nonempty",
+          "passed": true
+        },
+        {
+          "detail": "duplicate_ids=0 duplicate_payloads=0",
+          "id": "initial_events_unique",
+          "passed": true
+        },
+        {
+          "detail": "exit_code=Some(0) timed_out=false",
+          "id": "resume_completed_verification",
+          "passed": true
+        },
+        {
+          "detail": "verdict=Some(\"verified\") run_id_matches=true",
+          "id": "resume_verdict_verified",
+          "passed": true
+        },
+        {
+          "detail": "paused_next_sequence=4 incremental_events=14 returned_count=14 min_sequence_ok=true overlap_ids=0 overlap_payloads=0",
+          "id": "incremental_returns_only_new_events",
+          "passed": true
+        },
+        {
+          "detail": "duplicate_event_ids=0 duplicate_payload_digests=0 total_events=18",
+          "id": "no_duplicate_event_ids_or_payloads",
+          "passed": true
+        },
+        {
+          "detail": "terminal_returned_count=0 terminal_events=0",
+          "id": "terminal_poll_returns_no_reemission",
+          "passed": true
+        },
+        {
+          "detail": "run_events_schema_ok=true execution_event_schema_ok=true",
+          "id": "incremental_events_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "terminal_run_events_schema_ok=true",
+          "id": "terminal_events_schema_valid",
+          "passed": true
+        }
+      ],
+      "description": "A fresh agent pauses a real verification, retrieves events, resumes the run and polls `runs events --since`: the incremental poll must return only new events with unique ids/payloads, and the terminal poll must return nothing.",
+      "elapsed_ms": 83.913,
+      "evidence": {
+        "duplicate_event_ids": 0,
+        "duplicate_payload_digests": 0,
+        "incremental_event_count": 14,
+        "incremental_returned_count": 14,
+        "overlap_with_paused_ids": 0,
+        "overlap_with_paused_payloads": 0,
+        "paused_event_count": 4,
+        "paused_next_sequence": 4,
+        "terminal_event_count": 0,
+        "terminal_returned_count": 0
+      },
+      "id": "incremental_event_retrieval",
+      "incorrect_agent_decisions": 0,
+      "incorrect_decision_details": [],
+      "invocation_log": [
+        {
+          "elapsed_ms": 28.884,
+          "exit_code": 0,
+          "label": "verify_pause_after_parse",
+          "stderr_bytes": 0,
+          "stdout_bytes": 631,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 2.186,
+          "exit_code": 0,
+          "label": "runs_events_initial",
+          "stderr_bytes": 0,
+          "stdout_bytes": 14568,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 34.947,
+          "exit_code": 0,
+          "label": "runs_resume",
+          "stderr_bytes": 0,
+          "stdout_bytes": 15804,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 6.317,
+          "exit_code": 0,
+          "label": "runs_events_since_paused_next",
+          "stderr_bytes": 0,
+          "stdout_bytes": 48567,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 4.248,
+          "exit_code": 0,
+          "label": "runs_events_since_next",
+          "stderr_bytes": 0,
+          "stdout_bytes": 656,
+          "timed_out": false
+        }
+      ],
+      "invocations": 5,
+      "output_bytes": 80226,
+      "passed": true,
+      "stderr_bytes": 0,
+      "stdout_bytes": 80226,
+      "title": "Incremental event retrieval without duplicate payloads",
+      "unnecessary_recomputations": 0
+    },
+    {
+      "checks": [
+        {
+          "detail": "exit_code=Some(0) timed_out=false",
+          "id": "fresh_exit_zero",
+          "passed": true
+        },
+        {
+          "detail": "completion_report_schema_ok=true execution_reuse_schema_ok=true",
+          "id": "fresh_schemas_valid",
+          "passed": true
+        },
+        {
+          "detail": "outcome_class=\"VERIFIED\" reuse_decision=\"recomputed\"",
+          "id": "fresh_run_recomputed",
+          "passed": true
+        },
+        {
+          "detail": "completion_report_schema_ok=true execution_reuse_schema_ok=true",
+          "id": "repeat_schemas_valid",
+          "passed": true
+        },
+        {
+          "detail": "outcome_class=\"REUSED\" decision=\"reused\" reused_from_matches=true reused=Some(true) recomputed=Some(false) independent_performed_this_run=Some(false) budget_mechanism_no_checker=true",
+          "id": "equivalent_reuse_correct",
+          "passed": true
+        },
+        {
+          "detail": "removed_source_dir=true",
+          "id": "source_run_removed_for_negative_control",
+          "passed": true
+        },
+        {
+          "detail": "completion_report_schema_ok=true",
+          "id": "stale_report_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "outcome_class=\"VERIFIED\" decision=\"recomputed\" reused_from_null_or_absent=true reason_explicit=true",
+          "id": "stale_source_refused_for_reuse",
+          "passed": true
+        }
+      ],
+      "description": "A fresh run followed by an equivalent repeat must be labelled REUSED with reused_from set and no checker execution; a stale/missing source run must be refused and force recomputation (mixed negative decision).",
+      "elapsed_ms": 120.737,
+      "evidence": {
+        "fresh_outcome_class": "VERIFIED",
+        "fresh_reuse_decision": "recomputed",
+        "independent_check_performed_this_run": false,
+        "no_checker_stage_executed": true,
+        "repeat_outcome_class": "REUSED",
+        "repeat_reuse_decision": "reused",
+        "reused_from_matches_source": true,
+        "stale_source_outcome_class": "VERIFIED",
+        "stale_source_reason_explicit": true,
+        "stale_source_reuse_decision": "recomputed"
+      },
+      "id": "equivalent_verification_reuse",
+      "incorrect_agent_decisions": 0,
+      "incorrect_decision_details": [],
+      "invocation_log": [
+        {
+          "elapsed_ms": 33.01,
+          "exit_code": 0,
+          "label": "verify_fresh",
+          "stderr_bytes": 0,
+          "stdout_bytes": 16062,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 47.288,
+          "exit_code": 0,
+          "label": "verify_equivalent_repeat",
+          "stderr_bytes": 0,
+          "stdout_bytes": 20960,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 37.068,
+          "exit_code": 0,
+          "label": "verify_after_source_removed",
+          "stderr_bytes": 0,
+          "stdout_bytes": 16354,
+          "timed_out": false
+        }
+      ],
+      "invocations": 3,
+      "output_bytes": 53376,
+      "passed": true,
+      "stderr_bytes": 0,
+      "stdout_bytes": 53376,
+      "title": "Equivalent verification reuse",
+      "unnecessary_recomputations": 0
+    },
+    {
+      "checks": [
+        {
+          "detail": "completion_report_schema_ok=true",
+          "id": "baseline_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "outcome_class=\"VERIFIED\" reuse_decision=\"recomputed\"",
+          "id": "baseline_recomputed",
+          "passed": true
+        },
+        {
+          "detail": "completion_report_schema_ok=true",
+          "id": "semantic_report_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "outcome_class=\"VERIFIED\" decision=\"recomputed\" reused=Some(false) changed_components=[\"timeout_ms\"] timeout_named=true",
+          "id": "semantic_option_change_invalidates",
+          "passed": true
+        },
+        {
+          "detail": "completion_report_schema_ok=true",
+          "id": "rendering_report_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "outcome_class=\"REUSED\" decision=\"reused\" reused_from_matches_source=true recomputed=Some(false)",
+          "id": "rendering_option_does_not_invalidate",
+          "passed": true
+        }
+      ],
+      "description": "Changing a semantic option (`--timeout 5000`) must invalidate reuse and name the changed component; a rendering-only option (`--ascii`) must reuse the equivalent source without unnecessary recomputation.",
+      "elapsed_ms": 114.556,
+      "evidence": {
+        "baseline_outcome_class": "VERIFIED",
+        "baseline_reuse_decision": "recomputed",
+        "rendering_outcome_class": "REUSED",
+        "rendering_recomputed": false,
+        "rendering_reuse_decision": "reused",
+        "rendering_reused_from_source": true,
+        "semantic_changed_components": [
+          "timeout_ms"
+        ],
+        "semantic_outcome_class": "VERIFIED",
+        "semantic_reuse_decision": "recomputed",
+        "semantic_timeout_named": true
+      },
+      "id": "option_change_invalidation",
+      "incorrect_agent_decisions": 0,
+      "incorrect_decision_details": [],
+      "invocation_log": [
+        {
+          "elapsed_ms": 32.999,
+          "exit_code": 0,
+          "label": "verify_baseline",
+          "stderr_bytes": 0,
+          "stdout_bytes": 16089,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 32.957,
+          "exit_code": 0,
+          "label": "verify_timeout_changed",
+          "stderr_bytes": 0,
+          "stdout_bytes": 15897,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 45.307,
+          "exit_code": 0,
+          "label": "verify_rendering_ascii",
+          "stderr_bytes": 0,
+          "stdout_bytes": 20977,
+          "timed_out": false
+        }
+      ],
+      "invocations": 3,
+      "output_bytes": 52963,
+      "passed": true,
+      "stderr_bytes": 0,
+      "stdout_bytes": 52963,
+      "title": "Option-change invalidation",
+      "unnecessary_recomputations": 0
+    },
+    {
+      "checks": [
+        {
+          "detail": "exit_code=Some(6) outcome_class=\"INVALID_EVIDENCE\"",
+          "id": "blocked_run_created",
+          "passed": true
+        },
+        {
+          "detail": "run_explain_schema_ok=true critical_path_schema_ok=true",
+          "id": "explain_and_critical_path_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "critical_path_available=Some(true) blocking_dependency=Some(\"stage:parse\") blocking_note_present=true blocking_node_id=Some(\"stage:parse\") evidence_detail=\"R-N22: certificate is truncated\" node_source=\"events.ndjson:phase.completed(stage)\"",
+          "id": "blocking_dependency_identified",
+          "passed": true
+        },
+        {
+          "detail": "blocking_query_invocations=1",
+          "id": "blocking_lookup_single_query",
+          "passed": true
+        },
+        {
+          "detail": "execution_plan_schema_ok=true",
+          "id": "cold_plan_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "dominant_available=Some(false) dominant_id_null_or_absent=true dominant_evidence_null_or_absent=true dominant_reason_present=true critical_available=Some(false) critical_point_null_or_absent=true critical_reason_present=true",
+          "id": "unavailable_dependency_reported_honestly",
+          "passed": true
+        }
+      ],
+      "description": "From a real failed run, one `runs explain --critical-path --json` query must identify the blocking dependency from recorded evidence; a cold plan control must report unavailable dependency/timing honestly instead of fabricating one.",
+      "elapsed_ms": 52.25,
+      "evidence": {
+        "availability_control_invocations": 1,
+        "blocking_dependency": "stage:parse",
+        "blocking_node_evidence_supports_stage": true,
+        "blocking_note_present": true,
+        "blocking_query_invocations": 1,
+        "cold_critical_path_available": false,
+        "cold_critical_point_is_null": true,
+        "cold_dominant_available": false,
+        "cold_dominant_id_is_null": true,
+        "cold_reason_present": true,
+        "setup_invocations": 1,
+        "setup_outcome_class": "INVALID_EVIDENCE"
+      },
+      "id": "blocking_dependency_lookup",
+      "incorrect_agent_decisions": 0,
+      "incorrect_decision_details": [],
+      "invocation_log": [
+        {
+          "elapsed_ms": 28.884,
+          "exit_code": 6,
+          "label": "verify_truncated_certificate_setup",
+          "stderr_bytes": 0,
+          "stdout_bytes": 15506,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 6.247,
+          "exit_code": 0,
+          "label": "runs_explain_critical_path",
+          "stderr_bytes": 0,
+          "stdout_bytes": 19413,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 14.504,
+          "exit_code": 0,
+          "label": "cold_plan_availability_control",
+          "stderr_bytes": 0,
+          "stdout_bytes": 19632,
+          "timed_out": false
+        }
+      ],
+      "invocations": 3,
+      "output_bytes": 54551,
+      "passed": true,
+      "stderr_bytes": 0,
+      "stdout_bytes": 54551,
+      "title": "Blocking-dependency lookup",
+      "unnecessary_recomputations": 0
+    },
+    {
+      "checks": [
+        {
+          "detail": "exit_code=Some(0) timed_out=false",
+          "id": "pause_exit_zero",
+          "passed": true
+        },
+        {
+          "detail": "schema=Some(\"tekmerion.run-pause/1\") status=Some(\"paused\")",
+          "id": "pause_state_reported",
+          "passed": true
+        },
+        {
+          "detail": "run_status_schema_ok=true",
+          "id": "paused_status_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "run_explain_schema_ok=true",
+          "id": "paused_explain_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "status_status=Some(\"paused\") status_verdict_null=true explain_status=Some(\"paused\") explain_verdict_null=true",
+          "id": "paused_state_reported_honestly",
+          "passed": true
+        },
+        {
+          "detail": "run_events_schema_ok=true execution_event_schema_ok=true events=4 duplicate_ids=0 duplicate_payloads=0",
+          "id": "paused_events_valid_and_unique",
+          "passed": true
+        },
+        {
+          "detail": "completion_report_schema_ok=true",
+          "id": "resume_report_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "exit_code=Some(0) verdict=Some(\"verified\") outcome_class=Some(\"VERIFIED\") run_id_matches=true certificate_intact=Some(true)",
+          "id": "resume_completes_run_in_place",
+          "passed": true
+        },
+        {
+          "detail": "run_events_schema_ok=true execution_event_schema_ok=true new_events=14 sequences_incremental=true",
+          "id": "recovered_events_valid",
+          "passed": true
+        },
+        {
+          "detail": "journal_status=Some(\"complete\") authoritative=Some(true) verdict=Some(\"verified\") replay_match=Some(true) events_schema_ok=true",
+          "id": "inspect_reports_complete_authoritative_verified",
+          "passed": true
+        },
+        {
+          "detail": "before_events=4 new_events=14 inspect_events=18 overlap_ids=0 overlap_payloads=0 duplicate_ids=0 duplicate_payloads=0 no_loss=true",
+          "id": "no_duplicate_payloads_or_event_loss",
+          "passed": true
+        },
+        {
+          "detail": "fixture_sha256_unchanged=true resume_certificate_intact=Some(true)",
+          "id": "committed_evidence_survives",
+          "passed": true
+        }
+      ],
+      "description": "A paused run must be reported honestly by status/explain, resume in place, preserve all committed evidence and append only new unique events with no duplicate payloads or loss.",
+      "elapsed_ms": 95.905,
+      "evidence": {
+        "before_event_count": 4,
+        "committed_fixture_sha256_unchanged": true,
+        "duplicate_event_ids": 0,
+        "duplicate_payload_digests": 0,
+        "inspect_event_count": 18,
+        "new_event_count": 14,
+        "no_event_loss": true,
+        "pause_schema": "tekmerion.run-pause/1",
+        "paused_status_reported": true,
+        "resume_certificate_integrity_intact": true,
+        "resumed_outcome_class": "VERIFIED",
+        "resumed_same_run_id": true,
+        "resumed_verdict": "verified"
+      },
+      "id": "interruption_recovery",
+      "incorrect_agent_decisions": 0,
+      "incorrect_decision_details": [],
+      "invocation_log": [
+        {
+          "elapsed_ms": 26.821,
+          "exit_code": 0,
+          "label": "verify_pause_after_parse",
+          "stderr_bytes": 0,
+          "stdout_bytes": 633,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 2.13,
+          "exit_code": 0,
+          "label": "runs_status_paused",
+          "stderr_bytes": 0,
+          "stdout_bytes": 3480,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 2.149,
+          "exit_code": 0,
+          "label": "runs_explain_paused",
+          "stderr_bytes": 0,
+          "stdout_bytes": 4390,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 2.135,
+          "exit_code": 0,
+          "label": "runs_events_paused",
+          "stderr_bytes": 0,
+          "stdout_bytes": 14569,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 32.959,
+          "exit_code": 0,
+          "label": "runs_resume",
+          "stderr_bytes": 0,
+          "stdout_bytes": 15821,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 6.31,
+          "exit_code": 0,
+          "label": "runs_events_since_paused",
+          "stderr_bytes": 0,
+          "stdout_bytes": 48563,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 8.327,
+          "exit_code": 0,
+          "label": "runs_inspect_events_replay",
+          "stderr_bytes": 0,
+          "stdout_bytes": 94051,
+          "timed_out": false
+        }
+      ],
+      "invocations": 7,
+      "output_bytes": 181507,
+      "passed": true,
+      "stderr_bytes": 0,
+      "stdout_bytes": 181507,
+      "title": "Interruption recovery",
+      "unnecessary_recomputations": 0
+    },
+    {
+      "checks": [
+        {
+          "detail": "evidence_portable_schema_ok=true",
+          "id": "export_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "exit_code=Some(0) integrity_ok=Some(true) payload_included=Some(true) payload_bytes=27209 payload_nonempty=true verdict_issued=Some(false)",
+          "id": "evidence_export_portable",
+          "passed": true
+        },
+        {
+          "detail": "completion_report_schema_ok=true",
+          "id": "offline_report_schema_valid",
+          "passed": true
+        },
+        {
+          "detail": "exit_code=Some(0) verdict=Some(\"verified\") outcome_class=Some(\"VERIFIED\") reused_from_null_or_absent=true certificate_intact=Some(true) isolated_state_created=true state_distinct=true",
+          "id": "offline_evidence_accepted",
+          "passed": true
+        }
+      ],
+      "description": "A fresh agent exports portable evidence and checks it offline from an unrelated temp working directory with its own state dir; valid evidence must be accepted in two calls.",
+      "elapsed_ms": 39.083,
+      "evidence": {
+        "export_integrity_ok": true,
+        "offline_certificate_intact": true,
+        "offline_exit_code": 0,
+        "offline_isolated_state_created": true,
+        "offline_outcome_class": "VERIFIED",
+        "offline_reused_from_null": true,
+        "offline_state_distinct_from_export": true,
+        "offline_verdict": "verified",
+        "payload_bytes": 27209,
+        "payload_included": true,
+        "verdict_issued_by_export": false
+      },
+      "id": "offline_evidence_validation",
+      "incorrect_agent_decisions": 0,
+      "incorrect_decision_details": [],
+      "invocation_log": [
+        {
+          "elapsed_ms": 4.219,
+          "exit_code": 0,
+          "label": "evidence_export",
+          "stderr_bytes": 0,
+          "stdout_bytes": 31293,
+          "timed_out": false
+        },
+        {
+          "elapsed_ms": 32.905,
+          "exit_code": 0,
+          "label": "check_offline_portable",
+          "stderr_bytes": 0,
+          "stdout_bytes": 16590,
+          "timed_out": false
+        }
+      ],
+      "invocations": 2,
+      "output_bytes": 47883,
+      "passed": true,
+      "stderr_bytes": 0,
+      "stdout_bytes": 47883,
+      "title": "Offline evidence validation",
+      "unnecessary_recomputations": 0
+    }
+  ],
+  "schema": "tekmerion.agent-usability/1",
+  "totals": {
+    "all_passed": true,
+    "elapsed_ms": 553.66,
+    "incorrect_agent_decisions": 0,
+    "invocations": 25,
+    "output_bytes": 560382,
+    "scenarios_failed": 0,
+    "scenarios_passed": 8,
+    "scenarios_total": 8,
+    "stderr_bytes": 0,
+    "stdout_bytes": 560382,
+    "unnecessary_recomputations": 0
+  }
+}
