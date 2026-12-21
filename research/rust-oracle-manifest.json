@@ -1,0 +1,164 @@
+{
+  "schema": "tekmerion.rust-oracle-parity/1",
+  "task": "T11.132.1",
+  "title": "Frozen Python reference oracles for assurance-boundary gates",
+  "retention_policy": "Every listed Python file is retained read-only as a frozen reference oracle (frozen-oracle-permanent). These oracles are never production verdict authority; they run only in parallel agreement checks, and any disagreement between the frozen Python oracle and the native Rust implementation fails closed. T11.131.8 must not delete any file listed here while it is retained.",
+  "oracles": [
+    {
+      "path": "tools/select_sealed_targets.py",
+      "sha256": "4d6309e670394de3b2d6ead37cd71f33ae9ded20f359c3d7b971947d2dc4dce9",
+      "bytes": 33681,
+      "role": "sealed selection gate: deterministic 12-target pilot selection from the Axis A ledger and freeze-epoch evidence",
+      "native_counterpart": {
+        "module": "src/tools/select_sealed_targets.rs",
+        "binary": "src/bin/select_sealed_targets.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": true,
+      "notes": "Replayed on the committed repository using a temporary output path; the frozen manifest and object paths are used read-only. Proof content is never opened."
+    },
+    {
+      "path": "tools/classify_sealed_targets.py",
+      "sha256": "a6dcd69c5dfe606309a415a32499341134590f6ba00aa08ee17ce2d2fcf77770",
+      "bytes": 35980,
+      "role": "sealed selection gate: object-code-only stratification and expected-outcome preregistration for the 12 frozen sealed targets",
+      "native_counterpart": {
+        "module": "src/tools/classify_sealed_targets.rs",
+        "binary": "src/bin/classify_sealed_targets.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": true,
+      "notes": "Runs llvm-objdump on the committed object files named by research/sealed/targets.json; never opens proof files."
+    },
+    {
+      "path": "tools/reserve_populations.py",
+      "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15",
+      "bytes": 106384,
+      "role": "admission and reserve eligibility gate: reserve population registries, selection and deterministic v4 eligibility re-derivation over the 33-id contract universe",
+      "native_counterpart": {
+        "module": "src/tools/reserve_populations.rs",
+        "binary": "src/bin/reserve_populations.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": true,
+      "notes": "Replayed for the live state and all documented reserve/spent snapshot pairs; invalid pairs must fail identically."
+    },
+    {
+      "path": "tools/reserve_scope.py",
+      "sha256": "8c362b6762c0fce40b01b4ee99302db7778a74ae2d74e82fcb664a3a9e336006",
+      "bytes": 38344,
+      "role": "admission scope gate: fail-closed kernel-checked witness validation and v1/v4 scope evaluation",
+      "native_counterpart": {
+        "module": "src/tools/reserve_scope.rs",
+        "binary": "src/bin/reserve_scope.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": true,
+      "notes": "Reads the witness document and cited receipts; refuses proof-tree paths fail closed."
+    },
+    {
+      "path": "tools/reserve_v4_metadata.py",
+      "sha256": "47e35484295f9f0a1f32f57e4caf4e2c958778f59b2d2f7bf503ee616946435e",
+      "bytes": 18035,
+      "role": "admission and reserve metadata gate: deterministic v4 target contracts and witness v4 metadata derivation and check",
+      "native_counterpart": {
+        "module": "src/tools/reserve_v4_metadata.rs",
+        "binary": "src/bin/reserve_v4_metadata.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": true,
+      "notes": "Replayed read-only with --check; an audit hook refuses proof paths."
+    },
+    {
+      "path": "tools/self_containment_status.py",
+      "sha256": "260f6894de202b63328b5a88b9d0b740e1df083c3a0fae5e7db9dff9f082dca3",
+      "bytes": 22461,
+      "role": "admission gate: strict per-row self-containment admission status over all official_accepted rows",
+      "native_counterpart": {
+        "module": "src/tools/self_containment_status.rs",
+        "binary": "src/bin/self_containment_status.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": true,
+      "notes": "Replayed on the committed coverage ledger, scanner report and allowlist over all 279 official_accepted rows; reads no answer text."
+    },
+    {
+      "path": "tools/proof_access.py",
+      "sha256": "101ee5e7ca2dc43400aec9385b151fe3f6e1d63c157bf2d991f05e68a3a9830c",
+      "bytes": 25093,
+      "role": "proof access gate: default-deny metadata-only status for proof roots with logged unlock exposure",
+      "native_counterpart": {
+        "module": "src/tools/proof_access.rs",
+        "binary": "src/bin/proof_access.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "notes": "Harness replays status only on bounded synthetic unlocked/locked temporary roots; the real proof tree and .bench/ml_files are never locked, unlocked, listed or opened."
+    },
+    {
+      "path": "tools/redteam_corpus.py",
+      "sha256": "dec36633410b59b08dc62d1067ba2474d14f1f809afcb762e121eb8728352dd0",
+      "bytes": 70640,
+      "role": "adversarial admission/security gate: 12-category, 30-attack permanent refusal corpus",
+      "native_counterpart": {
+        "module": "src/tools/redteam_corpus.rs",
+        "binary": "src/bin/redteam_corpus.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": true,
+      "notes": "Decision records are compared canonically and byte-identically; raw command-surface differences and the one documented excerpt difference are recorded in the exact diff ledger, never silently normalized."
+    },
+    {
+      "path": "tools/redteam_pipeline.py",
+      "sha256": "e38a684a20b4c48db4e6cb08dfb678dcbb663b3ad5c6d6ff32b0101cb6a5d205",
+      "bytes": 93634,
+      "role": "adversarial admission/security gate: 7-category, 109-attack pipeline refusal suite",
+      "native_counterpart": {
+        "module": "src/tools/redteam_pipeline.rs",
+        "binary": "src/bin/redteam_pipeline.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": true,
+      "notes": "Decision records are compared canonically and byte-identically; raw command-surface differences and the one documented excerpt difference are recorded in the exact diff ledger, never silently normalized."
+    },
+    {
+      "path": "tools/sealed_report.py",
+      "sha256": "948dd10d051c33265be158a5a286f802011bd55e334a259628dc31c1907d4144",
+      "bytes": 47195,
+      "role": "sealed reporting gate: deterministic sealed-population summary JSON and Markdown over committed sealed results",
+      "native_counterpart": {
+        "module": "src/tools/sealed_report.rs",
+        "binary": "src/bin/sealed_report.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": true,
+      "notes": "Replayed with identical temporary --json-out/--md-out paths; generated JSON and Markdown bytes are compared."
+    },
+    {
+      "path": "tools/answer_self_containment.py",
+      "sha256": "cd3ad48c85292adaf77211550a0b2fc25953d0a45d71ab1761a8e3556c14682d",
+      "bytes": 27544,
+      "role": "admission gate reference scanner: static answer/query self-containment scanning and allowlist policy",
+      "native_counterpart": {
+        "module": "src/tools/answer_self_containment.rs",
+        "binary": "src/bin/answer_self_containment.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "notes": "Reads answer text (answer.fed) on the real repository; it is retained as a frozen oracle but the replay harness must not run it against the real repository."
+    },
+    {
+      "path": "tools/self_containment_replay.py",
+      "sha256": "cf4d60115e0b80acd6567789a8972b295a24b0b631af1dcb80568cabae7bb4bf",
+      "bytes": 50089,
+      "role": "admission gate reference replay driver: self-containment observation replay and transcript verification",
+      "native_counterpart": {
+        "module": "src/tools/self_containment_replay.rs",
+        "binary": "src/bin/self_containment_replay.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "notes": "Reads answer observations/answer.fed on the real repository; it is retained as a frozen oracle but the replay harness must not run it against the real repository."
+    }
+  ]
+}

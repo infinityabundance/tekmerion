@@ -1,0 +1,50 @@
+| case | kind | python rc | native rc | counts | result |
+|---|---|---:|---:|---|---|
+| summary | all | - | - | cases=47 passed=47 failed=0 mismatches=0 redteam_diff_entries=143 | pass |
+| `sealed_report` | byte-identical | 0 | 0 | rows=47 targets=47 populations=2 emitted=0 refused=47 crashed=0 expectation_correct=0 sources=11 | byte-identical |
+| `self_containment_status_summary` | byte-identical | 0 | 0 | official_accepted=279 self_contained_accepted=246 pending_repair_unbound=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37 | byte-identical |
+| `self_containment_status_write` | byte-identical | 0 | 0 | official_accepted=279 self_contained_accepted=246 pending_repair_unbound=33 rows=279 | byte-identical |
+| `select_sealed_targets` | byte-identical | 0 | 0 | candidate_count=230 selected=12 targets=12 touched_ops=66 exclusions=218 | byte-identical |
+| `classify_sealed_targets` | byte-identical | 0 | 0 | targets=12 stratum_S1=0 stratum_S2=3 stratum_S3=7 stratum_S4=2 manifest_sha256=4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605 | byte-identical |
+| `reserve_populations__live__live` | byte-identical | 0 | 0 | pair_valid=true refused=false rows=33 total=33 v4_eligible=4 v4_ineligible=29 v4_witness_eligible=5 eligible_in_active_reserve=4 spent_excluded=1 voided_but_restored=0 states={3} | byte-identical |
+| `reserve_populations__live__sealed-reserve-spent-pre-reserve3` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__live__sealed-reserve-spent-pre-reserve3-attempt2` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__live__sealed-reserve-spent-reserve3-attempt1` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__live__sealed-reserve-spent` | byte-identical | 0 | 0 | pair_valid=true refused=false rows=33 total=33 v4_eligible=4 v4_ineligible=29 v4_witness_eligible=5 eligible_in_active_reserve=4 spent_excluded=1 voided_but_restored=0 states={3} | byte-identical |
+| `reserve_populations__sealed-reserve-v1__live` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v1__sealed-reserve-spent-pre-reserve3` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v1__sealed-reserve-spent-pre-reserve3-attempt2` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v1__sealed-reserve-spent-reserve3-attempt1` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v1__sealed-reserve-spent` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v2__live` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v2__sealed-reserve-spent-pre-reserve3` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v2__sealed-reserve-spent-pre-reserve3-attempt2` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v2__sealed-reserve-spent-reserve3-attempt1` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v2__sealed-reserve-spent` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v3__live` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v3__sealed-reserve-spent-pre-reserve3` | byte-identical | 0 | 0 | pair_valid=true refused=false rows=33 total=33 v4_eligible=5 v4_ineligible=28 v4_witness_eligible=5 eligible_in_active_reserve=5 spent_excluded=0 voided_but_restored=0 states={2} | byte-identical |
+| `reserve_populations__sealed-reserve-v3__sealed-reserve-spent-pre-reserve3-attempt2` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v3__sealed-reserve-spent-reserve3-attempt1` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v3__sealed-reserve-spent` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v4__live` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v4__sealed-reserve-spent-pre-reserve3` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v4__sealed-reserve-spent-pre-reserve3-attempt2` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v4__sealed-reserve-spent-reserve3-attempt1` | byte-identical | 0 | 0 | pair_valid=true refused=false rows=33 total=33 v4_eligible=4 v4_ineligible=29 v4_witness_eligible=5 eligible_in_active_reserve=4 spent_excluded=1 voided_but_restored=0 states={3} | byte-identical |
+| `reserve_populations__sealed-reserve-v4__sealed-reserve-spent` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v5__live` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v5__sealed-reserve-spent-pre-reserve3` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v5__sealed-reserve-spent-pre-reserve3-attempt2` | byte-identical | 0 | 0 | pair_valid=true refused=false rows=33 total=33 v4_eligible=5 v4_ineligible=28 v4_witness_eligible=5 eligible_in_active_reserve=5 spent_excluded=0 voided_but_restored=1 states={3} | byte-identical |
+| `reserve_populations__sealed-reserve-v5__sealed-reserve-spent-reserve3-attempt1` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve-v5__sealed-reserve-spent` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve__live` | byte-identical | 0 | 0 | pair_valid=true refused=false rows=33 total=33 v4_eligible=4 v4_ineligible=29 v4_witness_eligible=5 eligible_in_active_reserve=4 spent_excluded=1 voided_but_restored=0 states={3} | byte-identical |
+| `reserve_populations__sealed-reserve__sealed-reserve-spent-pre-reserve3` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve__sealed-reserve-spent-pre-reserve3-attempt2` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve__sealed-reserve-spent-reserve3-attempt1` | byte-identical | 1 | 1 | pair_valid=false refused=true rows=0 | byte-identical |
+| `reserve_populations__sealed-reserve__sealed-reserve-spent` | byte-identical | 0 | 0 | pair_valid=true refused=false rows=33 total=33 v4_eligible=4 v4_ineligible=29 v4_witness_eligible=5 eligible_in_active_reserve=4 spent_excluded=1 voided_but_restored=0 states={3} | byte-identical |
+| `reserve_scope` | byte-identical | 0 | 0 | classes=9 classes_with_witness=3 valid_witnesses=18 | byte-identical |
+| `reserve_scope_v4` | byte-identical | 0 | 0 | rows=33 total=33 eligible=5 eligible_ids=5 | byte-identical |
+| `reserve_v4_metadata_check` | byte-identical | 0 | 0 | check_ok=true contracts_rows=33 witness_classes=9 witnesses_annotated=18 | byte-identical |
+| `proof_access_status_unlocked` | byte-identical | 1 | 1 | locked=false roots=2 files=3 dirs=3 status_rc=1 content_read=false state_manifest_used_for_locked=false | byte-identical |
+| `proof_access_status_locked` | byte-identical | 0 | 0 | locked=true roots=2 files=null dirs=null status_rc=0 content_read=false state_manifest_used_for_locked=false | byte-identical |
+| `redteam_corpus` | redteam-decision-canonical | 0 | 0 | attacks=30 refused=30 not_refused=0 command_diffs=30 excerpt_exact=29 excerpt_documented=1 evidence_sha256_diffs=1 diff_entries=32 categories_covered=12 categories_required=12 reported_total=30 | decision-canonical; documented raw diffs=32 |
+| `redteam_pipeline` | redteam-decision-canonical | 0 | 0 | attacks=109 refused=109 not_refused=0 command_diffs=109 excerpt_exact=108 excerpt_documented=1 evidence_sha256_diffs=1 diff_entries=111 reported_total=109 | decision-canonical; documented raw diffs=111 |

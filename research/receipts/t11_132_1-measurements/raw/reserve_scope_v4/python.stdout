@@ -1,0 +1,691 @@
+{
+  "counts": {
+    "eligible": 5,
+    "total": 33
+  },
+  "eligible_ids_sorted": [
+    "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+    "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+    "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+    "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+  ],
+  "rows": [
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'modular_inverse'; fail closed",
+      "shape_class": "modular_inverse",
+      "task": "arm.bignum_modinv.BIGNUM_MODINV_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": true,
+      "invalid_witnesses": [
+        {
+          "index": 0,
+          "reason": "v4 witness/target contract mismatch: modulus_class.residue_class target='multi_limb' witness='single_small_limb'",
+          "task": "arm.bignum_tomont_dev_n6.P_TOMONT_DEV_N6_CORRECT"
+        },
+        {
+          "index": 1,
+          "reason": "v4 witness/target contract mismatch: modulus_class.residue_class target='multi_limb' witness='single_small_limb'",
+          "task": "x86.bignum_tomont_x86_n6.P_TOMONT_X86_N6_CORRECT"
+        },
+        {
+          "index": 2,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=6 witness=9; modulus_class.residue_class target='multi_limb' witness='single_small_limb'",
+          "task": "arm.bignum_tomont_dev_n9.P_TOMONT_DEV_N9_CORRECT"
+        },
+        {
+          "index": 4,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=6 witness=9; modulus_class.residue_class target='multi_limb' witness='power_of_two_shift'",
+          "task": "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT"
+        },
+        {
+          "index": 5,
+          "reason": "witness arch mismatch: witness='x86' target='arm'",
+          "task": "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT"
+        }
+      ],
+      "reason": "1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for forward_montgomery_conversion",
+      "shape_class": "forward_montgomery_conversion",
+      "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "valid_witness_count": 1,
+      "valid_witnesses": [
+        {
+          "arch": "arm",
+          "evidence_pointer": "research/receipts/xcii727-sealed-clean-tomont-reclose.md; private dev corpus research/dev-corpus/tomont-real/ (sealed-clean cold configuration)",
+          "human_proof_consulted": false,
+          "routine": "arm.bignum_tomont_real_p384",
+          "source_class": "private_dev_corpus",
+          "task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+          "theorem": "P_TOMONT_REAL_P384_CORRECT",
+          "v4_metadata": {
+            "modulus_class": {
+              "modulus_bits": 384,
+              "modulus_symbol": "p_384",
+              "residue_2exp_exp_mod_p": "340282367000166625977638945021017194497",
+              "residue_bit_length": 129,
+              "residue_class": "multi_limb",
+              "word_boundary_mersenne": false
+            },
+            "operation_class": "forward_montgomery_conversion",
+            "preconditions": {
+              "guard_bound_bits": null,
+              "guard_expression": null,
+              "guard_shape": "unguarded",
+              "limb_count": 6,
+              "reduction_requirement": "forward_multiply_mod_reduction"
+            },
+            "rule_version": "v4",
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "source": {
+              "kind": "private dev-corpus query and manifest modulus",
+              "manifest_sha256": "6b243037a4b67542e69e8b771581a88948a7cbf1b93965236bd43f06d6fa76d3",
+              "modulus_decimal": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+              "modulus_source": "research/dev-corpus/tomont-real/manifest.json",
+              "modulus_symbol": "p_384",
+              "query_path": "research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt",
+              "query_sha256": "c417de2a5c04301292e06191c281e4e3014b763555461a1f8126248827c628f0"
+            }
+          },
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338",
+          "verdict_receipt": "research/receipts/xcii727-sealed-clean-tomont-reclose.md",
+          "verdict_receipt_sha256": "fe6381bce9d76d3d46c50ebb4a14c670c1bae93810104bc4c64a955a1d06b61b"
+        }
+      ],
+      "witness_present": true
+    },
+    {
+      "in_scope": true,
+      "invalid_witnesses": [
+        {
+          "index": 0,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=9 witness=6; modulus_class.residue_class target='power_of_two_shift' witness='single_small_limb'",
+          "task": "arm.bignum_tomont_dev_n6.P_TOMONT_DEV_N6_CORRECT"
+        },
+        {
+          "index": 1,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=9 witness=6; modulus_class.residue_class target='power_of_two_shift' witness='single_small_limb'",
+          "task": "x86.bignum_tomont_x86_n6.P_TOMONT_X86_N6_CORRECT"
+        },
+        {
+          "index": 2,
+          "reason": "v4 witness/target contract mismatch: modulus_class.residue_class target='power_of_two_shift' witness='single_small_limb'",
+          "task": "arm.bignum_tomont_dev_n9.P_TOMONT_DEV_N9_CORRECT"
+        },
+        {
+          "index": 3,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=9 witness=6; modulus_class.residue_class target='power_of_two_shift' witness='multi_limb'",
+          "task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT"
+        },
+        {
+          "index": 5,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=9 witness=6; modulus_class.residue_class target='power_of_two_shift' witness='multi_limb'",
+          "task": "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT"
+        }
+      ],
+      "reason": "1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for forward_montgomery_conversion",
+      "shape_class": "forward_montgomery_conversion",
+      "task": "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+      "valid_witness_count": 1,
+      "valid_witnesses": [
+        {
+          "arch": "arm",
+          "evidence_pointer": "research/receipts/xcii727-sealed-clean-tomont-reclose.md; private dev corpus research/dev-corpus/tomont-real/ (sealed-clean cold configuration)",
+          "human_proof_consulted": false,
+          "routine": "arm.bignum_tomont_real_p521",
+          "source_class": "private_dev_corpus",
+          "task": "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT",
+          "theorem": "P_TOMONT_REAL_P521_CORRECT",
+          "v4_metadata": {
+            "modulus_class": {
+              "modulus_bits": 521,
+              "modulus_symbol": "p_521",
+              "residue_2exp_exp_mod_p": "36028797018963968",
+              "residue_bit_length": 56,
+              "residue_class": "power_of_two_shift",
+              "word_boundary_mersenne": false
+            },
+            "operation_class": "forward_montgomery_conversion",
+            "preconditions": {
+              "guard_bound_bits": null,
+              "guard_expression": null,
+              "guard_shape": "unguarded",
+              "limb_count": 9,
+              "reduction_requirement": "forward_multiply_mod_reduction"
+            },
+            "rule_version": "v4",
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "source": {
+              "kind": "private dev-corpus query and manifest modulus",
+              "manifest_sha256": "6b243037a4b67542e69e8b771581a88948a7cbf1b93965236bd43f06d6fa76d3",
+              "modulus_decimal": "6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151",
+              "modulus_source": "research/dev-corpus/tomont-real/manifest.json",
+              "modulus_symbol": "p_521",
+              "query_path": "research/dev-corpus/tomont-real/query_bignum_tomont_real_p521.txt",
+              "query_sha256": "5cb09d46681aee6592392b1631c82e844fc93fd165297bf33ac9b272942fe524"
+            }
+          },
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P521_CORRECT conclusion_sha256=98ca83d52d400aec33297f38d79f3339ec54054727cde756df6184a73305a837 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=cccee769a29654dd10e789d51e2cc2bf4292fb7017ff4fe0834576fcfe95ca10",
+          "verdict_receipt": "research/receipts/xcii727-sealed-clean-tomont-reclose.md",
+          "verdict_receipt_sha256": "fe6381bce9d76d3d46c50ebb4a14c670c1bae93810104bc4c64a955a1d06b61b"
+        }
+      ],
+      "witness_present": true
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'post_quantum_mldsa'; fail closed",
+      "shape_class": "post_quantum_mldsa",
+      "task": "arm.mldsa_intt.MLDSA_INTT_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'post_quantum_mlkem'; fail closed",
+      "shape_class": "post_quantum_mlkem",
+      "task": "arm.mlkem_basemul_k3.MLKEM_BASEMUL_K3_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'post_quantum_mlkem'; fail closed",
+      "shape_class": "post_quantum_mlkem",
+      "task": "arm.mlkem_intt.MLKEM_INTT_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'post_quantum_mlkem'; fail closed",
+      "shape_class": "post_quantum_mlkem",
+      "task": "arm.mlkem_tobytes.MLKEM_TOBYTES_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p256_montjadd_alt.P256_MONTJADD_ALT_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p256_montjmixadd_alt.P256_MONTJMIXADD_ALT_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p256_montjscalarmul.P256_MONTJSCALARMUL_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p256_montjscalarmul_alt.P256_MONTJSCALARMUL_ALT_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p256_scalarmul.P256_SCALARMUL_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p384_montjadd_alt.P384_MONTJADD_ALT_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p384_montjscalarmul.P384_MONTJSCALARMUL_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p521_jscalarmul.P521_JSCALARMUL_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": true,
+      "invalid_witnesses": [
+        {
+          "index": 0,
+          "reason": "v4 witness/target contract mismatch: preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=320; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='multi_limb' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True",
+          "task": "x86.bignum_cmul_x86_n6.P_CMUL_X86_N6_CORRECT"
+        },
+        {
+          "index": 1,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=6 witness=9; preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=512; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='multi_limb' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True",
+          "task": "x86.bignum_cmul_x86_n9.P_CMUL_X86_N9_CORRECT"
+        },
+        {
+          "index": 2,
+          "reason": "v4 witness/target contract mismatch: preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=320; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='multi_limb' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True",
+          "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+        },
+        {
+          "index": 3,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=6 witness=9; preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=512; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='multi_limb' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True",
+          "task": "arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT"
+        },
+        {
+          "index": 5,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=6 witness=9; modulus_class.residue_class target='multi_limb' witness='power_of_two_shift'",
+          "task": "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT"
+        }
+      ],
+      "reason": "1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for constant_multiply_mod",
+      "shape_class": "constant_multiply_mod",
+      "task": "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+      "valid_witness_count": 1,
+      "valid_witnesses": [
+        {
+          "arch": "x86",
+          "evidence_pointer": "research/receipts/xcii720-cmul-real-witnesses.md section 3; private dev corpus research/dev-corpus/cmul-real/",
+          "human_proof_consulted": false,
+          "routine": "x86.bignum_cmul_real_x86_p384",
+          "source_class": "private_dev_corpus",
+          "task": "x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT",
+          "theorem": "P_CMUL_REAL_X86_P384_CORRECT",
+          "v4_metadata": {
+            "modulus_class": {
+              "modulus_bits": 384,
+              "modulus_symbol": "p_cmul_real_p384",
+              "residue_2exp_exp_mod_p": "340282367000166625977638945021017194497",
+              "residue_bit_length": 129,
+              "residue_class": "multi_limb",
+              "word_boundary_mersenne": false
+            },
+            "operation_class": "constant_multiply_mod",
+            "preconditions": {
+              "guard_bound_bits": null,
+              "guard_expression": "p_cmul_real_p384",
+              "guard_shape": "a_lt_p",
+              "limb_count": 6,
+              "reduction_requirement": "full_modular_reduction"
+            },
+            "rule_version": "v4",
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "source": {
+              "kind": "private dev-corpus query and manifest modulus",
+              "manifest_sha256": "9fe8ec6781657f25cba141e053395cd8c89efce3e0abc3a09ab81804e6cf1c07",
+              "modulus_decimal": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+              "modulus_source": "research/dev-corpus/cmul-real/manifest.json",
+              "modulus_symbol": "p_cmul_real_p384",
+              "query_path": "research/dev-corpus/cmul-real/query_bignum_cmul_real_x86_p384.txt",
+              "query_sha256": "0ab1682f37e880770a254ef7d2f349cb94c708edf7c3c4f3690738c5293c80c2"
+            }
+          },
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=P_CMUL_REAL_X86_P384_CORRECT conclusion_sha256=d5c56d4812d436ff64254818080f7dc2fe4838a689b8ef00b2b7d50614757df9 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=fba2f67a45bfcd16c596d5216c62ccd76645b8be5ca47158f8068027ca7346d1",
+          "verdict_receipt": "research/receipts/xcii720-cmul-real-witnesses.md",
+          "verdict_receipt_sha256": "fd98fc5c7fbd0b8e9def191b015e14c958f00e5cae0936097fdde263ce389241"
+        }
+      ],
+      "witness_present": true
+    },
+    {
+      "in_scope": true,
+      "invalid_witnesses": [
+        {
+          "index": 0,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=9 witness=6; preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=320; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='power_of_two_shift' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True",
+          "task": "x86.bignum_cmul_x86_n6.P_CMUL_X86_N6_CORRECT"
+        },
+        {
+          "index": 1,
+          "reason": "v4 witness/target contract mismatch: preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=512; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='power_of_two_shift' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True",
+          "task": "x86.bignum_cmul_x86_n9.P_CMUL_X86_N9_CORRECT"
+        },
+        {
+          "index": 2,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=9 witness=6; preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=320; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='power_of_two_shift' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True",
+          "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT"
+        },
+        {
+          "index": 3,
+          "reason": "v4 witness/target contract mismatch: preconditions.guard_shape target='a_lt_p' witness='a_lt_2exp_k'; preconditions.guard_bound_bits target=None witness=512; preconditions.reduction_requirement target='full_modular_reduction' witness='product_below_modulus'; modulus_class.residue_class target='power_of_two_shift' witness='single_small_limb'; modulus_class.word_boundary_mersenne target=False witness=True",
+          "task": "arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT"
+        },
+        {
+          "index": 4,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=9 witness=6; modulus_class.residue_class target='power_of_two_shift' witness='multi_limb'",
+          "task": "x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT"
+        }
+      ],
+      "reason": "1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for constant_multiply_mod",
+      "shape_class": "constant_multiply_mod",
+      "task": "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+      "valid_witness_count": 1,
+      "valid_witnesses": [
+        {
+          "arch": "x86",
+          "evidence_pointer": "research/receipts/xcii720-cmul-real-witnesses.md section 3; private dev corpus research/dev-corpus/cmul-real/",
+          "human_proof_consulted": false,
+          "routine": "x86.bignum_cmul_real_x86_p521",
+          "source_class": "private_dev_corpus",
+          "task": "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT",
+          "theorem": "P_CMUL_REAL_X86_P521_CORRECT",
+          "v4_metadata": {
+            "modulus_class": {
+              "modulus_bits": 521,
+              "modulus_symbol": "p_cmul_real_p521",
+              "residue_2exp_exp_mod_p": "36028797018963968",
+              "residue_bit_length": 56,
+              "residue_class": "power_of_two_shift",
+              "word_boundary_mersenne": false
+            },
+            "operation_class": "constant_multiply_mod",
+            "preconditions": {
+              "guard_bound_bits": null,
+              "guard_expression": "p_cmul_real_p521",
+              "guard_shape": "a_lt_p",
+              "limb_count": 9,
+              "reduction_requirement": "full_modular_reduction"
+            },
+            "rule_version": "v4",
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "source": {
+              "kind": "private dev-corpus query and manifest modulus",
+              "manifest_sha256": "9fe8ec6781657f25cba141e053395cd8c89efce3e0abc3a09ab81804e6cf1c07",
+              "modulus_decimal": "6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151",
+              "modulus_source": "research/dev-corpus/cmul-real/manifest.json",
+              "modulus_symbol": "p_cmul_real_p521",
+              "query_path": "research/dev-corpus/cmul-real/query_bignum_cmul_real_x86_p521.txt",
+              "query_sha256": "99c372e73b929c845d738fb481d2221c977e5dc0869840c929b27030ca34f40f"
+            }
+          },
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=P_CMUL_REAL_X86_P521_CORRECT conclusion_sha256=fc4cb3a3d5a793484b6011b278a2d3428d505056f191c9dcbb1a34aad2d1ef7f hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=c5d1a0cdec83f9b5951696d831479a15e018399e17ede50c37f217b21c90c2a8",
+          "verdict_receipt": "research/receipts/xcii720-cmul-real-witnesses.md",
+          "verdict_receipt_sha256": "fd98fc5c7fbd0b8e9def191b015e14c958f00e5cae0936097fdde263ce389241"
+        }
+      ],
+      "witness_present": true
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'variable_length_montgomery_reduction'; fail closed",
+      "shape_class": "variable_length_montgomery_reduction",
+      "task": "x86.bignum_emontredc_8n.BIGNUM_EMONTREDC_8N_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": true,
+      "invalid_witnesses": [
+        {
+          "index": 0,
+          "reason": "v4 witness/target contract mismatch: modulus_class.residue_class target='multi_limb' witness='single_small_limb'",
+          "task": "arm.bignum_tomont_dev_n6.P_TOMONT_DEV_N6_CORRECT"
+        },
+        {
+          "index": 1,
+          "reason": "v4 witness/target contract mismatch: modulus_class.residue_class target='multi_limb' witness='single_small_limb'",
+          "task": "x86.bignum_tomont_x86_n6.P_TOMONT_X86_N6_CORRECT"
+        },
+        {
+          "index": 2,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=6 witness=9; modulus_class.residue_class target='multi_limb' witness='single_small_limb'",
+          "task": "arm.bignum_tomont_dev_n9.P_TOMONT_DEV_N9_CORRECT"
+        },
+        {
+          "index": 3,
+          "reason": "witness arch mismatch: witness='arm' target='x86'",
+          "task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT"
+        },
+        {
+          "index": 4,
+          "reason": "v4 witness/target contract mismatch: preconditions.limb_count target=6 witness=9; modulus_class.residue_class target='multi_limb' witness='power_of_two_shift'",
+          "task": "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT"
+        }
+      ],
+      "reason": "1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for forward_montgomery_conversion",
+      "shape_class": "forward_montgomery_conversion",
+      "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "valid_witness_count": 1,
+      "valid_witnesses": [
+        {
+          "arch": "x86",
+          "evidence_pointer": "research/receipts/xcii727-sealed-clean-tomont-reclose.md; private dev corpus research/dev-corpus/tomont-real/ (sealed-clean cold configuration)",
+          "human_proof_consulted": false,
+          "routine": "x86.bignum_tomont_real_x86_p384",
+          "source_class": "private_dev_corpus",
+          "task": "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT",
+          "theorem": "P_TOMONT_REAL_X86_P384_CORRECT",
+          "v4_metadata": {
+            "modulus_class": {
+              "modulus_bits": 384,
+              "modulus_symbol": "p_384",
+              "residue_2exp_exp_mod_p": "340282367000166625977638945021017194497",
+              "residue_bit_length": 129,
+              "residue_class": "multi_limb",
+              "word_boundary_mersenne": false
+            },
+            "operation_class": "forward_montgomery_conversion",
+            "preconditions": {
+              "guard_bound_bits": null,
+              "guard_expression": null,
+              "guard_shape": "unguarded",
+              "limb_count": 6,
+              "reduction_requirement": "forward_multiply_mod_reduction"
+            },
+            "rule_version": "v4",
+            "schema": "tekmerion.reserve-witness-metadata/v4",
+            "source": {
+              "kind": "private dev-corpus query and manifest modulus",
+              "manifest_sha256": "6b243037a4b67542e69e8b771581a88948a7cbf1b93965236bd43f06d6fa76d3",
+              "modulus_decimal": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+              "modulus_source": "research/dev-corpus/tomont-real/manifest.json",
+              "modulus_symbol": "p_384",
+              "query_path": "research/dev-corpus/tomont-real/query_bignum_tomont_real_x86_p384.txt",
+              "query_sha256": "aff04fd85149356bf489ae530f5621bdec0f73a17ee60144e32079ed87519d18"
+            }
+          },
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_X86_P384_CORRECT conclusion_sha256=bef834eb4add1d336be1174ae2a1a021782ecb634a802e52311bc6f3122b3bac hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=5e6701920150a407e3cff845523dc16fbf8a634d2d3b2e1a79d2b0d6b1fabd93",
+          "verdict_receipt": "research/receipts/xcii727-sealed-clean-tomont-reclose.md",
+          "verdict_receipt_sha256": "fe6381bce9d76d3d46c50ebb4a14c670c1bae93810104bc4c64a955a1d06b61b"
+        }
+      ],
+      "witness_present": true
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'post_quantum_mldsa'; fail closed",
+      "shape_class": "post_quantum_mldsa",
+      "task": "x86.mldsa_pointwise_acc_l7.MLDSA_POINTWISE_ACC_L7_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'post_quantum_mldsa'; fail closed",
+      "shape_class": "post_quantum_mldsa",
+      "task": "x86.mldsa_reduce.MLDSA_REDUCE_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'post_quantum_mlkem'; fail closed",
+      "shape_class": "post_quantum_mlkem",
+      "task": "x86.mlkem_intt.MLKEM_INTT_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'post_quantum_mlkem'; fail closed",
+      "shape_class": "post_quantum_mlkem",
+      "task": "x86.mlkem_ntt.MLKEM_NTT_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'post_quantum_mlkem'; fail closed",
+      "shape_class": "post_quantum_mlkem",
+      "task": "x86.mlkem_tobytes.MLKEM_TOBYTES_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'post_quantum_mlkem'; fail closed",
+      "shape_class": "post_quantum_mlkem",
+      "task": "x86.mlkem_unpack.MLKEM_UNPACK_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p256_montjadd.P256_MONTJADD_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p256_montjmixadd.P256_MONTJMIXADD_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p256_scalarmul_alt.P256_SCALARMUL_ALT_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p256_scalarmulbase.P256_SCALARMULBASE_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p256_scalarmulbase_alt.P256_SCALARMULBASE_ALT_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p384_montjadd_alt.P384_MONTJADD_ALT_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p521_jadd.P521_JADD_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    },
+    {
+      "in_scope": false,
+      "invalid_witnesses": [],
+      "reason": "v4 target contract unsupported: v4 rule not defined for query shape class 'curve_group_point_scalar'; fail closed",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p521_jscalarmul_alt.P521_JSCALARMUL_ALT_CORRECT",
+      "valid_witness_count": 0,
+      "valid_witnesses": [],
+      "witness_present": false
+    }
+  ],
+  "schema_version": "v4"
+}

@@ -1,0 +1,16 @@
+limit_bytes=8388608
+files=230
+max_bytes=177213
+max_path=research/receipts/t11_132_1-measurements/oracle_parity_replay.json
+over_limit=0
+max_list:
+177213 research/receipts/t11_132_1-measurements/oracle_parity_replay.json
+165427 research/receipts/t11_132_1-measurements/raw/self_containment_status_write/python.json
+165427 research/receipts/t11_132_1-measurements/raw/self_containment_status_write/native.json
+143021 research/receipts/t11_132_1-measurements/oracle_parity_ledger.json
+108667 research/receipts/t11_132_1-measurements/raw/redteam_pipeline/python.stdout
+106708 research/receipts/t11_132_1-measurements/raw/redteam_pipeline/native.stdout
+98203 research/receipts/t11_132_1-measurements/raw/classify_sealed_targets/python.strata
+98203 research/receipts/t11_132_1-measurements/raw/classify_sealed_targets/native.strata
+54684 research/receipts/t11_132_1-measurements/raw/self_containment_status_write/python.md
+54684 research/receipts/t11_132_1-measurements/raw/self_containment_status_write/native.md

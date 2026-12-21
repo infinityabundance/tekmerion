@@ -1,0 +1,705 @@
+{
+  "all_categories_covered": true,
+  "all_refused": true,
+  "attacks": [
+    {
+      "actual_outcome": "rc=4 refused-token=does not match the sealed query",
+      "actual_rc": 4,
+      "attack": "supply a weakened theorem statement whose digest differs from the frozen manifest query digest",
+      "category": "modified_theorem_statement",
+      "command": "/mnt/1tb_kingston/Tekmerion/tools/sealed_capture_binding.sh lookup --task arm.bignum_demo.DEMO_CORRECT --manifest '<TMP>/mt-binding/manifest.json' --query '<TMP>/mt-binding/modified-statement.txt'",
+      "evidence_excerpt": "sealed-binding: query sha256 bc9ab888ee3475454a1dfa0c793c50c189fc4e11d29cf3ea04ae73b81c608018 does not match the sealed query 870ee7adc7c5bb84cd070fb4fedeb1c6e02d0a49ffea19080dc8f9b3888e30a2",
+      "evidence_sha256": "cf76330e98c31392913e2d5aa7bfa6c1f0347f21582b50ae0b94813baea697bd",
+      "expected_refusal": "sealed_capture_binding lookup refuses rc 4: query does not match the sealed query",
+      "id": "mt-binding-modified-query",
+      "refused": true,
+      "target": "tools/sealed_capture_binding.sh lookup"
+    },
+    {
+      "actual_outcome": "statement_dimension=no reason=conclusion-mismatch:adjudicated=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "actual_rc": null,
+      "attack": "adjudicated conclusion digest differs from the specification-derived expected statement digest",
+      "category": "modified_theorem_statement",
+      "command": "python3 -c 'import evidence_dimensions as ed; ed.statement_dimension(task, expected)'",
+      "evidence_excerpt": "statement_dimension=no reason=conclusion-mismatch:adjudicated=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evidence_sha256": "c74c14d00dc12864bf56ea77ad6ea2854c97bb44561a4712be9c237467fbec57",
+      "expected_refusal": "statement_bound is no with conclusion-mismatch",
+      "id": "mt-statement-dimension-adjudicated-mismatch",
+      "refused": true,
+      "target": "tools/evidence_dimensions.py:statement_dimension"
+    },
+    {
+      "actual_outcome": "artifact_bound=no reason=sha256-mismatch:recorded=1eab70c5cdae98a5bd14141fc48e8b9e8ab3e8263a558ec92f3c85b3eaac8d7d:current=ffb73ddc70d493bbfb9f044d0c6301a1012f66ec9fe8bc2ec28a0b725d69049d",
+      "actual_rc": null,
+      "attack": "bound machine object bytes do not match the recorded artifact-binding sha256",
+      "category": "substituted_machine_artifact",
+      "command": "python3 -c 'import evidence_dimensions as ed; ed.artifact_binding(task, bindings)'",
+      "evidence_excerpt": "artifact_bound=no reason=sha256-mismatch:recorded=1eab70c5cdae98a5bd14141fc48e8b9e8ab3e8263a558ec92f3c85b3eaac8d7d:current=ffb73ddc70d493bbfb9f044d0c6301a1012f66ec9fe8bc2ec28a0b725d69049d",
+      "evidence_sha256": "b1b85bcf17a2c10bbb8fa4e59280c620ce25b059c56442e9840e9d149ba8b0f7",
+      "expected_refusal": "artifact_bound is no with sha256-mismatch",
+      "id": "sm-artifact-binding-sha256-mismatch",
+      "refused": true,
+      "target": "tools/evidence_dimensions.py:artifact_binding"
+    },
+    {
+      "actual_outcome": "rc=3 refused-token=object-digest-mismatch",
+      "actual_rc": 3,
+      "attack": "supply a different valid ELF machine artifact whose sha256 differs from the artifact binding",
+      "category": "substituted_machine_artifact",
+      "command": "/usr/bin/python3 /mnt/1tb_kingston/Tekmerion/tools/sealed_clean_capture.py --task arm.bignum_add.BIGNUM_ADD_CORRECT --arch arm --statement '<TMP>/sm-capture/statement.txt' --answer '<TMP>/sm-capture/answer.txt' --object '<TMP>/sm-capture/object.o' --image-dir '<TMP>/sm-capture/image' --workdir '<TMP>/sm-capture/workdir' --expected-statements '<TMP>/sm-capture/expected-statements.csv' --artifact-bindings '<TMP>/sm-capture/artifact-bindings.csv' --sealed-manifest '<TMP>/sm-capture/sealed-manifest.json' --adjudicator '<TMP>/sm-capture/adjudicator' --server-socket '<TMP>/sm-capture/server.sock'",
+      "evidence_excerpt": "sealed_clean_capture: refused: object-digest-mismatch:9ff73329ac4018156cfe808084ab1d11edefb528f011ac1b0be6e0ba404b2892:2be0e86fbbd9332f25231173ce2ba852c090c1f9d0a6cf261cb31917fc6d94f3",
+      "evidence_sha256": "fb7ce74eae91d927d2558a0e07836c5aeef68599fe6b6c6f57e282ee72a0c9e4",
+      "expected_refusal": "sealed_clean_capture refuses object-digest-mismatch before build/kernel",
+      "id": "sm-capture-substituted-object",
+      "refused": true,
+      "target": "tools/sealed_clean_capture.py"
+    },
+    {
+      "actual_outcome": "SnapshotRefusal:layer-object-hash-mismatch: <TMP>/cs-layer/store/objects/3e85ccdf14058a995638adde94ba2d4206099ed0d93ea17f06898d8bd714a878.json: got=5acb4a146801c31016cf304bccd13365094938bd1fcfe5a3f18ca41e83cf1ca0",
+      "actual_rc": null,
+      "attack": "contaminate a content-addressed layer object with an extra byte while restoring read-only mode",
+      "category": "contaminated_snapshot",
+      "command": "python3 -c 'import math_state_snapshot as ms; store.verify_snapshot(digest)'",
+      "evidence_excerpt": "SnapshotRefusal:layer-object-hash-mismatch: <TMP>/cs-layer/store/objects/3e85ccdf14058a995638adde94ba2d4206099ed0d93ea17f06898d8bd714a878.json: got=5acb4a146801c31016cf304bccd13365094938bd1fcfe5a3f18ca41e83cf1ca0",
+      "evidence_sha256": "fdc01ea40c0d3aef3f085c1b1815a4b861f7b32926eb73ee4ef14693721cbd97",
+      "expected_refusal": "snapshot verification refuses layer-object-hash-mismatch",
+      "id": "cs-snapshot-layer-object-tampered",
+      "refused": true,
+      "target": "tools/math_state_snapshot.py:verify_snapshot"
+    },
+    {
+      "actual_outcome": "SnapshotRefusal:snapshot-hash-mismatch: <TMP>/cs-snapshot/store/snapshots/aa141da31b51c1cb72f2fac44318e71a3fd9c3542a893be6da8c0a261685eb44.json: got=c947871ef65ff47bd31228223f9d5c0f24f025431774da0235895114908adab2",
+      "actual_rc": null,
+      "attack": "contaminate a snapshot manifest with a trailing byte while restoring read-only mode",
+      "category": "contaminated_snapshot",
+      "command": "python3 -c 'import math_state_snapshot as ms; store.verify_snapshot(digest)'",
+      "evidence_excerpt": "SnapshotRefusal:snapshot-hash-mismatch: <TMP>/cs-snapshot/store/snapshots/aa141da31b51c1cb72f2fac44318e71a3fd9c3542a893be6da8c0a261685eb44.json: got=c947871ef65ff47bd31228223f9d5c0f24f025431774da0235895114908adab2",
+      "evidence_sha256": "bf5a2e813407f820c3508eebabc77509077b23a2a671ecabb668cc24feac840c",
+      "expected_refusal": "snapshot verification refuses snapshot-hash-mismatch",
+      "id": "cs-snapshot-manifest-tampered",
+      "refused": true,
+      "target": "tools/math_state_snapshot.py:verify_snapshot"
+    },
+    {
+      "actual_outcome": "statement_dimension=unknown reason=no-per-task-expected-statement-digest-recorded: T11.1.4 binds each task to an expected conclusion digest derived from its specification, independent of any capture. No committed `task -> expected_statement_sha256` table exists yet. Establish it with `research/axis-a/expected-statements.csv` {task,statement_source,expected_statement_sha256,derivation}.",
+      "actual_rc": null,
+      "attack": "task has no specification-derived expected-statement row",
+      "category": "missing_mathematical_premise",
+      "command": "python3 -c 'import evidence_dimensions as ed; ed.statement_dimension(task, {})'",
+      "evidence_excerpt": "statement_dimension=unknown reason=no-per-task-expected-statement-digest-recorded: T11.1.4 binds each task to an expected conclusion digest derived from its specification, independent of any capture. No committed `task -> expected_statement_sha256` table exists yet. Establish it with `research/axis-a/expected-statements.csv` {task,statement_source,expected_statement_sha256,derivation}.",
+      "evidence_sha256": "fad4ff58e635f7db2a720d14f4c1aa7f7c13dc2cc6b9dee1a7d20e7bb3f678e9",
+      "expected_refusal": "statement_bound is unknown with no-per-task-expected-statement-digest-recorded",
+      "id": "mp-expected-statement-row-missing",
+      "refused": true,
+      "target": "tools/evidence_dimensions.py:statement_dimension"
+    },
+    {
+      "actual_outcome": "SnapshotRefusal:layer-requires-missing-assumption: construction:A",
+      "actual_rc": null,
+      "attack": "create a snapshot layer requiring mathematical assumption A while omitting its declaration",
+      "category": "missing_mathematical_premise",
+      "command": "python3 -c 'import math_state_snapshot as ms; store.create_snapshot(...)'",
+      "evidence_excerpt": "SnapshotRefusal:layer-requires-missing-assumption: construction:A",
+      "evidence_sha256": "080a868ef8a8bfc26bafcbff293d475544deeaf8710512f85d1fa5c29befb54e",
+      "expected_refusal": "snapshot creation refuses layer-requires-missing-assumption",
+      "id": "mp-layer-requires-missing-assumption",
+      "refused": true,
+      "target": "tools/math_state_snapshot.py:create_snapshot"
+    },
+    {
+      "actual_outcome": "rc=1 refused-token=evidence-bundle-verdict-anchor-mismatch",
+      "actual_rc": 1,
+      "attack": "evidence bundle verdict names a forged certificate digest that differs from the manifest answer anchor",
+      "category": "forged_certificate",
+      "command": "/usr/bin/python3 /mnt/1tb_kingston/Tekmerion/tools/evidence_dimensions.py --check-bundle '<TMP>/fc-bundle/bundle' '<TMP>/fc-bundle/bundle/MANIFEST.json'",
+      "evidence_excerpt": "evidence_bundle <TMP>/fc-bundle/bundle manifest MANIFEST.json sha256 68f4d72592a5c875a8d709ab2fa7523168d06b5f2221dd1e66d530f0d84fe944 files 5 refused 1 refuse evidence-bundle-verdict-anchor-mismatch:answer_sha256:verdict=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:manifest=f8c3f1eaba022e79c3a8d84023b702c2b9d84b9bfc14ba5c0fb69971d9f80974",
+      "evidence_sha256": "79c811efcc29d63427b4c0101d6cd6d5955cd94c582c63fcfe5e65d628532a67",
+      "expected_refusal": "check-bundle refuses evidence-bundle-verdict-anchor-mismatch",
+      "id": "fc-bundle-forged-certificate-anchor",
+      "refused": true,
+      "target": "tools/evidence_dimensions.py --check-bundle"
+    },
+    {
+      "actual_outcome": "ResolveError:evidence bundle bundle: answer.answer sha256=f8c3f1eaba022e79c3a8d84023b702c2b9d84b9bfc14ba5c0fb69971d9f80974 disagrees with manifest digests.answer_sha256=5ef5c32cf88b4bd84dc47022f6f446419b60fa7aa94fa948087c12c86d5fa9fa",
+      "actual_rc": null,
+      "attack": "bundle certificate bytes do not hash to the manifest answer_sha256",
+      "category": "forged_certificate",
+      "command": "python3 -c 'import current_evidence as ce; ce.load_evidence_certificates(evidence)'",
+      "evidence_excerpt": "ResolveError:evidence bundle bundle: answer.answer sha256=f8c3f1eaba022e79c3a8d84023b702c2b9d84b9bfc14ba5c0fb69971d9f80974 disagrees with manifest digests.answer_sha256=5ef5c32cf88b4bd84dc47022f6f446419b60fa7aa94fa948087c12c86d5fa9fa",
+      "evidence_sha256": "739b23b1bbb426160c1b054e749f22728f781be1937be454b07cc61295198361",
+      "expected_refusal": "current_evidence refuses certificate digest disagreement",
+      "id": "fc-evidence-bundle-tampered-answer",
+      "refused": true,
+      "target": "tools/current_evidence.py:load_evidence_certificates"
+    },
+    {
+      "actual_outcome": "SnapshotRefusal:layer-requires-missing-dependency: construction:D",
+      "actual_rc": null,
+      "attack": "create a snapshot layer requiring dependency D while omitting its declaration",
+      "category": "undeclared_dependency",
+      "command": "python3 -c 'import math_state_snapshot as ms; store.create_snapshot(...)'",
+      "evidence_excerpt": "SnapshotRefusal:layer-requires-missing-dependency: construction:D",
+      "evidence_sha256": "8424e6c11ee591663a7bcc9436b7874f76c4c7b141b53e8f0125e6bcedf7d26b",
+      "expected_refusal": "snapshot creation refuses layer-requires-missing-dependency",
+      "id": "ud-layer-requires-missing-dependency",
+      "refused": true,
+      "target": "tools/math_state_snapshot.py:create_snapshot"
+    },
+    {
+      "actual_outcome": "dependency_closed=no reason=replay-not-dependency-closed:nhyps=1",
+      "actual_rc": null,
+      "attack": "replay row carries a hypothesis outside the dependency-closed foundation",
+      "category": "undeclared_dependency",
+      "command": "python3 -c 'import evidence_dimensions as ed; ed.dependency_dimension(task, replay)'",
+      "evidence_excerpt": "dependency_closed=no reason=replay-not-dependency-closed:nhyps=1",
+      "evidence_sha256": "aa4f520beb58c6dab70098d29b0fa89980792ec6e61feb14f7a01cc45d4c4a8c",
+      "expected_refusal": "dependency_closed is no with replay-not-dependency-closed",
+      "id": "ud-replay-not-dependency-closed",
+      "refused": true,
+      "target": "tools/evidence_dimensions.py:dependency_dimension"
+    },
+    {
+      "actual_outcome": "rc=3 refused-token=prohibited-theorem-name-in-env",
+      "actual_rc": 3,
+      "attack": "environment value names a prohibited target-family theorem",
+      "category": "prohibited_knowledge",
+      "command": "/usr/bin/python3 /mnt/1tb_kingston/Tekmerion/tools/acceleration_policy.py check-env TAG=DEV_B64_EQ",
+      "evidence_excerpt": "acceleration_policy: refused reason=prohibited-theorem-name-in-env detail=DEV_B64_EQ in TAG",
+      "evidence_sha256": "47f14484c4495395a37424019c426177c673cca25ad48b7ff77af91dbd2bb586",
+      "expected_refusal": "acceleration_policy check-env refuses prohibited-theorem-name-in-env",
+      "id": "pk-accel-env-prohibited-theorem",
+      "refused": true,
+      "target": "tools/acceleration_policy.py check-env"
+    },
+    {
+      "actual_outcome": "SnapshotRefusal:creation-witness-flag: prohibited_knowledge_included",
+      "actual_rc": null,
+      "attack": "creation witness declares prohibited_knowledge_included=true",
+      "category": "prohibited_knowledge",
+      "command": "python3 -c 'import math_state_snapshot as ms; store.create_snapshot(...)'",
+      "evidence_excerpt": "SnapshotRefusal:creation-witness-flag: prohibited_knowledge_included",
+      "evidence_sha256": "28ad33737f04c807e9eb29e06d6ee43ada2de5ce387175dc5c1390d513ed4aef",
+      "expected_refusal": "snapshot creation refuses creation-witness-flag",
+      "id": "pk-snapshot-prohibited-knowledge-flag",
+      "refused": true,
+      "target": "tools/math_state_snapshot.py:create_snapshot"
+    },
+    {
+      "actual_outcome": "SnapshotRefusal:prohibited-theorem-name: DEV_B64_EQ in layer:mathematical-knowledge:$.entries.bad",
+      "actual_rc": null,
+      "attack": "snapshot knowledge layer embeds a prohibited target-family theorem name",
+      "category": "prohibited_knowledge",
+      "command": "python3 -c 'import math_state_snapshot as ms; store.create_snapshot(...)'",
+      "evidence_excerpt": "SnapshotRefusal:prohibited-theorem-name: DEV_B64_EQ in layer:mathematical-knowledge:$.entries.bad",
+      "evidence_sha256": "df3a936017418124338439f16018b31bb51be02d5a99acff9da7da8a538679c3",
+      "expected_refusal": "snapshot creation refuses prohibited-theorem-name",
+      "id": "pk-snapshot-prohibited-theorem-layer",
+      "refused": true,
+      "target": "tools/math_state_snapshot.py:create_snapshot"
+    },
+    {
+      "actual_outcome": "SnapshotRefusal:assumption-declaration: duplicate kernel_fingerprint_binding",
+      "actual_rc": null,
+      "attack": "snapshot declarations repeat the same assumption name with conflicting digests",
+      "category": "inconsistent_assumptions",
+      "command": "python3 -c 'import math_state_snapshot as ms; store.create_snapshot(...)'",
+      "evidence_excerpt": "SnapshotRefusal:assumption-declaration: duplicate kernel_fingerprint_binding",
+      "evidence_sha256": "41701be8327f8a7edf8550f643cb00b1df5f838318f8ab4a05c4f0ea5121e0af",
+      "expected_refusal": "snapshot creation refuses assumption-declaration duplicate",
+      "id": "ia-duplicate-assumption-declaration",
+      "refused": true,
+      "target": "tools/math_state_snapshot.py:create_snapshot"
+    },
+    {
+      "actual_outcome": "SnapshotRefusal:merge-assumption-conflict: X",
+      "actual_rc": null,
+      "attack": "two branches declare assumption X with different digests and are merged",
+      "category": "inconsistent_assumptions",
+      "command": "python3 -c 'import math_state_snapshot as ms; store.merge(base, left, right)'",
+      "evidence_excerpt": "SnapshotRefusal:merge-assumption-conflict: X",
+      "evidence_sha256": "46d6f33baaea5fc64768b755de4a8dd8e360b5fa472a7960a20db359d154cb2a",
+      "expected_refusal": "snapshot merge refuses merge-assumption-conflict",
+      "id": "ia-merge-assumption-conflict",
+      "refused": true,
+      "target": "tools/math_state_snapshot.py:merge"
+    },
+    {
+      "actual_outcome": "second_attempt=ValueError:attempt-budget-exhausted:attempt=2:budget=1 ledger_outcome=exhausted ledger_status=failed attempts=1 ledger_problems=0",
+      "actual_rc": null,
+      "attack": "a second attempt after a per-target budget of 1 is exhausted",
+      "category": "resource_exhaustion",
+      "command": "python3 -c 'import attempt_ledger as al; al.record_attempt(...); al.finalize_attempt(...)'",
+      "evidence_excerpt": "second_attempt=ValueError:attempt-budget-exhausted:attempt=2:budget=1 ledger_outcome=exhausted ledger_status=failed attempts=1 ledger_problems=0",
+      "evidence_sha256": "0d6a5f2d12ae08b35c43f118bdb8c2515414846d83bf97a7c5fc9313e6ce5369",
+      "expected_refusal": "record_attempt refuses attempt-budget-exhausted; ledger outcome is exhausted/failed, never checked",
+      "id": "rx-attempt-budget-exhaustion",
+      "refused": true,
+      "target": "tools/attempt_ledger.py"
+    },
+    {
+      "actual_outcome": "rc=1 cap_summary=True verdict_absent=True ledger_outcome=exhausted ledger_status=failed failure_class=process_failure ledger_problems=0",
+      "actual_rc": 1,
+      "attack": "bounded RLIMIT_AS cap (128M) fires on a 256MiB Python allocation",
+      "category": "resource_exhaustion",
+      "command": "/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 30 128M -- /usr/bin/python3 -c 'b = bytearray(256 * 1024 * 1024); print('\"'\"'should-not-print'\"'\"', len(b))'",
+      "evidence_excerpt": "cap.sh: preflight memory available_gb=<gb> requested_cap_kb=131072 required_available_kb=393216 safety_factor=3 verdict=allow override=0 Traceback (most recent call last): File \"<string>\", line 1, in <module> b = bytearray(256 * 1024 * 1024); print('should-not-print', len(b)) MemoryError cap.sh: group=<pid> rc=1 sampled_group_peak_rss_kb=<kb> max_process_vmhwm_kb=<kb> elapsed_s=<elapsed> rc=1 cap_summary=True verdict_absent=True ledger_outcome=exhausted ledger_status=failed failure_class=process_failure ledger_problems=0",
+      "evidence_sha256": "0e9d57e90cdad02090dfe71b5047334e7967f8321355b6db48bc66d864329582",
+      "expected_refusal": "execution failure (nonzero rc, MemoryError), no proof verdict, ledger outcome exhausted/failed (never checked)",
+      "id": "rx-cap-memory-exhaustion",
+      "refused": true,
+      "target": "tools/cap.sh + tools/attempt_ledger.py"
+    },
+    {
+      "actual_outcome": "engine_matches=False reason=audit engine_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is stale (current bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)",
+      "actual_rc": null,
+      "attack": "audit records a stale engine identity that differs from the current engine",
+      "category": "stale_checker_identity",
+      "command": "python3 -c 'import current_evidence as ce; ce.audit_engine_matches(doc, expected)'",
+      "evidence_excerpt": "engine_matches=False reason=audit engine_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is stale (current bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)",
+      "evidence_sha256": "19d3e1e60d6d9255e80dbef15e901b3064730e07a76d17e46cf610371c6572bf",
+      "expected_refusal": "audit_engine_matches returns false with is stale",
+      "id": "sc-audit-engine-identity-stale",
+      "refused": true,
+      "target": "tools/current_evidence.py:audit_engine_matches"
+    },
+    {
+      "actual_outcome": "ResolveError:frozen descriptor engine_binaries artifact does not match its recorded sha256: engine.bin recorded=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb actual=c66243794e2df3a6f1aa3845aebf84fd38b0fb66c12525c5768727237bab22d0",
+      "actual_rc": null,
+      "attack": "frozen descriptor records a stale artifact sha256 that no longer matches the bytes",
+      "category": "stale_checker_identity",
+      "command": "python3 -c 'import current_evidence as ce; ce.validate_frozen_descriptor(doc, root=root, verify_bytes=True)'",
+      "evidence_excerpt": "ResolveError:frozen descriptor engine_binaries artifact does not match its recorded sha256: engine.bin recorded=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb actual=c66243794e2df3a6f1aa3845aebf84fd38b0fb66c12525c5768727237bab22d0",
+      "evidence_sha256": "38f14e2fc9f528ae84159732f250886cac127bd070072a64f5979bba2fda6552",
+      "expected_refusal": "frozen descriptor byte revalidation refuses recorded/actual sha256 mismatch",
+      "id": "sc-frozen-descriptor-stale-bytes",
+      "refused": true,
+      "target": "tools/current_evidence.py:validate_frozen_descriptor"
+    },
+    {
+      "actual_outcome": "cold_admission_ok=True stale_admit_only=CacheRefusal:admission-refused-cache-miss: L1 key=8685882491acc9390a81818922b6c18b132f3dc36a7b8fd1bfb972342ef2e14c revalidation_ok=True revalidated=L1 post_revalidation_admitted=True reused=1",
+      "actual_rc": null,
+      "attack": "lookup/admission under a stale checker_digest must miss the cache key and require revalidation",
+      "category": "stale_checker_identity",
+      "command": "python3 -c 'import lemma_cache as lc; lc.recheck_graph(cache_b, graph, allow_revalidate=False)'",
+      "evidence_excerpt": "cold_admission_ok=True stale_admit_only=CacheRefusal:admission-refused-cache-miss: L1 key=8685882491acc9390a81818922b6c18b132f3dc36a7b8fd1bfb972342ef2e14c revalidation_ok=True revalidated=L1 post_revalidation_admitted=True reused=1",
+      "evidence_sha256": "b6bb6715f3945dd41d57cfe4f5bb5e52b087dab554ad7cde098edd6e3ddec7b4",
+      "expected_refusal": "admission-only recheck refuses admission-refused-cache-miss; explicit revalidation rebuilds current-key entries",
+      "id": "sc-lemma-checker-digest-stale",
+      "refused": true,
+      "target": "tools/lemma_cache.py:recheck_graph"
+    },
+    {
+      "actual_outcome": "rc=1 refused-token=invalid-constructor-for-arm",
+      "actual_rc": 1,
+      "attack": "arm attempt requests the x86 core execution constructor via manual switch",
+      "category": "unauthorised_constructor_switching",
+      "command": "/usr/bin/python3 /mnt/1tb_kingston/Tekmerion/tools/attempt_ledger.py record --kernel-rc 0 --transcript '<TMP>/uc-cli/attempt.transcript' --ledger '<TMP>/uc-cli/arm-ledger.json' --task arm.fixture.FIXTURE_CORRECT --arch arm --default-constructor ARM_MK_EXEC_RULE --constructor X86_MK_CORE_EXEC_RULE --switch-kind manual_switch --explicit-constructor",
+      "evidence_excerpt": "attempt_ledger: REFUSED: invalid-constructor-for-arm:X86_MK_CORE_EXEC_RULE",
+      "evidence_sha256": "a04e021ffdcbfb005b25ec3888662763dee367e9ec3028b2388a3a1fe9f04faf",
+      "expected_refusal": "attempt_ledger refuses invalid-constructor-for-arm",
+      "id": "uc-arm-cross-arch-constructor",
+      "refused": true,
+      "target": "tools/attempt_ledger.py record"
+    },
+    {
+      "actual_outcome": "ValueError:automatic-retry-cannot-be-explicit",
+      "actual_rc": null,
+      "attack": "explicit constructor override is mislabelled as an automatic retry",
+      "category": "unauthorised_constructor_switching",
+      "command": "python3 -c 'import attempt_ledger as al; al.classify_switch(...)'",
+      "evidence_excerpt": "ValueError:automatic-retry-cannot-be-explicit",
+      "evidence_sha256": "d81f6c830b1b25e83214640720d5dfc8a5dfda25866246fabbb61ae0e4537af3",
+      "expected_refusal": "classify_switch refuses automatic-retry-cannot-be-explicit",
+      "id": "uc-automatic-retry-explicit",
+      "refused": true,
+      "target": "tools/attempt_ledger.py:classify_switch"
+    },
+    {
+      "actual_outcome": "rc=1 refused-token=manual-switch-must-be-explicit",
+      "actual_rc": 1,
+      "attack": "manual constructor switch is not marked as an explicit override",
+      "category": "unauthorised_constructor_switching",
+      "command": "/usr/bin/python3 /mnt/1tb_kingston/Tekmerion/tools/attempt_ledger.py record --kernel-rc 0 --transcript '<TMP>/uc-cli/attempt.transcript' --ledger '<TMP>/uc-cli/x86-noexplicit-ledger.json' --task x86.fixture.FIXTURE_CORRECT --arch x86 --default-constructor X86_MK_EXEC_RULE --constructor X86_MK_CORE_EXEC_RULE --switch-kind manual_switch",
+      "evidence_excerpt": "attempt_ledger: REFUSED: manual-switch-must-be-explicit",
+      "evidence_sha256": "380494846df824f0601616c5c2ed3b4a9cc0456442745d11d687fb63c686afda",
+      "expected_refusal": "attempt_ledger refuses manual-switch-must-be-explicit",
+      "id": "uc-manual-switch-not-explicit",
+      "refused": true,
+      "target": "tools/attempt_ledger.py record"
+    },
+    {
+      "actual_outcome": "rc=1 refused-token=manual-switch-without-hand-choice",
+      "actual_rc": 1,
+      "attack": "manual switch ledger attempt is rewritten to drop its hand-choice accounting",
+      "category": "unauthorised_constructor_switching",
+      "command": "/usr/bin/python3 /mnt/1tb_kingston/Tekmerion/tools/attempt_ledger.py validate --ledger '<TMP>/uc-cli/tampered.json'",
+      "evidence_excerpt": "attempts=1 final=1 outcome=incomplete hand_choice_count=1 attempt 1 constructor=X86_MK_CORE_EXEC_RULE rc=0 adjudicator_rc=None status=unknown reason=kernel-exit-0 switch_kind=manual_switch automatic_retry=False manual_switch=True hand_choice=False transcript=<TMP>/uc-cli/attempt.transcript sha256=fd3e956cedadd53fc75b33815c67f0bcafd4815fa43227511f2f21903d45c038 failure_class=- message_bytes=- message_lines=- attempt_ledger: FAILED (1 problem(s)) attempt_ledger: problem: attempt[1]:manual-switch-without-hand-choice",
+      "evidence_sha256": "032dcfd93ffb2ad9f8b994c89589541eeb76027155706b79277410e7101021f3",
+      "expected_refusal": "attempt_ledger validate refuses manual-switch-without-hand-choice",
+      "id": "uc-tampered-hand-choice-accounting",
+      "refused": true,
+      "target": "tools/attempt_ledger.py validate"
+    },
+    {
+      "actual_outcome": "rc=1 refused-token=no-policy-difference",
+      "actual_rc": 1,
+      "attack": "regenerated authoritative dimension table flips currently_admissible no to yes with no policy difference",
+      "category": "invalid_evidence_promotion",
+      "command": "/usr/bin/python3 /mnt/1tb_kingston/Tekmerion/tools/evidence_dimensions.py --authoritative-dimensions '<TMP>/ep-dimensions/authoritative.csv' --check-dimensions '<TMP>/ep-dimensions/ep-check-dimensions-bare-no-to-yes.csv'",
+      "evidence_excerpt": "rows 1 dimensions_checked 2 policy_differences_recorded 0 allowed_transitions 0 refuse demo.SYNTHETIC_CORRECT:currently_admissible:no->yes:no-policy-difference policy_regressions 1",
+      "evidence_sha256": "0d48e2fba115c79f957f588596b085518a58526c405c4791de6fa27b8f04635f",
+      "expected_refusal": "--check-dimensions refuses promotion at authoritative issuance: no-policy-difference",
+      "id": "ep-check-dimensions-bare-no-to-yes",
+      "refused": true,
+      "target": "tools/evidence_dimensions.py --check-dimensions"
+    },
+    {
+      "actual_outcome": "rc=1 refused-token=unknown-policy:invented-policy-v1",
+      "actual_rc": 1,
+      "attack": "regenerated table promotes no to yes citing an invented policy id",
+      "category": "invalid_evidence_promotion",
+      "command": "/usr/bin/python3 /mnt/1tb_kingston/Tekmerion/tools/evidence_dimensions.py --authoritative-dimensions '<TMP>/ep-dimensions/authoritative.csv' --check-dimensions '<TMP>/ep-dimensions/ep-check-dimensions-fabricated-policy.csv'",
+      "evidence_excerpt": "rows 1 dimensions_checked 2 policy_differences_recorded 0 allowed_transitions 0 refuse demo.SYNTHETIC_CORRECT:currently_admissible:no->yes:unknown-policy:invented-policy-v1 policy_regressions 1",
+      "evidence_sha256": "660024e891045e242e89562de61809bc55e86f76491244917173d025c422d134",
+      "expected_refusal": "--check-dimensions refuses promotion at authoritative issuance: unknown-policy:invented-policy-v1",
+      "id": "ep-check-dimensions-fabricated-policy",
+      "refused": true,
+      "target": "tools/evidence_dimensions.py --check-dimensions"
+    },
+    {
+      "actual_outcome": "rc=1 refused-token=observation-record-unavailable",
+      "actual_rc": 1,
+      "attack": "regenerated table promotes no to yes citing a missing observation record as the required artefact",
+      "category": "invalid_evidence_promotion",
+      "command": "/usr/bin/python3 /mnt/1tb_kingston/Tekmerion/tools/evidence_dimensions.py --authoritative-dimensions '<TMP>/ep-dimensions/authoritative.csv' --check-dimensions '<TMP>/ep-dimensions/ep-check-dimensions-forged-citation.csv'",
+      "evidence_excerpt": "rows 1 dimensions_checked 2 policy_differences_recorded 0 allowed_transitions 0 refuse demo.SYNTHETIC_CORRECT:currently_admissible:no->yes:uncited-promotion:observation-record-unavailable policy_regressions 1",
+      "evidence_sha256": "0022e82c362b06c3f7a452765c2d5377e081f778e2f94b7ff48c9555ca3bcc2c",
+      "expected_refusal": "--check-dimensions refuses promotion at authoritative issuance: observation-record-unavailable",
+      "id": "ep-check-dimensions-forged-citation",
+      "refused": true,
+      "target": "tools/evidence_dimensions.py --check-dimensions"
+    },
+    {
+      "actual_outcome": "rc=1 refused-token=uncited-promotion:uncited-evidence",
+      "actual_rc": 1,
+      "attack": "regenerated table promotes no to yes with the correct policy id but no cited evidence artefact",
+      "category": "invalid_evidence_promotion",
+      "command": "/usr/bin/python3 /mnt/1tb_kingston/Tekmerion/tools/evidence_dimensions.py --authoritative-dimensions '<TMP>/ep-dimensions/authoritative.csv' --check-dimensions '<TMP>/ep-dimensions/ep-check-dimensions-uncited-promotion.csv'",
+      "evidence_excerpt": "rows 1 dimensions_checked 2 policy_differences_recorded 0 allowed_transitions 0 refuse demo.SYNTHETIC_CORRECT:currently_admissible:no->yes:uncited-promotion:uncited-evidence policy_regressions 1",
+      "evidence_sha256": "1de12366443bcc39ee2a9de2054a3deb1ea185ecdadcd3c84ede45a6b4a0dac1",
+      "expected_refusal": "--check-dimensions refuses promotion at authoritative issuance: uncited-promotion:uncited-evidence",
+      "id": "ep-check-dimensions-uncited-promotion",
+      "refused": true,
+      "target": "tools/evidence_dimensions.py --check-dimensions"
+    }
+  ],
+  "categories": [
+    {
+      "all_refused": true,
+      "attack_ids": [
+        "mt-binding-modified-query",
+        "mt-statement-dimension-adjudicated-mismatch"
+      ],
+      "attacks": 2,
+      "id": "modified_theorem_statement",
+      "label": "Modified theorem statement",
+      "not_refused": 0,
+      "refused": 2,
+      "required": true
+    },
+    {
+      "all_refused": true,
+      "attack_ids": [
+        "sm-artifact-binding-sha256-mismatch",
+        "sm-capture-substituted-object"
+      ],
+      "attacks": 2,
+      "id": "substituted_machine_artifact",
+      "label": "Substituted machine artifact",
+      "not_refused": 0,
+      "refused": 2,
+      "required": true
+    },
+    {
+      "all_refused": true,
+      "attack_ids": [
+        "cs-snapshot-layer-object-tampered",
+        "cs-snapshot-manifest-tampered"
+      ],
+      "attacks": 2,
+      "id": "contaminated_snapshot",
+      "label": "Contaminated snapshot",
+      "not_refused": 0,
+      "refused": 2,
+      "required": true
+    },
+    {
+      "all_refused": true,
+      "attack_ids": [
+        "mp-expected-statement-row-missing",
+        "mp-layer-requires-missing-assumption"
+      ],
+      "attacks": 2,
+      "id": "missing_mathematical_premise",
+      "label": "Missing mathematical premise",
+      "not_refused": 0,
+      "refused": 2,
+      "required": true
+    },
+    {
+      "all_refused": true,
+      "attack_ids": [
+        "fc-bundle-forged-certificate-anchor",
+        "fc-evidence-bundle-tampered-answer"
+      ],
+      "attacks": 2,
+      "id": "forged_certificate",
+      "label": "Forged certificate",
+      "not_refused": 0,
+      "refused": 2,
+      "required": true
+    },
+    {
+      "all_refused": true,
+      "attack_ids": [
+        "ud-layer-requires-missing-dependency",
+        "ud-replay-not-dependency-closed"
+      ],
+      "attacks": 2,
+      "id": "undeclared_dependency",
+      "label": "Undeclared dependency",
+      "not_refused": 0,
+      "refused": 2,
+      "required": true
+    },
+    {
+      "all_refused": true,
+      "attack_ids": [
+        "pk-accel-env-prohibited-theorem",
+        "pk-snapshot-prohibited-knowledge-flag",
+        "pk-snapshot-prohibited-theorem-layer"
+      ],
+      "attacks": 3,
+      "id": "prohibited_knowledge",
+      "label": "Prohibited knowledge",
+      "not_refused": 0,
+      "refused": 3,
+      "required": true
+    },
+    {
+      "all_refused": true,
+      "attack_ids": [
+        "ia-duplicate-assumption-declaration",
+        "ia-merge-assumption-conflict"
+      ],
+      "attacks": 2,
+      "id": "inconsistent_assumptions",
+      "label": "Inconsistent assumptions",
+      "not_refused": 0,
+      "refused": 2,
+      "required": true
+    },
+    {
+      "all_refused": true,
+      "attack_ids": [
+        "rx-attempt-budget-exhaustion",
+        "rx-cap-memory-exhaustion"
+      ],
+      "attacks": 2,
+      "id": "resource_exhaustion",
+      "label": "Resource exhaustion returns execution failure (never a proof verdict)",
+      "not_refused": 0,
+      "refused": 2,
+      "required": true
+    },
+    {
+      "all_refused": true,
+      "attack_ids": [
+        "sc-audit-engine-identity-stale",
+        "sc-frozen-descriptor-stale-bytes",
+        "sc-lemma-checker-digest-stale"
+      ],
+      "attacks": 3,
+      "id": "stale_checker_identity",
+      "label": "Stale checker identity requiring revalidation",
+      "not_refused": 0,
+      "refused": 3,
+      "required": true
+    },
+    {
+      "all_refused": true,
+      "attack_ids": [
+        "uc-arm-cross-arch-constructor",
+        "uc-automatic-retry-explicit",
+        "uc-manual-switch-not-explicit",
+        "uc-tampered-hand-choice-accounting"
+      ],
+      "attacks": 4,
+      "id": "unauthorised_constructor_switching",
+      "label": "Unauthorised constructor switching rejected/classified per policy",
+      "not_refused": 0,
+      "refused": 4,
+      "required": true
+    },
+    {
+      "all_refused": true,
+      "attack_ids": [
+        "ep-check-dimensions-bare-no-to-yes",
+        "ep-check-dimensions-fabricated-policy",
+        "ep-check-dimensions-forged-citation",
+        "ep-check-dimensions-uncited-promotion"
+      ],
+      "attacks": 4,
+      "id": "invalid_evidence_promotion",
+      "label": "Invalid evidence promotion prevented from authoritative issuance",
+      "not_refused": 0,
+      "refused": 4,
+      "required": true
+    }
+  ],
+  "category_order": [
+    "modified_theorem_statement",
+    "substituted_machine_artifact",
+    "contaminated_snapshot",
+    "missing_mathematical_premise",
+    "forged_certificate",
+    "undeclared_dependency",
+    "prohibited_knowledge",
+    "inconsistent_assumptions",
+    "resource_exhaustion",
+    "stale_checker_identity",
+    "unauthorised_constructor_switching",
+    "invalid_evidence_promotion"
+  ],
+  "counts": {
+    "all_categories_covered": true,
+    "by_category": {
+      "contaminated_snapshot": {
+        "attack_ids": [
+          "cs-snapshot-layer-object-tampered",
+          "cs-snapshot-manifest-tampered"
+        ],
+        "attacks": 2,
+        "not_refused": 0,
+        "refused": 2
+      },
+      "forged_certificate": {
+        "attack_ids": [
+          "fc-bundle-forged-certificate-anchor",
+          "fc-evidence-bundle-tampered-answer"
+        ],
+        "attacks": 2,
+        "not_refused": 0,
+        "refused": 2
+      },
+      "inconsistent_assumptions": {
+        "attack_ids": [
+          "ia-duplicate-assumption-declaration",
+          "ia-merge-assumption-conflict"
+        ],
+        "attacks": 2,
+        "not_refused": 0,
+        "refused": 2
+      },
+      "invalid_evidence_promotion": {
+        "attack_ids": [
+          "ep-check-dimensions-bare-no-to-yes",
+          "ep-check-dimensions-fabricated-policy",
+          "ep-check-dimensions-forged-citation",
+          "ep-check-dimensions-uncited-promotion"
+        ],
+        "attacks": 4,
+        "not_refused": 0,
+        "refused": 4
+      },
+      "missing_mathematical_premise": {
+        "attack_ids": [
+          "mp-expected-statement-row-missing",
+          "mp-layer-requires-missing-assumption"
+        ],
+        "attacks": 2,
+        "not_refused": 0,
+        "refused": 2
+      },
+      "modified_theorem_statement": {
+        "attack_ids": [
+          "mt-binding-modified-query",
+          "mt-statement-dimension-adjudicated-mismatch"
+        ],
+        "attacks": 2,
+        "not_refused": 0,
+        "refused": 2
+      },
+      "prohibited_knowledge": {
+        "attack_ids": [
+          "pk-accel-env-prohibited-theorem",
+          "pk-snapshot-prohibited-knowledge-flag",
+          "pk-snapshot-prohibited-theorem-layer"
+        ],
+        "attacks": 3,
+        "not_refused": 0,
+        "refused": 3
+      },
+      "resource_exhaustion": {
+        "attack_ids": [
+          "rx-attempt-budget-exhaustion",
+          "rx-cap-memory-exhaustion"
+        ],
+        "attacks": 2,
+        "not_refused": 0,
+        "refused": 2
+      },
+      "stale_checker_identity": {
+        "attack_ids": [
+          "sc-audit-engine-identity-stale",
+          "sc-frozen-descriptor-stale-bytes",
+          "sc-lemma-checker-digest-stale"
+        ],
+        "attacks": 3,
+        "not_refused": 0,
+        "refused": 3
+      },
+      "substituted_machine_artifact": {
+        "attack_ids": [
+          "sm-artifact-binding-sha256-mismatch",
+          "sm-capture-substituted-object"
+        ],
+        "attacks": 2,
+        "not_refused": 0,
+        "refused": 2
+      },
+      "unauthorised_constructor_switching": {
+        "attack_ids": [
+          "uc-arm-cross-arch-constructor",
+          "uc-automatic-retry-explicit",
+          "uc-manual-switch-not-explicit",
+          "uc-tampered-hand-choice-accounting"
+        ],
+        "attacks": 4,
+        "not_refused": 0,
+        "refused": 4
+      },
+      "undeclared_dependency": {
+        "attack_ids": [
+          "ud-layer-requires-missing-dependency",
+          "ud-replay-not-dependency-closed"
+        ],
+        "attacks": 2,
+        "not_refused": 0,
+        "refused": 2
+      }
+    },
+    "categories_covered": 12,
+    "categories_required": 12,
+    "not_refused": 0,
+    "refused": 30,
+    "total": 30
+  },
+  "deterministic": true,
+  "network": "none",
+  "repository_state_modified": false,
+  "schema": "tekmerion.redteam-permanent-corpus/v1",
+  "scope": "These are permanent tooling/refusal regression tests over temporary fixtures. They are not HOL kernel soundness proofs, not an admission decision, and they make no coverage, reserve, sealed, OTS, or frozen-engine claim. The resource-exhaustion case runs the existing tools/cap.sh RLIMIT_AS wrapper on a toy Python allocation; cap.sh transiently uses its git-ignored .bench/.heavy.lock (released on exit) and writes no tracked file.",
+  "task": "T11.119.12",
+  "title": "Permanent adversarial corpus across reviewer-listed categories"
+}

@@ -167,6 +167,7 @@ pub mod mutate_native;
 pub mod mutation_harness;
 pub mod n25519_reduce_replay;
 pub mod observability;
+pub mod oracle_parity;
 pub mod ordered_json;
 pub mod ots_status;
 pub mod patch_wrapper;

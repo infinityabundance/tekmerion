@@ -1,0 +1,1 @@
+self_containment_status: wrote .bench/t11_132_1/replay_final_work/self_containment_status_write/status.json (165427 bytes), .bench/t11_132_1/replay_final_work/self_containment_status_write/status.md (54684 bytes); official_accepted=279 self_contained_accepted=246 pending_repair_unbound=33 strict_headline='246 self-contained accepted + 33 pending repair'
