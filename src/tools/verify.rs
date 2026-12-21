@@ -46,7 +46,7 @@ use crate::tools::json::{self, Json};
 use crate::tools::observability::{
     make_renderer_with_writers, replay_events, CacheReuse, CertificateIntegrity, CheckerReport,
     CompletionReport, EvidencePersistence, ObligationsReport, OutputFormat, Presentation,
-    RenderOptions, RendererReport, SafeRenderer, StructuredError, Telemetry, Verdict,
+    RenderOptions, RendererReport, SafeRenderer, StructuredError, Telemetry, Theme, Verdict,
 };
 use crate::tools::proc;
 use crate::tools::refcheck::{self, Outcome, Report as RefcheckReport, Stage};
@@ -121,6 +121,7 @@ pub struct VerifyOptions {
     /// Presentation is a view of the same events/report and never changes the
     /// verdict, event semantics or verification request fingerprint.
     pub presentation: Option<Presentation>,
+    pub theme: Theme,
     pub contract: crate::tools::cli_contract::OutputControl,
 }
 
@@ -151,6 +152,7 @@ impl VerifyOptions {
             resume_run: None,
             recompute: false,
             presentation: None,
+            theme: Theme::Default,
             contract: crate::tools::cli_contract::OutputControl::default(),
         }
     }
@@ -172,7 +174,8 @@ impl VerifyOptions {
             presentation,
             self.contract.non_interactive,
             self.contract.reproducible,
-        );
+        )
+        .with_theme(self.theme);
         if self.contract.non_interactive || self.contract.reproducible {
             opts.interactive = false;
             opts.reduced_motion = true;
@@ -6936,6 +6939,18 @@ pub fn render_inspect_human(inspect: &Json, verbose: bool) -> String {
 }
 
 pub fn render_inspect_human_with_ascii(inspect: &Json, verbose: bool, ascii: bool) -> String {
+    render_inspect_human_with_options(
+        inspect,
+        verbose,
+        &flight_recorder::TreeRenderOptions::new(ascii),
+    )
+}
+
+pub fn render_inspect_human_with_options(
+    inspect: &Json,
+    verbose: bool,
+    tree: &flight_recorder::TreeRenderOptions,
+) -> String {
     let mut out = String::new();
     if let Some(meta) = inspect.get("meta") {
         out.push_str(&format!(
@@ -7041,7 +7056,9 @@ pub fn render_inspect_human_with_ascii(inspect: &Json, verbose: bool, ascii: boo
         }
     }
     if let Some(critical) = inspect.get("critical_path") {
-        out.push_str(&flight_recorder::render_critical_path_tree(critical, ascii));
+        out.push_str(&flight_recorder::render_critical_path_tree_with(
+            critical, tree,
+        ));
     }
     out
 }

@@ -1,0 +1,9 @@
+error [invalid-input] (TKM-E0101): unknown TEKMERION_THEME "bogus"; expected default|monochrome|high-contrast
+outcome_class: INVALID_INPUT
+diagnostic_code: TKM-E0101
+what_happened: unknown TEKMERION_THEME "bogus"; expected default|monochrome|high-contrast
+where: phase=unavailable stage=unavailable file=unavailable branch=unavailable dependency=unavailable target=unavailable operation=unavailable
+why: reason_code=invalid-input
+what_remains_valid: committed_evidence_preserved=true checkpoint_saved=unknown detail=the CLI is read-only over committed repository evidence; no committed evidence or partial mathematical result is modified or claimed on this error path
+what_next: no supported recovery command (no single supported recovery command is available from this error context; see the recovery advice and next_actions)
+recovery: set TEKMERION_THEME to default|monochrome|high-contrast or pass --theme

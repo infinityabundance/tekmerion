@@ -1,0 +1,26 @@
+run run-1797892748404-e917291087c9 status=completed verdict=inconclusive exit=6
+  operation=verify target=/tmp/t11-130-15-demo/badcert/truncated.cert kind=certificate outcome_class=INVALID_EVIDENCE
+  reason: certificate-refused — native checker REFUSED AT parse (parse): R-N22: certificate is truncated — certificate/proof validation failed; this is not a mathematical disproof
+  diagnostic_code: TKM-E0501
+phase timeline: available=true
+  load_semantics [completed] events=3 seq=0..3 elapsed_ms=0.038..0.33
+  resolve_dependencies [completed] events=2 seq=1..4 elapsed_ms=0.139..0.371
+  construct_certificate [completed] events=2 seq=5..6 elapsed_ms=0.412..0.451
+  discharge_obligations [completed] events=2 seq=7..8 elapsed_ms=0.49..0.53
+  independent_verification [completed] events=3 seq=9..11 elapsed_ms=0.569..0.738
+  commit_evidence [completed] events=1 seq=12..12 elapsed_ms=0.787..0.787
+  finalize [completed] events=1 seq=13..13 elapsed_ms=0.885..0.885
+obstructions/diagnostics: 1
+  #11 obstruction independent_verification inconclusive: native checker REFUSED AT parse (parse): R-N22: certificate is truncated — certificate/proof validation failed; this is not a mathematical disproof
+discoveries: 0
+resources: peak_memory_bytes=32296960 peak_rss_from_events_bytes=32137216
+next_actions:
+  - repair_or_replace_evidence: the certificate or evidence failed integrity validation; fix the evidence bytes (no command)
+  - rerun: re-check the same target after repairing the evidence (no command)
+unavailable discoveries: no discovery event was recorded in this journal
+critical path (target /tmp/t11-130-15-demo/badcert/truncated.cert):
+[pending] /tmp/t11-130-15-demo/badcert/truncated.cert  (source: meta.json + result.json)
+├── [collapsed] 2 hidden node(s) (established=2 pending=0 active=0 other=0 blocking=0) [collapsed by --tree collapsed]
+├── [BLOCKING pending] checker stage parse  (source: events.ndjson:phase.completed(stage))
+└── [collapsed] 7 hidden node(s) (established=0 pending=7 active=0 other=0 blocking=0) [collapsed by --tree collapsed]
+  blocking dependency: stage:parse

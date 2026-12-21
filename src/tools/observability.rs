@@ -586,6 +586,85 @@ pub fn adaptive_tier(elapsed_ms: f64) -> AdaptiveTier {
     }
 }
 
+/// Presentation-only styling theme for human output.
+///
+/// Themes never change verdicts, semantic text, event fields or JSON/NDJSON
+/// bytes; they only select ANSI styling when color is enabled. Non-TTY and
+/// `NO_COLOR` output emits zero ANSI escape sequences for every theme.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Theme {
+    #[default]
+    Default,
+    Monochrome,
+    HighContrast,
+}
+
+impl Theme {
+    pub fn parse(value: &str) -> Option<Theme> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "default" | "standard" => Some(Theme::Default),
+            "monochrome" | "mono" | "plain" => Some(Theme::Monochrome),
+            "high-contrast" | "high_contrast" | "highcontrast" | "contrast" => {
+                Some(Theme::HighContrast)
+            }
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Theme::Default => "default",
+            Theme::Monochrome => "monochrome",
+            Theme::HighContrast => "high-contrast",
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            Theme::Default => "existing ANSI palette when color is enabled",
+            Theme::Monochrome => "no ANSI styling; semantic text only",
+            Theme::HighContrast => "bold/bright ANSI palette when color is enabled",
+        }
+    }
+
+    /// Read `TEKMERION_THEME`. Unknown values fail closed so the caller can
+    /// return a structured invalid-input error instead of silently guessing.
+    pub fn from_env() -> Result<Option<Theme>, String> {
+        match std::env::var("TEKMERION_THEME") {
+            Ok(value) if !value.trim().is_empty() => {
+                Theme::parse(&value).map(Some).ok_or_else(|| {
+                    format!(
+                    "unknown TEKMERION_THEME {value:?}; expected default|monochrome|high-contrast"
+                )
+                })
+            }
+            _ => Ok(None),
+        }
+    }
+}
+
+/// Apply a theme to a piece of styled text. `enabled` is the effective color
+/// gate (already false off-TTY, in CI, under NO_COLOR, and for monochrome).
+pub fn paint_with_theme(text: &str, default_code: &str, enabled: bool, theme: Theme) -> String {
+    if !enabled || text.is_empty() || theme == Theme::Monochrome {
+        return text.to_string();
+    }
+    let code = match theme {
+        Theme::Default => default_code,
+        Theme::Monochrome => return text.to_string(),
+        Theme::HighContrast => match default_code {
+            "36" => "1;96",
+            "31" => "1;91",
+            "33" => "1;93",
+            "32" => "1;92",
+            "35" => "1;95",
+            "2" => "1;37",
+            other => other,
+        },
+    };
+    format!("\x1b[{code}m{text}\x1b[0m")
+}
+
 #[derive(Clone, Debug)]
 pub struct RenderOptions {
     pub format: OutputFormat,
@@ -600,6 +679,7 @@ pub struct RenderOptions {
     pub sparkline: bool,
     pub interactive: bool,
     pub presentation: Presentation,
+    pub theme: Theme,
     /// When true (tests/embedded callers) `width` is authoritative and is not
     /// re-read from the live terminal/COLUMNS on every refresh.
     pub fixed_width: bool,
@@ -642,8 +722,10 @@ impl RenderOptions {
         let tty = crate::tools::proc::stderr_is_terminal();
         let ci = crate::tools::proc::ci_detected();
         let no_color = crate::tools::proc::no_color_env();
+        // Zero ANSI escapes off-TTY, in CI and under NO_COLOR regardless of
+        // --color or --theme; themes only style an otherwise-enabled TTY.
         let color = match color_override {
-            Some(force) => force,
+            Some(force) => force && tty && !ci && !no_color,
             None => tty && !ci && !no_color,
         };
         let term_dumb = std::env::var("TERM")
@@ -680,8 +762,22 @@ impl RenderOptions {
             sparkline: width >= 40 && !reduced_motion,
             interactive,
             presentation,
+            theme: Theme::Default,
             fixed_width: false,
         }
+    }
+
+    /// Apply a presentation theme. Monochrome suppresses all ANSI styling; no
+    /// theme can enable escapes off-TTY, in CI or under NO_COLOR.
+    pub fn with_theme(mut self, theme: Theme) -> Self {
+        self.theme = theme;
+        if theme == Theme::Monochrome {
+            self.color = false;
+        }
+        if !self.tty || self.ci || crate::tools::proc::no_color_env() {
+            self.color = false;
+        }
+        self
     }
 
     /// Effective content level. Interactive degrades to detailed/compact when
@@ -3163,14 +3259,6 @@ impl SafeRenderer {
     }
 }
 
-fn paint(text: &str, code: &str, enabled: bool) -> String {
-    if enabled {
-        format!("\x1b[{code}m{text}\x1b[0m")
-    } else {
-        text.to_string()
-    }
-}
-
 /// Human presentation. Interactive TTY output uses an understated braille
 /// spinner refreshed at most 12 Hz; CI/non-TTY output prints one clean line
 /// per event. Sparklines use real VmRSS samples carried by events.
@@ -3556,8 +3644,12 @@ impl Renderer for HumanRenderer {
             if is_stall {
                 self.clear_line()?;
                 let text = self.fit(&self.stall_text(event));
-                writeln!(self.stderr, "{}", paint(&text, "31", self.opts.color))
-                    .map_err(|e| e.to_string())?;
+                writeln!(
+                    self.stderr,
+                    "{}",
+                    paint_with_theme(&text, "31", self.opts.color, self.opts.theme)
+                )
+                .map_err(|e| e.to_string())?;
                 self.stderr.flush().map_err(|e| e.to_string())?;
                 self.last_detail = event.detail.clone();
                 return Ok(());
@@ -3571,7 +3663,7 @@ impl Renderer for HumanRenderer {
                 writeln!(
                     self.stderr,
                     "{} {}",
-                    paint("note", "33", self.opts.color),
+                    paint_with_theme("note", "33", self.opts.color, self.opts.theme),
                     self.fit(&text)
                 )
                 .map_err(|e| e.to_string())?;
@@ -3583,7 +3675,7 @@ impl Renderer for HumanRenderer {
                 let spinner = self.spinner();
                 let line = format!(
                     "\r\x1b[2K{} {}",
-                    paint(spinner, "36", self.opts.color),
+                    paint_with_theme(spinner, "36", self.opts.color, self.opts.theme),
                     self.fit(&text)
                 );
                 write!(self.stderr, "{line}").map_err(|e| e.to_string())?;
@@ -3660,7 +3752,7 @@ impl Renderer for HumanRenderer {
             writeln!(
                 self.stderr,
                 "{} completion: {} ({} ms)",
-                paint(symbol, "36", self.opts.color),
+                paint_with_theme(symbol, "36", self.opts.color, self.opts.theme),
                 report.verdict.as_str(),
                 format!("{:.1}", report.duration_ms)
             )
@@ -4396,6 +4488,7 @@ mod tests {
             sparkline: false,
             interactive: false,
             presentation: Presentation::Compact,
+            theme: Theme::Default,
             fixed_width: true,
         };
         let mut renderer = HumanRenderer::with_writers(
@@ -4432,6 +4525,7 @@ mod tests {
             sparkline: true,
             interactive: true,
             presentation: Presentation::Interactive,
+            theme: Theme::Default,
             fixed_width: true,
         };
         let mut renderer = HumanRenderer::with_writers(

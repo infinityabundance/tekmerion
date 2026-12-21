@@ -35,10 +35,11 @@ use tekmerion::tools::execution_event::{
 };
 use tekmerion::tools::failure_explain;
 use tekmerion::tools::flight_recorder;
+use tekmerion::tools::flight_recorder::{TreeRenderOptions, TreeView};
 use tekmerion::tools::json::{self, Json};
 use tekmerion::tools::observability::{
     make_renderer_with_writers, ErrorClass, OutputFormat, Presentation, RenderOptions,
-    SafeRenderer, StructuredError,
+    SafeRenderer, StructuredError, Theme,
 };
 use tekmerion::tools::proc;
 use tekmerion::tools::sha256;
@@ -57,6 +58,9 @@ struct GlobalArgs {
     ascii: bool,
     reduced_motion: bool,
     presentation: Option<Presentation>,
+    theme: Option<Theme>,
+    tree: Option<TreeView>,
+    tree_depth: Option<usize>,
     help: bool,
     version: bool,
     contract: OutputControl,
@@ -72,8 +76,26 @@ struct ResolvedCommon {
     color: Option<bool>,
     ascii: bool,
     reduced_motion: bool,
+    theme: Theme,
+    tree: TreeView,
+    tree_depth: usize,
     state_dir: PathBuf,
     repo_root: PathBuf,
+}
+
+impl ResolvedCommon {
+    fn tree_render_options(&self) -> TreeRenderOptions {
+        let color = self.theme != Theme::Monochrome
+            && self.color.unwrap_or(true)
+            && proc::stdout_is_terminal()
+            && !proc::ci_detected()
+            && !proc::no_color_env();
+        TreeRenderOptions::new(self.ascii)
+            .with_view(self.tree)
+            .with_max_depth(self.tree_depth)
+            .with_theme(self.theme)
+            .with_color(color)
+    }
 }
 
 fn main() {
@@ -108,6 +130,15 @@ fn scraped_format(args: &[String]) -> OutputFormat {
 }
 
 static ACTIVE_OUTPUT: Mutex<Option<(OutputControl, PathBuf)>> = Mutex::new(None);
+
+fn error_format_hint(global: &GlobalArgs, args: &[String]) -> OutputFormat {
+    if let Some(value) = &global.format {
+        if let Some(format) = OutputFormat::parse(value) {
+            return format;
+        }
+    }
+    scraped_format(args)
+}
 
 fn emit_error(format: OutputFormat, error: &StructuredError) -> i32 {
     let active = ACTIVE_OUTPUT.lock().ok().and_then(|guard| guard.clone());
@@ -181,6 +212,23 @@ fn parse_globals(raw: &[String]) -> Result<(GlobalArgs, Vec<String>), Structured
             .with_recovery(format!("pass {flag} with an integer >= {min}"))),
         }
     };
+    let parse_tree_depth = |value: &str, flag: &str| -> Result<usize, StructuredError> {
+        let parsed = parse_u64(value, flag, 1)?;
+        if parsed > flight_recorder::MAX_TREE_DEPTH as u64 {
+            return Err(StructuredError::new(
+                ErrorClass::InvalidInput,
+                format!(
+                    "{flag} {parsed} is out of bounds; expected 1..={}",
+                    flight_recorder::MAX_TREE_DEPTH
+                ),
+            )
+            .with_recovery(format!(
+                "pass {flag} with an integer between 1 and {}",
+                flight_recorder::MAX_TREE_DEPTH
+            )));
+        }
+        Ok(parsed as usize)
+    };
     let mut set_alias = |format: OutputFormat| -> Result<(), StructuredError> {
         if let Some(existing) = alias_format {
             if existing != format {
@@ -247,6 +295,102 @@ fn parse_globals(raw: &[String]) -> Result<(GlobalArgs, Vec<String>), Structured
             }
             "--reduced-motion" => {
                 global.reduced_motion = true;
+                index += 1;
+            }
+            "--theme" => {
+                let value = need(raw, index + 1, arg)?;
+                let parsed = Theme::parse(&value).ok_or_else(|| {
+                    StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        format!(
+                            "unknown --theme {value:?}; expected default|monochrome|high-contrast"
+                        ),
+                    )
+                    .with_recovery("pass --theme default, monochrome or high-contrast")
+                })?;
+                if let Some(existing) = global.theme {
+                    if existing != parsed {
+                        return Err(StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            format!(
+                                "conflicting --theme values: {} and {}",
+                                existing.as_str(),
+                                parsed.as_str()
+                            ),
+                        )
+                        .with_recovery("pass one consistent --theme value"));
+                    }
+                }
+                global.theme = Some(parsed);
+                index += 2;
+            }
+            other if other.starts_with("--theme=") => {
+                let value = other.trim_start_matches("--theme=");
+                let parsed = Theme::parse(value).ok_or_else(|| {
+                    StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        format!(
+                            "unknown --theme {value:?}; expected default|monochrome|high-contrast"
+                        ),
+                    )
+                    .with_recovery("pass --theme default, monochrome or high-contrast")
+                })?;
+                if let Some(existing) = global.theme {
+                    if existing != parsed {
+                        return Err(StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            format!(
+                                "conflicting --theme values: {} and {}",
+                                existing.as_str(),
+                                parsed.as_str()
+                            ),
+                        )
+                        .with_recovery("pass one consistent --theme value"));
+                    }
+                }
+                global.theme = Some(parsed);
+                index += 1;
+            }
+            "--tree" => {
+                let value = need(raw, index + 1, arg)?;
+                let parsed = TreeView::parse(&value).ok_or_else(|| {
+                    StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        format!("unknown --tree {value:?}; expected expanded|compact|collapsed"),
+                    )
+                    .with_recovery("pass --tree expanded, compact or collapsed")
+                })?;
+                global.tree = Some(parsed);
+                index += 2;
+            }
+            other if other.starts_with("--tree=") => {
+                let value = other.trim_start_matches("--tree=");
+                let parsed = TreeView::parse(value).ok_or_else(|| {
+                    StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        format!("unknown --tree {value:?}; expected expanded|compact|collapsed"),
+                    )
+                    .with_recovery("pass --tree expanded, compact or collapsed")
+                })?;
+                global.tree = Some(parsed);
+                index += 1;
+            }
+            "--tree-depth" | "--tree-expand" => {
+                let value = need(raw, index + 1, arg)?;
+                let parsed = parse_tree_depth(&value, arg)?;
+                global.tree_depth = Some(parsed);
+                index += 2;
+            }
+            other if other.starts_with("--tree-depth=") => {
+                let value = other.trim_start_matches("--tree-depth=");
+                let parsed = parse_tree_depth(value, "--tree-depth")?;
+                global.tree_depth = Some(parsed);
+                index += 1;
+            }
+            other if other.starts_with("--tree-expand=") => {
+                let value = other.trim_start_matches("--tree-expand=");
+                let parsed = parse_tree_depth(value, "--tree-expand")?;
+                global.tree_depth = Some(parsed);
                 index += 1;
             }
             "--presentation" => {
@@ -513,6 +657,22 @@ fn resolve_common(
     let mut color_override = color_choice.and_then(ColorChoice::override_bool);
     let mut ascii = global.ascii || settings.ascii.unwrap_or(false);
     let mut reduced_motion = global.reduced_motion || settings.reduced_motion.unwrap_or(false);
+    let theme = match global.theme {
+        Some(theme) => theme,
+        None => match Theme::from_env() {
+            Ok(Some(theme)) => theme,
+            Ok(None) => Theme::Default,
+            Err(message) => {
+                return Err(
+                    StructuredError::new(ErrorClass::InvalidInput, message).with_recovery(
+                        "set TEKMERION_THEME to default|monochrome|high-contrast or pass --theme",
+                    ),
+                )
+            }
+        },
+    };
+    let tree = global.tree.unwrap_or(TreeView::Expanded);
+    let tree_depth = global.tree_depth.unwrap_or(flight_recorder::MAX_TREE_DEPTH);
     if global.contract.reproducible {
         ascii = true;
         reduced_motion = true;
@@ -536,6 +696,9 @@ fn resolve_common(
         color: color_override,
         ascii,
         reduced_motion,
+        theme,
+        tree,
+        tree_depth,
         state_dir,
         repo_root,
         settings,
@@ -996,6 +1159,8 @@ fn print_help(topic: Option<&str>) {
     println!();
     println!("global options: --repo <dir> --state-dir <dir> --config <path> --profile <name> --format human|json|ndjson");
     println!("                --verbose/-v --quiet/-q --color auto|always|never --no-color --ascii --reduced-motion");
+    println!("                --theme default|monochrome|high-contrast (precedence: --theme > TEKMERION_THEME > default; presentation-only)");
+    println!("                --tree expanded|compact|collapsed --tree-depth <1..8> (human critical-path tree; default expanded/depth 8;\n                 collapsed summaries state exact hidden counts and keep active/blocking/error nodes visible or named)");
     println!("                --presentation compact|detailed|interactive (verify/check; compact default; interactive degrades off-TTY/CI/reduced-motion)");
     println!("                --help/-h --version/-V");
     println!("ai-native output: --json --ndjson --schema --summary --fields <a,b> --detail <compact|full>");
@@ -1009,7 +1174,7 @@ fn print_help(topic: Option<&str>) {
     println!("                 (table: tekmerion.diagnostic-codes/1; see `tekmerion capabilities --json`)");
     println!("support matrix:  run `tekmerion help --json` or `tekmerion capabilities --json` (ai_contract.support_matrix)");
     println!("environment:    NO_COLOR, CI, COLUMNS, TEKMERION_STATE_DIR, TEKMERION_CONFIG, TEKMERION_PROFILE, TEKMERION_ASCII,");
-    println!("                TEKMERION_REDUCED_MOTION, TEKMERION_TEST_PHASE_DELAY_MS (test fault injection)");
+    println!("                TEKMERION_THEME, TEKMERION_REDUCED_MOTION, TEKMERION_TEST_PHASE_DELAY_MS (test fault injection)");
     println!("exit codes:     0 verified/ok, 1 disproved, 2 invalid-input, 3 not-found, 4 unknown-operation,");
     println!("                5 unsupported/refused, 6 inconclusive, 7 interrupted, 8 resource-exhausted, 70 internal");
     println!("examples:");
@@ -1064,6 +1229,10 @@ const GLOBAL_FLAGS: &[&str] = &[
     "--quiet",
     "--ascii",
     "--reduced-motion",
+    "--theme",
+    "--tree",
+    "--tree-depth",
+    "--tree-expand",
     "--presentation",
     "--help",
     "--version",
@@ -1196,7 +1365,7 @@ fn parse_timeout_ms(value: &str) -> Result<u64, StructuredError> {
 fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, true) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let format = common.format;
     if let Err(error) = cli_contract::validate_contract_command("verify", &global.contract, format)
@@ -1468,6 +1637,7 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
         resume_run: None,
         recompute,
         presentation: global.presentation,
+        theme: common.theme,
         contract: global.contract.clone(),
     };
     if (plan || dry_run) && !opts.contract.artifact_ref {
@@ -1634,7 +1804,7 @@ fn spawn_detached(opts: &VerifyOptions, target: &str, format: OutputFormat) -> i
 fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let format = common.format;
     let Some(sub) = args.first().map(String::as_str) else {
@@ -1923,15 +2093,18 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                 critical_path,
                 since,
             ) {
-                Ok(doc) => output_doc(
-                    global,
-                    "runs",
-                    &doc,
-                    format,
-                    &common.state_dir,
-                    common.quiet,
-                    |doc| flight_recorder::render_status_human_opts(doc, common.ascii),
-                ),
+                Ok(doc) => {
+                    let tree_opts = common.tree_render_options();
+                    output_doc(
+                        global,
+                        "runs",
+                        &doc,
+                        format,
+                        &common.state_dir,
+                        common.quiet,
+                        |doc| flight_recorder::render_status_human_opts_with(doc, &tree_opts),
+                    )
+                }
                 Err(error) => emit_error(format, &error),
             }
         }
@@ -2109,18 +2282,21 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                 &common.repo_root,
                 critical_path,
             ) {
-                Ok((doc, exit_code)) => match cli_contract::emit_doc(
-                    "runs",
-                    &doc,
-                    format,
-                    &global.contract,
-                    &common.state_dir,
-                    common.quiet,
-                    |doc| flight_recorder::render_wait_human_opts(doc, common.ascii),
-                ) {
-                    Ok(()) => exit_code,
-                    Err(error) => emit_error(format, &error),
-                },
+                Ok((doc, exit_code)) => {
+                    let tree_opts = common.tree_render_options();
+                    match cli_contract::emit_doc(
+                        "runs",
+                        &doc,
+                        format,
+                        &global.contract,
+                        &common.state_dir,
+                        common.quiet,
+                        |doc| flight_recorder::render_wait_human_opts_with(doc, &tree_opts),
+                    ) {
+                        Ok(()) => exit_code,
+                        Err(error) => emit_error(format, &error),
+                    }
+                }
                 Err(error) => emit_error(format, &error),
             }
         }
@@ -2191,15 +2367,18 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                 critical_path,
                 since,
             ) {
-                Ok(doc) => output_doc(
-                    global,
-                    "runs",
-                    &doc,
-                    format,
-                    &common.state_dir,
-                    common.quiet,
-                    |doc| flight_recorder::render_explain_human_opts(doc, common.ascii),
-                ),
+                Ok(doc) => {
+                    let tree_opts = common.tree_render_options();
+                    output_doc(
+                        global,
+                        "runs",
+                        &doc,
+                        format,
+                        &common.state_dir,
+                        common.quiet,
+                        |doc| flight_recorder::render_explain_human_opts_with(doc, &tree_opts),
+                    )
+                }
                 Err(error) => emit_error(format, &error),
             }
         }
@@ -2353,6 +2532,7 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                 opts.color_override = common.color;
                 opts.ascii = common.ascii;
                 opts.reduced_motion = common.reduced_motion;
+                opts.theme = common.theme;
                 opts.resume_run = Some(selector.clone());
                 opts.contract = global.contract.clone();
                 return verify::resume_cli(opts, &selector);
@@ -2453,15 +2633,20 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                         } else {
                             doc
                         };
-                        output_doc(
-                            global,
-                            "runs",
-                            &doc,
-                            format,
-                            &common.state_dir,
-                            common.quiet,
-                            |doc| verify::render_inspect_human_with_ascii(doc, true, common.ascii),
-                        )
+                        {
+                            let tree_opts = common.tree_render_options();
+                            output_doc(
+                                global,
+                                "runs",
+                                &doc,
+                                format,
+                                &common.state_dir,
+                                common.quiet,
+                                |doc| {
+                                    verify::render_inspect_human_with_options(doc, true, &tree_opts)
+                                },
+                            )
+                        }
                     }
                     Err(error) => emit_error(format, &error),
                 }
@@ -2582,7 +2767,7 @@ fn print_doc(doc: &Json, format: OutputFormat, quiet: bool, inspect: bool) {
 fn cmd_explain(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let format = common.format;
     let mut search: Option<String> = None;
@@ -2878,7 +3063,7 @@ fn cmd_explain(global: &GlobalArgs, args: &[String]) -> i32 {
 fn cmd_capabilities(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let mut format = common.format;
     for arg in args {
@@ -2917,7 +3102,7 @@ fn cmd_capabilities(global: &GlobalArgs, args: &[String]) -> i32 {
 fn cmd_coverage(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let format = common.format;
     let mut filters = CoverageFilters::default();
@@ -3433,7 +3618,7 @@ fn cmd_config(global: &GlobalArgs, args: &[String]) -> i32 {
 fn cmd_stats(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     for arg in args {
         if arg.starts_with('-') {
@@ -3461,7 +3646,7 @@ fn cmd_stats(global: &GlobalArgs, args: &[String]) -> i32 {
 fn cmd_diagnostics(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let mut query: Option<String> = None;
     let mut limit = 50usize;
@@ -3577,7 +3762,7 @@ fn cmd_diagnostics(global: &GlobalArgs, args: &[String]) -> i32 {
 fn cmd_deps(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let mut selector: Option<String> = None;
     for arg in args {
@@ -3677,7 +3862,7 @@ fn cmd_deps(global: &GlobalArgs, args: &[String]) -> i32 {
 fn cmd_bench(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let mut iterations: u32 = 5;
     let mut fixture: Option<String> = None;
@@ -3821,7 +4006,7 @@ fn cmd_bench(global: &GlobalArgs, args: &[String]) -> i32 {
 fn cmd_search(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let mut format = common.format;
     let mut json_alias = false;
@@ -3936,7 +4121,7 @@ fn cmd_search(global: &GlobalArgs, args: &[String]) -> i32 {
 fn cmd_schema(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let mut format = common.format;
     let mut json_alias = false;
@@ -4068,7 +4253,7 @@ fn cmd_schema(global: &GlobalArgs, args: &[String]) -> i32 {
 fn cmd_status(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let mut format = common.format;
     let mut json_alias = false;
@@ -4108,7 +4293,7 @@ fn cmd_status(global: &GlobalArgs, args: &[String]) -> i32 {
 fn cmd_inspect(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let mut format = common.format;
     let mut json_alias = false;
@@ -4227,7 +4412,7 @@ fn cmd_inspect(global: &GlobalArgs, args: &[String]) -> i32 {
 fn cmd_diff(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let mut format = common.format;
     let mut json_alias = false;
@@ -4336,7 +4521,7 @@ fn cmd_diff(global: &GlobalArgs, args: &[String]) -> i32 {
 fn cmd_impact(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let format = common.format;
     let mut artifact: Option<String> = None;
@@ -4395,7 +4580,7 @@ fn cmd_impact(global: &GlobalArgs, args: &[String]) -> i32 {
 fn cmd_evidence(global: &GlobalArgs, args: &[String]) -> i32 {
     let common = match resolve_common(global, false) {
         Ok(common) => common,
-        Err(error) => return emit_error(scraped_format(args), &error),
+        Err(error) => return emit_error(error_format_hint(global, args), &error),
     };
     let format = common.format;
     let mut positionals: Vec<String> = Vec::new();

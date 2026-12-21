@@ -2449,6 +2449,21 @@ pub fn ai_contract_json() -> Json {
             "verify, check",
         ),
         (
+            "--theme <default|monochrome|high-contrast>",
+            "human presentation only: style ANSI color/emphasis without changing verdicts, semantic text, event fields or JSON/NDJSON bytes; precedence explicit --theme > TEKMERION_THEME > default; monochrome suppresses styling; non-TTY, CI and NO_COLOR emit zero ANSI escapes for every theme; unknown values fail closed with invalid-input (exit 2)",
+            "all commands (styling applies to interactive verify/check and runs critical-path trees)",
+        ),
+        (
+            "--tree <expanded|compact|collapsed>",
+            "human critical-path/execution tree presentation only: expanded is the bounded default tree, compact collapses established-only subtrees, collapsed collapses all non-salient nodes; summaries always state exact hidden counts and keep active, blocking, error and unknown nodes visible (or named in the summary past an explicit depth limit); JSON/NDJSON and verdicts are unchanged",
+            "runs explain/status/wait/inspect with --critical-path (accepted globally; no effect on JSON/NDJSON)",
+        ),
+        (
+            "--tree-depth <1..8> / --tree-expand <1..8>",
+            "human tree presentation only: maximum rendered depth (root=0; default 8); nodes beyond the bound are summarized with exact hidden counts and any notable hidden node named; out-of-range values fail closed with invalid-input (exit 2)",
+            "runs explain/status/wait/inspect with --critical-path (accepted globally; no effect on JSON/NDJSON)",
+        ),
+        (
             "--max-output-bytes <N>",
             "hard bound (minimum 256 bytes) on emitted stdout/stderr payload; on overflow emits a valid telemetry/truncation marker (tekmerion.truncated-output/1) plus content-addressed artifact reference when writable; never silently cuts JSON into invalid output",
             "structured commands",
@@ -2525,6 +2540,10 @@ pub fn ai_contract_json() -> Json {
             "--jobs",
             "--max-attempts",
             "--detail",
+            "--theme",
+            "--tree",
+            "--tree-depth",
+            "--tree-expand",
             "--presentation",
         ];
         if !UNROUTED_COMMANDS.contains(&command) {

@@ -89,6 +89,10 @@ const VERIFY_OPTIONS: &[&str] = &[
     "--color <auto|always|never>",
     "--ascii",
     "--reduced-motion",
+    "--theme <default|monochrome|high-contrast>",
+    "--tree <expanded|compact|collapsed>",
+    "--tree-depth <1..8>",
+    "--tree-expand <1..8>",
     "--presentation <compact|detailed|interactive>",
     "--profile <name>",
     "--config <path>",
@@ -115,6 +119,7 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
             "--plan/--dry-run refuse execution-control combinations (--detach, --pause-after, --notify)",
             "idempotent: an equivalent request reuses verified evidence only when target/input, semantics, options/policy, dependencies and assumptions match and integrity checks pass; the completion report records execution_reuse (reused or recomputed with reasons); --recompute/--force bypasses reuse; an equivalent running request is refused with its run id instead of duplicated",
             "presentation: --presentation compact|detailed|interactive views the same execution events/completion report/run journal; compact is the default; --verbose/--detail full map to detailed; interactive is TTY-adaptive, capped at 12 Hz and degrades cleanly (no animation) in CI/non-TTY/reduced-motion/--non-interactive/--reproducible",
+            "theme/tree options are presentation-only: --theme default|monochrome|high-contrast (precedence explicit --theme > TEKMERION_THEME > default) changes only ANSI styling of human output; non-TTY/CI/NO_COLOR emit zero ESC bytes for every theme; --tree/--tree-depth affect only human critical-path trees (JSON/NDJSON and verdicts unchanged)",
             "semantic mathematical progress: execution events carry additive mathematical_progress (current_operation, why_needed, latest_achievement, determinacy, stall state) derived from real checker stages/claim roles, or explicit unavailable with a reason; spinners never imply mathematical progress",
         ],
     },
@@ -197,6 +202,10 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
             "--reproducible",
             "--state-dir <dir>",
             "--repo <dir>",
+            "--theme <default|monochrome|high-contrast>",
+            "--tree <expanded|compact|collapsed>",
+            "--tree-depth <1..8>",
+            "--tree-expand <1..8>",
         ],
         related: &["runs", "verify", "check", "explain", "status"],
         alias_of: None,
@@ -232,6 +241,7 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
             "--reproducible",
             "--state-dir <dir>",
             "--repo <dir>",
+            "--theme <default|monochrome|high-contrast>",
         ],
         related: &["doctor", "runs", "coverage", "capabilities"],
         alias_of: None,
@@ -334,6 +344,8 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
             "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>",
             "--limit <N>", "--cursor <token>", "--since <seq|elapsed|unix-ms>", "--artifact-ref",
             "--non-interactive", "--offline", "--reproducible",
+            "--theme <default|monochrome|high-contrast>",
+            "--tree <expanded|compact|collapsed>", "--tree-depth <1..8>", "--tree-expand <1..8>",
         ],
         related: &["diff", "inspect", "status", "verify"],
         alias_of: None,
@@ -349,6 +361,7 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
             "runs wait is bounded polling over the state directory and returns structured timeout/interrupted outcomes; it never blocks indefinitely",
             "runs explain reports phase timeline, obstructions/diagnostics, resources, verdict/guarantees and next actions from recorded events only; unavailable fields are explicit",
             "--critical-path adds a bounded JSON critical-path tree; unavailable dependency data is reported with a reason instead of inventing a path",
+            "human tree presentation: --tree expanded|compact|collapsed and --tree-depth <1..8>/--tree-expand <1..8> change only the human tree (bounded to 128 nodes and depth 8); collapsed summaries state exact hidden counts and keep active/blocking/error/unknown nodes visible or named; --theme default|monochrome|high-contrast changes only TTY styling and emits zero ANSI escapes off-TTY/CI/NO_COLOR",
             "bounded retention: TEKMERION_RUN_RETENTION (max runs, default 128) and TEKMERION_RUN_RETENTION_BYTES (max total run bytes, default 256M); `runs prune [--retain N] [--max-bytes SIZE] [--dry-run]` applies it deterministically. Active (running/paused), newest and reuse-source runs are never pruned; a pruned/missing reuse source fails reuse closed with a reason",
             "journal completeness: status/inspect/explain/replay/events report journal_status complete|incomplete|truncated|missing-result|corrupt and meta_status; incomplete/corrupt journals are never authoritative evidence or a verified verdict, though available complete events are reconstructed with explicit warnings",
             "events include deterministic event_id derived from run_id+sequence; run-events returns next_sequence so incremental --since polls return only newer events without duplicate payloads",
@@ -4034,6 +4047,8 @@ _tekmerion_complete() {{\n\
     --format) COMPREPLY=( $(compgen -W \"human json ndjson\" -- \"$cur\") ); return 0 ;;\n\
     --kind) COMPREPLY=( $(compgen -W \"auto certificate claim task evidence-bundle run\" -- \"$cur\") ); return 0 ;;\n\
     --color) COMPREPLY=( $(compgen -W \"auto always never\" -- \"$cur\") ); return 0 ;;\n\
+    --theme) COMPREPLY=( $(compgen -W \"default monochrome high-contrast\" -- \"$cur\") ); return 0 ;;\n\
+    --tree) COMPREPLY=( $(compgen -W \"expanded compact collapsed\" -- \"$cur\") ); return 0 ;;\n\
     --presentation) COMPREPLY=( $(compgen -W \"compact detailed interactive\" -- \"$cur\") ); return 0 ;;\n\
     --arch) cands=( $( tekmerion __complete arch \"$cur\" 2>/dev/null ) ); COMPREPLY=( $(compgen -W \"${{cands[*]}}\" -- \"$cur\") ); return 0 ;;\n\
     --family) cands=( $( tekmerion __complete family \"$cur\" 2>/dev/null ) ); COMPREPLY=( $(compgen -W \"${{cands[*]}}\" -- \"$cur\") ); return 0 ;;\n\
@@ -4104,6 +4119,8 @@ _tekmerion() {{\n\
     --format) _values 'format' human json ndjson; return ;;\n\
     --kind) _values 'kind' auto certificate claim task evidence-bundle run; return ;;\n\
     --color) _values 'color' auto always never; return ;;\n\
+    --theme) _values 'theme' default monochrome high-contrast; return ;;\n\
+    --tree) _values 'tree' expanded compact collapsed; return ;;\n\
     --arch) _tekmerion_dynamic arch \"${{words[CURRENT]}}\"; return ;;\n\
     --family) _tekmerion_dynamic family \"${{words[CURRENT]}}\"; return ;;\n\
     --op) _tekmerion_dynamic op \"${{words[CURRENT]}}\"; return ;;\n\
@@ -4159,7 +4176,11 @@ complete -c tekmerion -f -n '__fish_seen_subcommand_from coverage' -a '(__tekmer
 complete -c tekmerion -l arch -r -a '(__tekmerion_dynamic arch (commandline -ct))'\n\
 complete -c tekmerion -l family -r -a '(__tekmerion_dynamic family (commandline -ct))'\n\
 complete -c tekmerion -l op -r -a '(__tekmerion_dynamic op (commandline -ct))'\n\
-complete -c tekmerion -l group-by -xa 'obstruction arithmetic-family'\n\
+complete -c tekmerion -l group-by -xa 'obstruction arithmetic-family'
+complete -c tekmerion -l theme -x -a 'default monochrome high-contrast'
+complete -c tekmerion -l tree -x -a 'expanded compact collapsed'
+complete -c tekmerion -l tree-depth -x -a '1 2 3 4 5 6 7 8'
+complete -c tekmerion -l tree-expand -x -a '1 2 3 4 5 6 7 8'\n\
 complete -c tekmerion -l format -xa 'human json ndjson'\n\
 complete -c tekmerion -l kind -xa 'auto certificate claim task evidence-bundle run'\n\
 complete -c tekmerion -l color -xa 'auto always never'\n",

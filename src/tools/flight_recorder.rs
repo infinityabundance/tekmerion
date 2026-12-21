@@ -16,7 +16,9 @@ use crate::tools::execution_event::{
     RunStore, DEFAULT_STATE_DIR,
 };
 use crate::tools::json::{self, Json};
-use crate::tools::observability::{replay_events, ErrorClass, StructuredError};
+use crate::tools::observability::{
+    paint_with_theme, replay_events, ErrorClass, StructuredError, Theme,
+};
 use crate::tools::proc;
 use crate::tools::sha256;
 
@@ -29,6 +31,98 @@ pub const EXECUTION_REUSE_SCHEMA: &str = "tekmerion.execution-reuse/1";
 pub const REQUEST_FINGERPRINT_SCHEMA: &str = "tekmerion.request-fingerprint/1";
 pub const MAX_WAIT_TIMEOUT_MS: u64 = 3_600_000;
 pub const MAX_CRITICAL_PATH_NODES: usize = 128;
+pub const MAX_TREE_DEPTH: usize = 8;
+
+/// Human-only expansion mode for hierarchical execution/critical-path trees.
+/// JSON/NDJSON documents and verdicts are never changed by this setting.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TreeView {
+    #[default]
+    Expanded,
+    Compact,
+    Collapsed,
+}
+
+impl TreeView {
+    pub fn parse(value: &str) -> Option<TreeView> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "expanded" | "full" => Some(TreeView::Expanded),
+            "compact" => Some(TreeView::Compact),
+            "collapsed" | "collapse" => Some(TreeView::Collapsed),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            TreeView::Expanded => "expanded",
+            TreeView::Compact => "compact",
+            TreeView::Collapsed => "collapsed",
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            TreeView::Expanded => "full bounded tree (default)",
+            TreeView::Compact => {
+                "collapse established-only subtrees with exact hidden counts"
+            }
+            TreeView::Collapsed => {
+                "collapse all non-salient nodes; active, blocking, error and unknown nodes stay visible"
+            }
+        }
+    }
+}
+
+/// Presentation-only options for the critical-path tree renderer.
+#[derive(Clone, Debug)]
+pub struct TreeRenderOptions {
+    pub ascii: bool,
+    pub view: TreeView,
+    pub max_depth: usize,
+    pub theme: Theme,
+    pub color: bool,
+    /// Explicit line width; `None` detects the terminal width per render.
+    pub width: Option<usize>,
+}
+
+impl TreeRenderOptions {
+    pub fn new(ascii: bool) -> Self {
+        TreeRenderOptions {
+            ascii,
+            view: TreeView::Expanded,
+            max_depth: MAX_TREE_DEPTH,
+            theme: Theme::Default,
+            color: false,
+            width: None,
+        }
+    }
+
+    pub fn with_width(mut self, width: usize) -> Self {
+        self.width = Some(width.clamp(20, 240));
+        self
+    }
+
+    pub fn with_view(mut self, view: TreeView) -> Self {
+        self.view = view;
+        self
+    }
+
+    pub fn with_max_depth(mut self, max_depth: usize) -> Self {
+        self.max_depth = max_depth.clamp(1, MAX_TREE_DEPTH);
+        self
+    }
+
+    pub fn with_theme(mut self, theme: Theme) -> Self {
+        self.theme = theme;
+        self
+    }
+
+    pub fn with_color(mut self, color: bool) -> Self {
+        self.color = color;
+        self
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Errors and selector resolution
@@ -1430,22 +1524,422 @@ pub fn build_critical_path(
     Json::Obj(map)
 }
 
-fn push_bounded_line(out: &mut String, line: &str) {
-    let width = proc::terminal_width().clamp(20, 240);
+fn tree_width(opts: &TreeRenderOptions) -> usize {
+    opts.width
+        .unwrap_or_else(|| proc::terminal_width())
+        .clamp(20, 240)
+}
+
+fn bounded_line_text(line: &str, width: usize) -> String {
     if line.chars().count() <= width {
-        out.push_str(line);
+        line.to_string()
     } else {
-        let truncated: String = line.chars().take(width.saturating_sub(3)).collect();
-        out.push_str(&truncated);
-        out.push_str("...");
+        let mut truncated: String = line.chars().take(width.saturating_sub(3)).collect();
+        truncated.push_str("...");
+        truncated
     }
+}
+
+fn push_bounded_line(out: &mut String, line: &str, width: usize) {
+    out.push_str(&bounded_line_text(line, width));
     out.push('\n');
 }
 
-/// Render the critical-path tree. Connectors and markers fall back to ASCII when
-/// `ascii` is set; output is bounded, line-capped to the detected terminal width
-/// (COLUMNS/ioctl, default 80) and contains no ANSI escape sequences.
-pub fn render_critical_path_tree(doc: &Json, ascii: bool) -> String {
+#[derive(Clone, Copy, Debug, Default)]
+struct TreeStateCounts {
+    established: usize,
+    active: usize,
+    pending: usize,
+    other: usize,
+    blocking: usize,
+}
+
+impl TreeStateCounts {
+    fn add_state(&mut self, state: &str) {
+        match state {
+            "established" => self.established += 1,
+            "active" => self.active += 1,
+            "pending" => self.pending += 1,
+            _ => self.other += 1,
+        }
+    }
+
+    fn add_node(&mut self, node: &Json) {
+        self.add_state(tree_node_state(node));
+        if tree_node_blocking(node) {
+            self.blocking += 1;
+        }
+    }
+
+    fn merge(&mut self, other: TreeStateCounts) {
+        self.established += other.established;
+        self.active += other.active;
+        self.pending += other.pending;
+        self.other += other.other;
+        self.blocking += other.blocking;
+    }
+
+    fn total(&self) -> usize {
+        self.established + self.active + self.pending + self.other
+    }
+}
+
+fn tree_node_state(node: &Json) -> &str {
+    node.get("state")
+        .and_then(Json::as_str)
+        .unwrap_or("unknown")
+}
+
+fn tree_node_blocking(node: &Json) -> bool {
+    node.get("blocking")
+        .and_then(Json::as_bool)
+        .unwrap_or(false)
+}
+
+fn tree_node_id(node: &Json) -> &str {
+    node.get("id").and_then(Json::as_str).unwrap_or("")
+}
+
+fn tree_node_salient(node: &Json) -> bool {
+    let state = tree_node_state(node);
+    tree_node_blocking(node) || state == "active" || (state != "established" && state != "pending")
+}
+
+fn tree_subtree_salient(counts: &TreeStateCounts) -> bool {
+    counts.blocking > 0 || counts.active > 0 || counts.other > 0
+}
+
+fn tree_compact_hidden(node: &Json, subtree: &TreeStateCounts) -> bool {
+    tree_node_state(node) == "established"
+        && !tree_node_blocking(node)
+        && subtree.blocking == 0
+        && subtree.established == subtree.total()
+}
+
+fn tree_counts_for(
+    index: usize,
+    nodes: &[Json],
+    children: &BTreeMap<String, Vec<usize>>,
+    memo: &mut BTreeMap<usize, TreeStateCounts>,
+    stack: &mut Vec<usize>,
+) -> TreeStateCounts {
+    if let Some(counts) = memo.get(&index) {
+        return *counts;
+    }
+    if stack.contains(&index) {
+        let mut counts = TreeStateCounts::default();
+        counts.add_node(&nodes[index]);
+        return counts;
+    }
+    stack.push(index);
+    let mut counts = TreeStateCounts::default();
+    counts.add_node(&nodes[index]);
+    let id = tree_node_id(&nodes[index]);
+    if let Some(kids) = children.get(id) {
+        for kid in kids {
+            let sub = tree_counts_for(*kid, nodes, children, memo, stack);
+            counts.merge(sub);
+        }
+    }
+    stack.pop();
+    memo.insert(index, counts);
+    counts
+}
+
+fn tree_first_notable(
+    index: usize,
+    nodes: &[Json],
+    children: &BTreeMap<String, Vec<usize>>,
+    path: &mut Vec<usize>,
+) -> Option<(String, String)> {
+    let node = &nodes[index];
+    if tree_node_salient(node) {
+        let state = tree_node_state(node);
+        let state = if tree_node_blocking(node) {
+            format!("BLOCKING {state}")
+        } else {
+            state.to_string()
+        };
+        return Some((tree_node_id(node).to_string(), state));
+    }
+    if path.contains(&index) {
+        return None;
+    }
+    path.push(index);
+    let id = tree_node_id(node);
+    let mut found = None;
+    if let Some(kids) = children.get(id) {
+        for kid in kids {
+            if let Some(hit) = tree_first_notable(*kid, nodes, children, path) {
+                found = Some(hit);
+                break;
+            }
+        }
+    }
+    path.pop();
+    found
+}
+
+fn tree_connector(last: bool, ascii: bool) -> (&'static str, &'static str) {
+    if ascii {
+        if last {
+            ("`- ", "   ")
+        } else {
+            ("|- ", "|  ")
+        }
+    } else if last {
+        ("└── ", "    ")
+    } else {
+        ("├── ", "│   ")
+    }
+}
+
+fn tree_marker_code(blocking: bool, state: &str) -> &'static str {
+    if blocking {
+        "31"
+    } else {
+        match state {
+            "established" => "32",
+            "pending" => "33",
+            "active" => "36",
+            _ => "35",
+        }
+    }
+}
+
+fn style_tree_marker(line: &str, marker: &str, code: &str, opts: &TreeRenderOptions) -> String {
+    if !opts.color || opts.theme == Theme::Monochrome {
+        return line.to_string();
+    }
+    line.replacen(marker, &paint_with_theme(marker, code, true, opts.theme), 1)
+}
+
+#[derive(Clone, Debug)]
+enum TreeEntry {
+    Node(usize),
+    Hidden {
+        counts: TreeStateCounts,
+        reason: String,
+        notable: Option<(String, String)>,
+    },
+}
+
+struct TreeCtx<'a> {
+    opts: &'a TreeRenderOptions,
+    nodes: &'a [Json],
+    children: &'a BTreeMap<String, Vec<usize>>,
+    memo: &'a BTreeMap<usize, TreeStateCounts>,
+}
+
+fn tree_collect_entries(ctx: &TreeCtx<'_>, kids: &[usize], depth: usize) -> Vec<TreeEntry> {
+    let mut entries = Vec::new();
+    let mut hidden: Option<(TreeStateCounts, String, Option<(String, String)>)> = None;
+    let flush =
+        |entries: &mut Vec<TreeEntry>,
+         hidden: &mut Option<(TreeStateCounts, String, Option<(String, String)>)>| {
+            if let Some((counts, reason, notable)) = hidden.take() {
+                entries.push(TreeEntry::Hidden {
+                    counts,
+                    reason,
+                    notable,
+                });
+            }
+        };
+    for index in kids {
+        let node = &ctx.nodes[*index];
+        let subtree = ctx.memo.get(index).copied().unwrap_or_else(|| {
+            let mut counts = TreeStateCounts::default();
+            counts.add_node(node);
+            counts
+        });
+        let hidden_reason = if depth > ctx.opts.max_depth {
+            Some(format!("beyond --tree-depth {}", ctx.opts.max_depth))
+        } else {
+            match ctx.opts.view {
+                TreeView::Expanded => None,
+                TreeView::Compact => {
+                    if tree_compact_hidden(node, &subtree) {
+                        Some("collapsed by --tree compact".to_string())
+                    } else {
+                        None
+                    }
+                }
+                TreeView::Collapsed => {
+                    if !tree_subtree_salient(&subtree) {
+                        Some("collapsed by --tree collapsed".to_string())
+                    } else {
+                        None
+                    }
+                }
+            }
+        };
+        if let Some(reason) = hidden_reason {
+            let notable = if depth > ctx.opts.max_depth {
+                tree_first_notable(*index, ctx.nodes, ctx.children, &mut Vec::new())
+            } else {
+                None
+            };
+            match &mut hidden {
+                Some((counts, existing_reason, existing_notable)) if *existing_reason == reason => {
+                    counts.merge(subtree);
+                    if existing_notable.is_none() {
+                        *existing_notable = notable;
+                    }
+                }
+                _ => {
+                    flush(&mut entries, &mut hidden);
+                    hidden = Some((subtree, reason, notable));
+                }
+            }
+        } else {
+            flush(&mut entries, &mut hidden);
+            entries.push(TreeEntry::Node(*index));
+        }
+    }
+    flush(&mut entries, &mut hidden);
+    entries
+}
+
+fn tree_hidden_summary(
+    ctx: &TreeCtx<'_>,
+    indent: &str,
+    branch: &str,
+    counts: TreeStateCounts,
+    reason: &str,
+    notable: &Option<(String, String)>,
+) -> String {
+    let mut text = format!(
+        "{indent}{branch}[collapsed] {} hidden node(s) (established={} pending={} active={} other={} blocking={}) [{}]",
+        counts.total(),
+        counts.established,
+        counts.pending,
+        counts.active,
+        counts.other,
+        counts.blocking,
+        reason
+    );
+    if let Some((id, state)) = notable {
+        text.push_str(&format!("; notable hidden: {id} [{state}]"));
+    }
+    let bounded = bounded_line_text(&text, tree_width(ctx.opts));
+    style_tree_marker(&bounded, "[collapsed]", "2", ctx.opts)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn tree_render_entries(
+    ctx: &TreeCtx<'_>,
+    entries: &[TreeEntry],
+    indent: &str,
+    depth: usize,
+    out: &mut String,
+    budget: &mut usize,
+) {
+    let total = entries.len();
+    for (pos, entry) in entries.iter().enumerate() {
+        let last = pos + 1 == total;
+        let (branch, cont) = tree_connector(last, ctx.opts.ascii);
+        if *budget == 0 {
+            let mut counts = TreeStateCounts::default();
+            let mut notable = None;
+            for rest in &entries[pos..] {
+                match rest {
+                    TreeEntry::Node(index) => {
+                        if let Some(value) = ctx.memo.get(index) {
+                            counts.merge(*value);
+                        }
+                        if notable.is_none() {
+                            notable = tree_first_notable(
+                                *index,
+                                ctx.nodes,
+                                ctx.children,
+                                &mut Vec::new(),
+                            );
+                        }
+                    }
+                    TreeEntry::Hidden {
+                        counts: hidden_counts,
+                        notable: hidden_notable,
+                        ..
+                    } => {
+                        counts.merge(*hidden_counts);
+                        if notable.is_none() {
+                            notable = hidden_notable.clone();
+                        }
+                    }
+                }
+            }
+            let line =
+                tree_hidden_summary(ctx, indent, branch, counts, "node budget reached", &notable);
+            out.push_str(&line);
+            out.push('\n');
+            break;
+        }
+        *budget -= 1;
+        match entry {
+            TreeEntry::Node(index) => {
+                let node = &ctx.nodes[*index];
+                let state = tree_node_state(node);
+                let blocking = tree_node_blocking(node);
+                let marker = if blocking {
+                    format!("[BLOCKING {state}]")
+                } else {
+                    format!("[{state}]")
+                };
+                let label = node.get("label").and_then(Json::as_str).unwrap_or("?");
+                let source = node.get("source").and_then(Json::as_str).unwrap_or("");
+                let bounded = bounded_line_text(
+                    &format!("{indent}{branch}{marker} {label}  (source: {source})"),
+                    tree_width(ctx.opts),
+                );
+                let styled = style_tree_marker(
+                    &bounded,
+                    &marker,
+                    tree_marker_code(blocking, state),
+                    ctx.opts,
+                );
+                out.push_str(&styled);
+                out.push('\n');
+                let id = tree_node_id(node);
+                if !id.is_empty() {
+                    if let Some(kids) = ctx.children.get(id) {
+                        let child_entries = tree_collect_entries(ctx, kids, depth + 1);
+                        if !child_entries.is_empty() {
+                            let next_indent = format!("{indent}{cont}");
+                            tree_render_entries(
+                                ctx,
+                                &child_entries,
+                                &next_indent,
+                                depth + 1,
+                                out,
+                                budget,
+                            );
+                        }
+                    }
+                }
+            }
+            TreeEntry::Hidden {
+                counts,
+                reason,
+                notable,
+            } => {
+                let line = tree_hidden_summary(ctx, indent, branch, *counts, reason, notable);
+                out.push_str(&line);
+                out.push('\n');
+            }
+        }
+    }
+}
+
+/// Render the critical-path tree with bounded collapse/theme options.
+///
+/// The renderer only reads the JSON document: it never changes node states,
+/// ordering, counts or the document itself. Collapsed summaries always state
+/// exact hidden counts; active, blocking, error and unknown nodes are kept
+/// visible (or, past an explicit depth limit, named with their state in the
+/// summary) rather than silently hidden. Output is deterministic, line-capped
+/// to the detected terminal width and emits zero ANSI bytes unless color is
+/// explicitly enabled for a TTY under a styling theme.
+pub fn render_critical_path_tree_with(doc: &Json, opts: &TreeRenderOptions) -> String {
     let mut out = String::new();
     if doc.get("schema").and_then(Json::as_str) != Some(CRITICAL_PATH_SCHEMA) {
         return out;
@@ -1454,12 +1948,14 @@ pub fn render_critical_path_tree(doc: &Json, ascii: bool) -> String {
         .get("available")
         .and_then(Json::as_bool)
         .unwrap_or(false);
+    let width = tree_width(opts);
     push_bounded_line(
         &mut out,
         &format!(
             "critical path (target {}):",
             doc.get("target").and_then(Json::as_str).unwrap_or("?")
         ),
+        width,
     );
     if !available {
         push_bounded_line(
@@ -1470,6 +1966,7 @@ pub fn render_critical_path_tree(doc: &Json, ascii: bool) -> String {
                     .and_then(Json::as_str)
                     .unwrap_or("no recorded dependency data")
             ),
+            width,
         );
         return out;
     }
@@ -1482,121 +1979,92 @@ pub fn render_critical_path_tree(doc: &Json, ascii: bool) -> String {
         .get("root_id")
         .and_then(Json::as_str)
         .unwrap_or("target");
-    let Some(root) = nodes
-        .iter()
-        .find(|node| node.get("id").and_then(Json::as_str) == Some(root_id))
-    else {
+    let Some(root_index) = nodes.iter().position(|node| tree_node_id(node) == root_id) else {
         out.push_str("  unavailable: recorded root node is missing\n");
         return out;
     };
-    let mut children: BTreeMap<String, Vec<Json>> = BTreeMap::new();
-    for node in nodes.iter().skip(1) {
+    let mut children: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (index, node) in nodes.iter().enumerate() {
+        if index == root_index {
+            continue;
+        }
+        let id = tree_node_id(node);
+        if id.is_empty() {
+            continue;
+        }
         let parent = node
             .get("parent")
             .and_then(Json::as_str)
+            .filter(|parent| !parent.is_empty())
             .unwrap_or(root_id)
             .to_string();
-        children.entry(parent).or_default().push(node.clone());
+        children.entry(parent).or_default().push(index);
     }
-    let root_state = root
-        .get("state")
-        .and_then(Json::as_str)
-        .unwrap_or("unknown");
-    let root_marker = if root.get("blocking").and_then(Json::as_bool) == Some(true) {
+    let mut memo = BTreeMap::new();
+    let mut stack = Vec::new();
+    for index in 0..nodes.len() {
+        tree_counts_for(index, &nodes, &children, &mut memo, &mut stack);
+    }
+    let ctx = TreeCtx {
+        opts,
+        nodes: &nodes,
+        children: &children,
+        memo: &memo,
+    };
+    let root = &nodes[root_index];
+    let root_state = tree_node_state(root);
+    let root_blocking = tree_node_blocking(root);
+    let root_marker = if root_blocking {
         format!("[BLOCKING {root_state}]")
     } else {
         format!("[{root_state}]")
     };
-    push_bounded_line(
-        &mut out,
+    let root_line = bounded_line_text(
         &format!(
             "{root_marker} {}  (source: {})",
             root.get("label").and_then(Json::as_str).unwrap_or("?"),
             root.get("source").and_then(Json::as_str).unwrap_or("")
         ),
+        width,
     );
+    let root_line = style_tree_marker(
+        &root_line,
+        &root_marker,
+        tree_marker_code(root_blocking, root_state),
+        opts,
+    );
+    out.push_str(&root_line);
+    out.push('\n');
     let mut budget = MAX_CRITICAL_PATH_NODES.saturating_sub(1);
-    fn walk(
-        parent: &str,
-        indent: &str,
-        ascii: bool,
-        children: &BTreeMap<String, Vec<Json>>,
-        out: &mut String,
-        budget: &mut usize,
-        depth: usize,
-    ) {
-        if depth > 8 {
-            return;
-        }
-        let Some(items) = children.get(parent) else {
-            return;
-        };
-        let total = items.len();
-        for (index, node) in items.iter().enumerate() {
-            if *budget == 0 {
-                out.push_str(&format!("{indent}... (node budget reached)\n"));
-                return;
-            }
-            *budget -= 1;
-            let last = index + 1 == total;
-            let (branch, cont) = if ascii {
-                if last {
-                    ("`- ", "   ")
-                } else {
-                    ("|- ", "|  ")
-                }
-            } else if last {
-                ("└── ", "    ")
-            } else {
-                ("├── ", "│   ")
-            };
-            let state = node
-                .get("state")
-                .and_then(Json::as_str)
-                .unwrap_or("unknown");
-            let blocking = node
-                .get("blocking")
-                .and_then(Json::as_bool)
-                .unwrap_or(false);
-            let marker = if blocking {
-                format!("[BLOCKING {state}]")
-            } else {
-                format!("[{state}]")
-            };
-            let label = node.get("label").and_then(Json::as_str).unwrap_or("?");
-            let source = node.get("source").and_then(Json::as_str).unwrap_or("");
-            push_bounded_line(
-                out,
-                &format!("{indent}{branch}{marker} {label}  (source: {source})"),
-            );
-            let child_id = node.get("id").and_then(Json::as_str).unwrap_or("");
-            if !child_id.is_empty() {
-                let next_indent = format!("{indent}{cont}");
-                walk(
-                    child_id,
-                    &next_indent,
-                    ascii,
-                    children,
-                    out,
-                    budget,
-                    depth + 1,
-                );
-            }
-        }
+    if let Some(kids) = children.get(root_id) {
+        let entries = tree_collect_entries(&ctx, kids, 1);
+        tree_render_entries(&ctx, &entries, "", 1, &mut out, &mut budget);
     }
-    walk(root_id, "", ascii, &children, &mut out, &mut budget, 0);
     if let Some(blocking) = doc.get("blocking_dependency").and_then(Json::as_str) {
-        push_bounded_line(&mut out, &format!("  blocking dependency: {blocking}"));
+        push_bounded_line(
+            &mut out,
+            &format!("  blocking dependency: {blocking}"),
+            width,
+        );
     } else {
-        push_bounded_line(&mut out, "  blocking dependency: none");
+        push_bounded_line(&mut out, "  blocking dependency: none", width);
     }
     if doc.get("truncated").and_then(Json::as_bool) == Some(true) {
         push_bounded_line(
             &mut out,
             "  note: node list truncated to the bounded maximum",
+            width,
         );
     }
     out
+}
+
+/// Render the critical-path tree with default presentation options (expanded,
+/// depth 8, no color). Connectors and markers fall back to ASCII when `ascii` is
+/// set; output is bounded, line-capped to the detected terminal width
+/// (COLUMNS/ioctl, default 80) and contains no ANSI escape sequences.
+pub fn render_critical_path_tree(doc: &Json, ascii: bool) -> String {
+    render_critical_path_tree_with(doc, &TreeRenderOptions::new(ascii))
 }
 
 // ---------------------------------------------------------------------------
@@ -2764,6 +3232,10 @@ pub fn render_status_human(doc: &Json) -> String {
 }
 
 pub fn render_status_human_opts(doc: &Json, ascii: bool) -> String {
+    render_status_human_opts_with(doc, &TreeRenderOptions::new(ascii))
+}
+
+pub fn render_status_human_opts_with(doc: &Json, tree: &TreeRenderOptions) -> String {
     let mut out = String::new();
     out.push_str(&format!(
         "run {} status={} phase={} last_event={} events={}\n",
@@ -2846,7 +3318,7 @@ pub fn render_status_human_opts(doc: &Json, ascii: bool) -> String {
         }
     }
     if let Some(critical) = doc.get("critical_path") {
-        out.push_str(&render_critical_path_tree(critical, ascii));
+        out.push_str(&render_critical_path_tree_with(critical, tree));
     }
     out
 }
@@ -2856,6 +3328,10 @@ pub fn render_wait_human(doc: &Json) -> String {
 }
 
 pub fn render_wait_human_opts(doc: &Json, ascii: bool) -> String {
+    render_wait_human_opts_with(doc, &TreeRenderOptions::new(ascii))
+}
+
+pub fn render_wait_human_opts_with(doc: &Json, tree: &TreeRenderOptions) -> String {
     let mut out = String::new();
     out.push_str(&format!(
         "wait {} outcome={} status={} waited_ms={} timeout_ms={}\n",
@@ -2885,7 +3361,7 @@ pub fn render_wait_human_opts(doc: &Json, ascii: bool) -> String {
             .unwrap_or_else(|| "-".to_string())
     ));
     if let Some(critical) = doc.get("critical_path") {
-        out.push_str(&render_critical_path_tree(critical, ascii));
+        out.push_str(&render_critical_path_tree_with(critical, tree));
     }
     out
 }
@@ -2931,6 +3407,10 @@ pub fn render_explain_human(doc: &Json) -> String {
 }
 
 pub fn render_explain_human_opts(doc: &Json, ascii: bool) -> String {
+    render_explain_human_opts_with(doc, &TreeRenderOptions::new(ascii))
+}
+
+pub fn render_explain_human_opts_with(doc: &Json, tree: &TreeRenderOptions) -> String {
     let mut out = String::new();
     out.push_str(&format!(
         "run {} status={} verdict={} exit={}\n",
@@ -3077,7 +3557,7 @@ pub fn render_explain_human_opts(doc: &Json, ascii: bool) -> String {
         }
     }
     if let Some(critical) = doc.get("critical_path") {
-        out.push_str(&render_critical_path_tree(critical, ascii));
+        out.push_str(&render_critical_path_tree_with(critical, tree));
     }
     out
 }

@@ -1,0 +1,13 @@
+ M src/bin/tekmerion.rs
+ M src/tools/cli_config.rs
+ M src/tools/cli_contract.rs
+ M src/tools/cli_discovery.rs
+ M src/tools/cli_quality.rs
+ M src/tools/config.rs
+ M src/tools/flight_recorder.rs
+ M src/tools/observability.rs
+ M src/tools/verify.rs
+ M tests/t11_133_3_presentation_progress.rs
+?? research/receipts/t11_130_15-interactive-tree-themes-pty.md
+?? research/receipts/t11_130_15-measurements/
+?? tests/t11_130_15_tree_themes_pty.rs

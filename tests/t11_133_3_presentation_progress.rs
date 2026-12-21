@@ -282,6 +282,7 @@ fn options(
         sparkline: width >= 40 && interactive,
         interactive,
         presentation,
+        theme: tekmerion::tools::observability::Theme::Default,
         fixed_width: true,
     }
 }

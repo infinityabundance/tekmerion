@@ -64,6 +64,7 @@ pub const ENV_VARS: &[&str] = &[
     "TEKMERION_STRICT_P3",
     "TEKMERION_STRICT_ZT",
     "TEKMERION_TEST_PHASE_DELAY_MS",
+    "TEKMERION_THEME",
     "TEKMERION_WATCH_ITERATIONS",
 ];
 
@@ -117,6 +118,7 @@ pub const ALL_ENV_VARS: &[&str] = &[
     "TEKMERION_STRICT_P3",
     "TEKMERION_STRICT_ZT",
     "TEKMERION_TEST_PHASE_DELAY_MS",
+    "TEKMERION_THEME",
     "TEKMERION_WATCH_ITERATIONS",
 ];
 
@@ -561,6 +563,7 @@ mod tests {
         env.insert("TEKMERION_STRICT_CERT".to_string(), None);
         env.insert("TEKMERION_STRICT_P3".to_string(), None);
         env.insert("TEKMERION_STRICT_ZT".to_string(), None);
+        env.insert("TEKMERION_THEME".to_string(), None);
         EffectiveConfig::from_entries(env, mint(true, false)).expect("sample config")
     }
 

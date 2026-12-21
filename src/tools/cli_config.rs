@@ -368,6 +368,7 @@ pub fn env_diagnostics() -> Json {
         "TEKMERION_CONFIG",
         "TEKMERION_PROFILE",
         "TEKMERION_ASCII",
+        "TEKMERION_THEME",
         "TEKMERION_REDUCED_MOTION",
         "TEKMERION_CANCEL_GRACE_MS",
         "TEKMERION_TEST_PHASE_DELAY_MS",

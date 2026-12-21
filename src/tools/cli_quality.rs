@@ -540,6 +540,7 @@ fn render_options(
         sparkline: width >= 40 && interactive,
         interactive,
         presentation,
+        theme: crate::tools::observability::Theme::Default,
         fixed_width: true,
     }
 }

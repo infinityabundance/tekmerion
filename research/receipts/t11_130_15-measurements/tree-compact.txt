@@ -1,0 +1,24 @@
+run run-1797892748372-ab621b90d7c6 status=completed verdict=verified exit=0
+  operation=verify target=tests/fixtures/native/add_comm_8.cert kind=certificate outcome_class=VERIFIED
+  reason: certificate-accepted — all native checker stages accepted the certificate
+  diagnostic_code: TKM-O0001
+phase timeline: available=true
+  load_semantics [completed] events=3 seq=0..3 elapsed_ms=0.037..0.85
+  resolve_dependencies [completed] events=2 seq=1..4 elapsed_ms=0.134..1.077
+  construct_certificate [completed] events=2 seq=5..6 elapsed_ms=1.287..1.461
+  discharge_obligations [completed] events=2 seq=7..8 elapsed_ms=2.394..2.439
+  independent_verification [completed] events=3 seq=9..11 elapsed_ms=3.539..3.73
+  commit_evidence [completed] events=1 seq=12..12 elapsed_ms=3.777..3.777
+  finalize [completed] events=1 seq=13..13 elapsed_ms=3.875..3.875
+obstructions/diagnostics: 0
+discoveries: 1
+  #11 independent_verification established: all native checker stages accepted the certificate
+resources: peak_memory_bytes=33083392 peak_rss_from_events_bytes=32501760
+next_actions:
+  - inspect_evidence: review the recorded journal and evidence references (tekmerion runs inspect run-1797892748372-ab621b90d7c6 --state-dir /tmp/t11-130-15-demo/state)
+  - reuse_certificate: a verified certificate may be reused by stable reference (no command)
+unavailable obstructions: no obstruction/diagnostic/stall event was recorded in this journal
+critical path (target tests/fixtures/native/add_comm_8.cert):
+[established] tests/fixtures/native/add_comm_8.cert  (source: meta.json + result.json)
+└── [collapsed] 10 hidden node(s) (established=10 pending=0 active=0 other=0 blocking=0) [collapsed by --tree compact]
+  blocking dependency: none
