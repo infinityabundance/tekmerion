@@ -66,6 +66,7 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
             "--color <auto|always|never>",
             "--ascii",
             "--reduced-motion",
+            "--presentation <compact|detailed|interactive>",
             "--profile <name>",
             "--config <path>",
         ],
@@ -73,7 +74,7 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
     (
         "check",
         "Authoritative evidence/certificate/claim checking entry point; exact alias of `verify` (same execution path, verdict and exit codes).",
-        &["<target>", "--format <human|json|ndjson>", "--json", "--ndjson", "--summary", "--fields <a,b>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--since <seq|nms|ns>", "--artifact-ref", "--explain", "--schema", "--non-interactive", "--offline", "--reproducible", "--jobs <1>", "--max-attempts <1>", "--kind <auto|certificate|claim|task|evidence-bundle>", "--state-dir <dir>", "--dry-run", "--plan"],
+        &["<target>", "--format <human|json|ndjson>", "--json", "--ndjson", "--summary", "--fields <a,b>", "--detail <compact|full>", "--presentation <compact|detailed|interactive>", "--max-output-bytes <N>", "--output <path>", "--since <seq|nms|ns>", "--artifact-ref", "--explain", "--schema", "--non-interactive", "--offline", "--reproducible", "--jobs <1>", "--max-attempts <1>", "--kind <auto|certificate|claim|task|evidence-bundle>", "--state-dir <dir>", "--dry-run", "--plan"],
     ),
     (
         "explain",
@@ -578,7 +579,7 @@ pub fn render_capabilities_human() -> String {
         }
     }
     out.push_str("exit codes: verified/ok=0 disproved=1 invalid=2 not-found=3 unknown-command=4 unsupported/refused=5 inconclusive=6 interrupted=7 resource-exhausted=8 internal=70\n");
-    out.push_str("ai-native flags: --json --ndjson --schema --summary --fields <a,b> --detail <compact|full> --max-output-bytes <N> --output <path> --limit <N> --cursor <token> --since <seq|time> --artifact-ref --non-interactive --offline --reproducible --jobs <1> --max-attempts <1> --explain\n");
+    out.push_str("ai-native flags: --json --ndjson --schema --summary --fields <a,b> --detail <compact|full> --presentation <compact|detailed|interactive> --max-output-bytes <N> --output <path> --limit <N> --cursor <token> --since <seq|time> --artifact-ref --non-interactive --offline --reproducible --jobs <1> --max-attempts <1> --explain\n");
     out.push_str("outcome classes: VERIFIED, CONDITIONAL (reserved, producible=false), DISPROVED, INCONCLUSIVE, UNSUPPORTED, RESOURCE_EXHAUSTED, INTERRUPTED, INVALID_EVIDENCE, INVALID_INPUT, INTERNAL_ERROR (schema tekmerion.outcome-taxonomy/1)\n");
     out.push_str("diagnostic codes: stable TKM-Exxxx (errors/reasons) and TKM-Oxxxx (outcomes/obstruction classes); structured errors, explain output and completion reports answer what happened, where, why, what remains valid and what to do next (table: tekmerion.diagnostic-codes/1)\n");
     out.push_str("schemas: schemas/tekmerion.execution-event.v1.json, completion-report, runtime-estimate, execution-plan, verification-plan, run-profile, config, coverage-dashboard, doctor, capabilities-cli, api-request, api-response, outcome-taxonomy, cli-error, diagnostic, diagnostic-codes, obstruction-explanation, run-status, run-wait, run-events, run-explain, critical-path, execution-reuse, request-fingerprint, evidence-diff, evidence-impact, evidence-portable\n");

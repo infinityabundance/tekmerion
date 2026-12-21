@@ -33,16 +33,17 @@ use crate::tools::claim::{
 use crate::tools::coverage;
 use crate::tools::estimator::{evaluate_heldout, Estimate, ProfileStore, Sample};
 use crate::tools::execution_event::{
-    derive_run_id, now_unix_ms, BoundedEventQueue, Eta, ExecutionEvent, Phase, Progress, Resources,
-    RunMeta, RunPaths, RunStore, EVENT_QUEUE_CAPACITY,
+    derive_run_id, now_unix_ms, BoundedEventQueue, Determinacy, Eta, ExecutionEvent,
+    MathematicalProgress, Phase, Progress, Resources, RunMeta, RunPaths, RunStore,
+    EVENT_QUEUE_CAPACITY,
 };
 use crate::tools::execution_plan;
 use crate::tools::flight_recorder;
 use crate::tools::json::{self, Json};
 use crate::tools::observability::{
     make_renderer_with_writers, replay_events, CacheReuse, CertificateIntegrity, CheckerReport,
-    CompletionReport, EvidencePersistence, ObligationsReport, OutputFormat, RenderOptions,
-    RendererReport, SafeRenderer, StructuredError, Telemetry, Verdict,
+    CompletionReport, EvidencePersistence, ObligationsReport, OutputFormat, Presentation,
+    RenderOptions, RendererReport, SafeRenderer, StructuredError, Telemetry, Verdict,
 };
 use crate::tools::proc;
 use crate::tools::refcheck::{self, Outcome, Report as RefcheckReport, Stage};
@@ -113,6 +114,10 @@ pub struct VerifyOptions {
     /// Explicit recomputation request (`--recompute`/`--force`): bypass
     /// equivalent verified-evidence reuse and record why.
     pub recompute: bool,
+    /// Explicit presentation view (`--presentation compact|detailed|interactive`).
+    /// Presentation is a view of the same events/report and never changes the
+    /// verdict, event semantics or verification request fingerprint.
+    pub presentation: Option<Presentation>,
     pub contract: crate::tools::cli_contract::OutputControl,
 }
 
@@ -142,18 +147,28 @@ impl VerifyOptions {
             run_id_override: None,
             resume_run: None,
             recompute: false,
+            presentation: None,
             contract: crate::tools::cli_contract::OutputControl::default(),
         }
     }
 
     fn render_options(&self) -> RenderOptions {
-        let mut opts = RenderOptions::detect(
+        let verbose = self.verbose || self.contract.detail_full;
+        let presentation = self.presentation.unwrap_or(if verbose {
+            Presentation::Detailed
+        } else {
+            Presentation::Compact
+        });
+        let mut opts = RenderOptions::detect_for(
             self.format,
-            self.verbose || self.contract.detail_full,
+            verbose,
             self.quiet,
             self.color_override,
             self.ascii || self.contract.reproducible,
             self.reduced_motion || self.contract.non_interactive || self.contract.reproducible,
+            presentation,
+            self.contract.non_interactive,
+            self.contract.reproducible,
         );
         if self.contract.non_interactive || self.contract.reproducible {
             opts.interactive = false;
@@ -1562,6 +1577,15 @@ struct Session {
     stall_announced: bool,
     attribution_phases: BTreeMap<String, Vec<Json>>,
     attribution_source: Option<String>,
+    math_current_operation: Option<String>,
+    math_why_needed: Option<String>,
+    math_latest_achievement: Option<String>,
+    math_determinacy: Determinacy,
+    math_unavailable_reason: Option<String>,
+    math_source: String,
+    math_last_meaningful_at: Instant,
+    math_last_meaningful_ms: f64,
+    math_stall_threshold_ms: Option<u64>,
 }
 
 impl Session {
@@ -1604,6 +1628,96 @@ impl Session {
             stall_announced: false,
             attribution_phases: BTreeMap::new(),
             attribution_source: None,
+            math_current_operation: None,
+            math_why_needed: None,
+            math_latest_achievement: None,
+            math_determinacy: Determinacy::Unavailable,
+            math_unavailable_reason: Some("not initialized".to_string()),
+            math_source: "verify session".to_string(),
+            math_last_meaningful_at: now,
+            math_last_meaningful_ms: 0.0,
+            math_stall_threshold_ms: None,
+        }
+    }
+
+    fn set_math_context(
+        &mut self,
+        operation: Option<&str>,
+        why_needed: Option<&str>,
+        determinacy: Determinacy,
+        source: &str,
+    ) {
+        self.math_current_operation = operation.map(str::to_string);
+        self.math_why_needed = why_needed.map(str::to_string);
+        self.math_determinacy = determinacy;
+        self.math_unavailable_reason = if determinacy == Determinacy::Unavailable
+            && operation.is_none()
+            && self.math_latest_achievement.is_none()
+        {
+            self.math_unavailable_reason.clone()
+        } else if operation.is_some() || self.math_latest_achievement.is_some() {
+            None
+        } else {
+            Some("no mathematical operation is exposed for this event".to_string())
+        };
+        self.math_source = source.to_string();
+    }
+
+    fn set_math_unavailable(&mut self, reason: &str, source: &str) {
+        self.math_current_operation = None;
+        self.math_why_needed = None;
+        self.math_determinacy = Determinacy::Unavailable;
+        self.math_unavailable_reason = Some(reason.to_string());
+        self.math_source = source.to_string();
+    }
+
+    fn record_math_achievement(&mut self, achievement: String) {
+        self.math_latest_achievement = Some(achievement);
+        self.math_last_meaningful_at = Instant::now();
+        self.math_last_meaningful_ms = self.elapsed_ms();
+    }
+
+    fn current_mathematical_progress(&self, event_kind: &str) -> MathematicalProgress {
+        let available =
+            self.math_current_operation.is_some() || self.math_latest_achievement.is_some();
+        let stopped = event_kind == "stall";
+        let now_ms = self.elapsed_ms();
+        MathematicalProgress {
+            available,
+            current_operation: self.math_current_operation.clone(),
+            why_needed: self.math_why_needed.clone(),
+            latest_achievement: self.math_latest_achievement.clone(),
+            determinacy: self.math_determinacy,
+            unavailable_reason: if available {
+                None
+            } else {
+                Some(
+                    self.math_unavailable_reason
+                        .clone()
+                        .unwrap_or_else(|| "not recorded".to_string()),
+                )
+            },
+            progress_stopped: stopped,
+            time_since_meaningful_progress_ms: if stopped {
+                Some(round3((now_ms - self.math_last_meaningful_ms).max(0.0)))
+            } else {
+                None
+            },
+            stall_threshold_ms: if stopped {
+                self.math_stall_threshold_ms
+            } else {
+                None
+            },
+            stall_note: if stopped {
+                Some(format!(
+                    "no execution event for {:.0} ms; meaningful progress last recorded at {:.3} ms",
+                    self.math_stall_threshold_ms.unwrap_or(0),
+                    self.math_last_meaningful_ms
+                ))
+            } else {
+                None
+            },
+            source: self.math_source.clone(),
         }
     }
 
@@ -1690,6 +1804,9 @@ impl Session {
         self.last_event_unix_ms = now_unix_ms();
         let (sample, age_ms) = self.resource_sampler.sample();
         let resources = crate::tools::execution_event::Resources::from_sample(sample, age_ms);
+        let math_progress = self.current_mathematical_progress(event);
+        let mut metrics = self.current_metrics(extra_metrics);
+        metrics.insert("mathematical_progress".to_string(), math_progress.to_json());
         let event_struct = ExecutionEvent {
             schema_version: crate::tools::execution_event::EXECUTION_EVENT_SCHEMA_VERSION,
             event: event.to_string(),
@@ -1703,7 +1820,7 @@ impl Session {
             progress,
             eta,
             resources,
-            metrics: self.current_metrics(extra_metrics),
+            metrics,
             error,
             detail,
         };
@@ -1758,6 +1875,7 @@ impl Session {
             * 1000.0;
         if !self.stall_announced && now - last_event_ms >= threshold_ms as f64 {
             self.stall_announced = true;
+            self.math_stall_threshold_ms = Some(threshold_ms);
             let phase = self.last_phase;
             let progress = Progress::unavailable("stall detection");
             let eta = Eta::unavailable("no event progress");
@@ -1800,6 +1918,118 @@ fn stage_phase(stage: Stage) -> Phase {
         Stage::Cnf | Stage::Encoding => Phase::ConstructCertificate,
         Stage::LratGrammar | Stage::LratAccept => Phase::DischargeObligations,
         Stage::Root | Stage::Result => Phase::IndependentVerification,
+    }
+}
+
+fn stage_math(stage: Stage) -> (&'static str, &'static str) {
+    match stage {
+        Stage::Read => (
+            "read certificate bytes",
+            "the checker must read the exact certificate bytes before any structural claim",
+        ),
+        Stage::Parse => (
+            "parse certificate structure",
+            "the certificate text must decode into a valid proof object",
+        ),
+        Stage::Digests => (
+            "verify blob digests and lengths",
+            "declared CNF/LRAT payload identities must match recomputed digests and lengths",
+        ),
+        Stage::Cnf => (
+            "parse CNF formula",
+            "the bitblast CNF must parse before proof replay",
+        ),
+        Stage::Encoding => (
+            "re-bitblast encoding and compare",
+            "the certificate encoding must match the independently recomputed bitblast",
+        ),
+        Stage::LratGrammar => (
+            "parse and replay LRAT proof",
+            "the proof replay must accept every LRAT step",
+        ),
+        Stage::LratAccept => (
+            "accept LRAT logical verdict",
+            "the replayed proof determines the logical check outcome",
+        ),
+        Stage::Root => (
+            "check root theorem step",
+            "the root step must be one of the checked bitblast steps",
+        ),
+        Stage::Result => (
+            "compute proposition digest",
+            "the checked proposition and its digest are the final evidence",
+        ),
+    }
+}
+
+fn truncate_math(text: &str) -> String {
+    let flat: String = text
+        .chars()
+        .map(|ch| if ch == '\n' || ch == '\r' { ' ' } else { ch })
+        .collect();
+    if flat.chars().count() <= 120 {
+        flat
+    } else {
+        let mut out: String = flat.chars().take(117).collect();
+        out.push_str("...");
+        out
+    }
+}
+
+fn initialize_math_context(session: &mut Session, target: &DetectedTarget, resumed: bool) {
+    match target.kind {
+        TargetKind::Certificate => session.set_math_context(
+            Some(if resumed {
+                "resume certificate verification"
+            } else {
+                "initialize certificate verification"
+            }),
+            Some(if resumed {
+                "continue the recorded certificate run with a finite nine-stage checker plan"
+            } else {
+                "establish the target and the finite nine-stage native checker plan"
+            }),
+            Determinacy::Determinate,
+            "verify session plan (refcheck::diagnose_with_control 9-stage checker)",
+        ),
+        TargetKind::Claim => {
+            let total = target
+                .claim
+                .as_ref()
+                .map(|claim| claim.required.len())
+                .unwrap_or(0);
+            if total > 0 {
+                session.set_math_context(
+                    Some(if resumed {
+                        "resume claim verification"
+                    } else {
+                        "initialize claim verification"
+                    }),
+                    Some("validate every required evidence role for the declared claim transition"),
+                    Determinacy::Determinate,
+                    "claim required-role obligations",
+                );
+            } else {
+                session.set_math_unavailable(
+                    "claim target exposes no required roles to validate",
+                    "claim required-role obligations",
+                );
+            }
+        }
+        TargetKind::Task => session.set_math_unavailable(
+            "task metadata summary reads committed records and discharges no proof obligations",
+            "verify target kind task",
+        ),
+        TargetKind::EvidenceBundle => session.set_math_context(
+            Some(if resumed {
+                "resume evidence bundle integrity check"
+            } else {
+                "initialize evidence bundle integrity check"
+            }),
+            Some("bundle member digests must be verified before evidence can be reused"),
+            Determinacy::Determinate,
+            "native evidence bundle integrity check",
+        ),
     }
 }
 
@@ -2758,6 +2988,10 @@ fn execute_reuse_path(
     };
     let reuse_info = flight_recorder::reused_reuse_json(&evidence, policy_fingerprint(opts));
     report.execution_reuse = reuse_info.clone();
+    report.mathematical_progress = MathematicalProgress::unavailable(
+        "reused verified evidence; no new mathematical operation was executed",
+        "execute_reuse_path",
+    );
     report.field_notes.insert(
         "execution_reuse".to_string(),
         format!(
@@ -2960,6 +3194,13 @@ fn execute_reuse_path(
         None,
         Resources::sample(),
     ));
+    let reuse_math = MathematicalProgress::unavailable(
+        "reused verified evidence; no new mathematical operation was executed",
+        "execute_reuse_path",
+    );
+    for event in &mut events {
+        event.set_mathematical_progress(&reuse_math);
+    }
     for event in &events {
         if let Err(error) = store.append_event(&paths, event) {
             renderer.on_diagnostic("error", &format!("journal append failed: {error}"));
@@ -3222,6 +3463,7 @@ pub fn execute_verification(
     // Load render options inside session; safe-render diagnostics are emitted
     // after the run.started event exists in the journal.
     if resumed {
+        initialize_math_context(&mut session, &target, true);
         let progress = Progress::unavailable("resume");
         let eta = Eta::unavailable("no historical progress for resume");
         let prior_text = format!(
@@ -3260,6 +3502,7 @@ pub fn execute_verification(
                 BTreeMap::new(),
             );
         }
+        initialize_math_context(&mut session, &target, false);
         let estimate_eta = initial_estimate.to_event_eta();
         let start_progress = Progress::measured(
             0,
@@ -3309,6 +3552,20 @@ pub fn execute_verification(
     // Record the dependency snapshot/change as a real journal event so
     // `runs explain --critical-path` has recorded data even for running runs.
     let (dep_event, dep_detail, dep_metrics, dep_progress) = dependency_event_parts(&target);
+    if target.kind != TargetKind::Task {
+        session.set_math_context(
+            Some("snapshot target dependencies"),
+            Some("verification consumes content-addressed evidence and dependencies"),
+            Determinacy::Determinate,
+            "detect_target dependency scan",
+        );
+        if dep_event == "dependency.resolved" {
+            session.record_math_achievement(format!(
+                "dependency snapshot resolved: {}",
+                truncate_math(&dep_detail)
+            ));
+        }
+    }
     session.emit(
         &dep_event,
         Phase::ResolveDependencies,
@@ -3518,6 +3775,25 @@ pub fn execute_verification(
                     if let Some(steps) = extract_steps_detail(&stage_result.detail) {
                         extra.insert("certificate_steps".into(), Json::Num(steps as f64));
                     }
+                    let (stage_op, stage_why) = stage_math(stage_result.stage);
+                    let operation = format!(
+                        "{stage_op} (stage {}, outcome={})",
+                        stage_result.stage.name(),
+                        outcome_label
+                    );
+                    session.set_math_context(
+                        Some(operation.as_str()),
+                        Some(stage_why),
+                        Determinacy::Determinate,
+                        "refcheck::diagnose_with_control stage results",
+                    );
+                    if matches!(stage_result.outcome, Outcome::Ok) {
+                        session.record_math_achievement(format!(
+                            "checker stage {} accepted: {}",
+                            stage_result.stage.name(),
+                            truncate_math(&stage_result.detail)
+                        ));
+                    }
                     session.telemetry.obligations_required = Some(cert_total);
                     let discharged_so_far = session.telemetry.obligations_discharged.unwrap_or(0)
                         + if matches!(stage_result.outcome, Outcome::Ok) {
@@ -3611,6 +3887,26 @@ pub fn execute_verification(
                     } else {
                         "obligation.checked"
                     };
+                    let operation = format!(
+                        "validate claim role {} (kind={}, state={})",
+                        result.role, result.kind, state
+                    );
+                    session.set_math_context(
+                        Some(operation.as_str()),
+                        Some("required evidence role for the declared claim transition"),
+                        if claim_total > 0 {
+                            Determinacy::Determinate
+                        } else {
+                            Determinacy::Indeterminate
+                        },
+                        "claim-role-validator",
+                    );
+                    if state == "validated" {
+                        session.record_math_achievement(format!(
+                            "claim role {} validated (kind={})",
+                            result.role, result.kind
+                        ));
+                    }
                     let phase = role_phase;
                     session.emit(
                         event_kind,
@@ -3663,6 +3959,30 @@ pub fn execute_verification(
                         );
                     }
                     task_steps_done = task_steps_done.max(progress.completed.unwrap_or(0));
+                    if target.kind == TargetKind::EvidenceBundle {
+                        session.set_math_context(
+                            Some("verify evidence bundle member digests"),
+                            Some("bundle member digests must be verified before evidence can be reused"),
+                            Determinacy::Determinate,
+                            "native evidence bundle integrity check",
+                        );
+                        let bundle_ok = extra_metrics
+                            .get("bundle_check")
+                            .and_then(|value| value.get("ok"))
+                            .and_then(Json::as_bool)
+                            .unwrap_or(false);
+                        if bundle_ok {
+                            let summary = extra_metrics
+                                .get("bundle_check")
+                                .and_then(|value| value.get("summary"))
+                                .and_then(Json::as_str)
+                                .unwrap_or("member digests verified");
+                            session.record_math_achievement(format!(
+                                "evidence bundle member digests verified: {}",
+                                truncate_math(summary)
+                            ));
+                        }
+                    }
                     let eta = session.live_eta(&progress);
                     session.emit(
                         &event,
@@ -4041,6 +4361,24 @@ pub fn execute_verification(
             .map(|n| Json::Num(n as f64))
             .unwrap_or(Json::Null),
     );
+    if target.kind != TargetKind::Task {
+        let determinacy = session.math_determinacy;
+        session.set_math_context(
+            Some("record authoritative verification outcome"),
+            Some("emit a discovery or obstruction derived from the authoritative result"),
+            determinacy,
+            "authoritative completion result",
+        );
+        if report.verdict == Verdict::Verified {
+            session.record_math_achievement(format!(
+                "authoritative verdict verified: {}",
+                truncate_math(&format!(
+                    "{} - {}",
+                    report.reason_code, report.reason_message
+                ))
+            ));
+        }
+    }
     if report.verdict == Verdict::Verified {
         session.emit(
             "discovery",
@@ -4077,6 +4415,15 @@ pub fn execute_verification(
         );
     }
     // commit_evidence phase event before the final verdict.
+    if target.kind != TargetKind::Task {
+        let determinacy = session.math_determinacy;
+        session.set_math_context(
+            Some("persist evidence and finalize verdict"),
+            Some("close the journal with the authoritative result"),
+            determinacy,
+            "verify finalization",
+        );
+    }
     let commit_detail = format!(
         "persist journal and result for run {} ({} event(s))",
         session.meta.run_id,
@@ -4182,6 +4529,7 @@ pub fn execute_verification(
     }
     report.include_explanation = opts.contract.explain;
     report.include_artifact_refs = opts.contract.artifact_ref;
+    report.mathematical_progress = session.current_mathematical_progress("report");
     report.finalize_hash();
     let report_json = report.to_json();
     if let Err(error) = session.store.write_result(&session.paths, &report_json) {

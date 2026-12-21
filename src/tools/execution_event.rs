@@ -187,6 +187,166 @@ impl Progress {
     }
 }
 
+/// Whether completion is determinate from the current plan, indeterminate,
+/// or unavailable because the operation exposes no mathematical obligations.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Determinacy {
+    Determinate,
+    Indeterminate,
+    Unavailable,
+}
+
+impl Determinacy {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Determinacy::Determinate => "determinate",
+            Determinacy::Indeterminate => "indeterminate",
+            Determinacy::Unavailable => "unavailable",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Determinacy> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "determinate" => Some(Determinacy::Determinate),
+            "indeterminate" => Some(Determinacy::Indeterminate),
+            "unavailable" => Some(Determinacy::Unavailable),
+            _ => None,
+        }
+    }
+}
+
+/// Truthful mathematical progress for one event. The native engine exposes
+/// concrete checker stages and claim roles; task summaries and reuse runs do
+/// not execute mathematical obligations and are explicitly unavailable with a
+/// reason. No achievement or operation is fabricated.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MathematicalProgress {
+    pub available: bool,
+    pub current_operation: Option<String>,
+    pub why_needed: Option<String>,
+    pub latest_achievement: Option<String>,
+    pub determinacy: Determinacy,
+    pub unavailable_reason: Option<String>,
+    pub progress_stopped: bool,
+    pub time_since_meaningful_progress_ms: Option<f64>,
+    pub stall_threshold_ms: Option<u64>,
+    pub stall_note: Option<String>,
+    pub source: String,
+}
+
+impl MathematicalProgress {
+    pub fn unavailable(
+        reason: impl Into<String>,
+        source: impl Into<String>,
+    ) -> MathematicalProgress {
+        MathematicalProgress {
+            available: false,
+            current_operation: None,
+            why_needed: None,
+            latest_achievement: None,
+            determinacy: Determinacy::Unavailable,
+            unavailable_reason: Some(reason.into()),
+            progress_stopped: false,
+            time_since_meaningful_progress_ms: None,
+            stall_threshold_ms: None,
+            stall_note: None,
+            source: source.into(),
+        }
+    }
+
+    pub fn to_json(&self) -> Json {
+        let mut map = BTreeMap::new();
+        map.insert("available".into(), Json::Bool(self.available));
+        map.insert(
+            "current_operation".into(),
+            self.current_operation
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        map.insert(
+            "why_needed".into(),
+            self.why_needed.clone().map(Json::Str).unwrap_or(Json::Null),
+        );
+        map.insert(
+            "latest_achievement".into(),
+            self.latest_achievement
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        map.insert(
+            "determinacy".into(),
+            Json::Str(self.determinacy.as_str().to_string()),
+        );
+        map.insert(
+            "unavailable_reason".into(),
+            self.unavailable_reason
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        map.insert("progress_stopped".into(), Json::Bool(self.progress_stopped));
+        map.insert(
+            "time_since_meaningful_progress_ms".into(),
+            self.time_since_meaningful_progress_ms
+                .map(Json::Num)
+                .unwrap_or(Json::Null),
+        );
+        map.insert(
+            "stall_threshold_ms".into(),
+            self.stall_threshold_ms
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        map.insert(
+            "stall_note".into(),
+            self.stall_note.clone().map(Json::Str).unwrap_or(Json::Null),
+        );
+        map.insert("source".into(), Json::Str(self.source.clone()));
+        Json::Obj(map)
+    }
+
+    pub fn from_json(value: &Json) -> MathematicalProgress {
+        let Some(obj) = value.as_obj() else {
+            return MathematicalProgress::unavailable(
+                "mathematical progress field is not an object",
+                "event.mathematical_progress",
+            );
+        };
+        let text = |key: &str| -> Option<String> {
+            obj.get(key).and_then(Json::as_str).map(str::to_string)
+        };
+        let determinacy = obj
+            .get("determinacy")
+            .and_then(Json::as_str)
+            .and_then(Determinacy::parse)
+            .unwrap_or(Determinacy::Unavailable);
+        let available = obj
+            .get("available")
+            .and_then(Json::as_bool)
+            .unwrap_or(false);
+        MathematicalProgress {
+            available,
+            current_operation: text("current_operation"),
+            why_needed: text("why_needed"),
+            latest_achievement: text("latest_achievement"),
+            determinacy,
+            unavailable_reason: text("unavailable_reason"),
+            progress_stopped: obj
+                .get("progress_stopped")
+                .and_then(Json::as_bool)
+                .unwrap_or(false),
+            time_since_meaningful_progress_ms: obj
+                .get("time_since_meaningful_progress_ms")
+                .and_then(Json::as_f64),
+            stall_threshold_ms: obj.get("stall_threshold_ms").and_then(Json::as_u64),
+            stall_note: text("stall_note"),
+            source: text("source").unwrap_or_else(|| "event.mathematical_progress".to_string()),
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Eta {
     pub lower_ms: Option<f64>,
@@ -366,6 +526,27 @@ pub struct ExecutionEvent {
 }
 
 impl ExecutionEvent {
+    /// The event's truthful mathematical progress, stored additively in the
+    /// metrics map so the struct layout used by other modules stays stable.
+    pub fn mathematical_progress(&self) -> MathematicalProgress {
+        match self.metrics.get("mathematical_progress") {
+            Some(value) => MathematicalProgress::from_json(value),
+            None => {
+                MathematicalProgress::unavailable("not recorded for this event", "event.metrics")
+            }
+        }
+    }
+
+    pub fn set_mathematical_progress(&mut self, progress: &MathematicalProgress) {
+        self.metrics
+            .insert("mathematical_progress".to_string(), progress.to_json());
+    }
+
+    pub fn with_mathematical_progress(mut self, progress: &MathematicalProgress) -> Self {
+        self.set_mathematical_progress(progress);
+        self
+    }
+
     pub fn to_json(&self) -> Json {
         let mut map = BTreeMap::new();
         map.insert(
@@ -476,7 +657,15 @@ impl ExecutionEvent {
         resources.insert("note".into(), Json::Str(self.resources.note.clone()));
         map.insert("resources".into(), Json::Obj(resources));
 
-        map.insert("metrics".into(), Json::Obj(self.metrics.clone()));
+        let mut metrics_out = self.metrics.clone();
+        let math_progress = match metrics_out.remove("mathematical_progress") {
+            Some(value) => MathematicalProgress::from_json(&value),
+            None => {
+                MathematicalProgress::unavailable("not recorded for this event", "event.metrics")
+            }
+        };
+        map.insert("metrics".into(), Json::Obj(metrics_out));
+        map.insert("mathematical_progress".into(), math_progress.to_json());
         map.insert(
             "error".into(),
             self.error
@@ -600,11 +789,19 @@ impl ExecutionEvent {
                 .unwrap_or("")
                 .to_string(),
         };
-        let metrics = obj
+        let mut metrics = obj
             .get("metrics")
             .and_then(Json::as_obj)
             .cloned()
             .unwrap_or_default();
+        metrics.remove("mathematical_progress");
+        let math_progress = match obj.get("mathematical_progress") {
+            Some(value) => MathematicalProgress::from_json(value),
+            None => {
+                MathematicalProgress::unavailable("not recorded for this event", "event.metrics")
+            }
+        };
+        metrics.insert("mathematical_progress".to_string(), math_progress.to_json());
         let error = obj.get("error").and_then(EventError::from_json);
         Ok(ExecutionEvent {
             schema_version,

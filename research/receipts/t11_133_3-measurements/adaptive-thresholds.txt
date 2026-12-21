@@ -1,0 +1,15 @@
+564:pub fn adaptive_tier(elapsed_ms: f64) -> AdaptiveTier {
+565-    if !elapsed_ms.is_finite() || elapsed_ms < 150.0 {
+566-        AdaptiveTier::Immediate
+567-    } else if elapsed_ms < 2_000.0 {
+568-        AdaptiveTier::CompactActivity
+569-    } else if elapsed_ms < 30_000.0 {
+570-        AdaptiveTier::PhaseProgress
+571-    } else {
+572-        AdaptiveTier::Extended
+573-    }
+574-}
+575-
+576-#[derive(Clone, Debug)]
+577-pub struct RenderOptions {
+578-    pub format: OutputFormat,

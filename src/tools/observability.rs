@@ -8,10 +8,9 @@
 
 use std::collections::BTreeMap;
 use std::io::{self, Write};
-use std::time::Instant;
 
 use crate::tools::diagnostics;
-use crate::tools::execution_event::{Confidence, ExecutionEvent, Phase};
+use crate::tools::execution_event::{Confidence, ExecutionEvent, MathematicalProgress, Phase};
 use crate::tools::json::{self, Json};
 use crate::tools::sha256;
 
@@ -493,6 +492,87 @@ impl OutputFormat {
     }
 }
 
+/// Presentation level selected explicitly (`--presentation`) or mapped from
+/// existing flags. All levels render the same execution events, completion
+/// report and run-journal data; presentation never changes verdicts or event
+/// semantics.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Presentation {
+    Compact,
+    Detailed,
+    Interactive,
+}
+
+impl Presentation {
+    pub fn parse(value: &str) -> Option<Presentation> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "compact" => Some(Presentation::Compact),
+            "detailed" => Some(Presentation::Detailed),
+            "interactive" => Some(Presentation::Interactive),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Presentation::Compact => "compact",
+            Presentation::Detailed => "detailed",
+            Presentation::Interactive => "interactive",
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            Presentation::Compact => "essential phase, progress, semantic mathematics and result",
+            Presentation::Detailed => {
+                "expanded phases, dependencies, resources, diagnostics and field notes"
+            }
+            Presentation::Interactive => {
+                "TTY-adaptive animated view with capped refresh and clean non-TTY degradation"
+            }
+        }
+    }
+}
+
+/// Adaptive presentation tier selected from elapsed execution duration.
+/// Deterministic: depends only on the event's recorded elapsed_ms.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AdaptiveTier {
+    /// < 150 ms: immediate result, no animation.
+    Immediate,
+    /// 150 ms - 2 s: compact activity indicator.
+    CompactActivity,
+    /// 2 s - 30 s: phase/progress/elapsed updates.
+    PhaseProgress,
+    /// > 30 s: ETA/resources/current mathematical activity (or explicit
+    /// unavailable aggregate when no concurrent-worker data exists).
+    Extended,
+}
+
+impl AdaptiveTier {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            AdaptiveTier::Immediate => "immediate",
+            AdaptiveTier::CompactActivity => "compact-activity",
+            AdaptiveTier::PhaseProgress => "phase-progress",
+            AdaptiveTier::Extended => "extended",
+        }
+    }
+}
+
+/// Deterministic adaptive tier threshold (<150 ms, 150 ms-2 s, 2-30 s, >30 s).
+pub fn adaptive_tier(elapsed_ms: f64) -> AdaptiveTier {
+    if !elapsed_ms.is_finite() || elapsed_ms < 150.0 {
+        AdaptiveTier::Immediate
+    } else if elapsed_ms < 2_000.0 {
+        AdaptiveTier::CompactActivity
+    } else if elapsed_ms < 30_000.0 {
+        AdaptiveTier::PhaseProgress
+    } else {
+        AdaptiveTier::Extended
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct RenderOptions {
     pub format: OutputFormat,
@@ -506,6 +586,10 @@ pub struct RenderOptions {
     pub width: usize,
     pub sparkline: bool,
     pub interactive: bool,
+    pub presentation: Presentation,
+    /// When true (tests/embedded callers) `width` is authoritative and is not
+    /// re-read from the live terminal/COLUMNS on every refresh.
+    pub fixed_width: bool,
 }
 
 impl RenderOptions {
@@ -517,6 +601,31 @@ impl RenderOptions {
         ascii_override: bool,
         reduced_motion_override: bool,
     ) -> Self {
+        Self::detect_for(
+            format,
+            verbose,
+            quiet,
+            color_override,
+            ascii_override,
+            reduced_motion_override,
+            Presentation::Compact,
+            false,
+            false,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn detect_for(
+        format: OutputFormat,
+        verbose: bool,
+        quiet: bool,
+        color_override: Option<bool>,
+        ascii_override: bool,
+        reduced_motion_override: bool,
+        presentation: Presentation,
+        non_interactive: bool,
+        reproducible: bool,
+    ) -> Self {
         let tty = crate::tools::proc::stderr_is_terminal();
         let ci = crate::tools::proc::ci_detected();
         let no_color = crate::tools::proc::no_color_env();
@@ -524,14 +633,27 @@ impl RenderOptions {
             Some(force) => force,
             None => tty && !ci && !no_color,
         };
+        let term_dumb = std::env::var("TERM")
+            .map(|value| value.trim().eq_ignore_ascii_case("dumb"))
+            .unwrap_or(false);
         let ascii = ascii_override
+            || term_dumb
             || std::env::var("TEKMERION_ASCII")
                 .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
-        let reduced_motion =
+        let mut reduced_motion =
             reduced_motion_override || crate::tools::proc::reduced_motion_env() || ci;
+        if non_interactive || reproducible {
+            reduced_motion = true;
+        }
         let width = crate::tools::proc::terminal_width();
-        let interactive =
-            format == OutputFormat::Human && tty && !ci && !reduced_motion && !quiet && !ascii;
+        let interactive = format == OutputFormat::Human
+            && presentation == Presentation::Interactive
+            && tty
+            && !ci
+            && !reduced_motion
+            && !quiet
+            && !non_interactive
+            && !reproducible;
         RenderOptions {
             format,
             verbose,
@@ -544,6 +666,29 @@ impl RenderOptions {
             width,
             sparkline: width >= 40 && !reduced_motion,
             interactive,
+            presentation,
+            fixed_width: false,
+        }
+    }
+
+    /// Effective content level. Interactive degrades to detailed/compact when
+    /// animation is unavailable (non-TTY, CI, reduced motion, quiet, etc.).
+    pub fn effective_presentation(&self) -> Presentation {
+        match self.format {
+            OutputFormat::Human => {
+                if self.interactive {
+                    Presentation::Interactive
+                } else if self.presentation == Presentation::Interactive {
+                    if self.verbose {
+                        Presentation::Detailed
+                    } else {
+                        Presentation::Compact
+                    }
+                } else {
+                    self.presentation
+                }
+            }
+            OutputFormat::Json | OutputFormat::Ndjson => self.presentation,
         }
     }
 
@@ -553,7 +698,11 @@ impl RenderOptions {
                 if self.interactive {
                     "human-interactive"
                 } else {
-                    "human-noninteractive"
+                    match self.presentation {
+                        Presentation::Compact => "human-compact",
+                        Presentation::Detailed => "human-detailed",
+                        Presentation::Interactive => "human-interactive-disabled",
+                    }
                 }
             }
             OutputFormat::Json => "json",
@@ -864,6 +1013,9 @@ pub struct CompletionReport {
     /// T11.133.8 additive idempotency explanation (reused vs recomputed and
     /// why). Json::Null for reports constructed directly outside the CLI.
     pub execution_reuse: Json,
+    /// Additive final semantic mathematical progress. Derived from real
+    /// checker stages/obligations, or explicit unavailable with a reason.
+    pub mathematical_progress: MathematicalProgress,
 }
 
 impl CompletionReport {
@@ -952,6 +1104,10 @@ impl CompletionReport {
             include_artifact_refs: false,
             resource_attribution: Json::Null,
             execution_reuse: Json::Null,
+            mathematical_progress: MathematicalProgress::unavailable(
+                "not applicable to this operation",
+                "completion-report",
+            ),
         }
     }
 
@@ -1228,6 +1384,13 @@ impl CompletionReport {
                 .cloned()
                 .unwrap_or(Json::Null),
             execution_reuse: obj.get("execution_reuse").cloned().unwrap_or(Json::Null),
+            mathematical_progress: match obj.get("mathematical_progress") {
+                Some(value) => MathematicalProgress::from_json(value),
+                None => MathematicalProgress::unavailable(
+                    "mathematical progress not recorded in this completion report",
+                    "completion-report",
+                ),
+            },
         })
     }
 
@@ -2303,6 +2466,10 @@ impl CompletionReport {
         }
         map.insert("field_notes".into(), Json::Obj(notes));
         map.insert(
+            "mathematical_progress".into(),
+            self.mathematical_progress.to_json(),
+        );
+        map.insert(
             "resource_attribution".into(),
             self.resource_attribution.clone(),
         );
@@ -2334,57 +2501,8 @@ impl CompletionReport {
     pub fn render_human(&self, opts: &RenderOptions) -> String {
         let mut out = String::new();
         let verdict_text = self.verdict.as_str();
-        let symbol = match self.verdict {
-            Verdict::Verified => {
-                if opts.ascii {
-                    "[ok]"
-                } else {
-                    "✓"
-                }
-            }
-            Verdict::Disproved => {
-                if opts.ascii {
-                    "[x]"
-                } else {
-                    "✗"
-                }
-            }
-            Verdict::Unsupported => {
-                if opts.ascii {
-                    "[-]"
-                } else {
-                    "⊘"
-                }
-            }
-            Verdict::Inconclusive => {
-                if opts.ascii {
-                    "[?]"
-                } else {
-                    "?"
-                }
-            }
-            Verdict::Interrupted => {
-                if opts.ascii {
-                    "[!]"
-                } else {
-                    "⏹"
-                }
-            }
-            Verdict::ResourceExhausted => {
-                if opts.ascii {
-                    "[mem]"
-                } else {
-                    "⛔"
-                }
-            }
-            Verdict::InternalError => {
-                if opts.ascii {
-                    "[err]"
-                } else {
-                    "✗"
-                }
-            }
-        };
+        let symbol = verdict_symbol(self.verdict, opts.ascii);
+        let detailed = opts.effective_presentation() == Presentation::Detailed || opts.verbose;
         out.push_str(&format!("{symbol} verdict: {verdict_text}\n"));
         let outcome = crate::tools::cli_contract::classify_verdict(
             self.verdict,
@@ -2396,61 +2514,63 @@ impl CompletionReport {
         if let Some(code) = diagnostic.get("code").and_then(Json::as_str) {
             out.push_str(&format!("  diagnostic_code: {code}\n"));
         }
-        if let Some(what) = diagnostic.get("what_happened").and_then(Json::as_str) {
-            out.push_str(&format!("  what_happened: {what}\n"));
-        }
-        if let Some(where_doc) = diagnostic.get("where") {
-            out.push_str(&format!("  where: {}\n", render_location_human(where_doc)));
-        }
-        if let Some(why) = diagnostic.get("why") {
-            out.push_str(&format!(
-                "  why: reason_code={} failure_kind={}\n",
-                why.get("reason_code").and_then(Json::as_str).unwrap_or("-"),
-                why.get("failure_kind")
-                    .and_then(Json::as_str)
-                    .unwrap_or("unavailable")
-            ));
-        }
-        if let Some(valid) = diagnostic.get("what_remains_valid") {
-            out.push_str(&format!(
-                "  what_remains_valid: committed_evidence_preserved={} checkpoint_saved={} {}\n",
-                valid
-                    .get("committed_evidence_preserved")
-                    .and_then(Json::as_str)
-                    .unwrap_or("unknown"),
-                valid
-                    .get("checkpoint_saved")
-                    .and_then(Json::as_str)
-                    .unwrap_or("unknown"),
-                valid
-                    .get("checkpoint_note")
-                    .and_then(Json::as_str)
-                    .unwrap_or("")
-            ));
-        }
-        if let Some(next) = diagnostic.get("what_next") {
-            if let Some(command) = next.get("command").and_then(Json::as_str) {
-                out.push_str(&format!("  what_next: command={command}\n"));
-            } else {
+        if detailed {
+            if let Some(what) = diagnostic.get("what_happened").and_then(Json::as_str) {
+                out.push_str(&format!("  what_happened: {what}\n"));
+            }
+            if let Some(where_doc) = diagnostic.get("where") {
+                out.push_str(&format!("  where: {}\n", render_location_human(where_doc)));
+            }
+            if let Some(why) = diagnostic.get("why") {
                 out.push_str(&format!(
-                    "  what_next: no supported recovery command ({})\n",
-                    next.get("reason_if_no_command")
+                    "  why: reason_code={} failure_kind={}\n",
+                    why.get("reason_code").and_then(Json::as_str).unwrap_or("-"),
+                    why.get("failure_kind")
                         .and_then(Json::as_str)
-                        .unwrap_or("no command available")
+                        .unwrap_or("unavailable")
                 ));
             }
-            if let Some(detail) = next.get("resource_exhaustion") {
-                if detail.get("applicable").and_then(Json::as_bool) == Some(true) {
+            if let Some(valid) = diagnostic.get("what_remains_valid") {
+                out.push_str(&format!(
+                    "  what_remains_valid: committed_evidence_preserved={} checkpoint_saved={} {}\n",
+                    valid
+                        .get("committed_evidence_preserved")
+                        .and_then(Json::as_str)
+                        .unwrap_or("unknown"),
+                    valid
+                        .get("checkpoint_saved")
+                        .and_then(Json::as_str)
+                        .unwrap_or("unknown"),
+                    valid
+                        .get("checkpoint_note")
+                        .and_then(Json::as_str)
+                        .unwrap_or("")
+                ));
+            }
+            if let Some(next) = diagnostic.get("what_next") {
+                if let Some(command) = next.get("command").and_then(Json::as_str) {
+                    out.push_str(&format!("  what_next: command={command}\n"));
+                } else {
                     out.push_str(&format!(
-                        "  resource_exhaustion: resource={} configured_limit={} observed_peak_memory_bytes={} elapsed_ms={} kernel_verdict_reached={} mathematical_result={} checkpoint_saved={}\n",
-                        detail.get("resource").and_then(Json::as_str).unwrap_or("unknown"),
-                        detail.get("configured_limit").map(crate::tools::coverage::json_display).unwrap_or_else(|| "null".to_string()),
-                        detail.get("observed_peak_memory_bytes").map(crate::tools::coverage::json_display).unwrap_or_else(|| "null".to_string()),
-                        detail.get("elapsed_ms").map(crate::tools::coverage::json_display).unwrap_or_else(|| "null".to_string()),
-                        detail.get("kernel_verdict_reached").map(crate::tools::coverage::json_display).unwrap_or_else(|| "null".to_string()),
-                        detail.get("mathematical_result").and_then(Json::as_str).unwrap_or("inconclusive"),
-                        detail.get("checkpoint_saved").and_then(Json::as_str).unwrap_or("false")
+                        "  what_next: no supported recovery command ({})\n",
+                        next.get("reason_if_no_command")
+                            .and_then(Json::as_str)
+                            .unwrap_or("no command available")
                     ));
+                }
+                if let Some(detail) = next.get("resource_exhaustion") {
+                    if detail.get("applicable").and_then(Json::as_bool) == Some(true) {
+                        out.push_str(&format!(
+                            "  resource_exhaustion: resource={} configured_limit={} observed_peak_memory_bytes={} elapsed_ms={} kernel_verdict_reached={} mathematical_result={} checkpoint_saved={}\n",
+                            detail.get("resource").and_then(Json::as_str).unwrap_or("unknown"),
+                            detail.get("configured_limit").map(crate::tools::coverage::json_display).unwrap_or_else(|| "null".to_string()),
+                            detail.get("observed_peak_memory_bytes").map(crate::tools::coverage::json_display).unwrap_or_else(|| "null".to_string()),
+                            detail.get("elapsed_ms").map(crate::tools::coverage::json_display).unwrap_or_else(|| "null".to_string()),
+                            detail.get("kernel_verdict_reached").map(crate::tools::coverage::json_display).unwrap_or_else(|| "null".to_string()),
+                            detail.get("mathematical_result").and_then(Json::as_str).unwrap_or("inconclusive"),
+                            detail.get("checkpoint_saved").and_then(Json::as_str).unwrap_or("false")
+                        ));
+                    }
                 }
             }
         }
@@ -2462,8 +2582,10 @@ impl CompletionReport {
             "  reason: {} — {}\n",
             self.reason_code, self.reason_message
         ));
-        if let Some(kind) = &self.failure_kind {
-            out.push_str(&format!("  failure_kind: {kind}\n"));
+        if detailed {
+            if let Some(kind) = &self.failure_kind {
+                out.push_str(&format!("  failure_kind: {kind}\n"));
+            }
         }
         out.push_str(&format!(
             "  mathematical_disproof: {}\n",
@@ -2485,59 +2607,80 @@ impl CompletionReport {
             format_optional_u64(self.obligations.unresolved),
             self.obligations.unit
         ));
-        out.push_str(&format!(
-            "  independent_checker: {} verdict={} authority={}\n",
-            self.independent_checker.name,
-            self.independent_checker
-                .verdict
-                .clone()
-                .unwrap_or_else(|| "unavailable".to_string()),
-            self.independent_checker.authority
-        ));
-        if let Some(detail) = &self.independent_checker.detail {
-            out.push_str(&format!("    detail: {detail}\n"));
+        if detailed {
+            out.push_str(&format!(
+                "  independent_checker: {} verdict={} authority={}\n",
+                self.independent_checker.name,
+                self.independent_checker
+                    .verdict
+                    .clone()
+                    .unwrap_or_else(|| "unavailable".to_string()),
+                self.independent_checker.authority
+            ));
+            if let Some(detail) = &self.independent_checker.detail {
+                out.push_str(&format!("    detail: {detail}\n"));
+            }
+            out.push_str(&format!(
+                "  certificate_integrity: file_sha256={} intact={}\n",
+                self.certificate_integrity
+                    .file_sha256
+                    .clone()
+                    .unwrap_or_else(|| "unavailable".to_string()),
+                self.certificate_integrity
+                    .intact
+                    .map(|v| v.to_string())
+                    .unwrap_or_else(|| "unavailable".to_string())
+            ));
+        } else {
+            out.push_str(&format!(
+                "  independent_checker: {} verdict={}\n",
+                self.independent_checker.name,
+                self.independent_checker
+                    .verdict
+                    .clone()
+                    .unwrap_or_else(|| "unavailable".to_string())
+            ));
+            out.push_str(&format!(
+                "  certificate_integrity: intact={}\n",
+                self.certificate_integrity
+                    .intact
+                    .map(|v| v.to_string())
+                    .unwrap_or_else(|| "unavailable".to_string())
+            ));
         }
-        out.push_str(&format!(
-            "  certificate_integrity: file_sha256={} intact={}\n",
-            self.certificate_integrity
-                .file_sha256
-                .clone()
-                .unwrap_or_else(|| "unavailable".to_string()),
-            self.certificate_integrity
-                .intact
-                .map(|v| v.to_string())
-                .unwrap_or_else(|| "unavailable".to_string())
-        ));
-        out.push_str(&format!(
-            "  unresolved_assumptions: {}\n",
-            format_optional_list(self.unresolved_assumptions.as_deref())
-        ));
-        out.push_str(&format!(
-            "  defeaters: {}\n",
-            format_optional_list(self.defeaters.as_deref())
-        ));
-        out.push_str(&format!(
-            "  cache_reuse: hit={} hits={} misses={} hit_rate={}\n",
-            self.cache_reuse.hit,
-            self.cache_reuse.hits,
-            self.cache_reuse.misses,
-            self.cache_reuse
-                .hit_rate
-                .map(|rate| format!("{:.2}", rate))
-                .unwrap_or_else(|| "unavailable".to_string())
-        ));
-        out.push_str(&format!(
-            "  evidence_persistence: persisted={} journal={} sha256={}\n",
-            self.evidence_persistence.persisted,
-            self.evidence_persistence
-                .journal_path
-                .clone()
-                .unwrap_or_else(|| "unavailable".to_string()),
-            self.evidence_persistence
-                .journal_sha256
-                .clone()
-                .unwrap_or_else(|| "unavailable".to_string())
-        ));
+        push_math_progress_human(&mut out, &self.mathematical_progress, detailed);
+        if detailed {
+            out.push_str(&format!(
+                "  unresolved_assumptions: {}\n",
+                format_optional_list(self.unresolved_assumptions.as_deref())
+            ));
+            out.push_str(&format!(
+                "  defeaters: {}\n",
+                format_optional_list(self.defeaters.as_deref())
+            ));
+            out.push_str(&format!(
+                "  cache_reuse: hit={} hits={} misses={} hit_rate={}\n",
+                self.cache_reuse.hit,
+                self.cache_reuse.hits,
+                self.cache_reuse.misses,
+                self.cache_reuse
+                    .hit_rate
+                    .map(|rate| format!("{:.2}", rate))
+                    .unwrap_or_else(|| "unavailable".to_string())
+            ));
+            out.push_str(&format!(
+                "  evidence_persistence: persisted={} journal={} sha256={}\n",
+                self.evidence_persistence.persisted,
+                self.evidence_persistence
+                    .journal_path
+                    .clone()
+                    .unwrap_or_else(|| "unavailable".to_string()),
+                self.evidence_persistence
+                    .journal_sha256
+                    .clone()
+                    .unwrap_or_else(|| "unavailable".to_string())
+            ));
+        }
         out.push_str(&format!(
             "  telemetry: obligations_discharged={} cache_hits={} cache_misses={} unresolved_obstructions={} checker={}\n",
             format_optional_u64(self.telemetry.obligations_discharged),
@@ -2549,56 +2692,211 @@ impl CompletionReport {
                 .clone()
                 .unwrap_or_else(|| "unavailable".to_string())
         ));
-        for (field, reason) in &self.telemetry.unavailable {
-            out.push_str(&format!("    unavailable {field}: {reason}\n"));
+        if detailed {
+            for (field, reason) in &self.telemetry.unavailable {
+                out.push_str(&format!("    unavailable {field}: {reason}\n"));
+            }
+            out.push_str(&format!(
+                "  budget: timeout_ms={} memory_limit_bytes={} cpu_limit_ms={} cpu_time_ms={} elapsed_ms={:.3} time_exceeded={} memory_exceeded={} cpu_exceeded={}\n",
+                format_optional_u64(self.budget.timeout_ms),
+                format_optional_u64(self.budget.memory_limit_bytes),
+                format_optional_u64(self.budget.cpu_limit_ms),
+                format_optional_u64(self.budget.cpu_time_ms),
+                self.budget.elapsed_ms,
+                self.budget.time_exceeded,
+                self.budget.memory_exceeded,
+                self.budget.cpu_exceeded
+            ));
         }
         out.push_str(&format!(
-            "  budget: timeout_ms={} memory_limit_bytes={} cpu_limit_ms={} cpu_time_ms={} elapsed_ms={:.3} time_exceeded={} memory_exceeded={} cpu_exceeded={}\n",
-            format_optional_u64(self.budget.timeout_ms),
-            format_optional_u64(self.budget.memory_limit_bytes),
-            format_optional_u64(self.budget.cpu_limit_ms),
-            format_optional_u64(self.budget.cpu_time_ms),
-            self.budget.elapsed_ms,
-            self.budget.time_exceeded,
-            self.budget.memory_exceeded,
-            self.budget.cpu_exceeded
+            "  presentation: {} (mode={})\n",
+            opts.presentation.as_str(),
+            self.renderer.mode
         ));
         out.push_str(&format!(
             "  renderer: mode={} degraded={}\n",
             self.renderer.mode, self.renderer.degraded
         ));
-        if let Some(detail) = &self.renderer.detail {
-            out.push_str(&format!("    detail: {detail}\n"));
+        if detailed {
+            if let Some(detail) = &self.renderer.detail {
+                out.push_str(&format!("    detail: {detail}\n"));
+            }
         }
         out.push_str(&format!("  run_id: {}\n", self.run_id));
-        out.push_str(&format!("  correlation_id: {}\n", self.correlation_id));
+        if detailed {
+            out.push_str(&format!("  correlation_id: {}\n", self.correlation_id));
+        }
         out.push_str(&format!("  receipt_hash: {}\n", self.receipt_hash));
-        let next_actions = crate::tools::cli_contract::next_actions_for_with_command(
-            outcome,
-            Some(&self.run_id),
-            diagnostic
-                .get("what_next")
-                .and_then(|next| next.get("command"))
-                .and_then(Json::as_str)
-                .map(str::to_string),
-        );
-        out.push_str(&format!(
-            "  next_actions: {}\n",
-            format_optional_list(Some(
-                &next_actions
-                    .iter()
-                    .filter_map(|action| action.get("action").and_then(Json::as_str))
-                    .map(str::to_string)
-                    .collect::<Vec<_>>()
-            ))
-        ));
-        if opts.verbose {
+        if detailed {
+            let next_actions = crate::tools::cli_contract::next_actions_for_with_command(
+                outcome,
+                Some(&self.run_id),
+                diagnostic
+                    .get("what_next")
+                    .and_then(|next| next.get("command"))
+                    .and_then(Json::as_str)
+                    .map(str::to_string),
+            );
+            out.push_str(&format!(
+                "  next_actions: {}\n",
+                format_optional_list(Some(
+                    &next_actions
+                        .iter()
+                        .filter_map(|action| action.get("action").and_then(Json::as_str))
+                        .map(str::to_string)
+                        .collect::<Vec<_>>()
+                ))
+            ));
+            if let Some(deps) = &self.dependencies {
+                out.push_str(&format!("  dependencies ({}):\n", deps.len()));
+                for dep in deps.iter().take(32) {
+                    out.push_str(&format!(
+                        "    {} role={} exists={}\n",
+                        dep.get("path").and_then(Json::as_str).unwrap_or("?"),
+                        dep.get("role").and_then(Json::as_str).unwrap_or("?"),
+                        dep.get("exists")
+                            .and_then(Json::as_bool)
+                            .map(|v| v.to_string())
+                            .unwrap_or_else(|| "?".to_string())
+                    ));
+                }
+                if deps.len() > 32 {
+                    out.push_str(&format!(
+                        "    omitted {} dependency item(s)\n",
+                        deps.len() - 32
+                    ));
+                }
+            } else {
+                out.push_str("  dependencies: unavailable (no dependency list recorded)\n");
+            }
             out.push_str("  field_notes:\n");
             for (field, note) in &self.field_notes {
                 out.push_str(&format!("    {field}: {note}\n"));
             }
         }
-        out
+        if opts.ascii {
+            ascii_transliterate(&out)
+        } else {
+            out
+        }
+    }
+}
+
+fn ascii_transliterate(text: &str) -> String {
+    let mut out = String::new();
+    for ch in text.chars() {
+        match ch {
+            '—' | '–' => out.push('-'),
+            '…' => out.push_str("..."),
+            '✓' | '✔' => out.push_str("[ok]"),
+            '✗' | '✘' => out.push_str("[x]"),
+            '⊘' => out.push_str("[-]"),
+            '⏹' => out.push_str("[!]"),
+            '⛔' => out.push_str("[mem]"),
+            '•' => out.push('*'),
+            '├' => out.push_str("|-"),
+            '└' => out.push_str("`-"),
+            '│' => out.push('|'),
+            '─' => out.push('-'),
+            c if c.is_ascii() => out.push(c),
+            _ => out.push('?'),
+        }
+    }
+    out
+}
+
+fn verdict_symbol(verdict: Verdict, ascii: bool) -> &'static str {
+    match verdict {
+        Verdict::Verified => {
+            if ascii {
+                "[ok]"
+            } else {
+                "✓"
+            }
+        }
+        Verdict::Disproved => {
+            if ascii {
+                "[x]"
+            } else {
+                "✗"
+            }
+        }
+        Verdict::Unsupported => {
+            if ascii {
+                "[-]"
+            } else {
+                "⊘"
+            }
+        }
+        Verdict::Inconclusive => {
+            if ascii {
+                "[?]"
+            } else {
+                "?"
+            }
+        }
+        Verdict::Interrupted => {
+            if ascii {
+                "[!]"
+            } else {
+                "⏹"
+            }
+        }
+        Verdict::ResourceExhausted => {
+            if ascii {
+                "[mem]"
+            } else {
+                "⛔"
+            }
+        }
+        Verdict::InternalError => {
+            if ascii {
+                "[err]"
+            } else {
+                "✗"
+            }
+        }
+    }
+}
+
+fn opt_text(value: &Option<String>) -> &str {
+    value.as_deref().unwrap_or("unavailable")
+}
+
+fn push_math_progress_human(out: &mut String, mp: &MathematicalProgress, detailed: bool) {
+    if mp.available {
+        out.push_str(&format!(
+            "  mathematical_progress: available=true current_operation={} why_needed={} latest_achievement={} determinacy={}\n",
+            opt_text(&mp.current_operation),
+            opt_text(&mp.why_needed),
+            opt_text(&mp.latest_achievement),
+            mp.determinacy.as_str()
+        ));
+        if detailed {
+            out.push_str(&format!(
+                "    source={} progress_stopped={} time_since_meaningful_progress_ms={} stall_threshold_ms={}\n",
+                mp.source,
+                mp.progress_stopped,
+                mp.time_since_meaningful_progress_ms
+                    .map(|v| format!("{v:.3}"))
+                    .unwrap_or_else(|| "unavailable".to_string()),
+                mp.stall_threshold_ms
+                    .map(|v| v.to_string())
+                    .unwrap_or_else(|| "unavailable".to_string())
+            ));
+            if let Some(note) = &mp.stall_note {
+                out.push_str(&format!("    stall_note={note}\n"));
+            }
+        }
+    } else {
+        out.push_str(&format!(
+            "  mathematical_progress: available=false determinacy={} unavailable_reason={}\n",
+            mp.determinacy.as_str(),
+            opt_text(&mp.unavailable_reason)
+        ));
+        if detailed {
+            out.push_str(&format!("    source={}\n", mp.source));
+        }
     }
 }
 
@@ -2784,11 +3082,13 @@ pub struct HumanRenderer {
     stdout: Box<dyn Write + Send>,
     stderr: Box<dyn Write + Send>,
     limiter: RefreshLimiter,
-    started: Instant,
     spinner_index: usize,
     line_active: bool,
     rss_samples: Vec<u64>,
     last_detail: Option<String>,
+    animation_started: bool,
+    last_tier: AdaptiveTier,
+    last_phase_seen: Option<String>,
 }
 
 impl HumanRenderer {
@@ -2806,11 +3106,13 @@ impl HumanRenderer {
             stdout,
             stderr,
             limiter: RefreshLimiter::new(12.0),
-            started: Instant::now(),
             spinner_index: 0,
             line_active: false,
             rss_samples: Vec::new(),
             last_detail: None,
+            animation_started: false,
+            last_tier: AdaptiveTier::Immediate,
+            last_phase_seen: None,
         }
     }
 
@@ -2869,33 +3171,256 @@ impl HumanRenderer {
         Ok(())
     }
 
-    fn progress_text(&self, event: &ExecutionEvent) -> String {
-        let progress = match (event.progress.completed, event.progress.total) {
-            (Some(done), Some(total)) => format!(" [{done}/{total} {}]", event.progress.unit),
-            _ => " [progress unavailable]".to_string(),
+    fn effective_width(&self) -> usize {
+        if self.opts.interactive && self.opts.tty && !self.opts.ci && !self.opts.fixed_width {
+            crate::tools::proc::terminal_width().clamp(20, 240)
+        } else {
+            self.opts.width.clamp(20, 240)
+        }
+    }
+
+    fn sanitize(&self, text: &str) -> String {
+        let flat: String = text
+            .chars()
+            .map(|ch| match ch {
+                '\n' | '\r' | '\t' => ' ',
+                other => other,
+            })
+            .collect();
+        if self.opts.ascii {
+            ascii_transliterate(&flat)
+        } else {
+            flat
+        }
+    }
+
+    fn fit(&self, text: &str) -> String {
+        let clean = self.sanitize(text);
+        let width = self.effective_width();
+        if clean.chars().count() <= width {
+            clean
+        } else {
+            let mut out: String = clean.chars().take(width.saturating_sub(3)).collect();
+            out.push_str("...");
+            out
+        }
+    }
+
+    fn progress_bar(&self, event: &ExecutionEvent) -> Option<String> {
+        let (done, total) = match (event.progress.completed, event.progress.total) {
+            (Some(done), Some(total)) if total > 0 => (done, total),
+            _ => return None,
         };
-        let detail = event
-            .detail
-            .clone()
-            .map(|detail| format!(" — {detail}"))
-            .unwrap_or_default();
-        let rss = event
-            .resources
-            .rss_bytes
-            .map(|bytes| format!(" rss={:.1}MiB", bytes as f64 / (1024.0 * 1024.0)))
-            .unwrap_or_default();
-        let spark = self
-            .sparkline()
-            .map(|line| format!(" {line}"))
-            .unwrap_or_default();
+        let width = (self.effective_width() / 6).clamp(4, 16);
+        let fraction = (done as f64 / total as f64).clamp(0.0, 1.0);
+        let mut bar = String::new();
+        if self.opts.ascii {
+            let filled = (fraction * width as f64).floor() as usize;
+            let remainder = fraction * width as f64 - filled as f64;
+            for index in 0..width {
+                if index < filled {
+                    bar.push('#');
+                } else if index == filled && remainder > 0.05 {
+                    bar.push('=');
+                } else {
+                    bar.push('.');
+                }
+            }
+        } else {
+            let partials: [char; 8] = [' ', '▏', '▎', '▍', '▌', '▋', '▊', '▉'];
+            let units = (fraction * width as f64 * 8.0).round() as usize;
+            let full = (units / 8).min(width);
+            let remainder = units % 8;
+            for _ in 0..full {
+                bar.push('█');
+            }
+            if full < width && remainder > 0 {
+                bar.push(partials[remainder]);
+            }
+            while bar.chars().count() < width {
+                bar.push('░');
+            }
+        }
+        Some(format!("[{bar}]"))
+    }
+
+    fn math_inline(&self, event: &ExecutionEvent, detailed: bool) -> String {
+        let mp = event.mathematical_progress();
+        if mp.available {
+            if detailed {
+                format!(
+                    "math[available]: op={} | why={} | latest={} | determinacy={} | source={}",
+                    opt_text(&mp.current_operation),
+                    opt_text(&mp.why_needed),
+                    opt_text(&mp.latest_achievement),
+                    mp.determinacy.as_str(),
+                    mp.source
+                )
+            } else {
+                format!(
+                    "math[available]: op={} | why={} | latest={} | determinacy={}",
+                    opt_text(&mp.current_operation),
+                    opt_text(&mp.why_needed),
+                    opt_text(&mp.latest_achievement),
+                    mp.determinacy.as_str()
+                )
+            }
+        } else if detailed {
+            format!(
+                "math[unavailable]: reason={} | source={}",
+                opt_text(&mp.unavailable_reason),
+                mp.source
+            )
+        } else {
+            format!(
+                "math[unavailable]: reason={}",
+                opt_text(&mp.unavailable_reason)
+            )
+        }
+    }
+
+    fn interactive_text(
+        &self,
+        event: &ExecutionEvent,
+        tier: AdaptiveTier,
+        detailed: bool,
+    ) -> String {
+        let progress = match (event.progress.completed, event.progress.total) {
+            (Some(done), Some(total)) => format!("[{done}/{total} {}]", event.progress.unit),
+            _ => "[progress unavailable]".to_string(),
+        };
+        let mp = event.mathematical_progress();
+        let math = if mp.available {
+            format!(
+                "math[available]: op={} | latest={} | det={}",
+                opt_text(&mp.current_operation),
+                opt_text(&mp.latest_achievement),
+                mp.determinacy.as_str()
+            )
+        } else {
+            format!("math[unavailable]: {}", opt_text(&mp.unavailable_reason))
+        };
+        let mut parts = vec![
+            format!("phase={}", event.phase),
+            format!("progress={progress}"),
+            format!("elapsed_ms={:.1}", event.elapsed_ms),
+            math,
+        ];
+        if let Some(bytes) = event.resources.rss_bytes {
+            parts.push(format!("resources_rss_bytes={bytes}"));
+        } else {
+            parts.push("resources_rss_bytes=unavailable".to_string());
+        }
+        if detailed || tier != AdaptiveTier::Immediate {
+            parts.push(format!("tier={}", tier.as_str()));
+        }
+        if detailed || tier == AdaptiveTier::PhaseProgress {
+            if let Some(bar) = self.progress_bar(event) {
+                parts.push(format!("bar={bar}"));
+            }
+        }
+        if detailed || tier == AdaptiveTier::Extended {
+            let eta = match event.eta.point_ms {
+                Some(point) => format!("eta={point:.1}ms"),
+                None => "eta=unavailable".to_string(),
+            };
+            parts.push(eta);
+            let workers = match event.metrics.get("worker_count").and_then(Json::as_u64) {
+                Some(count) => format!("workers={count}"),
+                None => "agg=unavailable".to_string(),
+            };
+            parts.push(workers);
+        }
+        if detailed {
+            if let Some(why) = &mp.why_needed {
+                parts.push(format!("why={why}"));
+            }
+            if let Some(detail) = &event.detail {
+                parts.push(format!("detail={detail}"));
+            }
+        }
+        parts.join(" | ")
+    }
+
+    fn progress_text(&self, event: &ExecutionEvent, tier: AdaptiveTier, detailed: bool) -> String {
+        if self.opts.interactive {
+            return self.interactive_text(event, tier, detailed);
+        }
+        let progress = match (event.progress.completed, event.progress.total) {
+            (Some(done), Some(total)) => format!("[{done}/{total} {}]", event.progress.unit),
+            _ => "[progress unavailable]".to_string(),
+        };
+        let mut parts = vec![format!("phase={} progress={}", event.phase, progress)];
+        if detailed || matches!(tier, AdaptiveTier::PhaseProgress | AdaptiveTier::Extended) {
+            if let Some(bar) = self.progress_bar(event) {
+                parts.push(format!("bar={bar}"));
+            }
+        }
+        if let Some(detail) = &event.detail {
+            parts.push(format!("detail={detail}"));
+        }
+        parts.push(format!("elapsed_ms={:.1}", event.elapsed_ms));
+        if let Some(bytes) = event.resources.rss_bytes {
+            parts.push(format!("resources_rss_bytes={bytes}"));
+        } else {
+            parts.push("resources_rss_bytes=unavailable".to_string());
+        }
+        if detailed || tier != AdaptiveTier::Immediate {
+            parts.push(format!("tier={}", tier.as_str()));
+        }
+        parts.push(self.math_inline(event, detailed));
+        parts.join(" | ")
+    }
+
+    fn extended_text(
+        &self,
+        event: &ExecutionEvent,
+        tier: AdaptiveTier,
+        detailed: bool,
+    ) -> Option<String> {
+        if !(detailed || tier == AdaptiveTier::Extended) {
+            return None;
+        }
+        let eta = match event.eta.point_ms {
+            Some(point) => format!(
+                "eta_point_ms={point:.1} eta_confidence={} eta_basis={}",
+                event.eta.confidence.as_str(),
+                event.eta.basis
+            ),
+            None => format!("eta=unavailable ({})", event.eta.basis),
+        };
+        let rss = match event.resources.rss_bytes {
+            Some(bytes) => format!("rss={:.1}MiB", bytes as f64 / (1024.0 * 1024.0)),
+            None => "rss=unavailable".to_string(),
+        };
+        let mut parts = vec![eta, rss];
+        if let Some(spark) = self.sparkline() {
+            parts.push(format!("rss_sparkline={spark}"));
+        }
+        let workers = match event.metrics.get("worker_count").and_then(Json::as_u64) {
+            Some(count) => format!("workers={count}"),
+            None => "workers=1 sequential; aggregate=unavailable (no concurrent worker data)"
+                .to_string(),
+        };
+        parts.push(workers);
+        Some(parts.join(" | "))
+    }
+
+    fn stall_text(&self, event: &ExecutionEvent) -> String {
+        let mp = event.mathematical_progress();
         format!(
-            "{}{}{} ({}ms){}{}",
-            event.phase,
-            progress,
-            detail,
-            format!("{:.1}", event.elapsed_ms),
-            rss,
-            spark
+            "stalled: meaningful_progress_stopped=true | time_since_meaningful_progress_ms={} | stall_threshold_ms={} | latest_achievement={} | note={}",
+            mp.time_since_meaningful_progress_ms
+                .map(|v| format!("{v:.3}"))
+                .unwrap_or_else(|| "unavailable".to_string()),
+            mp.stall_threshold_ms
+                .map(|v| v.to_string())
+                .unwrap_or_else(|| "unavailable".to_string()),
+            opt_text(&mp.latest_achievement),
+            mp.stall_note
+                .clone()
+                .or_else(|| event.detail.clone())
+                .unwrap_or_else(|| "no detail".to_string())
         )
     }
 }
@@ -2918,48 +3443,109 @@ impl Renderer for HumanRenderer {
 
     fn on_event(&mut self, event: &ExecutionEvent) -> Result<(), String> {
         self.push_rss_sample(event);
+        let tier = adaptive_tier(event.elapsed_ms);
+        self.last_tier = tier;
         if self.opts.quiet {
             return Ok(());
         }
         if self.opts.format != OutputFormat::Human {
             return Ok(());
         }
-        let is_diagnostic = matches!(event.event.as_str(), "diagnostic" | "stall" | "error");
+        let is_stall = event.event == "stall";
+        let is_diagnostic = matches!(event.event.as_str(), "diagnostic" | "error");
+        let detailed =
+            self.opts.effective_presentation() == Presentation::Detailed || self.opts.verbose;
         if self.opts.interactive {
-            let now_ms = self.started.elapsed().as_secs_f64() * 1000.0;
-            if !self.limiter.allow_at(now_ms) {
+            if is_stall {
+                self.clear_line()?;
+                let text = self.fit(&self.stall_text(event));
+                writeln!(self.stderr, "{}", paint(&text, "31", self.opts.color))
+                    .map_err(|e| e.to_string())?;
+                self.stderr.flush().map_err(|e| e.to_string())?;
+                self.last_detail = event.detail.clone();
                 return Ok(());
             }
-            let text = self.progress_text(event);
+            if !self.limiter.allow_at(event.elapsed_ms) {
+                return Ok(());
+            }
+            let text = self.progress_text(event, tier, detailed);
             if is_diagnostic {
                 self.clear_line()?;
                 writeln!(
                     self.stderr,
                     "{} {}",
                     paint("note", "33", self.opts.color),
-                    text
+                    self.fit(&text)
                 )
                 .map_err(|e| e.to_string())?;
+            } else if tier == AdaptiveTier::Immediate && !self.animation_started {
+                // <150 ms: no animation, one clean static line.
+                writeln!(self.stderr, "{}", self.fit(&text)).map_err(|e| e.to_string())?;
             } else {
+                self.animation_started = true;
                 let spinner = self.spinner();
                 let line = format!(
                     "\r\x1b[2K{} {}",
                     paint(spinner, "36", self.opts.color),
-                    text
+                    self.fit(&text)
                 );
                 write!(self.stderr, "{line}").map_err(|e| e.to_string())?;
                 self.line_active = true;
             }
             self.stderr.flush().map_err(|e| e.to_string())?;
         } else {
-            // Clean CI / non-TTY output: one line per real event, no animation.
-            let text = self.progress_text(event);
-            if is_diagnostic
+            // Clean CI / non-TTY output: one line per selected event, no ESC.
+            let text = if is_stall {
+                self.stall_text(event)
+            } else {
+                self.progress_text(event, tier, detailed)
+            };
+            if is_stall
+                || is_diagnostic
+                || detailed
                 || self.opts.verbose
                 || event.event.starts_with("phase.")
                 || event.event.starts_with("run.")
+                || (tier != AdaptiveTier::Immediate
+                    && matches!(
+                        self.opts.presentation,
+                        Presentation::Interactive | Presentation::Detailed
+                    ))
             {
-                writeln!(self.stderr, "{text}").map_err(|e| e.to_string())?;
+                let (base, math_part) = match text.split_once(" | math[") {
+                    Some((base, rest)) => (base.to_string(), format!("math[{rest}")),
+                    None => (text.clone(), String::new()),
+                };
+                if detailed && !is_diagnostic && !is_stall {
+                    if self.last_phase_seen.as_deref() != Some(event.phase.as_str()) {
+                        writeln!(
+                            self.stderr,
+                            "{}",
+                            self.fit(&format!("phase {}", event.phase))
+                        )
+                        .map_err(|e| e.to_string())?;
+                        self.last_phase_seen = Some(event.phase.clone());
+                    }
+                    let connector = if self.opts.ascii { "|- " } else { "├─ " };
+                    writeln!(
+                        self.stderr,
+                        "{}",
+                        self.fit(&format!("  {}{}", connector, base))
+                    )
+                    .map_err(|e| e.to_string())?;
+                } else {
+                    writeln!(self.stderr, "{}", self.fit(&base)).map_err(|e| e.to_string())?;
+                }
+                if !math_part.is_empty() {
+                    writeln!(self.stderr, "{}", self.fit(&format!("  {math_part}")))
+                        .map_err(|e| e.to_string())?;
+                }
+                if !is_stall && !is_diagnostic {
+                    if let Some(extra) = self.extended_text(event, tier, detailed) {
+                        writeln!(self.stderr, "{}", self.fit(&format!("  {extra}")))
+                            .map_err(|e| e.to_string())?;
+                    }
+                }
             }
             self.stderr.flush().map_err(|e| e.to_string())?;
         }
@@ -2973,32 +3559,10 @@ impl Renderer for HumanRenderer {
         write!(self.stdout, "{rendered}").map_err(|e| e.to_string())?;
         self.stdout.flush().map_err(|e| e.to_string())?;
         if !self.opts.quiet && self.opts.interactive {
-            let symbol = match report.verdict {
-                Verdict::Verified => {
-                    if self.opts.ascii {
-                        "[ok]"
-                    } else {
-                        "✓"
-                    }
-                }
-                Verdict::Disproved => {
-                    if self.opts.ascii {
-                        "[x]"
-                    } else {
-                        "✗"
-                    }
-                }
-                _ => {
-                    if self.opts.ascii {
-                        "[-]"
-                    } else {
-                        "•"
-                    }
-                }
-            };
+            let symbol = verdict_symbol(report.verdict, self.opts.ascii);
             writeln!(
                 self.stderr,
-                "{} {} ({} ms)",
+                "{} completion: {} ({} ms)",
                 paint(symbol, "36", self.opts.color),
                 report.verdict.as_str(),
                 format!("{:.1}", report.duration_ms)
@@ -3014,7 +3578,7 @@ impl Renderer for HumanRenderer {
             return Ok(());
         }
         self.clear_line()?;
-        writeln!(self.stderr, "{level}: {message}").map_err(|e| e.to_string())?;
+        writeln!(self.stderr, "{level}: {}", self.fit(message)).map_err(|e| e.to_string())?;
         self.stderr.flush().map_err(|e| e.to_string())?;
         Ok(())
     }
@@ -3657,6 +4221,8 @@ mod tests {
             width: 80,
             sparkline: false,
             interactive: false,
+            presentation: Presentation::Compact,
+            fixed_width: true,
         };
         let mut renderer = HumanRenderer::with_writers(
             opts,
@@ -3691,6 +4257,8 @@ mod tests {
             width: 100,
             sparkline: true,
             interactive: true,
+            presentation: Presentation::Interactive,
+            fixed_width: true,
         };
         let mut renderer = HumanRenderer::with_writers(
             opts,

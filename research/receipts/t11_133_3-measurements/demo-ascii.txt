@@ -1,0 +1,46 @@
+[ok] verdict: verified
+  outcome_class: VERIFIED
+  diagnostic_code: TKM-O0001
+  what_happened: certificate-accepted: all native checker stages accepted the certificate
+  where: phase=unavailable stage=unavailable file=tests/fixtures/native/add_comm_8.cert branch=unavailable dependency=tests/fixtures/native/add_comm_8.cert target=tests/fixtures/native/add_comm_8.cert operation=verify
+  why: reason_code=certificate-accepted failure_kind=unavailable
+  what_remains_valid: committed_evidence_preserved=true checkpoint_saved=true run journal persisted at /tmp/t1333-demo-state/runs/run-1797853700214-5f9d8acc0c42/events.ndjson; result.json is written before exit
+  what_next: command=tekmerion runs inspect run-1797853700214-5f9d8acc0c42 --state-dir /tmp/t1333-demo-state
+  target: tests/fixtures/native/add_comm_8.cert (certificate)
+  reason: certificate-accepted - all native checker stages accepted the certificate
+  mathematical_disproof: false
+  duration: 4.486 ms; peak memory: 10.078 MiB (10567680 bytes)
+  obligations: required=9 discharged=9 unresolved=0 unit=checker-stage
+  independent_checker: native-lrat-checker (refcheck::diagnose) verdict=accepted authority=crate::native::check and crate::native::lrat::check (independent Rust proof-object checker)
+    detail: ACCEPTED
+  certificate_integrity: file_sha256=5588fc0294cdb346fffb477b70c955518eee3cc1a9e5ada6c5ff2afa471ed2fe intact=true
+  mathematical_progress: available=true current_operation=persist evidence and finalize verdict why_needed=close the journal with the authoritative result latest_achievement=authoritative verdict verified: certificate-accepted - all native checker stages accepted the certificate determinacy=determinate
+    source=verify finalization progress_stopped=false time_since_meaningful_progress_ms=unavailable stall_threshold_ms=unavailable
+  unresolved_assumptions: unavailable
+  defeaters: unavailable
+  cache_reuse: hit=false hits=0 misses=0 hit_rate=unavailable
+  evidence_persistence: persisted=true journal=/tmp/t1333-demo-state/runs/run-1797853700214-5f9d8acc0c42/events.ndjson sha256=8fb84a0cd7b68f9113bf5c053220b474741420d8ebf6ebd00f6604c78369502b
+  telemetry: obligations_discharged=9 cache_hits=0 cache_misses=0 unresolved_obstructions=unavailable checker=accepted
+    unavailable active_branches: native certificate checker does not expose a branch-search state
+    unavailable impossible_branches_eliminated: native certificate checker does not expose branch elimination counters
+    unavailable reusable_lemmas: native certificate checker does not perform lemma discovery
+    unavailable speculative_transactions_rolled_back: native certificate checker is non-transactional
+    unavailable state_reclaimed_bytes: no persistent derivation state is retained by the native checker
+    unavailable unresolved_obstructions: not computed for this operation
+  budget: timeout_ms=unavailable memory_limit_bytes=unavailable cpu_limit_ms=unavailable cpu_time_ms=10 elapsed_ms=4.486 time_exceeded=false memory_exceeded=false cpu_exceeded=false
+  presentation: detailed (mode=human-detailed)
+  renderer: mode=human-detailed degraded=false
+  run_id: run-1797853700214-5f9d8acc0c42
+  correlation_id: corr-0569e38e8ec5265b
+  receipt_hash: dd3da880846039971d12f7a5cd2b6dcd05d14020135a019aa06e77a26a7474e6
+  next_actions: inspect_evidence, reuse_certificate
+  dependencies (1):
+    tests/fixtures/native/add_comm_8.cert role=target exists=true
+  field_notes:
+    annotated_deletions: 25
+    concurrency: 1 worker thread; native stages/roles are checked sequentially (no parallel workers or fabricated concurrency indicators)
+    defeaters: null: no defeaters apply to a native certificate check
+    execution_reuse: explicit --recompute/--force requested
+    null_fields: null means unavailable for this operation; no value is fabricated
+    proposition_digest: 41f6be858771cacfc227a079c45c28fff5cb273c1211bc087e123323f39f89fb
+    unresolved_assumptions: null: the native certificate diagnostic report exposes no assumption ledger; no assumptions are fabricated

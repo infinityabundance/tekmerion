@@ -279,6 +279,40 @@
       }
     },
     "explanation": { "type": ["object", "null"] },
+    "mathematical_progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Additive final semantic mathematical progress for the operation; unavailable with a reason when no mathematical obligations were executed.",
+      "required": [
+        "available",
+        "current_operation",
+        "why_needed",
+        "latest_achievement",
+        "determinacy",
+        "unavailable_reason",
+        "progress_stopped",
+        "time_since_meaningful_progress_ms",
+        "stall_threshold_ms",
+        "stall_note",
+        "source"
+      ],
+      "properties": {
+        "available": { "type": "boolean" },
+        "current_operation": { "type": ["string", "null"] },
+        "why_needed": { "type": ["string", "null"] },
+        "latest_achievement": { "type": ["string", "null"] },
+        "determinacy": {
+          "type": "string",
+          "enum": ["determinate", "indeterminate", "unavailable"]
+        },
+        "unavailable_reason": { "type": ["string", "null"] },
+        "progress_stopped": { "type": "boolean" },
+        "time_since_meaningful_progress_ms": { "type": ["number", "null"], "minimum": 0 },
+        "stall_threshold_ms": { "type": ["integer", "null"], "minimum": 0 },
+        "stall_note": { "type": ["string", "null"] },
+        "source": { "type": "string", "minLength": 1 }
+      }
+    },
     "artifact_refs": { "type": ["array", "null"] },
     "resource_attribution": { "type": ["object", "null"] },
     "execution_reuse": {

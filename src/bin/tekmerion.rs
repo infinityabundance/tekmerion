@@ -34,8 +34,8 @@ use tekmerion::tools::failure_explain;
 use tekmerion::tools::flight_recorder;
 use tekmerion::tools::json::{self, Json};
 use tekmerion::tools::observability::{
-    make_renderer_with_writers, ErrorClass, OutputFormat, RenderOptions, SafeRenderer,
-    StructuredError,
+    make_renderer_with_writers, ErrorClass, OutputFormat, Presentation, RenderOptions,
+    SafeRenderer, StructuredError,
 };
 use tekmerion::tools::proc;
 use tekmerion::tools::sha256;
@@ -53,6 +53,7 @@ struct GlobalArgs {
     color: Option<String>,
     ascii: bool,
     reduced_motion: bool,
+    presentation: Option<Presentation>,
     help: bool,
     version: bool,
     contract: OutputControl,
@@ -245,6 +246,33 @@ fn parse_globals(raw: &[String]) -> Result<(GlobalArgs, Vec<String>), Structured
                 global.reduced_motion = true;
                 index += 1;
             }
+            "--presentation" => {
+                let value = need(raw, index + 1, arg)?;
+                let parsed = Presentation::parse(&value).ok_or_else(|| {
+                    StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        format!(
+                            "unknown --presentation {value:?}; expected compact|detailed|interactive"
+                        ),
+                    )
+                    .with_recovery("pass --presentation compact, detailed or interactive")
+                })?;
+                if let Some(existing) = global.presentation {
+                    if existing != parsed {
+                        return Err(StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            format!(
+                                "conflicting --presentation values: {} and {}",
+                                existing.as_str(),
+                                parsed.as_str()
+                            ),
+                        )
+                        .with_recovery("pass one consistent --presentation level"));
+                    }
+                }
+                global.presentation = Some(parsed);
+                index += 2;
+            }
             "--non-interactive" => {
                 global.contract.non_interactive = true;
                 index += 1;
@@ -356,6 +384,33 @@ fn parse_globals(raw: &[String]) -> Result<(GlobalArgs, Vec<String>), Structured
                 let parsed = parse_u64(&value, "--max-attempts", 1)?;
                 global.contract.max_attempts = Some(parsed);
                 index += 2;
+            }
+            other if other.starts_with("--presentation=") => {
+                let value = other.trim_start_matches("--presentation=");
+                let parsed = Presentation::parse(value).ok_or_else(|| {
+                    StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        format!(
+                            "unknown --presentation {value:?}; expected compact|detailed|interactive"
+                        ),
+                    )
+                    .with_recovery("pass --presentation compact, detailed or interactive")
+                })?;
+                if let Some(existing) = global.presentation {
+                    if existing != parsed {
+                        return Err(StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            format!(
+                                "conflicting --presentation values: {} and {}",
+                                existing.as_str(),
+                                parsed.as_str()
+                            ),
+                        )
+                        .with_recovery("pass one consistent --presentation level"));
+                    }
+                }
+                global.presentation = Some(parsed);
+                index += 1;
             }
             "-h" | "--help" => {
                 global.help = true;
@@ -655,6 +710,18 @@ fn run(raw: Vec<String>) -> i32 {
             )])),
         );
     }
+    if global.presentation.is_some() && !matches!(command.as_str(), "verify" | "check") {
+        return emit_error(
+            format_guess,
+            &StructuredError::new(
+                ErrorClass::InvalidInput,
+                format!(
+                    "--presentation is only supported for `verify` and `check`; `{command}` emits a structured document without presentation levels"
+                ),
+            )
+            .with_recovery("remove --presentation or use `verify`/`check`"),
+        );
+    }
     match command.as_str() {
         "verify" | "check" => cmd_verify(&global, &command_args),
         "runs" => cmd_runs(&global, &command_args),
@@ -922,6 +989,7 @@ fn print_help(topic: Option<&str>) {
     println!();
     println!("global options: --repo <dir> --state-dir <dir> --config <path> --profile <name> --format human|json|ndjson");
     println!("                --verbose/-v --quiet/-q --color auto|always|never --no-color --ascii --reduced-motion");
+    println!("                --presentation compact|detailed|interactive (verify/check; compact default; interactive degrades off-TTY/CI/reduced-motion)");
     println!("                --help/-h --version/-V");
     println!("ai-native output: --json --ndjson --schema --summary --fields <a,b> --detail <compact|full>");
     println!("                  --max-output-bytes <N> --output <path> --limit <N> --cursor <token> --since <seq|time>");
@@ -989,6 +1057,7 @@ const GLOBAL_FLAGS: &[&str] = &[
     "--quiet",
     "--ascii",
     "--reduced-motion",
+    "--presentation",
     "--help",
     "--version",
 ];
@@ -1134,6 +1203,45 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
     }
     if let Err(error) = cli_contract::validate_verify_fields(&global.contract) {
         return emit_error(format, &error);
+    }
+    if let Some(presentation) = global.presentation {
+        match presentation {
+            Presentation::Interactive => {
+                if format != OutputFormat::Human {
+                    return emit_error(
+                        format,
+                        &StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            "--presentation interactive requires --format human; JSON/NDJSON carry the same events and report without animation",
+                        )
+                        .with_recovery("use --presentation compact|detailed with --json/--ndjson, or --format human for interactive"),
+                    );
+                }
+                if global.contract.summary || global.contract.fields.is_some() {
+                    return emit_error(
+                        format,
+                        &StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            "--presentation interactive cannot be combined with --summary/--fields: those select a bounded structured document with no animation",
+                        )
+                        .with_recovery("remove --presentation interactive or --summary/--fields"),
+                    );
+                }
+            }
+            Presentation::Compact => {
+                if global.verbose || global.contract.detail_full {
+                    return emit_error(
+                        format,
+                        &StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            "--presentation compact conflicts with --verbose/--detail full",
+                        )
+                        .with_recovery("use --presentation detailed, --verbose or --detail full for expanded output"),
+                    );
+                }
+            }
+            Presentation::Detailed => {}
+        }
     }
     let known_flags = [
         "--kind",
@@ -1338,6 +1446,7 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
         run_id_override: run_id,
         resume_run: None,
         recompute,
+        presentation: global.presentation,
         contract: global.contract.clone(),
     };
     if plan && !opts.contract.artifact_ref {

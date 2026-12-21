@@ -1,0 +1,46 @@
+✓ verdict: verified
+  outcome_class: VERIFIED
+  diagnostic_code: TKM-O0001
+  what_happened: certificate-accepted: all native checker stages accepted the certificate
+  where: phase=unavailable stage=unavailable file=tests/fixtures/native/add_comm_8.cert branch=unavailable dependency=tests/fixtures/native/add_comm_8.cert target=tests/fixtures/native/add_comm_8.cert operation=verify
+  why: reason_code=certificate-accepted failure_kind=unavailable
+  what_remains_valid: committed_evidence_preserved=true checkpoint_saved=true run journal persisted at /tmp/t1333-demo-state/runs/run-1797853700268-12160650074f/events.ndjson; result.json is written before exit
+  what_next: command=tekmerion runs inspect run-1797853700268-12160650074f --state-dir /tmp/t1333-demo-state
+  target: tests/fixtures/native/add_comm_8.cert (certificate)
+  reason: certificate-accepted — all native checker stages accepted the certificate
+  mathematical_disproof: false
+  duration: 4.697 ms; peak memory: 10.371 MiB (10874880 bytes)
+  obligations: required=9 discharged=9 unresolved=0 unit=checker-stage
+  independent_checker: native-lrat-checker (refcheck::diagnose) verdict=accepted authority=crate::native::check and crate::native::lrat::check (independent Rust proof-object checker)
+    detail: ACCEPTED
+  certificate_integrity: file_sha256=5588fc0294cdb346fffb477b70c955518eee3cc1a9e5ada6c5ff2afa471ed2fe intact=true
+  mathematical_progress: available=true current_operation=persist evidence and finalize verdict why_needed=close the journal with the authoritative result latest_achievement=authoritative verdict verified: certificate-accepted - all native checker stages accepted the certificate determinacy=determinate
+    source=verify finalization progress_stopped=false time_since_meaningful_progress_ms=unavailable stall_threshold_ms=unavailable
+  unresolved_assumptions: unavailable
+  defeaters: unavailable
+  cache_reuse: hit=false hits=0 misses=0 hit_rate=unavailable
+  evidence_persistence: persisted=true journal=/tmp/t1333-demo-state/runs/run-1797853700268-12160650074f/events.ndjson sha256=0ff16eaf161db2e3012c86197ca318884cf4935cd0a3c3dfde238f5b20061616
+  telemetry: obligations_discharged=9 cache_hits=0 cache_misses=0 unresolved_obstructions=unavailable checker=accepted
+    unavailable active_branches: native certificate checker does not expose a branch-search state
+    unavailable impossible_branches_eliminated: native certificate checker does not expose branch elimination counters
+    unavailable reusable_lemmas: native certificate checker does not perform lemma discovery
+    unavailable speculative_transactions_rolled_back: native certificate checker is non-transactional
+    unavailable state_reclaimed_bytes: no persistent derivation state is retained by the native checker
+    unavailable unresolved_obstructions: not computed for this operation
+  budget: timeout_ms=unavailable memory_limit_bytes=unavailable cpu_limit_ms=unavailable cpu_time_ms=20 elapsed_ms=4.697 time_exceeded=false memory_exceeded=false cpu_exceeded=false
+  presentation: detailed (mode=human-detailed)
+  renderer: mode=human-detailed degraded=false
+  run_id: run-1797853700268-12160650074f
+  correlation_id: corr-2a2ef9de78ac0aec
+  receipt_hash: 556d870ff0dbc4234be9a11129b97c3b6e7748700567467223af06463dad71b7
+  next_actions: inspect_evidence, reuse_certificate
+  dependencies (1):
+    tests/fixtures/native/add_comm_8.cert role=target exists=true
+  field_notes:
+    annotated_deletions: 25
+    concurrency: 1 worker thread; native stages/roles are checked sequentially (no parallel workers or fabricated concurrency indicators)
+    defeaters: null: no defeaters apply to a native certificate check
+    execution_reuse: explicit --recompute/--force requested
+    null_fields: null means unavailable for this operation; no value is fabricated
+    proposition_digest: 41f6be858771cacfc227a079c45c28fff5cb273c1211bc087e123323f39f89fb
+    unresolved_assumptions: null: the native certificate diagnostic report exposes no assumption ledger; no assumptions are fabricated

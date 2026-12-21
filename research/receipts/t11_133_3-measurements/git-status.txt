@@ -1,0 +1,12 @@
+ M schemas/tekmerion.completion-report.v1.json
+ M schemas/tekmerion.execution-event.v1.json
+ M src/bin/tekmerion.rs
+ M src/tools/cli_contract.rs
+ M src/tools/cli_discovery.rs
+ M src/tools/cli_support.rs
+ M src/tools/execution_event.rs
+ M src/tools/observability.rs
+ M src/tools/verify.rs
+?? research/receipts/t11_133_3-measurements/
+?? research/receipts/t11_133_3_presentation_progress.md
+?? tests/t11_133_3_presentation_progress.rs

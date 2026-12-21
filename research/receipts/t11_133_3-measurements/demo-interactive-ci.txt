@@ -1,0 +1,16 @@
+✓ verdict: verified
+  outcome_class: VERIFIED
+  diagnostic_code: TKM-O0001
+  target: tests/fixtures/native/add_comm_8.cert (certificate)
+  reason: certificate-accepted — all native checker stages accepted the certificate
+  mathematical_disproof: false
+  duration: 4.636 ms; peak memory: 10.129 MiB (10620928 bytes)
+  obligations: required=9 discharged=9 unresolved=0 unit=checker-stage
+  independent_checker: native-lrat-checker (refcheck::diagnose) verdict=accepted
+  certificate_integrity: intact=true
+  mathematical_progress: available=true current_operation=persist evidence and finalize verdict why_needed=close the journal with the authoritative result latest_achievement=authoritative verdict verified: certificate-accepted - all native checker stages accepted the certificate determinacy=determinate
+  telemetry: obligations_discharged=9 cache_hits=0 cache_misses=0 unresolved_obstructions=unavailable checker=accepted
+  presentation: interactive (mode=human-interactive-disabled)
+  renderer: mode=human-interactive-disabled degraded=false
+  run_id: run-1797853700193-eeadd3d53aeb
+  receipt_hash: c6a451cc10b45314de27224b450fa81685f3599a77ea9e6b70de551aff45cf6b

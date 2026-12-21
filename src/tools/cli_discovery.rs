@@ -89,6 +89,7 @@ const VERIFY_OPTIONS: &[&str] = &[
     "--color <auto|always|never>",
     "--ascii",
     "--reduced-motion",
+    "--presentation <compact|detailed|interactive>",
     "--profile <name>",
     "--config <path>",
 ];
@@ -113,6 +114,8 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
             "--plan emits the read-only pre-execution plan (tekmerion.execution-plan/1) without executing verification or creating a run journal; --dry-run keeps its existing tekmerion.verification-plan/1 contract",
             "--plan/--dry-run refuse execution-control combinations (--detach, --pause-after, --notify)",
             "idempotent: an equivalent request reuses verified evidence only when target/input, semantics, options/policy, dependencies and assumptions match and integrity checks pass; the completion report records execution_reuse (reused or recomputed with reasons); --recompute/--force bypasses reuse; an equivalent running request is refused with its run id instead of duplicated",
+            "presentation: --presentation compact|detailed|interactive views the same execution events/completion report/run journal; compact is the default; --verbose/--detail full map to detailed; interactive is TTY-adaptive, capped at 12 Hz and degrades cleanly (no animation) in CI/non-TTY/reduced-motion/--non-interactive/--reproducible",
+            "semantic mathematical progress: execution events carry additive mathematical_progress (current_operation, why_needed, latest_achievement, determinacy, stall state) derived from real checker stages/claim roles, or explicit unavailable with a reason; spinners never imply mathematical progress",
         ],
     },
     CommandHelp {
@@ -4021,6 +4024,7 @@ _tekmerion_complete() {{\n\
     --format) COMPREPLY=( $(compgen -W \"human json ndjson\" -- \"$cur\") ); return 0 ;;\n\
     --kind) COMPREPLY=( $(compgen -W \"auto certificate claim task evidence-bundle run\" -- \"$cur\") ); return 0 ;;\n\
     --color) COMPREPLY=( $(compgen -W \"auto always never\" -- \"$cur\") ); return 0 ;;\n\
+    --presentation) COMPREPLY=( $(compgen -W \"compact detailed interactive\" -- \"$cur\") ); return 0 ;;\n\
     --arch) cands=( $( tekmerion __complete arch \"$cur\" 2>/dev/null ) ); COMPREPLY=( $(compgen -W \"${{cands[*]}}\" -- \"$cur\") ); return 0 ;;\n\
     --family) cands=( $( tekmerion __complete family \"$cur\" 2>/dev/null ) ); COMPREPLY=( $(compgen -W \"${{cands[*]}}\" -- \"$cur\") ); return 0 ;;\n\
     --op) cands=( $( tekmerion __complete op \"$cur\" 2>/dev/null ) ); COMPREPLY=( $(compgen -W \"${{cands[*]}}\" -- \"$cur\") ); return 0 ;;\n\

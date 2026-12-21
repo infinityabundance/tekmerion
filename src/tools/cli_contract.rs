@@ -1012,6 +1012,7 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
                     "evidence",
                     "execution",
                     "execution_reuse",
+                    "mathematical_progress",
                     "next_actions",
                     "explanation",
                     "receipt_hash",
@@ -1175,7 +1176,8 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
                         (
                             "note",
                             Json::Str(
-                                "inline payload omitted by --summary; stable reference retained".to_string(),
+                                "inline payload omitted by --summary; stable reference retained"
+                                    .to_string(),
                             ),
                         ),
                     ]),
@@ -1477,6 +1479,7 @@ const COMPLETION_REPORT_FIELDS: &[&str] = &[
     "artifact_refs",
     "resource_attribution",
     "execution_reuse",
+    "mathematical_progress",
     // pre-execution plan fields accepted for verify --plan/--dry-run
     "schema_version",
     "mode",
@@ -2305,6 +2308,11 @@ pub fn ai_contract_json() -> Json {
             "structured commands",
         ),
         (
+            "--presentation <compact|detailed|interactive>",
+            "verify/check: choose presentation level over the same execution events/report/journal; compact is default (essential phase/progress/mathematical semantics/result), detailed adds phases/dependencies/resources/diagnostics/field notes, interactive is a TTY-adaptive 12 Hz-capped animated view that degrades cleanly to non-animated output in non-TTY/CI/reduced-motion/--non-interactive/--reproducible; presentation never changes verdicts or event semantics",
+            "verify, check",
+        ),
+        (
             "--max-output-bytes <N>",
             "hard bound (minimum 256 bytes) on emitted stdout/stderr payload; on overflow emits a valid telemetry/truncation marker (tekmerion.truncated-output/1) plus content-addressed artifact reference when writable; never silently cuts JSON into invalid output",
             "structured commands",
@@ -2374,6 +2382,7 @@ pub fn ai_contract_json() -> Json {
             "--jobs",
             "--max-attempts",
             "--detail",
+            "--presentation",
         ];
         if !UNROUTED_COMMANDS.contains(&command) {
             flags.push("--max-output-bytes");
