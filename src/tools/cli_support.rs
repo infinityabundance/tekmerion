@@ -31,6 +31,22 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
         &[
             "--kind <auto|certificate|claim|task|evidence-bundle>",
             "--format <human|json|ndjson>",
+            "--json",
+            "--ndjson",
+            "--schema (applicable output schema reference)",
+            "--summary",
+            "--fields <a,b,c>",
+            "--detail <compact|full>",
+            "--max-output-bytes <N>",
+            "--output <path>",
+            "--since <seq|nms|ns>",
+            "--artifact-ref",
+            "--explain",
+            "--non-interactive",
+            "--offline",
+            "--reproducible",
+            "--jobs <1>",
+            "--max-attempts <1>",
             "--verbose",
             "--quiet",
             "--memory-limit <bytes|K|M|G>",
@@ -54,22 +70,22 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
     (
         "check",
         "Authoritative evidence/certificate/claim checking entry point; exact alias of `verify` (same execution path, verdict and exit codes).",
-        &["<target>", "--format <human|json|ndjson>", "--kind <auto|certificate|claim|task|evidence-bundle>", "--state-dir <dir>"],
+        &["<target>", "--format <human|json|ndjson>", "--json", "--ndjson", "--summary", "--fields <a,b>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--since <seq|nms|ns>", "--artifact-ref", "--explain", "--schema", "--non-interactive", "--offline", "--reproducible", "--jobs <1>", "--max-attempts <1>", "--kind <auto|certificate|claim|task|evidence-bundle>", "--state-dir <dir>"],
     ),
     (
         "explain",
         "Explain a committed failure/obstruction id (exact id or unique prefix) from research/failures.",
-        &["<obstruction-id>", "--search <text>", "--format"],
+        &["<obstruction-id>", "--search <text>", "--format", "--json", "--ndjson", "--schema", "--summary", "--fields <a,b>", "--limit <N>", "--cursor <token>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--artifact-ref", "--non-interactive", "--offline", "--reproducible"],
     ),
     (
         "inspect",
         "Read-only inspection of a run id, native certificate, claim, evidence-bundle manifest or task metadata; refuses unsupported kinds.",
-        &["--kind <auto|run|certificate|claim|evidence-bundle|task>", "<target>", "--events", "--replay", "--format <human|json|ndjson>", "--json", "--state-dir <dir>"],
+        &["--kind <auto|run|certificate|claim|evidence-bundle|task>", "<target>", "--events", "--replay", "--format <human|json|ndjson>", "--json", "--ndjson", "--schema", "--summary", "--fields <a,b>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--since <seq|nms|ns>", "--artifact-ref", "--non-interactive", "--offline", "--reproducible", "--state-dir <dir>"],
     ),
     (
         "status",
         "Read-only summary of environment (doctor), local run state, verification history and committed coverage status.",
-        &["--format <human|json>", "--json", "--state-dir <dir>", "--repo <dir>"],
+        &["--format <human|json>", "--json", "--ndjson", "--schema", "--summary", "--fields <a,b>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--artifact-ref", "--non-interactive", "--offline", "--reproducible", "--state-dir <dir>", "--repo <dir>"],
     ),
     (
         "coverage",
@@ -78,13 +94,17 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
             "--arch", "--family", "--op", "--status", "--solver", "--provenance", "--construction",
             "--search", "--rows", "--leverage", "--no-leverage", "--deps <capability>",
             "--html <file>", "--watch", "--watch-interval-ms", "--watch-iterations",
+            "--limit <N>", "--cursor <token>", "--summary", "--fields <a,b>",
+            "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>",
+            "--artifact-ref", "--json", "--ndjson", "--schema",
+            "--non-interactive", "--offline", "--reproducible",
             "--format <human|json|ndjson>", "--verbose",
         ],
     ),
     (
         "runs",
         "Inspect the local run journal: list | inspect <run-id> | resume <run-id> | replay <run-id> | compare <a> <b> | stop <run-id>.",
-        &["list", "inspect", "resume", "replay", "compare", "stop", "--replay", "--events", "--format"],
+        &["list", "inspect", "resume", "replay", "compare", "stop", "--replay", "--events", "--format", "--json", "--ndjson", "--schema", "--summary", "--fields <a,b>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--limit <N>", "--cursor <token>", "--since <seq|unix-ms>", "--artifact-ref", "--non-interactive", "--offline", "--reproducible"],
     ),
     (
         "diff",
@@ -114,7 +134,7 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
     (
         "search",
         "Deterministic search over committed task ids, capability names, families, architectures and semantic classifications.",
-        &["<query>", "--limit <n>", "--format <human|json>", "--json"],
+        &["<query>", "--limit <n>", "--cursor <token>", "--format <human|json>", "--json", "--ndjson", "--schema", "--summary", "--fields <a,b>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--artifact-ref", "--non-interactive", "--offline", "--reproducible"],
     ),
     (
         "schema",
@@ -217,13 +237,21 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
             "schemas/tekmerion.run-profile.v1.json",
             "state",
         ),
-        ("tekmerion.config/1", "schemas/tekmerion.config.v1.json", "input"),
+        (
+            "tekmerion.config/1",
+            "schemas/tekmerion.config.v1.json",
+            "input",
+        ),
         (
             "tekmerion.coverage-dashboard/1",
             "schemas/tekmerion.coverage-dashboard.v1.json",
             "output",
         ),
-        ("tekmerion.doctor/1", "schemas/tekmerion.doctor.v1.json", "output"),
+        (
+            "tekmerion.doctor/1",
+            "schemas/tekmerion.doctor.v1.json",
+            "output",
+        ),
         (
             "tekmerion.capabilities-cli/1",
             "schemas/tekmerion.capabilities-cli.v1.json",
@@ -238,6 +266,11 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
             "tekmerion.api-response/1",
             "schemas/tekmerion.api-response.v1.json",
             "output",
+        ),
+        (
+            "tekmerion.outcome-taxonomy/1",
+            "schemas/tekmerion.outcome-taxonomy.v1.json",
+            "taxonomy",
         ),
     ];
     let mut schemas = Vec::new();
@@ -416,6 +449,14 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
         authority.insert("observability_contract".into(), obs);
         authority.insert("capabilities_schema".into(), schema);
     }
+    map.insert(
+        "ai_contract".into(),
+        crate::tools::cli_contract::ai_contract_json(),
+    );
+    map.insert(
+        "outcome_taxonomy".into(),
+        crate::tools::cli_contract::taxonomy_json(),
+    );
     for (key, value) in cli_discovery::manifest_extension(repo_root) {
         map.insert(key, value);
     }
@@ -432,7 +473,9 @@ pub fn render_capabilities_human() -> String {
         }
     }
     out.push_str("exit codes: verified/ok=0 disproved=1 invalid=2 not-found=3 unknown-command=4 unsupported/refused=5 inconclusive=6 interrupted=7 resource-exhausted=8 internal=70\n");
-    out.push_str("schemas: schemas/tekmerion.execution-event.v1.json, completion-report, runtime-estimate, run-profile, config, coverage-dashboard, doctor, capabilities-cli, api-request, api-response\n");
+    out.push_str("ai-native flags: --json --ndjson --schema --summary --fields <a,b> --detail <compact|full> --max-output-bytes <N> --output <path> --limit <N> --cursor <token> --since <seq|time> --artifact-ref --non-interactive --offline --reproducible --jobs <1> --max-attempts <1> --explain\n");
+    out.push_str("outcome classes: VERIFIED, CONDITIONAL (reserved, producible=false), DISPROVED, INCONCLUSIVE, UNSUPPORTED, RESOURCE_EXHAUSTED, INTERRUPTED, INVALID_EVIDENCE, INVALID_INPUT, INTERNAL_ERROR (schema tekmerion.outcome-taxonomy/1)\n");
+    out.push_str("schemas: schemas/tekmerion.execution-event.v1.json, completion-report, runtime-estimate, run-profile, config, coverage-dashboard, doctor, capabilities-cli, api-request, api-response, outcome-taxonomy\n");
     out
 }
 

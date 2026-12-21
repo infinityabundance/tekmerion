@@ -1,0 +1,36 @@
+schema validation results (from t11_133_4_ai_contract test run):
+- tekmerion.completion-report.v1.json validated against real verified, rejected/inconclusive (INVALID_EVIDENCE), resource-exhausted, disproved, --explain and --artifact-ref reports
+- tekmerion.outcome-taxonomy.v1.json validated against capabilities.outcome_taxonomy
+- tekmerion.coverage-dashboard.v1.json validated against paginated/artifact-ref coverage responses
+- tekmerion.capabilities-cli.v1.json and tekmerion.capabilities-result.v1.json validated against capabilities --json
+t11_133_4_ai_contract test results:
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+test t11_133_4_outcome_taxonomy_and_authoritative_completion_report ... ok
+test t11_133_4_json_ndjson_aliases_and_no_ambiguous_success ... ok
+test t11_133_4_artifact_ref_offline_reproducible_schema_and_refusals ... ok
+test t11_133_4_token_efficient_output_controls ... ok
+test t11_133_4_deterministic_pagination_and_since_filters ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+schema command entry for outcome taxonomy:
+"filename":"tekmerion.outcome-taxonomy.v1.json","id":"tekmerion.outcome-taxonomy/1","parse_error":null,"path":"schemas/tekmerion.outcome-taxonomy.v1.json","sha256":"89c2af217896698fced7292ee38686b779d95d028fcc5c689591b376e1baeef4","title":"Tekmerion outcome taxonomy (v1)","valid_json":true}
+capabilities outcome taxonomy class producibility (from cli-capabilities.json):
+"name":"VERIFIED"
+"producible":true
+"name":"CONDITIONAL"
+"producible":false
+"name":"DISPROVED"
+"producible":true
+"name":"INCONCLUSIVE"
+"producible":true
+"name":"UNSUPPORTED"
+"producible":true
+"name":"RESOURCE_EXHAUSTED"
+"producible":true
+"name":"INTERRUPTED"
+"producible":true
+"name":"INVALID_EVIDENCE"
+"producible":true
+"name":"INVALID_INPUT"
+"producible":true
+"name":"INTERNAL_ERROR"
+"producible":true

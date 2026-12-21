@@ -1,0 +1,84 @@
+{
+  "$id": "tekmerion.outcome-taxonomy/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion outcome taxonomy (v1)",
+  "description": "Zero-ambiguity outcome classes for verification and CLI failures. Each class documents its canonical uppercase name, stable lowercase code, exit codes, producibility, semantics and applicable recovery actions. CONDITIONAL is reserved and not producible by the current engine.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "classes", "note"],
+  "properties": {
+    "schema": { "const": "tekmerion.outcome-taxonomy/1" },
+    "version": { "type": "string", "minLength": 1 },
+    "note": { "type": "string", "minLength": 1 },
+    "classes": {
+      "type": "array",
+      "minItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "code",
+          "producible",
+          "exit_codes",
+          "verdicts",
+          "error_codes",
+          "retry_permitted",
+          "semantics",
+          "recovery_actions"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "CONDITIONAL",
+              "DISPROVED",
+              "INCONCLUSIVE",
+              "UNSUPPORTED",
+              "RESOURCE_EXHAUSTED",
+              "INTERRUPTED",
+              "INVALID_EVIDENCE",
+              "INVALID_INPUT",
+              "INTERNAL_ERROR"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "conditional",
+              "disproved",
+              "inconclusive",
+              "unsupported",
+              "resource-exhausted",
+              "interrupted",
+              "invalid-evidence",
+              "invalid-input",
+              "internal-error"
+            ]
+          },
+          "producible": { "type": "boolean" },
+          "exit_codes": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0 }
+          },
+          "verdicts": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "error_codes": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "retry_permitted": { "type": "boolean" },
+          "semantics": { "type": "string", "minLength": 1 },
+          "recovery_actions": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

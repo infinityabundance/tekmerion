@@ -1,0 +1,30 @@
+$ tekmerion verify ... --jobs 2 --json
+{"allowed_actions":["check_capabilities"],"code":"unsupported","correlation_id":null,"detail":{"reason_code":"unsupported-jobs","requested_jobs":2,"supported_jobs":1},"error":true,"exit_code":5,"message":"--jobs 2 is not supported: the verification engine executes one sequential worker","next_actions":[{"action":"check_capabilities","command":"tekmerion capabilities --format json","reason":"confirm which native verification kinds and capabilities are available"}],"obstruction":{"reason_code":"unsupported-jobs","requested_jobs":2,"supported_jobs":1},"outcome_class":"UNSUPPORTED","outcome_taxonomy":"tekmerion.outcome-taxonomy/1","recovery":"pass --jobs 1 (sequential execution is the only supported mode)","retry_permitted":false,"retryable":false,"schema":"tekmerion.cli-error/1"}
+error [unsupported]: --jobs 2 is not supported: the verification engine executes one sequential worker
+outcome_class: UNSUPPORTED
+recovery: pass --jobs 1 (sequential execution is the only supported mode)
+rc=5
+$ tekmerion coverage --watch --non-interactive --json
+{"allowed_actions":["check_capabilities"],"code":"unsupported","correlation_id":null,"detail":{"reason_code":"unsupported-flag-combination"},"error":true,"exit_code":5,"message":"--non-interactive cannot be combined with --watch: a continuous watch loop is an interactive/streaming mode","next_actions":[{"action":"check_capabilities","command":"tekmerion capabilities --format json","reason":"confirm which native verification kinds and capabilities are available"}],"obstruction":{"reason_code":"unsupported-flag-combination"},"outcome_class":"UNSUPPORTED","outcome_taxonomy":"tekmerion.outcome-taxonomy/1","recovery":"remove --watch or --non-interactive; use --watch-iterations for bounded runs","retry_permitted":false,"retryable":false,"schema":"tekmerion.cli-error/1"}
+error [unsupported]: --non-interactive cannot be combined with --watch: a continuous watch loop is an interactive/streaming mode
+outcome_class: UNSUPPORTED
+recovery: remove --watch or --non-interactive; use --watch-iterations for bounded runs
+rc=5
+$ tekmerion doctor --reproducible --json
+{"allowed_actions":["check_capabilities"],"code":"unsupported","correlation_id":null,"detail":{"reason_code":"unsupported-flag-for-command"},"error":true,"exit_code":5,"message":"--reproducible is not supported for `doctor`: its response includes the wall-clock generated_unix_ms field required by tekmerion.doctor/1","next_actions":[{"action":"check_capabilities","command":"tekmerion capabilities --format json","reason":"confirm which native verification kinds and capabilities are available"}],"obstruction":{"reason_code":"unsupported-flag-for-command"},"outcome_class":"UNSUPPORTED","outcome_taxonomy":"tekmerion.outcome-taxonomy/1","recovery":"run doctor without --reproducible; reproducible controls are applied to deterministic responses","retry_permitted":false,"retryable":false,"schema":"tekmerion.cli-error/1"}
+error [unsupported]: --reproducible is not supported for `doctor`: its response includes the wall-clock generated_unix_ms field required by tekmerion.doctor/1
+outcome_class: UNSUPPORTED
+recovery: run doctor without --reproducible; reproducible controls are applied to deterministic responses
+rc=5
+$ tekmerion verify --schema tekmerion.doctor/1 --json
+{"allowed_actions":["fix_input","inspect_help"],"code":"invalid-input","correlation_id":null,"detail":null,"error":true,"exit_code":2,"message":"--schema for `verify` is a flag that takes no value; \"tekmerion.doctor/1\" was supplied","next_actions":[{"action":"fix_input","command":"tekmerion help verify","reason":"correct the target or option combination; no verification was attempted"}],"obstruction":null,"outcome_class":"INVALID_INPUT","outcome_taxonomy":"tekmerion.outcome-taxonomy/1","recovery":"use `tekmerion schema tekmerion.doctor/1` to show a schema document, or `tekmerion verify --schema` to print the applicable output schema reference","retry_permitted":false,"retryable":false,"schema":"tekmerion.cli-error/1"}
+error [invalid-input]: --schema for `verify` is a flag that takes no value; "tekmerion.doctor/1" was supplied
+outcome_class: INVALID_INPUT
+recovery: use `tekmerion schema tekmerion.doctor/1` to show a schema document, or `tekmerion verify --schema` to print the applicable output schema reference
+rc=2
+$ tekmerion status --timeout 5s --json
+{"allowed_actions":["fix_input","inspect_help"],"code":"invalid-input","correlation_id":null,"detail":null,"error":true,"exit_code":2,"message":"unknown option \"--timeout\" for `status`","next_actions":[{"action":"fix_input","command":"tekmerion help verify","reason":"correct the target or option combination; no verification was attempted"}],"obstruction":null,"outcome_class":"INVALID_INPUT","outcome_taxonomy":"tekmerion.outcome-taxonomy/1","recovery":"run `tekmerion help status`","retry_permitted":false,"retryable":false,"schema":"tekmerion.cli-error/1"}
+error [invalid-input]: unknown option "--timeout" for `status`
+outcome_class: INVALID_INPUT
+recovery: run `tekmerion help status`
+rc=2

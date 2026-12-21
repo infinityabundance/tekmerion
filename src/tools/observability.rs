@@ -159,6 +159,38 @@ impl StructuredError {
             self.recovery.clone().map(Json::Str).unwrap_or(Json::Null),
         );
         map.insert("retryable".into(), Json::Bool(self.retryable));
+        let outcome = crate::tools::cli_contract::classify_error(self.class);
+        map.insert(
+            "outcome_class".into(),
+            Json::Str(outcome.name().to_string()),
+        );
+        map.insert(
+            "outcome_taxonomy".into(),
+            Json::Str(crate::tools::cli_contract::OUTCOME_TAXONOMY_SCHEMA.to_string()),
+        );
+        map.insert(
+            "retry_permitted".into(),
+            Json::Bool(outcome.retry_permitted()),
+        );
+        map.insert(
+            "allowed_actions".into(),
+            Json::Arr(
+                outcome
+                    .recovery_actions()
+                    .iter()
+                    .map(|action| Json::Str((*action).to_string()))
+                    .collect(),
+            ),
+        );
+        map.insert(
+            "next_actions".into(),
+            Json::Arr(crate::tools::cli_contract::next_actions_for(outcome, None)),
+        );
+        let obstruction = match &self.detail {
+            Some(value) => value.clone(),
+            None => Json::Null,
+        };
+        map.insert("obstruction".into(), obstruction);
         map.insert(
             "correlation_id".into(),
             self.correlation_id
@@ -181,6 +213,8 @@ impl StructuredError {
 
     pub fn render_human(&self) -> String {
         let mut out = format!("error [{}]: {}", self.class.code(), self.message);
+        let outcome = crate::tools::cli_contract::classify_error(self.class);
+        out.push_str(&format!("\noutcome_class: {}", outcome.name()));
         if let Some(recovery) = &self.recovery {
             out.push_str(&format!("\nrecovery: {recovery}"));
         }
@@ -579,6 +613,9 @@ pub struct CompletionReport {
     pub renderer: RendererReport,
     pub field_notes: BTreeMap<String, String>,
     pub receipt_hash: String,
+    pub dependencies: Option<Vec<Json>>,
+    pub include_explanation: bool,
+    pub include_artifact_refs: bool,
 }
 
 impl CompletionReport {
@@ -662,6 +699,9 @@ impl CompletionReport {
             },
             field_notes: BTreeMap::new(),
             receipt_hash: String::new(),
+            dependencies: None,
+            include_explanation: false,
+            include_artifact_refs: false,
         }
     }
 
@@ -869,6 +909,231 @@ impl CompletionReport {
                 .unwrap_or(Json::Null),
         );
 
+        // T11.133.4/.5 additive authoritative response fields. Every value is
+        // derived from the executed report; unavailable pieces are explicit
+        // null (with reasons in field_notes), never invented.
+        let outcome = crate::tools::cli_contract::classify_verdict(
+            self.verdict,
+            self.failure_kind.as_deref(),
+            &self.reason_code,
+        );
+        map.insert("schema_version".into(), Json::Num(1.0));
+        map.insert(
+            "outcome_class".into(),
+            Json::Str(outcome.name().to_string()),
+        );
+        map.insert(
+            "outcome_taxonomy".into(),
+            Json::Str(crate::tools::cli_contract::OUTCOME_TAXONOMY_SCHEMA.to_string()),
+        );
+        let mut guarantees = BTreeMap::new();
+        let checker_performed =
+            self.independent_checker.name != "none" && self.independent_checker.verdict.is_some();
+        let mut independent_check = BTreeMap::new();
+        independent_check.insert("performed".into(), Json::Bool(checker_performed));
+        independent_check.insert(
+            "checker".into(),
+            Json::Str(self.independent_checker.name.clone()),
+        );
+        independent_check.insert(
+            "verdict".into(),
+            self.independent_checker
+                .verdict
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        independent_check.insert(
+            "authority".into(),
+            Json::Str(self.independent_checker.authority.clone()),
+        );
+        independent_check.insert(
+            "note".into(),
+            self.independent_checker
+                .detail
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        guarantees.insert("independent_check".into(), Json::Obj(independent_check));
+        let assumptions_status = match &self.unresolved_assumptions {
+            None => "unavailable",
+            Some(items) if items.is_empty() => "none-recorded",
+            Some(_) => "present",
+        };
+        let mut assumptions = BTreeMap::new();
+        assumptions.insert("status".into(), Json::Str(assumptions_status.to_string()));
+        assumptions.insert(
+            "items".into(),
+            self.unresolved_assumptions
+                .as_ref()
+                .map(|items| Json::Arr(items.iter().cloned().map(Json::Str).collect()))
+                .unwrap_or(Json::Null),
+        );
+        assumptions.insert(
+            "note".into(),
+            self.field_notes
+                .get("unresolved_assumptions")
+                .cloned()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        guarantees.insert("assumptions".into(), Json::Obj(assumptions));
+        let mut defeaters = BTreeMap::new();
+        defeaters.insert(
+            "count".into(),
+            self.defeaters
+                .as_ref()
+                .map(|items| Json::Num(items.len() as f64))
+                .unwrap_or(Json::Null),
+        );
+        defeaters.insert(
+            "items".into(),
+            self.defeaters
+                .as_ref()
+                .map(|items| Json::Arr(items.iter().cloned().map(Json::Str).collect()))
+                .unwrap_or(Json::Null),
+        );
+        defeaters.insert(
+            "note".into(),
+            self.field_notes
+                .get("defeaters")
+                .cloned()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        guarantees.insert("unresolved_defeaters".into(), Json::Obj(defeaters));
+        let mut evidence_integrity = BTreeMap::new();
+        evidence_integrity.insert(
+            "certificate_intact".into(),
+            self.certificate_integrity
+                .intact
+                .map(Json::Bool)
+                .unwrap_or(Json::Null),
+        );
+        evidence_integrity.insert(
+            "file_sha256".into(),
+            self.certificate_integrity
+                .file_sha256
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        evidence_integrity.insert(
+            "evidence_persisted".into(),
+            Json::Bool(self.evidence_persistence.persisted),
+        );
+        evidence_integrity.insert(
+            "note".into(),
+            self.certificate_integrity
+                .note
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
+        guarantees.insert("evidence_integrity".into(), Json::Obj(evidence_integrity));
+        map.insert("guarantees".into(), Json::Obj(guarantees));
+        let mut evidence = BTreeMap::new();
+        let certificate_id = self
+            .certificate_integrity
+            .file_sha256
+            .as_ref()
+            .map(|sha| format!("sha256:{sha}"));
+        let reusable = match self.certificate_integrity.intact {
+            Some(true) => Some(self.verdict == Verdict::Verified),
+            Some(false) => Some(false),
+            None => None,
+        };
+        evidence.insert(
+            "certificate_id".into(),
+            certificate_id.map(Json::Str).unwrap_or(Json::Null),
+        );
+        evidence.insert(
+            "reusable".into(),
+            reusable.map(Json::Bool).unwrap_or(Json::Null),
+        );
+        evidence.insert(
+            "dependencies".into(),
+            self.dependencies
+                .as_ref()
+                .map(|items| Json::Arr(items.clone()))
+                .unwrap_or(Json::Null),
+        );
+        map.insert("evidence".into(), Json::Obj(evidence));
+        let mut execution = BTreeMap::new();
+        execution.insert("elapsed_ms".into(), Json::Num(self.duration_ms));
+        execution.insert(
+            "peak_rss_bytes".into(),
+            self.peak_memory_bytes
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        execution.insert("cache_hits".into(), Json::Num(self.cache_reuse.hits as f64));
+        map.insert("execution".into(), Json::Obj(execution));
+        map.insert(
+            "next_actions".into(),
+            Json::Arr(crate::tools::cli_contract::next_actions_for(
+                outcome,
+                Some(&self.run_id),
+            )),
+        );
+        if self.include_explanation {
+            map.insert(
+                "explanation".into(),
+                crate::tools::cli_contract::outcome_explanation_json(outcome),
+            );
+        }
+        if self.include_artifact_refs {
+            let mut refs = Vec::new();
+            if let Some(sha) = &self.certificate_integrity.file_sha256 {
+                let mut entry = BTreeMap::new();
+                entry.insert("kind".into(), Json::Str("certificate".to_string()));
+                entry.insert("path".into(), Json::Str(self.target.clone()));
+                entry.insert("sha256".into(), Json::Str(sha.clone()));
+                entry.insert("bytes".into(), Json::Null);
+                entry.insert(
+                    "note".into(),
+                    Json::Str("certificate file digest from the checker report".to_string()),
+                );
+                refs.push(Json::Obj(entry));
+            }
+            if let Some(path) = &self.evidence_persistence.journal_path {
+                let mut entry = BTreeMap::new();
+                entry.insert("kind".into(), Json::Str("journal".to_string()));
+                entry.insert("path".into(), Json::Str(path.clone()));
+                entry.insert(
+                    "sha256".into(),
+                    self.evidence_persistence
+                        .journal_sha256
+                        .clone()
+                        .map(Json::Str)
+                        .unwrap_or(Json::Null),
+                );
+                entry.insert("bytes".into(), Json::Null);
+                entry.insert(
+                    "note".into(),
+                    Json::Str("canonical execution-event NDJSON journal".to_string()),
+                );
+                refs.push(Json::Obj(entry));
+            }
+            if let Some(path) = &self.evidence_persistence.result_path {
+                let mut entry = BTreeMap::new();
+                entry.insert("kind".into(), Json::Str("result".to_string()));
+                entry.insert("path".into(), Json::Str(path.clone()));
+                entry.insert("sha256".into(), Json::Null);
+                entry.insert("bytes".into(), Json::Null);
+                entry.insert(
+                    "note".into(),
+                    Json::Str(
+                        "persisted completion report (result.json); receipt_hash identifies its canonical content"
+                            .to_string(),
+                    ),
+                );
+                refs.push(Json::Obj(entry));
+            }
+            map.insert("artifact_refs".into(), Json::Arr(refs));
+        }
+
         let mut cache = BTreeMap::new();
         cache.insert("hit".into(), Json::Bool(self.cache_reuse.hit));
         cache.insert("hits".into(), Json::Num(self.cache_reuse.hits as f64));
@@ -1031,6 +1296,12 @@ impl CompletionReport {
             }
         };
         out.push_str(&format!("{symbol} verdict: {verdict_text}\n"));
+        let outcome = crate::tools::cli_contract::classify_verdict(
+            self.verdict,
+            self.failure_kind.as_deref(),
+            &self.reason_code,
+        );
+        out.push_str(&format!("  outcome_class: {}\n", outcome.name()));
         out.push_str(&format!(
             "  target: {} ({})\n",
             self.target, self.target_kind
@@ -1150,6 +1421,16 @@ impl CompletionReport {
         out.push_str(&format!("  run_id: {}\n", self.run_id));
         out.push_str(&format!("  correlation_id: {}\n", self.correlation_id));
         out.push_str(&format!("  receipt_hash: {}\n", self.receipt_hash));
+        out.push_str(&format!(
+            "  next_actions: {}\n",
+            format_optional_list(Some(
+                &crate::tools::cli_contract::next_actions_for(outcome, Some(&self.run_id))
+                    .iter()
+                    .filter_map(|action| action.get("action").and_then(Json::as_str))
+                    .map(str::to_string)
+                    .collect::<Vec<_>>()
+            ))
+        ));
         if opts.verbose {
             out.push_str("  field_notes:\n");
             for (field, note) in &self.field_notes {

@@ -56,6 +56,8 @@
     "capability_portfolio": { "type": "object" },
     "capability_portfolio_file": { "type": "object" },
     "dependency_exploration": { "type": "object" },
-    "rows": { "type": "array" }
+    "rows": { "type": "array" },
+    "pagination": { "type": "object" },
+    "artifact_refs": { "type": ["array", "null"] }
   }
 }

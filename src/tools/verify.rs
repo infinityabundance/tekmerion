@@ -107,6 +107,7 @@ pub struct VerifyOptions {
     pub injected_delay_ms: Option<u64>,
     pub run_id_override: Option<String>,
     pub resume_run: Option<String>,
+    pub contract: crate::tools::cli_contract::OutputControl,
 }
 
 impl VerifyOptions {
@@ -133,18 +134,29 @@ impl VerifyOptions {
             injected_delay_ms: None,
             run_id_override: None,
             resume_run: None,
+            contract: crate::tools::cli_contract::OutputControl::default(),
         }
     }
 
     fn render_options(&self) -> RenderOptions {
-        RenderOptions::detect(
+        let mut opts = RenderOptions::detect(
             self.format,
-            self.verbose,
+            self.verbose || self.contract.detail_full,
             self.quiet,
             self.color_override,
-            self.ascii,
-            self.reduced_motion,
-        )
+            self.ascii || self.contract.reproducible,
+            self.reduced_motion || self.contract.non_interactive || self.contract.reproducible,
+        );
+        if self.contract.non_interactive || self.contract.reproducible {
+            opts.interactive = false;
+            opts.reduced_motion = true;
+            opts.sparkline = false;
+        }
+        if self.contract.reproducible {
+            opts.color = false;
+            opts.ascii = true;
+        }
+        opts
     }
 }
 
@@ -1742,14 +1754,26 @@ pub enum RunOutcome {
 /// CLI entry point: builds the renderer, runs verification, returns the stable
 /// exit code. Errors are rendered as structured JSON on stdout (and a concise
 /// line on stderr) with their stable exit code.
-pub fn verify_cli(opts: VerifyOptions, input: &str) -> i32 {
-    let renderer_opts = opts.render_options();
-    if opts.dry_run {
-        let mut renderer = SafeRenderer::new(make_renderer_with_writers(
+fn build_verify_renderer(renderer_opts: RenderOptions, opts: &VerifyOptions) -> SafeRenderer {
+    if opts.contract.needs_contract_renderer() {
+        SafeRenderer::new(Box::new(crate::tools::cli_contract::ContractRenderer::new(
+            renderer_opts,
+            opts.contract.clone(),
+            opts.state_dir.clone(),
+        )))
+    } else {
+        SafeRenderer::new(make_renderer_with_writers(
             renderer_opts,
             Box::new(std::io::stdout()),
             Box::new(std::io::stderr()),
-        ));
+        ))
+    }
+}
+
+pub fn verify_cli(opts: VerifyOptions, input: &str) -> i32 {
+    let renderer_opts = opts.render_options();
+    if opts.dry_run {
+        let mut renderer = build_verify_renderer(renderer_opts, &opts);
         match build_plan(&opts, input) {
             Ok(plan) => {
                 renderer.on_json_document(&plan);
@@ -1763,19 +1787,18 @@ pub fn verify_cli(opts: VerifyOptions, input: &str) -> i32 {
     } else if let Some(selector) = opts.resume_run.clone() {
         resume_cli(opts, &selector)
     } else {
-        let renderer = SafeRenderer::new(make_renderer_with_writers(
-            renderer_opts.clone(),
-            Box::new(std::io::stdout()),
-            Box::new(std::io::stderr()),
-        ));
+        let contract = opts.contract.clone();
+        let state_dir = opts.state_dir.clone();
+        let renderer = build_verify_renderer(renderer_opts.clone(), &opts);
         match execute_verification(opts, input, renderer) {
             Ok(outcome) => outcome_exit_code(&outcome),
             Err(error) => {
-                let mut renderer = SafeRenderer::new(make_renderer_with_writers(
-                    renderer_opts,
-                    Box::new(std::io::stdout()),
-                    Box::new(std::io::stderr()),
-                ));
+                let contract_opts = VerifyOptions {
+                    contract: contract.clone(),
+                    state_dir: state_dir.clone(),
+                    ..VerifyOptions::new("", "")
+                };
+                let mut renderer = build_verify_renderer(renderer_opts, &contract_opts);
                 render_error(&mut renderer, &error);
                 error.class.exit_code()
             }
@@ -2676,6 +2699,48 @@ pub fn execute_verification(
     report.telemetry.event_queue_capacity = session.queue.capacity();
     report.telemetry.event_queue_dropped = session.queue.dropped;
     report.telemetry.journal_events = session.sequence;
+    report.dependencies = Some(
+        target
+            .dependencies
+            .iter()
+            .map(|dependency| dependency.to_json())
+            .collect(),
+    );
+    if opts.contract.offline {
+        report.field_notes.insert(
+            "offline".to_string(),
+            "--offline requested: the CLI performs no network I/O and has no network-dependent operation; this flag is an assertion, not a network control"
+                .to_string(),
+        );
+    }
+    if opts.contract.reproducible {
+        report.field_notes.insert(
+            "reproducible".to_string(),
+            "--reproducible fixed env/locale/ordering and disabled interactive/color/animation output; measured fields (run_id, duration_ms, peak_memory_bytes, timestamps) remain real measurements and are not fabricated or zeroed"
+                .to_string(),
+        );
+    }
+    if opts.contract.non_interactive {
+        report.field_notes.insert(
+            "non_interactive".to_string(),
+            "--non-interactive requested: no prompts or animations are emitted; no command path requires terminal input"
+                .to_string(),
+        );
+    }
+    if opts.contract.jobs.is_some() {
+        report.field_notes.insert(
+            "jobs".to_string(),
+            "--jobs 1: single sequential verification worker".to_string(),
+        );
+    }
+    if opts.contract.max_attempts.is_some() {
+        report.field_notes.insert(
+            "max_attempts".to_string(),
+            "--max-attempts 1: one authoritative attempt; no hidden retry loop".to_string(),
+        );
+    }
+    report.include_explanation = opts.contract.explain;
+    report.include_artifact_refs = opts.contract.artifact_ref;
     report.finalize_hash();
     let report_json = report.to_json();
     if let Err(error) = session.store.write_result(&session.paths, &report_json) {
@@ -3751,11 +3816,7 @@ fn build_pause_doc(
 pub fn resume_cli(opts: VerifyOptions, selector: &str) -> i32 {
     let store = RunStore::new(&opts.state_dir);
     let renderer_opts = opts.render_options();
-    let mut renderer = SafeRenderer::new(make_renderer_with_writers(
-        renderer_opts,
-        Box::new(std::io::stdout()),
-        Box::new(std::io::stderr()),
-    ));
+    let mut renderer = build_verify_renderer(renderer_opts, &opts);
     let (meta, paths) = match store.resolve_run(selector) {
         Ok(found) => found,
         Err(message) => {
@@ -3814,19 +3875,15 @@ pub fn resume_cli(opts: VerifyOptions, selector: &str) -> i32 {
     }
     let target_input = meta.target.clone();
     let render_opts = resumed_opts.render_options();
-    let renderer = SafeRenderer::new(make_renderer_with_writers(
-        render_opts,
-        Box::new(std::io::stdout()),
-        Box::new(std::io::stderr()),
-    ));
+    let fallback_opts = resumed_opts.clone();
+    let renderer = build_verify_renderer(render_opts, &resumed_opts);
     match execute_verification(resumed_opts, &target_input, renderer) {
         Ok(outcome) => outcome_exit_code(&outcome),
         Err(error) => {
-            let mut renderer = SafeRenderer::new(make_renderer_with_writers(
+            let mut renderer = build_verify_renderer(
                 RenderOptions::detect(OutputFormat::Human, false, false, None, false, false),
-                Box::new(std::io::stdout()),
-                Box::new(std::io::stderr()),
-            ));
+                &fallback_opts,
+            );
             render_error(&mut renderer, &error);
             error.class.exit_code()
         }

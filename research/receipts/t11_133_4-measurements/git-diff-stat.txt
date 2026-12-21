@@ -1,0 +1,13 @@
+ research/rust-port-inventory.json             |   12 +-
+ research/rust-port-inventory.md               |    4 +-
+ schemas/tekmerion.capabilities-cli.v1.json    |    4 +-
+ schemas/tekmerion.capabilities-result.v1.json |    6 +
+ schemas/tekmerion.completion-report.v1.json   |  104 +-
+ schemas/tekmerion.coverage-dashboard.v1.json  |    4 +-
+ src/bin/tekmerion.rs                          | 1265 ++++++++++++++++++++-----
+ src/tools/cli_discovery.rs                    |  172 +++-
+ src/tools/cli_support.rs                      |   61 +-
+ src/tools/mod.rs                              |    1 +
+ src/tools/observability.rs                    |  281 ++++++
+ src/tools/verify.rs                           |  125 ++-
+ 12 files changed, 1716 insertions(+), 323 deletions(-)

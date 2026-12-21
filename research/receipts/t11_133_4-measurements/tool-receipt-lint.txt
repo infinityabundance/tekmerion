@@ -1,0 +1,15 @@
+receipt_lint: 12 receipt(s) carry an appended correction (historical claims acknowledged):
+  corrected xcii184-representation.md
+  corrected xcii259-semantic-ordering.md
+  corrected xcii267-carry-graph.md
+  corrected xcii364-coefficient-parameters.md
+  corrected xcii364-go-assembly.md
+  corrected xcii364-mont-discovery.md
+  corrected xcii365-go-addmulvvw-concrete-gate.md
+  corrected xcii572-x86-p384.md
+  corrected xcii576-p384-witness.md
+  corrected xcii582-dev-recurrence.md
+  corrected xcii583-benchmark-folds.md
+  corrected xcii589-montmul-core.md
+receipt_lint: 0 offender(s), 12 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts
+rc=0

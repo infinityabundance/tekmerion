@@ -1,0 +1,18 @@
+PYTHON_RUNTIME_GATE_EXCEPTION tools/barrier_selfcheck.sh:37: barrier self-check log inspection inline helper; no native replacement yet
+PYTHON_RUNTIME_GATE_EXCEPTION tools/barrier_selfcheck.sh:47: barrier self-check log inspection inline helper; no native replacement yet
+PYTHON_RUNTIME_GATE_EXCEPTION tools/barrier_selfcheck.sh:115: barrier self-check network-isolation probes use the system Python interpreter available inside the barrier view
+PYTHON_RUNTIME_GATE_EXCEPTION tools/barrier_selfcheck.sh:116: barrier self-check network-isolation probes use the system Python interpreter available inside the barrier view
+PYTHON_RUNTIME_GATE_EXCEPTION tools/barrier_selfcheck.sh:127: barrier self-check network-isolation probes use the system Python interpreter available inside the barrier view
+PYTHON_RUNTIME_GATE_EXCEPTION tools/barrier_selfcheck.sh:128: barrier self-check network-isolation probes use the system Python interpreter available inside the barrier view
+PYTHON_RUNTIME_GATE_EXCEPTION tools/check_kernel_library.sh:80: kernel-library transcript comparison inline helper; no native replacement yet
+PYTHON_RUNTIME_GATE_EXCEPTION tools/check_kernel_library.sh:146: kernel-library madd-library regeneration comparison inline helper; no native replacement yet
+PYTHON_RUNTIME_GATE_EXCEPTION tools/provenance_figures.sh:13: provenance figure renderer inline helper; no native replacement yet
+PYTHON_RUNTIME_GATE_EXCEPTION tools/provenance_profiles.sh:21: provenance profile block generator inline helper; no native replacement yet
+PYTHON_RUNTIME_GATE_EXCEPTION tools/residual_capture.sh:77: external s2n-bignum bench retrieval script (not repository Python tooling)
+PYTHON_RUNTIME_GATE_EXCEPTION tools/residual_capture.sh:88: retrospective residual prefix extraction inline helper; no native replacement yet
+PYTHON_RUNTIME_GATE_EXCEPTION tools/run_traces.sh:314: external tracer-tools helper under .bench (not repository Python tooling)
+PYTHON_RUNTIME_GATE_EXCEPTION tools/sealed_jail_selftest.sh:48: sealed-jail self-test manifest decode/attestation inline helper; no native replacement yet
+PYTHON_RUNTIME_GATE_EXCEPTION tools/sealed_jail_selftest.sh:170: sealed-jail self-test guard-manifest decode inline helper; no native replacement yet
+PYTHON_RUNTIME_GATE_EXCEPTION tools/sealed_jail_selftest.sh:223: sealed-jail self-test local attestation inline helper; no native replacement yet
+PYTHON_RUNTIME_GATE_OK files=65 lines=12491 exceptions=16
+rc=0

@@ -81,6 +81,8 @@
     "recovery": { "type": "object" },
     "next_actions": { "type": "array" },
     "resolution_policy": { "type": "object" },
-    "internal_commands": { "type": "array" }
+    "internal_commands": { "type": "array" },
+    "ai_contract": { "type": "object" },
+    "outcome_taxonomy": { "type": "object" }
   }
 }

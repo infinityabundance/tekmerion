@@ -79,6 +79,12 @@
     },
     "verification_methods": {
       "type": "object"
+    },
+    "ai_contract": {
+      "type": "object"
+    },
+    "outcome_taxonomy": {
+      "type": "object"
     }
   },
   "required": [

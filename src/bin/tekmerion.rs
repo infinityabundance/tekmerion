@@ -18,9 +18,11 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use tekmerion::tools::cli_config::{self, ColorChoice, LoadedConfig, ProfileSettings};
+use tekmerion::tools::cli_contract::{self, OutputControl};
 use tekmerion::tools::cli_discovery;
 use tekmerion::tools::cli_support;
 use tekmerion::tools::coverage::{self, CoverageFilters};
@@ -50,6 +52,7 @@ struct GlobalArgs {
     reduced_motion: bool,
     help: bool,
     version: bool,
+    contract: OutputControl,
 }
 
 struct ResolvedCommon {
@@ -87,18 +90,61 @@ fn scraped_format(args: &[String]) -> OutputFormat {
                 return format;
             }
         }
+        if arg == "--json" {
+            return OutputFormat::Json;
+        }
+        if arg == "--ndjson" {
+            return OutputFormat::Ndjson;
+        }
     }
     OutputFormat::Human
 }
 
+static ACTIVE_OUTPUT: Mutex<Option<(OutputControl, PathBuf)>> = Mutex::new(None);
+
 fn emit_error(format: OutputFormat, error: &StructuredError) -> i32 {
+    let active = ACTIVE_OUTPUT.lock().ok().and_then(|guard| guard.clone());
+    let limit = active
+        .as_ref()
+        .and_then(|(control, _)| control.max_output_bytes);
+    let state_dir = active
+        .as_ref()
+        .map(|(_, dir)| dir.clone())
+        .unwrap_or_else(|| PathBuf::from(".bench/tekmerion-runs"));
+    let mut stdout = std::io::stdout();
+    let mut stderr = std::io::stderr();
     match format {
         OutputFormat::Human => {
-            eprintln!("{}", error.render_human());
+            let mut payload = format!("{}\n", error.render_human()).into_bytes();
+            if let Some(limit) = limit {
+                payload = cli_contract::bound_payload(
+                    payload,
+                    OutputFormat::Human,
+                    Some(limit),
+                    &state_dir,
+                );
+            }
+            let _ = stderr.write_all(&payload);
+            let _ = stderr.flush();
         }
         OutputFormat::Json | OutputFormat::Ndjson => {
-            println!("{}", json::encode(&error.to_json()));
-            eprintln!("{}", error.render_human());
+            let mut payload = format!("{}\n", json::encode(&error.to_json())).into_bytes();
+            if let Some(limit) = limit {
+                payload = cli_contract::bound_payload(payload, format, Some(limit), &state_dir);
+            }
+            let _ = stdout.write_all(&payload);
+            let _ = stdout.flush();
+            let mut human = format!("{}\n", error.render_human()).into_bytes();
+            if let Some(limit) = limit {
+                human = cli_contract::bound_payload(
+                    human,
+                    OutputFormat::Human,
+                    Some(limit),
+                    &state_dir,
+                );
+            }
+            let _ = stderr.write_all(&human);
+            let _ = stderr.flush();
         }
     }
     error.class.exit_code()
@@ -108,6 +154,7 @@ fn parse_globals(raw: &[String]) -> Result<(GlobalArgs, Vec<String>), Structured
     let mut global = GlobalArgs::default();
     let mut rest = Vec::new();
     let mut index = 0;
+    let mut alias_format: Option<OutputFormat> = None;
     let need = |raw: &[String], index: usize, flag: &str| -> Result<String, StructuredError> {
         raw.get(index).cloned().ok_or_else(|| {
             StructuredError::new(
@@ -116,6 +163,29 @@ fn parse_globals(raw: &[String]) -> Result<(GlobalArgs, Vec<String>), Structured
             )
             .with_recovery(format!("see `tekmerion help` for {flag}"))
         })
+    };
+    let parse_u64 = |value: &str, flag: &str, min: u64| -> Result<u64, StructuredError> {
+        match value.trim().parse::<u64>() {
+            Ok(parsed) if parsed >= min => Ok(parsed),
+            _ => Err(StructuredError::new(
+                ErrorClass::InvalidInput,
+                format!("invalid {flag} {value:?}; expected an integer >= {min}"),
+            )
+            .with_recovery(format!("pass {flag} with an integer >= {min}"))),
+        }
+    };
+    let mut set_alias = |format: OutputFormat| -> Result<(), StructuredError> {
+        if let Some(existing) = alias_format {
+            if existing != format {
+                return Err(StructuredError::new(
+                    ErrorClass::InvalidInput,
+                    "conflicting output format aliases: --json and --ndjson cannot be combined",
+                )
+                .with_recovery("choose one of --json, --ndjson or --format human|json|ndjson"));
+            }
+        }
+        alias_format = Some(format);
+        Ok(())
     };
     while index < raw.len() {
         let arg = raw[index].as_str();
@@ -139,6 +209,14 @@ fn parse_globals(raw: &[String]) -> Result<(GlobalArgs, Vec<String>), Structured
             "--format" => {
                 global.format = Some(need(raw, index + 1, arg)?);
                 index += 2;
+            }
+            "--json" => {
+                set_alias(OutputFormat::Json)?;
+                index += 1;
+            }
+            "--ndjson" => {
+                set_alias(OutputFormat::Ndjson)?;
+                index += 1;
             }
             "--color" => {
                 global.color = Some(need(raw, index + 1, arg)?);
@@ -164,6 +242,118 @@ fn parse_globals(raw: &[String]) -> Result<(GlobalArgs, Vec<String>), Structured
                 global.reduced_motion = true;
                 index += 1;
             }
+            "--non-interactive" => {
+                global.contract.non_interactive = true;
+                index += 1;
+            }
+            "--offline" => {
+                global.contract.offline = true;
+                index += 1;
+            }
+            "--reproducible" => {
+                global.contract.reproducible = true;
+                index += 1;
+            }
+            "--summary" => {
+                global.contract.summary = true;
+                index += 1;
+            }
+            "--artifact-ref" => {
+                global.contract.artifact_ref = true;
+                index += 1;
+            }
+            "--explain" => {
+                global.contract.explain = true;
+                index += 1;
+            }
+            "--fields" => {
+                let value = need(raw, index + 1, arg)?;
+                let fields: Vec<String> = value
+                    .split(',')
+                    .map(|field| field.trim().to_string())
+                    .collect();
+                if fields.is_empty() || fields.iter().any(|field| field.is_empty()) {
+                    return Err(StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        "--fields requires a non-empty comma-separated list of field names",
+                    )
+                    .with_recovery("example: --fields verdict,outcome_class,evidence"));
+                }
+                global.contract.fields = Some(fields);
+                index += 2;
+            }
+            "--detail" => {
+                let value = need(raw, index + 1, arg)?;
+                match value.trim().to_ascii_lowercase().as_str() {
+                    "compact" | "default" => global.contract.detail_full = false,
+                    "full" => global.contract.detail_full = true,
+                    _ => {
+                        return Err(StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            format!("unknown --detail {value:?}; expected compact|full"),
+                        )
+                        .with_recovery("pass --detail compact or --detail full"));
+                    }
+                }
+                index += 2;
+            }
+            "--max-output-bytes" => {
+                let value = need(raw, index + 1, arg)?;
+                let parsed = parse_u64(&value, "--max-output-bytes", 256)?;
+                global.contract.max_output_bytes = Some(parsed as usize);
+                index += 2;
+            }
+            "--limit" => {
+                let value = need(raw, index + 1, arg)?;
+                let parsed = parse_u64(&value, "--limit", 1)?;
+                global.contract.limit = Some(parsed as usize);
+                index += 2;
+            }
+            "--cursor" => {
+                let value = need(raw, index + 1, arg)?;
+                if value.trim().is_empty() {
+                    return Err(StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        "--cursor requires a non-empty token",
+                    ));
+                }
+                global.contract.cursor = Some(value);
+                index += 2;
+            }
+            "--since" => {
+                let value = need(raw, index + 1, arg)?;
+                if value.trim().is_empty() {
+                    return Err(StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        "--since requires a sequence number or time value",
+                    ));
+                }
+                global.contract.since = Some(value);
+                index += 2;
+            }
+            "--output" => {
+                let value = need(raw, index + 1, arg)?;
+                if value.trim().is_empty() {
+                    return Err(StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        "--output requires a path",
+                    ));
+                }
+                global.contract.output = Some(value);
+                index += 2;
+            }
+            "--jobs" => {
+                let value = need(raw, index + 1, arg)?;
+                let parsed = parse_u64(&value, "--jobs", 1)?;
+                global.contract.jobs = Some(parsed);
+                index += 2;
+            }
+            "--max-attempts" => {
+                let value = need(raw, index + 1, arg)?;
+                let parsed = parse_u64(&value, "--max-attempts", 1)?;
+                global.contract.max_attempts = Some(parsed);
+                index += 2;
+            }
             "-h" | "--help" => {
                 global.help = true;
                 index += 1;
@@ -176,6 +366,22 @@ fn parse_globals(raw: &[String]) -> Result<(GlobalArgs, Vec<String>), Structured
                 rest.push(other.to_string());
                 index += 1;
             }
+        }
+    }
+    if let Some(alias) = alias_format {
+        if let Some(explicit) = &global.format {
+            if OutputFormat::parse(explicit) != Some(alias) {
+                return Err(StructuredError::new(
+                    ErrorClass::InvalidInput,
+                    format!(
+                        "conflicting output format: --format {explicit:?} disagrees with the {} alias",
+                        alias.as_str()
+                    ),
+                )
+                .with_recovery("use one consistent format: --format human|json|ndjson, --json or --ndjson"));
+            }
+        } else {
+            global.format = Some(alias.as_str().to_string());
         }
     }
     Ok((global, rest))
@@ -243,7 +449,16 @@ fn resolve_common(
         None => None,
     }
     .or(settings.color);
-    let color_override = color_choice.and_then(ColorChoice::override_bool);
+    let mut color_override = color_choice.and_then(ColorChoice::override_bool);
+    let mut ascii = global.ascii || settings.ascii.unwrap_or(false);
+    let mut reduced_motion = global.reduced_motion || settings.reduced_motion.unwrap_or(false);
+    if global.contract.reproducible {
+        ascii = true;
+        reduced_motion = true;
+        color_override = Some(false);
+    } else if global.contract.non_interactive {
+        reduced_motion = true;
+    }
     let state_dir = if let Some(value) = &global.state_dir {
         PathBuf::from(value)
     } else if let Some(value) = &settings.state_dir {
@@ -255,11 +470,11 @@ fn resolve_common(
         config,
         profile_name,
         format,
-        verbose: global.verbose || settings.verbose.unwrap_or(false),
+        verbose: global.verbose || settings.verbose.unwrap_or(false) || global.contract.detail_full,
         quiet: global.quiet || settings.quiet.unwrap_or(false),
         color: color_override,
-        ascii: global.ascii || settings.ascii.unwrap_or(false),
-        reduced_motion: global.reduced_motion || settings.reduced_motion.unwrap_or(false),
+        ascii,
+        reduced_motion,
         state_dir,
         repo_root,
         settings,
@@ -268,10 +483,18 @@ fn resolve_common(
 
 fn run(raw: Vec<String>) -> i32 {
     let format_hint = scraped_format(&raw);
-    let (global, rest) = match parse_globals(&raw) {
+    let (mut global, rest) = match parse_globals(&raw) {
         Ok(parsed) => parsed,
         Err(error) => return emit_error(format_hint, &error),
     };
+    let active_state_dir = global
+        .state_dir
+        .as_ref()
+        .map(PathBuf::from)
+        .unwrap_or_else(|| RunStore::resolve(None));
+    if let Ok(mut guard) = ACTIVE_OUTPUT.lock() {
+        *guard = Some((global.contract.clone(), active_state_dir));
+    }
     if global.version && rest.is_empty() {
         println!("tekmerion {TOOL_VERSION} (native Rust CLI; no Python runtime)");
         return 0;
@@ -296,6 +519,16 @@ fn run(raw: Vec<String>) -> i32 {
     };
     let command_args: Vec<String> = rest.iter().skip(1).cloned().collect();
     if global.help || command == "help" {
+        let format_guess = global
+            .format
+            .as_deref()
+            .and_then(OutputFormat::parse)
+            .unwrap_or(format_hint);
+        if let Err(error) =
+            cli_contract::validate_contract_command("help", &global.contract, format_guess)
+        {
+            return emit_error(format_guess, &error);
+        }
         let mut json_flag = false;
         let mut topic: Option<String> = None;
         let mut tokens: Vec<String> = Vec::new();
@@ -327,6 +560,97 @@ fn run(raw: Vec<String>) -> i32 {
         }
         print_help(topic.as_deref());
         return 0;
+    }
+    let mut command_args = command_args;
+    if command != "schema" {
+        while let Some(pos) = command_args.iter().position(|arg| arg == "--schema") {
+            if let Some(next) = command_args.get(pos + 1) {
+                if !next.starts_with('-') {
+                    return emit_error(
+                        format_hint,
+                        &StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            format!(
+                                "--schema for `{command}` is a flag that takes no value; {next:?} was supplied"
+                            ),
+                        )
+                        .with_recovery(format!(
+                            "use `tekmerion schema {next}` to show a schema document, or `tekmerion {command} --schema` to print the applicable output schema reference"
+                        )),
+                    );
+                }
+            }
+            global.contract.schema_only = true;
+            command_args.remove(pos);
+        }
+    }
+    let format_guess = global
+        .format
+        .as_deref()
+        .and_then(OutputFormat::parse)
+        .unwrap_or(format_hint);
+    if let Err(error) =
+        cli_contract::validate_contract_command(&command, &global.contract, format_guess)
+    {
+        return emit_error(format_guess, &error);
+    }
+    if global.contract.schema_only {
+        return emit_schema_reference(&global, &command);
+    }
+    if global.contract.reproducible {
+        std::env::set_var("LC_ALL", "C");
+        std::env::set_var("LANG", "C");
+        std::env::set_var("TZ", "UTC");
+        std::env::set_var("TEKMERION_ASCII", "1");
+        std::env::set_var("TEKMERION_REDUCED_MOTION", "1");
+        std::env::set_var("NO_COLOR", "1");
+        if command == "doctor" {
+            return emit_error(
+                format_guess,
+                &StructuredError::new(
+                    ErrorClass::Unsupported,
+                    "--reproducible is not supported for `doctor`: its response includes the wall-clock generated_unix_ms field required by tekmerion.doctor/1",
+                )
+                .with_recovery("run doctor without --reproducible; reproducible controls are applied to deterministic responses")
+                .with_detail(Json::object([(
+                    "reason_code",
+                    Json::Str("unsupported-flag-for-command".to_string()),
+                )])),
+            );
+        }
+        if let Some(flag) = command_args.iter().find(|arg| {
+            matches!(
+                arg.as_str(),
+                "--watch" | "--detach" | "--notify" | "--pause-after"
+            )
+        }) {
+            return emit_error(
+                format_guess,
+                &StructuredError::new(
+                    ErrorClass::Unsupported,
+                    format!("--reproducible cannot be combined with {flag}: continuous, detached, notification or paused execution is not deterministic"),
+                )
+                .with_recovery(format!("remove --reproducible or {flag}"))
+                .with_detail(Json::object([(
+                    "reason_code",
+                    Json::Str("unsupported-flag-combination".to_string()),
+                )])),
+            );
+        }
+    }
+    if global.contract.non_interactive && command_args.iter().any(|arg| arg == "--watch") {
+        return emit_error(
+            format_guess,
+            &StructuredError::new(
+                ErrorClass::Unsupported,
+                "--non-interactive cannot be combined with --watch: a continuous watch loop is an interactive/streaming mode",
+            )
+            .with_recovery("remove --watch or --non-interactive; use --watch-iterations for bounded runs")
+            .with_detail(Json::object([(
+                "reason_code",
+                Json::Str("unsupported-flag-combination".to_string()),
+            )])),
+        );
     }
     match command.as_str() {
         "verify" | "check" => cmd_verify(&global, &command_args),
@@ -406,7 +730,7 @@ fn print_help(topic: Option<&str>) {
             "runs" => {
                 println!("usage: tekmerion runs <list|inspect <run-id>|resume <run-id>|replay <run-id>|compare <a> <b>|stop <run-id>> [options]\n");
                 println!("The run journal lives under the state dir (default .bench/tekmerion-runs, override with --state-dir or TEKMERION_STATE_DIR).");
-                println!("  list [--format human|json|ndjson]");
+                println!("  list [--format human|json|ndjson] [--limit <N>] [--cursor <token>] [--since <unix-ms>] [--summary] [--fields <a,b>] [--artifact-ref]");
                 println!("  inspect <run-id> [--events] [--replay] [--html <path>]");
                 println!("  resume <run-id>  (reuses the run only when spec/input digests match; otherwise restarts safely)");
                 println!("  replay <run-id>  (deterministic reconstruction from recorded events)");
@@ -433,6 +757,7 @@ fn print_help(topic: Option<&str>) {
                 println!("Reads the real committed coverage ledger (279/898 official_accepted) and capability leverage/portfolio.");
                 println!("filters: --arch --family --op --status --solver --provenance --construction --search");
                 println!("options: --rows --no-leverage --deps <capability> --html <path> --watch --watch-interval-ms <ms> --watch-iterations <n>");
+                println!("output: --json --ndjson --schema --summary --fields <a,b> --detail <compact|full> --max-output-bytes <N> --output <path> --limit <N> --cursor <token> --artifact-ref --non-interactive --offline --reproducible");
                 println!("unavailable facets (explicitly refused if requested): --obstruction-class --method --cert-status");
                 println!("examples:");
                 println!("  tekmerion coverage --arch x86 --status official_accepted");
@@ -496,14 +821,14 @@ fn print_help(topic: Option<&str>) {
                 println!("  evidence-bundle manifests -> manifest member presence/digest report");
                 println!("  task ids -> committed coverage/failure/claim task summary");
                 println!(
-                    "options: --kind <...> --events --replay --format human|json|ndjson --json"
+                    "options: --kind <...> --events --replay --format human|json|ndjson --json --ndjson --schema --summary --fields <a,b> --detail <compact|full> --max-output-bytes <N> --output <path> --since <seq|time> --artifact-ref --non-interactive --offline --reproducible"
                 );
                 println!(
                     "unsupported target kinds are refused with error class unsupported (exit 5)."
                 );
             }
             "status" => {
-                println!("usage: tekmerion status [--format human|json] [--json] [--state-dir <dir>] [--repo <dir>]\n");
+                println!("usage: tekmerion status [--format human|json] [--json] [--state-dir <dir>] [--repo <dir>] [--summary] [--fields <a,b>] [--artifact-ref] [--detail full] [--max-output-bytes <N>] [--output <path>]\n");
                 println!("Read-only summary: doctor environment checks, local run state, verification verdict history and committed coverage status.");
                 println!(
                     "Unreadable/unavailable fields are reported explicitly instead of fabricated."
@@ -513,6 +838,7 @@ fn print_help(topic: Option<&str>) {
                 println!(
                     "usage: tekmerion search <query> [--limit N] [--format human|json] [--json]\n"
                 );
+                println!("Pagination: --limit <N> --cursor <token> (stable deterministic cursor bound to query context); --summary, --fields <a,b>, --artifact-ref, --max-output-bytes <N>, --output <path>.");
                 println!("Deterministic search over committed task ids, capability names/aliases, mathematical families, architectures and");
                 println!("semantic classifications from coverage.csv, coverage-lattice.csv, families.csv, coverage-frontier.json and committed vocabularies.");
                 println!("Results are classified exact/related with counts; search never auto-resolves one ambiguous target.");
@@ -564,6 +890,13 @@ fn print_help(topic: Option<&str>) {
     println!("global options: --repo <dir> --state-dir <dir> --config <path> --profile <name> --format human|json|ndjson");
     println!("                --verbose/-v --quiet/-q --color auto|always|never --no-color --ascii --reduced-motion");
     println!("                --help/-h --version/-V");
+    println!("ai-native output: --json --ndjson --schema --summary --fields <a,b> --detail <compact|full>");
+    println!("                  --max-output-bytes <N> --output <path> --limit <N> --cursor <token> --since <seq|time>");
+    println!("                  --artifact-ref --explain --non-interactive --offline --reproducible --jobs <1> --max-attempts <1>");
+    println!("outcome classes: VERIFIED CONDITIONAL(reserved,producible=false) DISPROVED INCONCLUSIVE UNSUPPORTED");
+    println!("                 RESOURCE_EXHAUSTED INTERRUPTED INVALID_EVIDENCE INVALID_INPUT INTERNAL_ERROR");
+    println!("                 (taxonomy: tekmerion.outcome-taxonomy/1; structured errors carry outcome_class/retry_permitted/next_actions)");
+    println!("support matrix:  run `tekmerion help --json` or `tekmerion capabilities --json` (ai_contract.support_matrix)");
     println!("environment:    NO_COLOR, CI, COLUMNS, TEKMERION_STATE_DIR, TEKMERION_CONFIG, TEKMERION_PROFILE, TEKMERION_ASCII,");
     println!("                TEKMERION_REDUCED_MOTION, TEKMERION_TEST_PHASE_DELAY_MS (test fault injection)");
     println!("exit codes:     0 verified/ok, 1 disproved, 2 invalid-input, 3 not-found, 4 unknown-operation,");
@@ -740,6 +1073,18 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
         Err(error) => return emit_error(scraped_format(args), &error),
     };
     let format = common.format;
+    if let Err(error) = cli_contract::validate_contract_command("verify", &global.contract, format)
+    {
+        return emit_error(format, &error);
+    }
+    if let Err(error) =
+        cli_contract::validate_since_value("verify", global.contract.since.as_deref())
+    {
+        return emit_error(format, &error);
+    }
+    if let Err(error) = cli_contract::validate_verify_fields(&global.contract) {
+        return emit_error(format, &error);
+    }
     let known_flags = [
         "--kind",
         "--memory-limit",
@@ -910,6 +1255,7 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
         injected_delay_ms,
         run_id_override: run_id,
         resume_run: None,
+        contract: global.contract.clone(),
     };
     if detach {
         return spawn_detached(&opts, &target, format);
@@ -1068,6 +1414,10 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                 .with_recovery("usage: tekmerion runs list|inspect <run-id>|resume <run-id>|replay <run-id>|stop <run-id>"),
         );
     };
+    if let Err(error) = cli_contract::validate_since_value("runs", global.contract.since.as_deref())
+    {
+        return emit_error(format, &error);
+    }
     let store = RunStore::new(&common.state_dir);
     match sub {
         "list" => {
@@ -1100,14 +1450,77 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
             }
             let _ = include_events;
             match verify::list_runs_json(&store) {
-                Ok(doc) => {
-                    print_list(&doc, format, common.quiet);
-                    0
+                Ok(mut doc) => {
+                    if let Some(since) = global.contract.since.as_deref() {
+                        match cli_contract::parse_since_for("runs", since) {
+                            Ok(filter) => doc = cli_contract::filter_runs_doc(&doc, filter),
+                            Err(error) => return emit_error(format, &error),
+                        }
+                    }
+                    let context = cli_contract::pagination_context(
+                        "runs list",
+                        &[common.state_dir.to_string_lossy().as_ref()],
+                    );
+                    let default_limit =
+                        if global.contract.limit.is_some() || global.contract.cursor.is_some() {
+                            Some(50)
+                        } else {
+                            None
+                        };
+                    match cli_contract::paginate_doc(
+                        &doc,
+                        "runs",
+                        default_limit,
+                        &context,
+                        &global.contract,
+                    ) {
+                        Ok(paginated) => doc = paginated,
+                        Err(error) => return emit_error(format, &error),
+                    }
+                    match format {
+                        OutputFormat::Ndjson => {
+                            match cli_contract::emit_ndjson_rows(
+                                "runs",
+                                &doc,
+                                "runs",
+                                &global.contract,
+                                &common.state_dir,
+                            ) {
+                                Ok(()) => 0,
+                                Err(error) => emit_error(format, &error),
+                            }
+                        }
+                        _ => output_doc(
+                            global,
+                            "runs",
+                            &doc,
+                            format,
+                            &common.state_dir,
+                            common.quiet,
+                            verify::render_runs_human,
+                        ),
+                    }
                 }
                 Err(error) => emit_error(format, &error),
             }
         }
         "compare" => {
+            if global.contract.limit.is_some()
+                || global.contract.cursor.is_some()
+                || global.contract.since.is_some()
+            {
+                return contract_refusal(
+                    format,
+                    "runs compare",
+                    if global.contract.limit.is_some() || global.contract.cursor.is_some() {
+                        "--limit/--cursor"
+                    } else {
+                        "--since"
+                    },
+                    "compare returns a single comparison document, not a paginated event/run collection",
+                    "remove --limit/--cursor/--since or use `runs list`/`runs inspect`",
+                );
+            }
             let selectors: Vec<String> = args
                 .iter()
                 .skip(1)
@@ -1130,15 +1543,15 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                 );
             }
             match verify::compare_runs_json(&store, &selectors[0], &selectors[1]) {
-                Ok(doc) => {
-                    match format {
-                        OutputFormat::Human => print!("{}", verify::render_compare_human(&doc)),
-                        OutputFormat::Json | OutputFormat::Ndjson => {
-                            println!("{}", json::encode(&doc))
-                        }
-                    }
-                    0
-                }
+                Ok(doc) => output_doc(
+                    global,
+                    "runs",
+                    &doc,
+                    format,
+                    &common.state_dir,
+                    common.quiet,
+                    verify::render_compare_human,
+                ),
                 Err(error) => emit_error(format, &error),
             }
         }
@@ -1207,6 +1620,21 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                 );
             };
             if sub == "resume" {
+                if global.contract.limit.is_some()
+                    || global.contract.cursor.is_some()
+                    || global.contract.since.is_some()
+                {
+                    return contract_refusal(
+                        format,
+                        "runs resume",
+                        "--limit/--cursor/--since",
+                        "resume executes a run and does not return a paginated collection",
+                        "remove the pagination/--since option",
+                    );
+                }
+                if let Err(error) = cli_contract::validate_verify_fields(&global.contract) {
+                    return emit_error(format, &error);
+                }
                 let mut opts = VerifyOptions::new(&common.repo_root, &common.state_dir);
                 opts.format = format;
                 opts.verbose = common.verbose;
@@ -1215,20 +1643,59 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                 opts.ascii = common.ascii;
                 opts.reduced_motion = common.reduced_motion;
                 opts.resume_run = Some(selector.clone());
+                opts.contract = global.contract.clone();
                 return verify::resume_cli(opts, &selector);
             }
             if sub == "stop" {
+                if global.contract.limit.is_some()
+                    || global.contract.cursor.is_some()
+                    || global.contract.since.is_some()
+                {
+                    return contract_refusal(
+                        format,
+                        "runs stop",
+                        "--limit/--cursor/--since",
+                        "stop returns one run-stop document, not a collection",
+                        "remove --limit/--cursor/--since",
+                    );
+                }
                 return run_stop(&store, &selector, format);
             }
             if sub == "replay" {
+                if global.contract.limit.is_some()
+                    || global.contract.cursor.is_some()
+                    || global.contract.since.is_some()
+                {
+                    return contract_refusal(
+                        format,
+                        "runs replay",
+                        "--limit/--cursor/--since",
+                        "replay returns a reconstructed state document, not a collection",
+                        "remove --limit/--cursor/--since",
+                    );
+                }
                 match verify::replay_run_json(&store, &selector) {
-                    Ok(doc) => {
-                        print_doc(&doc, format, common.quiet, false);
-                        0
-                    }
+                    Ok(doc) => output_doc(
+                        global,
+                        "runs",
+                        &doc,
+                        format,
+                        &common.state_dir,
+                        common.quiet,
+                        |doc| format!("{}\n", json::encode(doc)),
+                    ),
                     Err(error) => emit_error(format, &error),
                 }
             } else {
+                if global.contract.limit.is_some() || global.contract.cursor.is_some() {
+                    return contract_refusal(
+                        format,
+                        "runs inspect",
+                        "--limit/--cursor",
+                        "inspect returns one run document; event slicing is not paginated",
+                        "remove --limit/--cursor or use `runs list`",
+                    );
+                }
                 match verify::inspect_run_json(&store, &selector, include_events, replay || true) {
                     Ok(doc) => {
                         if let Some(path) = &html {
@@ -1240,8 +1707,23 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                                 );
                             }
                         }
-                        print_doc(&doc, format, common.quiet, true);
-                        0
+                        let doc = if let Some(since) = global.contract.since.as_deref() {
+                            match cli_contract::parse_since_for("runs", since) {
+                                Ok(filter) => cli_contract::filter_events_doc(&doc, filter),
+                                Err(error) => return emit_error(format, &error),
+                            }
+                        } else {
+                            doc
+                        };
+                        output_doc(
+                            global,
+                            "runs",
+                            &doc,
+                            format,
+                            &common.state_dir,
+                            common.quiet,
+                            |doc| verify::render_inspect_human(doc, true),
+                        )
                     }
                     Err(error) => emit_error(format, &error),
                 }
@@ -1304,24 +1786,6 @@ fn run_stop(store: &RunStore, selector: &str, format: OutputFormat) -> i32 {
     );
     print_doc(&Json::Obj(map), format, false, false);
     0
-}
-
-fn print_list(doc: &Json, format: OutputFormat, quiet: bool) {
-    match format {
-        OutputFormat::Human => {
-            if !quiet {
-                print!("{}", verify::render_runs_human(doc));
-            }
-        }
-        OutputFormat::Json => println!("{}", json::encode(doc)),
-        OutputFormat::Ndjson => {
-            if let Some(Json::Arr(runs)) = doc.get("runs") {
-                for run in runs {
-                    println!("{}", json::encode(run));
-                }
-            }
-        }
-    }
 }
 
 fn print_doc(doc: &Json, format: OutputFormat, quiet: bool, inspect: bool) {
@@ -1389,33 +1853,60 @@ fn cmd_explain(global: &GlobalArgs, args: &[String]) -> i32 {
     }
     if let Some(query) = search.or_else(|| selector.clone().filter(|s| s.starts_with("search:"))) {
         let query = query.trim_start_matches("search:");
-        return match failure_explain::search_diagnostics(&common.repo_root, query, 50) {
+        return match failure_explain::search_diagnostics(&common.repo_root, query, 100_000) {
             Ok(doc) => {
-                render_json_or_human(&doc, format, |_| {
-                    let mut out = String::new();
-                    out.push_str(&format!("search {:?}:\n", query));
-                    if let Some(Json::Arr(matches)) = doc.get("matches") {
-                        for item in matches {
-                            out.push_str(&format!(
-                                "  [{}] {} {}\n",
-                                item.get("source").and_then(Json::as_str).unwrap_or("?"),
-                                item.get("id").and_then(Json::as_str).unwrap_or("?"),
-                                item.get("snippet")
-                                    .or_else(|| item.get("status"))
-                                    .and_then(Json::as_str)
-                                    .unwrap_or("")
-                            ));
+                let context = cli_contract::pagination_context("explain search", &[query]);
+                let doc = match cli_contract::paginate_doc(
+                    &doc,
+                    "matches",
+                    Some(50),
+                    &context,
+                    &global.contract,
+                ) {
+                    Ok(doc) => doc,
+                    Err(error) => return emit_error(format, &error),
+                };
+                output_doc(
+                    global,
+                    "explain",
+                    &doc,
+                    format,
+                    &common.state_dir,
+                    false,
+                    |doc| {
+                        let mut out = String::new();
+                        out.push_str(&format!("search {:?}:\n", query));
+                        if let Some(Json::Arr(matches)) = doc.get("matches") {
+                            for item in matches {
+                                out.push_str(&format!(
+                                    "  [{}] {} {}\n",
+                                    item.get("source").and_then(Json::as_str).unwrap_or("?"),
+                                    item.get("id").and_then(Json::as_str).unwrap_or("?"),
+                                    item.get("snippet")
+                                        .or_else(|| item.get("status"))
+                                        .and_then(Json::as_str)
+                                        .unwrap_or("")
+                                ));
+                            }
                         }
-                    }
-                    out
-                });
-                0
+                        out
+                    },
+                )
             }
             Err(error) => emit_error(
                 format,
                 &StructuredError::new(ErrorClass::InvalidInput, error),
             ),
         };
+    }
+    if global.contract.limit.is_some() || global.contract.cursor.is_some() {
+        return contract_refusal(
+            format,
+            "explain",
+            "--limit/--cursor",
+            "pagination applies only to `explain --search` (a collection); a single obstruction explanation is one document",
+            "use --limit/--cursor with --search",
+        );
     }
     let Some(selector) = selector else {
         return emit_error(
@@ -1428,12 +1919,15 @@ fn cmd_explain(global: &GlobalArgs, args: &[String]) -> i32 {
         );
     };
     match failure_explain::explain_failure(&common.repo_root, &selector) {
-        Ok(doc) => {
-            render_json_or_human(&doc, format, |_| {
-                failure_explain::render_explain_human(&doc)
-            });
-            0
-        }
+        Ok(doc) => output_doc(
+            global,
+            "explain",
+            &doc,
+            format,
+            &common.state_dir,
+            false,
+            failure_explain::render_explain_human,
+        ),
         Err(message) => {
             if let Some(rest) = message.strip_prefix("not-found:") {
                 emit_error(
@@ -1492,11 +1986,15 @@ fn cmd_capabilities(global: &GlobalArgs, args: &[String]) -> i32 {
         }
     }
     let doc = cli_support::capabilities_json(&common.repo_root);
-    match format {
-        OutputFormat::Human => print!("{}", cli_support::render_capabilities_human()),
-        OutputFormat::Json | OutputFormat::Ndjson => println!("{}", json::encode(&doc)),
-    }
-    0
+    output_doc(
+        global,
+        "capabilities",
+        &doc,
+        format,
+        &common.state_dir,
+        false,
+        |_| cli_support::render_capabilities_human(),
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -1703,13 +2201,33 @@ fn cmd_coverage(global: &GlobalArgs, args: &[String]) -> i32 {
         }
     }
 
+    let paginate = global.contract.limit.is_some() || global.contract.cursor.is_some();
+    let include_rows_effective = include_rows || html.is_some() || paginate;
+    let mut filter_parts: Vec<String> = Vec::new();
+    for (name, value) in [
+        ("arch", &filters.arch),
+        ("family", &filters.family),
+        ("op", &filters.op),
+        ("status", &filters.status),
+        ("solver", &filters.solver),
+        ("provenance", &filters.provenance),
+        ("construction", &filters.construction),
+        ("search", &filters.search),
+        ("deps", &deps),
+    ] {
+        if let Some(value) = value {
+            filter_parts.push(format!("{name}={value}"));
+        }
+    }
+    let filter_refs: Vec<&str> = filter_parts.iter().map(String::as_str).collect();
+    let context = cli_contract::pagination_context("coverage", &filter_refs);
     let iterations = if watch { watch_iterations } else { Some(1) };
     let mut iteration = 0u64;
     loop {
         let dashboard = match coverage::build_dashboard(
             &common.repo_root,
             &filters,
-            include_rows || html.is_some(),
+            include_rows_effective,
             include_leverage,
             deps.as_deref(),
         ) {
@@ -1731,26 +2249,74 @@ fn cmd_coverage(global: &GlobalArgs, args: &[String]) -> i32 {
                 eprintln!("coverage HTML written to {path}");
             }
         }
-        match format {
-            OutputFormat::Human => {
-                print!(
-                    "{}",
-                    coverage::render_dashboard_human(&dashboard, common.verbose)
-                );
-                if watch {
-                    println!("# watch tick {}", iteration + 1);
-                }
+        let dashboard = if paginate {
+            match cli_contract::paginate_doc(
+                &dashboard,
+                "rows",
+                Some(100),
+                &context,
+                &global.contract,
+            ) {
+                Ok(doc) => doc,
+                Err(error) => return emit_error(format, &error),
             }
-            OutputFormat::Json => println!("{}", json::encode(&dashboard)),
+        } else {
+            dashboard
+        };
+        let result = match format {
+            OutputFormat::Human => output_doc(
+                global,
+                "coverage",
+                &dashboard,
+                format,
+                &common.state_dir,
+                common.quiet,
+                |doc| {
+                    let mut out = coverage::render_dashboard_human(doc, common.verbose);
+                    if watch {
+                        out.push_str(&format!("# watch tick {}\n", iteration + 1));
+                    }
+                    out
+                },
+            ),
+            OutputFormat::Json => output_doc(
+                global,
+                "coverage",
+                &dashboard,
+                format,
+                &common.state_dir,
+                false,
+                |_| String::new(),
+            ),
             OutputFormat::Ndjson => {
-                if let Some(Json::Arr(rows)) = dashboard.get("rows") {
-                    for row in rows {
-                        println!("{}", json::encode(row));
+                if dashboard.get("rows").and_then(Json::as_array).is_some()
+                    && !global.contract.summary
+                {
+                    match cli_contract::emit_ndjson_rows(
+                        "coverage",
+                        &dashboard,
+                        "rows",
+                        &global.contract,
+                        &common.state_dir,
+                    ) {
+                        Ok(()) => 0,
+                        Err(error) => emit_error(format, &error),
                     }
                 } else {
-                    println!("{}", json::encode(&dashboard));
+                    output_doc(
+                        global,
+                        "coverage",
+                        &dashboard,
+                        format,
+                        &common.state_dir,
+                        false,
+                        |_| String::new(),
+                    )
                 }
             }
+        };
+        if result != 0 {
+            return result;
         }
         let _ = std::io::stdout().flush();
         iteration += 1;
@@ -1805,9 +2371,17 @@ fn cmd_doctor(global: &GlobalArgs, args: &[String]) -> i32 {
         None => RunStore::resolve(None),
     };
     let doc = doctor::doctor_json(&repo_root, &state_dir);
-    match format {
-        OutputFormat::Human => print!("{}", doctor::render_doctor_human(&doc)),
-        OutputFormat::Json | OutputFormat::Ndjson => println!("{}", json::encode(&doc)),
+    let result = output_doc(
+        global,
+        "doctor",
+        &doc,
+        format,
+        &state_dir,
+        false,
+        doctor::render_doctor_human,
+    );
+    if result != 0 {
+        return result;
     }
     doctor::doctor_exit_code(&doc)
 }
@@ -1871,31 +2445,38 @@ fn cmd_config(global: &GlobalArgs, args: &[String]) -> i32 {
         map.insert("verbose".into(), Json::Bool(common.verbose));
         map.insert("quiet".into(), Json::Bool(common.quiet));
     }
-    render_json_or_human(&doc, common.format, |_| {
-        let mut out = String::new();
-        out.push_str(&format!(
-            "config: {}\nprofile: {}\nstate_dir: {}\nformat: {}\n",
-            common
-                .config
-                .path
-                .as_ref()
-                .map(|p| p.to_string_lossy().into_owned())
-                .unwrap_or_else(|| "(none; defaults)".to_string()),
-            common.profile_name,
-            common.state_dir.display(),
-            common.format.as_str()
-        ));
-        out.push_str(&format!(
-            "effective_profile: {}\n",
-            json::encode(&common.settings.to_json())
-        ));
-        out.push_str(&format!(
-            "environment: {}\n",
-            json::encode(&cli_config::env_diagnostics())
-        ));
-        out
-    });
-    0
+    output_doc(
+        global,
+        "config",
+        &doc,
+        common.format,
+        &common.state_dir,
+        false,
+        |_| {
+            let mut out = String::new();
+            out.push_str(&format!(
+                "config: {}\nprofile: {}\nstate_dir: {}\nformat: {}\n",
+                common
+                    .config
+                    .path
+                    .as_ref()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| "(none; defaults)".to_string()),
+                common.profile_name,
+                common.state_dir.display(),
+                common.format.as_str()
+            ));
+            out.push_str(&format!(
+                "effective_profile: {}\n",
+                json::encode(&common.settings.to_json())
+            ));
+            out.push_str(&format!(
+                "environment: {}\n",
+                json::encode(&cli_config::env_diagnostics())
+            ));
+            out
+        },
+    )
 }
 
 fn cmd_stats(global: &GlobalArgs, args: &[String]) -> i32 {
@@ -1910,12 +2491,15 @@ fn cmd_stats(global: &GlobalArgs, args: &[String]) -> i32 {
     }
     let store = RunStore::new(&common.state_dir);
     match cli_support::stats_json(&store) {
-        Ok(doc) => {
-            render_json_or_human(&doc, common.format, |_| {
-                cli_support::render_stats_human(&doc)
-            });
-            0
-        }
+        Ok(doc) => output_doc(
+            global,
+            "stats",
+            &doc,
+            common.format,
+            &common.state_dir,
+            false,
+            cli_support::render_stats_human,
+        ),
         Err(error) => emit_error(
             common.format,
             &StructuredError::new(ErrorClass::Internal, error),
@@ -1992,27 +2576,45 @@ fn cmd_diagnostics(global: &GlobalArgs, args: &[String]) -> i32 {
             .with_recovery("example: tekmerion diagnostics --search resource_exhaustion"),
         );
     };
-    match failure_explain::search_diagnostics(&common.repo_root, &query, limit) {
+    match failure_explain::search_diagnostics(&common.repo_root, &query, 100_000) {
         Ok(doc) => {
-            render_json_or_human(&doc, common.format, |_| {
-                let mut out = String::new();
-                out.push_str(&format!("search {:?}:\n", query));
-                if let Some(Json::Arr(matches)) = doc.get("matches") {
-                    for item in matches {
-                        out.push_str(&format!(
-                            "  [{}] {} {}\n",
-                            item.get("source").and_then(Json::as_str).unwrap_or("?"),
-                            item.get("id").and_then(Json::as_str).unwrap_or("?"),
-                            item.get("snippet")
-                                .or_else(|| item.get("status"))
-                                .and_then(Json::as_str)
-                                .unwrap_or("")
-                        ));
+            let context = cli_contract::pagination_context("diagnostics", &[query.as_str()]);
+            let doc = match cli_contract::paginate_doc(
+                &doc,
+                "matches",
+                Some(limit),
+                &context,
+                &global.contract,
+            ) {
+                Ok(doc) => doc,
+                Err(error) => return emit_error(common.format, &error),
+            };
+            output_doc(
+                global,
+                "diagnostics",
+                &doc,
+                common.format,
+                &common.state_dir,
+                false,
+                |doc| {
+                    let mut out = String::new();
+                    out.push_str(&format!("search {:?}:\n", query));
+                    if let Some(Json::Arr(matches)) = doc.get("matches") {
+                        for item in matches {
+                            out.push_str(&format!(
+                                "  [{}] {} {}\n",
+                                item.get("source").and_then(Json::as_str).unwrap_or("?"),
+                                item.get("id").and_then(Json::as_str).unwrap_or("?"),
+                                item.get("snippet")
+                                    .or_else(|| item.get("status"))
+                                    .and_then(Json::as_str)
+                                    .unwrap_or("")
+                            ));
+                        }
                     }
-                }
-                out
-            });
-            0
+                    out
+                },
+            )
         }
         Err(error) => emit_error(
             common.format,
@@ -2052,13 +2654,20 @@ fn cmd_deps(global: &GlobalArgs, args: &[String]) -> i32 {
     if rows.iter().any(|row| row.task == selector) {
         match verify::task_summary_json(&common.repo_root, &selector) {
             Ok(doc) => {
-                render_json_or_human(&doc, common.format, |_| {
-                    let mut out = String::new();
-                    out.push_str(&format!("dependencies for task {selector}\n"));
-                    out.push_str(&format!("  {}\n", json::encode(&doc)));
-                    out
-                });
-                return 0;
+                return output_doc(
+                    global,
+                    "deps",
+                    &doc,
+                    common.format,
+                    &common.state_dir,
+                    false,
+                    |doc| {
+                        let mut out = String::new();
+                        out.push_str(&format!("dependencies for task {selector}\n"));
+                        out.push_str(&format!("  {}\n", json::encode(doc)));
+                        out
+                    },
+                );
             }
             Err(error) => {
                 return emit_error(
@@ -2092,13 +2701,20 @@ fn cmd_deps(global: &GlobalArgs, args: &[String]) -> i32 {
                     .with_detail(doc),
                 );
             }
-            render_json_or_human(&doc, common.format, |_| {
-                format!(
-                    "capability dependency exploration:\n  {}\n",
-                    json::encode(&doc)
-                )
-            });
-            0
+            output_doc(
+                global,
+                "deps",
+                &doc,
+                common.format,
+                &common.state_dir,
+                false,
+                |doc| {
+                    format!(
+                        "capability dependency exploration:\n  {}\n",
+                        json::encode(doc)
+                    )
+                },
+            )
         }
         Err(error) => emit_error(
             common.format,
@@ -2180,62 +2796,66 @@ fn cmd_bench(global: &GlobalArgs, args: &[String]) -> i32 {
             .join("tests/fixtures/native/sub_add_64.cert"),
     };
     match cli_support::benchmark_overhead(&fixture_path, iterations, &common.state_dir) {
-        Ok(doc) => {
-            match common.format {
-                OutputFormat::Human => {
-                    print!(
-                        "benchmark on {} ({} bytes, {} iteration(s))\n",
-                        doc.get("fixture").and_then(Json::as_str).unwrap_or("?"),
-                        doc.get("fixture_bytes")
-                            .map(coverage::json_display)
-                            .unwrap_or_default(),
-                        doc.get("iterations")
-                            .map(coverage::json_display)
-                            .unwrap_or_default()
-                    );
-                    for key in ["uninstrumented", "instrumented"] {
-                        if let Some(stats) = doc.get(key) {
-                            print!(
-                                "  {key}: mean={}ms median={}ms min={}ms max={}ms\n",
-                                stats
-                                    .get("mean_ms")
-                                    .map(coverage::json_display)
-                                    .unwrap_or_default(),
-                                stats
-                                    .get("median_ms")
-                                    .map(coverage::json_display)
-                                    .unwrap_or_default(),
-                                stats
-                                    .get("min_ms")
-                                    .map(coverage::json_display)
-                                    .unwrap_or_default(),
-                                stats
-                                    .get("max_ms")
-                                    .map(coverage::json_display)
-                                    .unwrap_or_default()
-                            );
-                        }
+        Ok(doc) => output_doc(
+            global,
+            "bench",
+            &doc,
+            common.format,
+            &common.state_dir,
+            false,
+            |doc| {
+                let mut out = String::new();
+                out.push_str(&format!(
+                    "benchmark on {} ({} bytes, {} iteration(s))\n",
+                    doc.get("fixture").and_then(Json::as_str).unwrap_or("?"),
+                    doc.get("fixture_bytes")
+                        .map(coverage::json_display)
+                        .unwrap_or_default(),
+                    doc.get("iterations")
+                        .map(coverage::json_display)
+                        .unwrap_or_default()
+                ));
+                for key in ["uninstrumented", "instrumented"] {
+                    if let Some(stats) = doc.get(key) {
+                        out.push_str(&format!(
+                            "  {key}: mean={}ms median={}ms min={}ms max={}ms\n",
+                            stats
+                                .get("mean_ms")
+                                .map(coverage::json_display)
+                                .unwrap_or_default(),
+                            stats
+                                .get("median_ms")
+                                .map(coverage::json_display)
+                                .unwrap_or_default(),
+                            stats
+                                .get("min_ms")
+                                .map(coverage::json_display)
+                                .unwrap_or_default(),
+                            stats
+                                .get("max_ms")
+                                .map(coverage::json_display)
+                                .unwrap_or_default()
+                        ));
                     }
-                    print!(
-                        "  overhead: mean={}% median={}% target<{}% meets_target={}\n",
-                        doc.get("overhead_mean_percent")
-                            .map(coverage::json_display)
-                            .unwrap_or_default(),
-                        doc.get("overhead_median_percent")
-                            .map(coverage::json_display)
-                            .unwrap_or_default(),
-                        doc.get("target_percent")
-                            .map(coverage::json_display)
-                            .unwrap_or_default(),
-                        doc.get("meets_target")
-                            .map(coverage::json_display)
-                            .unwrap_or_default()
-                    );
                 }
-                OutputFormat::Json | OutputFormat::Ndjson => println!("{}", json::encode(&doc)),
-            }
-            0
-        }
+                out.push_str(&format!(
+                    "  overhead: mean={}% median={}% target<{}% meets_target={}\n",
+                    doc.get("overhead_mean_percent")
+                        .map(coverage::json_display)
+                        .unwrap_or_default(),
+                    doc.get("overhead_median_percent")
+                        .map(coverage::json_display)
+                        .unwrap_or_default(),
+                    doc.get("target_percent")
+                        .map(coverage::json_display)
+                        .unwrap_or_default(),
+                    doc.get("meets_target")
+                        .map(coverage::json_display)
+                        .unwrap_or_default()
+                ));
+                out
+            },
+        ),
         Err(error) => emit_error(
             common.format,
             &StructuredError::new(ErrorClass::Internal, error),
@@ -2316,15 +2936,28 @@ fn cmd_search(global: &GlobalArgs, args: &[String]) -> i32 {
                 .with_recovery("example: tekmerion search bignum --format json"),
         );
     };
-    match cli_discovery::search_json(&common.repo_root, &query, limit) {
+    match cli_discovery::search_json(&common.repo_root, &query, 100_000) {
         Ok(doc) => {
-            match format {
-                OutputFormat::Human => print!("{}", cli_discovery::render_search_human(&doc)),
-                OutputFormat::Json | OutputFormat::Ndjson => {
-                    println!("{}", json::encode(&doc))
-                }
-            }
-            0
+            let context = cli_contract::pagination_context("search", &[query.as_str()]);
+            let doc = match cli_contract::paginate_doc(
+                &doc,
+                "matches",
+                Some(limit),
+                &context,
+                &global.contract,
+            ) {
+                Ok(doc) => doc,
+                Err(error) => return emit_error(format, &error),
+            };
+            output_doc(
+                global,
+                "search",
+                &doc,
+                format,
+                &common.state_dir,
+                false,
+                cli_discovery::render_search_human,
+            )
         }
         Err(error) => {
             if error == "empty search query" {
@@ -2455,24 +3088,27 @@ fn cmd_schema(global: &GlobalArgs, args: &[String]) -> i32 {
     }
     match &spec {
         Some(selector) => match cli_discovery::show_schema_json(&common.repo_root, selector) {
-            Ok(doc) => {
-                println!("{}", json::encode(&doc));
-                0
-            }
+            Ok(doc) => output_doc(
+                global,
+                "schema",
+                &doc,
+                format,
+                &common.state_dir,
+                false,
+                |doc| format!("{}\n", json::encode(doc)),
+            ),
             Err(error) => emit_error(format, &error.to_structured_error()),
         },
         None => match cli_discovery::schema_list_json(&common.repo_root) {
-            Ok(doc) => {
-                match format {
-                    OutputFormat::Human => {
-                        print!("{}", cli_discovery::render_schema_list_human(&doc))
-                    }
-                    OutputFormat::Json | OutputFormat::Ndjson => {
-                        println!("{}", json::encode(&doc))
-                    }
-                }
-                0
-            }
+            Ok(doc) => output_doc(
+                global,
+                "schema",
+                &doc,
+                format,
+                &common.state_dir,
+                false,
+                cli_discovery::render_schema_list_human,
+            ),
             Err(error) => emit_error(format, &error.to_structured_error()),
         },
     }
@@ -2507,11 +3143,15 @@ fn cmd_status(global: &GlobalArgs, args: &[String]) -> i32 {
         format = OutputFormat::Json;
     }
     let doc = cli_discovery::status_json(&common.repo_root, &common.state_dir);
-    match format {
-        OutputFormat::Human => print!("{}", cli_discovery::render_status_human(&doc)),
-        OutputFormat::Json | OutputFormat::Ndjson => println!("{}", json::encode(&doc)),
-    }
-    0
+    output_doc(
+        global,
+        "status",
+        &doc,
+        format,
+        &common.state_dir,
+        false,
+        cli_discovery::render_status_human,
+    )
 }
 
 fn cmd_inspect(global: &GlobalArgs, args: &[String]) -> i32 {
@@ -2588,6 +3228,11 @@ fn cmd_inspect(global: &GlobalArgs, args: &[String]) -> i32 {
             ),
         );
     };
+    if let Err(error) =
+        cli_contract::validate_since_value("inspect", global.contract.since.as_deref())
+    {
+        return emit_error(format, &error);
+    }
     match cli_discovery::inspect_target(
         &common.repo_root,
         &common.state_dir,
@@ -2597,13 +3242,23 @@ fn cmd_inspect(global: &GlobalArgs, args: &[String]) -> i32 {
         replay,
     ) {
         Ok(doc) => {
-            match format {
-                OutputFormat::Human => print!("{}", cli_discovery::render_inspect_human(&doc)),
-                OutputFormat::Json | OutputFormat::Ndjson => {
-                    println!("{}", json::encode(&doc))
+            let doc = if let Some(since) = global.contract.since.as_deref() {
+                match cli_contract::parse_since_for("inspect", since) {
+                    Ok(filter) => cli_contract::filter_events_doc(&doc, filter),
+                    Err(error) => return emit_error(format, &error),
                 }
-            }
-            0
+            } else {
+                doc
+            };
+            output_doc(
+                global,
+                "inspect",
+                &doc,
+                format,
+                &common.state_dir,
+                false,
+                cli_discovery::render_inspect_human,
+            )
         }
         Err(error) => emit_error(format, &error),
     }
@@ -2638,15 +3293,15 @@ fn cmd_diff(global: &GlobalArgs, args: &[String]) -> i32 {
     }
     let store = RunStore::new(&common.state_dir);
     match verify::compare_runs_json(&store, &selectors[0], &selectors[1]) {
-        Ok(doc) => {
-            match format {
-                OutputFormat::Human => print!("{}", verify::render_compare_human(&doc)),
-                OutputFormat::Json | OutputFormat::Ndjson => {
-                    println!("{}", json::encode(&doc))
-                }
-            }
-            0
-        }
+        Ok(doc) => output_doc(
+            global,
+            "diff",
+            &doc,
+            format,
+            &common.state_dir,
+            false,
+            verify::render_compare_human,
+        ),
         Err(error) => emit_error(format, &error),
     }
 }
@@ -2677,15 +3332,103 @@ fn cmd_complete_internal(global: &GlobalArgs, args: &[String]) -> i32 {
 // Shared rendering helpers
 // ---------------------------------------------------------------------------
 
-fn render_json_or_human<F>(doc: &Json, format: OutputFormat, human: F)
+fn render_schema_reference_human(doc: &Json) -> String {
+    let mut out = String::new();
+    out.push_str(&format!(
+        "command: {}\noutput_schema: {}\nschema_path: {}\navailable: {}\noutcome_taxonomy: {} ({})\nnote: {}\n",
+        doc.get("command").and_then(Json::as_str).unwrap_or("?"),
+        doc.get("output_schema")
+            .and_then(Json::as_str)
+            .unwrap_or("?"),
+        doc.get("schema_path")
+            .and_then(Json::as_str)
+            .unwrap_or("(inline; no committed schema file)"),
+        doc.get("available")
+            .and_then(Json::as_bool)
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "false".to_string()),
+        doc.get("outcome_taxonomy")
+            .and_then(Json::as_str)
+            .unwrap_or("?"),
+        doc.get("outcome_taxonomy_path")
+            .and_then(Json::as_str)
+            .unwrap_or("?"),
+        doc.get("note").and_then(Json::as_str).unwrap_or("")
+    ));
+    out
+}
+
+fn emit_schema_reference(global: &GlobalArgs, command: &str) -> i32 {
+    let common = match resolve_common(global, false) {
+        Ok(common) => common,
+        Err(error) => return emit_error(scraped_format(&[]), &error),
+    };
+    let doc = cli_contract::schema_reference(command);
+    match cli_contract::emit_doc(
+        command,
+        &doc,
+        common.format,
+        &global.contract,
+        &common.state_dir,
+        false,
+        render_schema_reference_human,
+    ) {
+        Ok(()) => 0,
+        Err(error) => emit_error(common.format, &error),
+    }
+}
+
+fn output_doc<F>(
+    global: &GlobalArgs,
+    command: &str,
+    doc: &Json,
+    format: OutputFormat,
+    state_dir: &Path,
+    quiet: bool,
+    human: F,
+) -> i32
 where
     F: FnOnce(&Json) -> String,
 {
-    match format {
-        OutputFormat::Human => print!("{}", human(doc)),
-        OutputFormat::Json => println!("{}", json::encode(doc)),
-        OutputFormat::Ndjson => println!("{}", json::encode(doc)),
+    match cli_contract::emit_doc(
+        command,
+        doc,
+        format,
+        &global.contract,
+        state_dir,
+        quiet,
+        human,
+    ) {
+        Ok(()) => 0,
+        Err(error) => emit_error(format, &error),
     }
+}
+
+fn contract_refusal(
+    format: OutputFormat,
+    command: &str,
+    flag: &str,
+    reason: &str,
+    recovery: &str,
+) -> i32 {
+    let detail = Json::object([
+        (
+            "reason_code",
+            Json::Str("unsupported-flag-for-command".to_string()),
+        ),
+        ("flag", Json::Str(flag.to_string())),
+        ("command", Json::Str(command.to_string())),
+        ("reason", Json::Str(reason.to_string())),
+    ]);
+    emit_error(
+        format,
+        &StructuredError::new(
+            ErrorClass::Unsupported,
+            format!("option {flag} is not supported for `{command}`: {reason}"),
+        )
+        .with_recovery(recovery)
+        .with_detail(detail),
+    )
 }
 
 fn write_file_any(path: &str, text: &str) -> Result<(), String> {

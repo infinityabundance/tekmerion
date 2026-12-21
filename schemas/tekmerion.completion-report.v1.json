@@ -175,6 +175,108 @@
       }
     },
     "field_notes": { "type": "object" },
-    "receipt_hash": { "type": "string", "minLength": 1 }
+    "receipt_hash": { "type": "string", "minLength": 1 },
+    "schema_version": { "type": "integer", "minimum": 1 },
+    "outcome_class": {
+      "type": "string",
+      "enum": [
+        "VERIFIED",
+        "CONDITIONAL",
+        "DISPROVED",
+        "INCONCLUSIVE",
+        "UNSUPPORTED",
+        "RESOURCE_EXHAUSTED",
+        "INTERRUPTED",
+        "INVALID_EVIDENCE",
+        "INVALID_INPUT",
+        "INTERNAL_ERROR"
+      ]
+    },
+    "outcome_taxonomy": { "const": "tekmerion.outcome-taxonomy/1" },
+    "guarantees": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["independent_check", "assumptions", "unresolved_defeaters", "evidence_integrity"],
+      "properties": {
+        "independent_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["performed", "checker", "verdict", "authority", "note"],
+          "properties": {
+            "performed": { "type": "boolean" },
+            "checker": { "type": "string" },
+            "verdict": { "type": ["string", "null"] },
+            "authority": { "type": "string" },
+            "note": { "type": ["string", "null"] }
+          }
+        },
+        "assumptions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "items", "note"],
+          "properties": {
+            "status": { "type": "string" },
+            "items": { "type": ["array", "null"], "items": { "type": "string" } },
+            "note": { "type": ["string", "null"] }
+          }
+        },
+        "unresolved_defeaters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["count", "items", "note"],
+          "properties": {
+            "count": { "type": ["integer", "null"], "minimum": 0 },
+            "items": { "type": ["array", "null"], "items": { "type": "string" } },
+            "note": { "type": ["string", "null"] }
+          }
+        },
+        "evidence_integrity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["certificate_intact", "file_sha256", "evidence_persisted", "note"],
+          "properties": {
+            "certificate_intact": { "type": ["boolean", "null"] },
+            "file_sha256": { "type": ["string", "null"] },
+            "evidence_persisted": { "type": "boolean" },
+            "note": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["certificate_id", "reusable", "dependencies"],
+      "properties": {
+        "certificate_id": { "type": ["string", "null"] },
+        "reusable": { "type": ["boolean", "null"] },
+        "dependencies": { "type": ["array", "null"] }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["elapsed_ms", "peak_rss_bytes", "cache_hits"],
+      "properties": {
+        "elapsed_ms": { "type": "number", "minimum": 0 },
+        "peak_rss_bytes": { "type": ["integer", "null"], "minimum": 0 },
+        "cache_hits": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "next_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "command", "reason"],
+        "properties": {
+          "action": { "type": "string", "minLength": 1 },
+          "command": { "type": ["string", "null"] },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "explanation": { "type": ["object", "null"] },
+    "artifact_refs": { "type": ["array", "null"] }
   }
 }

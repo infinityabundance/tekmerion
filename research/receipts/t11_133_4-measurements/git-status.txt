@@ -1,0 +1,17 @@
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M schemas/tekmerion.capabilities-cli.v1.json
+ M schemas/tekmerion.capabilities-result.v1.json
+ M schemas/tekmerion.completion-report.v1.json
+ M schemas/tekmerion.coverage-dashboard.v1.json
+ M src/bin/tekmerion.rs
+ M src/tools/cli_discovery.rs
+ M src/tools/cli_support.rs
+ M src/tools/mod.rs
+ M src/tools/observability.rs
+ M src/tools/verify.rs
+?? research/receipts/t11_133_4-measurements/
+?? research/receipts/t11_133_4_ai_contract.md
+?? schemas/tekmerion.outcome-taxonomy.v1.json
+?? src/tools/cli_contract.rs
+?? tests/t11_133_4_ai_contract.rs
