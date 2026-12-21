@@ -376,6 +376,18 @@ pub fn outcome_explanation_json(outcome: OutcomeClass) -> Json {
 }
 
 pub fn next_actions_for(outcome: OutcomeClass, run_id: Option<&str>) -> Vec<Json> {
+    next_actions_for_with_command(outcome, run_id, None)
+}
+
+/// Same as [`next_actions_for`], but a context-derived recovery command may be
+/// supplied for outcomes that offer one (resource exhaustion, interrupted).
+/// When no command is available the command field is null with a reason; no
+/// placeholder or unsupported command is fabricated.
+pub fn next_actions_for_with_command(
+    outcome: OutcomeClass,
+    run_id: Option<&str>,
+    context_command: Option<String>,
+) -> Vec<Json> {
     let mut actions = Vec::new();
     let mut push = |action: &str, command: Option<String>, reason: &str| {
         let mut map = BTreeMap::new();
@@ -388,11 +400,13 @@ pub fn next_actions_for(outcome: OutcomeClass, run_id: Option<&str>) -> Vec<Json
         actions.push(Json::Obj(map));
     };
     let inspect_cmd = run_id.map(|id| format!("tekmerion runs inspect {id}"));
+    let context_command = context_command
+        .filter(|command| crate::tools::diagnostics::validate_recovery_command(command).is_ok());
     match outcome {
         OutcomeClass::Verified => {
             push(
                 "inspect_evidence",
-                inspect_cmd,
+                context_command.or(inspect_cmd),
                 "review the recorded journal and evidence references",
             );
             push(
@@ -404,8 +418,8 @@ pub fn next_actions_for(outcome: OutcomeClass, run_id: Option<&str>) -> Vec<Json
         OutcomeClass::Conditional => {}
         OutcomeClass::Disproved => push(
             "inspect_refutation",
-            Some("tekmerion explain <obstruction-id>".to_string()),
-            "inspect the validated refusal record that refutes the claim",
+            None,
+            "inspect the validated refusal record that refutes the claim (tekmerion explain <obstruction-id>)",
         ),
         OutcomeClass::Inconclusive => {
             push(
@@ -415,7 +429,7 @@ pub fn next_actions_for(outcome: OutcomeClass, run_id: Option<&str>) -> Vec<Json
             );
             push(
                 "inspect_diagnostics",
-                Some("tekmerion diagnostics --search <text>".to_string()),
+                Some("tekmerion diagnostics --search resource_exhaustion".to_string()),
                 "search committed failure and coverage diagnostics",
             );
         }
@@ -424,14 +438,21 @@ pub fn next_actions_for(outcome: OutcomeClass, run_id: Option<&str>) -> Vec<Json
             Some("tekmerion capabilities --format json".to_string()),
             "confirm which native verification kinds and capabilities are available",
         ),
-        OutcomeClass::ResourceExhausted => push(
-            "rerun_with_larger_budget",
-            Some("tekmerion verify <target> --timeout 60s --memory-limit 2G".to_string()),
-            "rerun with a larger explicit budget after inspecting the budget fields",
-        ),
+        OutcomeClass::ResourceExhausted => {
+            push(
+                "rerun_with_larger_budget",
+                context_command,
+                "rerun with a larger explicit budget after inspecting the budget fields; when a context-derived command is unavailable no command is fabricated",
+            );
+            push(
+                "inspect_run",
+                inspect_cmd,
+                "inspect the persisted run journal and budget fields",
+            );
+        }
         OutcomeClass::Interrupted => push(
             "retry_or_resume",
-            run_id.map(|id| format!("tekmerion runs resume {id}")),
+            context_command.or(run_id.map(|id| format!("tekmerion runs resume {id}"))),
             "resume the recorded run or retry the verification",
         ),
         OutcomeClass::InvalidEvidence => {
@@ -442,8 +463,8 @@ pub fn next_actions_for(outcome: OutcomeClass, run_id: Option<&str>) -> Vec<Json
             );
             push(
                 "rerun",
-                Some("tekmerion verify <target> --format json".to_string()),
-                "re-check after repairing the evidence",
+                None,
+                "re-check the same target after repairing the evidence",
             );
         }
         OutcomeClass::InvalidInput => push(
@@ -979,6 +1000,7 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
                     "verdict",
                     "outcome_class",
                     "outcome_taxonomy",
+                    "diagnostic_code",
                     "exit_code",
                     "verdict_reason",
                     "mathematical_disproof",
@@ -1161,6 +1183,40 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
             }
             summary
         }
+        "tekmerion.obstruction-explanation/1" => {
+            let mut summary = pick_keys(
+                doc,
+                &[
+                    "schema",
+                    "id",
+                    "record_class",
+                    "subject_id",
+                    "source_path",
+                    "diagnostic_code",
+                    "classification",
+                    "location",
+                    "known_constraints",
+                    "missing_relationship",
+                    "affected_obligations",
+                    "affected_tasks",
+                    "counterexample_established",
+                    "counterexample_reason",
+                    "existing_evidence_preserved",
+                    "evidence_preserved_reason",
+                    "confidence",
+                    "confidence_source",
+                    "provenance",
+                    "dependencies",
+                    "diagnostic",
+                ],
+            );
+            if let Some(Json::Arr(items)) = doc.get("recovery_strategies") {
+                if let Some(map) = summary.as_obj_mut() {
+                    map.insert("recovery_strategies".into(), slim_array(items, 3));
+                }
+            }
+            summary
+        }
         _ => summarize_generic(doc, 3),
     }
 }
@@ -1196,6 +1252,8 @@ const COMPLETION_REPORT_FIELDS: &[&str] = &[
     "schema_version",
     "outcome_class",
     "outcome_taxonomy",
+    "diagnostic_code",
+    "diagnostic",
     "guarantees",
     "evidence",
     "execution",
@@ -1458,6 +1516,45 @@ fn apply_artifact_refs(
                 ),
             );
             refs.push(Json::Obj(entry));
+        }
+    }
+    if command == "explain" {
+        if let Some(record) = map.remove("record") {
+            let bytes = json::encode(&record).into_bytes();
+            let (path, digest, size) =
+                write_artifact(state_dir, "obstruction-record", "json", &bytes);
+            let mut entry = BTreeMap::new();
+            entry.insert("kind".into(), Json::Str("obstruction_record".to_string()));
+            entry.insert(
+                "path".into(),
+                path.clone().map(Json::Str).unwrap_or(Json::Null),
+            );
+            entry.insert("sha256".into(), Json::Str(digest));
+            entry.insert("bytes".into(), Json::Num(size as f64));
+            entry.insert(
+                "note".into(),
+                Json::Str(
+                    "full committed failure record stored as a content-addressed artifact; inline record omitted"
+                        .to_string(),
+                ),
+            );
+            refs.push(Json::Obj(entry));
+        }
+        for key in ["diagnoses", "links", "negative_knowledge"] {
+            if let Some(Json::Arr(items)) = map.get(key) {
+                let stripped: Vec<Json> = items
+                    .iter()
+                    .map(|item| match item {
+                        Json::Obj(obj) => {
+                            let mut obj = obj.clone();
+                            obj.remove("record");
+                            Json::Obj(obj)
+                        }
+                        other => other.clone(),
+                    })
+                    .collect();
+                map.insert(key.to_string(), Json::Arr(stripped));
+            }
         }
     }
     if refs.is_empty() {
@@ -1841,9 +1938,9 @@ pub fn schema_reference(command: &str) -> Json {
             "inline diagnostics search response",
         ),
         "explain" => (
-            "tekmerion.failure-explain/1 (inline)",
-            Some("schemas/tekmerion.failure-result.v1.json"),
-            "failure-store view response",
+            "tekmerion.obstruction-explanation/1",
+            Some("schemas/tekmerion.obstruction-explanation.v1.json"),
+            "compact obstruction explanation with five-question diagnostic, honest unknowns and optional --dependencies links",
         ),
         "diff" => (
             "tekmerion.run-compare/1",
@@ -1993,8 +2090,13 @@ pub fn ai_contract_json() -> Json {
         ),
         (
             "--artifact-ref",
-            "emits stable content-addressed references for large artifacts instead of embedding them (completion report evidence refs; coverage rows; run event streams; full response digest) in the local artifact store",
+            "emits stable content-addressed references for large artifacts instead of embedding them (completion report evidence refs; coverage rows; run event streams; explain failure record; full response digest) in the local artifact store",
             "verify, check, runs, search, coverage, explain, diagnostics, inspect, status",
+        ),
+        (
+            "--dependencies",
+            "explain only: include committed dependency/capability links for the obstruction or its matched target (record dependencies, committed links, coverage row, task ledger, frontier capability prerequisites), labelled established vs predicted",
+            "explain",
         ),
     ];
     let flag_items: Vec<Json> = flags
@@ -2067,6 +2169,9 @@ pub fn ai_contract_json() -> Json {
             flags.push("--timeout");
             flags.push("--memory-limit");
         }
+        if command == "explain" {
+            flags.push("--dependencies");
+        }
         support_matrix.insert(
             command.to_string(),
             Json::Arr(
@@ -2087,7 +2192,7 @@ pub fn ai_contract_json() -> Json {
         (
             "failure_contract",
             Json::Str(
-                "structured failures always carry code, exit_code, retryable, retry_permitted, outcome_class, message, recovery, obstruction (when known), allowed_actions and next_actions; there is no ambiguous success boolean"
+                "structured failures always carry code, exit_code, retryable, retry_permitted, outcome_class, message, recovery, obstruction (when known), allowed_actions, next_actions, a stable diagnostic_code and a diagnostic answering what happened, where, why, what remains valid and what to do next; there is no ambiguous success boolean"
                     .to_string(),
             ),
         ),

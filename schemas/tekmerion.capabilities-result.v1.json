@@ -85,6 +85,9 @@
     },
     "outcome_taxonomy": {
       "type": "object"
+    },
+    "diagnostic_codes": {
+      "type": "object"
     }
   },
   "required": [

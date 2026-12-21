@@ -193,6 +193,8 @@
       ]
     },
     "outcome_taxonomy": { "const": "tekmerion.outcome-taxonomy/1" },
+    "diagnostic_code": { "type": "string", "minLength": 1 },
+    "diagnostic": { "type": "object" },
     "guarantees": {
       "type": "object",
       "additionalProperties": false,

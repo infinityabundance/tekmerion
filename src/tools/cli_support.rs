@@ -10,6 +10,7 @@ use std::time::Instant;
 
 use crate::tools::cli_discovery;
 use crate::tools::coverage;
+use crate::tools::diagnostics;
 use crate::tools::estimator::{evaluate_heldout, ProfileStore};
 use crate::tools::execution_event::{
     derive_run_id, now_unix_ms, Confidence, ExecutionEvent, Phase, Progress, Resources, RunStore,
@@ -75,8 +76,8 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
     ),
     (
         "explain",
-        "Explain a committed failure/obstruction id (exact id or unique prefix) from research/failures.",
-        &["<obstruction-id>", "--search <text>", "--format", "--json", "--ndjson", "--schema", "--summary", "--fields <a,b>", "--limit <N>", "--cursor <token>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--artifact-ref", "--non-interactive", "--offline", "--reproducible"],
+        "Explain a committed failure/obstruction id (exact id or unique prefix) from research/failures; emits tekmerion.obstruction-explanation/1 with classification, honest unknowns and five-question diagnostic.",
+        &["<obstruction-id>", "--dependencies", "--search <text>", "--format", "--json", "--ndjson", "--schema", "--summary", "--fields <a,b>", "--limit <N>", "--cursor <token>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--artifact-ref", "--non-interactive", "--offline", "--reproducible"],
     ),
     (
         "inspect",
@@ -283,6 +284,26 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
             "schemas/tekmerion.outcome-taxonomy.v1.json",
             "taxonomy",
         ),
+        (
+            "tekmerion.cli-error/1",
+            "schemas/tekmerion.cli-error.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.diagnostic/1",
+            "schemas/tekmerion.diagnostic.v1.json",
+            "diagnostic",
+        ),
+        (
+            "tekmerion.diagnostic-codes/1",
+            "schemas/tekmerion.diagnostic-codes.v1.json",
+            "table",
+        ),
+        (
+            "tekmerion.obstruction-explanation/1",
+            "schemas/tekmerion.obstruction-explanation.v1.json",
+            "output",
+        ),
     ];
     let mut schemas = Vec::new();
     for (id, relative, role) in expected_schemas {
@@ -460,6 +481,7 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
         authority.insert("observability_contract".into(), obs);
         authority.insert("capabilities_schema".into(), schema);
     }
+    map.insert("diagnostic_codes".into(), diagnostics::table_json());
     map.insert(
         "ai_contract".into(),
         crate::tools::cli_contract::ai_contract_json(),
@@ -486,7 +508,8 @@ pub fn render_capabilities_human() -> String {
     out.push_str("exit codes: verified/ok=0 disproved=1 invalid=2 not-found=3 unknown-command=4 unsupported/refused=5 inconclusive=6 interrupted=7 resource-exhausted=8 internal=70\n");
     out.push_str("ai-native flags: --json --ndjson --schema --summary --fields <a,b> --detail <compact|full> --max-output-bytes <N> --output <path> --limit <N> --cursor <token> --since <seq|time> --artifact-ref --non-interactive --offline --reproducible --jobs <1> --max-attempts <1> --explain\n");
     out.push_str("outcome classes: VERIFIED, CONDITIONAL (reserved, producible=false), DISPROVED, INCONCLUSIVE, UNSUPPORTED, RESOURCE_EXHAUSTED, INTERRUPTED, INVALID_EVIDENCE, INVALID_INPUT, INTERNAL_ERROR (schema tekmerion.outcome-taxonomy/1)\n");
-    out.push_str("schemas: schemas/tekmerion.execution-event.v1.json, completion-report, runtime-estimate, execution-plan, verification-plan, run-profile, config, coverage-dashboard, doctor, capabilities-cli, api-request, api-response, outcome-taxonomy\n");
+    out.push_str("diagnostic codes: stable TKM-Exxxx (errors/reasons) and TKM-Oxxxx (outcomes/obstruction classes); structured errors, explain output and completion reports answer what happened, where, why, what remains valid and what to do next (table: tekmerion.diagnostic-codes/1)\n");
+    out.push_str("schemas: schemas/tekmerion.execution-event.v1.json, completion-report, runtime-estimate, execution-plan, verification-plan, run-profile, config, coverage-dashboard, doctor, capabilities-cli, api-request, api-response, outcome-taxonomy, cli-error, diagnostic, diagnostic-codes, obstruction-explanation\n");
     out
 }
 

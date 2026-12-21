@@ -1,0 +1,47 @@
+obstruction 0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd
+  record_class: diagnosis  source: research/failures/diagnoses/0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd.json
+  diagnostic_code: TKM-O1001
+  classification: obstruction_class=resource_exhaustion label=established reason_code=resource_exhaustion source=record.kind
+  location: phase=null stage=null target=x86.bignum_madd.BIGNUM_MADD_CORRECT file=research/failures/diagnoses/0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd.json branch=null dependency=null operation=null
+  known_constraints: available=true count=1 source=research/failures/events/b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a.json#outcome.limit
+  missing_relationship: recorded=false value=null source=null
+    reason: no residual, named_gap, named_residual, refusal or violation field is recorded in this committed record
+  affected_obligations: available=true count=3 omitted=0
+    - {"label":"established","obligation":"resource gate"}
+    - {"label":"established","obligation":"sealed adjudication after the invariant-window order fix"}
+    - {"label":"established","obligation":"significance-ordered invariant window"}
+  affected_tasks: available=true count=1 omitted=0
+    - {"arch":"x86","construction":"generated:research/receipts/xcii403-madd-closure.md","family":"","in_coverage":true,"label":"established","op":"madd","provenance":"structural","solver":"solver-free","source":"research/axis-a/coverage.csv","status":"official_accepted","task":"x86.bignum_madd.BIGNUM_MADD_CORRECT"}
+  affected_negative_knowledge: available=true count=1 omitted=0
+    - {"authority":"empirical_strategy_failure","domain":"positional invariant renderer: register-token iteration order","events":["317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6","b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a"],"id":"9e95b3d62d764244ac3da9526ab9aad1ff4612cac02a2dd77907f8d25fd2e878","kind":"representation_mismatch","label":"established","statement":"register-token order is not significance order for a renamed accumulator window"}
+  counterexample_established: unknown (no counterexample field is recorded in this committed record or its subject event; neither a counterexample nor its non-existence is implied)
+  existing_evidence_preserved: true (committed failure record content address matches its file id; 1 provenance/evidence reference(s) are recorded and preserved read-only)
+  confidence: high source=record.confidence 
+recovery_strategies (6):
+  - inspect_explanation: command=tekmerion explain 0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd --json valid=true label=predicted reason=re-read this committed explanation as canonical JSON
+  - inspect_dependencies: command=tekmerion explain 0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd --dependencies --json valid=true label=predicted reason=show committed dependency and capability links for this obstruction
+  - search_related_obstructions: command=tekmerion diagnostics --search resource_exhaustion valid=true label=predicted reason=search committed failure records and coverage rows for related obstructions
+  - inspect_task_dependencies: command=tekmerion deps x86.bignum_madd.BIGNUM_MADD_CORRECT valid=true label=predicted reason=inspect committed task metadata, evidence and failure events for the matched task
+  - search_task_coverage: command=tekmerion coverage --search x86.bignum_madd.BIGNUM_MADD_CORRECT --json valid=true label=predicted reason=inspect committed coverage rows for the matched task
+  - check_host_resources: command=tekmerion doctor --format json valid=true label=predicted reason=check host memory/disk/toolchain gates before re-running a resource-limited step
+diagnostic:
+  what_happened: committed diagnosis record 0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd classified as resource_exhaustion (reason_code resource_exhaustion)
+  where: phase=unavailable stage=unavailable file=research/failures/diagnoses/0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd.json branch=unavailable dependency=unavailable target=x86.bignum_madd.BIGNUM_MADD_CORRECT operation=unavailable
+  why: reason_code=resource_exhaustion Operational resource limit withheld or stopped the work; it neither confirms nor refutes the proposition.
+  what_remains_valid: committed_evidence_preserved=true checkpoint_saved=unknown committed failure record content address matches its file id; 1 provenance/evidence reference(s) are recorded and preserved read-only
+  what_next: command=tekmerion explain 0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd --json valid=true 
+  content_address_matches_id: true  sha256: 0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd
+  kind: resource_exhaustion
+  rationale: the sealed run was withheld by the resource gate; the order fix is unverified by a kernel run and no verdict is claimed
+  confidence: high
+dependencies: not included (pass --dependencies to include committed dependency/capability links for this obstruction or its matched target)
+related diagnoses (1):
+  0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd kind=resource_exhaustion confidence=high relation=confirms
+related links (2):
+  2240ed774508671f039c06af0122795baff19a904fd350d72b9395f4531801c0 b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a -> 317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6 kind=caused_by status=hypothesis
+  b375304042194183e73d4e393a330fb6f4d2ed1caaa5301b0351aec555615c5f 317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6 -> b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a kind=resolved_by status=hypothesis
+related negative knowledge (1):
+  9e95b3d62d764244ac3da9526ab9aad1ff4612cac02a2dd77907f8d25fd2e878 kind=representation_mismatch statement=register-token order is not significance order for a renamed accumulator window
+unavailable:
+  - dev/failure_store/store.py is not invoked (Python tool port pending T11.131); records are read natively from research/failures
+  - semantic ranking/scheduling of obstruction classes is not computed natively; only committed record fields are shown

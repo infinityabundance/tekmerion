@@ -1,0 +1,9 @@
+error [invalid-input] (TKM-E0101): obstruction id prefix "0" is ambiguous
+outcome_class: INVALID_INPUT
+diagnostic_code: TKM-E0101
+what_happened: obstruction id prefix "0" is ambiguous
+where: phase=unavailable stage=unavailable file=unavailable branch=unavailable dependency=unavailable target=unavailable operation=unavailable
+why: reason_code=ambiguous-prefix obstruction={"candidates":["0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd","05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc","0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256"],"reason_code":"ambiguous-prefix","selector":"0"}
+what_remains_valid: committed_evidence_preserved=true checkpoint_saved=unknown detail=the CLI is read-only over committed repository evidence; no committed evidence or partial mathematical result is modified or claimed on this error path
+what_next: no supported recovery command (no single supported recovery command is available from this error context; see the recovery advice and next_actions)
+recovery: use a longer prefix or one of the exact ids: 0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd,05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc,0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256

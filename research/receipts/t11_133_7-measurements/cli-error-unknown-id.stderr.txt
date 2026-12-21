@@ -1,0 +1,9 @@
+error [not-found] (TKM-E0102): obstruction id "definitely-unknown" not found in research/failures
+outcome_class: INVALID_INPUT
+diagnostic_code: TKM-E0102
+what_happened: obstruction id "definitely-unknown" not found in research/failures
+where: phase=unavailable stage=unavailable file=research/failures branch=unavailable dependency=unavailable target=unavailable operation=unavailable
+why: reason_code=not-found obstruction={"file":"research/failures","reason_code":"not-found","selector":"definitely-unknown"}
+what_remains_valid: committed_evidence_preserved=true checkpoint_saved=unknown detail=the CLI is read-only over committed repository evidence; no committed evidence or partial mathematical result is modified or claimed on this error path
+what_next: command=tekmerion diagnostics --search definitely-unknown
+recovery: search with `tekmerion diagnostics --search <text>` or inspect research/failures/index.json ids

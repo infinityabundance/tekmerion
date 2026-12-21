@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use std::io::{self, Write};
 use std::time::Instant;
 
+use crate::tools::diagnostics;
 use crate::tools::execution_event::{Confidence, ExecutionEvent, Phase};
 use crate::tools::json::{self, Json};
 use crate::tools::sha256;
@@ -115,6 +116,12 @@ pub struct StructuredError {
     pub retryable: bool,
     pub correlation_id: Option<String>,
     pub detail: Option<Json>,
+    /// Optional context-derived recovery command. It is validated against the
+    /// supported CLI surface before being exposed as a valid command.
+    pub recovery_command: Option<String>,
+    /// Optional explicit location context (phase/stage/file/branch/dependency/
+    /// target/operation). Missing fields remain null with a stated reason.
+    pub location: Option<Json>,
 }
 
 impl StructuredError {
@@ -126,11 +133,18 @@ impl StructuredError {
             retryable: false,
             correlation_id: None,
             detail: None,
+            recovery_command: None,
+            location: None,
         }
     }
 
     pub fn with_recovery(mut self, recovery: impl Into<String>) -> Self {
         self.recovery = Some(recovery.into());
+        self
+    }
+
+    pub fn with_recovery_command(mut self, command: impl Into<String>) -> Self {
+        self.recovery_command = Some(command.into());
         self
     }
 
@@ -142,6 +156,108 @@ impl StructuredError {
     pub fn with_correlation(mut self, correlation_id: impl Into<String>) -> Self {
         self.correlation_id = Some(correlation_id.into());
         self
+    }
+
+    pub fn with_location(mut self, location: Json) -> Self {
+        self.location = Some(location);
+        self
+    }
+
+    /// Self-explaining five-question diagnostic for this error.
+    pub fn diagnostic_json(&self) -> Json {
+        let outcome = crate::tools::cli_contract::classify_error(self.class);
+        let detail = self.detail.as_ref();
+        let reason_code = detail
+            .and_then(|value| value.get("reason_code"))
+            .and_then(Json::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| self.class.code().to_string());
+        let failure_kind = detail
+            .and_then(|value| value.get("failure_kind"))
+            .and_then(Json::as_str);
+        let spec = diagnostics::for_error_class(
+            self.class.code(),
+            Some(reason_code.as_str()),
+            failure_kind,
+        );
+        let location = self
+            .location
+            .clone()
+            .unwrap_or_else(|| structured_error_location(detail));
+        let next_actions = crate::tools::cli_contract::next_actions_for(outcome, None);
+        let validated_command = self.recovery_command.as_ref().and_then(|command| {
+            diagnostics::validate_recovery_command(command)
+                .ok()
+                .map(|()| command.clone())
+        });
+        let no_command_reason = if validated_command.is_some() {
+            Json::Null
+        } else if self.recovery_command.is_some() {
+            Json::Str(
+                "the proposed recovery command is not supported by the current CLI surface and was withheld"
+                    .to_string(),
+            )
+        } else {
+            Json::Str(
+                "no single supported recovery command is available from this error context; see the recovery advice and next_actions"
+                    .to_string(),
+            )
+        };
+        let what_remains_valid = Json::object([
+            (
+                "committed_evidence_preserved",
+                Json::Str("true".to_string()),
+            ),
+            (
+                "detail",
+                Json::Str(
+                    "the CLI is read-only over committed repository evidence; no committed evidence or partial mathematical result is modified or claimed on this error path"
+                        .to_string(),
+                ),
+            ),
+            ("checkpoint_saved", Json::Str("unknown".to_string())),
+            (
+                "checkpoint_note",
+                Json::Str("no run checkpoint is recorded on this error path".to_string()),
+            ),
+        ]);
+        let what_next = Json::object([
+            (
+                "recovery",
+                self.recovery.clone().map(Json::Str).unwrap_or(Json::Null),
+            ),
+            (
+                "command",
+                validated_command
+                    .clone()
+                    .map(Json::Str)
+                    .unwrap_or(Json::Null),
+            ),
+            ("command_valid", Json::Bool(validated_command.is_some())),
+            ("reason_if_no_command", no_command_reason),
+            ("next_actions", Json::Arr(next_actions)),
+        ]);
+        Json::object([
+            ("schema", Json::Str("tekmerion.diagnostic/1".to_string())),
+            ("code", Json::Str(spec.code.to_string())),
+            ("id", Json::Str(spec.id.to_string())),
+            ("category", Json::Str(spec.category.to_string())),
+            ("summary", Json::Str(spec.summary.to_string())),
+            ("outcome_class", Json::Str(outcome.name().to_string())),
+            ("error_class", Json::Str(self.class.code().to_string())),
+            ("what_happened", Json::Str(self.message.clone())),
+            ("where", location),
+            (
+                "why",
+                Json::object([
+                    ("reason_code", Json::Str(reason_code)),
+                    ("summary", Json::Str(spec.summary.to_string())),
+                    ("obstruction", detail.cloned().unwrap_or(Json::Null)),
+                ]),
+            ),
+            ("what_remains_valid", what_remains_valid),
+            ("what_next", what_next),
+        ])
     }
 
     pub fn to_json(&self) -> Json {
@@ -157,6 +273,15 @@ impl StructuredError {
         map.insert(
             "recovery".into(),
             self.recovery.clone().map(Json::Str).unwrap_or(Json::Null),
+        );
+        map.insert(
+            "recovery_command".into(),
+            self.recovery_command
+                .as_ref()
+                .filter(|command| diagnostics::validate_recovery_command(command).is_ok())
+                .cloned()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
         );
         map.insert("retryable".into(), Json::Bool(self.retryable));
         let outcome = crate::tools::cli_contract::classify_error(self.class);
@@ -199,6 +324,14 @@ impl StructuredError {
                 .unwrap_or(Json::Null),
         );
         map.insert("detail".into(), self.detail.clone().unwrap_or(Json::Null));
+        let diagnostic = self.diagnostic_json();
+        let diagnostic_code = diagnostic
+            .get("code")
+            .and_then(Json::as_str)
+            .unwrap_or("TKM-E0109")
+            .to_string();
+        map.insert("diagnostic_code".into(), Json::Str(diagnostic_code));
+        map.insert("diagnostic".into(), diagnostic);
         Json::Obj(map)
     }
 
@@ -212,9 +345,53 @@ impl StructuredError {
     }
 
     pub fn render_human(&self) -> String {
-        let mut out = format!("error [{}]: {}", self.class.code(), self.message);
+        let diagnostic = self.diagnostic_json();
+        let code = diagnostic
+            .get("code")
+            .and_then(Json::as_str)
+            .unwrap_or("TKM-E0109");
+        let mut out = format!("error [{}] ({}): {}", self.class.code(), code, self.message);
         let outcome = crate::tools::cli_contract::classify_error(self.class);
         out.push_str(&format!("\noutcome_class: {}", outcome.name()));
+        out.push_str(&format!("\ndiagnostic_code: {code}"));
+        out.push_str(&format!("\nwhat_happened: {}", self.message));
+        if let Some(where_doc) = diagnostic.get("where") {
+            out.push_str(&format!("\nwhere: {}", render_location_human(where_doc)));
+        }
+        if let Some(why) = diagnostic.get("why") {
+            let reason_code = why.get("reason_code").and_then(Json::as_str).unwrap_or("-");
+            out.push_str(&format!("\nwhy: reason_code={reason_code}"));
+            if let Some(detail) = &self.detail {
+                out.push_str(&format!(" obstruction={}", json::encode(detail)));
+            }
+        }
+        if let Some(valid) = diagnostic.get("what_remains_valid") {
+            out.push_str(&format!(
+                "\nwhat_remains_valid: committed_evidence_preserved={} checkpoint_saved={} detail={}",
+                valid
+                    .get("committed_evidence_preserved")
+                    .and_then(Json::as_str)
+                    .unwrap_or("unknown"),
+                valid
+                    .get("checkpoint_saved")
+                    .and_then(Json::as_str)
+                    .unwrap_or("unknown"),
+                valid.get("detail").and_then(Json::as_str).unwrap_or("")
+            ));
+        }
+        if let Some(next) = diagnostic.get("what_next") {
+            let command = next.get("command").and_then(Json::as_str);
+            if let Some(command) = command {
+                out.push_str(&format!("\nwhat_next: command={command}"));
+            } else {
+                out.push_str(&format!(
+                    "\nwhat_next: no supported recovery command ({})",
+                    next.get("reason_if_no_command")
+                        .and_then(Json::as_str)
+                        .unwrap_or("no command available")
+                ));
+            }
+        }
         if let Some(recovery) = &self.recovery {
             out.push_str(&format!("\nrecovery: {recovery}"));
         }
@@ -223,6 +400,71 @@ impl StructuredError {
         }
         out
     }
+}
+
+fn structured_error_location(detail: Option<&Json>) -> Json {
+    let value = |field: &str| -> Option<String> {
+        detail
+            .and_then(|value| value.get(field))
+            .and_then(Json::as_str)
+            .map(str::to_string)
+    };
+    let keys = [
+        "phase",
+        "stage",
+        "file",
+        "branch",
+        "dependency",
+        "target",
+        "operation",
+    ];
+    let known: Vec<(String, Option<String>)> = keys
+        .iter()
+        .map(|key| ((*key).to_string(), value(key)))
+        .collect();
+    let mut map = BTreeMap::new();
+    let mut unknown = BTreeMap::new();
+    for (key, value) in known {
+        match value {
+            Some(value) if !value.trim().is_empty() => {
+                map.insert(key, Json::Str(value));
+            }
+            _ => {
+                map.insert(key.clone(), Json::Null);
+                unknown.insert(
+                    key,
+                    Json::Str("not recorded on this error path".to_string()),
+                );
+            }
+        }
+    }
+    map.insert("unknown_reasons".into(), Json::Obj(unknown));
+    Json::Obj(map)
+}
+
+fn render_location_human(location: &Json) -> String {
+    let mut parts = Vec::new();
+    for field in diagnostic_location_fields() {
+        let value = location
+            .get(field)
+            .and_then(Json::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| "unavailable".to_string());
+        parts.push(format!("{field}={value}"));
+    }
+    parts.join(" ")
+}
+
+fn diagnostic_location_fields() -> [&'static str; 7] {
+    [
+        "phase",
+        "stage",
+        "file",
+        "branch",
+        "dependency",
+        "target",
+        "operation",
+    ]
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -709,6 +951,549 @@ impl CompletionReport {
         }
     }
 
+    fn resource_kind(&self) -> Option<&'static str> {
+        if matches!(self.reason_code.as_str(), "resource-exhausted-memory")
+            || self.budget.memory_exceeded
+            || self.failure_kind.as_deref() == Some("memory-limit")
+        {
+            return Some("memory");
+        }
+        if matches!(self.reason_code.as_str(), "resource-exhausted-timeout")
+            || self.budget.time_exceeded
+            || self.failure_kind.as_deref() == Some("timeout")
+        {
+            return Some("time");
+        }
+        if matches!(self.reason_code.as_str(), "resource-exhausted-cpu")
+            || self.budget.cpu_exceeded
+            || self.failure_kind.as_deref() == Some("cpu-limit")
+        {
+            return Some("cpu");
+        }
+        None
+    }
+
+    fn state_dir_suffix(&self) -> Result<String, String> {
+        let dir = self.evidence_persistence.state_dir.trim();
+        if dir.is_empty() || dir == crate::tools::execution_event::DEFAULT_STATE_DIR {
+            return Ok(String::new());
+        }
+        if !diagnostics::is_safe_arg(dir) {
+            return Err(
+                "state directory path contains characters outside the command-safe set; construct the verify command manually"
+                    .to_string(),
+            );
+        }
+        Ok(format!(" --state-dir {dir}"))
+    }
+
+    fn resource_recovery_command(&self) -> (Option<String>, Option<String>) {
+        let Some(kind) = self.resource_kind() else {
+            return (
+                None,
+                Some(
+                    "the exhausted resource is not recorded in the completion report; refusing to guess a budget flag"
+                        .to_string(),
+                ),
+            );
+        };
+        if !diagnostics::is_safe_arg(&self.target) {
+            return (
+                None,
+                Some(
+                    "target contains characters outside the command-safe set; construct the verify command manually"
+                        .to_string(),
+                ),
+            );
+        }
+        let suffix = match self.state_dir_suffix() {
+            Ok(suffix) => suffix,
+            Err(reason) => return (None, Some(reason)),
+        };
+        let (flag, value) = match kind {
+            "memory" => {
+                let Some(limit) = self.budget.memory_limit_bytes else {
+                    return (
+                        None,
+                        Some(
+                            "the configured memory limit is not recorded in the completion report"
+                                .to_string(),
+                        ),
+                    );
+                };
+                let peak = self.peak_memory_bytes.unwrap_or(0);
+                let mut suggested = limit
+                    .saturating_mul(2)
+                    .max(peak.saturating_mul(2))
+                    .max(64 * 1024 * 1024);
+                if suggested <= limit {
+                    suggested = limit.saturating_add(64 * 1024 * 1024);
+                }
+                match crate::tools::proc::system_memory().available_bytes {
+                    Some(available) if suggested > available => {
+                        return (
+                            None,
+                            Some(format!(
+                                "computed recovery memory limit {suggested} bytes exceeds currently available host memory {available} bytes; refusing to recommend an infeasible limit"
+                            )),
+                        );
+                    }
+                    Some(_) => {}
+                    None => {
+                        return (
+                            None,
+                            Some(
+                                "host available memory could not be determined; refusing to recommend a memory limit"
+                                    .to_string(),
+                            ),
+                        );
+                    }
+                }
+                (
+                    "--memory-limit",
+                    diagnostics::format_memory_limit(suggested),
+                )
+            }
+            "time" => {
+                let Some(limit) = self.budget.timeout_ms else {
+                    return (
+                        None,
+                        Some(
+                            "the configured time budget is not recorded in the completion report"
+                                .to_string(),
+                        ),
+                    );
+                };
+                let elapsed = self.duration_ms.max(0.0).ceil() as u64;
+                let mut suggested = limit
+                    .saturating_mul(2)
+                    .max(elapsed.saturating_mul(2))
+                    .max(1000);
+                if suggested <= limit {
+                    suggested = limit.saturating_add(1000);
+                }
+                ("--timeout", diagnostics::format_duration_ms(suggested))
+            }
+            "cpu" => {
+                let Some(limit) = self.budget.cpu_limit_ms else {
+                    return (
+                        None,
+                        Some(
+                            "the configured CPU budget is not recorded in the completion report"
+                                .to_string(),
+                        ),
+                    );
+                };
+                let elapsed = self.budget.cpu_time_ms.unwrap_or(0);
+                let mut suggested = limit
+                    .saturating_mul(2)
+                    .max(elapsed.saturating_mul(2))
+                    .max(1000);
+                if suggested <= limit {
+                    suggested = limit.saturating_add(1000);
+                }
+                ("--cpu-limit", diagnostics::format_duration_ms(suggested))
+            }
+            _ => return (None, Some("unknown exhausted resource".to_string())),
+        };
+        let command = format!("tekmerion verify {} {flag} {value}{suffix}", self.target);
+        match diagnostics::validate_recovery_command(&command) {
+            Ok(()) => (Some(command), None),
+            Err(error) => (
+                None,
+                Some(format!(
+                    "generated recovery command failed CLI policy validation ({error}) and was withheld"
+                )),
+            ),
+        }
+    }
+
+    fn recovery_for_outcome(
+        &self,
+        outcome: crate::tools::cli_contract::OutcomeClass,
+    ) -> (Option<String>, Option<String>) {
+        use crate::tools::cli_contract::OutcomeClass;
+        match outcome {
+            OutcomeClass::ResourceExhausted => self.resource_recovery_command(),
+            OutcomeClass::Interrupted => {
+                if self.run_id.is_empty() {
+                    return (None, Some("no run id is recorded for resume".to_string()));
+                }
+                if !self.evidence_persistence.persisted {
+                    return (
+                        None,
+                        Some("the run journal is not recorded as persisted; resume is not offered".to_string()),
+                    );
+                }
+                if !diagnostics::is_safe_arg(&self.run_id) {
+                    return (None, Some("run id is not command-safe".to_string()));
+                }
+                let suffix = match self.state_dir_suffix() {
+                    Ok(suffix) => suffix,
+                    Err(reason) => return (None, Some(reason)),
+                };
+                let command = format!("tekmerion runs resume {}{suffix}", self.run_id);
+                match diagnostics::validate_recovery_command(&command) {
+                    Ok(()) => (Some(command), None),
+                    Err(error) => (
+                        None,
+                        Some(format!(
+                            "resume command failed CLI policy validation ({error}) and was withheld"
+                        )),
+                    ),
+                }
+            }
+            OutcomeClass::Verified => {
+                if self.run_id.is_empty() || !diagnostics::is_safe_arg(&self.run_id) {
+                    return (
+                        None,
+                        Some("no command-safe run id is recorded; inspect the evidence references manually".to_string()),
+                    );
+                }
+                let suffix = match self.state_dir_suffix() {
+                    Ok(suffix) => suffix,
+                    Err(reason) => return (None, Some(reason)),
+                };
+                let command = format!("tekmerion runs inspect {}{suffix}", self.run_id);
+                match diagnostics::validate_recovery_command(&command) {
+                    Ok(()) => (Some(command), None),
+                    Err(error) => (
+                        None,
+                        Some(format!(
+                            "inspect command failed CLI policy validation ({error}) and was withheld"
+                        )),
+                    ),
+                }
+            }
+            _ => (
+                None,
+                Some(
+                    "no single supported recovery command is available from the completion report; see next_actions"
+                        .to_string(),
+                ),
+            ),
+        }
+    }
+
+    pub fn resource_exhaustion_json(&self) -> Json {
+        let outcome = crate::tools::cli_contract::classify_verdict(
+            self.verdict,
+            self.failure_kind.as_deref(),
+            &self.reason_code,
+        );
+        if outcome != crate::tools::cli_contract::OutcomeClass::ResourceExhausted {
+            return Json::object([
+                ("applicable", Json::Bool(false)),
+                (
+                    "reason",
+                    Json::Str("this outcome is not resource-exhausted".to_string()),
+                ),
+            ]);
+        }
+        let kind = self.resource_kind();
+        let (configured_limit, configured_unit) = match kind {
+            Some("memory") => (
+                self.budget
+                    .memory_limit_bytes
+                    .map(|n| Json::Num(n as f64))
+                    .unwrap_or(Json::Null),
+                Some("bytes"),
+            ),
+            Some("time") => (
+                self.budget
+                    .timeout_ms
+                    .map(|n| Json::Num(n as f64))
+                    .unwrap_or(Json::Null),
+                Some("ms"),
+            ),
+            Some("cpu") => (
+                self.budget
+                    .cpu_limit_ms
+                    .map(|n| Json::Num(n as f64))
+                    .unwrap_or(Json::Null),
+                Some("ms"),
+            ),
+            _ => (Json::Null, None),
+        };
+        let configured_human = match kind {
+            Some("memory") => self
+                .budget
+                .memory_limit_bytes
+                .map(diagnostics::format_memory_limit)
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+            Some("time") => self
+                .budget
+                .timeout_ms
+                .map(diagnostics::format_duration_ms)
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+            Some("cpu") => self
+                .budget
+                .cpu_limit_ms
+                .map(diagnostics::format_duration_ms)
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+            _ => Json::Null,
+        };
+        let kernel_verdict = self.independent_checker.verdict.clone();
+        let kernel_reached = kernel_verdict
+            .as_deref()
+            .is_some_and(|verdict| verdict != "not-completed");
+        let checkpoint_saved = self.evidence_persistence.persisted && !self.run_id.is_empty();
+        let (command, no_reason) = self.resource_recovery_command();
+        Json::object([
+            ("applicable", Json::Bool(true)),
+            (
+                "resource",
+                kind.map(|value| Json::Str(value.to_string()))
+                    .unwrap_or(Json::Null),
+            ),
+            ("configured_limit", configured_limit),
+            (
+                "configured_limit_unit",
+                configured_unit
+                    .map(|value| Json::Str(value.to_string()))
+                    .unwrap_or(Json::Null),
+            ),
+            ("configured_limit_human", configured_human),
+            (
+                "observed_peak_memory_bytes",
+                self.peak_memory_bytes
+                    .map(|n| Json::Num(n as f64))
+                    .unwrap_or(Json::Null),
+            ),
+            ("elapsed_ms", Json::Num(self.duration_ms)),
+            (
+                "cpu_time_ms",
+                self.budget
+                    .cpu_time_ms
+                    .map(|n| Json::Num(n as f64))
+                    .unwrap_or(Json::Null),
+            ),
+            ("kernel_verdict_reached", Json::Bool(kernel_reached)),
+            (
+                "kernel_verdict",
+                kernel_verdict.map(Json::Str).unwrap_or(Json::Null),
+            ),
+            (
+                "kernel_verdict_note",
+                Json::Str(if kernel_reached {
+                    "the independent checker recorded a verdict".to_string()
+                } else {
+                    "the independent checker did not reach a verdict (recorded as not-completed or unavailable)".to_string()
+                }),
+            ),
+            ("mathematical_result", Json::Str("inconclusive".to_string())),
+            ("mathematical_disproof", Json::Bool(false)),
+            (
+                "checkpoint_saved",
+                Json::Str(if checkpoint_saved { "true" } else { "false" }.to_string()),
+            ),
+            (
+                "checkpoint_note",
+                Json::Str(if checkpoint_saved {
+                    format!(
+                        "run journal persisted at {}; result.json is written before exit",
+                        self.evidence_persistence
+                            .journal_path
+                            .clone()
+                            .unwrap_or_else(|| "(journal path unavailable)".to_string())
+                    )
+                } else {
+                    "no persisted run checkpoint is recorded".to_string()
+                }),
+            ),
+            (
+                "recovery_command",
+                command.clone().map(Json::Str).unwrap_or(Json::Null),
+            ),
+            ("recovery_command_valid", Json::Bool(command.is_some())),
+            (
+                "no_recovery_command_reason",
+                no_reason.clone().map(Json::Str).unwrap_or(Json::Null),
+            ),
+        ])
+    }
+
+    /// Self-explaining five-question diagnostic for this completion report.
+    pub fn diagnostic_json(&self) -> Json {
+        let outcome = crate::tools::cli_contract::classify_verdict(
+            self.verdict,
+            self.failure_kind.as_deref(),
+            &self.reason_code,
+        );
+        let spec = diagnostics::for_outcome_class(
+            outcome.name(),
+            Some(self.reason_code.as_str()),
+            self.failure_kind.as_deref(),
+        );
+        let file_value = match self.target_kind.as_str() {
+            "certificate" | "claim" | "evidence-bundle" => Some(self.target.as_str()),
+            _ => None,
+        };
+        let single_dependency = self.dependencies.as_ref().and_then(|deps| {
+            if deps.len() == 1 {
+                deps[0]
+                    .get("path")
+                    .and_then(Json::as_str)
+                    .or_else(|| deps[0].get("role").and_then(Json::as_str))
+            } else {
+                None
+            }
+        });
+        let where_doc = diagnostics::location_document(
+            &[
+                ("phase", None),
+                ("stage", None),
+                ("file", file_value),
+                ("branch", None),
+                ("dependency", single_dependency),
+                ("target", Some(self.target.as_str())),
+                ("operation", Some(self.operation.as_str())),
+            ],
+            &[
+                (
+                    "phase",
+                    "the completion report does not record a single terminal phase; see the run journal events.ndjson",
+                ),
+                (
+                    "stage",
+                    "the completion report records stage outcomes under certificate_integrity/obligations rather than a single stage",
+                ),
+                (
+                    "file",
+                    "the target is not a file path for this target kind",
+                ),
+                (
+                    "branch",
+                    "no branch field is recorded in the completion report",
+                ),
+                (
+                    "dependency",
+                    "no single dependency is recorded (zero or multiple dependencies)",
+                ),
+            ],
+        );
+        let checkpoint_saved = self.evidence_persistence.persisted && !self.run_id.is_empty();
+        let what_remains_valid = Json::object([
+            (
+                "committed_evidence_preserved",
+                Json::Str("true".to_string()),
+            ),
+            (
+                "detail",
+                Json::Str(
+                    "the CLI does not modify committed repository evidence; this report records only this run's own measured outcome"
+                        .to_string(),
+                ),
+            ),
+            (
+                "checkpoint_saved",
+                Json::Str(if checkpoint_saved { "true" } else { "unknown" }.to_string()),
+            ),
+            (
+                "checkpoint_note",
+                Json::Str(if checkpoint_saved {
+                    format!(
+                        "run journal persisted at {}; result.json is written before exit",
+                        self.evidence_persistence
+                            .journal_path
+                            .clone()
+                            .unwrap_or_else(|| "(journal path unavailable)".to_string())
+                    )
+                } else {
+                    "no persisted run checkpoint is recorded in this report".to_string()
+                }),
+            ),
+            (
+                "run_journal_persisted",
+                Json::Bool(self.evidence_persistence.persisted),
+            ),
+            (
+                "journal_path",
+                self.evidence_persistence
+                    .journal_path
+                    .clone()
+                    .map(Json::Str)
+                    .unwrap_or(Json::Null),
+            ),
+            (
+                "result_path",
+                self.evidence_persistence
+                    .result_path
+                    .clone()
+                    .map(Json::Str)
+                    .unwrap_or(Json::Null),
+            ),
+        ]);
+        let (command, no_reason) = self.recovery_for_outcome(outcome);
+        let next_actions = crate::tools::cli_contract::next_actions_for_with_command(
+            outcome,
+            Some(&self.run_id),
+            command.clone(),
+        );
+        let recovery_text = if outcome
+            == crate::tools::cli_contract::OutcomeClass::ResourceExhausted
+        {
+            let resource = self.resource_kind().unwrap_or("unknown");
+            format!(
+                "configured {resource} limit; observed peak memory={}; elapsed_ms={:.3}; kernel verdict not reached; mathematical result inconclusive; checkpoint_saved={};",
+                self.peak_memory_bytes
+                    .map(|n| n.to_string())
+                    .unwrap_or_else(|| "unavailable".to_string()),
+                self.duration_ms,
+                if checkpoint_saved { "true" } else { "false" }
+            )
+        } else {
+            self.reason_message.clone()
+        };
+        let what_next = Json::object([
+            ("recovery", Json::Str(recovery_text)),
+            (
+                "command",
+                command.clone().map(Json::Str).unwrap_or(Json::Null),
+            ),
+            ("command_valid", Json::Bool(command.is_some())),
+            (
+                "reason_if_no_command",
+                no_reason.clone().map(Json::Str).unwrap_or(Json::Null),
+            ),
+            ("next_actions", Json::Arr(next_actions)),
+            ("resource_exhaustion", self.resource_exhaustion_json()),
+        ]);
+        Json::object([
+            ("schema", Json::Str("tekmerion.diagnostic/1".to_string())),
+            ("code", Json::Str(spec.code.to_string())),
+            ("id", Json::Str(spec.id.to_string())),
+            ("category", Json::Str(spec.category.to_string())),
+            ("summary", Json::Str(spec.summary.to_string())),
+            ("outcome_class", Json::Str(outcome.name().to_string())),
+            (
+                "what_happened",
+                Json::Str(format!("{}: {}", self.reason_code, self.reason_message)),
+            ),
+            ("where", where_doc),
+            (
+                "why",
+                Json::object([
+                    ("reason_code", Json::Str(self.reason_code.clone())),
+                    ("summary", Json::Str(spec.summary.to_string())),
+                    (
+                        "failure_kind",
+                        self.failure_kind
+                            .clone()
+                            .map(Json::Str)
+                            .unwrap_or(Json::Null),
+                    ),
+                    ("obstruction", Json::Null),
+                ]),
+            ),
+            ("what_remains_valid", what_remains_valid),
+            ("what_next", what_next),
+        ])
+    }
+
     pub fn to_json_without_hash(&self) -> Json {
         let mut map = BTreeMap::new();
         map.insert("schema".into(), Json::Str(REPORT_SCHEMA.to_string()));
@@ -1074,13 +1859,27 @@ impl CompletionReport {
         );
         execution.insert("cache_hits".into(), Json::Num(self.cache_reuse.hits as f64));
         map.insert("execution".into(), Json::Obj(execution));
+        let diagnostic = self.diagnostic_json();
+        let diagnostic_command = diagnostic
+            .get("what_next")
+            .and_then(|next| next.get("command"))
+            .and_then(Json::as_str)
+            .map(str::to_string);
         map.insert(
             "next_actions".into(),
-            Json::Arr(crate::tools::cli_contract::next_actions_for(
+            Json::Arr(crate::tools::cli_contract::next_actions_for_with_command(
                 outcome,
                 Some(&self.run_id),
+                diagnostic_command,
             )),
         );
+        let diagnostic_code = diagnostic
+            .get("code")
+            .and_then(Json::as_str)
+            .unwrap_or("TKM-O0004")
+            .to_string();
+        map.insert("diagnostic_code".into(), Json::Str(diagnostic_code));
+        map.insert("diagnostic".into(), diagnostic);
         if self.include_explanation {
             map.insert(
                 "explanation".into(),
@@ -1310,6 +2109,68 @@ impl CompletionReport {
             &self.reason_code,
         );
         out.push_str(&format!("  outcome_class: {}\n", outcome.name()));
+        let diagnostic = self.diagnostic_json();
+        if let Some(code) = diagnostic.get("code").and_then(Json::as_str) {
+            out.push_str(&format!("  diagnostic_code: {code}\n"));
+        }
+        if let Some(what) = diagnostic.get("what_happened").and_then(Json::as_str) {
+            out.push_str(&format!("  what_happened: {what}\n"));
+        }
+        if let Some(where_doc) = diagnostic.get("where") {
+            out.push_str(&format!("  where: {}\n", render_location_human(where_doc)));
+        }
+        if let Some(why) = diagnostic.get("why") {
+            out.push_str(&format!(
+                "  why: reason_code={} failure_kind={}\n",
+                why.get("reason_code").and_then(Json::as_str).unwrap_or("-"),
+                why.get("failure_kind")
+                    .and_then(Json::as_str)
+                    .unwrap_or("unavailable")
+            ));
+        }
+        if let Some(valid) = diagnostic.get("what_remains_valid") {
+            out.push_str(&format!(
+                "  what_remains_valid: committed_evidence_preserved={} checkpoint_saved={} {}\n",
+                valid
+                    .get("committed_evidence_preserved")
+                    .and_then(Json::as_str)
+                    .unwrap_or("unknown"),
+                valid
+                    .get("checkpoint_saved")
+                    .and_then(Json::as_str)
+                    .unwrap_or("unknown"),
+                valid
+                    .get("checkpoint_note")
+                    .and_then(Json::as_str)
+                    .unwrap_or("")
+            ));
+        }
+        if let Some(next) = diagnostic.get("what_next") {
+            if let Some(command) = next.get("command").and_then(Json::as_str) {
+                out.push_str(&format!("  what_next: command={command}\n"));
+            } else {
+                out.push_str(&format!(
+                    "  what_next: no supported recovery command ({})\n",
+                    next.get("reason_if_no_command")
+                        .and_then(Json::as_str)
+                        .unwrap_or("no command available")
+                ));
+            }
+            if let Some(detail) = next.get("resource_exhaustion") {
+                if detail.get("applicable").and_then(Json::as_bool) == Some(true) {
+                    out.push_str(&format!(
+                        "  resource_exhaustion: resource={} configured_limit={} observed_peak_memory_bytes={} elapsed_ms={} kernel_verdict_reached={} mathematical_result={} checkpoint_saved={}\n",
+                        detail.get("resource").and_then(Json::as_str).unwrap_or("unknown"),
+                        detail.get("configured_limit").map(crate::tools::coverage::json_display).unwrap_or_else(|| "null".to_string()),
+                        detail.get("observed_peak_memory_bytes").map(crate::tools::coverage::json_display).unwrap_or_else(|| "null".to_string()),
+                        detail.get("elapsed_ms").map(crate::tools::coverage::json_display).unwrap_or_else(|| "null".to_string()),
+                        detail.get("kernel_verdict_reached").map(crate::tools::coverage::json_display).unwrap_or_else(|| "null".to_string()),
+                        detail.get("mathematical_result").and_then(Json::as_str).unwrap_or("inconclusive"),
+                        detail.get("checkpoint_saved").and_then(Json::as_str).unwrap_or("false")
+                    ));
+                }
+            }
+        }
         out.push_str(&format!(
             "  target: {} ({})\n",
             self.target, self.target_kind
@@ -1429,10 +2290,19 @@ impl CompletionReport {
         out.push_str(&format!("  run_id: {}\n", self.run_id));
         out.push_str(&format!("  correlation_id: {}\n", self.correlation_id));
         out.push_str(&format!("  receipt_hash: {}\n", self.receipt_hash));
+        let next_actions = crate::tools::cli_contract::next_actions_for_with_command(
+            outcome,
+            Some(&self.run_id),
+            diagnostic
+                .get("what_next")
+                .and_then(|next| next.get("command"))
+                .and_then(Json::as_str)
+                .map(str::to_string),
+        );
         out.push_str(&format!(
             "  next_actions: {}\n",
             format_optional_list(Some(
-                &crate::tools::cli_contract::next_actions_for(outcome, Some(&self.run_id))
+                &next_actions
                     .iter()
                     .filter_map(|action| action.get("action").and_then(Json::as_str))
                     .map(str::to_string)
@@ -2033,11 +2903,16 @@ impl Renderer for HumanRenderer {
             "tekmerion.cli-error/1" => {
                 let mut lines = String::new();
                 lines.push_str(&format!(
-                    "error [{}]: {}\n",
+                    "error [{}]{}: {}\n",
                     document
                         .get("code")
                         .and_then(Json::as_str)
                         .unwrap_or("error"),
+                    document
+                        .get("diagnostic_code")
+                        .and_then(Json::as_str)
+                        .map(|code| format!(" ({code})"))
+                        .unwrap_or_default(),
                     document.get("message").and_then(Json::as_str).unwrap_or("")
                 ));
                 if let Some(recovery) = document.get("recovery").and_then(Json::as_str) {

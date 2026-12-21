@@ -1,0 +1,367 @@
+{
+  "$id": "tekmerion.obstruction-explanation/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion obstruction explanation (v1)",
+  "description": "Compact, bounded explanation of a committed obstruction/failure record: classification, location, known constraints, missing relationship, affected obligations/tasks, counterexample status, preserved evidence, recovery strategies, confidence/provenance and a five-question diagnostic. Unrecorded fields are explicit null/unknown with a reason; no value is fabricated and no optimality is claimed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "record_class",
+    "subject_id",
+    "source_path",
+    "integrity",
+    "diagnoses",
+    "links",
+    "negative_knowledge",
+    "index_entry",
+    "classification",
+    "location",
+    "known_constraints",
+    "missing_relationship",
+    "affected_obligations",
+    "affected_tasks",
+    "affected_negative_knowledge",
+    "counterexample_established",
+    "counterexample_reason",
+    "counterexample_source",
+    "existing_evidence_preserved",
+    "evidence_preserved_reason",
+    "recovery_strategies",
+    "primary_recovery_command",
+    "no_recovery_command_reason",
+    "confidence",
+    "confidence_source",
+    "confidence_reason",
+    "provenance",
+    "dependencies",
+    "diagnostic_code",
+    "diagnostic",
+    "labels",
+    "optimality_claimed",
+    "unavailable",
+    "authority"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.obstruction-explanation/1" },
+    "id": { "type": "string", "minLength": 1 },
+    "record_class": { "type": "string", "minLength": 1 },
+    "subject_id": { "type": "string", "minLength": 1 },
+    "source_path": { "type": "string", "minLength": 1 },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["content_address_matches_id", "sha256", "bytes"],
+      "properties": {
+        "content_address_matches_id": { "type": "boolean" },
+        "sha256": { "type": "string", "minLength": 1 },
+        "bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "record": { "type": "object" },
+    "artifact_refs": { "type": ["array", "null"] },
+    "diagnoses": { "type": "array", "items": { "type": "object" } },
+    "links": { "type": "array", "items": { "type": "object" } },
+    "negative_knowledge": { "type": "array", "items": { "type": "object" } },
+    "index_entry": { "type": ["object", "null"] },
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "obstruction_class",
+        "obstruction_label",
+        "reason_code",
+        "diagnostic_code",
+        "diagnostic_id",
+        "diagnosis_id",
+        "relation",
+        "source",
+        "note",
+        "epistemic_category",
+        "logical_invalidity"
+      ],
+      "properties": {
+        "obstruction_class": { "type": ["string", "null"] },
+        "obstruction_label": {
+          "type": "string",
+          "enum": ["established", "predicted", "unknown"]
+        },
+        "reason_code": { "type": "string", "minLength": 1 },
+        "diagnostic_code": { "type": "string", "minLength": 1 },
+        "diagnostic_id": { "type": "string", "minLength": 1 },
+        "diagnosis_id": { "type": ["string", "null"] },
+        "relation": { "type": ["string", "null"] },
+        "source": { "type": "string" },
+        "note": { "type": ["string", "null"] },
+        "epistemic_category": { "type": ["string", "null"] },
+        "logical_invalidity": { "type": ["boolean", "null"] }
+      }
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "stage",
+        "file",
+        "branch",
+        "dependency",
+        "target",
+        "operation",
+        "unknown_reasons"
+      ],
+      "properties": {
+        "phase": { "type": ["string", "null"] },
+        "stage": { "type": ["string", "null"] },
+        "file": { "type": ["string", "null"] },
+        "branch": { "type": ["string", "null"] },
+        "dependency": { "type": ["string", "null"] },
+        "target": { "type": ["string", "null"] },
+        "operation": { "type": ["string", "null"] },
+        "unknown_reasons": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "known_constraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["available", "count", "items", "omitted", "source", "label", "reason"],
+      "properties": {
+        "available": { "type": "boolean" },
+        "count": { "type": "integer", "minimum": 0 },
+        "items": { "type": "array" },
+        "omitted": { "type": "integer", "minimum": 0 },
+        "source": { "type": "string" },
+        "label": { "type": "string" },
+        "reason": { "type": ["string", "null"] }
+      }
+    },
+    "missing_relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recorded", "value", "source", "label", "reason"],
+      "properties": {
+        "recorded": { "type": "boolean" },
+        "value": { "type": ["string", "null"] },
+        "source": { "type": ["string", "null"] },
+        "label": { "type": ["string", "null"] },
+        "reason": { "type": ["string", "null"] }
+      }
+    },
+    "affected_obligations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["available", "count", "items", "omitted", "source", "label", "reason"],
+      "properties": {
+        "available": { "type": "boolean" },
+        "count": { "type": "integer", "minimum": 0 },
+        "items": { "type": "array" },
+        "omitted": { "type": "integer", "minimum": 0 },
+        "source": { "type": "string" },
+        "label": { "type": "string" },
+        "reason": { "type": ["string", "null"] }
+      }
+    },
+    "affected_tasks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["available", "count", "items", "omitted", "source", "label", "reason"],
+      "properties": {
+        "available": { "type": "boolean" },
+        "count": { "type": "integer", "minimum": 0 },
+        "items": { "type": "array" },
+        "omitted": { "type": "integer", "minimum": 0 },
+        "source": { "type": "string" },
+        "label": { "type": "string" },
+        "reason": { "type": ["string", "null"] }
+      }
+    },
+    "affected_negative_knowledge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["available", "count", "items", "omitted", "source", "label", "reason"],
+      "properties": {
+        "available": { "type": "boolean" },
+        "count": { "type": "integer", "minimum": 0 },
+        "items": { "type": "array" },
+        "omitted": { "type": "integer", "minimum": 0 },
+        "source": { "type": "string" },
+        "label": { "type": "string" },
+        "reason": { "type": ["string", "null"] }
+      }
+    },
+    "counterexample_established": {
+      "type": "string",
+      "enum": ["true", "false", "unknown"]
+    },
+    "counterexample_reason": { "type": "string", "minLength": 1 },
+    "counterexample_source": { "type": ["string", "null"] },
+    "existing_evidence_preserved": {
+      "type": "string",
+      "enum": ["true", "false", "unknown"]
+    },
+    "evidence_preserved_reason": { "type": "string", "minLength": 1 },
+    "recovery_strategies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "command",
+          "command_valid",
+          "reason",
+          "label",
+          "label_note",
+          "no_command_reason"
+        ],
+        "properties": {
+          "action": { "type": "string", "minLength": 1 },
+          "command": { "type": ["string", "null"] },
+          "command_valid": { "type": "boolean" },
+          "reason": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "label_note": { "type": "string", "minLength": 1 },
+          "no_command_reason": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "primary_recovery_command": { "type": ["string", "null"] },
+    "no_recovery_command_reason": { "type": ["string", "null"] },
+    "confidence": { "type": ["string", "null"] },
+    "confidence_source": { "type": ["string", "null"] },
+    "confidence_reason": { "type": ["string", "null"] },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_path",
+        "record_sha256",
+        "bytes",
+        "content_address_matches_id",
+        "count",
+        "entries",
+        "evidence_entries",
+        "entries_omitted",
+        "label",
+        "authority"
+      ],
+      "properties": {
+        "source_path": { "type": "string" },
+        "record_sha256": { "type": "string" },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "content_address_matches_id": { "type": "boolean" },
+        "count": { "type": "integer", "minimum": 0 },
+        "entries": { "type": "array" },
+        "evidence_entries": { "type": "array" },
+        "entries_omitted": { "type": "integer", "minimum": 0 },
+        "label": { "type": "string" },
+        "authority": { "type": "string" }
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["included"],
+      "properties": {
+        "included": { "type": "boolean" },
+        "available": { "type": ["boolean", "null"] },
+        "reason": { "type": ["string", "null"] },
+        "schema": { "type": "string" },
+        "label_legend": { "type": "object" },
+        "record_dependencies": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["available", "count", "items", "omitted", "source", "label", "reason"],
+          "properties": {
+            "available": { "type": "boolean" },
+            "count": { "type": "integer", "minimum": 0 },
+            "items": { "type": "array" },
+            "omitted": { "type": "integer", "minimum": 0 },
+            "source": { "type": "string" },
+            "label": { "type": "string" },
+            "reason": { "type": ["string", "null"] }
+          }
+        },
+        "committed_links": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["available", "count", "items", "omitted", "source", "label", "reason"],
+          "properties": {
+            "available": { "type": "boolean" },
+            "count": { "type": "integer", "minimum": 0 },
+            "items": { "type": "array" },
+            "omitted": { "type": "integer", "minimum": 0 },
+            "source": { "type": "string" },
+            "label": { "type": "string" },
+            "reason": { "type": ["string", "null"] }
+          }
+        },
+        "negative_knowledge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["available", "count", "items", "omitted", "source", "label", "reason"],
+          "properties": {
+            "available": { "type": "boolean" },
+            "count": { "type": "integer", "minimum": 0 },
+            "items": { "type": "array" },
+            "omitted": { "type": "integer", "minimum": 0 },
+            "source": { "type": "string" },
+            "label": { "type": "string" },
+            "reason": { "type": ["string", "null"] }
+          }
+        },
+        "target_coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["available", "count", "items", "omitted", "source", "label", "reason"],
+          "properties": {
+            "available": { "type": "boolean" },
+            "count": { "type": "integer", "minimum": 0 },
+            "items": { "type": "array" },
+            "omitted": { "type": "integer", "minimum": 0 },
+            "source": { "type": "string" },
+            "label": { "type": "string" },
+            "reason": { "type": ["string", "null"] }
+          }
+        },
+        "target_coverage_unavailable": { "type": "string" },
+        "target_ledger": { "type": "object" },
+        "capability_links": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["available", "count", "items", "omitted", "source", "label", "reason"],
+          "properties": {
+            "available": { "type": "boolean" },
+            "count": { "type": "integer", "minimum": 0 },
+            "items": { "type": "array" },
+            "omitted": { "type": "integer", "minimum": 0 },
+            "source": { "type": "string" },
+            "label": { "type": "string" },
+            "reason": { "type": ["string", "null"] }
+          }
+        },
+        "capability_links_unavailable": { "type": "string" },
+        "optimality_claimed": { "type": "boolean" }
+      }
+    },
+    "diagnostic_code": { "type": "string", "minLength": 1 },
+    "diagnostic": { "type": "object" },
+    "labels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["established", "predicted", "optimality_claimed"],
+      "properties": {
+        "established": { "type": "string", "minLength": 1 },
+        "predicted": { "type": "string", "minLength": 1 },
+        "optimality_claimed": { "const": false }
+      }
+    },
+    "optimality_claimed": { "const": false },
+    "unavailable": { "type": "array", "items": { "type": "string" } },
+    "authority": { "type": "string", "minLength": 1 }
+  }
+}

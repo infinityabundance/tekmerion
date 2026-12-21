@@ -1,0 +1,89 @@
+{
+  "$id": "tekmerion.cli-error/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion structured CLI error (v1)",
+  "description": "Structured failure response. Every error carries a stable code, exit code, outcome class, a context-derived recovery command only when valid, and a five-question diagnostic. There is no ambiguous success boolean.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "error",
+    "code",
+    "exit_code",
+    "message",
+    "recovery",
+    "retryable",
+    "outcome_class",
+    "outcome_taxonomy",
+    "retry_permitted",
+    "allowed_actions",
+    "next_actions",
+    "obstruction",
+    "correlation_id",
+    "detail",
+    "diagnostic_code",
+    "diagnostic"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.cli-error/1" },
+    "error": { "const": true },
+    "code": {
+      "type": "string",
+      "enum": [
+        "invalid-input",
+        "not-found",
+        "unknown-operation",
+        "refused",
+        "unsupported",
+        "inconclusive",
+        "interrupted",
+        "resource-exhausted",
+        "internal"
+      ]
+    },
+    "exit_code": { "type": "integer", "minimum": 0 },
+    "message": { "type": "string", "minLength": 1 },
+    "recovery": { "type": ["string", "null"] },
+    "recovery_command": { "type": ["string", "null"] },
+    "retryable": { "type": "boolean" },
+    "outcome_class": {
+      "type": "string",
+      "enum": [
+        "VERIFIED",
+        "CONDITIONAL",
+        "DISPROVED",
+        "INCONCLUSIVE",
+        "UNSUPPORTED",
+        "RESOURCE_EXHAUSTED",
+        "INTERRUPTED",
+        "INVALID_EVIDENCE",
+        "INVALID_INPUT",
+        "INTERNAL_ERROR"
+      ]
+    },
+    "outcome_taxonomy": { "const": "tekmerion.outcome-taxonomy/1" },
+    "retry_permitted": { "type": "boolean" },
+    "allowed_actions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "next_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "command", "reason"],
+        "properties": {
+          "action": { "type": "string", "minLength": 1 },
+          "command": { "type": ["string", "null"] },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "obstruction": {},
+    "correlation_id": { "type": ["string", "null"] },
+    "detail": {},
+    "diagnostic_code": { "type": "string", "minLength": 1 },
+    "diagnostic": { "type": "object" }
+  }
+}

@@ -1,0 +1,9 @@
+error [invalid-input] (TKM-E0101): unknown option "--bogus" for `verify`
+outcome_class: INVALID_INPUT
+diagnostic_code: TKM-E0101
+what_happened: unknown option "--bogus" for `verify`
+where: phase=argument-parsing stage=unavailable file=unavailable branch=unavailable dependency=unavailable target=unavailable operation=unavailable
+why: reason_code=unknown-option obstruction={"command":"verify","flag":"--bogus","phase":"argument-parsing","reason_code":"unknown-option"}
+what_remains_valid: committed_evidence_preserved=true checkpoint_saved=unknown detail=the CLI is read-only over committed repository evidence; no committed evidence or partial mathematical result is modified or claimed on this error path
+what_next: command=tekmerion help verify
+recovery: run `tekmerion help verify`

@@ -1,0 +1,181 @@
+{
+  "$id": "tekmerion.diagnostic/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion five-question diagnostic (v1)",
+  "description": "Self-explaining failure diagnostic carried by structured CLI errors, explain output and completion reports. It answers what happened, where, why, what remains valid and what to do next; unrecorded fields are explicit null with a reason.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "code",
+    "id",
+    "category",
+    "summary",
+    "outcome_class",
+    "what_happened",
+    "where",
+    "why",
+    "what_remains_valid",
+    "what_next"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.diagnostic/1" },
+    "code": {
+      "type": "string",
+      "enum": [
+        "TKM-O0001",
+        "TKM-O0002",
+        "TKM-O0003",
+        "TKM-O0004",
+        "TKM-O0005",
+        "TKM-O0006",
+        "TKM-O0007",
+        "TKM-O0008",
+        "TKM-O0009",
+        "TKM-O0010",
+        "TKM-E0101",
+        "TKM-E0102",
+        "TKM-E0103",
+        "TKM-E0104",
+        "TKM-E0105",
+        "TKM-E0106",
+        "TKM-E0107",
+        "TKM-E0108",
+        "TKM-E0109",
+        "TKM-E0401",
+        "TKM-E0402",
+        "TKM-E0403",
+        "TKM-E0501",
+        "TKM-E0502",
+        "TKM-E0503",
+        "TKM-O1001",
+        "TKM-O1002",
+        "TKM-O1003",
+        "TKM-O1004",
+        "TKM-O1005",
+        "TKM-O1006",
+        "TKM-O1007",
+        "TKM-O1008",
+        "TKM-O1099"
+      ]
+    },
+    "id": { "type": "string", "minLength": 1 },
+    "category": { "type": "string", "enum": ["error", "outcome", "obstruction"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "outcome_class": {
+      "type": "string",
+      "enum": [
+        "VERIFIED",
+        "CONDITIONAL",
+        "DISPROVED",
+        "INCONCLUSIVE",
+        "UNSUPPORTED",
+        "RESOURCE_EXHAUSTED",
+        "INTERRUPTED",
+        "INVALID_EVIDENCE",
+        "INVALID_INPUT",
+        "INTERNAL_ERROR"
+      ]
+    },
+    "error_class": {
+      "type": ["string", "null"],
+      "enum": [
+        "invalid-input",
+        "not-found",
+        "unknown-operation",
+        "refused",
+        "unsupported",
+        "inconclusive",
+        "interrupted",
+        "resource-exhausted",
+        "internal",
+        null
+      ]
+    },
+    "what_happened": { "type": "string", "minLength": 1 },
+    "where": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "stage",
+        "file",
+        "branch",
+        "dependency",
+        "target",
+        "operation",
+        "unknown_reasons"
+      ],
+      "properties": {
+        "phase": { "type": ["string", "null"] },
+        "stage": { "type": ["string", "null"] },
+        "file": { "type": ["string", "null"] },
+        "branch": { "type": ["string", "null"] },
+        "dependency": { "type": ["string", "null"] },
+        "target": { "type": ["string", "null"] },
+        "operation": { "type": ["string", "null"] },
+        "unknown_reasons": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "why": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason_code", "summary", "obstruction"],
+      "properties": {
+        "reason_code": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "failure_kind": { "type": ["string", "null"] },
+        "obstruction_class": { "type": ["string", "null"] },
+        "missing_relationship": { "type": "object" },
+        "obstruction": {}
+      }
+    },
+    "what_remains_valid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "committed_evidence_preserved",
+        "detail",
+        "checkpoint_saved",
+        "checkpoint_note"
+      ],
+      "properties": {
+        "committed_evidence_preserved": {
+          "type": "string",
+          "enum": ["true", "false", "unknown"]
+        },
+        "detail": { "type": "string" },
+        "checkpoint_saved": {
+          "type": "string",
+          "enum": ["true", "false", "unknown"]
+        },
+        "checkpoint_note": { "type": "string" },
+        "run_journal_persisted": { "type": "boolean" },
+        "journal_path": { "type": ["string", "null"] },
+        "result_path": { "type": ["string", "null"] }
+      }
+    },
+    "what_next": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recovery",
+        "command",
+        "command_valid",
+        "reason_if_no_command"
+      ],
+      "properties": {
+        "recovery": { "type": ["string", "null"] },
+        "command": { "type": ["string", "null"] },
+        "command_valid": { "type": "boolean" },
+        "reason_if_no_command": { "type": ["string", "null"] },
+        "next_actions": { "type": "array" },
+        "strategies": { "type": "array" },
+        "resource_exhaustion": { "type": "object" }
+      }
+    }
+  }
+}

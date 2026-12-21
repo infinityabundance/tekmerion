@@ -306,7 +306,7 @@
         "research/receipts/t11_130-measurements/cli-explain-known.json",
         "research/receipts/t11_130-rust-cli-observability.md"
       ],
-      "callers_total": 60,
+      "callers_total": 67,
       "callers_truncated": true,
       "category": "dev",
       "interface": "cli",

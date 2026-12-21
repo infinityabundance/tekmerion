@@ -80,6 +80,7 @@ pub mod dev_todo_tracker_parser;
 pub mod dev_todo_tracker_review;
 pub mod dev_todo_tracker_storage;
 pub mod dev_todo_tracker_tracker;
+pub mod diagnostics;
 pub mod disasm;
 pub mod discovery_build_manifest;
 pub mod doctor;

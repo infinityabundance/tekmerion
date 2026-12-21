@@ -129,10 +129,11 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
     },
     CommandHelp {
         name: "explain",
-        summary: "Explain a committed failure/obstruction id (exact id or unique prefix) from research/failures.",
-        usage: "tekmerion explain <obstruction-id> [--search <text>] [--format human|json|ndjson]",
+        summary: "Explain a committed failure/obstruction id (exact id or unique prefix) from research/failures as compact tekmerion.obstruction-explanation/1 with five-question diagnostic.",
+        usage: "tekmerion explain <obstruction-id> [--dependencies] [--search <text>] [--format human|json|ndjson]",
         arguments: &["<obstruction-id>: exact id or unique prefix in research/failures"],
         options: &[
+            "--dependencies",
             "--search <text>",
             "--format <human|json|ndjson>",
             "--json",
@@ -150,10 +151,18 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
             "--offline",
             "--reproducible",
         ],
-        related: &["diagnostics", "search", "inspect", "status"],
+        related: &["diagnostics", "deps", "search", "inspect", "status"],
         alias_of: None,
-        examples: &["tekmerion explain 0180002735f9 --format json"],
-        notes: &["content-address integrity is checked against the committed failure store; no Python is invoked"],
+        examples: &[
+            "tekmerion explain 0180002735f9 --format json",
+            "tekmerion explain b893cbf384f --dependencies --json",
+        ],
+        notes: &[
+            "content-address integrity is checked against the committed failure store; no Python is invoked",
+            "unrecorded fields are explicit null/unknown with a reason; established facts and predicted/derived consequences are labelled separately and no optimality is claimed",
+            "unknown ids fail closed with not-found (exit 3); ambiguous prefixes fail closed with invalid-input (exit 2)",
+            "--dependencies includes committed record dependencies, committed links, matched coverage rows, the target task ledger and frontier capability prerequisites (labelled established vs predicted)",
+        ],
     },
     CommandHelp {
         name: "inspect",
@@ -521,6 +530,26 @@ pub fn exit_codes_json() -> Json {
 }
 
 /// Machine-readable help document for `tekmerion help [<command>] --json`.
+fn diagnostic_codes_reference() -> Json {
+    Json::object([
+        (
+            "schema",
+            Json::Str(crate::tools::diagnostics::DIAGNOSTIC_CODES_SCHEMA.to_string()),
+        ),
+        (
+            "count",
+            Json::Num(crate::tools::diagnostics::CODES.len() as f64),
+        ),
+        (
+            "note",
+            Json::Str(
+                "stable TKM-Exxxx/TKM-Oxxxx diagnostic codes; full table is in `tekmerion capabilities --json` under diagnostic_codes and schemas/tekmerion.diagnostic-codes.v1.json"
+                    .to_string(),
+            ),
+        ),
+    ])
+}
+
 pub fn help_json(topic: Option<&str>) -> Result<Json, StructuredError> {
     match topic {
         None => {
@@ -552,6 +581,7 @@ pub fn help_json(topic: Option<&str>) -> Result<Json, StructuredError> {
                 "outcome_taxonomy".into(),
                 crate::tools::cli_contract::taxonomy_json(),
             );
+            map.insert("diagnostic_codes".into(), diagnostic_codes_reference());
             map.insert(
                 "related_commands".into(),
                 Json::Arr(vec![
@@ -613,6 +643,7 @@ pub fn help_json(topic: Option<&str>) -> Result<Json, StructuredError> {
                 "outcome_taxonomy".into(),
                 crate::tools::cli_contract::taxonomy_json(),
             );
+            map.insert("diagnostic_codes".into(), diagnostic_codes_reference());
             map.insert(
                 "related_commands".into(),
                 Json::Arr(
@@ -1032,6 +1063,16 @@ pub fn manifest_extension(repo_root: &Path) -> BTreeMap<String, Json> {
                 ("search_schema", Json::Str(SEARCH_SCHEMA.to_string())),
                 ("status_schema", Json::Str(STATUS_SCHEMA.to_string())),
                 ("inspect_schema", Json::Str(INSPECT_SCHEMA.to_string())),
+                ("cli_error_schema", Json::Str("tekmerion.cli-error/1".to_string())),
+                ("diagnostic_schema", Json::Str("tekmerion.diagnostic/1".to_string())),
+                (
+                    "diagnostic_codes_schema",
+                    Json::Str("tekmerion.diagnostic-codes/1".to_string()),
+                ),
+                (
+                    "obstruction_explanation_schema",
+                    Json::Str("tekmerion.obstruction-explanation/1".to_string()),
+                ),
             ]),
         ),
     ]);

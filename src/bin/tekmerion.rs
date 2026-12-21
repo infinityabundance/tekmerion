@@ -26,6 +26,7 @@ use tekmerion::tools::cli_contract::{self, OutputControl};
 use tekmerion::tools::cli_discovery;
 use tekmerion::tools::cli_support;
 use tekmerion::tools::coverage::{self, CoverageFilters};
+use tekmerion::tools::diagnostics;
 use tekmerion::tools::doctor;
 use tekmerion::tools::execution_event::{now_unix_ms, validate_run_id, RunStore};
 use tekmerion::tools::failure_explain;
@@ -742,11 +743,15 @@ fn print_help(topic: Option<&str>) {
             }
             "explain" => {
                 println!(
-                    "usage: tekmerion explain <obstruction-id> [--format human|json|ndjson]\n"
+                    "usage: tekmerion explain <obstruction-id> [--dependencies] [--format human|json|ndjson]\n"
                 );
-                println!("Reads committed research/failures records natively (content-address checked), showing the record,");
-                println!("related diagnoses/links/negative knowledge and explicit unavailable pieces. Prefix ids are accepted.");
-                println!("example: tekmerion explain 0180002735f9 --format json");
+                println!("Reads committed research/failures records natively (content-address checked) and emits a compact");
+                println!("tekmerion.obstruction-explanation/1 with classification, location, constraints, affected obligations/tasks,");
+                println!("honest unknown fields, counterexample status, preserved-evidence status, recovery strategies and");
+                println!("a five-question diagnostic. --dependencies adds committed dependency/capability links labelled");
+                println!("established vs predicted. Prefix ids are accepted; unknown/ambiguous ids fail closed.");
+                println!("examples: tekmerion explain 0180002735f9 --format json");
+                println!("          tekmerion explain b893cbf384f --dependencies --json");
             }
             "capabilities" => {
                 println!("usage: tekmerion capabilities [--format json|human]\n");
@@ -896,6 +901,9 @@ fn print_help(topic: Option<&str>) {
     println!("outcome classes: VERIFIED CONDITIONAL(reserved,producible=false) DISPROVED INCONCLUSIVE UNSUPPORTED");
     println!("                 RESOURCE_EXHAUSTED INTERRUPTED INVALID_EVIDENCE INVALID_INPUT INTERNAL_ERROR");
     println!("                 (taxonomy: tekmerion.outcome-taxonomy/1; structured errors carry outcome_class/retry_permitted/next_actions)");
+    println!("diagnostic codes: stable TKM-Exxxx / TKM-Oxxxx; errors, explain output and completion reports answer");
+    println!("                 what happened, where, why, what remains valid and what to do next");
+    println!("                 (table: tekmerion.diagnostic-codes/1; see `tekmerion capabilities --json`)");
     println!("support matrix:  run `tekmerion help --json` or `tekmerion capabilities --json` (ai_contract.support_matrix)");
     println!("environment:    NO_COLOR, CI, COLUMNS, TEKMERION_STATE_DIR, TEKMERION_CONFIG, TEKMERION_PROFILE, TEKMERION_ASCII,");
     println!("                TEKMERION_REDUCED_MOTION, TEKMERION_TEST_PHASE_DELAY_MS (test fault injection)");
@@ -976,6 +984,20 @@ fn unknown_option(command: &str, option: &str, format: OutputFormat, known: &[&s
     } else {
         error = error.with_recovery(format!("run `tekmerion help {command}`"));
     }
+    let detail = Json::object([
+        ("reason_code", Json::Str("unknown-option".to_string())),
+        ("flag", Json::Str(option.to_string())),
+        ("command", Json::Str(command.to_string())),
+        ("phase", Json::Str("argument-parsing".to_string())),
+    ]);
+    let help_command = if command.contains(' ') {
+        "tekmerion help".to_string()
+    } else {
+        format!("tekmerion help {command}")
+    };
+    error = error
+        .with_detail(detail)
+        .with_recovery_command(help_command);
     emit_error(format, &error)
 }
 
@@ -1847,6 +1869,7 @@ fn cmd_explain(global: &GlobalArgs, args: &[String]) -> i32 {
     let format = common.format;
     let mut search: Option<String> = None;
     let mut selector: Option<String> = None;
+    let mut dependencies = false;
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
@@ -1858,12 +1881,25 @@ fn cmd_explain(global: &GlobalArgs, args: &[String]) -> i32 {
                 None => {
                     return emit_error(
                         format,
-                        &StructuredError::new(ErrorClass::InvalidInput, "--search requires text"),
+                        &StructuredError::new(ErrorClass::InvalidInput, "--search requires text")
+                            .with_detail(Json::object([
+                                ("reason_code", Json::Str("missing-option-value".to_string())),
+                                ("flag", Json::Str("--search".to_string())),
+                            ])),
                     )
                 }
             },
+            "--dependencies" => {
+                dependencies = true;
+                index += 1;
+            }
             other if other.starts_with('-') => {
-                return unknown_option("explain", other, format, &["--search", "--format"]);
+                return unknown_option(
+                    "explain",
+                    other,
+                    format,
+                    &["--search", "--dependencies", "--format"],
+                );
             }
             other => {
                 if selector.replace(other.to_string()).is_some() {
@@ -1872,7 +1908,11 @@ fn cmd_explain(global: &GlobalArgs, args: &[String]) -> i32 {
                         &StructuredError::new(
                             ErrorClass::InvalidInput,
                             "explain accepts one obstruction id",
-                        ),
+                        )
+                        .with_detail(Json::object([(
+                            "reason_code",
+                            Json::Str("too-many-arguments".to_string()),
+                        )])),
                     );
                 }
                 index += 1;
@@ -1943,10 +1983,20 @@ fn cmd_explain(global: &GlobalArgs, args: &[String]) -> i32 {
                 ErrorClass::InvalidInput,
                 "explain requires an obstruction id",
             )
-            .with_recovery("example: tekmerion explain 0180002735f9"),
+            .with_recovery("example: tekmerion explain 0180002735f9")
+            .with_detail(Json::object([(
+                "reason_code",
+                Json::Str("missing-obstruction-id".to_string()),
+            )]))
+            .with_recovery_command("tekmerion diagnostics --search resource_exhaustion"),
         );
     };
-    match failure_explain::explain_failure(&common.repo_root, &selector) {
+    let explain_options = failure_explain::ExplainOptions { dependencies };
+    match failure_explain::explain_failure_with_options(
+        &common.repo_root,
+        &selector,
+        explain_options,
+    ) {
         Ok(doc) => output_doc(
             global,
             "explain",
@@ -1958,26 +2008,49 @@ fn cmd_explain(global: &GlobalArgs, args: &[String]) -> i32 {
         ),
         Err(message) => {
             if let Some(rest) = message.strip_prefix("not-found:") {
-                emit_error(
-                    format,
-                    &StructuredError::new(
-                        ErrorClass::NotFound,
-                        format!("obstruction id {rest:?} not found in research/failures"),
-                    )
-                    .with_recovery("search with `tekmerion diagnostics --search <text>` or inspect research/failures/index.json ids"),
+                let mut error = StructuredError::new(
+                    ErrorClass::NotFound,
+                    format!("obstruction id {rest:?} not found in research/failures"),
                 )
+                .with_recovery(
+                    "search with `tekmerion diagnostics --search <text>` or inspect research/failures/index.json ids",
+                )
+                .with_detail(Json::object([
+                    ("reason_code", Json::Str("not-found".to_string())),
+                    ("selector", Json::Str(rest.to_string())),
+                    (
+                        "file",
+                        Json::Str(failure_explain::FAILURES_DIR.to_string()),
+                    ),
+                ]));
+                if diagnostics::is_safe_arg(rest) {
+                    error = error
+                        .with_recovery_command(format!("tekmerion diagnostics --search {rest}"));
+                }
+                emit_error(format, &error)
             } else if let Some(rest) = message.strip_prefix("ambiguous:") {
                 let mut parts = rest.splitn(2, ':');
-                let selector = parts.next().unwrap_or("");
+                let prefix = parts.next().unwrap_or("");
                 let candidates = parts.next().unwrap_or("");
+                let candidate_list: Vec<Json> = candidates
+                    .split(',')
+                    .filter(|item| !item.is_empty())
+                    .map(|item| Json::Str(item.to_string()))
+                    .collect();
                 emit_error(
                     format,
                     &StructuredError::new(
                         ErrorClass::InvalidInput,
-                        format!("obstruction id prefix {selector:?} is ambiguous"),
+                        format!("obstruction id prefix {prefix:?} is ambiguous"),
                     )
-                    .with_recovery("use a longer prefix or the exact id")
-                    .with_detail(Json::Str(candidates.to_string())),
+                    .with_recovery(format!(
+                        "use a longer prefix or one of the exact ids: {candidates}"
+                    ))
+                    .with_detail(Json::object([
+                        ("reason_code", Json::Str("ambiguous-prefix".to_string())),
+                        ("selector", Json::Str(prefix.to_string())),
+                        ("candidates", Json::Arr(candidate_list)),
+                    ])),
                 )
             } else {
                 emit_error(format, &StructuredError::new(ErrorClass::Internal, message))
