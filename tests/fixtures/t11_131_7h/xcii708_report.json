@@ -1,0 +1,604 @@
+{
+  "report": {
+    "schema": "tekmerion.xcii708-rsa-compact-certificate-plan/1",
+    "task": "T11.112.9",
+    "scope": "Honest scaling record, sparse per-limb compact-certificate prototype/interface record, and arithmetic-boundary audit. No coverage, synthesis, kernel-proof or RSA-memory claim is made.",
+    "scaling_measured": {
+      "source": "research/experiments/xcii695/scaling.json",
+      "widths": [
+        {
+          "n": 4,
+          "verdict": "CheckedVerdict",
+          "cap": "3G",
+          "peak_rss_kb": 330388,
+          "answer_bytes": 54416,
+          "answer_sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef",
+          "tactic_lines": 1081,
+          "derived_terms": 67,
+          "product_cells": 16
+        },
+        {
+          "n": 5,
+          "verdict": "CheckedVerdict",
+          "cap": "3G",
+          "peak_rss_kb": 513564,
+          "answer_bytes": 56618,
+          "answer_sha256": "29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211",
+          "tactic_lines": 1093,
+          "derived_terms": 94,
+          "product_cells": 25
+        },
+        {
+          "n": 6,
+          "verdict": "CheckedVerdict",
+          "cap": "3G",
+          "peak_rss_kb": 832748,
+          "answer_bytes": 58749,
+          "answer_sha256": "a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4",
+          "tactic_lines": 1104,
+          "derived_terms": 125,
+          "product_cells": 36
+        },
+        {
+          "n": 7,
+          "verdict": "CheckedVerdict",
+          "cap": "3G",
+          "peak_rss_kb": 1325380,
+          "answer_bytes": 61130,
+          "answer_sha256": "82e00d007e6472ba0daf106ff83573e041cd59f7e7917a28a177a36d0739cb09",
+          "tactic_lines": 1115,
+          "derived_terms": 160,
+          "product_cells": 49
+        },
+        {
+          "n": 8,
+          "verdict": "CheckedVerdict",
+          "cap": "3G",
+          "peak_rss_kb": 2067204,
+          "answer_bytes": 63761,
+          "answer_sha256": "4fb57ed21f673312517a5cdb4d332baa50202e7d2e6d412bd8152a3000e79517",
+          "tactic_lines": 1126,
+          "derived_terms": 199,
+          "product_cells": 64
+        },
+        {
+          "n": 9,
+          "verdict": "CheckedVerdict",
+          "cap": "6G",
+          "peak_rss_kb": 3274308,
+          "answer_bytes": 66809,
+          "answer_sha256": "801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200",
+          "tactic_lines": 1140,
+          "derived_terms": 242,
+          "product_cells": 81
+        }
+      ],
+      "fitted_slope_rss_4_9": 2.828396,
+      "fitted_r2_rss_4_9": 0.986621,
+      "local_exponent_8_to_9": 3.904718,
+      "rss_ratio_8_to_9": 1.583931,
+      "consecutive_ratios": [
+        {
+          "bytes_ratio": 1.040466,
+          "from": 4,
+          "local_exponent": 1.976785,
+          "rss_ratio": 1.554427,
+          "to": 5
+        },
+        {
+          "bytes_ratio": 1.037638,
+          "from": 5,
+          "local_exponent": 2.651121,
+          "rss_ratio": 1.621508,
+          "to": 6
+        },
+        {
+          "bytes_ratio": 1.040528,
+          "from": 6,
+          "local_exponent": 3.014735,
+          "rss_ratio": 1.591574,
+          "to": 7
+        },
+        {
+          "bytes_ratio": 1.043039,
+          "from": 7,
+          "local_exponent": 3.328788,
+          "rss_ratio": 1.559707,
+          "to": 8
+        },
+        {
+          "bytes_ratio": 1.047804,
+          "from": 8,
+          "local_exponent": 3.904718,
+          "rss_ratio": 1.583931,
+          "to": 9
+        }
+      ],
+      "missing_data_limits": [
+        "Only six widths (n=4..9) exist and each width has a single historical closed run; no repeats, variance, or confidence interval is available.",
+        "Peak RSS is cap.sh sampled_group_peak_rss_kb (0.5 s sample) and equals max_process_vmhwm_kb in every stored log; the sample can miss a shorter peak.",
+        "Widths 4..8 closed under the recorded 3G cap; width 9 closed only under the recorded 6G cap (its 3G run capped at rc=134, peak 2,879,128 kB), so the width-9 peak is measured under a different cap.",
+        "Stored .bench run logs are git-ignored scratch; their paths and digests are recorded, and committed receipts XCII.637/XCII.638 supply the table values and cross-checks.",
+        "Width-9 capped runs printed CELL_DERIVED, PINS, LOWS and then aborted before BNDS/TOP_SPLITS/ROUND_DERIVED/TOP_ZEROS/DERIVED_TOTAL/FINAL_HYPS; those fields are absent in the failed-run records.",
+        "Historical logs contain no wall-clock timing and no phase-resolved memory profile; constructor generation timing is measured separately (constructor-timing.json) and is host-dependent.",
+        "The fitted exponent is empirical over the synthetic constant family C = 2^32 + (2n+1) and widths 4..9 only; it is not a prediction for other widths, moduli, or assembly shapes."
+      ],
+      "fits_are_empirical_for": "synthetic constant family C = 2^32 + (2n+1), widths 4..9 only"
+    },
+    "preloaded_image": {
+      "source": "research/receipts/xcii706-montmul-preloaded-image.md",
+      "baseline_commit_helper_load_elapsed_s": 643.404,
+      "baseline_commit_helper_load_peak_rss_kb": 40236,
+      "preloaded_image_elapsed_s": 47.366,
+      "preloaded_image_peak_rss_kb": 40068,
+      "elapsed_ratio_baseline_over_preloaded": 13.583668,
+      "elapsed_saved_s": 596.038,
+      "peak_rss_difference_kb": -168,
+      "interpretation": "Preloaded image removes helper-module load wall time only; the measured peak RSS is essentially unchanged (not a proof-memory reduction)",
+      "measurement_status": "measured_in_receipt_xcii706_width4_capture",
+      "scope_note": "XCII.706 compared one width-4 capture; only the ~620 s Mont_help helper evaluation is removed, the base prelude/defs startup remains"
+    },
+    "extrapolation_honesty": {
+      "explanation": "A fixed extrapolation is arithmetic from an empirical fit, not a measurement. The local exponent itself rises monotonically across the observed steps (1.976785, 2.651121, 3.014735, 3.328788, 3.904718), so the curve is not a fixed power law; there is only one closed run per width (no repeats/variance), the peak is a 0.5 s sampled group peak, width 9 used a 6G cap while widths 4..8 used 3G, and the family is synthetic only. Extrapolating to larger widths (including RSA-sized widths) would therefore be unmeasured.",
+      "measured_local_exponent_rising": true,
+      "local_exponent_8_to_9": 3.904718,
+      "illustrative_ratios_only": [
+        {
+          "width": 10,
+          "ratio_vs_width_9_using_fitted_slope_2_828396": 1.347163,
+          "ratio_vs_width_9_using_local_exponent_3_904718": 1.508933,
+          "status": "hypothetical_unmeasured_not_a_memory_prediction"
+        },
+        {
+          "width": 12,
+          "ratio_vs_width_9_using_fitted_slope_2_828396": 2.256193,
+          "ratio_vs_width_9_using_local_exponent_3_904718": 3.075038,
+          "status": "hypothetical_unmeasured_not_a_memory_prediction"
+        },
+        {
+          "width": 16,
+          "ratio_vs_width_9_using_fitted_slope_2_828396": 5.090406,
+          "ratio_vs_width_9_using_local_exponent_3_904718": 9.455861,
+          "status": "hypothetical_unmeasured_not_a_memory_prediction"
+        }
+      ],
+      "rsa_memory_claim": null,
+      "rsa_memory_claim_status": "not made; no measured RSA memory data exists"
+    },
+    "compact_certificate_prototype": {
+      "source": "research/experiments/xcii708/prototype-report.txt",
+      "scope": "structural_synthetic_certificate_data_not_kernel_proof_not_measured_rsa_memory",
+      "concrete_widths": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "structural_only_widths": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "widths": [
+        {
+          "width": 4,
+          "modulus": 4294967305,
+          "inverse": 1594163068045332025,
+          "chains": 4,
+          "local_steps": 16,
+          "links": 12,
+          "serialized_bytes": 5391,
+          "serialized_lines": 36,
+          "header_bytes": 145,
+          "local_step_bytes": 3542,
+          "link_bytes": 1704,
+          "boundary_records": 32,
+          "unique_boundary_records": 20,
+          "max_live_boundaries": 1,
+          "max_live_local_steps": 1,
+          "max_live_links": 1,
+          "retained_derived_theorems": 0,
+          "checked": "yes"
+        },
+        {
+          "width": 5,
+          "modulus": 4294967307,
+          "inverse": 15550147896810572707,
+          "chains": 5,
+          "local_steps": 25,
+          "links": 20,
+          "serialized_bytes": 8549,
+          "serialized_lines": 53,
+          "header_bytes": 146,
+          "local_step_bytes": 5543,
+          "link_bytes": 2860,
+          "boundary_records": 50,
+          "unique_boundary_records": 30,
+          "max_live_boundaries": 1,
+          "max_live_local_steps": 1,
+          "max_live_links": 1,
+          "retained_derived_theorems": 0,
+          "checked": "yes"
+        },
+        {
+          "width": 6,
+          "modulus": 4294967309,
+          "inverse": 6003378248814972613,
+          "chains": 6,
+          "local_steps": 36,
+          "links": 30,
+          "serialized_bytes": 12389,
+          "serialized_lines": 74,
+          "header_bytes": 145,
+          "local_step_bytes": 7984,
+          "link_bytes": 4260,
+          "boundary_records": 72,
+          "unique_boundary_records": 42,
+          "max_live_boundaries": 1,
+          "max_live_local_steps": 1,
+          "max_live_links": 1,
+          "retained_derived_theorems": 0,
+          "checked": "yes"
+        },
+        {
+          "width": 7,
+          "modulus": 4294967311,
+          "inverse": 7460683158681218799,
+          "chains": 7,
+          "local_steps": 49,
+          "links": 42,
+          "serialized_bytes": 16989,
+          "serialized_lines": 99,
+          "header_bytes": 145,
+          "local_step_bytes": 10880,
+          "link_bytes": 5964,
+          "boundary_records": 98,
+          "unique_boundary_records": 56,
+          "max_live_boundaries": 1,
+          "max_live_local_steps": 1,
+          "max_live_links": 1,
+          "retained_derived_theorems": 0,
+          "checked": "yes"
+        },
+        {
+          "width": 8,
+          "modulus": 4294967313,
+          "inverse": 7659547712252080369,
+          "chains": 8,
+          "local_steps": 64,
+          "links": 56,
+          "serialized_bytes": 22333,
+          "serialized_lines": 128,
+          "header_bytes": 145,
+          "local_step_bytes": 14236,
+          "link_bytes": 7952,
+          "boundary_records": 128,
+          "unique_boundary_records": 72,
+          "max_live_boundaries": 1,
+          "max_live_local_steps": 1,
+          "max_live_links": 1,
+          "retained_derived_theorems": 0,
+          "checked": "yes"
+        },
+        {
+          "width": 9,
+          "modulus": 4294967315,
+          "inverse": 9555515628197759515,
+          "chains": 9,
+          "local_steps": 81,
+          "links": 72,
+          "serialized_bytes": 28411,
+          "serialized_lines": 161,
+          "header_bytes": 145,
+          "local_step_bytes": 18042,
+          "link_bytes": 10224,
+          "boundary_records": 162,
+          "unique_boundary_records": 90,
+          "max_live_boundaries": 1,
+          "max_live_local_steps": 1,
+          "max_live_links": 1,
+          "retained_derived_theorems": 0,
+          "checked": "yes"
+        },
+        {
+          "width": 10,
+          "modulus": 4294967317,
+          "inverse": 2426102395172015933,
+          "chains": 10,
+          "local_steps": 100,
+          "links": 90,
+          "serialized_bytes": 35342,
+          "serialized_lines": 198,
+          "header_bytes": 148,
+          "local_step_bytes": 22414,
+          "link_bytes": 12780,
+          "boundary_records": 200,
+          "unique_boundary_records": 110,
+          "max_live_boundaries": 1,
+          "max_live_local_steps": 1,
+          "max_live_links": 1,
+          "retained_derived_theorems": 0,
+          "checked": "yes"
+        },
+        {
+          "width": 11,
+          "modulus": 4294967319,
+          "inverse": 11298194857991681959,
+          "chains": 11,
+          "local_steps": 121,
+          "links": 110,
+          "serialized_bytes": 43119,
+          "serialized_lines": 239,
+          "header_bytes": 150,
+          "local_step_bytes": 27207,
+          "link_bytes": 15762,
+          "boundary_records": 242,
+          "unique_boundary_records": 132,
+          "max_live_boundaries": 1,
+          "max_live_local_steps": 1,
+          "max_live_links": 1,
+          "retained_derived_theorems": 0,
+          "checked": "yes"
+        },
+        {
+          "width": 12,
+          "modulus": 4294967321,
+          "inverse": 6080046846687796265,
+          "chains": 12,
+          "local_steps": 144,
+          "links": 132,
+          "serialized_bytes": 51435,
+          "serialized_lines": 284,
+          "header_bytes": 149,
+          "local_step_bytes": 32460,
+          "link_bytes": 18826,
+          "boundary_records": 288,
+          "unique_boundary_records": 156,
+          "max_live_boundaries": 1,
+          "max_live_local_steps": 1,
+          "max_live_links": 1,
+          "retained_derived_theorems": 0,
+          "checked": "yes"
+        },
+        {
+          "width": 13,
+          "modulus": 4294967323,
+          "inverse": 10653057963000584723,
+          "chains": 13,
+          "local_steps": 169,
+          "links": 156,
+          "serialized_bytes": 60773,
+          "serialized_lines": 333,
+          "header_bytes": 150,
+          "local_step_bytes": 38175,
+          "link_bytes": 22448,
+          "boundary_records": 338,
+          "unique_boundary_records": 182,
+          "max_live_boundaries": 1,
+          "max_live_local_steps": 1,
+          "max_live_links": 1,
+          "retained_derived_theorems": 0,
+          "checked": "yes"
+        },
+        {
+          "width": 14,
+          "modulus": 4294967325,
+          "inverse": 17613240774297829941,
+          "chains": 14,
+          "local_steps": 196,
+          "links": 182,
+          "serialized_bytes": 70734,
+          "serialized_lines": 386,
+          "header_bytes": 150,
+          "local_step_bytes": 44352,
+          "link_bytes": 26232,
+          "boundary_records": 392,
+          "unique_boundary_records": 210,
+          "max_live_boundaries": 1,
+          "max_live_local_steps": 1,
+          "max_live_links": 1,
+          "retained_derived_theorems": 0,
+          "checked": "yes"
+        },
+        {
+          "width": 15,
+          "modulus": 4294967327,
+          "inverse": 2533787947685084127,
+          "chains": 15,
+          "local_steps": 225,
+          "links": 210,
+          "serialized_bytes": 81242,
+          "serialized_lines": 443,
+          "header_bytes": 149,
+          "local_step_bytes": 50993,
+          "link_bytes": 30100,
+          "boundary_records": 450,
+          "unique_boundary_records": 240,
+          "max_live_boundaries": 1,
+          "max_live_local_steps": 1,
+          "max_live_links": 1,
+          "retained_derived_theorems": 0,
+          "checked": "yes"
+        },
+        {
+          "width": 16,
+          "modulus": 4294967329,
+          "inverse": 6572393664458228705,
+          "chains": 16,
+          "local_steps": 256,
+          "links": 240,
+          "serialized_bytes": 92687,
+          "serialized_lines": 504,
+          "header_bytes": 149,
+          "local_step_bytes": 58096,
+          "link_bytes": 34442,
+          "boundary_records": 512,
+          "unique_boundary_records": 272,
+          "max_live_boundaries": 1,
+          "max_live_local_steps": 1,
+          "max_live_links": 1,
+          "retained_derived_theorems": 0,
+          "checked": "yes"
+        }
+      ],
+      "summary": {
+        "summary_widths_4_9": {
+          "local_steps": "271",
+          "links": "232"
+        }
+      },
+      "refusal_demonstrations": {
+        "refusal_missing_link": "chain 0: missing link 1->2",
+        "refusal_overbroad_link": "chain 0: overbroad link 0->3 (must connect adjacent limbs)",
+        "refusal_carry_mismatch": "chain 0 limb 0: carry shared_carry mismatch expected=1 found=2",
+        "refusal_weight_mismatch": "chain 0 limb 1: weight mismatch expected=1 found=2",
+        "refusal_modulus_mismatch": "chain 0 limb 1: modulus relation modulus mismatch expected=4294967305 found=4294967307",
+        "refusal_step_order": "local step order is not canonical at index 1"
+      },
+      "classification": "structural/prototype certificate-data check; not a HOL Light kernel proof and not a measured RSA memory prediction",
+      "kernel_proofs_run": false,
+      "measured_rsa_memory": null
+    },
+    "arith_boundary": {
+      "source": "tools/arith_boundary.py",
+      "baseline_source": "tools/arith_boundary_baseline.json",
+      "check": "failed",
+      "refusals": [
+        {
+          "code": "unregistered-arith-module",
+          "detail": "src/tools/arith_derive/exact_int.rs is not declared in mod.rs"
+        }
+      ],
+      "emit": {
+        "path": "src/tools/emit.rs",
+        "bytes": 2056921,
+        "lines": 45068,
+        "raw_string_blocks": 213,
+        "raw_string_bytes": 447199,
+        "proof_string_blocks": 82,
+        "proof_string_bytes": 385893,
+        "pub_const_str": 20,
+        "macro_rules": 0
+      },
+      "dedicated_modules": {
+        "src/tools/arith_derive/mont_unguarded_primitives.rs": {
+          "bytes": 117021,
+          "lines": 2537,
+          "raw_string_blocks": 74,
+          "proof_string_blocks": 2,
+          "proof_string_bytes": 2394,
+          "pub_const_str": 76,
+          "macro_rules": 74
+        },
+        "src/tools/arith_derive/carry_graph.rs": {
+          "bytes": 99844,
+          "lines": 2729,
+          "raw_string_blocks": 0,
+          "proof_string_blocks": 0,
+          "proof_string_bytes": 0,
+          "pub_const_str": 0,
+          "macro_rules": 0
+        },
+        "src/tools/arith_derive/compact_certificate.rs": {
+          "bytes": 77327,
+          "lines": 2061,
+          "raw_string_blocks": 0,
+          "proof_string_blocks": 0,
+          "proof_string_bytes": 0,
+          "pub_const_str": 1,
+          "macro_rules": 0
+        },
+        "src/tools/arith_derive/cmadd_primitives.rs": {
+          "bytes": 28876,
+          "lines": 683,
+          "raw_string_blocks": 23,
+          "proof_string_blocks": 1,
+          "proof_string_bytes": 1249,
+          "pub_const_str": 22,
+          "macro_rules": 23
+        },
+        "src/tools/arith_derive/state_transition.rs": {
+          "bytes": 65942,
+          "lines": 1794,
+          "raw_string_blocks": 0,
+          "proof_string_blocks": 0,
+          "proof_string_bytes": 0,
+          "pub_const_str": 0,
+          "macro_rules": 0
+        },
+        "src/tools/arith_derive/pass_close_primitives.rs": {
+          "bytes": 24932,
+          "lines": 583,
+          "raw_string_blocks": 14,
+          "proof_string_blocks": 3,
+          "proof_string_bytes": 6404,
+          "pub_const_str": 14,
+          "macro_rules": 14
+        },
+        "src/tools/arith_derive/linear_certificate.rs": {
+          "bytes": 111619,
+          "lines": 2945,
+          "raw_string_blocks": 0,
+          "proof_string_blocks": 0,
+          "proof_string_bytes": 0,
+          "pub_const_str": 0,
+          "macro_rules": 0
+        },
+        "src/tools/arith_derive/check.rs": {
+          "bytes": 18107,
+          "lines": 448,
+          "raw_string_blocks": 0,
+          "proof_string_blocks": 0,
+          "proof_string_bytes": 0,
+          "pub_const_str": 0,
+          "macro_rules": 0
+        }
+      },
+      "arith_derive_all": {
+        "files": 61,
+        "bytes": 3338769,
+        "lines": 84601,
+        "proof_string_blocks": 8,
+        "proof_string_bytes": 29005
+      }
+    },
+    "sources": [
+      {
+        "path": "research/experiments/xcii695/scaling.json",
+        "role": "XCII.695 measured scaling",
+        "present": true,
+        "bytes": 30306,
+        "sha256": "842302690c547201d3912c0382677a18de91e23c226f5529d4d7d38cb638387a"
+      },
+      {
+        "path": "research/receipts/xcii706-montmul-preloaded-image.md",
+        "role": "XCII.706 preloaded image timing",
+        "present": true,
+        "bytes": 25101,
+        "sha256": "aaabaaa1163b3775dfdd9f930838c471fbed55216df230a693308466bf00caf6"
+      },
+      {
+        "path": "research/experiments/xcii708/prototype-report.txt",
+        "role": "XCII.708 prototype output",
+        "present": true,
+        "bytes": 5057,
+        "sha256": "f8f092f338b75d9fc330a34b46b0d8256ef22bd17b7447bd9f33d06c8589eaa0"
+      },
+      {
+        "path": "tools/arith_boundary_baseline.json",
+        "role": "arithmetic boundary baseline",
+        "present": true,
+        "bytes": 14238,
+        "sha256": "041689cb7ebe6e3c0c7054eda94739a6c4ca299be9aa9ab5a2798449e36ed8a3"
+      }
+    ]
+  },
+  "md": "# XCII.708 \u2014 RSA-sized width compact-certificate plan and compiler boundary\n\nTask **T11.112.9**, receipt **XCII.708**. Deterministic output of\n`research/experiments/xcii708/report.py`. No coverage, synthesis,\nkernel-proof or RSA-memory claim is made.\n\n## Measured scaling (XCII.695, widths 4..9)\n\n| n | verdict | cap | peak RSS (kB) | answer bytes | tactic lines | derived terms |\n|---:|---|---|---:|---:|---:|---:|\n| 4 | CheckedVerdict | 3G | 330,388 | 54416 | 1081 | 67 |\n| 5 | CheckedVerdict | 3G | 513,564 | 56618 | 1093 | 94 |\n| 6 | CheckedVerdict | 3G | 832,748 | 58749 | 1104 | 125 |\n| 7 | CheckedVerdict | 3G | 1,325,380 | 61130 | 1115 | 160 |\n| 8 | CheckedVerdict | 3G | 2,067,204 | 63761 | 1126 | 199 |\n| 9 | CheckedVerdict | 6G | 3,274,308 | 66809 | 1140 | 242 |\n\nEmpirical log-log fit over widths 4..9: slope `2.828396` (R^2 `0.986621`). The 8->9 local exponent is `3.904718` (RSS ratio `1.583931`).\n\n| step | RSS ratio | local exponent |\n|---|---:|---:|\n| 4 -> 5 | 1.554427 | 1.976785 |\n| 5 -> 6 | 1.621508 | 2.651121 |\n| 6 -> 7 | 1.591574 | 3.014735 |\n| 7 -> 8 | 1.559707 | 3.328788 |\n| 8 -> 9 | 1.583931 | 3.904718 |\n\n### Why a fixed extrapolation is not a measurement\n\nA fixed extrapolation is arithmetic from an empirical fit, not a measurement. The local exponent itself rises monotonically across the observed steps (1.976785, 2.651121, 3.014735, 3.328788, 3.904718), so the curve is not a fixed power law; there is only one closed run per width (no repeats/variance), the peak is a 0.5 s sampled group peak, width 9 used a 6G cap while widths 4..8 used 3G, and the family is synthetic only. Extrapolating to larger widths (including RSA-sized widths) would therefore be unmeasured.\n\nIllustrative ratios only (explicitly **hypothetical, unmeasured**; not an\nRSA memory prediction and not an absolute memory value):\n\n| width | ratio vs n=9 (fitted slope) | ratio vs n=9 (local exponent 8->9) | status |\n|---:|---:|---:|---|\n| 10 | 1.347163 | 1.508933 | hypothetical_unmeasured_not_a_memory_prediction |\n| 12 | 2.256193 | 3.075038 | hypothetical_unmeasured_not_a_memory_prediction |\n| 16 | 5.090406 | 9.455861 | hypothetical_unmeasured_not_a_memory_prediction |\n\n**RSA memory claim:** `None` (not made; no measured RSA memory data exists).\n\n## Preloaded HOL image (XCII.706): load wall time only\n\n| path | elapsed (s) | peak RSS (kB) |\n|---|---:|---:|\n| baseline committed helper load | 643.404 | 40,236 |\n| preloaded image | 47.366 | 40,068 |\n\nElapsed ratio `13.583668` (`596.038` s saved). Peak RSS difference `-168` kB. Preloaded image removes helper-module load wall time only; the measured peak RSS is essentially unchanged (not a proof-memory reduction). XCII.706 compared one width-4 capture; only the ~620 s Mont_help helper evaluation is removed, the base prelude/defs startup remains.\n\n## Compact per-limb certificate prototype (structural, not kernel proof)\n\nScope: structural/prototype certificate-data check; not a HOL Light kernel proof and not a measured RSA memory prediction.\n\n| width | local steps | links | serialized bytes | lines | max live boundaries | retained derived theorems |\n|---:|---:|---:|---:|---:|---:|---:|\n| 4 (concrete) | 16 | 12 | 5391 | 36 | 1 | 0 |\n| 5 (concrete) | 25 | 20 | 8549 | 53 | 1 | 0 |\n| 6 (concrete) | 36 | 30 | 12389 | 74 | 1 | 0 |\n| 7 (concrete) | 49 | 42 | 16989 | 99 | 1 | 0 |\n| 8 (concrete) | 64 | 56 | 22333 | 128 | 1 | 0 |\n| 9 (concrete) | 81 | 72 | 28411 | 161 | 1 | 0 |\n| 10 (structural) | 100 | 90 | 35342 | 198 | 1 | 0 |\n| 11 (structural) | 121 | 110 | 43119 | 239 | 1 | 0 |\n| 12 (structural) | 144 | 132 | 51435 | 284 | 1 | 0 |\n| 13 (structural) | 169 | 156 | 60773 | 333 | 1 | 0 |\n| 14 (structural) | 196 | 182 | 70734 | 386 | 1 | 0 |\n| 15 (structural) | 225 | 210 | 81242 | 443 | 1 | 0 |\n| 16 (structural) | 256 | 240 | 92687 | 504 | 1 | 0 |\n\nRefusal demonstrations:\n\n- `refusal_carry_mismatch`: `chain 0 limb 0: carry shared_carry mismatch expected=1 found=2`\n- `refusal_missing_link`: `chain 0: missing link 1->2`\n- `refusal_modulus_mismatch`: `chain 0 limb 1: modulus relation modulus mismatch expected=4294967305 found=4294967307`\n- `refusal_overbroad_link`: `chain 0: overbroad link 0->3 (must connect adjacent limbs)`\n- `refusal_step_order`: `local step order is not canonical at index 1`\n- `refusal_weight_mismatch`: `chain 0 limb 1: weight mismatch expected=1 found=2`\n\n## Arithmetic boundary audit (`tools/arith_boundary.py`)\n\nCheck: `failed`; refusals: `1`.\n\n`src/tools/emit.rs`: lines `45068`, bytes `2056921`, raw string blocks `213` (`447199` B), opaque proof-string blocks `82` (`385893` B), `macro_rules!` `0`.\n\n| dedicated module | lines | bytes | raw blocks | proof blocks | proof bytes | pub const &str | macro_rules |\n|---|---:|---:|---:|---:|---:|---:|---:|\n| `src/tools/arith_derive/mont_unguarded_primitives.rs` | 2537 | 117021 | 74 | 2 | 2394 | 76 | 74 |\n| `src/tools/arith_derive/carry_graph.rs` | 2729 | 99844 | 0 | 0 | 0 | 0 | 0 |\n| `src/tools/arith_derive/compact_certificate.rs` | 2061 | 77327 | 0 | 0 | 0 | 1 | 0 |\n| `src/tools/arith_derive/cmadd_primitives.rs` | 683 | 28876 | 23 | 1 | 1249 | 22 | 23 |\n| `src/tools/arith_derive/state_transition.rs` | 1794 | 65942 | 0 | 0 | 0 | 0 | 0 |\n| `src/tools/arith_derive/pass_close_primitives.rs` | 583 | 24932 | 14 | 3 | 6404 | 14 | 14 |\n| `src/tools/arith_derive/linear_certificate.rs` | 2945 | 111619 | 0 | 0 | 0 | 0 | 0 |\n| `src/tools/arith_derive/check.rs` | 448 | 18107 | 0 | 0 | 0 | 0 | 0 |\n\nAll `arith_derive` files: `61` files, `84601` lines, `3338769` bytes, proof-string blocks `8`.\n\n## Sources and digests\n\n| path | role | bytes | sha256 |\n|---|---|---:|---|\n| `research/experiments/xcii695/scaling.json` | XCII.695 measured scaling | 30306 | `842302690c547201d3912c0382677a18de91e23c226f5529d4d7d38cb638387a` |\n| `research/receipts/xcii706-montmul-preloaded-image.md` | XCII.706 preloaded image timing | 25101 | `aaabaaa1163b3775dfdd9f930838c471fbed55216df230a693308466bf00caf6` |\n| `research/experiments/xcii708/prototype-report.txt` | XCII.708 prototype output | 5057 | `f8f092f338b75d9fc330a34b46b0d8256ef22bd17b7447bd9f33d06c8589eaa0` |\n| `tools/arith_boundary_baseline.json` | arithmetic boundary baseline | 14238 | `041689cb7ebe6e3c0c7054eda94739a6c4ca299be9aa9ab5a2798449e36ed8a3` |\n",
+  "json": "{\n  \"arith_boundary\": {\n    \"arith_derive_all\": {\n      \"bytes\": 3338769,\n      \"files\": 61,\n      \"lines\": 84601,\n      \"proof_string_blocks\": 8,\n      \"proof_string_bytes\": 29005\n    },\n    \"baseline_source\": \"tools/arith_boundary_baseline.json\",\n    \"check\": \"failed\",\n    \"dedicated_modules\": {\n      \"src/tools/arith_derive/carry_graph.rs\": {\n        \"bytes\": 99844,\n        \"lines\": 2729,\n        \"macro_rules\": 0,\n        \"proof_string_blocks\": 0,\n        \"proof_string_bytes\": 0,\n        \"pub_const_str\": 0,\n        \"raw_string_blocks\": 0\n      },\n      \"src/tools/arith_derive/check.rs\": {\n        \"bytes\": 18107,\n        \"lines\": 448,\n        \"macro_rules\": 0,\n        \"proof_string_blocks\": 0,\n        \"proof_string_bytes\": 0,\n        \"pub_const_str\": 0,\n        \"raw_string_blocks\": 0\n      },\n      \"src/tools/arith_derive/cmadd_primitives.rs\": {\n        \"bytes\": 28876,\n        \"lines\": 683,\n        \"macro_rules\": 23,\n        \"proof_string_blocks\": 1,\n        \"proof_string_bytes\": 1249,\n        \"pub_const_str\": 22,\n        \"raw_string_blocks\": 23\n      },\n      \"src/tools/arith_derive/compact_certificate.rs\": {\n        \"bytes\": 77327,\n        \"lines\": 2061,\n        \"macro_rules\": 0,\n        \"proof_string_blocks\": 0,\n        \"proof_string_bytes\": 0,\n        \"pub_const_str\": 1,\n        \"raw_string_blocks\": 0\n      },\n      \"src/tools/arith_derive/linear_certificate.rs\": {\n        \"bytes\": 111619,\n        \"lines\": 2945,\n        \"macro_rules\": 0,\n        \"proof_string_blocks\": 0,\n        \"proof_string_bytes\": 0,\n        \"pub_const_str\": 0,\n        \"raw_string_blocks\": 0\n      },\n      \"src/tools/arith_derive/mont_unguarded_primitives.rs\": {\n        \"bytes\": 117021,\n        \"lines\": 2537,\n        \"macro_rules\": 74,\n        \"proof_string_blocks\": 2,\n        \"proof_string_bytes\": 2394,\n        \"pub_const_str\": 76,\n        \"raw_string_blocks\": 74\n      },\n      \"src/tools/arith_derive/pass_close_primitives.rs\": {\n        \"bytes\": 24932,\n        \"lines\": 583,\n        \"macro_rules\": 14,\n        \"proof_string_blocks\": 3,\n        \"proof_string_bytes\": 6404,\n        \"pub_const_str\": 14,\n        \"raw_string_blocks\": 14\n      },\n      \"src/tools/arith_derive/state_transition.rs\": {\n        \"bytes\": 65942,\n        \"lines\": 1794,\n        \"macro_rules\": 0,\n        \"proof_string_blocks\": 0,\n        \"proof_string_bytes\": 0,\n        \"pub_const_str\": 0,\n        \"raw_string_blocks\": 0\n      }\n    },\n    \"emit\": {\n      \"bytes\": 2056921,\n      \"lines\": 45068,\n      \"macro_rules\": 0,\n      \"path\": \"src/tools/emit.rs\",\n      \"proof_string_blocks\": 82,\n      \"proof_string_bytes\": 385893,\n      \"pub_const_str\": 20,\n      \"raw_string_blocks\": 213,\n      \"raw_string_bytes\": 447199\n    },\n    \"refusals\": [\n      {\n        \"code\": \"unregistered-arith-module\",\n        \"detail\": \"src/tools/arith_derive/exact_int.rs is not declared in mod.rs\"\n      }\n    ],\n    \"source\": \"tools/arith_boundary.py\"\n  },\n  \"compact_certificate_prototype\": {\n    \"classification\": \"structural/prototype certificate-data check; not a HOL Light kernel proof and not a measured RSA memory prediction\",\n    \"concrete_widths\": [\n      4,\n      5,\n      6,\n      7,\n      8,\n      9\n    ],\n    \"kernel_proofs_run\": false,\n    \"measured_rsa_memory\": null,\n    \"refusal_demonstrations\": {\n      \"refusal_carry_mismatch\": \"chain 0 limb 0: carry shared_carry mismatch expected=1 found=2\",\n      \"refusal_missing_link\": \"chain 0: missing link 1->2\",\n      \"refusal_modulus_mismatch\": \"chain 0 limb 1: modulus relation modulus mismatch expected=4294967305 found=4294967307\",\n      \"refusal_overbroad_link\": \"chain 0: overbroad link 0->3 (must connect adjacent limbs)\",\n      \"refusal_step_order\": \"local step order is not canonical at index 1\",\n      \"refusal_weight_mismatch\": \"chain 0 limb 1: weight mismatch expected=1 found=2\"\n    },\n    \"scope\": \"structural_synthetic_certificate_data_not_kernel_proof_not_measured_rsa_memory\",\n    \"source\": \"research/experiments/xcii708/prototype-report.txt\",\n    \"structural_only_widths\": [\n      10,\n      11,\n      12,\n      13,\n      14,\n      15,\n      16\n    ],\n    \"summary\": {\n      \"summary_widths_4_9\": {\n        \"links\": \"232\",\n        \"local_steps\": \"271\"\n      }\n    },\n    \"widths\": [\n      {\n        \"boundary_records\": 32,\n        \"chains\": 4,\n        \"checked\": \"yes\",\n        \"header_bytes\": 145,\n        \"inverse\": 1594163068045332025,\n        \"link_bytes\": 1704,\n        \"links\": 12,\n        \"local_step_bytes\": 3542,\n        \"local_steps\": 16,\n        \"max_live_boundaries\": 1,\n        \"max_live_links\": 1,\n        \"max_live_local_steps\": 1,\n        \"modulus\": 4294967305,\n        \"retained_derived_theorems\": 0,\n        \"serialized_bytes\": 5391,\n        \"serialized_lines\": 36,\n        \"unique_boundary_records\": 20,\n        \"width\": 4\n      },\n      {\n        \"boundary_records\": 50,\n        \"chains\": 5,\n        \"checked\": \"yes\",\n        \"header_bytes\": 146,\n        \"inverse\": 15550147896810572707,\n        \"link_bytes\": 2860,\n        \"links\": 20,\n        \"local_step_bytes\": 5543,\n        \"local_steps\": 25,\n        \"max_live_boundaries\": 1,\n        \"max_live_links\": 1,\n        \"max_live_local_steps\": 1,\n        \"modulus\": 4294967307,\n        \"retained_derived_theorems\": 0,\n        \"serialized_bytes\": 8549,\n        \"serialized_lines\": 53,\n        \"unique_boundary_records\": 30,\n        \"width\": 5\n      },\n      {\n        \"boundary_records\": 72,\n        \"chains\": 6,\n        \"checked\": \"yes\",\n        \"header_bytes\": 145,\n        \"inverse\": 6003378248814972613,\n        \"link_bytes\": 4260,\n        \"links\": 30,\n        \"local_step_bytes\": 7984,\n        \"local_steps\": 36,\n        \"max_live_boundaries\": 1,\n        \"max_live_links\": 1,\n        \"max_live_local_steps\": 1,\n        \"modulus\": 4294967309,\n        \"retained_derived_theorems\": 0,\n        \"serialized_bytes\": 12389,\n        \"serialized_lines\": 74,\n        \"unique_boundary_records\": 42,\n        \"width\": 6\n      },\n      {\n        \"boundary_records\": 98,\n        \"chains\": 7,\n        \"checked\": \"yes\",\n        \"header_bytes\": 145,\n        \"inverse\": 7460683158681218799,\n        \"link_bytes\": 5964,\n        \"links\": 42,\n        \"local_step_bytes\": 10880,\n        \"local_steps\": 49,\n        \"max_live_boundaries\": 1,\n        \"max_live_links\": 1,\n        \"max_live_local_steps\": 1,\n        \"modulus\": 4294967311,\n        \"retained_derived_theorems\": 0,\n        \"serialized_bytes\": 16989,\n        \"serialized_lines\": 99,\n        \"unique_boundary_records\": 56,\n        \"width\": 7\n      },\n      {\n        \"boundary_records\": 128,\n        \"chains\": 8,\n        \"checked\": \"yes\",\n        \"header_bytes\": 145,\n        \"inverse\": 7659547712252080369,\n        \"link_bytes\": 7952,\n        \"links\": 56,\n        \"local_step_bytes\": 14236,\n        \"local_steps\": 64,\n        \"max_live_boundaries\": 1,\n        \"max_live_links\": 1,\n        \"max_live_local_steps\": 1,\n        \"modulus\": 4294967313,\n        \"retained_derived_theorems\": 0,\n        \"serialized_bytes\": 22333,\n        \"serialized_lines\": 128,\n        \"unique_boundary_records\": 72,\n        \"width\": 8\n      },\n      {\n        \"boundary_records\": 162,\n        \"chains\": 9,\n        \"checked\": \"yes\",\n        \"header_bytes\": 145,\n        \"inverse\": 9555515628197759515,\n        \"link_bytes\": 10224,\n        \"links\": 72,\n        \"local_step_bytes\": 18042,\n        \"local_steps\": 81,\n        \"max_live_boundaries\": 1,\n        \"max_live_links\": 1,\n        \"max_live_local_steps\": 1,\n        \"modulus\": 4294967315,\n        \"retained_derived_theorems\": 0,\n        \"serialized_bytes\": 28411,\n        \"serialized_lines\": 161,\n        \"unique_boundary_records\": 90,\n        \"width\": 9\n      },\n      {\n        \"boundary_records\": 200,\n        \"chains\": 10,\n        \"checked\": \"yes\",\n        \"header_bytes\": 148,\n        \"inverse\": 2426102395172015933,\n        \"link_bytes\": 12780,\n        \"links\": 90,\n        \"local_step_bytes\": 22414,\n        \"local_steps\": 100,\n        \"max_live_boundaries\": 1,\n        \"max_live_links\": 1,\n        \"max_live_local_steps\": 1,\n        \"modulus\": 4294967317,\n        \"retained_derived_theorems\": 0,\n        \"serialized_bytes\": 35342,\n        \"serialized_lines\": 198,\n        \"unique_boundary_records\": 110,\n        \"width\": 10\n      },\n      {\n        \"boundary_records\": 242,\n        \"chains\": 11,\n        \"checked\": \"yes\",\n        \"header_bytes\": 150,\n        \"inverse\": 11298194857991681959,\n        \"link_bytes\": 15762,\n        \"links\": 110,\n        \"local_step_bytes\": 27207,\n        \"local_steps\": 121,\n        \"max_live_boundaries\": 1,\n        \"max_live_links\": 1,\n        \"max_live_local_steps\": 1,\n        \"modulus\": 4294967319,\n        \"retained_derived_theorems\": 0,\n        \"serialized_bytes\": 43119,\n        \"serialized_lines\": 239,\n        \"unique_boundary_records\": 132,\n        \"width\": 11\n      },\n      {\n        \"boundary_records\": 288,\n        \"chains\": 12,\n        \"checked\": \"yes\",\n        \"header_bytes\": 149,\n        \"inverse\": 6080046846687796265,\n        \"link_bytes\": 18826,\n        \"links\": 132,\n        \"local_step_bytes\": 32460,\n        \"local_steps\": 144,\n        \"max_live_boundaries\": 1,\n        \"max_live_links\": 1,\n        \"max_live_local_steps\": 1,\n        \"modulus\": 4294967321,\n        \"retained_derived_theorems\": 0,\n        \"serialized_bytes\": 51435,\n        \"serialized_lines\": 284,\n        \"unique_boundary_records\": 156,\n        \"width\": 12\n      },\n      {\n        \"boundary_records\": 338,\n        \"chains\": 13,\n        \"checked\": \"yes\",\n        \"header_bytes\": 150,\n        \"inverse\": 10653057963000584723,\n        \"link_bytes\": 22448,\n        \"links\": 156,\n        \"local_step_bytes\": 38175,\n        \"local_steps\": 169,\n        \"max_live_boundaries\": 1,\n        \"max_live_links\": 1,\n        \"max_live_local_steps\": 1,\n        \"modulus\": 4294967323,\n        \"retained_derived_theorems\": 0,\n        \"serialized_bytes\": 60773,\n        \"serialized_lines\": 333,\n        \"unique_boundary_records\": 182,\n        \"width\": 13\n      },\n      {\n        \"boundary_records\": 392,\n        \"chains\": 14,\n        \"checked\": \"yes\",\n        \"header_bytes\": 150,\n        \"inverse\": 17613240774297829941,\n        \"link_bytes\": 26232,\n        \"links\": 182,\n        \"local_step_bytes\": 44352,\n        \"local_steps\": 196,\n        \"max_live_boundaries\": 1,\n        \"max_live_links\": 1,\n        \"max_live_local_steps\": 1,\n        \"modulus\": 4294967325,\n        \"retained_derived_theorems\": 0,\n        \"serialized_bytes\": 70734,\n        \"serialized_lines\": 386,\n        \"unique_boundary_records\": 210,\n        \"width\": 14\n      },\n      {\n        \"boundary_records\": 450,\n        \"chains\": 15,\n        \"checked\": \"yes\",\n        \"header_bytes\": 149,\n        \"inverse\": 2533787947685084127,\n        \"link_bytes\": 30100,\n        \"links\": 210,\n        \"local_step_bytes\": 50993,\n        \"local_steps\": 225,\n        \"max_live_boundaries\": 1,\n        \"max_live_links\": 1,\n        \"max_live_local_steps\": 1,\n        \"modulus\": 4294967327,\n        \"retained_derived_theorems\": 0,\n        \"serialized_bytes\": 81242,\n        \"serialized_lines\": 443,\n        \"unique_boundary_records\": 240,\n        \"width\": 15\n      },\n      {\n        \"boundary_records\": 512,\n        \"chains\": 16,\n        \"checked\": \"yes\",\n        \"header_bytes\": 149,\n        \"inverse\": 6572393664458228705,\n        \"link_bytes\": 34442,\n        \"links\": 240,\n        \"local_step_bytes\": 58096,\n        \"local_steps\": 256,\n        \"max_live_boundaries\": 1,\n        \"max_live_links\": 1,\n        \"max_live_local_steps\": 1,\n        \"modulus\": 4294967329,\n        \"retained_derived_theorems\": 0,\n        \"serialized_bytes\": 92687,\n        \"serialized_lines\": 504,\n        \"unique_boundary_records\": 272,\n        \"width\": 16\n      }\n    ]\n  },\n  \"extrapolation_honesty\": {\n    \"explanation\": \"A fixed extrapolation is arithmetic from an empirical fit, not a measurement. The local exponent itself rises monotonically across the observed steps (1.976785, 2.651121, 3.014735, 3.328788, 3.904718), so the curve is not a fixed power law; there is only one closed run per width (no repeats/variance), the peak is a 0.5 s sampled group peak, width 9 used a 6G cap while widths 4..8 used 3G, and the family is synthetic only. Extrapolating to larger widths (including RSA-sized widths) would therefore be unmeasured.\",\n    \"illustrative_ratios_only\": [\n      {\n        \"ratio_vs_width_9_using_fitted_slope_2_828396\": 1.347163,\n        \"ratio_vs_width_9_using_local_exponent_3_904718\": 1.508933,\n        \"status\": \"hypothetical_unmeasured_not_a_memory_prediction\",\n        \"width\": 10\n      },\n      {\n        \"ratio_vs_width_9_using_fitted_slope_2_828396\": 2.256193,\n        \"ratio_vs_width_9_using_local_exponent_3_904718\": 3.075038,\n        \"status\": \"hypothetical_unmeasured_not_a_memory_prediction\",\n        \"width\": 12\n      },\n      {\n        \"ratio_vs_width_9_using_fitted_slope_2_828396\": 5.090406,\n        \"ratio_vs_width_9_using_local_exponent_3_904718\": 9.455861,\n        \"status\": \"hypothetical_unmeasured_not_a_memory_prediction\",\n        \"width\": 16\n      }\n    ],\n    \"local_exponent_8_to_9\": 3.904718,\n    \"measured_local_exponent_rising\": true,\n    \"rsa_memory_claim\": null,\n    \"rsa_memory_claim_status\": \"not made; no measured RSA memory data exists\"\n  },\n  \"preloaded_image\": {\n    \"baseline_commit_helper_load_elapsed_s\": 643.404,\n    \"baseline_commit_helper_load_peak_rss_kb\": 40236,\n    \"elapsed_ratio_baseline_over_preloaded\": 13.583668,\n    \"elapsed_saved_s\": 596.038,\n    \"interpretation\": \"Preloaded image removes helper-module load wall time only; the measured peak RSS is essentially unchanged (not a proof-memory reduction)\",\n    \"measurement_status\": \"measured_in_receipt_xcii706_width4_capture\",\n    \"peak_rss_difference_kb\": -168,\n    \"preloaded_image_elapsed_s\": 47.366,\n    \"preloaded_image_peak_rss_kb\": 40068,\n    \"scope_note\": \"XCII.706 compared one width-4 capture; only the ~620 s Mont_help helper evaluation is removed, the base prelude/defs startup remains\",\n    \"source\": \"research/receipts/xcii706-montmul-preloaded-image.md\"\n  },\n  \"scaling_measured\": {\n    \"consecutive_ratios\": [\n      {\n        \"bytes_ratio\": 1.040466,\n        \"from\": 4,\n        \"local_exponent\": 1.976785,\n        \"rss_ratio\": 1.554427,\n        \"to\": 5\n      },\n      {\n        \"bytes_ratio\": 1.037638,\n        \"from\": 5,\n        \"local_exponent\": 2.651121,\n        \"rss_ratio\": 1.621508,\n        \"to\": 6\n      },\n      {\n        \"bytes_ratio\": 1.040528,\n        \"from\": 6,\n        \"local_exponent\": 3.014735,\n        \"rss_ratio\": 1.591574,\n        \"to\": 7\n      },\n      {\n        \"bytes_ratio\": 1.043039,\n        \"from\": 7,\n        \"local_exponent\": 3.328788,\n        \"rss_ratio\": 1.559707,\n        \"to\": 8\n      },\n      {\n        \"bytes_ratio\": 1.047804,\n        \"from\": 8,\n        \"local_exponent\": 3.904718,\n        \"rss_ratio\": 1.583931,\n        \"to\": 9\n      }\n    ],\n    \"fits_are_empirical_for\": \"synthetic constant family C = 2^32 + (2n+1), widths 4..9 only\",\n    \"fitted_r2_rss_4_9\": 0.986621,\n    \"fitted_slope_rss_4_9\": 2.828396,\n    \"local_exponent_8_to_9\": 3.904718,\n    \"missing_data_limits\": [\n      \"Only six widths (n=4..9) exist and each width has a single historical closed run; no repeats, variance, or confidence interval is available.\",\n      \"Peak RSS is cap.sh sampled_group_peak_rss_kb (0.5 s sample) and equals max_process_vmhwm_kb in every stored log; the sample can miss a shorter peak.\",\n      \"Widths 4..8 closed under the recorded 3G cap; width 9 closed only under the recorded 6G cap (its 3G run capped at rc=134, peak 2,879,128 kB), so the width-9 peak is measured under a different cap.\",\n      \"Stored .bench run logs are git-ignored scratch; their paths and digests are recorded, and committed receipts XCII.637/XCII.638 supply the table values and cross-checks.\",\n      \"Width-9 capped runs printed CELL_DERIVED, PINS, LOWS and then aborted before BNDS/TOP_SPLITS/ROUND_DERIVED/TOP_ZEROS/DERIVED_TOTAL/FINAL_HYPS; those fields are absent in the failed-run records.\",\n      \"Historical logs contain no wall-clock timing and no phase-resolved memory profile; constructor generation timing is measured separately (constructor-timing.json) and is host-dependent.\",\n      \"The fitted exponent is empirical over the synthetic constant family C = 2^32 + (2n+1) and widths 4..9 only; it is not a prediction for other widths, moduli, or assembly shapes.\"\n    ],\n    \"rss_ratio_8_to_9\": 1.583931,\n    \"source\": \"research/experiments/xcii695/scaling.json\",\n    \"widths\": [\n      {\n        \"answer_bytes\": 54416,\n        \"answer_sha256\": \"47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef\",\n        \"cap\": \"3G\",\n        \"derived_terms\": 67,\n        \"n\": 4,\n        \"peak_rss_kb\": 330388,\n        \"product_cells\": 16,\n        \"tactic_lines\": 1081,\n        \"verdict\": \"CheckedVerdict\"\n      },\n      {\n        \"answer_bytes\": 56618,\n        \"answer_sha256\": \"29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211\",\n        \"cap\": \"3G\",\n        \"derived_terms\": 94,\n        \"n\": 5,\n        \"peak_rss_kb\": 513564,\n        \"product_cells\": 25,\n        \"tactic_lines\": 1093,\n        \"verdict\": \"CheckedVerdict\"\n      },\n      {\n        \"answer_bytes\": 58749,\n        \"answer_sha256\": \"a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4\",\n        \"cap\": \"3G\",\n        \"derived_terms\": 125,\n        \"n\": 6,\n        \"peak_rss_kb\": 832748,\n        \"product_cells\": 36,\n        \"tactic_lines\": 1104,\n        \"verdict\": \"CheckedVerdict\"\n      },\n      {\n        \"answer_bytes\": 61130,\n        \"answer_sha256\": \"82e00d007e6472ba0daf106ff83573e041cd59f7e7917a28a177a36d0739cb09\",\n        \"cap\": \"3G\",\n        \"derived_terms\": 160,\n        \"n\": 7,\n        \"peak_rss_kb\": 1325380,\n        \"product_cells\": 49,\n        \"tactic_lines\": 1115,\n        \"verdict\": \"CheckedVerdict\"\n      },\n      {\n        \"answer_bytes\": 63761,\n        \"answer_sha256\": \"4fb57ed21f673312517a5cdb4d332baa50202e7d2e6d412bd8152a3000e79517\",\n        \"cap\": \"3G\",\n        \"derived_terms\": 199,\n        \"n\": 8,\n        \"peak_rss_kb\": 2067204,\n        \"product_cells\": 64,\n        \"tactic_lines\": 1126,\n        \"verdict\": \"CheckedVerdict\"\n      },\n      {\n        \"answer_bytes\": 66809,\n        \"answer_sha256\": \"801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200\",\n        \"cap\": \"6G\",\n        \"derived_terms\": 242,\n        \"n\": 9,\n        \"peak_rss_kb\": 3274308,\n        \"product_cells\": 81,\n        \"tactic_lines\": 1140,\n        \"verdict\": \"CheckedVerdict\"\n      }\n    ]\n  },\n  \"schema\": \"tekmerion.xcii708-rsa-compact-certificate-plan/1\",\n  \"scope\": \"Honest scaling record, sparse per-limb compact-certificate prototype/interface record, and arithmetic-boundary audit. No coverage, synthesis, kernel-proof or RSA-memory claim is made.\",\n  \"sources\": [\n    {\n      \"bytes\": 30306,\n      \"path\": \"research/experiments/xcii695/scaling.json\",\n      \"present\": true,\n      \"role\": \"XCII.695 measured scaling\",\n      \"sha256\": \"842302690c547201d3912c0382677a18de91e23c226f5529d4d7d38cb638387a\"\n    },\n    {\n      \"bytes\": 25101,\n      \"path\": \"research/receipts/xcii706-montmul-preloaded-image.md\",\n      \"present\": true,\n      \"role\": \"XCII.706 preloaded image timing\",\n      \"sha256\": \"aaabaaa1163b3775dfdd9f930838c471fbed55216df230a693308466bf00caf6\"\n    },\n    {\n      \"bytes\": 5057,\n      \"path\": \"research/experiments/xcii708/prototype-report.txt\",\n      \"present\": true,\n      \"role\": \"XCII.708 prototype output\",\n      \"sha256\": \"f8f092f338b75d9fc330a34b46b0d8256ef22bd17b7447bd9f33d06c8589eaa0\"\n    },\n    {\n      \"bytes\": 14238,\n      \"path\": \"tools/arith_boundary_baseline.json\",\n      \"present\": true,\n      \"role\": \"arithmetic boundary baseline\",\n      \"sha256\": \"041689cb7ebe6e3c0c7054eda94739a6c4ca299be9aa9ab5a2798449e36ed8a3\"\n    }\n  ],\n  \"task\": \"T11.112.9\"\n}\n"
+}

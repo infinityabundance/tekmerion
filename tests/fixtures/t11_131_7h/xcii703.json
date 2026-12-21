@@ -1,0 +1,180 @@
+{
+  "freeze_state": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6",
+    "git_revision": "93be2ec142a746b983c2f6a7d2a9ce40bd9d149a",
+    "checks": [
+      {
+        "label": "emit",
+        "path": "target/release/emit",
+        "expected_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+        "live_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+        "expected_bytes": 6174872,
+        "live_bytes": 6174872,
+        "match": true
+      },
+      {
+        "label": "emit_x86",
+        "path": "target/release/emit_x86",
+        "expected_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+        "live_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+        "expected_bytes": 6321592,
+        "live_bytes": 6321592,
+        "match": true
+      },
+      {
+        "label": "Cargo.lock",
+        "path": "Cargo.lock",
+        "expected_sha256": "781ef65a3df82b5a15f9ab612714d844a743b6d22474e208afc698923a5e8859",
+        "live_sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0",
+        "expected_bytes": 2392,
+        "live_bytes": 2401,
+        "match": false
+      }
+    ],
+    "match": false
+  },
+  "classify_refusal": [
+    {
+      "label": "empty",
+      "text": "",
+      "class": "none",
+      "text_out": null
+    },
+    {
+      "label": "spaces",
+      "text": "  \n ",
+      "class": "none",
+      "text_out": null
+    },
+    {
+      "label": "shape",
+      "text": "error: CMADD-SHAPE-REFUSED: bad",
+      "class": "cmadd-shape-refused",
+      "text_out": "error: CMADD-SHAPE-REFUSED: bad"
+    },
+    {
+      "label": "at_close",
+      "text": "REFUSED at close: whatever",
+      "class": "refused-at-close",
+      "text_out": "REFUSED at close: whatever"
+    },
+    {
+      "label": "refused",
+      "text": "refused: something",
+      "class": "refused-other",
+      "text_out": "refused: something"
+    },
+    {
+      "label": "other",
+      "text": "random failure",
+      "class": "other-error",
+      "text_out": "random failure"
+    }
+  ],
+  "parse_output_cases": [
+    {
+      "name": "checked_admitted",
+      "text": "cap.sh: group=1 rc=0 x\n===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=abc conclusion_sha256=def\n===CLOSED===\n===EXEC CTOR===\nsealed: ADMITTED\ncap.sh: group=2 rc=0 y\n",
+      "expected": {
+        "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=abc conclusion_sha256=def",
+        "status": "checked",
+        "hyp": "0",
+        "frees": "0",
+        "axiom_mask": "1,2,3",
+        "conclusion_sha256": "def",
+        "verdict_object_sha256": "abc",
+        "axiom_mask_ok": true,
+        "closed": true,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": "cap.sh: group=1 rc=0 x",
+        "outer_cap_line": "cap.sh: group=2 rc=0 y",
+        "kernel_rc": 0,
+        "admission_class": "Admitted",
+        "rejection_line": null,
+        "cap_lines": [
+          "cap.sh: group=1 rc=0 x",
+          "cap.sh: group=2 rc=0 y"
+        ]
+      }
+    },
+    {
+      "name": "rejected",
+      "text": "===EXEC CTOR===\nRejection: ObjectMismatch reason here\n===END===\n",
+      "expected": {
+        "verdict_line": null,
+        "status": null,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "conclusion_sha256": null,
+        "verdict_object_sha256": null,
+        "axiom_mask_ok": false,
+        "closed": false,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": null,
+        "outer_cap_line": null,
+        "kernel_rc": null,
+        "admission_class": "ObjectMismatch",
+        "rejection_line": "Rejection: ObjectMismatch reason here",
+        "cap_lines": []
+      }
+    },
+    {
+      "name": "tactic_residual",
+      "text": "cap.sh: group=1 rc=1 x\n===TACTIC EXCEPTION=== tactic boom\n===RESIDUAL=== goal1\n===END===\n===EXEC CTOR===\nsealed: REFUSED\n",
+      "expected": {
+        "verdict_line": null,
+        "status": null,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "conclusion_sha256": null,
+        "verdict_object_sha256": null,
+        "axiom_mask_ok": false,
+        "closed": false,
+        "residual_marker": true,
+        "tactic_exception": true,
+        "kernel_cap_line": "cap.sh: group=1 rc=1 x",
+        "outer_cap_line": null,
+        "kernel_rc": 1,
+        "admission_class": "refused-other",
+        "rejection_line": null,
+        "cap_lines": [
+          "cap.sh: group=1 rc=1 x"
+        ]
+      }
+    },
+    {
+      "name": "no_verdict",
+      "text": "random output\ncap.sh: group=3 rc=124 timeout\n",
+      "expected": {
+        "verdict_line": null,
+        "status": null,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "conclusion_sha256": null,
+        "verdict_object_sha256": null,
+        "axiom_mask_ok": false,
+        "closed": false,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": "cap.sh: group=3 rc=124 timeout",
+        "outer_cap_line": null,
+        "kernel_rc": 124,
+        "admission_class": "not-adjudicated",
+        "rejection_line": null,
+        "cap_lines": [
+          "cap.sh: group=3 rc=124 timeout"
+        ]
+      }
+    }
+  ],
+  "reemit_refusal": {
+    "rc": 2,
+    "stderr_head": "reemit: frozen engine does not match research/sealed/frozen.json\n"
+  }
+}

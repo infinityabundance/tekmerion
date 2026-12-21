@@ -1,0 +1,2208 @@
+{
+  "experiment": "XCII.691",
+  "tag": "xcii691",
+  "operators": [
+    "register_permutation",
+    "instruction_substitution"
+  ],
+  "manifest_plan": [
+    {
+      "operator": "register_permutation",
+      "index": 0,
+      "candidate_index": 0,
+      "seed": 6911,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_register_permutation_000.o",
+      "object_sha256": "79d1d4e47d381620c56fe15f36e1e0cdd87e7a8c1817eb96cbe6f1ce080a3aca",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/register_permutation_000.query",
+      "query_sha256": "92129be4927d0791986c6662c3476e34006f40267ef0f652c45574c211eeb6b4",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_exit_label": "0x7f",
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii691/answer/register_permutation_000.generated.answer",
+      "answer_sha256": "990e8aa7b11f69919a696b781bcd2e479d99770765be45a479ee11a47f416a64",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 0,
+        "role_map": {
+          "i": "r10",
+          "h": "r13",
+          "r": "r11"
+        },
+        "save_slot": "r13",
+        "callee_saved_used": "r13",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r13d",
+          "ishort": "r10d"
+        },
+        "changed_lines": [
+          {
+            "line": 38,
+            "field": "define:h",
+            "old": "r11",
+            "new": "r13",
+            "text": "#define h r13"
+          },
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r11",
+            "text": "#define r r11"
+          },
+          {
+            "line": 42,
+            "field": "define:hshort",
+            "old": "r11d",
+            "new": "r13d",
+            "text": "#define hshort r13d"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r13",
+            "text": "        CFI_PUSH(r13)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r13",
+            "text": "        CFI_POP(r13)"
+          }
+        ],
+        "changed_line_count": 5,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r13_r11.S\n@@ -35,11 +35,11 @@\n #define x r8\n \n #define i r10\n-#define h r11\n+#define h r13\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n+#define hshort r13d\n #define ishort r10d\n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r13)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r13)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 1,
+      "candidate_index": 1,
+      "seed": 6911,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_register_permutation_001.o",
+      "object_sha256": "5a9467549f1d60b5442b81b5a6c3a6a1dc9d55ab0ebeeaa7cf8b629ee9f94ffc",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/register_permutation_001.query",
+      "query_sha256": "92129be4927d0791986c6662c3476e34006f40267ef0f652c45574c211eeb6b4",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_exit_label": "0x7f",
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii691/answer/register_permutation_001.generated.answer",
+      "answer_sha256": "30c4d86fc9543306904b7fa6ebb73365363b2781f6d4678bac00ea46de095dbb",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 1,
+        "role_map": {
+          "i": "r12",
+          "h": "r10",
+          "r": "r11"
+        },
+        "save_slot": "r12",
+        "callee_saved_used": "r12",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r12d"
+        },
+        "changed_lines": [
+          {
+            "line": 37,
+            "field": "define:i",
+            "old": "r10",
+            "new": "r12",
+            "text": "#define i r12"
+          },
+          {
+            "line": 38,
+            "field": "define:h",
+            "old": "r11",
+            "new": "r10",
+            "text": "#define h r10"
+          },
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r11",
+            "text": "#define r r11"
+          },
+          {
+            "line": 42,
+            "field": "define:hshort",
+            "old": "r11d",
+            "new": "r10d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "line": 43,
+            "field": "define:ishort",
+            "old": "r10d",
+            "new": "r12d",
+            "text": "#define ishort r12d"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r12",
+            "text": "        CFI_PUSH(r12)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r12",
+            "text": "        CFI_POP(r12)"
+          }
+        ],
+        "changed_line_count": 7,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r12_r10_r11.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r12\n+#define h r10\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r12d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r12)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r12)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 2,
+      "candidate_index": 2,
+      "seed": 6911,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_register_permutation_002.o",
+      "object_sha256": "233f450cf9d40603678875473943ecb8b563bcc7a51e4ef5c6998f490e4f16ac",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/register_permutation_002.query",
+      "query_sha256": "92129be4927d0791986c6662c3476e34006f40267ef0f652c45574c211eeb6b4",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_exit_label": "0x7f",
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii691/answer/register_permutation_002.generated.answer",
+      "answer_sha256": "1b07255b1a6b487f0c5da6c2fb0b91056aff9a38c90ae9a9a706668f7f1d93ca",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 2,
+        "role_map": {
+          "i": "r10",
+          "h": "r11",
+          "r": "r13"
+        },
+        "save_slot": "r13",
+        "callee_saved_used": "r13",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r10d"
+        },
+        "changed_lines": [
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r13",
+            "text": "#define r r13"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r13",
+            "text": "        CFI_PUSH(r13)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r13",
+            "text": "        CFI_POP(r13)"
+          }
+        ],
+        "changed_line_count": 3,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r11_r13.S\n@@ -37,7 +37,7 @@\n #define i r10\n #define h r11\n \n-#define r rbx\n+#define r r13\n \n #define hshort r11d\n #define ishort r10d\n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r13)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r13)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 3,
+      "candidate_index": 3,
+      "seed": 6911,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_register_permutation_003.o",
+      "object_sha256": "34084d39b392433779380c0c02dedf29cb8d0fbccf0a2c7838630b45d03fcf84",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/register_permutation_003.query",
+      "query_sha256": "92129be4927d0791986c6662c3476e34006f40267ef0f652c45574c211eeb6b4",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_exit_label": "0x7f",
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii691/answer/register_permutation_003.generated.answer",
+      "answer_sha256": "9ac3a094f665985e92f2ce7aaedf43e372dbf2ae5a9fdfd0a3b67e3968ac9efd",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 3,
+        "role_map": {
+          "i": "r11",
+          "h": "r10",
+          "r": "r13"
+        },
+        "save_slot": "r13",
+        "callee_saved_used": "r13",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r11d"
+        },
+        "changed_lines": [
+          {
+            "line": 37,
+            "field": "define:i",
+            "old": "r10",
+            "new": "r11",
+            "text": "#define i r11"
+          },
+          {
+            "line": 38,
+            "field": "define:h",
+            "old": "r11",
+            "new": "r10",
+            "text": "#define h r10"
+          },
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r13",
+            "text": "#define r r13"
+          },
+          {
+            "line": 42,
+            "field": "define:hshort",
+            "old": "r11d",
+            "new": "r10d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "line": 43,
+            "field": "define:ishort",
+            "old": "r10d",
+            "new": "r11d",
+            "text": "#define ishort r11d"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r13",
+            "text": "        CFI_PUSH(r13)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r13",
+            "text": "        CFI_POP(r13)"
+          }
+        ],
+        "changed_line_count": 7,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r10_r13.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r10\n \n-#define r rbx\n+#define r r13\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r11d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r13)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r13)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 4,
+      "candidate_index": 4,
+      "seed": 6911,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_register_permutation_004.o",
+      "object_sha256": "0330ec688bc5f7522b7c436e52f749a0a9fd3e8f70c6d2d1d1b2b35eab7aa59a",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/register_permutation_004.query",
+      "query_sha256": "92129be4927d0791986c6662c3476e34006f40267ef0f652c45574c211eeb6b4",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_exit_label": "0x7f",
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii691/answer/register_permutation_004.generated.answer",
+      "answer_sha256": "d94cfe25a41587e37436950c59285e616df09e05b2171f8e2e4fa98043b4f008",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 4,
+        "role_map": {
+          "i": "r15",
+          "h": "r11",
+          "r": "r10"
+        },
+        "save_slot": "r15",
+        "callee_saved_used": "r15",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r15d"
+        },
+        "changed_lines": [
+          {
+            "line": 37,
+            "field": "define:i",
+            "old": "r10",
+            "new": "r15",
+            "text": "#define i r15"
+          },
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r10",
+            "text": "#define r r10"
+          },
+          {
+            "line": 43,
+            "field": "define:ishort",
+            "old": "r10d",
+            "new": "r15d",
+            "text": "#define ishort r15d"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r15",
+            "text": "        CFI_PUSH(r15)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r15",
+            "text": "        CFI_POP(r15)"
+          }
+        ],
+        "changed_line_count": 5,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r15_r11_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n+#define i r15\n #define h r11\n \n-#define r rbx\n+#define r r10\n \n #define hshort r11d\n-#define ishort r10d\n+#define ishort r15d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r15)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r15)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 5,
+      "candidate_index": 5,
+      "seed": 6911,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_register_permutation_005.o",
+      "object_sha256": "48b05541ad7ca838cd2e256c335124d92590155b9c7d5be79552430fc049b68d",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/register_permutation_005.query",
+      "query_sha256": "92129be4927d0791986c6662c3476e34006f40267ef0f652c45574c211eeb6b4",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_exit_label": "0x7f",
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii691/answer/register_permutation_005.generated.answer",
+      "answer_sha256": "4d55c7de729e51cb0cf19a51a199891cc56cd3fe1f2782bdd90f0127d767d2ba",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 5,
+        "role_map": {
+          "i": "r12",
+          "h": "r11",
+          "r": "r10"
+        },
+        "save_slot": "r12",
+        "callee_saved_used": "r12",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r12d"
+        },
+        "changed_lines": [
+          {
+            "line": 37,
+            "field": "define:i",
+            "old": "r10",
+            "new": "r12",
+            "text": "#define i r12"
+          },
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r10",
+            "text": "#define r r10"
+          },
+          {
+            "line": 43,
+            "field": "define:ishort",
+            "old": "r10d",
+            "new": "r12d",
+            "text": "#define ishort r12d"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r12",
+            "text": "        CFI_PUSH(r12)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r12",
+            "text": "        CFI_POP(r12)"
+          }
+        ],
+        "changed_line_count": 5,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r12_r11_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n+#define i r12\n #define h r11\n \n-#define r rbx\n+#define r r10\n \n #define hshort r11d\n-#define ishort r10d\n+#define ishort r12d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r12)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r12)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 6,
+      "candidate_index": 6,
+      "seed": 6911,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_register_permutation_006.o",
+      "object_sha256": "0404a7adfb2d70badeb858995b062c9e580c6d832c360e106b07b3688c98f4c3",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/register_permutation_006.query",
+      "query_sha256": "92129be4927d0791986c6662c3476e34006f40267ef0f652c45574c211eeb6b4",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_exit_label": "0x7f",
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii691/answer/register_permutation_006.generated.answer",
+      "answer_sha256": "d1d4751319a40dc22b1aa506987694bda334c00800f6820c2eeab364cf1353d4",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 6,
+        "role_map": {
+          "i": "r11",
+          "h": "r10",
+          "r": "r15"
+        },
+        "save_slot": "r15",
+        "callee_saved_used": "r15",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r11d"
+        },
+        "changed_lines": [
+          {
+            "line": 37,
+            "field": "define:i",
+            "old": "r10",
+            "new": "r11",
+            "text": "#define i r11"
+          },
+          {
+            "line": 38,
+            "field": "define:h",
+            "old": "r11",
+            "new": "r10",
+            "text": "#define h r10"
+          },
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r15",
+            "text": "#define r r15"
+          },
+          {
+            "line": 42,
+            "field": "define:hshort",
+            "old": "r11d",
+            "new": "r10d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "line": 43,
+            "field": "define:ishort",
+            "old": "r10d",
+            "new": "r11d",
+            "text": "#define ishort r11d"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r15",
+            "text": "        CFI_PUSH(r15)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r15",
+            "text": "        CFI_POP(r15)"
+          }
+        ],
+        "changed_line_count": 7,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r10_r15.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r10\n \n-#define r rbx\n+#define r r15\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r11d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r15)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r15)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 7,
+      "candidate_index": 7,
+      "seed": 6911,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_register_permutation_007.o",
+      "object_sha256": "b761bbe13f22f9ce58b5ab634dadaa772621eed37d8629bb673873500a0ab22d",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/register_permutation_007.query",
+      "query_sha256": "92129be4927d0791986c6662c3476e34006f40267ef0f652c45574c211eeb6b4",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_exit_label": "0x7f",
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii691/answer/register_permutation_007.generated.answer",
+      "answer_sha256": "0d1619628f0387359c30bfc7c28d37069d726f9191a3e38e2ce3e36c30d87ec4",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 7,
+        "role_map": {
+          "i": "r11",
+          "h": "r13",
+          "r": "r10"
+        },
+        "save_slot": "r13",
+        "callee_saved_used": "r13",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r13d",
+          "ishort": "r11d"
+        },
+        "changed_lines": [
+          {
+            "line": 37,
+            "field": "define:i",
+            "old": "r10",
+            "new": "r11",
+            "text": "#define i r11"
+          },
+          {
+            "line": 38,
+            "field": "define:h",
+            "old": "r11",
+            "new": "r13",
+            "text": "#define h r13"
+          },
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r10",
+            "text": "#define r r10"
+          },
+          {
+            "line": 42,
+            "field": "define:hshort",
+            "old": "r11d",
+            "new": "r13d",
+            "text": "#define hshort r13d"
+          },
+          {
+            "line": 43,
+            "field": "define:ishort",
+            "old": "r10d",
+            "new": "r11d",
+            "text": "#define ishort r11d"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r13",
+            "text": "        CFI_PUSH(r13)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r13",
+            "text": "        CFI_POP(r13)"
+          }
+        ],
+        "changed_line_count": 7,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r13_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r13\n \n-#define r rbx\n+#define r r10\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r13d\n+#define ishort r11d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r13)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r13)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "instruction_substitution",
+      "index": 0,
+      "candidate_index": 0,
+      "seed": 6912,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_instruction_substitution_000.o",
+      "object_sha256": "cedbeed26dbc469273f4a482f2a5a7507ee1c981dbbbb715054b4ebce8b24a9a",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/instruction_substitution_000.query",
+      "query_sha256": "7eaeca53b2f66ea27c1c1455057ec40870c6133b905481091a6796293fb8f1b9",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x81",
+      "derived_exit_label": "0x7f",
+      "ret_full_offset": "0x84",
+      "ret_stripped_offset": "0x80",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii691/answer/instruction_substitution_000.generated.answer",
+      "answer_sha256": "abe501bd73a12c2613fc48801715f1551cc8ea5e3038836846c1298f79a80891",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "instruction_substitution",
+        "candidate_index": 0,
+        "form": "lea_add_arithmetic",
+        "kind": "inc_to_lea",
+        "index": 42,
+        "original": "inc r10",
+        "replacement": [
+          "        lea r10, [r10+1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "clobbered_regs": [],
+        "equivalence": "inc writes all flags except CF and preserves CF; lea writes no flags and preserves CF, so every non-CF flag must be dead",
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_inc_to_lea_42.S\n@@ -40,7 +40,7 @@\n         jz Lbignum_cmadd_end\n         add [rsi+8*r10], r11\n         mov r11d, 0\n-        inc r10\n+        lea r10, [r10+1]\n         dec rdi\n         jz Lbignum_cmadd_highend\n Lbignum_cmadd_tloop:\n",
+        "reg": "r10",
+        "delta": 1
+      }
+    },
+    {
+      "operator": "instruction_substitution",
+      "index": 1,
+      "candidate_index": 1,
+      "seed": 6912,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_instruction_substitution_001.o",
+      "object_sha256": "ed7b74888e120d1a504ff80edadecc7b8dba10c2b96157770f9e04998acbbfe8",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/instruction_substitution_001.query",
+      "query_sha256": "7eaeca53b2f66ea27c1c1455057ec40870c6133b905481091a6796293fb8f1b9",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x81",
+      "derived_exit_label": "0x7f",
+      "ret_full_offset": "0x84",
+      "ret_stripped_offset": "0x80",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii691/answer/instruction_substitution_001.generated.answer",
+      "answer_sha256": "abe501bd73a12c2613fc48801715f1551cc8ea5e3038836846c1298f79a80891",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "instruction_substitution",
+        "candidate_index": 1,
+        "form": "zeroing_idiom",
+        "kind": "mov32_zero_to_mov64",
+        "index": 41,
+        "original": "mov r11d, 0",
+        "replacement": [
+          "        mov r11, 0"
+        ],
+        "required_dead_flags": [],
+        "clobbered_regs": [],
+        "equivalence": "mov r32,0 and mov r64,0 both set the full 64-bit register to zero and touch no flags",
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_mov32_zero_to_mov64_41.S\n@@ -39,7 +39,7 @@\n         test rdi, rdi\n         jz Lbignum_cmadd_end\n         add [rsi+8*r10], r11\n-        mov r11d, 0\n+        mov r11, 0\n         inc r10\n         dec rdi\n         jz Lbignum_cmadd_highend\n",
+        "reg": "r11",
+        "alias32": "r11d"
+      }
+    },
+    {
+      "operator": "instruction_substitution",
+      "index": 2,
+      "candidate_index": 2,
+      "seed": 6912,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_instruction_substitution_002.o",
+      "object_sha256": "580c999232f419dc4de780daf0eade80c3bbe6cdf6c30e61da596f5eddaceae8",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/instruction_substitution_002.query",
+      "query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+      "query_equals_frozen": true,
+      "derived_code_span": "0x80",
+      "derived_exit_label": "0x7e",
+      "ret_full_offset": "0x83",
+      "ret_stripped_offset": "0x7f",
+      "emitter_rc": 1,
+      "emitted": false,
+      "emitter_refusal_class": "refused-at-close",
+      "emitter_refusal_text": "REFUSED at close: \"x86.bignum_cmadd.BIGNUM_CMADD_CORRECT\" parses as variable-length madd (phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x7f); the typed product channel is established (T11.21.6), but the composed mechanism still cannot express the whole routine: the principal body composes to `2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0`; the sequential phase (counter RCX) composes per iteration to `2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0` and sums over its decoded bound to `2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)` (summed over the decoded counter RCX (down, 1 CFG block(s)): the register-window recurrence telescopes; the schoolbook positional weight and the outer composition are not part of this sum); the sequential phase (counter RDI) composes per iteration to `mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0` and sums over its decoded bound to `mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)` (summed over the decoded counter RDI (down, 1 CFG block(s)): the register-window recurrence telescopes; the schoolbook positional weight and the outer composition are not part of this sum); the cmadd principal answer refuses: the cmadd preamble step at address 0xe (\"and\") is not a supported role. the disjoint phases are ordered by the decoded control flow (`0 -> 1`), and every crossing quantity is checked and bound by name (`0 -> 1: accumulator r11 -> r11@0, carry c3 -> c0, stored-limb mem[rsi + r10*8] -> mem[rsi + r10*8]`); the sequential assembly path is therefore established and no longer requires the nested-loop gate. Every phase recurrence [0:RCX, 1:RDI] is summed over its own decoded bound (the Rust-level `CMADD_PRINCIPAL`/`CMADD_TAIL` summary; the principal one through the verified stored-limb front `mem[...]@0/@1`, so `mov [z+i],rax` and `adc r,[z+i]` are the same decoded cell). What remains is to compose the two summed recurrences into the joined `CMADD_TOTAL_FOLD` relation (chaining the principal's terminal stored limb and accumulator/carry into the tail entry) and to instantiate the terminal stored-limb/accumulator bridge `CMADD_TERMINAL` (`nsum_{k<p} B^k*s_k = lowdigits (d + c*a) p` together with `C_p = highdigits (d + c*a) p`). The 64x64->128 product is not the blocker. Target rows stay superseded (T11.7.1, T11.20.6).",
+      "answer": null,
+      "answer_sha256": null,
+      "answer_bytes": null,
+      "metadata": {
+        "operator": "instruction_substitution",
+        "candidate_index": 2,
+        "form": "test_and",
+        "kind": "test_to_and",
+        "index": 13,
+        "original": "test rcx, rcx",
+        "replacement": [
+          "        and rcx, rcx"
+        ],
+        "required_dead_flags": [],
+        "clobbered_regs": [],
+        "equivalence": "and r,r writes the same value r and identical ZF/SF/PF/CF/OF as test r,r (AF undefined in both)",
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_test_to_and_13.S\n@@ -11,7 +11,7 @@\n         cmovc rcx, rdi\n         sub rdi, rcx\n         xor r11, r11\n-        test rcx, rcx\n+        and rcx, rcx\n         jz Lbignum_cmadd_end\n         mov r9, rdx\n         mov rax, [r8]\n",
+        "reg": "rcx"
+      }
+    },
+    {
+      "operator": "instruction_substitution",
+      "index": 3,
+      "candidate_index": 3,
+      "seed": 6912,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_instruction_substitution_003.o",
+      "object_sha256": "0749312715ebf70ae107672486369ac3c18a7f8f01888800a16e6d1bd0e700f9",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/instruction_substitution_003.query",
+      "query_sha256": "7eaeca53b2f66ea27c1c1455057ec40870c6133b905481091a6796293fb8f1b9",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x81",
+      "derived_exit_label": "0x7f",
+      "ret_full_offset": "0x84",
+      "ret_stripped_offset": "0x80",
+      "emitter_rc": 1,
+      "emitted": false,
+      "emitter_refusal_class": "refused-at-close",
+      "emitter_refusal_text": "REFUSED at close: \"x86.bignum_cmadd.BIGNUM_CMADD_CORRECT\" parses as variable-length madd (phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x80); the typed product channel is established (T11.21.6), but the composed mechanism still cannot express the whole routine: the principal body composes to `2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0`; the sequential phase (counter RCX) composes per iteration to `2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0` and sums over its decoded bound to `2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)` (summed over the decoded counter RCX (down, 1 CFG block(s)): the register-window recurrence telescopes; the schoolbook positional weight and the outer composition are not part of this sum); the sequential phase (counter RDI) composes per iteration to `mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0` and sums over its decoded bound to `mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)` (summed over the decoded counter RDI (down, 1 CFG block(s)): the register-window recurrence telescopes; the schoolbook positional weight and the outer composition are not part of this sum); the cmadd principal answer refuses: the tail cmadd phase does not advance the principal index register R10. the disjoint phases are ordered by the decoded control flow (`0 -> 1`), and every crossing quantity is checked and bound by name (`0 -> 1: accumulator r11 -> r11@0, carry c3 -> c0, stored-limb mem[rsi + r10*8] -> mem[rsi + r10*8]`); the sequential assembly path is therefore established and no longer requires the nested-loop gate. Every phase recurrence [0:RCX, 1:RDI] is summed over its own decoded bound (the Rust-level `CMADD_PRINCIPAL`/`CMADD_TAIL` summary; the principal one through the verified stored-limb front `mem[...]@0/@1`, so `mov [z+i],rax` and `adc r,[z+i]` are the same decoded cell). What remains is to compose the two summed recurrences into the joined `CMADD_TOTAL_FOLD` relation (chaining the principal's terminal stored limb and accumulator/carry into the tail entry) and to instantiate the terminal stored-limb/accumulator bridge `CMADD_TERMINAL` (`nsum_{k<p} B^k*s_k = lowdigits (d + c*a) p` together with `C_p = highdigits (d + c*a) p`). The 64x64->128 product is not the blocker. Target rows stay superseded (T11.7.1, T11.20.6).",
+      "answer": null,
+      "answer_sha256": null,
+      "answer_bytes": null,
+      "metadata": {
+        "operator": "instruction_substitution",
+        "candidate_index": 3,
+        "form": "lea_add_arithmetic",
+        "kind": "inc_to_lea",
+        "index": 47,
+        "original": "inc r10",
+        "replacement": [
+          "        lea r10, [r10+1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "clobbered_regs": [],
+        "equivalence": "inc writes all flags except CF and preserves CF; lea writes no flags and preserves CF, so every non-CF flag must be dead",
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_inc_to_lea_47.S\n@@ -45,7 +45,7 @@\n         jz Lbignum_cmadd_highend\n Lbignum_cmadd_tloop:\n         adc [rsi+8*r10], r11\n-        inc r10\n+        lea r10, [r10+1]\n         dec rdi\n         jnz Lbignum_cmadd_tloop\n Lbignum_cmadd_highend:\n",
+        "reg": "r10",
+        "delta": 1
+      }
+    },
+    {
+      "operator": "instruction_substitution",
+      "index": 4,
+      "candidate_index": 4,
+      "seed": 6912,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_instruction_substitution_004.o",
+      "object_sha256": "fa2b4cf16487e6b84f79b87e6efaa18d5b88ea55514d35e9486d99a9b2acf4e3",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/instruction_substitution_004.query",
+      "query_sha256": "7eaeca53b2f66ea27c1c1455057ec40870c6133b905481091a6796293fb8f1b9",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x81",
+      "derived_exit_label": "0x7f",
+      "ret_full_offset": "0x84",
+      "ret_stripped_offset": "0x80",
+      "emitter_rc": 1,
+      "emitted": false,
+      "emitter_refusal_class": "refused-at-close",
+      "emitter_refusal_text": "REFUSED at close: \"x86.bignum_cmadd.BIGNUM_CMADD_CORRECT\" parses as variable-length madd (phases=2 direction=down counter=RCX head=0x2d test=0x4f ret=0x80); the typed product channel is established (T11.21.6), but the composed mechanism still cannot express the whole routine: the principal body composes to `2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0`; the sequential phase (counter RCX) composes per iteration to `2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0` and sums over its decoded bound to `2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)` (summed over the decoded counter RCX (down, 1 CFG block(s)): the register-window recurrence telescopes; the schoolbook positional weight and the outer composition are not part of this sum); the sequential phase (counter RDI) composes per iteration to `mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0` and sums over its decoded bound to `mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)` (summed over the decoded counter RDI (down, 1 CFG block(s)): the register-window recurrence telescopes; the schoolbook positional weight and the outer composition are not part of this sum); the cmadd principal answer refuses: the principal cmadd phase has no secondary induction register. the disjoint phases are ordered by the decoded control flow (`0 -> 1`), and every crossing quantity is checked and bound by name (`0 -> 1: accumulator r11 -> r11@0, carry c3 -> c0, stored-limb mem[rsi + r10*8] -> mem[rsi + r10*8]`); the sequential assembly path is therefore established and no longer requires the nested-loop gate. Every phase recurrence [0:RCX, 1:RDI] is summed over its own decoded bound (the Rust-level `CMADD_PRINCIPAL`/`CMADD_TAIL` summary; the principal one through the verified stored-limb front `mem[...]@0/@1`, so `mov [z+i],rax` and `adc r,[z+i]` are the same decoded cell). What remains is to compose the two summed recurrences into the joined `CMADD_TOTAL_FOLD` relation (chaining the principal's terminal stored limb and accumulator/carry into the tail entry) and to instantiate the terminal stored-limb/accumulator bridge `CMADD_TERMINAL` (`nsum_{k<p} B^k*s_k = lowdigits (d + c*a) p` together with `C_p = highdigits (d + c*a) p`). The 64x64->128 product is not the blocker. Target rows stay superseded (T11.7.1, T11.20.6).",
+      "answer": null,
+      "answer_sha256": null,
+      "answer_bytes": null,
+      "metadata": {
+        "operator": "instruction_substitution",
+        "candidate_index": 4,
+        "form": "lea_add_arithmetic",
+        "kind": "inc_to_lea",
+        "index": 32,
+        "original": "inc r10",
+        "replacement": [
+          "        lea r10, [r10+1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "clobbered_regs": [],
+        "equivalence": "inc writes all flags except CF and preserves CF; lea writes no flags and preserves CF, so every non-CF flag must be dead",
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_inc_to_lea_32.S\n@@ -30,7 +30,7 @@\n         add rax, r11\n         mov [rsi+8*r10], rax\n         mov r11, rdx\n-        inc r10\n+        lea r10, [r10+1]\n         dec rcx\n         jnz Lbignum_cmadd_loop\n Lbignum_cmadd_hightail:\n",
+        "reg": "r10",
+        "delta": 1
+      }
+    },
+    {
+      "operator": "instruction_substitution",
+      "index": 5,
+      "candidate_index": 5,
+      "seed": 6912,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_instruction_substitution_005.o",
+      "object_sha256": "d5b01e64524e0c14e71c14f32dd3de7fbc3a88e293f2c19875a3e8775abf74c1",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/instruction_substitution_005.query",
+      "query_sha256": "7eaeca53b2f66ea27c1c1455057ec40870c6133b905481091a6796293fb8f1b9",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x81",
+      "derived_exit_label": "0x7f",
+      "ret_full_offset": "0x84",
+      "ret_stripped_offset": "0x80",
+      "emitter_rc": 1,
+      "emitted": false,
+      "emitter_refusal_class": "refused-at-close",
+      "emitter_refusal_text": "REFUSED at close: \"x86.bignum_cmadd.BIGNUM_CMADD_CORRECT\" parses as variable-length madd (phases=2 direction=down counter=RCX head=0x2e test=0x4f ret=0x80); the typed product channel is established (T11.21.6), but the composed mechanism still cannot express the whole routine: the principal body composes to `2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0`; the sequential phase (counter RCX) composes per iteration to `2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0` and sums over its decoded bound to `2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)` (summed over the decoded counter RCX (down, 1 CFG block(s)): the register-window recurrence telescopes; the schoolbook positional weight and the outer composition are not part of this sum); the sequential phase (counter RDI) composes per iteration to `mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0` and sums over its decoded bound to `mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)` (summed over the decoded counter RDI (down, 1 CFG block(s)): the register-window recurrence telescopes; the schoolbook positional weight and the outer composition are not part of this sum); the cmadd principal answer refuses: the cmadd preamble step at address 0xb (\"and\") is not a supported role. the disjoint phases are ordered by the decoded control flow (`0 -> 1`), and every crossing quantity is checked and bound by name (`0 -> 1: accumulator r11 -> r11@0, carry c3 -> c0, stored-limb mem[rsi + r10*8] -> mem[rsi + r10*8]`); the sequential assembly path is therefore established and no longer requires the nested-loop gate. Every phase recurrence [0:RCX, 1:RDI] is summed over its own decoded bound (the Rust-level `CMADD_PRINCIPAL`/`CMADD_TAIL` summary; the principal one through the verified stored-limb front `mem[...]@0/@1`, so `mov [z+i],rax` and `adc r,[z+i]` are the same decoded cell). What remains is to compose the two summed recurrences into the joined `CMADD_TOTAL_FOLD` relation (chaining the principal's terminal stored limb and accumulator/carry into the tail entry) and to instantiate the terminal stored-limb/accumulator bridge `CMADD_TERMINAL` (`nsum_{k<p} B^k*s_k = lowdigits (d + c*a) p` together with `C_p = highdigits (d + c*a) p`). The 64x64->128 product is not the blocker. Target rows stay superseded (T11.7.1, T11.20.6).",
+      "answer": null,
+      "answer_sha256": null,
+      "answer_bytes": null,
+      "metadata": {
+        "operator": "instruction_substitution",
+        "candidate_index": 5,
+        "form": "zeroing_idiom",
+        "kind": "xor_to_and0",
+        "index": 12,
+        "original": "xor r11, r11",
+        "replacement": [
+          "        and r11, 0"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "clobbered_regs": [],
+        "equivalence": "and r,0 zeroes r and writes flags; all differing flags must be dead",
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_xor_to_and0_12.S\n@@ -10,7 +10,7 @@\n         cmp rdi, rcx\n         cmovc rcx, rdi\n         sub rdi, rcx\n-        xor r11, r11\n+        and r11, 0\n         test rcx, rcx\n         jz Lbignum_cmadd_end\n         mov r9, rdx\n",
+        "reg": "r11"
+      }
+    },
+    {
+      "operator": "instruction_substitution",
+      "index": 6,
+      "candidate_index": 6,
+      "seed": 6912,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_instruction_substitution_006.o",
+      "object_sha256": "4c4092f10258197a7b8488a40a60f41380101fbb740052c7c9381ba55cfdb632",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/instruction_substitution_006.query",
+      "query_sha256": "720bb7bd95070f2ba2d7da70a21124b54d3e05d57b6fce1adaee248140380ed8",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x83",
+      "derived_exit_label": "0x81",
+      "ret_full_offset": "0x86",
+      "ret_stripped_offset": "0x82",
+      "emitter_rc": 1,
+      "emitted": false,
+      "emitter_refusal_class": "refused-at-close",
+      "emitter_refusal_text": "REFUSED at close: \"x86.bignum_cmadd.BIGNUM_CMADD_CORRECT\" parses as variable-length madd (phases=2 direction=down counter=RCX head=0x2d test=0x51 ret=0x82); the typed product channel is established (T11.21.6), but the composed mechanism still cannot express the whole routine: the versioned lift refused the body: the decoded add/sub-with-carry step is not a two-operand digit sum; the sequential phase (counter RCX) still refuses: the versioned lift refused the body: the decoded add/sub-with-carry step is not a two-operand digit sum; the sequential phase (counter RDI) composes per iteration to `mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0` and sums over its decoded bound to `mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)` (summed over the decoded counter RDI (down, 1 CFG block(s)): the register-window recurrence telescopes; the schoolbook positional weight and the outer composition are not part of this sum); the sequential-phase assembly refuses by name: phase 0 does not lift: the decoded add/sub-with-carry step is not a two-operand digit sum. The stored-limb tail composes as its own typed recurrence; what remains is the sequential assembly of the principal transition with that tail (channelling the principal's terminal accumulator and carry into the tail entry, and linking the stored-limb phases across the two loops), which the nested-loop composition path does not express (T11.77.22). The 64x64->128 product is not the blocker. Target rows stay superseded (T11.7.1, T11.20.6).",
+      "answer": null,
+      "answer_sha256": null,
+      "answer_bytes": null,
+      "metadata": {
+        "operator": "instruction_substitution",
+        "candidate_index": 6,
+        "form": "sub_neg_add",
+        "kind": "sub_to_neg_add",
+        "index": 28,
+        "original": "sub rdx, rbx",
+        "replacement": [
+          "        neg rbx",
+          "        add rdx, rbx"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "clobbered_regs": [
+          "rbx"
+        ],
+        "equivalence": "d := d + (-s) equals d - s modulo 2^64; s is overwritten, so s must be dead after the site, and all flags must be dead",
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_sub_to_neg_add_28.S\n@@ -26,7 +26,8 @@\n         sbb rbx, rbx\n         mov rax, [r8+8*r10]\n         mul r9\n-        sub rdx, rbx\n+        neg rbx\n+        add rdx, rbx\n         add rax, r11\n         mov [rsi+8*r10], rax\n         mov r11, rdx\n",
+        "dest": "rdx",
+        "src": "rbx"
+      }
+    },
+    {
+      "operator": "instruction_substitution",
+      "index": 7,
+      "candidate_index": 7,
+      "seed": 6912,
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii691_instruction_substitution_007.o",
+      "object_sha256": "c3b8343784e0b538673dd0b8796504fd7c31599a2ff2f42e7bf923e65863b511",
+      "object_bytes": 1480,
+      "query": ".bench/xcii691/query/instruction_substitution_007.query",
+      "query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+      "query_equals_frozen": true,
+      "derived_code_span": "0x80",
+      "derived_exit_label": "0x7e",
+      "ret_full_offset": "0x83",
+      "ret_stripped_offset": "0x7f",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii691/answer/instruction_substitution_007.generated.answer",
+      "answer_sha256": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+      "answer_bytes": 249701,
+      "metadata": {
+        "operator": "instruction_substitution",
+        "candidate_index": 7,
+        "form": "test_and",
+        "kind": "test_to_and",
+        "index": 38,
+        "original": "test rdi, rdi",
+        "replacement": [
+          "        and rdi, rdi"
+        ],
+        "required_dead_flags": [],
+        "clobbered_regs": [],
+        "equivalence": "and r,r writes the same value r and identical ZF/SF/PF/CF/OF as test r,r (AF undefined in both)",
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_test_to_and_38.S\n@@ -36,7 +36,7 @@\n Lbignum_cmadd_hightail:\n         adc r11, 0\n Lbignum_cmadd_tail:\n-        test rdi, rdi\n+        and rdi, rdi\n         jz Lbignum_cmadd_end\n         add [rsi+8*r10], r11\n         mov r11d, 0\n",
+        "reg": "rdi"
+      }
+    }
+  ],
+  "manifest_plan_len": 16,
+  "operator_prefix_keys": [
+    [
+      "register_permutation",
+      0
+    ],
+    [
+      "register_permutation",
+      1
+    ],
+    [
+      "register_permutation",
+      2
+    ],
+    [
+      "register_permutation",
+      3
+    ],
+    [
+      "register_permutation",
+      4
+    ],
+    [
+      "register_permutation",
+      5
+    ],
+    [
+      "register_permutation",
+      6
+    ],
+    [
+      "register_permutation",
+      7
+    ],
+    [
+      "instruction_substitution",
+      0
+    ],
+    [
+      "instruction_substitution",
+      1
+    ],
+    [
+      "instruction_substitution",
+      2
+    ],
+    [
+      "instruction_substitution",
+      3
+    ],
+    [
+      "instruction_substitution",
+      4
+    ],
+    [
+      "instruction_substitution",
+      5
+    ],
+    [
+      "instruction_substitution",
+      6
+    ],
+    [
+      "instruction_substitution",
+      7
+    ]
+  ],
+  "parse_output_cases": [
+    {
+      "name": "checked_admitted",
+      "text": "cap.sh: group=1 rc=0 x\n===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=abc conclusion_sha256=def\n===CLOSED===\n===EXEC CTOR===\nsealed: ADMITTED\ncap.sh: group=2 rc=0 y\n",
+      "expected": {
+        "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=abc conclusion_sha256=def",
+        "status": "checked",
+        "hyp": "0",
+        "frees": "0",
+        "axiom_mask": "1,2,3",
+        "conclusion_sha256": "def",
+        "verdict_object_sha256": "abc",
+        "axiom_mask_ok": true,
+        "closed": true,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": "cap.sh: group=1 rc=0 x",
+        "outer_cap_line": "cap.sh: group=2 rc=0 y",
+        "kernel_rc": 0,
+        "admission_class": "Admitted",
+        "rejection_line": null,
+        "cap_lines": [
+          "cap.sh: group=1 rc=0 x",
+          "cap.sh: group=2 rc=0 y"
+        ]
+      }
+    },
+    {
+      "name": "rejected",
+      "text": "===EXEC CTOR===\nRejection: ObjectMismatch reason here\n===END===\n",
+      "expected": {
+        "verdict_line": null,
+        "status": null,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "conclusion_sha256": null,
+        "verdict_object_sha256": null,
+        "axiom_mask_ok": false,
+        "closed": false,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": null,
+        "outer_cap_line": null,
+        "kernel_rc": null,
+        "admission_class": "ObjectMismatch",
+        "rejection_line": "Rejection: ObjectMismatch reason here",
+        "cap_lines": []
+      }
+    },
+    {
+      "name": "tactic_residual",
+      "text": "cap.sh: group=1 rc=1 x\n===TACTIC EXCEPTION=== tactic boom\n===RESIDUAL=== goal1\n===END===\n===EXEC CTOR===\nsealed: REFUSED\n",
+      "expected": {
+        "verdict_line": null,
+        "status": null,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "conclusion_sha256": null,
+        "verdict_object_sha256": null,
+        "axiom_mask_ok": false,
+        "closed": false,
+        "residual_marker": true,
+        "tactic_exception": true,
+        "kernel_cap_line": "cap.sh: group=1 rc=1 x",
+        "outer_cap_line": null,
+        "kernel_rc": 1,
+        "admission_class": "refused-other",
+        "rejection_line": null,
+        "cap_lines": [
+          "cap.sh: group=1 rc=1 x"
+        ]
+      }
+    },
+    {
+      "name": "no_verdict",
+      "text": "random output\ncap.sh: group=3 rc=124 timeout\n",
+      "expected": {
+        "verdict_line": null,
+        "status": null,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "conclusion_sha256": null,
+        "verdict_object_sha256": null,
+        "axiom_mask_ok": false,
+        "closed": false,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": "cap.sh: group=3 rc=124 timeout",
+        "outer_cap_line": null,
+        "kernel_rc": 124,
+        "admission_class": "not-adjudicated",
+        "rejection_line": null,
+        "cap_lines": [
+          "cap.sh: group=3 rc=124 timeout"
+        ]
+      }
+    },
+    {
+      "name": "empty",
+      "text": "",
+      "expected": {
+        "verdict_line": null,
+        "status": null,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "conclusion_sha256": null,
+        "verdict_object_sha256": null,
+        "axiom_mask_ok": false,
+        "closed": false,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": null,
+        "outer_cap_line": null,
+        "kernel_rc": null,
+        "admission_class": "not-adjudicated",
+        "rejection_line": null,
+        "cap_lines": []
+      }
+    },
+    {
+      "name": "no_split_verdict_only",
+      "text": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=abc conclusion_sha256=def\n===CLOSED===\n",
+      "expected": {
+        "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=abc conclusion_sha256=def",
+        "status": "checked",
+        "hyp": "0",
+        "frees": "0",
+        "axiom_mask": "1,2,3",
+        "conclusion_sha256": "def",
+        "verdict_object_sha256": "abc",
+        "axiom_mask_ok": true,
+        "closed": true,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": null,
+        "outer_cap_line": null,
+        "kernel_rc": null,
+        "admission_class": "not-adjudicated",
+        "rejection_line": null,
+        "cap_lines": []
+      }
+    },
+    {
+      "name": "rejected_then_admitted",
+      "text": "===EXEC CTOR===\nRejection: Foo\nsealed: ADMITTED\n",
+      "expected": {
+        "verdict_line": null,
+        "status": null,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "conclusion_sha256": null,
+        "verdict_object_sha256": null,
+        "axiom_mask_ok": false,
+        "closed": false,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": null,
+        "outer_cap_line": null,
+        "kernel_rc": null,
+        "admission_class": "Admitted",
+        "rejection_line": "Rejection: Foo",
+        "cap_lines": []
+      }
+    }
+  ],
+  "write_manifest": {
+    "generator_manifest_text": "{\n  \"experiment\": \"XCII.691\",\n  \"seeds\": {\n    \"register_permutation\": 6911,\n    \"instruction_substitution\": 6912\n  }\n}\n",
+    "generator_manifest_rel": ".bench/t11_131_7h/wm/xcii691/generator-manifest.json",
+    "log_text": "synthetic log transcript for parity fixture\n",
+    "log_rel": ".bench/t11_131_7h/wm/xcii691/logs/kernel_reg_000.log",
+    "variant_manifest_rel": ".bench/t11_131_7h/wm/xcii691/variant-manifest.json",
+    "plan": [
+      {
+        "operator": "register_permutation",
+        "index": 0,
+        "candidate_index": 10,
+        "seed": 6911,
+        "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+        "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bytes": 1234,
+        "query": ".bench/xcii691/query/register_permutation_000.query",
+        "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "query_equals_frozen": false,
+        "derived_code_span": "0x82",
+        "derived_exit_label": "0x7f",
+        "ret_full_offset": "0x83",
+        "ret_stripped_offset": "0x81",
+        "emitter_rc": 0,
+        "emitted": true,
+        "emitter_refusal_class": null,
+        "emitter_refusal_text": null,
+        "answer": ".bench/xcii691/answer/register_permutation_000.answer",
+        "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "answer_bytes": 249701,
+        "metadata": {
+          "role_map": {
+            "i": "r10",
+            "h": "r11",
+            "r": "r12"
+          },
+          "save_slot": "r12"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 1,
+        "candidate_index": 11,
+        "seed": 6911,
+        "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+        "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bytes": 1234,
+        "query": ".bench/xcii691/query/register_permutation_001.query",
+        "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "query_equals_frozen": false,
+        "derived_code_span": "0x82",
+        "derived_exit_label": "0x7f",
+        "ret_full_offset": "0x83",
+        "ret_stripped_offset": "0x81",
+        "emitter_rc": 1,
+        "emitted": false,
+        "emitter_refusal_class": "refused-at-close",
+        "emitter_refusal_text": "REFUSED at close: test",
+        "answer": null,
+        "answer_sha256": null,
+        "answer_bytes": null,
+        "metadata": {
+          "role_map": {
+            "i": "r10",
+            "h": "r11",
+            "r": "r13"
+          },
+          "save_slot": "r13"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 2,
+        "candidate_index": 12,
+        "seed": 6911,
+        "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+        "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bytes": 1234,
+        "query": ".bench/xcii691/query/register_permutation_002.query",
+        "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "query_equals_frozen": false,
+        "derived_code_span": "0x82",
+        "derived_exit_label": "0x7f",
+        "ret_full_offset": "0x83",
+        "ret_stripped_offset": "0x81",
+        "emitter_rc": 0,
+        "emitted": true,
+        "emitter_refusal_class": null,
+        "emitter_refusal_text": null,
+        "answer": ".bench/xcii691/answer/register_permutation_002.answer",
+        "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "answer_bytes": 249701,
+        "metadata": {
+          "role_map": {
+            "i": "r10",
+            "h": "r11",
+            "r": "r14"
+          },
+          "save_slot": "r14"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 0,
+        "candidate_index": 10,
+        "seed": 6912,
+        "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+        "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bytes": 1234,
+        "query": ".bench/xcii691/query/instruction_substitution_000.query",
+        "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "query_equals_frozen": false,
+        "derived_code_span": "0x82",
+        "derived_exit_label": "0x7f",
+        "ret_full_offset": "0x83",
+        "ret_stripped_offset": "0x81",
+        "emitter_rc": 0,
+        "emitted": true,
+        "emitter_refusal_class": null,
+        "emitter_refusal_text": null,
+        "answer": ".bench/xcii691/answer/instruction_substitution_000.answer",
+        "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "answer_bytes": 249701,
+        "metadata": {
+          "kind": "xor_to_mov32",
+          "index": 0
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 1,
+        "candidate_index": 11,
+        "seed": 6912,
+        "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+        "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bytes": 1234,
+        "query": ".bench/xcii691/query/instruction_substitution_001.query",
+        "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "query_equals_frozen": false,
+        "derived_code_span": "0x82",
+        "derived_exit_label": "0x7f",
+        "ret_full_offset": "0x83",
+        "ret_stripped_offset": "0x81",
+        "emitter_rc": 1,
+        "emitted": false,
+        "emitter_refusal_class": "refused-at-close",
+        "emitter_refusal_text": "REFUSED at close: test",
+        "answer": null,
+        "answer_sha256": null,
+        "answer_bytes": null,
+        "metadata": {
+          "kind": "xor_to_mov32",
+          "index": 1
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 2,
+        "candidate_index": 12,
+        "seed": 6912,
+        "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+        "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bytes": 1234,
+        "query": ".bench/xcii691/query/instruction_substitution_002.query",
+        "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "query_equals_frozen": false,
+        "derived_code_span": "0x82",
+        "derived_exit_label": "0x7f",
+        "ret_full_offset": "0x83",
+        "ret_stripped_offset": "0x81",
+        "emitter_rc": 0,
+        "emitted": true,
+        "emitter_refusal_class": null,
+        "emitter_refusal_text": null,
+        "answer": ".bench/xcii691/answer/instruction_substitution_002.answer",
+        "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "answer_bytes": 249701,
+        "metadata": {
+          "kind": "xor_to_mov32",
+          "index": 2
+        }
+      }
+    ],
+    "rows": [
+      {
+        "operator": "register_permutation",
+        "index": 0,
+        "kernel_status": "checked",
+        "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "status": "checked",
+        "hyp": "0",
+        "frees": "0",
+        "axiom_mask": "1,2,3",
+        "axiom_mask_ok": true,
+        "conclusion_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bound": true,
+        "checked": true,
+        "admission_class": "Admitted",
+        "rejection_line": null,
+        "closed": true,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "sealed_rc": 0,
+        "kernel_rc": 0,
+        "kernel_cap_line": "cap.sh: group=1 rc=0 kernel",
+        "outer_cap_line": "cap.sh: group=2 rc=0 outer",
+        "cap_lines": [
+          "cap.sh: group=1 rc=0 kernel",
+          "cap.sh: group=2 rc=0 outer"
+        ],
+        "elapsed_s": 1.234,
+        "log": ".bench/t11_131_7h/wm/xcii691/logs/kernel_reg_000.log",
+        "workdir": ".bench/t11_131_7h/wm/xcii691/sealed_register_permutation_000",
+        "note": null
+      },
+      {
+        "operator": "register_permutation",
+        "index": 2,
+        "kernel_status": "checked",
+        "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "status": "checked",
+        "hyp": "0",
+        "frees": "0",
+        "axiom_mask": "1,2,3",
+        "axiom_mask_ok": true,
+        "conclusion_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bound": true,
+        "checked": true,
+        "admission_class": "ObjectMismatch",
+        "rejection_line": "Rejection: ObjectMismatch",
+        "closed": true,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "sealed_rc": 0,
+        "kernel_rc": 0,
+        "kernel_cap_line": "cap.sh: group=1 rc=0 kernel",
+        "outer_cap_line": "cap.sh: group=2 rc=0 outer",
+        "cap_lines": [
+          "cap.sh: group=1 rc=0 kernel",
+          "cap.sh: group=2 rc=0 outer"
+        ],
+        "elapsed_s": 1.234,
+        "log": ".bench/t11_131_7h/wm/xcii691/logs/kernel_reg_000.log",
+        "workdir": ".bench/t11_131_7h/wm/xcii691/sealed_register_permutation_002",
+        "note": null
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 0,
+        "kernel_status": "checked",
+        "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "status": "checked",
+        "hyp": "0",
+        "frees": "0",
+        "axiom_mask": "1,2,3",
+        "axiom_mask_ok": true,
+        "conclusion_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bound": true,
+        "checked": true,
+        "admission_class": "Admitted",
+        "rejection_line": null,
+        "closed": true,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "sealed_rc": 0,
+        "kernel_rc": 0,
+        "kernel_cap_line": "cap.sh: group=1 rc=0 kernel",
+        "outer_cap_line": "cap.sh: group=2 rc=0 outer",
+        "cap_lines": [
+          "cap.sh: group=1 rc=0 kernel",
+          "cap.sh: group=2 rc=0 outer"
+        ],
+        "elapsed_s": 1.234,
+        "log": ".bench/t11_131_7h/wm/xcii691/logs/kernel_reg_000.log",
+        "workdir": ".bench/t11_131_7h/wm/xcii691/sealed_instruction_substitution_000",
+        "note": null
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 2,
+        "kernel_status": "checked",
+        "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "status": "checked",
+        "hyp": "0",
+        "frees": "0",
+        "axiom_mask": "1,2,3",
+        "axiom_mask_ok": true,
+        "conclusion_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bound": true,
+        "checked": true,
+        "admission_class": "ObjectMismatch",
+        "rejection_line": "Rejection: ObjectMismatch",
+        "closed": true,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "sealed_rc": 0,
+        "kernel_rc": 0,
+        "kernel_cap_line": "cap.sh: group=1 rc=0 kernel",
+        "outer_cap_line": "cap.sh: group=2 rc=0 outer",
+        "cap_lines": [
+          "cap.sh: group=1 rc=0 kernel",
+          "cap.sh: group=2 rc=0 outer"
+        ],
+        "elapsed_s": 1.234,
+        "log": ".bench/t11_131_7h/wm/xcii691/logs/kernel_reg_000.log",
+        "workdir": ".bench/t11_131_7h/wm/xcii691/sealed_instruction_substitution_002",
+        "note": null
+      }
+    ],
+    "stop": "stopped after 6/6 variants",
+    "freeze_before": {
+      "frozen_json": "research/sealed/frozen.json",
+      "frozen_json_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "git_revision": "2222222222222222222222222222222222222222",
+      "checks": [
+        {
+          "label": "emit_x86",
+          "path": "target/release/emit_x86",
+          "expected_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "live_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "expected_bytes": 100,
+          "live_bytes": 100,
+          "match": true
+        },
+        {
+          "label": "emit",
+          "path": "target/release/emit",
+          "expected_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "live_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "expected_bytes": 100,
+          "live_bytes": 100,
+          "match": true
+        },
+        {
+          "label": "Cargo.lock",
+          "path": "Cargo.lock",
+          "expected_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "live_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "expected_bytes": 100,
+          "live_bytes": 100,
+          "match": true
+        }
+      ],
+      "match": true
+    },
+    "freeze_after": {
+      "frozen_json": "research/sealed/frozen.json",
+      "frozen_json_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "git_revision": "2222222222222222222222222222222222222222",
+      "checks": [
+        {
+          "label": "emit_x86",
+          "path": "target/release/emit_x86",
+          "expected_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "live_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "expected_bytes": 100,
+          "live_bytes": 100,
+          "match": true
+        },
+        {
+          "label": "emit",
+          "path": "target/release/emit",
+          "expected_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "live_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "expected_bytes": 100,
+          "live_bytes": 100,
+          "match": true
+        },
+        {
+          "label": "Cargo.lock",
+          "path": "Cargo.lock",
+          "expected_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "live_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "expected_bytes": 100,
+          "live_bytes": 100,
+          "match": true
+        }
+      ],
+      "match": true
+    },
+    "freeze_unchanged": true,
+    "ledger_info": {
+      "path": ".bench/t11_131_7h/wm/xcii691/sessions.jsonl",
+      "records_before": 5,
+      "records_after": 7
+    },
+    "manifest": {
+      "manifest": ".bench/t11_131_7h/wm/xcii691/variant-manifest.json",
+      "experiment": "XCII.691",
+      "source_generator_manifest": ".bench/t11_131_7h/wm/xcii691/generator-manifest.json",
+      "source_generator_manifest_sha256": "3e55a4a68bc9df0faf04c53f858d230176d0e82eba42bf26d9c1e01a4d6afbc1",
+      "seeds": {
+        "register_permutation": 6911,
+        "instruction_substitution": 6912
+      },
+      "operators_order": [
+        "register_permutation",
+        "instruction_substitution"
+      ],
+      "freeze_before": {
+        "frozen_json": "research/sealed/frozen.json",
+        "frozen_json_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "git_revision": "2222222222222222222222222222222222222222",
+        "checks": [
+          {
+            "label": "emit_x86",
+            "path": "target/release/emit_x86",
+            "expected_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "live_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "expected_bytes": 100,
+            "live_bytes": 100,
+            "match": true
+          },
+          {
+            "label": "emit",
+            "path": "target/release/emit",
+            "expected_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "live_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "expected_bytes": 100,
+            "live_bytes": 100,
+            "match": true
+          },
+          {
+            "label": "Cargo.lock",
+            "path": "Cargo.lock",
+            "expected_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "live_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "expected_bytes": 100,
+            "live_bytes": 100,
+            "match": true
+          }
+        ],
+        "match": true
+      },
+      "freeze_after": {
+        "frozen_json": "research/sealed/frozen.json",
+        "frozen_json_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "git_revision": "2222222222222222222222222222222222222222",
+        "checks": [
+          {
+            "label": "emit_x86",
+            "path": "target/release/emit_x86",
+            "expected_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "live_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "expected_bytes": 100,
+            "live_bytes": 100,
+            "match": true
+          },
+          {
+            "label": "emit",
+            "path": "target/release/emit",
+            "expected_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "live_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "expected_bytes": 100,
+            "live_bytes": 100,
+            "match": true
+          },
+          {
+            "label": "Cargo.lock",
+            "path": "Cargo.lock",
+            "expected_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "live_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "expected_bytes": 100,
+            "live_bytes": 100,
+            "match": true
+          }
+        ],
+        "match": true
+      },
+      "freeze_unchanged": true,
+      "ledger": {
+        "path": ".bench/t11_131_7h/wm/xcii691/sessions.jsonl",
+        "records_before": 5,
+        "records_after": 7
+      },
+      "stop": "stopped after 6/6 variants",
+      "counts": {
+        "register_permutation": {
+          "total": 3,
+          "emitted": 2,
+          "not_emitted": 0,
+          "kernel_checked": 2,
+          "kernel_not_checked": 0,
+          "tactic_failed": 0,
+          "residual_goals": 0,
+          "capped": 0,
+          "no_verdict": 0,
+          "compile_or_link_failed": 0,
+          "not_run": 1
+        },
+        "instruction_substitution": {
+          "total": 3,
+          "emitted": 2,
+          "not_emitted": 0,
+          "kernel_checked": 2,
+          "kernel_not_checked": 0,
+          "tactic_failed": 0,
+          "residual_goals": 0,
+          "capped": 0,
+          "no_verdict": 0,
+          "compile_or_link_failed": 0,
+          "not_run": 1
+        }
+      },
+      "overall_counts": {
+        "total": 6,
+        "emitted": 4,
+        "not_emitted": 0,
+        "kernel_checked": 4,
+        "kernel_not_checked": 0,
+        "tactic_failed": 0,
+        "residual_goals": 0,
+        "capped": 0,
+        "no_verdict": 0,
+        "compile_or_link_failed": 0,
+        "not_run": 2
+      },
+      "pass_rates": {
+        "register_permutation": {
+          "emitted_over_total": "2/3",
+          "emitted_percent": 66.67,
+          "kernel_checked_over_total": "2/3",
+          "kernel_checked_over_total_percent": 66.67,
+          "kernel_checked_over_emitted": "2/2",
+          "kernel_checked_over_emitted_percent": 100.0
+        },
+        "instruction_substitution": {
+          "emitted_over_total": "2/3",
+          "emitted_percent": 66.67,
+          "kernel_checked_over_total": "2/3",
+          "kernel_checked_over_total_percent": 66.67,
+          "kernel_checked_over_emitted": "2/2",
+          "kernel_checked_over_emitted_percent": 100.0
+        },
+        "overall": {
+          "emitted_over_total": "4/6",
+          "emitted_percent": 66.67,
+          "kernel_checked_over_total": "4/6",
+          "kernel_checked_over_total_percent": 66.67,
+          "kernel_checked_over_emitted": "4/4",
+          "kernel_checked_over_emitted_percent": 100.0
+        }
+      },
+      "admission_class_counts": {
+        "Admitted": 2,
+        "ObjectMismatch": 2
+      },
+      "normalisation_groups": {
+        "register_permutation": {
+          "distinct_answer_hashes": 1,
+          "groups": {
+            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc": {
+              "indices": [
+                0,
+                2
+              ],
+              "size": 2
+            }
+          }
+        },
+        "instruction_substitution": {
+          "distinct_answer_hashes": 1,
+          "groups": {
+            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc": {
+              "indices": [
+                0,
+                2
+              ],
+              "size": 2
+            }
+          }
+        }
+      },
+      "variants": [
+        {
+          "operator": "register_permutation",
+          "index": 0,
+          "candidate_index": 10,
+          "seed": 6911,
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+          "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bytes": 1234,
+          "query": ".bench/xcii691/query/register_permutation_000.query",
+          "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "query_equals_frozen": false,
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x81",
+          "derived_code_span": "0x82",
+          "derived_exit_label": "0x7f",
+          "emitter_rc": 0,
+          "emitted": true,
+          "emitter_refusal_class": null,
+          "emitter_refusal_text": null,
+          "answer": ".bench/xcii691/answer/register_permutation_000.answer",
+          "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "answer_bytes": 249701,
+          "kernel_status": "checked",
+          "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "status": "checked",
+          "hyp": "0",
+          "frees": "0",
+          "axiom_mask": "1,2,3",
+          "axiom_mask_ok": true,
+          "conclusion_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bound": true,
+          "checked": true,
+          "admission_class": "Admitted",
+          "rejection_line": null,
+          "closed": true,
+          "residual_marker": false,
+          "tactic_exception": false,
+          "sealed_rc": 0,
+          "kernel_rc": 0,
+          "kernel_cap_line": "cap.sh: group=1 rc=0 kernel",
+          "outer_cap_line": "cap.sh: group=2 rc=0 outer",
+          "cap_lines": [
+            "cap.sh: group=1 rc=0 kernel",
+            "cap.sh: group=2 rc=0 outer"
+          ],
+          "elapsed_s": 1.234,
+          "log": ".bench/t11_131_7h/wm/xcii691/logs/kernel_reg_000.log",
+          "transcript_sha256": "14702ead0aa1d07ad415c53cedcd6b8391f6b375acc5e14c6f57af36cdb074dc",
+          "workdir": ".bench/t11_131_7h/wm/xcii691/sealed_register_permutation_000",
+          "note": null
+        },
+        {
+          "operator": "register_permutation",
+          "index": 1,
+          "candidate_index": 11,
+          "seed": 6911,
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+          "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bytes": 1234,
+          "query": ".bench/xcii691/query/register_permutation_001.query",
+          "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "query_equals_frozen": false,
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x81",
+          "derived_code_span": "0x82",
+          "derived_exit_label": "0x7f",
+          "emitter_rc": 1,
+          "emitted": false,
+          "emitter_refusal_class": "refused-at-close",
+          "emitter_refusal_text": "REFUSED at close: test",
+          "answer": null,
+          "answer_sha256": null,
+          "answer_bytes": null,
+          "kernel_status": "not-run",
+          "verdict_line": null,
+          "status": null,
+          "hyp": null,
+          "frees": null,
+          "axiom_mask": null,
+          "axiom_mask_ok": null,
+          "conclusion_sha256": null,
+          "verdict_object_sha256": null,
+          "object_bound": false,
+          "checked": false,
+          "admission_class": null,
+          "rejection_line": null,
+          "closed": null,
+          "residual_marker": null,
+          "tactic_exception": null,
+          "sealed_rc": null,
+          "kernel_rc": null,
+          "kernel_cap_line": null,
+          "outer_cap_line": null,
+          "cap_lines": null,
+          "elapsed_s": null,
+          "log": null,
+          "transcript_sha256": null,
+          "workdir": null,
+          "note": "stopped after 6/6 variants"
+        },
+        {
+          "operator": "register_permutation",
+          "index": 2,
+          "candidate_index": 12,
+          "seed": 6911,
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+          "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bytes": 1234,
+          "query": ".bench/xcii691/query/register_permutation_002.query",
+          "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "query_equals_frozen": false,
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x81",
+          "derived_code_span": "0x82",
+          "derived_exit_label": "0x7f",
+          "emitter_rc": 0,
+          "emitted": true,
+          "emitter_refusal_class": null,
+          "emitter_refusal_text": null,
+          "answer": ".bench/xcii691/answer/register_permutation_002.answer",
+          "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "answer_bytes": 249701,
+          "kernel_status": "checked",
+          "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "status": "checked",
+          "hyp": "0",
+          "frees": "0",
+          "axiom_mask": "1,2,3",
+          "axiom_mask_ok": true,
+          "conclusion_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bound": true,
+          "checked": true,
+          "admission_class": "ObjectMismatch",
+          "rejection_line": "Rejection: ObjectMismatch",
+          "closed": true,
+          "residual_marker": false,
+          "tactic_exception": false,
+          "sealed_rc": 0,
+          "kernel_rc": 0,
+          "kernel_cap_line": "cap.sh: group=1 rc=0 kernel",
+          "outer_cap_line": "cap.sh: group=2 rc=0 outer",
+          "cap_lines": [
+            "cap.sh: group=1 rc=0 kernel",
+            "cap.sh: group=2 rc=0 outer"
+          ],
+          "elapsed_s": 1.234,
+          "log": ".bench/t11_131_7h/wm/xcii691/logs/kernel_reg_000.log",
+          "transcript_sha256": "14702ead0aa1d07ad415c53cedcd6b8391f6b375acc5e14c6f57af36cdb074dc",
+          "workdir": ".bench/t11_131_7h/wm/xcii691/sealed_register_permutation_002",
+          "note": null
+        },
+        {
+          "operator": "instruction_substitution",
+          "index": 0,
+          "candidate_index": 10,
+          "seed": 6912,
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+          "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bytes": 1234,
+          "query": ".bench/xcii691/query/instruction_substitution_000.query",
+          "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "query_equals_frozen": false,
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x81",
+          "derived_code_span": "0x82",
+          "derived_exit_label": "0x7f",
+          "emitter_rc": 0,
+          "emitted": true,
+          "emitter_refusal_class": null,
+          "emitter_refusal_text": null,
+          "answer": ".bench/xcii691/answer/instruction_substitution_000.answer",
+          "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "answer_bytes": 249701,
+          "kernel_status": "checked",
+          "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "status": "checked",
+          "hyp": "0",
+          "frees": "0",
+          "axiom_mask": "1,2,3",
+          "axiom_mask_ok": true,
+          "conclusion_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bound": true,
+          "checked": true,
+          "admission_class": "Admitted",
+          "rejection_line": null,
+          "closed": true,
+          "residual_marker": false,
+          "tactic_exception": false,
+          "sealed_rc": 0,
+          "kernel_rc": 0,
+          "kernel_cap_line": "cap.sh: group=1 rc=0 kernel",
+          "outer_cap_line": "cap.sh: group=2 rc=0 outer",
+          "cap_lines": [
+            "cap.sh: group=1 rc=0 kernel",
+            "cap.sh: group=2 rc=0 outer"
+          ],
+          "elapsed_s": 1.234,
+          "log": ".bench/t11_131_7h/wm/xcii691/logs/kernel_reg_000.log",
+          "transcript_sha256": "14702ead0aa1d07ad415c53cedcd6b8391f6b375acc5e14c6f57af36cdb074dc",
+          "workdir": ".bench/t11_131_7h/wm/xcii691/sealed_instruction_substitution_000",
+          "note": null
+        },
+        {
+          "operator": "instruction_substitution",
+          "index": 1,
+          "candidate_index": 11,
+          "seed": 6912,
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+          "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bytes": 1234,
+          "query": ".bench/xcii691/query/instruction_substitution_001.query",
+          "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "query_equals_frozen": false,
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x81",
+          "derived_code_span": "0x82",
+          "derived_exit_label": "0x7f",
+          "emitter_rc": 1,
+          "emitted": false,
+          "emitter_refusal_class": "refused-at-close",
+          "emitter_refusal_text": "REFUSED at close: test",
+          "answer": null,
+          "answer_sha256": null,
+          "answer_bytes": null,
+          "kernel_status": "not-run",
+          "verdict_line": null,
+          "status": null,
+          "hyp": null,
+          "frees": null,
+          "axiom_mask": null,
+          "axiom_mask_ok": null,
+          "conclusion_sha256": null,
+          "verdict_object_sha256": null,
+          "object_bound": false,
+          "checked": false,
+          "admission_class": null,
+          "rejection_line": null,
+          "closed": null,
+          "residual_marker": null,
+          "tactic_exception": null,
+          "sealed_rc": null,
+          "kernel_rc": null,
+          "kernel_cap_line": null,
+          "outer_cap_line": null,
+          "cap_lines": null,
+          "elapsed_s": null,
+          "log": null,
+          "transcript_sha256": null,
+          "workdir": null,
+          "note": "stopped after 6/6 variants"
+        },
+        {
+          "operator": "instruction_substitution",
+          "index": 2,
+          "candidate_index": 12,
+          "seed": 6912,
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+          "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bytes": 1234,
+          "query": ".bench/xcii691/query/instruction_substitution_002.query",
+          "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "query_equals_frozen": false,
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x81",
+          "derived_code_span": "0x82",
+          "derived_exit_label": "0x7f",
+          "emitter_rc": 0,
+          "emitted": true,
+          "emitter_refusal_class": null,
+          "emitter_refusal_text": null,
+          "answer": ".bench/xcii691/answer/instruction_substitution_002.answer",
+          "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "answer_bytes": 249701,
+          "kernel_status": "checked",
+          "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "status": "checked",
+          "hyp": "0",
+          "frees": "0",
+          "axiom_mask": "1,2,3",
+          "axiom_mask_ok": true,
+          "conclusion_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bound": true,
+          "checked": true,
+          "admission_class": "ObjectMismatch",
+          "rejection_line": "Rejection: ObjectMismatch",
+          "closed": true,
+          "residual_marker": false,
+          "tactic_exception": false,
+          "sealed_rc": 0,
+          "kernel_rc": 0,
+          "kernel_cap_line": "cap.sh: group=1 rc=0 kernel",
+          "outer_cap_line": "cap.sh: group=2 rc=0 outer",
+          "cap_lines": [
+            "cap.sh: group=1 rc=0 kernel",
+            "cap.sh: group=2 rc=0 outer"
+          ],
+          "elapsed_s": 1.234,
+          "log": ".bench/t11_131_7h/wm/xcii691/logs/kernel_reg_000.log",
+          "transcript_sha256": "14702ead0aa1d07ad415c53cedcd6b8391f6b375acc5e14c6f57af36cdb074dc",
+          "workdir": ".bench/t11_131_7h/wm/xcii691/sealed_instruction_substitution_002",
+          "note": null
+        }
+      ]
+    },
+    "written_text": "{\n  \"manifest\": \".bench/t11_131_7h/wm/xcii691/variant-manifest.json\",\n  \"experiment\": \"XCII.691\",\n  \"source_generator_manifest\": \".bench/t11_131_7h/wm/xcii691/generator-manifest.json\",\n  \"source_generator_manifest_sha256\": \"3e55a4a68bc9df0faf04c53f858d230176d0e82eba42bf26d9c1e01a4d6afbc1\",\n  \"seeds\": {\n    \"register_permutation\": 6911,\n    \"instruction_substitution\": 6912\n  },\n  \"operators_order\": [\n    \"register_permutation\",\n    \"instruction_substitution\"\n  ],\n  \"freeze_before\": {\n    \"frozen_json\": \"research/sealed/frozen.json\",\n    \"frozen_json_sha256\": \"1111111111111111111111111111111111111111111111111111111111111111\",\n    \"git_revision\": \"2222222222222222222222222222222222222222\",\n    \"checks\": [\n      {\n        \"label\": \"emit_x86\",\n        \"path\": \"target/release/emit_x86\",\n        \"expected_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\",\n        \"live_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\",\n        \"expected_bytes\": 100,\n        \"live_bytes\": 100,\n        \"match\": true\n      },\n      {\n        \"label\": \"emit\",\n        \"path\": \"target/release/emit\",\n        \"expected_sha256\": \"4444444444444444444444444444444444444444444444444444444444444444\",\n        \"live_sha256\": \"4444444444444444444444444444444444444444444444444444444444444444\",\n        \"expected_bytes\": 100,\n        \"live_bytes\": 100,\n        \"match\": true\n      },\n      {\n        \"label\": \"Cargo.lock\",\n        \"path\": \"Cargo.lock\",\n        \"expected_sha256\": \"5555555555555555555555555555555555555555555555555555555555555555\",\n        \"live_sha256\": \"5555555555555555555555555555555555555555555555555555555555555555\",\n        \"expected_bytes\": 100,\n        \"live_bytes\": 100,\n        \"match\": true\n      }\n    ],\n    \"match\": true\n  },\n  \"freeze_after\": {\n    \"frozen_json\": \"research/sealed/frozen.json\",\n    \"frozen_json_sha256\": \"1111111111111111111111111111111111111111111111111111111111111111\",\n    \"git_revision\": \"2222222222222222222222222222222222222222\",\n    \"checks\": [\n      {\n        \"label\": \"emit_x86\",\n        \"path\": \"target/release/emit_x86\",\n        \"expected_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\",\n        \"live_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\",\n        \"expected_bytes\": 100,\n        \"live_bytes\": 100,\n        \"match\": true\n      },\n      {\n        \"label\": \"emit\",\n        \"path\": \"target/release/emit\",\n        \"expected_sha256\": \"4444444444444444444444444444444444444444444444444444444444444444\",\n        \"live_sha256\": \"4444444444444444444444444444444444444444444444444444444444444444\",\n        \"expected_bytes\": 100,\n        \"live_bytes\": 100,\n        \"match\": true\n      },\n      {\n        \"label\": \"Cargo.lock\",\n        \"path\": \"Cargo.lock\",\n        \"expected_sha256\": \"5555555555555555555555555555555555555555555555555555555555555555\",\n        \"live_sha256\": \"5555555555555555555555555555555555555555555555555555555555555555\",\n        \"expected_bytes\": 100,\n        \"live_bytes\": 100,\n        \"match\": true\n      }\n    ],\n    \"match\": true\n  },\n  \"freeze_unchanged\": true,\n  \"ledger\": {\n    \"path\": \".bench/t11_131_7h/wm/xcii691/sessions.jsonl\",\n    \"records_before\": 5,\n    \"records_after\": 7\n  },\n  \"stop\": \"stopped after 6/6 variants\",\n  \"counts\": {\n    \"register_permutation\": {\n      \"total\": 3,\n      \"emitted\": 2,\n      \"not_emitted\": 0,\n      \"kernel_checked\": 2,\n      \"kernel_not_checked\": 0,\n      \"tactic_failed\": 0,\n      \"residual_goals\": 0,\n      \"capped\": 0,\n      \"no_verdict\": 0,\n      \"compile_or_link_failed\": 0,\n      \"not_run\": 1\n    },\n    \"instruction_substitution\": {\n      \"total\": 3,\n      \"emitted\": 2,\n      \"not_emitted\": 0,\n      \"kernel_checked\": 2,\n      \"kernel_not_checked\": 0,\n      \"tactic_failed\": 0,\n      \"residual_goals\": 0,\n      \"capped\": 0,\n      \"no_verdict\": 0,\n      \"compile_or_link_failed\": 0,\n      \"not_run\": 1\n    }\n  },\n  \"overall_counts\": {\n    \"total\": 6,\n    \"emitted\": 4,\n    \"not_emitted\": 0,\n    \"kernel_checked\": 4,\n    \"kernel_not_checked\": 0,\n    \"tactic_failed\": 0,\n    \"residual_goals\": 0,\n    \"capped\": 0,\n    \"no_verdict\": 0,\n    \"compile_or_link_failed\": 0,\n    \"not_run\": 2\n  },\n  \"pass_rates\": {\n    \"register_permutation\": {\n      \"emitted_over_total\": \"2/3\",\n      \"emitted_percent\": 66.67,\n      \"kernel_checked_over_total\": \"2/3\",\n      \"kernel_checked_over_total_percent\": 66.67,\n      \"kernel_checked_over_emitted\": \"2/2\",\n      \"kernel_checked_over_emitted_percent\": 100.0\n    },\n    \"instruction_substitution\": {\n      \"emitted_over_total\": \"2/3\",\n      \"emitted_percent\": 66.67,\n      \"kernel_checked_over_total\": \"2/3\",\n      \"kernel_checked_over_total_percent\": 66.67,\n      \"kernel_checked_over_emitted\": \"2/2\",\n      \"kernel_checked_over_emitted_percent\": 100.0\n    },\n    \"overall\": {\n      \"emitted_over_total\": \"4/6\",\n      \"emitted_percent\": 66.67,\n      \"kernel_checked_over_total\": \"4/6\",\n      \"kernel_checked_over_total_percent\": 66.67,\n      \"kernel_checked_over_emitted\": \"4/4\",\n      \"kernel_checked_over_emitted_percent\": 100.0\n    }\n  },\n  \"admission_class_counts\": {\n    \"Admitted\": 2,\n    \"ObjectMismatch\": 2\n  },\n  \"normalisation_groups\": {\n    \"register_permutation\": {\n      \"distinct_answer_hashes\": 1,\n      \"groups\": {\n        \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\": {\n          \"indices\": [\n            0,\n            2\n          ],\n          \"size\": 2\n        }\n      }\n    },\n    \"instruction_substitution\": {\n      \"distinct_answer_hashes\": 1,\n      \"groups\": {\n        \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\": {\n          \"indices\": [\n            0,\n            2\n          ],\n          \"size\": 2\n        }\n      }\n    }\n  },\n  \"variants\": [\n    {\n      \"operator\": \"register_permutation\",\n      \"index\": 0,\n      \"candidate_index\": 10,\n      \"seed\": 6911,\n      \"object\": \".bench/s2n-bignum/x86/generic/bignum_cmadd.o\",\n      \"object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bytes\": 1234,\n      \"query\": \".bench/xcii691/query/register_permutation_000.query\",\n      \"query_sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n      \"query_equals_frozen\": false,\n      \"ret_full_offset\": \"0x83\",\n      \"ret_stripped_offset\": \"0x81\",\n      \"derived_code_span\": \"0x82\",\n      \"derived_exit_label\": \"0x7f\",\n      \"emitter_rc\": 0,\n      \"emitted\": true,\n      \"emitter_refusal_class\": null,\n      \"emitter_refusal_text\": null,\n      \"answer\": \".bench/xcii691/answer/register_permutation_000.answer\",\n      \"answer_sha256\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n      \"answer_bytes\": 249701,\n      \"kernel_status\": \"checked\",\n      \"verdict_line\": \"===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n      \"status\": \"checked\",\n      \"hyp\": \"0\",\n      \"frees\": \"0\",\n      \"axiom_mask\": \"1,2,3\",\n      \"axiom_mask_ok\": true,\n      \"conclusion_sha256\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n      \"verdict_object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bound\": true,\n      \"checked\": true,\n      \"admission_class\": \"Admitted\",\n      \"rejection_line\": null,\n      \"closed\": true,\n      \"residual_marker\": false,\n      \"tactic_exception\": false,\n      \"sealed_rc\": 0,\n      \"kernel_rc\": 0,\n      \"kernel_cap_line\": \"cap.sh: group=1 rc=0 kernel\",\n      \"outer_cap_line\": \"cap.sh: group=2 rc=0 outer\",\n      \"cap_lines\": [\n        \"cap.sh: group=1 rc=0 kernel\",\n        \"cap.sh: group=2 rc=0 outer\"\n      ],\n      \"elapsed_s\": 1.234,\n      \"log\": \".bench/t11_131_7h/wm/xcii691/logs/kernel_reg_000.log\",\n      \"transcript_sha256\": \"14702ead0aa1d07ad415c53cedcd6b8391f6b375acc5e14c6f57af36cdb074dc\",\n      \"workdir\": \".bench/t11_131_7h/wm/xcii691/sealed_register_permutation_000\",\n      \"note\": null\n    },\n    {\n      \"operator\": \"register_permutation\",\n      \"index\": 1,\n      \"candidate_index\": 11,\n      \"seed\": 6911,\n      \"object\": \".bench/s2n-bignum/x86/generic/bignum_cmadd.o\",\n      \"object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bytes\": 1234,\n      \"query\": \".bench/xcii691/query/register_permutation_001.query\",\n      \"query_sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n      \"query_equals_frozen\": false,\n      \"ret_full_offset\": \"0x83\",\n      \"ret_stripped_offset\": \"0x81\",\n      \"derived_code_span\": \"0x82\",\n      \"derived_exit_label\": \"0x7f\",\n      \"emitter_rc\": 1,\n      \"emitted\": false,\n      \"emitter_refusal_class\": \"refused-at-close\",\n      \"emitter_refusal_text\": \"REFUSED at close: test\",\n      \"answer\": null,\n      \"answer_sha256\": null,\n      \"answer_bytes\": null,\n      \"kernel_status\": \"not-run\",\n      \"verdict_line\": null,\n      \"status\": null,\n      \"hyp\": null,\n      \"frees\": null,\n      \"axiom_mask\": null,\n      \"axiom_mask_ok\": null,\n      \"conclusion_sha256\": null,\n      \"verdict_object_sha256\": null,\n      \"object_bound\": false,\n      \"checked\": false,\n      \"admission_class\": null,\n      \"rejection_line\": null,\n      \"closed\": null,\n      \"residual_marker\": null,\n      \"tactic_exception\": null,\n      \"sealed_rc\": null,\n      \"kernel_rc\": null,\n      \"kernel_cap_line\": null,\n      \"outer_cap_line\": null,\n      \"cap_lines\": null,\n      \"elapsed_s\": null,\n      \"log\": null,\n      \"transcript_sha256\": null,\n      \"workdir\": null,\n      \"note\": \"stopped after 6/6 variants\"\n    },\n    {\n      \"operator\": \"register_permutation\",\n      \"index\": 2,\n      \"candidate_index\": 12,\n      \"seed\": 6911,\n      \"object\": \".bench/s2n-bignum/x86/generic/bignum_cmadd.o\",\n      \"object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bytes\": 1234,\n      \"query\": \".bench/xcii691/query/register_permutation_002.query\",\n      \"query_sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n      \"query_equals_frozen\": false,\n      \"ret_full_offset\": \"0x83\",\n      \"ret_stripped_offset\": \"0x81\",\n      \"derived_code_span\": \"0x82\",\n      \"derived_exit_label\": \"0x7f\",\n      \"emitter_rc\": 0,\n      \"emitted\": true,\n      \"emitter_refusal_class\": null,\n      \"emitter_refusal_text\": null,\n      \"answer\": \".bench/xcii691/answer/register_permutation_002.answer\",\n      \"answer_sha256\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n      \"answer_bytes\": 249701,\n      \"kernel_status\": \"checked\",\n      \"verdict_line\": \"===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n      \"status\": \"checked\",\n      \"hyp\": \"0\",\n      \"frees\": \"0\",\n      \"axiom_mask\": \"1,2,3\",\n      \"axiom_mask_ok\": true,\n      \"conclusion_sha256\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n      \"verdict_object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bound\": true,\n      \"checked\": true,\n      \"admission_class\": \"ObjectMismatch\",\n      \"rejection_line\": \"Rejection: ObjectMismatch\",\n      \"closed\": true,\n      \"residual_marker\": false,\n      \"tactic_exception\": false,\n      \"sealed_rc\": 0,\n      \"kernel_rc\": 0,\n      \"kernel_cap_line\": \"cap.sh: group=1 rc=0 kernel\",\n      \"outer_cap_line\": \"cap.sh: group=2 rc=0 outer\",\n      \"cap_lines\": [\n        \"cap.sh: group=1 rc=0 kernel\",\n        \"cap.sh: group=2 rc=0 outer\"\n      ],\n      \"elapsed_s\": 1.234,\n      \"log\": \".bench/t11_131_7h/wm/xcii691/logs/kernel_reg_000.log\",\n      \"transcript_sha256\": \"14702ead0aa1d07ad415c53cedcd6b8391f6b375acc5e14c6f57af36cdb074dc\",\n      \"workdir\": \".bench/t11_131_7h/wm/xcii691/sealed_register_permutation_002\",\n      \"note\": null\n    },\n    {\n      \"operator\": \"instruction_substitution\",\n      \"index\": 0,\n      \"candidate_index\": 10,\n      \"seed\": 6912,\n      \"object\": \".bench/s2n-bignum/x86/generic/bignum_cmadd.o\",\n      \"object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bytes\": 1234,\n      \"query\": \".bench/xcii691/query/instruction_substitution_000.query\",\n      \"query_sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n      \"query_equals_frozen\": false,\n      \"ret_full_offset\": \"0x83\",\n      \"ret_stripped_offset\": \"0x81\",\n      \"derived_code_span\": \"0x82\",\n      \"derived_exit_label\": \"0x7f\",\n      \"emitter_rc\": 0,\n      \"emitted\": true,\n      \"emitter_refusal_class\": null,\n      \"emitter_refusal_text\": null,\n      \"answer\": \".bench/xcii691/answer/instruction_substitution_000.answer\",\n      \"answer_sha256\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n      \"answer_bytes\": 249701,\n      \"kernel_status\": \"checked\",\n      \"verdict_line\": \"===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n      \"status\": \"checked\",\n      \"hyp\": \"0\",\n      \"frees\": \"0\",\n      \"axiom_mask\": \"1,2,3\",\n      \"axiom_mask_ok\": true,\n      \"conclusion_sha256\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n      \"verdict_object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bound\": true,\n      \"checked\": true,\n      \"admission_class\": \"Admitted\",\n      \"rejection_line\": null,\n      \"closed\": true,\n      \"residual_marker\": false,\n      \"tactic_exception\": false,\n      \"sealed_rc\": 0,\n      \"kernel_rc\": 0,\n      \"kernel_cap_line\": \"cap.sh: group=1 rc=0 kernel\",\n      \"outer_cap_line\": \"cap.sh: group=2 rc=0 outer\",\n      \"cap_lines\": [\n        \"cap.sh: group=1 rc=0 kernel\",\n        \"cap.sh: group=2 rc=0 outer\"\n      ],\n      \"elapsed_s\": 1.234,\n      \"log\": \".bench/t11_131_7h/wm/xcii691/logs/kernel_reg_000.log\",\n      \"transcript_sha256\": \"14702ead0aa1d07ad415c53cedcd6b8391f6b375acc5e14c6f57af36cdb074dc\",\n      \"workdir\": \".bench/t11_131_7h/wm/xcii691/sealed_instruction_substitution_000\",\n      \"note\": null\n    },\n    {\n      \"operator\": \"instruction_substitution\",\n      \"index\": 1,\n      \"candidate_index\": 11,\n      \"seed\": 6912,\n      \"object\": \".bench/s2n-bignum/x86/generic/bignum_cmadd.o\",\n      \"object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bytes\": 1234,\n      \"query\": \".bench/xcii691/query/instruction_substitution_001.query\",\n      \"query_sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n      \"query_equals_frozen\": false,\n      \"ret_full_offset\": \"0x83\",\n      \"ret_stripped_offset\": \"0x81\",\n      \"derived_code_span\": \"0x82\",\n      \"derived_exit_label\": \"0x7f\",\n      \"emitter_rc\": 1,\n      \"emitted\": false,\n      \"emitter_refusal_class\": \"refused-at-close\",\n      \"emitter_refusal_text\": \"REFUSED at close: test\",\n      \"answer\": null,\n      \"answer_sha256\": null,\n      \"answer_bytes\": null,\n      \"kernel_status\": \"not-run\",\n      \"verdict_line\": null,\n      \"status\": null,\n      \"hyp\": null,\n      \"frees\": null,\n      \"axiom_mask\": null,\n      \"axiom_mask_ok\": null,\n      \"conclusion_sha256\": null,\n      \"verdict_object_sha256\": null,\n      \"object_bound\": false,\n      \"checked\": false,\n      \"admission_class\": null,\n      \"rejection_line\": null,\n      \"closed\": null,\n      \"residual_marker\": null,\n      \"tactic_exception\": null,\n      \"sealed_rc\": null,\n      \"kernel_rc\": null,\n      \"kernel_cap_line\": null,\n      \"outer_cap_line\": null,\n      \"cap_lines\": null,\n      \"elapsed_s\": null,\n      \"log\": null,\n      \"transcript_sha256\": null,\n      \"workdir\": null,\n      \"note\": \"stopped after 6/6 variants\"\n    },\n    {\n      \"operator\": \"instruction_substitution\",\n      \"index\": 2,\n      \"candidate_index\": 12,\n      \"seed\": 6912,\n      \"object\": \".bench/s2n-bignum/x86/generic/bignum_cmadd.o\",\n      \"object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bytes\": 1234,\n      \"query\": \".bench/xcii691/query/instruction_substitution_002.query\",\n      \"query_sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n      \"query_equals_frozen\": false,\n      \"ret_full_offset\": \"0x83\",\n      \"ret_stripped_offset\": \"0x81\",\n      \"derived_code_span\": \"0x82\",\n      \"derived_exit_label\": \"0x7f\",\n      \"emitter_rc\": 0,\n      \"emitted\": true,\n      \"emitter_refusal_class\": null,\n      \"emitter_refusal_text\": null,\n      \"answer\": \".bench/xcii691/answer/instruction_substitution_002.answer\",\n      \"answer_sha256\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n      \"answer_bytes\": 249701,\n      \"kernel_status\": \"checked\",\n      \"verdict_line\": \"===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n      \"status\": \"checked\",\n      \"hyp\": \"0\",\n      \"frees\": \"0\",\n      \"axiom_mask\": \"1,2,3\",\n      \"axiom_mask_ok\": true,\n      \"conclusion_sha256\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n      \"verdict_object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bound\": true,\n      \"checked\": true,\n      \"admission_class\": \"ObjectMismatch\",\n      \"rejection_line\": \"Rejection: ObjectMismatch\",\n      \"closed\": true,\n      \"residual_marker\": false,\n      \"tactic_exception\": false,\n      \"sealed_rc\": 0,\n      \"kernel_rc\": 0,\n      \"kernel_cap_line\": \"cap.sh: group=1 rc=0 kernel\",\n      \"outer_cap_line\": \"cap.sh: group=2 rc=0 outer\",\n      \"cap_lines\": [\n        \"cap.sh: group=1 rc=0 kernel\",\n        \"cap.sh: group=2 rc=0 outer\"\n      ],\n      \"elapsed_s\": 1.234,\n      \"log\": \".bench/t11_131_7h/wm/xcii691/logs/kernel_reg_000.log\",\n      \"transcript_sha256\": \"14702ead0aa1d07ad415c53cedcd6b8391f6b375acc5e14c6f57af36cdb074dc\",\n      \"workdir\": \".bench/t11_131_7h/wm/xcii691/sealed_instruction_substitution_002\",\n      \"note\": null\n    }\n  ]\n}\n"
+  }
+}

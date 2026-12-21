@@ -1,0 +1,1914 @@
+{
+  "experiment": "XCII.704",
+  "tag": "xcii704",
+  "operators": [
+    "register_permutation"
+  ],
+  "manifest_plan": [
+    {
+      "operator": "register_permutation",
+      "index": 0,
+      "candidate_index": 4,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r11",
+        "r": "r12"
+      },
+      "save_slot": "r12",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_000.o",
+      "object_sha256": "f20025f4e0ea8bc4a944d2f0a77c35c425c5690504ff34261bdfc8a5a8293bbe",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_000.query",
+      "query_sha256": "9ce82768f661614393598861ee8398dd478b3c1173ab422519b4eb237f7b4c58",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R12"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R12"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_000.generated.answer",
+      "answer_sha256": "f6438122d552eb008e1e6b085f9ee5ef8a3fdb609a68d418eaa0176e36573599",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 4,
+        "role_map": {
+          "i": "r10",
+          "h": "r11",
+          "r": "r12"
+        },
+        "save_slot": "r12",
+        "callee_saved_used": "r12",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r10d"
+        },
+        "changed_lines": [
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r12",
+            "text": "#define r r12"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r12",
+            "text": "        CFI_PUSH(r12)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r12",
+            "text": "        CFI_POP(r12)"
+          }
+        ],
+        "changed_line_count": 3,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r11_r12.S\n@@ -37,7 +37,7 @@\n #define i r10\n #define h r11\n \n-#define r rbx\n+#define r r12\n \n #define hshort r11d\n #define ishort r10d\n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r12)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r12)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 1,
+      "candidate_index": 7,
+      "seed": 6923,
+      "role_map": {
+        "i": "r11",
+        "h": "r15",
+        "r": "r10"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_001.o",
+      "object_sha256": "0e3831027e8798f375a1a74d073232ddbbd821b16913676522c91ce1e6c010b6",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_001.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R15"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_001.generated.answer",
+      "answer_sha256": "f4dd47f87902c696dfc0e4bd5269698023811a122ffedd153d017e30a04a6256",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 7,
+        "role_map": {
+          "i": "r11",
+          "h": "r15",
+          "r": "r10"
+        },
+        "save_slot": "r15",
+        "callee_saved_used": "r15",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r15d",
+          "ishort": "r11d"
+        },
+        "changed_lines": [
+          {
+            "line": 37,
+            "field": "define:i",
+            "old": "r10",
+            "new": "r11",
+            "text": "#define i r11"
+          },
+          {
+            "line": 38,
+            "field": "define:h",
+            "old": "r11",
+            "new": "r15",
+            "text": "#define h r15"
+          },
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r10",
+            "text": "#define r r10"
+          },
+          {
+            "line": 42,
+            "field": "define:hshort",
+            "old": "r11d",
+            "new": "r15d",
+            "text": "#define hshort r15d"
+          },
+          {
+            "line": 43,
+            "field": "define:ishort",
+            "old": "r10d",
+            "new": "r11d",
+            "text": "#define ishort r11d"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r15",
+            "text": "        CFI_PUSH(r15)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r15",
+            "text": "        CFI_POP(r15)"
+          }
+        ],
+        "changed_line_count": 7,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r15_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r15\n \n-#define r rbx\n+#define r r10\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r15d\n+#define ishort r11d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r15)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r15)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 2,
+      "candidate_index": 13,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r11",
+        "r": "r14"
+      },
+      "save_slot": "r14",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_002.o",
+      "object_sha256": "9aaa00a84aecd8be80911047192b19e3c403e4045ddf5eb412be2e916e48fe15",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_002.query",
+      "query_sha256": "88464ebcdbccf8f3b3299fa93964e25f9d1290ca72e057bd0b07f6d0f854dfdd",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R14"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R14"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_002.generated.answer",
+      "answer_sha256": "a1abc32bceb2ac52faa0db3a3af03fac61a946bed24add4d10ac04a83229ec3c",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 13,
+        "role_map": {
+          "i": "r10",
+          "h": "r11",
+          "r": "r14"
+        },
+        "save_slot": "r14",
+        "callee_saved_used": "r14",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r10d"
+        },
+        "changed_lines": [
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r14",
+            "text": "#define r r14"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r14",
+            "text": "        CFI_PUSH(r14)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r14",
+            "text": "        CFI_POP(r14)"
+          }
+        ],
+        "changed_line_count": 3,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r11_r14.S\n@@ -37,7 +37,7 @@\n #define i r10\n #define h r11\n \n-#define r rbx\n+#define r r14\n \n #define hshort r11d\n #define ishort r10d\n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r14)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r14)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 3,
+      "candidate_index": 17,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r15",
+        "r": "r11"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_003.o",
+      "object_sha256": "f05821fdae7f8751dbe513f11a34615f762cbd581ad24dbe983047f97db5fd67",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_003.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R15"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_003.generated.answer",
+      "answer_sha256": "136324ab83eeab0a35250d529f0c5891720408b86d1f32b2b0e28e47afcf1252",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 17,
+        "role_map": {
+          "i": "r10",
+          "h": "r15",
+          "r": "r11"
+        },
+        "save_slot": "r15",
+        "callee_saved_used": "r15",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r15d",
+          "ishort": "r10d"
+        },
+        "changed_lines": [
+          {
+            "line": 38,
+            "field": "define:h",
+            "old": "r11",
+            "new": "r15",
+            "text": "#define h r15"
+          },
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r11",
+            "text": "#define r r11"
+          },
+          {
+            "line": 42,
+            "field": "define:hshort",
+            "old": "r11d",
+            "new": "r15d",
+            "text": "#define hshort r15d"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r15",
+            "text": "        CFI_PUSH(r15)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r15",
+            "text": "        CFI_POP(r15)"
+          }
+        ],
+        "changed_line_count": 5,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r15_r11.S\n@@ -35,11 +35,11 @@\n #define x r8\n \n #define i r10\n-#define h r11\n+#define h r15\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n+#define hshort r15d\n #define ishort r10d\n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r15)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r15)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 4,
+      "candidate_index": 20,
+      "seed": 6923,
+      "role_map": {
+        "i": "r13",
+        "h": "r10",
+        "r": "r11"
+      },
+      "save_slot": "r13",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_004.o",
+      "object_sha256": "92773289fa0cea59e63acb90e1bcf3db3fc44e415bd20fefc4986cb288e76777",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_004.query",
+      "query_sha256": "1e8068c8be46d4317f0ac3727726dcd2ad97fb26bbcf998be58bc45828584626",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R13"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R13"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_004.generated.answer",
+      "answer_sha256": "92af947945af914c9dc32f7bdb6b6a0de7a28728dcc1fe13c5a083afc276cd5f",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 20,
+        "role_map": {
+          "i": "r13",
+          "h": "r10",
+          "r": "r11"
+        },
+        "save_slot": "r13",
+        "callee_saved_used": "r13",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r13d"
+        },
+        "changed_lines": [
+          {
+            "line": 37,
+            "field": "define:i",
+            "old": "r10",
+            "new": "r13",
+            "text": "#define i r13"
+          },
+          {
+            "line": 38,
+            "field": "define:h",
+            "old": "r11",
+            "new": "r10",
+            "text": "#define h r10"
+          },
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r11",
+            "text": "#define r r11"
+          },
+          {
+            "line": 42,
+            "field": "define:hshort",
+            "old": "r11d",
+            "new": "r10d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "line": 43,
+            "field": "define:ishort",
+            "old": "r10d",
+            "new": "r13d",
+            "text": "#define ishort r13d"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r13",
+            "text": "        CFI_PUSH(r13)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r13",
+            "text": "        CFI_POP(r13)"
+          }
+        ],
+        "changed_line_count": 7,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r13_r10_r11.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r13\n+#define h r10\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r13d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r13)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r13)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 5,
+      "candidate_index": 21,
+      "seed": 6923,
+      "role_map": {
+        "i": "r15",
+        "h": "r10",
+        "r": "r11"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_005.o",
+      "object_sha256": "b8249f3fcf26c4d25495814803c9a6b0b1a7dece0d61f9970e5e8acbdd73ee48",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_005.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R15"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_005.generated.answer",
+      "answer_sha256": "6ede8e807f67ef2bc5f6dbf9f11aca919ac484203f42fdc6c2a2edb7ea9b6784",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 21,
+        "role_map": {
+          "i": "r15",
+          "h": "r10",
+          "r": "r11"
+        },
+        "save_slot": "r15",
+        "callee_saved_used": "r15",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r15d"
+        },
+        "changed_lines": [
+          {
+            "line": 37,
+            "field": "define:i",
+            "old": "r10",
+            "new": "r15",
+            "text": "#define i r15"
+          },
+          {
+            "line": 38,
+            "field": "define:h",
+            "old": "r11",
+            "new": "r10",
+            "text": "#define h r10"
+          },
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r11",
+            "text": "#define r r11"
+          },
+          {
+            "line": 42,
+            "field": "define:hshort",
+            "old": "r11d",
+            "new": "r10d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "line": 43,
+            "field": "define:ishort",
+            "old": "r10d",
+            "new": "r15d",
+            "text": "#define ishort r15d"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r15",
+            "text": "        CFI_PUSH(r15)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r15",
+            "text": "        CFI_POP(r15)"
+          }
+        ],
+        "changed_line_count": 7,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r15_r10_r11.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r15\n+#define h r10\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r15d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r15)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r15)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 6,
+      "candidate_index": 22,
+      "seed": 6923,
+      "role_map": {
+        "i": "r14",
+        "h": "r11",
+        "r": "r10"
+      },
+      "save_slot": "r14",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_006.o",
+      "object_sha256": "361ffe24672b38e945f8e203122432acebe8320a0bfd12e3248d2d5cd9b41d19",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_006.query",
+      "query_sha256": "88464ebcdbccf8f3b3299fa93964e25f9d1290ca72e057bd0b07f6d0f854dfdd",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R14"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R14"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_006.generated.answer",
+      "answer_sha256": "73ceb0417e56a0b557f8437a0405711168a07738b5f91a036bc686a7ee0fa3a9",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 22,
+        "role_map": {
+          "i": "r14",
+          "h": "r11",
+          "r": "r10"
+        },
+        "save_slot": "r14",
+        "callee_saved_used": "r14",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r14d"
+        },
+        "changed_lines": [
+          {
+            "line": 37,
+            "field": "define:i",
+            "old": "r10",
+            "new": "r14",
+            "text": "#define i r14"
+          },
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r10",
+            "text": "#define r r10"
+          },
+          {
+            "line": 43,
+            "field": "define:ishort",
+            "old": "r10d",
+            "new": "r14d",
+            "text": "#define ishort r14d"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r14",
+            "text": "        CFI_PUSH(r14)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r14",
+            "text": "        CFI_POP(r14)"
+          }
+        ],
+        "changed_line_count": 5,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r14_r11_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n+#define i r14\n #define h r11\n \n-#define r rbx\n+#define r r10\n \n #define hshort r11d\n-#define ishort r10d\n+#define ishort r14d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r14)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r14)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 7,
+      "candidate_index": 23,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r11",
+        "r": "r15"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_007.o",
+      "object_sha256": "0e3243064c269d8f40a9a174bc3b61349f13028c52e283887095463e9b2ab8a1",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_007.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "query_equals_frozen": false,
+      "derived_code_span": "0x82",
+      "derived_entry_label": "0x2",
+      "derived_exit_label": "0x7f",
+      "maychange_added_regs": [
+        "R15"
+      ],
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      },
+      "ret_full_offset": "0x85",
+      "ret_stripped_offset": "0x81",
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/xcii704/answer/register_permutation_007.generated.answer",
+      "answer_sha256": "f56938825c5a7c181bc7dc17a7e9466fa161ff0c48fd9ddfa6f79d8d0685ad9e",
+      "answer_bytes": 250286,
+      "metadata": {
+        "operator": "register_permutation",
+        "candidate_index": 23,
+        "role_map": {
+          "i": "r10",
+          "h": "r11",
+          "r": "r15"
+        },
+        "save_slot": "r15",
+        "callee_saved_used": "r15",
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r10d"
+        },
+        "changed_lines": [
+          {
+            "line": 40,
+            "field": "define:r",
+            "old": "rbx",
+            "new": "r15",
+            "text": "#define r r15"
+          },
+          {
+            "line": 63,
+            "field": "CFI_PUSH",
+            "old": "rbx",
+            "new": "r15",
+            "text": "        CFI_PUSH(r15)"
+          },
+          {
+            "line": 138,
+            "field": "CFI_POP",
+            "old": "rbx",
+            "new": "r15",
+            "text": "        CFI_POP(r15)"
+          }
+        ],
+        "changed_line_count": 3,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r11_r15.S\n@@ -37,7 +37,7 @@\n #define i r10\n #define h r11\n \n-#define r rbx\n+#define r r15\n \n #define hshort r11d\n #define ishort r10d\n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r15)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r15)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      }
+    }
+  ],
+  "manifest_plan_len": 8,
+  "operator_prefix_keys": [
+    [
+      "register_permutation",
+      0
+    ],
+    [
+      "register_permutation",
+      1
+    ],
+    [
+      "register_permutation",
+      2
+    ],
+    [
+      "register_permutation",
+      3
+    ],
+    [
+      "register_permutation",
+      4
+    ],
+    [
+      "register_permutation",
+      5
+    ],
+    [
+      "register_permutation",
+      6
+    ],
+    [
+      "register_permutation",
+      7
+    ]
+  ],
+  "parse_output_cases": [
+    {
+      "name": "checked_admitted",
+      "text": "cap.sh: group=1 rc=0 x\n===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=abc conclusion_sha256=def\n===CLOSED===\n===EXEC CTOR===\nsealed: ADMITTED\ncap.sh: group=2 rc=0 y\n",
+      "expected": {
+        "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=abc conclusion_sha256=def",
+        "status": "checked",
+        "hyp": "0",
+        "frees": "0",
+        "axiom_mask": "1,2,3",
+        "conclusion_sha256": "def",
+        "verdict_object_sha256": "abc",
+        "axiom_mask_ok": true,
+        "closed": true,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": "cap.sh: group=1 rc=0 x",
+        "outer_cap_line": "cap.sh: group=2 rc=0 y",
+        "kernel_rc": 0,
+        "admission_class": "Admitted",
+        "rejection_line": null,
+        "cap_lines": [
+          "cap.sh: group=1 rc=0 x",
+          "cap.sh: group=2 rc=0 y"
+        ]
+      }
+    },
+    {
+      "name": "rejected",
+      "text": "===EXEC CTOR===\nRejection: ObjectMismatch reason here\n===END===\n",
+      "expected": {
+        "verdict_line": null,
+        "status": null,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "conclusion_sha256": null,
+        "verdict_object_sha256": null,
+        "axiom_mask_ok": false,
+        "closed": false,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": null,
+        "outer_cap_line": null,
+        "kernel_rc": null,
+        "admission_class": "ObjectMismatch",
+        "rejection_line": "Rejection: ObjectMismatch reason here",
+        "cap_lines": []
+      }
+    },
+    {
+      "name": "tactic_residual",
+      "text": "cap.sh: group=1 rc=1 x\n===TACTIC EXCEPTION=== tactic boom\n===RESIDUAL=== goal1\n===END===\n===EXEC CTOR===\nsealed: REFUSED\n",
+      "expected": {
+        "verdict_line": null,
+        "status": null,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "conclusion_sha256": null,
+        "verdict_object_sha256": null,
+        "axiom_mask_ok": false,
+        "closed": false,
+        "residual_marker": true,
+        "tactic_exception": true,
+        "kernel_cap_line": "cap.sh: group=1 rc=1 x",
+        "outer_cap_line": null,
+        "kernel_rc": 1,
+        "admission_class": "refused-other",
+        "rejection_line": null,
+        "cap_lines": [
+          "cap.sh: group=1 rc=1 x"
+        ]
+      }
+    },
+    {
+      "name": "no_verdict",
+      "text": "random output\ncap.sh: group=3 rc=124 timeout\n",
+      "expected": {
+        "verdict_line": null,
+        "status": null,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "conclusion_sha256": null,
+        "verdict_object_sha256": null,
+        "axiom_mask_ok": false,
+        "closed": false,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": "cap.sh: group=3 rc=124 timeout",
+        "outer_cap_line": null,
+        "kernel_rc": 124,
+        "admission_class": "not-adjudicated",
+        "rejection_line": null,
+        "cap_lines": [
+          "cap.sh: group=3 rc=124 timeout"
+        ]
+      }
+    },
+    {
+      "name": "empty",
+      "text": "",
+      "expected": {
+        "verdict_line": null,
+        "status": null,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "conclusion_sha256": null,
+        "verdict_object_sha256": null,
+        "axiom_mask_ok": false,
+        "closed": false,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": null,
+        "outer_cap_line": null,
+        "kernel_rc": null,
+        "admission_class": "not-adjudicated",
+        "rejection_line": null,
+        "cap_lines": []
+      }
+    },
+    {
+      "name": "no_split_verdict_only",
+      "text": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=abc conclusion_sha256=def\n===CLOSED===\n",
+      "expected": {
+        "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=abc conclusion_sha256=def",
+        "status": "checked",
+        "hyp": "0",
+        "frees": "0",
+        "axiom_mask": "1,2,3",
+        "conclusion_sha256": "def",
+        "verdict_object_sha256": "abc",
+        "axiom_mask_ok": true,
+        "closed": true,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": null,
+        "outer_cap_line": null,
+        "kernel_rc": null,
+        "admission_class": "not-adjudicated",
+        "rejection_line": null,
+        "cap_lines": []
+      }
+    },
+    {
+      "name": "rejected_then_admitted",
+      "text": "===EXEC CTOR===\nRejection: Foo\nsealed: ADMITTED\n",
+      "expected": {
+        "verdict_line": null,
+        "status": null,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "conclusion_sha256": null,
+        "verdict_object_sha256": null,
+        "axiom_mask_ok": false,
+        "closed": false,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "kernel_cap_line": null,
+        "outer_cap_line": null,
+        "kernel_rc": null,
+        "admission_class": "Admitted",
+        "rejection_line": "Rejection: Foo",
+        "cap_lines": []
+      }
+    }
+  ],
+  "write_manifest": {
+    "generator_manifest_text": "{\n  \"experiment\": \"XCII.704\",\n  \"seeds\": {\n    \"register_permutation\": 6923\n  }\n}\n",
+    "generator_manifest_rel": ".bench/t11_131_7h/wm/xcii704/generator-manifest.json",
+    "log_text": "synthetic log transcript for parity fixture\n",
+    "log_rel": ".bench/t11_131_7h/wm/xcii704/logs/kernel_reg_000.log",
+    "sweep_freeze_text": "{\n  \"experiment\": \"XCII.704\",\n  \"variants\": 3\n}\n",
+    "sweep_freeze_rel": ".bench/t11_131_7h/wm/xcii704/sweep-freeze.json",
+    "variant_manifest_rel": ".bench/t11_131_7h/wm/xcii704/variant-manifest.json",
+    "plan": [
+      {
+        "operator": "register_permutation",
+        "index": 0,
+        "candidate_index": 10,
+        "seed": 6923,
+        "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+        "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bytes": 1234,
+        "query": ".bench/xcii704/query/register_permutation_000.query",
+        "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "query_equals_frozen": false,
+        "derived_code_span": "0x82",
+        "derived_exit_label": "0x7f",
+        "ret_full_offset": "0x83",
+        "ret_stripped_offset": "0x81",
+        "emitter_rc": 0,
+        "emitted": true,
+        "emitter_refusal_class": null,
+        "emitter_refusal_text": null,
+        "answer": ".bench/xcii704/answer/register_permutation_000.answer",
+        "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "answer_bytes": 249701,
+        "metadata": {
+          "role_map": {
+            "i": "r10",
+            "h": "r11",
+            "r": "r12"
+          },
+          "save_slot": "r12"
+        },
+        "derived_entry_label": "0x2",
+        "maychange_added_regs": [
+          "R12",
+          "R13"
+        ],
+        "statement_adaptation": true
+      },
+      {
+        "operator": "register_permutation",
+        "index": 1,
+        "candidate_index": 11,
+        "seed": 6923,
+        "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+        "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bytes": 1234,
+        "query": ".bench/xcii704/query/register_permutation_001.query",
+        "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "query_equals_frozen": false,
+        "derived_code_span": "0x82",
+        "derived_exit_label": "0x7f",
+        "ret_full_offset": "0x83",
+        "ret_stripped_offset": "0x81",
+        "emitter_rc": 1,
+        "emitted": false,
+        "emitter_refusal_class": "refused-at-close",
+        "emitter_refusal_text": "REFUSED at close: test",
+        "answer": null,
+        "answer_sha256": null,
+        "answer_bytes": null,
+        "metadata": {
+          "role_map": {
+            "i": "r10",
+            "h": "r11",
+            "r": "r13"
+          },
+          "save_slot": "r13"
+        },
+        "derived_entry_label": "0x2",
+        "maychange_added_regs": [
+          "R12",
+          "R13"
+        ],
+        "statement_adaptation": true
+      },
+      {
+        "operator": "register_permutation",
+        "index": 2,
+        "candidate_index": 12,
+        "seed": 6923,
+        "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+        "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bytes": 1234,
+        "query": ".bench/xcii704/query/register_permutation_002.query",
+        "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "query_equals_frozen": false,
+        "derived_code_span": "0x82",
+        "derived_exit_label": "0x7f",
+        "ret_full_offset": "0x83",
+        "ret_stripped_offset": "0x81",
+        "emitter_rc": 0,
+        "emitted": true,
+        "emitter_refusal_class": null,
+        "emitter_refusal_text": null,
+        "answer": ".bench/xcii704/answer/register_permutation_002.answer",
+        "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "answer_bytes": 249701,
+        "metadata": {
+          "role_map": {
+            "i": "r10",
+            "h": "r11",
+            "r": "r14"
+          },
+          "save_slot": "r14"
+        },
+        "derived_entry_label": "0x2",
+        "maychange_added_regs": [
+          "R12",
+          "R13"
+        ],
+        "statement_adaptation": true
+      }
+    ],
+    "rows": [
+      {
+        "operator": "register_permutation",
+        "index": 0,
+        "kernel_status": "checked",
+        "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "status": "checked",
+        "hyp": "0",
+        "frees": "0",
+        "axiom_mask": "1,2,3",
+        "axiom_mask_ok": true,
+        "conclusion_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bound": true,
+        "checked": true,
+        "admission_class": "Admitted",
+        "rejection_line": null,
+        "closed": true,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "sealed_rc": 0,
+        "kernel_rc": 0,
+        "kernel_cap_line": "cap.sh: group=1 rc=0 kernel",
+        "outer_cap_line": "cap.sh: group=2 rc=0 outer",
+        "cap_lines": [
+          "cap.sh: group=1 rc=0 kernel",
+          "cap.sh: group=2 rc=0 outer"
+        ],
+        "elapsed_s": 1.234,
+        "log": ".bench/t11_131_7h/wm/xcii704/logs/kernel_reg_000.log",
+        "workdir": ".bench/t11_131_7h/wm/xcii704/sealed_register_permutation_000",
+        "note": null,
+        "memory_before": {
+          "mem_guard_rc": 0,
+          "mem_guard": "verdict=allow free_g=...",
+          "free_g": "Mem: 125",
+          "allow": true
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 2,
+        "kernel_status": "checked",
+        "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "status": "checked",
+        "hyp": "0",
+        "frees": "0",
+        "axiom_mask": "1,2,3",
+        "axiom_mask_ok": true,
+        "conclusion_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object_bound": true,
+        "checked": true,
+        "admission_class": "ObjectMismatch",
+        "rejection_line": "Rejection: ObjectMismatch",
+        "closed": true,
+        "residual_marker": false,
+        "tactic_exception": false,
+        "sealed_rc": 0,
+        "kernel_rc": 0,
+        "kernel_cap_line": "cap.sh: group=1 rc=0 kernel",
+        "outer_cap_line": "cap.sh: group=2 rc=0 outer",
+        "cap_lines": [
+          "cap.sh: group=1 rc=0 kernel",
+          "cap.sh: group=2 rc=0 outer"
+        ],
+        "elapsed_s": 1.234,
+        "log": ".bench/t11_131_7h/wm/xcii704/logs/kernel_reg_000.log",
+        "workdir": ".bench/t11_131_7h/wm/xcii704/sealed_register_permutation_002",
+        "note": null,
+        "memory_before": {
+          "mem_guard_rc": 0,
+          "mem_guard": "verdict=allow free_g=...",
+          "free_g": "Mem: 125",
+          "allow": true
+        }
+      }
+    ],
+    "stop": "stopped after 6/6 variants",
+    "freeze_before": {
+      "frozen_json": "research/sealed/frozen.json",
+      "frozen_json_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "git_revision": "2222222222222222222222222222222222222222",
+      "checks": [
+        {
+          "label": "emit_x86",
+          "path": "target/release/emit_x86",
+          "expected_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "live_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "expected_bytes": 100,
+          "live_bytes": 100,
+          "match": true
+        },
+        {
+          "label": "emit",
+          "path": "target/release/emit",
+          "expected_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "live_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "expected_bytes": 100,
+          "live_bytes": 100,
+          "match": true
+        },
+        {
+          "label": "Cargo.lock",
+          "path": "Cargo.lock",
+          "expected_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "live_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "expected_bytes": 100,
+          "live_bytes": 100,
+          "match": true
+        }
+      ],
+      "match": true
+    },
+    "freeze_after": {
+      "frozen_json": "research/sealed/frozen.json",
+      "frozen_json_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "git_revision": "2222222222222222222222222222222222222222",
+      "checks": [
+        {
+          "label": "emit_x86",
+          "path": "target/release/emit_x86",
+          "expected_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "live_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "expected_bytes": 100,
+          "live_bytes": 100,
+          "match": true
+        },
+        {
+          "label": "emit",
+          "path": "target/release/emit",
+          "expected_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "live_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "expected_bytes": 100,
+          "live_bytes": 100,
+          "match": true
+        },
+        {
+          "label": "Cargo.lock",
+          "path": "Cargo.lock",
+          "expected_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "live_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "expected_bytes": 100,
+          "live_bytes": 100,
+          "match": true
+        }
+      ],
+      "match": true
+    },
+    "freeze_unchanged": true,
+    "ledger_info": {
+      "path": ".bench/t11_131_7h/wm/xcii704/sessions.jsonl",
+      "records_before": 5,
+      "records_after": 7,
+      "records_added_by_sweep": 2
+    },
+    "manifest": {
+      "manifest": ".bench/t11_131_7h/wm/xcii704/variant-manifest.json",
+      "experiment": "XCII.704",
+      "source_generator_manifest": ".bench/t11_131_7h/wm/xcii704/generator-manifest.json",
+      "source_generator_manifest_sha256": "6e9f2d402941c25c1060059e2c983ad9b22ff89e15b517487e50a07c1eabf9eb",
+      "sweep_freeze": ".bench/t11_131_7h/wm/xcii704/sweep-freeze.json",
+      "sweep_freeze_sha256": "40758d606945c8d93a44e10e7d5c2ab66647949747ac3cfe1414d3029da41594",
+      "seeds": {
+        "register_permutation": 6923
+      },
+      "operators_order": [
+        "register_permutation"
+      ],
+      "freeze_before": {
+        "frozen_json": "research/sealed/frozen.json",
+        "frozen_json_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "git_revision": "2222222222222222222222222222222222222222",
+        "checks": [
+          {
+            "label": "emit_x86",
+            "path": "target/release/emit_x86",
+            "expected_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "live_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "expected_bytes": 100,
+            "live_bytes": 100,
+            "match": true
+          },
+          {
+            "label": "emit",
+            "path": "target/release/emit",
+            "expected_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "live_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "expected_bytes": 100,
+            "live_bytes": 100,
+            "match": true
+          },
+          {
+            "label": "Cargo.lock",
+            "path": "Cargo.lock",
+            "expected_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "live_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "expected_bytes": 100,
+            "live_bytes": 100,
+            "match": true
+          }
+        ],
+        "match": true
+      },
+      "freeze_after": {
+        "frozen_json": "research/sealed/frozen.json",
+        "frozen_json_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "git_revision": "2222222222222222222222222222222222222222",
+        "checks": [
+          {
+            "label": "emit_x86",
+            "path": "target/release/emit_x86",
+            "expected_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "live_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "expected_bytes": 100,
+            "live_bytes": 100,
+            "match": true
+          },
+          {
+            "label": "emit",
+            "path": "target/release/emit",
+            "expected_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "live_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "expected_bytes": 100,
+            "live_bytes": 100,
+            "match": true
+          },
+          {
+            "label": "Cargo.lock",
+            "path": "Cargo.lock",
+            "expected_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "live_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "expected_bytes": 100,
+            "live_bytes": 100,
+            "match": true
+          }
+        ],
+        "match": true
+      },
+      "freeze_unchanged": true,
+      "ledger": {
+        "path": ".bench/t11_131_7h/wm/xcii704/sessions.jsonl",
+        "records_before": 5,
+        "records_after": 7,
+        "records_added_by_sweep": 2
+      },
+      "stop": "stopped after 6/6 variants",
+      "counts": {
+        "register_permutation": {
+          "total": 3,
+          "emitted": 2,
+          "not_emitted": 0,
+          "kernel_checked": 2,
+          "kernel_not_checked": 0,
+          "tactic_failed": 0,
+          "residual_goals": 0,
+          "capped": 0,
+          "no_verdict": 0,
+          "compile_or_link_failed": 0,
+          "not_run": 1
+        }
+      },
+      "overall_counts": {
+        "total": 3,
+        "emitted": 2,
+        "not_emitted": 0,
+        "kernel_checked": 2,
+        "kernel_not_checked": 0,
+        "tactic_failed": 0,
+        "residual_goals": 0,
+        "capped": 0,
+        "no_verdict": 0,
+        "compile_or_link_failed": 0,
+        "not_run": 1
+      },
+      "pass_rates": {
+        "register_permutation": {
+          "emitted_over_total": "2/3",
+          "emitted_percent": 66.67,
+          "kernel_checked_over_total": "2/3",
+          "kernel_checked_over_total_percent": 66.67,
+          "kernel_checked_over_emitted": "2/2",
+          "kernel_checked_over_emitted_percent": 100.0
+        },
+        "overall": {
+          "emitted_over_total": "2/3",
+          "emitted_percent": 66.67,
+          "kernel_checked_over_total": "2/3",
+          "kernel_checked_over_total_percent": 66.67,
+          "kernel_checked_over_emitted": "2/2",
+          "kernel_checked_over_emitted_percent": 100.0
+        }
+      },
+      "admission_class_counts": {
+        "Admitted": 1,
+        "ObjectMismatch": 1
+      },
+      "normalisation_groups": {
+        "register_permutation": {
+          "distinct_answer_hashes": 1,
+          "groups": {
+            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc": {
+              "indices": [
+                0,
+                2
+              ],
+              "size": 2
+            }
+          }
+        }
+      },
+      "variants": [
+        {
+          "operator": "register_permutation",
+          "index": 0,
+          "candidate_index": 10,
+          "seed": 6923,
+          "role_map": null,
+          "save_slot": null,
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+          "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bytes": 1234,
+          "query": ".bench/xcii704/query/register_permutation_000.query",
+          "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "query_equals_frozen": false,
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x81",
+          "derived_code_span": "0x82",
+          "derived_entry_label": "0x2",
+          "derived_exit_label": "0x7f",
+          "maychange_added_regs": [
+            "R12",
+            "R13"
+          ],
+          "statement_adaptation": true,
+          "emitter_rc": 0,
+          "emitted": true,
+          "emitter_refusal_class": null,
+          "emitter_refusal_text": null,
+          "answer": ".bench/xcii704/answer/register_permutation_000.answer",
+          "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "answer_bytes": 249701,
+          "kernel_status": "checked",
+          "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "status": "checked",
+          "hyp": "0",
+          "frees": "0",
+          "axiom_mask": "1,2,3",
+          "axiom_mask_ok": true,
+          "conclusion_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bound": true,
+          "checked": true,
+          "admission_class": "Admitted",
+          "rejection_line": null,
+          "closed": true,
+          "residual_marker": false,
+          "tactic_exception": false,
+          "sealed_rc": 0,
+          "kernel_rc": 0,
+          "kernel_cap_line": "cap.sh: group=1 rc=0 kernel",
+          "outer_cap_line": "cap.sh: group=2 rc=0 outer",
+          "cap_lines": [
+            "cap.sh: group=1 rc=0 kernel",
+            "cap.sh: group=2 rc=0 outer"
+          ],
+          "elapsed_s": 1.234,
+          "log": ".bench/t11_131_7h/wm/xcii704/logs/kernel_reg_000.log",
+          "transcript_sha256": "14702ead0aa1d07ad415c53cedcd6b8391f6b375acc5e14c6f57af36cdb074dc",
+          "workdir": ".bench/t11_131_7h/wm/xcii704/sealed_register_permutation_000",
+          "memory_before": {
+            "mem_guard_rc": 0,
+            "mem_guard": "verdict=allow free_g=...",
+            "free_g": "Mem: 125",
+            "allow": true
+          },
+          "note": null
+        },
+        {
+          "operator": "register_permutation",
+          "index": 1,
+          "candidate_index": 11,
+          "seed": 6923,
+          "role_map": null,
+          "save_slot": null,
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+          "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bytes": 1234,
+          "query": ".bench/xcii704/query/register_permutation_001.query",
+          "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "query_equals_frozen": false,
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x81",
+          "derived_code_span": "0x82",
+          "derived_entry_label": "0x2",
+          "derived_exit_label": "0x7f",
+          "maychange_added_regs": [
+            "R12",
+            "R13"
+          ],
+          "statement_adaptation": true,
+          "emitter_rc": 1,
+          "emitted": false,
+          "emitter_refusal_class": "refused-at-close",
+          "emitter_refusal_text": "REFUSED at close: test",
+          "answer": null,
+          "answer_sha256": null,
+          "answer_bytes": null,
+          "kernel_status": "not-run",
+          "verdict_line": null,
+          "status": null,
+          "hyp": null,
+          "frees": null,
+          "axiom_mask": null,
+          "axiom_mask_ok": null,
+          "conclusion_sha256": null,
+          "verdict_object_sha256": null,
+          "object_bound": false,
+          "checked": false,
+          "admission_class": null,
+          "rejection_line": null,
+          "closed": null,
+          "residual_marker": null,
+          "tactic_exception": null,
+          "sealed_rc": null,
+          "kernel_rc": null,
+          "kernel_cap_line": null,
+          "outer_cap_line": null,
+          "cap_lines": null,
+          "elapsed_s": null,
+          "log": null,
+          "transcript_sha256": null,
+          "workdir": null,
+          "memory_before": null,
+          "note": "stopped after 6/6 variants"
+        },
+        {
+          "operator": "register_permutation",
+          "index": 2,
+          "candidate_index": 12,
+          "seed": 6923,
+          "role_map": null,
+          "save_slot": null,
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+          "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bytes": 1234,
+          "query": ".bench/xcii704/query/register_permutation_002.query",
+          "query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "query_equals_frozen": false,
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x81",
+          "derived_code_span": "0x82",
+          "derived_entry_label": "0x2",
+          "derived_exit_label": "0x7f",
+          "maychange_added_regs": [
+            "R12",
+            "R13"
+          ],
+          "statement_adaptation": true,
+          "emitter_rc": 0,
+          "emitted": true,
+          "emitter_refusal_class": null,
+          "emitter_refusal_text": null,
+          "answer": ".bench/xcii704/answer/register_permutation_002.answer",
+          "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "answer_bytes": 249701,
+          "kernel_status": "checked",
+          "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "status": "checked",
+          "hyp": "0",
+          "frees": "0",
+          "axiom_mask": "1,2,3",
+          "axiom_mask_ok": true,
+          "conclusion_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bound": true,
+          "checked": true,
+          "admission_class": "ObjectMismatch",
+          "rejection_line": "Rejection: ObjectMismatch",
+          "closed": true,
+          "residual_marker": false,
+          "tactic_exception": false,
+          "sealed_rc": 0,
+          "kernel_rc": 0,
+          "kernel_cap_line": "cap.sh: group=1 rc=0 kernel",
+          "outer_cap_line": "cap.sh: group=2 rc=0 outer",
+          "cap_lines": [
+            "cap.sh: group=1 rc=0 kernel",
+            "cap.sh: group=2 rc=0 outer"
+          ],
+          "elapsed_s": 1.234,
+          "log": ".bench/t11_131_7h/wm/xcii704/logs/kernel_reg_000.log",
+          "transcript_sha256": "14702ead0aa1d07ad415c53cedcd6b8391f6b375acc5e14c6f57af36cdb074dc",
+          "workdir": ".bench/t11_131_7h/wm/xcii704/sealed_register_permutation_002",
+          "memory_before": {
+            "mem_guard_rc": 0,
+            "mem_guard": "verdict=allow free_g=...",
+            "free_g": "Mem: 125",
+            "allow": true
+          },
+          "note": null
+        }
+      ]
+    },
+    "written_text": "{\n  \"manifest\": \".bench/t11_131_7h/wm/xcii704/variant-manifest.json\",\n  \"experiment\": \"XCII.704\",\n  \"source_generator_manifest\": \".bench/t11_131_7h/wm/xcii704/generator-manifest.json\",\n  \"source_generator_manifest_sha256\": \"6e9f2d402941c25c1060059e2c983ad9b22ff89e15b517487e50a07c1eabf9eb\",\n  \"sweep_freeze\": \".bench/t11_131_7h/wm/xcii704/sweep-freeze.json\",\n  \"sweep_freeze_sha256\": \"40758d606945c8d93a44e10e7d5c2ab66647949747ac3cfe1414d3029da41594\",\n  \"seeds\": {\n    \"register_permutation\": 6923\n  },\n  \"operators_order\": [\n    \"register_permutation\"\n  ],\n  \"freeze_before\": {\n    \"frozen_json\": \"research/sealed/frozen.json\",\n    \"frozen_json_sha256\": \"1111111111111111111111111111111111111111111111111111111111111111\",\n    \"git_revision\": \"2222222222222222222222222222222222222222\",\n    \"checks\": [\n      {\n        \"label\": \"emit_x86\",\n        \"path\": \"target/release/emit_x86\",\n        \"expected_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\",\n        \"live_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\",\n        \"expected_bytes\": 100,\n        \"live_bytes\": 100,\n        \"match\": true\n      },\n      {\n        \"label\": \"emit\",\n        \"path\": \"target/release/emit\",\n        \"expected_sha256\": \"4444444444444444444444444444444444444444444444444444444444444444\",\n        \"live_sha256\": \"4444444444444444444444444444444444444444444444444444444444444444\",\n        \"expected_bytes\": 100,\n        \"live_bytes\": 100,\n        \"match\": true\n      },\n      {\n        \"label\": \"Cargo.lock\",\n        \"path\": \"Cargo.lock\",\n        \"expected_sha256\": \"5555555555555555555555555555555555555555555555555555555555555555\",\n        \"live_sha256\": \"5555555555555555555555555555555555555555555555555555555555555555\",\n        \"expected_bytes\": 100,\n        \"live_bytes\": 100,\n        \"match\": true\n      }\n    ],\n    \"match\": true\n  },\n  \"freeze_after\": {\n    \"frozen_json\": \"research/sealed/frozen.json\",\n    \"frozen_json_sha256\": \"1111111111111111111111111111111111111111111111111111111111111111\",\n    \"git_revision\": \"2222222222222222222222222222222222222222\",\n    \"checks\": [\n      {\n        \"label\": \"emit_x86\",\n        \"path\": \"target/release/emit_x86\",\n        \"expected_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\",\n        \"live_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\",\n        \"expected_bytes\": 100,\n        \"live_bytes\": 100,\n        \"match\": true\n      },\n      {\n        \"label\": \"emit\",\n        \"path\": \"target/release/emit\",\n        \"expected_sha256\": \"4444444444444444444444444444444444444444444444444444444444444444\",\n        \"live_sha256\": \"4444444444444444444444444444444444444444444444444444444444444444\",\n        \"expected_bytes\": 100,\n        \"live_bytes\": 100,\n        \"match\": true\n      },\n      {\n        \"label\": \"Cargo.lock\",\n        \"path\": \"Cargo.lock\",\n        \"expected_sha256\": \"5555555555555555555555555555555555555555555555555555555555555555\",\n        \"live_sha256\": \"5555555555555555555555555555555555555555555555555555555555555555\",\n        \"expected_bytes\": 100,\n        \"live_bytes\": 100,\n        \"match\": true\n      }\n    ],\n    \"match\": true\n  },\n  \"freeze_unchanged\": true,\n  \"ledger\": {\n    \"path\": \".bench/t11_131_7h/wm/xcii704/sessions.jsonl\",\n    \"records_before\": 5,\n    \"records_after\": 7,\n    \"records_added_by_sweep\": 2\n  },\n  \"stop\": \"stopped after 6/6 variants\",\n  \"counts\": {\n    \"register_permutation\": {\n      \"total\": 3,\n      \"emitted\": 2,\n      \"not_emitted\": 0,\n      \"kernel_checked\": 2,\n      \"kernel_not_checked\": 0,\n      \"tactic_failed\": 0,\n      \"residual_goals\": 0,\n      \"capped\": 0,\n      \"no_verdict\": 0,\n      \"compile_or_link_failed\": 0,\n      \"not_run\": 1\n    }\n  },\n  \"overall_counts\": {\n    \"total\": 3,\n    \"emitted\": 2,\n    \"not_emitted\": 0,\n    \"kernel_checked\": 2,\n    \"kernel_not_checked\": 0,\n    \"tactic_failed\": 0,\n    \"residual_goals\": 0,\n    \"capped\": 0,\n    \"no_verdict\": 0,\n    \"compile_or_link_failed\": 0,\n    \"not_run\": 1\n  },\n  \"pass_rates\": {\n    \"register_permutation\": {\n      \"emitted_over_total\": \"2/3\",\n      \"emitted_percent\": 66.67,\n      \"kernel_checked_over_total\": \"2/3\",\n      \"kernel_checked_over_total_percent\": 66.67,\n      \"kernel_checked_over_emitted\": \"2/2\",\n      \"kernel_checked_over_emitted_percent\": 100.0\n    },\n    \"overall\": {\n      \"emitted_over_total\": \"2/3\",\n      \"emitted_percent\": 66.67,\n      \"kernel_checked_over_total\": \"2/3\",\n      \"kernel_checked_over_total_percent\": 66.67,\n      \"kernel_checked_over_emitted\": \"2/2\",\n      \"kernel_checked_over_emitted_percent\": 100.0\n    }\n  },\n  \"admission_class_counts\": {\n    \"Admitted\": 1,\n    \"ObjectMismatch\": 1\n  },\n  \"normalisation_groups\": {\n    \"register_permutation\": {\n      \"distinct_answer_hashes\": 1,\n      \"groups\": {\n        \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\": {\n          \"indices\": [\n            0,\n            2\n          ],\n          \"size\": 2\n        }\n      }\n    }\n  },\n  \"variants\": [\n    {\n      \"operator\": \"register_permutation\",\n      \"index\": 0,\n      \"candidate_index\": 10,\n      \"seed\": 6923,\n      \"role_map\": null,\n      \"save_slot\": null,\n      \"object\": \".bench/s2n-bignum/x86/generic/bignum_cmadd.o\",\n      \"object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bytes\": 1234,\n      \"query\": \".bench/xcii704/query/register_permutation_000.query\",\n      \"query_sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n      \"query_equals_frozen\": false,\n      \"ret_full_offset\": \"0x83\",\n      \"ret_stripped_offset\": \"0x81\",\n      \"derived_code_span\": \"0x82\",\n      \"derived_entry_label\": \"0x2\",\n      \"derived_exit_label\": \"0x7f\",\n      \"maychange_added_regs\": [\n        \"R12\",\n        \"R13\"\n      ],\n      \"statement_adaptation\": true,\n      \"emitter_rc\": 0,\n      \"emitted\": true,\n      \"emitter_refusal_class\": null,\n      \"emitter_refusal_text\": null,\n      \"answer\": \".bench/xcii704/answer/register_permutation_000.answer\",\n      \"answer_sha256\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n      \"answer_bytes\": 249701,\n      \"kernel_status\": \"checked\",\n      \"verdict_line\": \"===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n      \"status\": \"checked\",\n      \"hyp\": \"0\",\n      \"frees\": \"0\",\n      \"axiom_mask\": \"1,2,3\",\n      \"axiom_mask_ok\": true,\n      \"conclusion_sha256\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n      \"verdict_object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bound\": true,\n      \"checked\": true,\n      \"admission_class\": \"Admitted\",\n      \"rejection_line\": null,\n      \"closed\": true,\n      \"residual_marker\": false,\n      \"tactic_exception\": false,\n      \"sealed_rc\": 0,\n      \"kernel_rc\": 0,\n      \"kernel_cap_line\": \"cap.sh: group=1 rc=0 kernel\",\n      \"outer_cap_line\": \"cap.sh: group=2 rc=0 outer\",\n      \"cap_lines\": [\n        \"cap.sh: group=1 rc=0 kernel\",\n        \"cap.sh: group=2 rc=0 outer\"\n      ],\n      \"elapsed_s\": 1.234,\n      \"log\": \".bench/t11_131_7h/wm/xcii704/logs/kernel_reg_000.log\",\n      \"transcript_sha256\": \"14702ead0aa1d07ad415c53cedcd6b8391f6b375acc5e14c6f57af36cdb074dc\",\n      \"workdir\": \".bench/t11_131_7h/wm/xcii704/sealed_register_permutation_000\",\n      \"memory_before\": {\n        \"mem_guard_rc\": 0,\n        \"mem_guard\": \"verdict=allow free_g=...\",\n        \"free_g\": \"Mem: 125\",\n        \"allow\": true\n      },\n      \"note\": null\n    },\n    {\n      \"operator\": \"register_permutation\",\n      \"index\": 1,\n      \"candidate_index\": 11,\n      \"seed\": 6923,\n      \"role_map\": null,\n      \"save_slot\": null,\n      \"object\": \".bench/s2n-bignum/x86/generic/bignum_cmadd.o\",\n      \"object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bytes\": 1234,\n      \"query\": \".bench/xcii704/query/register_permutation_001.query\",\n      \"query_sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n      \"query_equals_frozen\": false,\n      \"ret_full_offset\": \"0x83\",\n      \"ret_stripped_offset\": \"0x81\",\n      \"derived_code_span\": \"0x82\",\n      \"derived_entry_label\": \"0x2\",\n      \"derived_exit_label\": \"0x7f\",\n      \"maychange_added_regs\": [\n        \"R12\",\n        \"R13\"\n      ],\n      \"statement_adaptation\": true,\n      \"emitter_rc\": 1,\n      \"emitted\": false,\n      \"emitter_refusal_class\": \"refused-at-close\",\n      \"emitter_refusal_text\": \"REFUSED at close: test\",\n      \"answer\": null,\n      \"answer_sha256\": null,\n      \"answer_bytes\": null,\n      \"kernel_status\": \"not-run\",\n      \"verdict_line\": null,\n      \"status\": null,\n      \"hyp\": null,\n      \"frees\": null,\n      \"axiom_mask\": null,\n      \"axiom_mask_ok\": null,\n      \"conclusion_sha256\": null,\n      \"verdict_object_sha256\": null,\n      \"object_bound\": false,\n      \"checked\": false,\n      \"admission_class\": null,\n      \"rejection_line\": null,\n      \"closed\": null,\n      \"residual_marker\": null,\n      \"tactic_exception\": null,\n      \"sealed_rc\": null,\n      \"kernel_rc\": null,\n      \"kernel_cap_line\": null,\n      \"outer_cap_line\": null,\n      \"cap_lines\": null,\n      \"elapsed_s\": null,\n      \"log\": null,\n      \"transcript_sha256\": null,\n      \"workdir\": null,\n      \"memory_before\": null,\n      \"note\": \"stopped after 6/6 variants\"\n    },\n    {\n      \"operator\": \"register_permutation\",\n      \"index\": 2,\n      \"candidate_index\": 12,\n      \"seed\": 6923,\n      \"role_map\": null,\n      \"save_slot\": null,\n      \"object\": \".bench/s2n-bignum/x86/generic/bignum_cmadd.o\",\n      \"object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bytes\": 1234,\n      \"query\": \".bench/xcii704/query/register_permutation_002.query\",\n      \"query_sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n      \"query_equals_frozen\": false,\n      \"ret_full_offset\": \"0x83\",\n      \"ret_stripped_offset\": \"0x81\",\n      \"derived_code_span\": \"0x82\",\n      \"derived_entry_label\": \"0x2\",\n      \"derived_exit_label\": \"0x7f\",\n      \"maychange_added_regs\": [\n        \"R12\",\n        \"R13\"\n      ],\n      \"statement_adaptation\": true,\n      \"emitter_rc\": 0,\n      \"emitted\": true,\n      \"emitter_refusal_class\": null,\n      \"emitter_refusal_text\": null,\n      \"answer\": \".bench/xcii704/answer/register_permutation_002.answer\",\n      \"answer_sha256\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n      \"answer_bytes\": 249701,\n      \"kernel_status\": \"checked\",\n      \"verdict_line\": \"===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa conclusion_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n      \"status\": \"checked\",\n      \"hyp\": \"0\",\n      \"frees\": \"0\",\n      \"axiom_mask\": \"1,2,3\",\n      \"axiom_mask_ok\": true,\n      \"conclusion_sha256\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n      \"verdict_object_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"object_bound\": true,\n      \"checked\": true,\n      \"admission_class\": \"ObjectMismatch\",\n      \"rejection_line\": \"Rejection: ObjectMismatch\",\n      \"closed\": true,\n      \"residual_marker\": false,\n      \"tactic_exception\": false,\n      \"sealed_rc\": 0,\n      \"kernel_rc\": 0,\n      \"kernel_cap_line\": \"cap.sh: group=1 rc=0 kernel\",\n      \"outer_cap_line\": \"cap.sh: group=2 rc=0 outer\",\n      \"cap_lines\": [\n        \"cap.sh: group=1 rc=0 kernel\",\n        \"cap.sh: group=2 rc=0 outer\"\n      ],\n      \"elapsed_s\": 1.234,\n      \"log\": \".bench/t11_131_7h/wm/xcii704/logs/kernel_reg_000.log\",\n      \"transcript_sha256\": \"14702ead0aa1d07ad415c53cedcd6b8391f6b375acc5e14c6f57af36cdb074dc\",\n      \"workdir\": \".bench/t11_131_7h/wm/xcii704/sealed_register_permutation_002\",\n      \"memory_before\": {\n        \"mem_guard_rc\": 0,\n        \"mem_guard\": \"verdict=allow free_g=...\",\n        \"free_g\": \"Mem: 125\",\n        \"allow\": true\n      },\n      \"note\": null\n    }\n  ]\n}\n"
+  },
+  "freeze_variants_projection": [
+    {
+      "operator": "register_permutation",
+      "index": 0,
+      "candidate_index": 4,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r11",
+        "r": "r12"
+      },
+      "save_slot": "r12",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_000.o",
+      "object_sha256": "f20025f4e0ea8bc4a944d2f0a77c35c425c5690504ff34261bdfc8a5a8293bbe",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_000.query",
+      "query_sha256": "9ce82768f661614393598861ee8398dd478b3c1173ab422519b4eb237f7b4c58",
+      "answer": ".bench/xcii704/answer/register_permutation_000.generated.answer",
+      "answer_sha256": "f6438122d552eb008e1e6b085f9ee5ef8a3fdb609a68d418eaa0176e36573599",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R12"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 1,
+      "candidate_index": 7,
+      "seed": 6923,
+      "role_map": {
+        "i": "r11",
+        "h": "r15",
+        "r": "r10"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_001.o",
+      "object_sha256": "0e3831027e8798f375a1a74d073232ddbbd821b16913676522c91ce1e6c010b6",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_001.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "answer": ".bench/xcii704/answer/register_permutation_001.generated.answer",
+      "answer_sha256": "f4dd47f87902c696dfc0e4bd5269698023811a122ffedd153d017e30a04a6256",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 2,
+      "candidate_index": 13,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r11",
+        "r": "r14"
+      },
+      "save_slot": "r14",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_002.o",
+      "object_sha256": "9aaa00a84aecd8be80911047192b19e3c403e4045ddf5eb412be2e916e48fe15",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_002.query",
+      "query_sha256": "88464ebcdbccf8f3b3299fa93964e25f9d1290ca72e057bd0b07f6d0f854dfdd",
+      "answer": ".bench/xcii704/answer/register_permutation_002.generated.answer",
+      "answer_sha256": "a1abc32bceb2ac52faa0db3a3af03fac61a946bed24add4d10ac04a83229ec3c",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R14"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 3,
+      "candidate_index": 17,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r15",
+        "r": "r11"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_003.o",
+      "object_sha256": "f05821fdae7f8751dbe513f11a34615f762cbd581ad24dbe983047f97db5fd67",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_003.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "answer": ".bench/xcii704/answer/register_permutation_003.generated.answer",
+      "answer_sha256": "136324ab83eeab0a35250d529f0c5891720408b86d1f32b2b0e28e47afcf1252",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 4,
+      "candidate_index": 20,
+      "seed": 6923,
+      "role_map": {
+        "i": "r13",
+        "h": "r10",
+        "r": "r11"
+      },
+      "save_slot": "r13",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_004.o",
+      "object_sha256": "92773289fa0cea59e63acb90e1bcf3db3fc44e415bd20fefc4986cb288e76777",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_004.query",
+      "query_sha256": "1e8068c8be46d4317f0ac3727726dcd2ad97fb26bbcf998be58bc45828584626",
+      "answer": ".bench/xcii704/answer/register_permutation_004.generated.answer",
+      "answer_sha256": "92af947945af914c9dc32f7bdb6b6a0de7a28728dcc1fe13c5a083afc276cd5f",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R13"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 5,
+      "candidate_index": 21,
+      "seed": 6923,
+      "role_map": {
+        "i": "r15",
+        "h": "r10",
+        "r": "r11"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_005.o",
+      "object_sha256": "b8249f3fcf26c4d25495814803c9a6b0b1a7dece0d61f9970e5e8acbdd73ee48",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_005.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "answer": ".bench/xcii704/answer/register_permutation_005.generated.answer",
+      "answer_sha256": "6ede8e807f67ef2bc5f6dbf9f11aca919ac484203f42fdc6c2a2edb7ea9b6784",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 6,
+      "candidate_index": 22,
+      "seed": 6923,
+      "role_map": {
+        "i": "r14",
+        "h": "r11",
+        "r": "r10"
+      },
+      "save_slot": "r14",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_006.o",
+      "object_sha256": "361ffe24672b38e945f8e203122432acebe8320a0bfd12e3248d2d5cd9b41d19",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_006.query",
+      "query_sha256": "88464ebcdbccf8f3b3299fa93964e25f9d1290ca72e057bd0b07f6d0f854dfdd",
+      "answer": ".bench/xcii704/answer/register_permutation_006.generated.answer",
+      "answer_sha256": "73ceb0417e56a0b557f8437a0405711168a07738b5f91a036bc686a7ee0fa3a9",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R14"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    },
+    {
+      "operator": "register_permutation",
+      "index": 7,
+      "candidate_index": 23,
+      "seed": 6923,
+      "role_map": {
+        "i": "r10",
+        "h": "r11",
+        "r": "r15"
+      },
+      "save_slot": "r15",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii704_register_permutation_007.o",
+      "object_sha256": "0e3243064c269d8f40a9a174bc3b61349f13028c52e283887095463e9b2ab8a1",
+      "object_bytes": 1480,
+      "query": ".bench/xcii704/query/register_permutation_007.query",
+      "query_sha256": "129efdfd04faf7928bd2661c9e1281f05ea4d77c85065d75f65a14df3427f7de",
+      "answer": ".bench/xcii704/answer/register_permutation_007.generated.answer",
+      "answer_sha256": "f56938825c5a7c181bc7dc17a7e9466fa161ff0c48fd9ddfa6f79d8d0685ad9e",
+      "answer_bytes": 250286,
+      "emitted": true,
+      "statement_adaptation": {
+        "entry_offset_changed": true,
+        "entry_label": "0x2",
+        "maychange_added_regs": [
+          "R15"
+        ],
+        "reason": "2-byte push save slot shifts the post-push entry offset; MAYCHANGE register clobber list widened to a sound superset of the original list plus the mutated role registers"
+      }
+    }
+  ],
+  "baseline_original": {
+    "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+    "object_sha256": "88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1",
+    "query": ".bench/xcii522/cmadd.statement.txt",
+    "query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+    "emitter_command": [
+      "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+      "--task",
+      "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+      "--query",
+      ".bench/xcii522/cmadd.statement.txt",
+      "--object",
+      ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+      "--mode",
+      "answer",
+      "--out",
+      ".bench/xcii704/answer/original.answer"
+    ],
+    "rc": 0,
+    "answer": ".bench/xcii704/answer/original.answer",
+    "answer_sha256": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+    "answer_bytes": 249701
+  }
+}

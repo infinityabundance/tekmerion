@@ -1,0 +1,4226 @@
+{
+  "adapted_changed_lines": [
+    2,
+    6,
+    10,
+    15
+  ],
+  "adapted_maychange_match": "MAYCHANGE [RIP; RAX; RDI; RCX; RDX; R9; R10; R11; RBX; R14]",
+  "adapted_maychange_names": [
+    "RIP",
+    "RAX",
+    "RDI",
+    "RCX",
+    "RDX",
+    "R9",
+    "R10",
+    "R11",
+    "RBX",
+    "R14"
+  ],
+  "catalogue_projection": {
+    "counts": {
+      "items": 58,
+      "raw": 20,
+      "refused": 7,
+      "sound": 13
+    },
+    "forms": {
+      "lea_add_arithmetic": {
+        "candidates": 8,
+        "refusal_reasons": {
+          "live-flags:CF": 1,
+          "live-flags:ZF": 4
+        },
+        "refused": 5,
+        "sound": 3
+      },
+      "sub_neg_add": {
+        "candidates": 2,
+        "refusal_reasons": {
+          "clobbered-register-live:rcx": 1
+        },
+        "refused": 1,
+        "sound": 1
+      },
+      "test_and": {
+        "candidates": 4,
+        "refusal_reasons": {},
+        "refused": 0,
+        "sound": 4
+      },
+      "zeroing_idiom": {
+        "candidates": 6,
+        "refusal_reasons": {
+          "live-flags:CF": 1
+        },
+        "refused": 1,
+        "sound": 5
+      }
+    },
+    "refused": [
+      {
+        "clobbered_regs": [
+          "rcx"
+        ],
+        "equivalence": "d := d + (-s) equals d - s modulo 2^64; s is overwritten, so s must be dead after the site, and all flags must be dead",
+        "form": "sub_neg_add",
+        "id": "sub_to_neg_add:11",
+        "index": 11,
+        "kind": "sub_to_neg_add",
+        "original": "sub rdi, rcx",
+        "replacement": [
+          "        neg rcx",
+          "        add rdi, rcx"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "clobbered-register-live:rcx"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "dec writes all flags except CF and preserves CF; lea writes no flags and preserves CF, so every non-CF flag must be dead",
+        "form": "lea_add_arithmetic",
+        "id": "dec_to_lea:21",
+        "index": 21,
+        "kind": "dec_to_lea",
+        "original": "dec rcx",
+        "replacement": [
+          "        lea rcx, [rcx-1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "live-flags:ZF"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "lea d,[d+s] computes the same sum without flags; the add's flags must all be dead",
+        "form": "lea_add_arithmetic",
+        "id": "add_to_lea:29",
+        "index": 29,
+        "kind": "add_to_lea",
+        "original": "add rax, r11",
+        "replacement": [
+          "        lea rax, [rax+r11]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "live-flags:CF"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "dec writes all flags except CF and preserves CF; lea writes no flags and preserves CF, so every non-CF flag must be dead",
+        "form": "lea_add_arithmetic",
+        "id": "dec_to_lea:33",
+        "index": 33,
+        "kind": "dec_to_lea",
+        "original": "dec rcx",
+        "replacement": [
+          "        lea rcx, [rcx-1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "live-flags:ZF"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "xor r,r zeroes r but writes flags; the original mov wrote none, so every flag must be dead",
+        "form": "zeroing_idiom",
+        "id": "mov32_zero_to_xor:41",
+        "index": 41,
+        "kind": "mov32_zero_to_xor",
+        "original": "mov r11d, 0",
+        "replacement": [
+          "        xor r11, r11"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "live-flags:CF"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "dec writes all flags except CF and preserves CF; lea writes no flags and preserves CF, so every non-CF flag must be dead",
+        "form": "lea_add_arithmetic",
+        "id": "dec_to_lea:43",
+        "index": 43,
+        "kind": "dec_to_lea",
+        "original": "dec rdi",
+        "replacement": [
+          "        lea rdi, [rdi-1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "live-flags:ZF"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "dec writes all flags except CF and preserves CF; lea writes no flags and preserves CF, so every non-CF flag must be dead",
+        "form": "lea_add_arithmetic",
+        "id": "dec_to_lea:48",
+        "index": 48,
+        "kind": "dec_to_lea",
+        "original": "dec rdi",
+        "replacement": [
+          "        lea rdi, [rdi-1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "live-flags:ZF"
+      }
+    ],
+    "sound": [
+      {
+        "clobbered_regs": [],
+        "equivalence": "xor r,r zeroes r; replacement zeroes r and touches no flags, so the flags the original clears must be dead",
+        "form": "zeroing_idiom",
+        "id": "xor_to_mov64:12",
+        "index": 12,
+        "kind": "xor_to_mov64",
+        "original": "xor r11, r11",
+        "replacement": [
+          "        mov r11, 0"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "mov r32,0 zero-extends to r=0 on x86-64 and touches no flags; the flags the original clears must be dead",
+        "form": "zeroing_idiom",
+        "id": "xor_to_mov32:12",
+        "index": 12,
+        "kind": "xor_to_mov32",
+        "original": "xor r11, r11",
+        "replacement": [
+          "        mov r11d, 0"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "sub r,r zeroes r and writes flags; the original xor also writes flags, so all flags that differ must be dead",
+        "form": "zeroing_idiom",
+        "id": "xor_to_sub:12",
+        "index": 12,
+        "kind": "xor_to_sub",
+        "original": "xor r11, r11",
+        "replacement": [
+          "        sub r11, r11"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "and r,0 zeroes r and writes flags; all differing flags must be dead",
+        "form": "zeroing_idiom",
+        "id": "xor_to_and0:12",
+        "index": 12,
+        "kind": "xor_to_and0",
+        "original": "xor r11, r11",
+        "replacement": [
+          "        and r11, 0"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "and r,r writes the same value r and identical ZF/SF/PF/CF/OF as test r,r (AF undefined in both)",
+        "form": "test_and",
+        "id": "test_to_and:13",
+        "index": 13,
+        "kind": "test_to_and",
+        "original": "test rcx, rcx",
+        "replacement": [
+          "        and rcx, rcx"
+        ],
+        "required_dead_flags": [],
+        "soundness_reason": "sound"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "or r,r writes the same value r and identical ZF/SF/PF/CF/OF as test r,r (AF undefined in both)",
+        "form": "test_and",
+        "id": "test_to_or:13",
+        "index": 13,
+        "kind": "test_to_or",
+        "original": "test rcx, rcx",
+        "replacement": [
+          "        or rcx, rcx"
+        ],
+        "required_dead_flags": [],
+        "soundness_reason": "sound"
+      },
+      {
+        "clobbered_regs": [
+          "rbx"
+        ],
+        "equivalence": "d := d + (-s) equals d - s modulo 2^64; s is overwritten, so s must be dead after the site, and all flags must be dead",
+        "form": "sub_neg_add",
+        "id": "sub_to_neg_add:28",
+        "index": 28,
+        "kind": "sub_to_neg_add",
+        "original": "sub rdx, rbx",
+        "replacement": [
+          "        neg rbx",
+          "        add rdx, rbx"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "inc writes all flags except CF and preserves CF; lea writes no flags and preserves CF, so every non-CF flag must be dead",
+        "form": "lea_add_arithmetic",
+        "id": "inc_to_lea:32",
+        "index": 32,
+        "kind": "inc_to_lea",
+        "original": "inc r10",
+        "replacement": [
+          "        lea r10, [r10+1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "and r,r writes the same value r and identical ZF/SF/PF/CF/OF as test r,r (AF undefined in both)",
+        "form": "test_and",
+        "id": "test_to_and:38",
+        "index": 38,
+        "kind": "test_to_and",
+        "original": "test rdi, rdi",
+        "replacement": [
+          "        and rdi, rdi"
+        ],
+        "required_dead_flags": [],
+        "soundness_reason": "sound"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "or r,r writes the same value r and identical ZF/SF/PF/CF/OF as test r,r (AF undefined in both)",
+        "form": "test_and",
+        "id": "test_to_or:38",
+        "index": 38,
+        "kind": "test_to_or",
+        "original": "test rdi, rdi",
+        "replacement": [
+          "        or rdi, rdi"
+        ],
+        "required_dead_flags": [],
+        "soundness_reason": "sound"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "mov r32,0 and mov r64,0 both set the full 64-bit register to zero and touch no flags",
+        "form": "zeroing_idiom",
+        "id": "mov32_zero_to_mov64:41",
+        "index": 41,
+        "kind": "mov32_zero_to_mov64",
+        "original": "mov r11d, 0",
+        "replacement": [
+          "        mov r11, 0"
+        ],
+        "required_dead_flags": [],
+        "soundness_reason": "sound"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "inc writes all flags except CF and preserves CF; lea writes no flags and preserves CF, so every non-CF flag must be dead",
+        "form": "lea_add_arithmetic",
+        "id": "inc_to_lea:42",
+        "index": 42,
+        "kind": "inc_to_lea",
+        "original": "inc r10",
+        "replacement": [
+          "        lea r10, [r10+1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound"
+      },
+      {
+        "clobbered_regs": [],
+        "equivalence": "inc writes all flags except CF and preserves CF; lea writes no flags and preserves CF, so every non-CF flag must be dead",
+        "form": "lea_add_arithmetic",
+        "id": "inc_to_lea:47",
+        "index": 47,
+        "kind": "inc_to_lea",
+        "original": "inc r10",
+        "replacement": [
+          "        lea r10, [r10+1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound"
+      }
+    ],
+    "stage_reasons": {
+      "lea_add_arithmetic": "inc/dec/add -> lea address arithmetic; memory-destination add has no lea equivalent and is inapplicable",
+      "sub_neg_add": "sub -> neg + add with source-register liveness",
+      "test_and": "test r,r -> and/or r,r exact flag equivalence",
+      "zeroing_idiom": "xor/mov zeroing including 32-bit aliases, sub, and and-zero"
+    }
+  },
+  "expected": {
+    "baseline_bytes": 249701,
+    "baseline_sha": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+    "emitter": "7c916d3214292b61481e46d2f8bbd2f5568ca350cda5babe3b5fa9175b3bb425",
+    "frozen_json": "144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d",
+    "lock": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1"
+  },
+  "experiment": "XCII.704",
+  "fresh_assignments": [
+    {
+      "role_map": {
+        "h": "r11",
+        "i": "r10",
+        "r": "r12"
+      },
+      "save_slot": "r12"
+    },
+    {
+      "role_map": {
+        "h": "r12",
+        "i": "r10",
+        "r": "r11"
+      },
+      "save_slot": "r12"
+    },
+    {
+      "role_map": {
+        "h": "r10",
+        "i": "r11",
+        "r": "r12"
+      },
+      "save_slot": "r12"
+    },
+    {
+      "role_map": {
+        "h": "r12",
+        "i": "r11",
+        "r": "r10"
+      },
+      "save_slot": "r12"
+    },
+    {
+      "role_map": {
+        "h": "r10",
+        "i": "r12",
+        "r": "r11"
+      },
+      "save_slot": "r12"
+    },
+    {
+      "role_map": {
+        "h": "r11",
+        "i": "r12",
+        "r": "r10"
+      },
+      "save_slot": "r12"
+    },
+    {
+      "role_map": {
+        "h": "r11",
+        "i": "r10",
+        "r": "r13"
+      },
+      "save_slot": "r13"
+    },
+    {
+      "role_map": {
+        "h": "r13",
+        "i": "r10",
+        "r": "r11"
+      },
+      "save_slot": "r13"
+    },
+    {
+      "role_map": {
+        "h": "r10",
+        "i": "r11",
+        "r": "r13"
+      },
+      "save_slot": "r13"
+    },
+    {
+      "role_map": {
+        "h": "r13",
+        "i": "r11",
+        "r": "r10"
+      },
+      "save_slot": "r13"
+    },
+    {
+      "role_map": {
+        "h": "r10",
+        "i": "r13",
+        "r": "r11"
+      },
+      "save_slot": "r13"
+    },
+    {
+      "role_map": {
+        "h": "r11",
+        "i": "r13",
+        "r": "r10"
+      },
+      "save_slot": "r13"
+    },
+    {
+      "role_map": {
+        "h": "r11",
+        "i": "r10",
+        "r": "r14"
+      },
+      "save_slot": "r14"
+    },
+    {
+      "role_map": {
+        "h": "r14",
+        "i": "r10",
+        "r": "r11"
+      },
+      "save_slot": "r14"
+    },
+    {
+      "role_map": {
+        "h": "r10",
+        "i": "r11",
+        "r": "r14"
+      },
+      "save_slot": "r14"
+    },
+    {
+      "role_map": {
+        "h": "r14",
+        "i": "r11",
+        "r": "r10"
+      },
+      "save_slot": "r14"
+    },
+    {
+      "role_map": {
+        "h": "r10",
+        "i": "r14",
+        "r": "r11"
+      },
+      "save_slot": "r14"
+    },
+    {
+      "role_map": {
+        "h": "r11",
+        "i": "r14",
+        "r": "r10"
+      },
+      "save_slot": "r14"
+    },
+    {
+      "role_map": {
+        "h": "r11",
+        "i": "r10",
+        "r": "r15"
+      },
+      "save_slot": "r15"
+    },
+    {
+      "role_map": {
+        "h": "r15",
+        "i": "r10",
+        "r": "r11"
+      },
+      "save_slot": "r15"
+    },
+    {
+      "role_map": {
+        "h": "r10",
+        "i": "r11",
+        "r": "r15"
+      },
+      "save_slot": "r15"
+    },
+    {
+      "role_map": {
+        "h": "r15",
+        "i": "r11",
+        "r": "r10"
+      },
+      "save_slot": "r15"
+    },
+    {
+      "role_map": {
+        "h": "r10",
+        "i": "r15",
+        "r": "r11"
+      },
+      "save_slot": "r15"
+    },
+    {
+      "role_map": {
+        "h": "r11",
+        "i": "r15",
+        "r": "r10"
+      },
+      "save_slot": "r15"
+    }
+  ],
+  "frozen_layout_plain": [
+    128,
+    126
+  ],
+  "frozen_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+  "frozen_query_text": "`!p z d c n x a pc.\n        nonoverlapping (word pc,0x80) (z,8 * val p) /\\\n        (x = z \\/ nonoverlapping(x,8 * val n) (z,8 * val p))\n        ==> ensures x86\n             (\\s. bytes_loaded s (word pc) (BUTLAST bignum_cmadd_tmc) /\\\n                  read RIP s = word(pc + 0x1) /\\\n                  C_ARGUMENTS [p;z;c;n;x] s /\\\n                  bignum_from_memory(z,val p) s = d /\\\n                  bignum_from_memory(x,val n) s = a)\n             (\\s. read RIP s = word(pc + 0x7e) /\\\n                  bignum_from_memory (z,val p) s =\n                  lowdigits (d + val c * a) (val p) /\\\n                  (val n <= val p\n                   ==> C_RETURN s = word(highdigits (d + val c * a) (val p))))\n             (MAYCHANGE [RIP; RAX; RDI; RCX; RDX; R9; R10; R11; RBX] ,,\n              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,\n              MAYCHANGE [memory :> bignum(z,val p)])\n`\n",
+  "generated_adapted": "`!p z d c n x a pc.\n        nonoverlapping (word pc,0x82) (z,8 * val p) /\\\n        (x = z \\/ nonoverlapping(x,8 * val n) (z,8 * val p))\n        ==> ensures x86\n             (\\s. bytes_loaded s (word pc) (BUTLAST bignum_cmadd_tmc) /\\\n                  read RIP s = word(pc + 0x2) /\\\n                  C_ARGUMENTS [p;z;c;n;x] s /\\\n                  bignum_from_memory(z,val p) s = d /\\\n                  bignum_from_memory(x,val n) s = a)\n             (\\s. read RIP s = word(pc + 0x7f) /\\\n                  bignum_from_memory (z,val p) s =\n                  lowdigits (d + val c * a) (val p) /\\\n                  (val n <= val p\n                   ==> C_RETURN s = word(highdigits (d + val c * a) (val p))))\n             (MAYCHANGE [RIP; RAX; RDI; RCX; RDX; R9; R10; R11; RBX; R14] ,,\n              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,\n              MAYCHANGE [memory :> bignum(z,val p)])\n`\n",
+  "generated_plain": "`!p z d c n x a pc.\n        nonoverlapping (word pc,0x82) (z,8 * val p) /\\\n        (x = z \\/ nonoverlapping(x,8 * val n) (z,8 * val p))\n        ==> ensures x86\n             (\\s. bytes_loaded s (word pc) (BUTLAST bignum_cmadd_tmc) /\\\n                  read RIP s = word(pc + 0x1) /\\\n                  C_ARGUMENTS [p;z;c;n;x] s /\\\n                  bignum_from_memory(z,val p) s = d /\\\n                  bignum_from_memory(x,val n) s = a)\n             (\\s. read RIP s = word(pc + 0x7f) /\\\n                  bignum_from_memory (z,val p) s =\n                  lowdigits (d + val c * a) (val p) /\\\n                  (val n <= val p\n                   ==> C_RETURN s = word(highdigits (d + val c * a) (val p))))\n             (MAYCHANGE [RIP; RAX; RDI; RCX; RDX; R9; R10; R11; RBX] ,,\n              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,\n              MAYCHANGE [memory :> bignum(z,val p)])\n`\n",
+  "invalid_maychange_error": "invalid MAYCHANGE register 'bad;reg'",
+  "manual_verify": [
+    {
+      "candidate": {
+        "clobbered_regs": [],
+        "equivalence": "test",
+        "form": "lea_add_arithmetic",
+        "id": "test:add",
+        "index": 29,
+        "kind": "add_to_lea",
+        "original": "add rax, r11",
+        "replacement": [
+          "        lea rax, [rax+r11]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ]
+      },
+      "label": "add",
+      "ok": false,
+      "reason": "live-flags:CF"
+    },
+    {
+      "candidate": {
+        "clobbered_regs": [],
+        "equivalence": "test",
+        "form": "lea_add_arithmetic",
+        "id": "test:dec",
+        "index": 43,
+        "kind": "dec_to_lea",
+        "original": "dec rdi",
+        "replacement": [
+          "        lea rdi, [rdi-1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ]
+      },
+      "label": "dec",
+      "ok": false,
+      "reason": "live-flags:ZF"
+    },
+    {
+      "candidate": {
+        "clobbered_regs": [
+          "rcx"
+        ],
+        "equivalence": "test",
+        "form": "sub_neg_add",
+        "id": "test:sub",
+        "index": 11,
+        "kind": "sub_to_neg_add",
+        "original": "sub rdi, rcx",
+        "replacement": [
+          "        neg rcx",
+          "        add rdi, rcx"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ]
+      },
+      "label": "sub",
+      "ok": false,
+      "reason": "clobbered-register-live:rcx"
+    },
+    {
+      "candidate": {
+        "clobbered_regs": [],
+        "equivalence": "test",
+        "form": "zeroing_idiom",
+        "id": "test:mov",
+        "index": 41,
+        "kind": "mov32_zero_to_xor",
+        "original": "mov r11d, 0",
+        "replacement": [
+          "        xor r11, r11"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ]
+      },
+      "label": "mov",
+      "ok": false,
+      "reason": "live-flags:CF"
+    }
+  ],
+  "original_layout": {
+    "entry_label": 1,
+    "epilogue_pop_count": 1,
+    "epilogue_pops": [
+      "pop"
+    ],
+    "exit_label": 126,
+    "instruction_count": 42,
+    "ret_full": 131,
+    "ret_stripped": 127,
+    "span": 128,
+    "text_size": 132
+  },
+  "original_obj_sha256": "88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1",
+  "original_source_sha256": "01ac6659eab10b656c00859cd14ccd699d525aca3d06e7210913845973904abf",
+  "plain_len": 1433,
+  "plain_sha256": "98ff77b00883b60453a83fa3e9272d6de1585f7c35f0f27cb278f66078af750a",
+  "pool": {
+    "alias32": {
+      "r10": "r10d",
+      "r11": "r11d",
+      "r12": "r12d",
+      "r13": "r13d",
+      "r14": "r14d",
+      "r15": "r15d",
+      "rbx": "ebx"
+    },
+    "allocatable_pool": [
+      "rbx",
+      "r10",
+      "r11",
+      "r12",
+      "r13",
+      "r14",
+      "r15"
+    ],
+    "callee_saved_pool": [
+      "rbx",
+      "r12",
+      "r13",
+      "r14",
+      "r15"
+    ],
+    "caller_saved_pool": [
+      "r10",
+      "r11"
+    ],
+    "existing_save_slots": [
+      "rbx"
+    ],
+    "fixed_abi_bindings": {
+      "c": "r9",
+      "n": "rcx",
+      "p": "rdi",
+      "x": "r8",
+      "z": "rsi"
+    },
+    "fixed_reasoning": "ABI/statement bindings p/z/c/n/x; mul and return scratch rax/rdx observed in the object body; rsp/rip instruction/stack pointers; rbp reserved by the cmadd emitter CMADD_FIXED_ABI_REGS",
+    "fixed_registers": [
+      "r8",
+      "r9",
+      "rax",
+      "rbp",
+      "rcx",
+      "rdi",
+      "rdx",
+      "rip",
+      "rsi",
+      "rsp"
+    ],
+    "safe_assignments": [
+      {
+        "role_map": {
+          "h": "r11",
+          "i": "r10",
+          "r": "rbx"
+        },
+        "save_slot": "rbx"
+      },
+      {
+        "role_map": {
+          "h": "rbx",
+          "i": "r10",
+          "r": "r11"
+        },
+        "save_slot": "rbx"
+      },
+      {
+        "role_map": {
+          "h": "r10",
+          "i": "r11",
+          "r": "rbx"
+        },
+        "save_slot": "rbx"
+      },
+      {
+        "role_map": {
+          "h": "rbx",
+          "i": "r11",
+          "r": "r10"
+        },
+        "save_slot": "rbx"
+      },
+      {
+        "role_map": {
+          "h": "r10",
+          "i": "rbx",
+          "r": "r11"
+        },
+        "save_slot": "rbx"
+      },
+      {
+        "role_map": {
+          "h": "r11",
+          "i": "rbx",
+          "r": "r10"
+        },
+        "save_slot": "rbx"
+      },
+      {
+        "role_map": {
+          "h": "r11",
+          "i": "r10",
+          "r": "r12"
+        },
+        "save_slot": "r12"
+      },
+      {
+        "role_map": {
+          "h": "r12",
+          "i": "r10",
+          "r": "r11"
+        },
+        "save_slot": "r12"
+      },
+      {
+        "role_map": {
+          "h": "r10",
+          "i": "r11",
+          "r": "r12"
+        },
+        "save_slot": "r12"
+      },
+      {
+        "role_map": {
+          "h": "r12",
+          "i": "r11",
+          "r": "r10"
+        },
+        "save_slot": "r12"
+      },
+      {
+        "role_map": {
+          "h": "r10",
+          "i": "r12",
+          "r": "r11"
+        },
+        "save_slot": "r12"
+      },
+      {
+        "role_map": {
+          "h": "r11",
+          "i": "r12",
+          "r": "r10"
+        },
+        "save_slot": "r12"
+      },
+      {
+        "role_map": {
+          "h": "r11",
+          "i": "r10",
+          "r": "r13"
+        },
+        "save_slot": "r13"
+      },
+      {
+        "role_map": {
+          "h": "r13",
+          "i": "r10",
+          "r": "r11"
+        },
+        "save_slot": "r13"
+      },
+      {
+        "role_map": {
+          "h": "r10",
+          "i": "r11",
+          "r": "r13"
+        },
+        "save_slot": "r13"
+      },
+      {
+        "role_map": {
+          "h": "r13",
+          "i": "r11",
+          "r": "r10"
+        },
+        "save_slot": "r13"
+      },
+      {
+        "role_map": {
+          "h": "r10",
+          "i": "r13",
+          "r": "r11"
+        },
+        "save_slot": "r13"
+      },
+      {
+        "role_map": {
+          "h": "r11",
+          "i": "r13",
+          "r": "r10"
+        },
+        "save_slot": "r13"
+      },
+      {
+        "role_map": {
+          "h": "r11",
+          "i": "r10",
+          "r": "r14"
+        },
+        "save_slot": "r14"
+      },
+      {
+        "role_map": {
+          "h": "r14",
+          "i": "r10",
+          "r": "r11"
+        },
+        "save_slot": "r14"
+      },
+      {
+        "role_map": {
+          "h": "r10",
+          "i": "r11",
+          "r": "r14"
+        },
+        "save_slot": "r14"
+      },
+      {
+        "role_map": {
+          "h": "r14",
+          "i": "r11",
+          "r": "r10"
+        },
+        "save_slot": "r14"
+      },
+      {
+        "role_map": {
+          "h": "r10",
+          "i": "r14",
+          "r": "r11"
+        },
+        "save_slot": "r14"
+      },
+      {
+        "role_map": {
+          "h": "r11",
+          "i": "r14",
+          "r": "r10"
+        },
+        "save_slot": "r14"
+      },
+      {
+        "role_map": {
+          "h": "r11",
+          "i": "r10",
+          "r": "r15"
+        },
+        "save_slot": "r15"
+      },
+      {
+        "role_map": {
+          "h": "r15",
+          "i": "r10",
+          "r": "r11"
+        },
+        "save_slot": "r15"
+      },
+      {
+        "role_map": {
+          "h": "r10",
+          "i": "r11",
+          "r": "r15"
+        },
+        "save_slot": "r15"
+      },
+      {
+        "role_map": {
+          "h": "r15",
+          "i": "r11",
+          "r": "r10"
+        },
+        "save_slot": "r15"
+      },
+      {
+        "role_map": {
+          "h": "r10",
+          "i": "r15",
+          "r": "r11"
+        },
+        "save_slot": "r15"
+      },
+      {
+        "role_map": {
+          "h": "r11",
+          "i": "r15",
+          "r": "r10"
+        },
+        "save_slot": "r15"
+      }
+    ],
+    "safe_assignments_total": 30,
+    "save_slot_capacity": 1,
+    "x86_gpr64": [
+      "rax",
+      "rbx",
+      "rcx",
+      "rdx",
+      "rsi",
+      "rdi",
+      "rbp",
+      "rsp",
+      "r8",
+      "r9",
+      "r10",
+      "r11",
+      "r12",
+      "r13",
+      "r14",
+      "r15"
+    ]
+  },
+  "prior": {
+    "metadata": {
+      "research/experiments/xcii464/manifest.json": 151,
+      "research/experiments/xcii464/variant-manifest-reconciled.json": 151,
+      "research/experiments/xcii464/variant-manifest-superseded-xcii495.json": 151,
+      "research/experiments/xcii464/variant-manifest.json": 151,
+      "research/experiments/xcii464/variant-target-manifests.json": 150,
+      "research/experiments/xcii533/phases.json": 0,
+      "research/experiments/xcii533/structured-residuals.json": 25,
+      "research/experiments/xcii533/sweep-freeze.json": 0,
+      "research/experiments/xcii533/variant-manifest.json": 151,
+      "research/experiments/xcii533/variant-target-manifests.json": 150,
+      "research/experiments/xcii533/verdict-reconciliation.json": 150,
+      "research/experiments/xcii534/generator-manifest.json": 71,
+      "research/experiments/xcii534/sweep-freeze.json": 0,
+      "research/experiments/xcii534/variant-manifest.json": 51,
+      "research/experiments/xcii548/generator-manifest.json": 251,
+      "research/experiments/xcii548/sweep-freeze.json": 0,
+      "research/experiments/xcii548/variant-manifest.json": 149,
+      "research/experiments/xcii555/freeze-attestation.json": 0,
+      "research/experiments/xcii555/guard-manifest.json": 0,
+      "research/experiments/xcii555/population.json": 2,
+      "research/experiments/xcii555/sweep-freeze.json": 0,
+      "research/experiments/xcii555/variant-manifest.json": 2,
+      "research/experiments/xcii557/pooled-analysis.json": 150,
+      "research/experiments/xcii655/generator-manifest.json": 19,
+      "research/experiments/xcii655/variant-manifest.json": 18,
+      "research/experiments/xcii664/generator-manifest.json": 31,
+      "research/experiments/xcii664/sweep-freeze.json": 0,
+      "research/experiments/xcii664/variant-manifest.json": 12,
+      "research/experiments/xcii666/generator-manifest.json": 43,
+      "research/experiments/xcii666/sweep-freeze.json": 0,
+      "research/experiments/xcii666/variant-manifest.json": 20,
+      "research/experiments/xcii669/generator-manifest.json": 38,
+      "research/experiments/xcii669/variant-manifest.json": 47,
+      "research/experiments/xcii670/variant-manifest.json": 33,
+      "research/experiments/xcii672/generator-manifest.json": 37,
+      "research/experiments/xcii672/part_b-manifest.json": 16,
+      "research/experiments/xcii672/sweep-freeze.json": 0,
+      "research/experiments/xcii672/variant-manifest.json": 20,
+      "research/experiments/xcii678/reserve-classification.json": 0,
+      "research/experiments/xcii684/reserve-scope-recheck.json": 0,
+      "research/experiments/xcii691/generator-manifest.json": 17,
+      "research/experiments/xcii691/sweep-freeze.json": 0,
+      "research/experiments/xcii691/variant-manifest.json": 16,
+      "research/experiments/xcii692/generator-manifest.json": 12,
+      "research/experiments/xcii692/sweep-freeze.json": 0,
+      "research/experiments/xcii692/variant-manifest.json": 8,
+      "research/experiments/xcii694/classification.json": 56,
+      "research/experiments/xcii695/constructor-timing.json": 0,
+      "research/experiments/xcii695/optimisation.json": 0,
+      "research/experiments/xcii695/scaling.json": 0,
+      "research/experiments/xcii703/reemit-manifest.json": 8,
+      "research/experiments/xcii703/sweep-freeze.json": 0,
+      "research/experiments/xcii703/variant-manifest.json": 8,
+      "research/experiments/xcii708/report.json": 0,
+      "research/experiments/xcii710/instance_demont_n4.json": 0,
+      "research/experiments/xcii710/instance_loop_select.json": 0,
+      "research/experiments/xcii710/upstream-baseline.json": 0,
+      "research/experiments/xcii712/classification.json": 56,
+      "research/experiments/xcii712/harness-manifest.json": 1,
+      "research/experiments/xcii712/kernel-capture.json": 1,
+      "research/experiments/xcii713/report.json": 0,
+      "research/experiments/xcii746/harness-manifest.json": 4,
+      "research/experiments/xcii746/results.json": 4,
+      "research/experiments/xcii747/fast-results.json": 1,
+      "research/experiments/xcii747/kernel/M013.json": 1,
+      "research/experiments/xcii747/kernel/M043.json": 1,
+      "research/experiments/xcii747/kernel/M050.json": 1,
+      "research/experiments/xcii747/kernel/M052.json": 1,
+      "research/experiments/xcii747/kernel/M059.json": 1,
+      "research/experiments/xcii747/mutants.json": 1,
+      "research/experiments/xcii747/mutated-digests.json": 0,
+      "research/experiments/xcii747/statement-derived.json": 0,
+      "research/experiments/xcii747/statements.json": 0,
+      "research/experiments/xcii762/historical-prediction-audit.json": 0,
+      "research/experiments/xcii765/repin.json": 0,
+      "research/experiments/xcii771/attempt-ledgers/M011.json": 0,
+      "research/experiments/xcii771/attempt-ledgers/M039.json": 0,
+      "research/experiments/xcii771/attempt-ledgers/M041.json": 0,
+      "research/experiments/xcii771/attempt-ledgers/M053.json": 0,
+      "research/experiments/xcii771/attempt-ledgers/M080.json": 0,
+      "research/experiments/xcii771/attempt-ledgers/M081.json": 0,
+      "research/experiments/xcii771/attempt-ledgers/M083.json": 0,
+      "research/experiments/xcii771/attempt-ledgers/M086.json": 0,
+      "research/experiments/xcii771/attempt-ledgers/M100.json": 0,
+      "research/experiments/xcii771/defect-ledger.json": 0,
+      "research/experiments/xcii771/emission-results.json": 0,
+      "research/experiments/xcii771/kernel/M011.json": 1,
+      "research/experiments/xcii771/kernel/M039.json": 1,
+      "research/experiments/xcii771/kernel/M041.json": 1,
+      "research/experiments/xcii771/kernel/M053.json": 1,
+      "research/experiments/xcii771/kernel/M080.json": 1,
+      "research/experiments/xcii771/kernel/M081.json": 1,
+      "research/experiments/xcii771/kernel/M083.json": 1,
+      "research/experiments/xcii771/kernel/M086.json": 1,
+      "research/experiments/xcii771/kernel/M100.json": 1,
+      "research/experiments/xcii771/mutants.json": 10,
+      "research/experiments/xcii771/results.json": 9,
+      "research/experiments/xcii771/tooling-incident-M011.json": 0,
+      "research/experiments/xcii772/report.json": 0,
+      "research/experiments/xcii772/results.json": 48,
+      "research/experiments/xcii772/sample.json": 48,
+      "research/experiments/xcii773/rss-summary.json": 0,
+      "research/experiments/xcii775/proof-access-status.json": 0
+    },
+    "metadata_count": 103,
+    "paths": [
+      "research/experiments/xcii464/manifest.json",
+      "research/experiments/xcii464/variant-manifest-reconciled.json",
+      "research/experiments/xcii464/variant-manifest-superseded-xcii495.json",
+      "research/experiments/xcii464/variant-manifest.json",
+      "research/experiments/xcii464/variant-target-manifests.json",
+      "research/experiments/xcii533/phases.json",
+      "research/experiments/xcii533/structured-residuals.json",
+      "research/experiments/xcii533/sweep-freeze.json",
+      "research/experiments/xcii533/variant-manifest.json",
+      "research/experiments/xcii533/variant-target-manifests.json",
+      "research/experiments/xcii533/verdict-reconciliation.json",
+      "research/experiments/xcii534/generator-manifest.json",
+      "research/experiments/xcii534/sweep-freeze.json",
+      "research/experiments/xcii534/variant-manifest.json",
+      "research/experiments/xcii548/generator-manifest.json",
+      "research/experiments/xcii548/sweep-freeze.json",
+      "research/experiments/xcii548/variant-manifest.json",
+      "research/experiments/xcii555/freeze-attestation.json",
+      "research/experiments/xcii555/guard-manifest.json",
+      "research/experiments/xcii555/population.json",
+      "research/experiments/xcii555/sweep-freeze.json",
+      "research/experiments/xcii555/variant-manifest.json",
+      "research/experiments/xcii557/pooled-analysis.json",
+      "research/experiments/xcii655/generator-manifest.json",
+      "research/experiments/xcii655/variant-manifest.json",
+      "research/experiments/xcii664/generator-manifest.json",
+      "research/experiments/xcii664/sweep-freeze.json",
+      "research/experiments/xcii664/variant-manifest.json",
+      "research/experiments/xcii666/generator-manifest.json",
+      "research/experiments/xcii666/sweep-freeze.json",
+      "research/experiments/xcii666/variant-manifest.json",
+      "research/experiments/xcii669/generator-manifest.json",
+      "research/experiments/xcii669/variant-manifest.json",
+      "research/experiments/xcii670/variant-manifest.json",
+      "research/experiments/xcii672/generator-manifest.json",
+      "research/experiments/xcii672/part_b-manifest.json",
+      "research/experiments/xcii672/sweep-freeze.json",
+      "research/experiments/xcii672/variant-manifest.json",
+      "research/experiments/xcii678/reserve-classification.json",
+      "research/experiments/xcii684/reserve-scope-recheck.json",
+      "research/experiments/xcii691/generator-manifest.json",
+      "research/experiments/xcii691/sweep-freeze.json",
+      "research/experiments/xcii691/variant-manifest.json",
+      "research/experiments/xcii692/generator-manifest.json",
+      "research/experiments/xcii692/sweep-freeze.json",
+      "research/experiments/xcii692/variant-manifest.json",
+      "research/experiments/xcii694/classification.json",
+      "research/experiments/xcii695/constructor-timing.json",
+      "research/experiments/xcii695/optimisation.json",
+      "research/experiments/xcii695/scaling.json",
+      "research/experiments/xcii703/reemit-manifest.json",
+      "research/experiments/xcii703/sweep-freeze.json",
+      "research/experiments/xcii703/variant-manifest.json",
+      "research/experiments/xcii708/report.json",
+      "research/experiments/xcii710/instance_demont_n4.json",
+      "research/experiments/xcii710/instance_loop_select.json",
+      "research/experiments/xcii710/upstream-baseline.json",
+      "research/experiments/xcii712/classification.json",
+      "research/experiments/xcii712/harness-manifest.json",
+      "research/experiments/xcii712/kernel-capture.json",
+      "research/experiments/xcii713/report.json",
+      "research/experiments/xcii746/harness-manifest.json",
+      "research/experiments/xcii746/results.json",
+      "research/experiments/xcii747/fast-results.json",
+      "research/experiments/xcii747/kernel/M013.json",
+      "research/experiments/xcii747/kernel/M043.json",
+      "research/experiments/xcii747/kernel/M050.json",
+      "research/experiments/xcii747/kernel/M052.json",
+      "research/experiments/xcii747/kernel/M059.json",
+      "research/experiments/xcii747/mutants.json",
+      "research/experiments/xcii747/mutated-digests.json",
+      "research/experiments/xcii747/statement-derived.json",
+      "research/experiments/xcii747/statements.json",
+      "research/experiments/xcii762/historical-prediction-audit.json",
+      "research/experiments/xcii765/repin.json",
+      "research/experiments/xcii771/attempt-ledgers/M011.json",
+      "research/experiments/xcii771/attempt-ledgers/M039.json",
+      "research/experiments/xcii771/attempt-ledgers/M041.json",
+      "research/experiments/xcii771/attempt-ledgers/M053.json",
+      "research/experiments/xcii771/attempt-ledgers/M080.json",
+      "research/experiments/xcii771/attempt-ledgers/M081.json",
+      "research/experiments/xcii771/attempt-ledgers/M083.json",
+      "research/experiments/xcii771/attempt-ledgers/M086.json",
+      "research/experiments/xcii771/attempt-ledgers/M100.json",
+      "research/experiments/xcii771/defect-ledger.json",
+      "research/experiments/xcii771/emission-results.json",
+      "research/experiments/xcii771/kernel/M011.json",
+      "research/experiments/xcii771/kernel/M039.json",
+      "research/experiments/xcii771/kernel/M041.json",
+      "research/experiments/xcii771/kernel/M053.json",
+      "research/experiments/xcii771/kernel/M080.json",
+      "research/experiments/xcii771/kernel/M081.json",
+      "research/experiments/xcii771/kernel/M083.json",
+      "research/experiments/xcii771/kernel/M086.json",
+      "research/experiments/xcii771/kernel/M100.json",
+      "research/experiments/xcii771/mutants.json",
+      "research/experiments/xcii771/results.json",
+      "research/experiments/xcii771/tooling-incident-M011.json",
+      "research/experiments/xcii772/report.json",
+      "research/experiments/xcii772/results.json",
+      "research/experiments/xcii772/sample.json",
+      "research/experiments/xcii773/rss-summary.json",
+      "research/experiments/xcii775/proof-access-status.json"
+    ],
+    "paths_count": 103,
+    "per_file_count": 60,
+    "per_file_counts": {
+      "research/experiments/xcii464/manifest.json": 151,
+      "research/experiments/xcii464/variant-manifest-reconciled.json": 151,
+      "research/experiments/xcii464/variant-manifest-superseded-xcii495.json": 151,
+      "research/experiments/xcii464/variant-manifest.json": 151,
+      "research/experiments/xcii464/variant-target-manifests.json": 150,
+      "research/experiments/xcii533/structured-residuals.json": 25,
+      "research/experiments/xcii533/variant-manifest.json": 151,
+      "research/experiments/xcii533/variant-target-manifests.json": 150,
+      "research/experiments/xcii533/verdict-reconciliation.json": 150,
+      "research/experiments/xcii534/generator-manifest.json": 71,
+      "research/experiments/xcii534/variant-manifest.json": 51,
+      "research/experiments/xcii548/generator-manifest.json": 251,
+      "research/experiments/xcii548/variant-manifest.json": 149,
+      "research/experiments/xcii555/population.json": 2,
+      "research/experiments/xcii555/variant-manifest.json": 2,
+      "research/experiments/xcii557/pooled-analysis.json": 150,
+      "research/experiments/xcii655/generator-manifest.json": 19,
+      "research/experiments/xcii655/variant-manifest.json": 18,
+      "research/experiments/xcii664/generator-manifest.json": 31,
+      "research/experiments/xcii664/variant-manifest.json": 12,
+      "research/experiments/xcii666/generator-manifest.json": 43,
+      "research/experiments/xcii666/variant-manifest.json": 20,
+      "research/experiments/xcii669/generator-manifest.json": 38,
+      "research/experiments/xcii669/variant-manifest.json": 47,
+      "research/experiments/xcii670/variant-manifest.json": 33,
+      "research/experiments/xcii672/generator-manifest.json": 37,
+      "research/experiments/xcii672/part_b-manifest.json": 16,
+      "research/experiments/xcii672/variant-manifest.json": 20,
+      "research/experiments/xcii691/generator-manifest.json": 17,
+      "research/experiments/xcii691/variant-manifest.json": 16,
+      "research/experiments/xcii692/generator-manifest.json": 12,
+      "research/experiments/xcii692/variant-manifest.json": 8,
+      "research/experiments/xcii694/classification.json": 56,
+      "research/experiments/xcii703/reemit-manifest.json": 8,
+      "research/experiments/xcii703/variant-manifest.json": 8,
+      "research/experiments/xcii712/classification.json": 56,
+      "research/experiments/xcii712/harness-manifest.json": 1,
+      "research/experiments/xcii712/kernel-capture.json": 1,
+      "research/experiments/xcii746/harness-manifest.json": 4,
+      "research/experiments/xcii746/results.json": 4,
+      "research/experiments/xcii747/fast-results.json": 1,
+      "research/experiments/xcii747/kernel/M013.json": 1,
+      "research/experiments/xcii747/kernel/M043.json": 1,
+      "research/experiments/xcii747/kernel/M050.json": 1,
+      "research/experiments/xcii747/kernel/M052.json": 1,
+      "research/experiments/xcii747/kernel/M059.json": 1,
+      "research/experiments/xcii747/mutants.json": 1,
+      "research/experiments/xcii771/kernel/M011.json": 1,
+      "research/experiments/xcii771/kernel/M039.json": 1,
+      "research/experiments/xcii771/kernel/M041.json": 1,
+      "research/experiments/xcii771/kernel/M053.json": 1,
+      "research/experiments/xcii771/kernel/M080.json": 1,
+      "research/experiments/xcii771/kernel/M081.json": 1,
+      "research/experiments/xcii771/kernel/M083.json": 1,
+      "research/experiments/xcii771/kernel/M086.json": 1,
+      "research/experiments/xcii771/kernel/M100.json": 1,
+      "research/experiments/xcii771/mutants.json": 10,
+      "research/experiments/xcii771/results.json": 9,
+      "research/experiments/xcii772/results.json": 48,
+      "research/experiments/xcii772/sample.json": 48
+    },
+    "sources_count": 695,
+    "sources_union_sorted": [
+      "00397cf6e1e5b77168db90e651429d565a0090fd4e6eee26631e7dd0f5260ed9",
+      "0083e9906f2a261ebaed82a4405454dfc7530e8a509b80a956834948f09a9808",
+      "013ca3f82f4a44a8c32ee6a7ff9ce2196561c6074c549426d1045f6e6fb97cec",
+      "01a86e7455080284aca53f77da9eb6993d8057a3cd00e091b1c84f55b621a2d2",
+      "020f756a6b9bc7a4589a1732bd94515ed1ae57006d4fe093af38eed7ffd50378",
+      "02964af6e40b73276f96ec39cd9112cbfb10157c3e2a31fedc7b6253b9164e4b",
+      "0330ec688bc5f7522b7c436e52f749a0a9fd3e8f70c6d2d1d1b2b35eab7aa59a",
+      "034ebff7ff63e14b4a7e5d2eee1e9b0728c3af676aa683fba44331b625ddbc7b",
+      "036fa65e9e4a3a68a9ee1a6f8f323aa53351a2bf19d26d9ab71997b6ab472432",
+      "03775790faec7674f38aadea18d99e559a9c77792e134ac800c802b1d19d42db",
+      "038fee890bcfeb7733b3111bfadf5d79899808193ea544e446d449d33b21515b",
+      "03bf2b92217c82dbcecccfd1e46874b08e8464c1b217916d6fc1a1c1bd384b99",
+      "03d7916e91f2673bf162d2b470e85212b569a6cb16bd725dc541b62f4112b416",
+      "0404a7adfb2d70badeb858995b062c9e580c6d832c360e106b07b3688c98f4c3",
+      "04561e34ea7bb4cc2f2cd5488d870ecf0f54901e3581c0705439ecf48d6f4e3a",
+      "047847d963c288730e95a61162fc49d1b23293c1f08edc1bf6331d0770f80c9d",
+      "05f7052801d421fe68b5465edd08588706a41f0676fad8aeb2da11ceddb8228d",
+      "061ae19cab6381ba20f6e0b83a1e069f6fd09ac25be49d7097a9a6f889015fc1",
+      "0632f361b76ebb22aa82529830b4fc38d23e6b2939d564a3aacd0f9fdbdd865a",
+      "06b440529eaccd2eb65f4d527a492c2bb6f601e7967376fb42ca1cc64c4e2924",
+      "06c730025204e2b3dc995a1cbe3005cd65b4c223d4be080d5f872a14e08bf1ce",
+      "070aee61381ee126571afe8ac2425b88eeaa3d2eaad2ecce06ab09f7e7d8915a",
+      "0749312715ebf70ae107672486369ac3c18a7f8f01888800a16e6d1bd0e700f9",
+      "0763fdced2bbd296012c6cf60b07c6124ddc1edb43c3d4279fac77d7b8a2da43",
+      "0768c0f05b43b3c678499a5799c875f245f8814ddb8d5d898584e75e365475b4",
+      "0789a9c9a1af6c8c75598d3d1f5656e5ac801f87a47c055d4312248874897d49",
+      "08eda8bdc68861844f094756a2d4e23c151de61ca8a80133e8f0074635706560",
+      "08f031745446340981cfffb0d46c18e66c1edfd27e7a31a4cce9ab409b14210b",
+      "09281a4fe51a0805c79a19be24c4e6f77879e9efb11ed856d73b96d9d00d34c3",
+      "0937fbcae459d939b729a045e2b96ddee41c079924d263a44fe7b2b18be8e6cd",
+      "097540a56f1d7c14c372294bc0c90b06fa635f89155b51a36e24feeab656e7ce",
+      "09790b968619bd6ecae2966a9aa098aa9ff6c3bc1d7d96ff0ff884c91234e766",
+      "0a3f9cef960c5bdbe85f9de2b55e496a661a31de28571a2193590dd37f65fecf",
+      "0afcd60d5bf099df396ddc0084d664f32305d1d0adbbe2a11cc8a090d73d5ef2",
+      "0b1f90387d85287dd0619b1c8ceb849f155237009fefcf000e5b1258c4b0423b",
+      "0b1fdc862ef971ed156fa580fac2fe4c02d0546c83057cad0057188e2c25a36f",
+      "0bd096fa8c01cfdce9798b04b9ef73a241a380f8cb6f37f998a7397464580735",
+      "0bd5cf7b876002ce6580e5baa2169f62ff0d517f25a6c94e8cdf80cec8ad24f7",
+      "0bf5f6021cc43a3d2e4032b1eccc08f28d4c61aad655270ec49252a8b40a05a1",
+      "0bfe1a412030e43ad0c573025c7a0b2b385dda13f257a8a9528e0e2f63b35f68",
+      "0c4d37035d2ded7dc38e4a86efe56cb0fd5016f0d2d639ff98fba4a6ae4afc1d",
+      "0c4deafd68b80783d65835733b1e783fcef694d6a3a0dcf1c108f15dbe0fe2a4",
+      "0c60e1e693cf0463f5c0b52e61d6ed2239c1f7286f452aa3c0eec1e9de715306",
+      "0cfb7f91a2bda3da5e1a59d1a4a956104ca2c4ad01e3e166d0773fe7151f98bc",
+      "0dc90b633b5804cd92be0bbb13a319acdd93c1e08a69307ccad10d98d7150f53",
+      "0e4540d2c28aeff738f2663c82648f536520d6280f0273db378d94f39cb189ed",
+      "0e7061948303929ab1faeb0f18476db816358dba4e3d3e1f9d368cebb8ff5486",
+      "0ebc02cd822cd3e692348335ef0f597392e8f58da6a7843034716fe82c9ba35d",
+      "0f191f261ce5b6daf31f98ffefff9147924097d78c4adf841f53a768013a1634",
+      "1005d53714676756e40183c657d680db3a34d2d72f0a1ecb852f53ae94123114",
+      "109c5a6060f19ee5aa9ee8e046299661c9e4d3626a4e9afe59b46c5c4e5ccd8e",
+      "113e888947779910badb2fa1809a76cbe88e92f94d071cb67680eb5c516c001f",
+      "114ec107707b93517fed38df4596961c7ad93d5392045ee9f410c16e619fdd6a",
+      "115f3f493a1d736857082d8ff83a064f15b42155b2d4d08d3c7cb753551df247",
+      "11f7664b8bef9d5040e4ee7a8e3f83226c4aa5ca3d404a1a36460b279863f963",
+      "1278462102c55856d72496457da2a5c14eaf9eb596c3abbe0906d9de441ee9ad",
+      "12a3ca52a4bebbf3df7b1274850d49a0f4c5529302fd1198e52994b93a21a519",
+      "12d0c4a1305f8ba2ca690fcd2b3a5c8a1761c73a2bc7f957be99572e6fc96720",
+      "132a53f176d3298324d040b5d220b50878b30134f9fdf8f8bb46eda644cdd7aa",
+      "13e81badd564ecc89d6794f93154b800fd101beb5139ed9e0a7e6c18808a8c87",
+      "150318547b56baf10d66a7b1db65ce7ca9b8b35b8370b61e3b3620b25697e0c1",
+      "1622f94d3d1b5e761cc7ab57a79f0bf22fead81c7384cd7e1b6d10f950652be8",
+      "1624eb3ebe8752f0c8e93dce9e8f2f234ce8466b90100a0d304b442779f336ca",
+      "17adbe28ff89fa2858794ac8195b2f2ea7f5352a3305c00347bc6fd272377ee8",
+      "17fc3aad27b01d9845b746606382312d6a644867f425b51a0c431cd1acc45876",
+      "183ac77193e0804bd561ca25da0bae88feb6c1df372af6bb0ecbac1941dd5df4",
+      "1852054129926519ac2aa29dc2feb7075c1820ef2efd28e98ac85291a42c1d2e",
+      "190214daa5b0a373a60ded313079ff97b1a123f3a793e8d9dca9b033c4e9c17c",
+      "1990c24569031cf623dbe5b01ed7d097e02a5e2bfbf8968863f1290a891d0a8a",
+      "19d65647e1c09f0aa8e4869e052686a28f5a920620aa4c75278893d4b0e59ab1",
+      "1a6ff8348e483360f88b876f9de0210cb916583ea1c221ca160cc796d30a7994",
+      "1a85ed7a47c0a9db4d2122c79d6e81fd977faa469a920e9a76f84f19089a45e1",
+      "1af4ae8639bcbf81226de89585781d71a97f2fc35a34ecbf738722dfb8f18fa8",
+      "1b4d61113e3a6ed728117ccd670fce12d6dc4c2a4ab4e01fd7389e95839232f0",
+      "1b8886174e61b4623219d5f6e02928b0d7de612d5316a1a64a5b786e5094942a",
+      "1ba29b3609d8e1d570d3690f70efa00ed6944d67f96ff18fed0c5115ee7dd2af",
+      "1bbb981c5f850f8d4fae82ca7e836515942f940521f43da0658f561e93cb70a8",
+      "1be9bd04338617c4ddb8d7530801d6069b4e25321111990c9ae95878ed17318e",
+      "1becfd5e5b50b5e7cc8555f12d46fe947ce989ccbcb9c94eb8b87cee171460e2",
+      "1bf427c0f0b5b97de314f85fe8f41afe45e7978a80a6e7e420e1bfb065b8d4c1",
+      "1c5c8b6c5f8f9ae9e3e245011edb1e382da60d7075e329da2ebc3ef75db8bb80",
+      "1c7a90642f6408f5d508a56447f582233eeee0703042884cb20fe73079a3b853",
+      "1d8400788c17d8eb88f595c0fc76bb4034e0664f63f185d36c9842604d6a2e4e",
+      "1d8d8125cfaeddd57da98ae61886814965875de0602b7b15085bf100e232a49d",
+      "1f77daf1facbba4214dc1e2dda3df2bd6c445c645cd0d4f7e0b732e4ba78b212",
+      "1f93fda498a6b03c110794a0dbb695c5e325d8afe807fed07d3c22fbb48fd89a",
+      "1fe0c735dd84b0bb4c2bde58f1b273c88815a88a156b83fa8cebf5da446568e4",
+      "204bf9062945874b7c4f4ee9d3bc72a7abe3604fd8b1c2919fa5be6930f4fc8a",
+      "208ae1371762854111f91ace68cc8191cf06e4b88663df794ac93bdde588ccfa",
+      "216bfc1628291b12ad87d00316b79b6b44194798df92ee54161e7f8689ab5f1b",
+      "217035c25f87f801fea13c7f5ad785599107167b5235c88186cf2e51cfe95022",
+      "21b8deccd3749a10b92b5fe47068b0072910639571b362ea4a485ad5d16b7430",
+      "2229b7f948a4c49c85740c6cd4cc218f53e8941b5d552f3162a5f22013ad8534",
+      "226fbcb027213039d921c403394ee5b61a7ef468a4058d4c6f1c8c32e689c3d0",
+      "2278e43879d3ac9777a7cd28563aa76d7058f9ce047a9e086c02dfec4062c89a",
+      "229764cca3f464e9967858fba5ac64b41d7ff0372d1efc8c4cdb3f164cebc3f8",
+      "22d1ba32383aa8526b02e6fc353885863d60fb09598eb317f22e63f8891e1cd3",
+      "233f450cf9d40603678875473943ecb8b563bcc7a51e4ef5c6998f490e4f16ac",
+      "23a967d9d8c8c39b238d7a21826b9cf4b5294685ae149e72056ae08907dd9b0c",
+      "24347092d5d705001fc1ebb210d4630488e1adddcaf880bf99064eaaf8c39a04",
+      "247aff6c4d0e386733e9c9a51ed852fb4a1c703e614516e9e9e939114019b6e9",
+      "24dced250b1ebe1b4a6bbfe8141ee3607979c0bf39c7a212e34dffe8eea5e06b",
+      "254fb141bc10323750d2b22e501d468a48242b1ecc8ca5aff44e8701fea9c894",
+      "257a593e044741f532706e3a452a3ee19ffa863dfb525ec6f3a41659260d77dd",
+      "25994a0172534d80b82d3e2348df26993157fa5865c7a8f8bef5f589f0642b84",
+      "25b3c59cdd241d091620c0177c930284264b1204a21c9e4b3465d2906cddee46",
+      "262ddf62ac347188dc48611a73f09156c98a229347516cfa79394358149e5b21",
+      "266d7484b2acde66e6a5e5d0c5ffd0a488e653250b91b472370e9f2011796f2a",
+      "27885ea8442a731522d25a5beef032d580717362372e0b9296ca57577202a2c9",
+      "2835c1756828f023f1776e1e5a1604152f6974d207d62e51bcbc42096afa28f3",
+      "28496dfe0efdcf87c8e57996fe70716e12c532284f257781ecd74eaadafeb33e",
+      "289eae81ce3654b7944dc1b81bd31e3be01bc04e617789f68fe84876c36f3c4c",
+      "29a7060e4e5a844bb0337172b74053fed179babd74a31715ea2c8e1d8a0362d8",
+      "2a446e1a3581c5d531786fad5b49d7bb076c4f3ba85e71698c0a4dd4f516b24b",
+      "2bd4284688a3118d5384e2a6bcab0e73e18ca0255d9d2acfbce05a67c0262bbe",
+      "2c4d0d9e07be80d44cc5855ef920a66613180b6c1485a21ce5d6e9ab3a7a2531",
+      "2c8886ec856172e79c9393dde49e155a98fb3a833d66a73eb15b59a3f09e7b6b",
+      "2c90c29e65a6b4e6119cfb39c245a9f519927c23c8a03dfe33b7779272e86329",
+      "2ca810f43243b845e8aa9bd350109b8f634147c6a3faf475cc7f3f4d406aff5b",
+      "2cbc7de8c0a45397d97a08bad1788bc99823e9184b275d7ac671ec4a6fc618b3",
+      "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80",
+      "2d775145998fb3a6f6ac3c8e31598b5c4f866c8c97f54dad7d1da0cc8330c14a",
+      "2d9945fe276d19fb7b58320d1a58968d83de3aea7916642d05347547195eb193",
+      "2dc5f9317f968fe29dd7b515dfeab8dca4e57890f351df83c7b17e0018c6550b",
+      "2e023ae2d8f12cb27bc8e3af18cfcbb4a3eefc6f8f3a6c9a98fdc1068afdf56a",
+      "2f5daf17e681687d8a4ce7f69e76a6271b466f8ea34b804c428a140115d942a2",
+      "2f986ad914cf66e4fcde50568f3cefb2e17e30997003f10dec7f22bc8259910b",
+      "300a88b43b255eeec0da6eb9ff402a114f556ec9029321d1e8367691f6332d5b",
+      "308b28d17c247ef3326675ff29d16de5d79084144bd407aaaf86758b106cbed5",
+      "30e5d04ec096421647c3d0bd24001abde04d67a5aece08d27da24e94a753ee56",
+      "31b2f61fab5fc54c6c2222a6e99843feeb47c556f0424c2fb774f7ab36b435f5",
+      "3206f8e401c3b8aab346a9f3b10addb29db3571462b02e8dfcc985260dc202b7",
+      "33041e95f500058c433747c14e978a107a77de7d9a4af48bae1914bf5ae2d056",
+      "333c3d2b17abfcf88cbf76a6d33f73d9defb8514964156f9127f65e8ff69959f",
+      "34084d39b392433779380c0c02dedf29cb8d0fbccf0a2c7838630b45d03fcf84",
+      "341c436a9d3c789f7738cf254e7ff09a07aaab0d4b5c434fb3b929ed074f2a1a",
+      "35109d3722d17d58d1b9e4b6d184794cbbb128ed7deac6e28ff81b7ceb0d5c5a",
+      "35a924235e1a2cd4dc7465d124f41babd47c07301de9091d77ecc2ee18c55d72",
+      "35b7a6f113200cec6427c54175ce7968b85f7afee803f48ef7d32fdc54f77a1b",
+      "366318b31b8f618819c42c7826cee6e78c9d0470af0ada6d798dd54e906edd2c",
+      "36b2e7f207df4e742173b080c4afe6cd4e9e8fc53dce1e3585c3cab92df864a8",
+      "37066fb584ac939c630a64a2053b8a01ea0fb3c49a4441850ee93225d72d7fc7",
+      "37165fe17dc29aada7812b27607137dede221d7bf9e653154622743db46a1f86",
+      "377bf9cf50aeb7506399893a1838136e5bdf864d808bc1a031af2be6295dd98f",
+      "37cbf45dd65653732983b87f36a027ddc9e41b409f0eccad0117ac7214a59f75",
+      "3842fe0eb35355a75bbfd5d4cce66d320c9705c34fff4e71fe6254923315dfc2",
+      "3877211e547a47d19a651707240f9af6f12806c33302a75ef60fc52321b5951b",
+      "393d46756262c058a4628130affc0f7fb9b09e33f86345a78788273838ac20da",
+      "39f5c4c6527eb3be64de87ef92da4c8367e935b8ea652b362c9d86547a334f20",
+      "3a520c9bf5f3a91112a28dea4c895738b8407bbd83772a1904fa36e8f8dd415a",
+      "3a59e42063bbc0ad074c91a12b6cd2b099c53193d452bd937ef44cee30d21ffa",
+      "3a818e17ef7a8d0d71921c1b8763785cbd60f5440c7a77cfad38416f0f6701ec",
+      "3b0acdefb8cc314dcfa200c6721512b442575b0e9d922d2672faff96a3f88132",
+      "3baeef039a914cff9b6d18bc820d38aebdcab2599c1cedad921c62ed29a0db55",
+      "3c0cda0dc578de71948b34da1d642b7653cf1aba1d07e6f2f2dac9b5b9d7236c",
+      "3c134dabdd5214d0bec09fbbbd4bb73d8820b86e64af95e4e7c5504ddc77ceb1",
+      "3c1a93707c1febd4c5753337e3fff600a53a5266f15ce9eaf26bf6e7f36c5a26",
+      "3c3017ce426d1b49eda03888b932530b2475912d0ecf95d06f0eb30dbef1820a",
+      "3c40545f1c602ab12a9086bc45c26bf301f7f1ffa80fc59475bef5e1c9019be6",
+      "3c4b941df0b9f006a9f8bc717669893645b981ced0368d1de776096919bf1d8e",
+      "3cf91816cf39bf2cf7f715deaa642b8b6a271413c2a6ee2c61da84ddd472977b",
+      "3d9c1c0e204c4a2b5c34c34845eb9be1b72c739afacbd2d2dab8093bed63b128",
+      "3e22cc74f008eff2b4c08907e2e62b3962596a7e378b6403aea1855bc3091404",
+      "3e361595471e854fd620e946d69cf8a35dc2770f13aea3e14526e4b2550d5753",
+      "3e9728a0cf1714771d14951320b99ace96abba98ab47c78edd48cc4b0ec9081d",
+      "3ead1149a4db4f75f0fa4506e93c9312c440eda239c672d09eef5c9ae66c2b97",
+      "3f5fc63aa59cc5c718cf01d732cfb4851b5ecfb4aa90763e2ff9a1aa2006cd3b",
+      "3f6d8da2074ed9128bc62405091a73035618808a054dc7c5498fc27089100c37",
+      "3f704528d33e0cf7c3721cb3bfb4fff6a4adbbed6887283b01c71637fffa34d6",
+      "3f9be8dad1513718be94852079b2c55218e2646701e4e2fcec859a7d7306ef39",
+      "405258558204d15a5f0ac857bd23223afc38d7aaea40bcf2ff0f60ce366847af",
+      "4057c83e1e4aa71a0b0fc18479563174fc7bbbc3d2bda6438b31c75ecd98503a",
+      "40804eca4351284f769d78ecd992606f6249d817b5ef5ee69a4820a8668b6ef0",
+      "4148976f44e991630dd56c3cc202ab79947b60e96428ad95bb371db07fc47f82",
+      "4337f75c6610a25a76d2fcf4e0c7b80dee9d3ef3375a9cbea567ea1c142bb0f1",
+      "43c4799bdf50374c24da1c1cb1c077a4eca8778b65180c1d355e9a530c7d578c",
+      "43ef2eae15a07446f4ef818d14d54e92cafdff554a0aca50b4d153f6597a3339",
+      "441fad895874ea032ee31695a5330e92105e4e267cfb80df0a87ca80ad828fc0",
+      "44bcf69fdbbed54f70a7f85cb7e232830c48b3b4ad52dc43ef5a0de6d88c1be6",
+      "455dadb2e87e4ff1e9349ae3e667faf0fe89f3baa338af68e550c515df59ebf1",
+      "45a2af2ad96829717c7196dd9e6f494218bbbcd85fbf619d08d1bb3c1781c437",
+      "45d7b59cadfb1b933005c90e6a58ad74c7fb385c30c074d64f9adcb8a25712d1",
+      "4696ba7f24eeb94b7760f666c8db2545677197ce1f9ddc8dbee826db0cbf2e46",
+      "46f83549d3ff2a85c983da285252d6ac0a04c700a50787d4e43c93c838d2f128",
+      "477d2e2e072c27123486d178f848b7f4b3aaffc2363a0d4d5f9a765efc231e01",
+      "47cf076b3983bc1659e5704ea70d5a352c17aac51da7b8c1177222788d86cee3",
+      "48b05541ad7ca838cd2e256c335124d92590155b9c7d5be79552430fc049b68d",
+      "4930969fba9aab04c4fa58a87cafc2c401ab81f03dc340c026c4703c6711372f",
+      "49998f56365b2a4958a689ffd541090ab77b381333ec08339944f9dceed5e95a",
+      "4a11b7d7e896ed68d079582eb8c1914d16676ec2770a4f39e7c2142beac66793",
+      "4a73c7b5ad8694cd596a7288a5f0c9dd953a00347210fe4e252fa92aaf584b98",
+      "4b64726e8939036c22fb4674fe1977ada5b48c95722cfaea78229fc81858b2dc",
+      "4c4092f10258197a7b8488a40a60f41380101fbb740052c7c9381ba55cfdb632",
+      "4ce6ab31ed38ec542642f32467dfa88844b5c3bae2637a32c127b93d86d4ee1b",
+      "4ce6ae93b1cb9b206951ac252e0b8426001618710f0af8fc88eb3ae75d60620b",
+      "4cf413fe64bf1c1119deb236095fe1d298be755298b48c896ebd83834d59326e",
+      "4d198d23ba23434f09f417924e95800617c0cba62d18c514bbce00ede2a84e6d",
+      "4e4ebe98d71c5d8c30cf653ace96e98d4689cdc079b1f875a76a146855b6da77",
+      "4e6329f459b2abd8ea7c47647cbbefb3463254da0025c340a26beb4ea6ac247c",
+      "4e869b11ec2db230599f8c6ecaf5082dc3e5c550b754207e07abc3e22dc037b3",
+      "4f274a1f4ccf27d106961dbd7f901d851c4d976134c87420486f07a9ab49abd6",
+      "4f3915706263154acc0facb259c9488845b2996edddc38245c9c1a7697938538",
+      "4fb5577c008434dba54e19f0370ce350177378b90149441f5285e7d566c8e81a",
+      "4fcdbec5f5a1d0014e1b2bf533bdcc01a1f5cc4a4ea5897a59ed6eeda108fe35",
+      "4ff80703829626b5a0bb875554fb65e95c05132fd2dbb25bb1d868949e8f94e6",
+      "4ffac027b6dcfdbdd0e0f2cd11de6ee3826e59604b7ffcd1104c48f504086347",
+      "504fae2f7fb8e23682c4b679dfb15cf2f076c78b2818cec269744bff9a25ce92",
+      "507cdedc89b7246e1c1bf67fa32251f55cf8c615cfffa1829b642cef3090b8f7",
+      "50bb04882709ef2c2a0e45c7abfc35fd727a199a08416bbc161688d449dc2ff7",
+      "51b999d6b2e0c4ada5bed68d5f36f450217900579e85137f350a8b9bed1c6674",
+      "51d217fa7930071d728b5be62c8f92d7109f7e3e67190ce5395cbea87a03707a",
+      "52b6da86304348f6dcd912aa50442243c8dced34d0a051fce07face736dcd7ca",
+      "52e79caa542a88de019f8fddb23b58bac689a16024c5660bb97c5d9ae055a42d",
+      "52f221a07728dc455883ca04a191e000bb8f56750d43396013f269b7f7fc22b8",
+      "533594d2d0230e4fecbf67bd6bcd95abc367f2d29be2e7b76841e8f8fd7d73dc",
+      "534e336722f43167ddb8d8a18f4faa8d6e759d3b7b0863757017300803093964",
+      "535e367109e2f2af3fb4b71e3e02119d86fe05ffae705f83331bff899facf75a",
+      "546e9fa954df3562e61390b260ba949d18e87688ca5ed7c1f1d28cb0b3bfe84b",
+      "548d8731d617f2545decf7708a2eb57c078d015505ae35fd4d41c0d83fd9f64a",
+      "54cd1eff7c1717b02503c51e32604ae9bc145d233454c5fdee4b45de8fd9f1f0",
+      "550208a99d133b3e74014223ae3e1b4ead20c4c3dd51933d6b3abf0ee8c29cc0",
+      "55776bc2f09b6ac6312ce614e6547ab2b70d95adfa1e506139d52cc03403fbcd",
+      "55c935607ebf597e12a62b6c6da35b42ec75fc9366740b975be89824e72e14ae",
+      "560c842e03109521b5595316940015728c3b6e2734428bf92802ae3515e3e2b3",
+      "56aa9931978c33b68b2cc8f567e9a3641893947bd058374320a17d58b43fd5ee",
+      "56b1019fa173aaa81797d5a4150574298f27a20c7421601c90869c8954744f65",
+      "57098e9c893ebc32d1643ea459099cbc4a0964cf412a42caf9593a475b27be07",
+      "580023020580fff9cdcae30843752c8620b5c4c6b7da2ab5e772c9eae9b3d3cb",
+      "580c999232f419dc4de780daf0eade80c3bbe6cdf6c30e61da596f5eddaceae8",
+      "590086ab4921f777d1b3ae20525fccd2acdfeea6d84a7e86ac2d9a05293e255e",
+      "593b3578d20d577d9cfd382304253f64039c256cc039170cd1ac4bc91740d86c",
+      "597678d725caa47209ec5481ccc87706306533e563705d40cbc705d44510528c",
+      "5a705c0dfc01a0bec9aaa9c3df77915c1183b01f02e9f49087671c935610b22a",
+      "5a9467549f1d60b5442b81b5a6c3a6a1dc9d55ab0ebeeaa7cf8b629ee9f94ffc",
+      "5aa2dbd60b145ed706d3d72c031d76acdfe2f8dd45f4418e6c3fada0ec9f62d9",
+      "5adfa64c82ec1bcbabec9c9bafc6dc5e99f6ab3e695c39e73c3222d1f62aeb62",
+      "5b045af7f9d0f5ffe3cf88085f88513d5ba319d9804c36eddc7e07e4f0c4d6f3",
+      "5b1e18522d428904620ba995365a83bfa931a5e67d9622dff01563057006204a",
+      "5b20d4ee1ced540f1496b9381dd7d634fc1b54e2bc6ad5f813e5b4697a3a042f",
+      "5b306544a68d44109b8da01d2bd95eac39d0e3a151e41f527353faf48e40bbed",
+      "5b705a418170d3e9dd793902b4740956fd965499507323a0bc0c609eb8d10f24",
+      "5c7e82ea9edf2c327f2640537aa15e1f737598b4a7419974f19b2fa470c53169",
+      "5cb17f91b0e67f83774087dbc6bf0689ec7c9eb9798549f19a8c75b7fdae3d14",
+      "5cd226d21e73ceaa904daf6a3b2536c63031a066ad0598d1c443dd7dd7ab10dc",
+      "5cf2c54eb4224849d8d72476ece9ab5a8c8274e7790c6886991d144872879207",
+      "5d3311a305d3cae63898c43eb8287a18c869409712a389f494ee8eee923310fb",
+      "5d6dfeea03eb304551561755e1295425173d4dfa416ae5d4f22d990025020356",
+      "5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699",
+      "5e1f34822f1a3c2f0176e2c29389bbf69eb035400298f4d074fc07afcd2d7466",
+      "5e401b4ce470925521c8c2b596d7ff0f27211cb9db48228c0d000e7811d6997b",
+      "5e5f1d8a45a129c6bd35ae6d24b7226ab26de105492f5d6c4a61df932753d0e7",
+      "5ea499cf64c010747f4f10c91574614aa19bc91ae0d683c64760304d39f74bc4",
+      "5f0cb40de4f3e53367ac8df89a85697fb3bd2e174417a198f1de2dced7c511b0",
+      "5f6f3519b352bfaff27c546f5def57307ba24dfa3c50f35ac20c970ed90ee833",
+      "5f70d05c310513396a27d388eda0db2769c848683a801e3c1d748a897bc2303b",
+      "60ce5986f7ca6e3802b2ab727aa86b277f6252fb982beda1f64af0ac79fdfcc2",
+      "6139fc90c70a1084e942c39be0b8e7d021bdb97759882efbde804b51a4764f0e",
+      "61a7df2197135b37ed668d5ba49d6f19d5307e32cb6a7c7f90c79138854cb008",
+      "6219ea7aa43ee3039cd40bab66ddefb85439ac69fc3d067eb03d31bab68ac340",
+      "625efa75bcd1e9cffac806575e9b72f2a6c32ef5bc466696db22bfa9bd120e95",
+      "62d056afe9b3fcf0a40c16319b5ab9714341ce3c9ead4d1c0ed79535bb15b1a7",
+      "62e49f820d5a298778ff66eb55c68ce7b487230fe7f7e0c262ff70f8bbc4be81",
+      "6345910464a07efaf194532cec359176841c8c4b60ce5c6862408a7790548438",
+      "635ead790ed1a16c804dde139945412b7c00df1033ca389d34966a2fda1a1b84",
+      "639f448a47c62f47d97e627d3bdd45bfbfa98d1d1561d928073432ab55601e9c",
+      "63cdb24c00ce3260b538875f0a8933197c9632bb2a6677fece055979cf2b9f01",
+      "63d84618d809afe721869ab07a4737c267adce176d4ae54beaf44b4146006d87",
+      "63f917e7d96986c0314e4b1d2f5d3cec3b891b6038786a84cda0ef113f7124e2",
+      "6433019ae1be104897ff9fb3a829e34597f61d9f5dd0b5f768488ca30fdf5b02",
+      "64512a46dfea1e5d51dfb5581f519e156a3cc6fb1a3cc842490cf723914015fc",
+      "64571167d37b1bc502cc94305305010c09095b0aaf298fb90e468b16855e7766",
+      "6585f0acd06e5b7201988a29287ad8dd31999216479479690e33a8f3bcd87979",
+      "66232f323841104d57958d28805c9981ce0e0a4b26afcb5147db78c4bb4befce",
+      "663b32ff81124c7ed04fcf3beb324dbea0dd0dda90ecd0a5ac68b2809a3aba65",
+      "665832b840aa050fe56a1bde46a1acaf2f4a4cbcaa99d199cd8e4efaa79c82ad",
+      "66980296a3612821422bca913efe7e70b1162079f647bed78c74616ef72b10ee",
+      "66dada7601c1e2b0ab0e451af47f7663444b2c092ef76d5b790bc394e3ea9282",
+      "66fc6122bfb45ec00ffe3b920f06b33a9050923c5ab2dc94653697f8e1f44153",
+      "672986c4e4dd61b8553250b954079b0d9dc7b3e5040a10117c90277466a20ac3",
+      "67382affaea7462b2c0fdd634c61ee3627e7f596de1db2772cdfe53efb0d5303",
+      "67b6f96f6ddf99543d144c7e298c1d2906c4923cbe63897927e0641f02eae7db",
+      "68bbcdb82b6eb90eaf6fcd29c49abf66b40dcb8b55dbcb45da093df6b67e254d",
+      "68fda7eab40e4162eae5a8831ca40ff6e64a17c58630a6b946004b5ed08ce8b0",
+      "690cfe2d3269c763fd6d84e5d0633ef7e9e4abdbb90950ea8ce98c7bea9105e9",
+      "69264f0379fdbbff40d9771b6903a60ef405741059157a4b0449d874145419cc",
+      "6990a58d3da390318fb9499be92c97cab361e3ac447aba1a5019f6f0a049e113",
+      "69c11c6849f23ba7406a8ff5ee393121543b96dc4a149967e21c75bc3e56b8e4",
+      "69cd864f9f4ef6051d215b46edcdf516589cdc32d8aa82f6c8050c3f8b5d950c",
+      "6a8fcee0d6824f6caff11ba1665bf225fb17987b6e62714d07379910ae0ea2af",
+      "6aa96bd40f4f8b7b16c0ebf417ee1b7fab66c458970e4fdc9cf15e846595ea74",
+      "6acdca1105f58222a8b5158baff5bb88e715972ce92cb9f8f98713e6b13d272c",
+      "6b192d1b4c16139517239af7c775f0869294bb7e6556318c6d29833ab83e327d",
+      "6b677efd4bce43244bdbf27f6cbe188c7c965b9a851f8bedc2f1a89d8604821a",
+      "6b6f1bee264c4bc608b5d14a562407b215fd85ee7998d0253dd3f3edd617df44",
+      "6b834973e239189e5263f3cde5a0dfdf8e5c1b07629c7c6eaf638fe14f735992",
+      "6cad45c72ac837067f8db02f08e102ad21f2e2a3b78a307e737f95c10edc3312",
+      "6d3832f215f3b73ec3094c719b06078cb4d05a5d3227baf09d101d4c22c4eaa9",
+      "6d5d05b41c7ad2a4e79ce5deec01e9fd2780cfddfb5d64cce9f5f80ae0e3e0f0",
+      "6ef2967a23e8e20080ced83d1034825e85862d9fc7338e8cfe4a9dd5bfaa3d55",
+      "6f2a8b2d0cd1d58a2f1454c077c9e52d0b5a06cd5228ae9995c97599203778a6",
+      "6faef4112d72864011a9cf971a74215d063c28c0dc4e212f62f2be61ce9b8af5",
+      "703375bc97dc8575e115a351d80811c74b9547276368ce1e3174d10efd802950",
+      "703ba45e53078b3264e4a439c9b3deb49a1e282d84b96fab594e2a14176a8cb1",
+      "70694714d23e6c766ae3c588bddfa426eaf4101610ef425dcfbbb03aacf2ad69",
+      "710ff55501ed80c5fdf8a09d18b0fc4110354135ca7a9086460fd8ff0b2fd959",
+      "713c49406be023deae458356a5b3787cbbb4ff5bfbd4e3a671ba3179f60e2ade",
+      "718e1e0bb87b23747b4cce978d1dc9d5d4778551952afa8c446388b93e705080",
+      "719ac2be5b0bb514d92f08a21f8155c0407589630adf122ef2b6a7fa9e222476",
+      "71bfd759b80b04b0b1ea107a0a6cdca3e7e2193dcf290c1aff84f110ef0ea2f7",
+      "720e02418df7755da02ccf73cc934c64c70c84a1a093cbaa35967c96398307b8",
+      "729704803d52a7578b069411f45608e915a4f5ace3019ac6ccedd67a74c68ab0",
+      "7367fd8410232140a94b6a5e890fa5d4e0d466914f57e1a441c4fdbe4752e612",
+      "743ae50f500620f6c10256bab71edc594e233f5c7531244bd722d70e95a25d49",
+      "746736b5a462c54679d7455d696f361b9e5bbeacbd05759825c65c140a71d07d",
+      "749d1c92607d186111735238b092593aaf443083ab43cb1b67a968130e143b9a",
+      "74f68b9077fda40d67eaeffdfbba587eb3ce78da89447253685281e17e7b7a5f",
+      "75348748ef6f8dc4ec0c66ab996cdd6b819b0f459cfacf4df66968253188ff58",
+      "75c68cf7e24694af276d83be1abbbc5f0059d441309cc4e4a48c15fee2811e3c",
+      "760b55b848d1bb422749ee6a519b9d929fb77eb22e9e17a02b4708dd8f8b0def",
+      "7613e995cb5385f5e72932cc92d3c630d1d5fd7a72bdc41c3d9d08ce1d9d1f81",
+      "7694638a5abce01121ace6c39d0909366bd19ed7e10c0968e852bcb6bf4d7a9a",
+      "77369cbdd95f7efd1b1279e64caa3777ecfcace76c9ab36139c46ee0bf27b999",
+      "77700b5cedd839080ab543a19a5446e802f59028818dc45c88fabb07d8d47795",
+      "77806a961bd67c3da9e9c1aa7d1cb2018a25cc27d6565cfd34aad7ac1659cedc",
+      "7798f2d346fdb73d0f3216bd028b087386c2a7fa2e440508c70afcb114f578b8",
+      "779de6f0c90f190f1cb69073f4feb4b3c72adf77a0cfa56df53296b63a0f0839",
+      "77aecd200028c468ea3b41d8e6e196e35afa9714d38dd7efe8a507b25e09307c",
+      "77bd5473ff8d253d0a94fa84d11c2024a2dae056ef3fcaded8ac808e47213f00",
+      "78d0430ef2a984bfcb30a45b2421a27cdcee25caf330bc1e1779fb2c7527fd46",
+      "78e4e667dafba64c127ce902f000aabd46406fb9cfc355381750c9b7a790d62f",
+      "78ef381c0f14c066ede36ff3d2199e20960fa8ba5f9a3d950b9bff291e48b08d",
+      "78f6035ef6e849a6f080cdde0211ec2b514e1caea379d895d8cdd6f6d9cef108",
+      "792dc8d56cea1a7ed51da38c1f32704f852914a9f3ebdf2790595f4e71c7d074",
+      "795c8f27fef063f3aadf34a484a3245d9718219e1305343ef4f7cfec45d43997",
+      "79b868525b12a2c8d3ffe890643d69db61de241f632c266668e3d4d62d8af4e0",
+      "79d1d4e47d381620c56fe15f36e1e0cdd87e7a8c1817eb96cbe6f1ce080a3aca",
+      "7ac331abc8d6390e7ebb346087be5fb8fc16ff592762350421597642097441b8",
+      "7afc550987a6ce78b3a17261db2306889b0a51947583c8023643cdb07e43feee",
+      "7bda879deec8db589abec3e37c1e29647e5bc0214a36c9ac4662af53d79cd433",
+      "7c7552bff6e18af42cf711aed032d5af524b403db4ffd0e717a112bc5f56cccb",
+      "7cad2b2eb33a69103e260b4d114ce1c7c2b473ff6f62264bc8ce6585e3dbec03",
+      "7d57f3ddf5d08336f0d5a98286760a998dd6908a863da3c2a6ad471d01a216b4",
+      "7d5b05ec3e567279fd390516397ef8053e3d99872f9163c693a0da0ff59919f9",
+      "7df2731b5bc0a7ad7ddae3bd504845e5cba2acc608e4e7aac0dd4d098ff547f6",
+      "7e2434b3e3f52a3f0d332a7c2dd5ca63a75db4ca906ada123d3f83d453194ecc",
+      "7e7a3aa3b2c55d158cd32013de84b9e476d6de489cf977f3c9040e5cc3c79927",
+      "7e8346ea98ee31601c1af6724793cfe7fee3b6d3f896054ff26a34efacc45666",
+      "7eab6a6a5c21ef4dcfee168ef771a778fdd8f55317c545b10fff5da33d4c4a08",
+      "7ec004cbb8af79f30c0c9a21db9bdb14f6c0ee53c12662f1cf0b348bd8c8cef7",
+      "7f150b341e8642664644073d1124b4869774ede981aa3f156e80a5eb79314dbd",
+      "7f6029fccc74de7edbd891562be924a25e80e7121060478468420c5d2d0e0374",
+      "7ffac5c2f7e03d6ca8f37e1ce55e8d0cb1740307b80dc8ad6a321000500e13f4",
+      "80b96ac2a91b532a8ec7f5bf764fb0ec7f08c07b4e1bdf3cec68f2157222cb91",
+      "80f723ab05015452dc104556f666684774c0a2112b1a40380930be4e8b7a858c",
+      "812379d1763863b1e99b95c58de06e87f712e840cd4123aad85d48e8c218ca22",
+      "81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b",
+      "81c88d2cc3e7650399ecb43300150b09f99aa05512d61a015af21dcf24135603",
+      "82561b3b37955a31234e6cff45e6d55b2135269138ea2d368b38dcadd97d2307",
+      "82f5497b23c1a4bae7869c43590a37279ffca6d85f7ae5fbceea2c0ad2242433",
+      "83b2b73d884a3469d2b32291153113e00c4334cfbe47e94c1aacc3962b3c938d",
+      "854848715f36b2ca6c599b3b8b873cd19564c9113a12d89f18fc6e38de770d53",
+      "855db0b675d44ad1a2373fcdce9d71a2ff029e62e1c1ec20cad4bfb35aad295f",
+      "85daf1667f05886300b23b6049dbc8fb809bcf3498fb127673b148c7d84e1189",
+      "868b5fa07dcc9d4c10eb065bb7872c23ee3d70213d3da758a8ff89405240cbe2",
+      "87196997ed60d41adfb0e0884891234a176f125dd26b03d8f80722853666c1da",
+      "879ce01f0f0721cc7cde93a8351c07ce9566a207a4cd1621c406622813e7a675",
+      "87c450f9b162a7a0a00c8bcac9b8d5fe20c6aded0803bef5d756bc7e368f9cd0",
+      "87d4465db4bdc9dd9bdda72ccc3447f197a5a22897a4447b313c3b38dfca5520",
+      "881124a0b17860fd6e6c69b4a0c932662349e099eccad32cd00b4a1507d4dffe",
+      "887b852f9c25c0beea5456ef8ca2f1d2bcf91ab3af05953d728b871ca131587c",
+      "889cb076213b5ff81f1bb2091652fa54f8096bdcb82946f735a9bb63de7945e9",
+      "88b473f0a055ab088d80ad03b959e40fb27f55d8ee460f578c9b5f5f6f04124c",
+      "88b5970966ce872403f890f7b7f2304a03dee4eef9f30aae9914b865291b326e",
+      "88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1",
+      "88d76a5d402ac2e31b6e5d3349cbdb424d64599d21c8257080b87a3afdf7f01c",
+      "88da9c2655b156abfde36cf35d240de8d13ad95351decf69ad4fafef3ba6e2a1",
+      "894b48176f91217405a1d341bb886d1cc325ea7c6eec182de9d23f174a5cf675",
+      "89596b97231ff96448b5c7db56e9f586cc6e2064fadf068f414c33f26b232a4b",
+      "89bcd4ddcfa5d0bc1e2488474ebc8d485a0668897219f77b2f8722fa946d7a5b",
+      "89d3da0dc72511222a761b088e9a8dffaff24e27cce93802e3724920c3e2cb92",
+      "8a19c97857e9afea49907fe67855c92a1d44b9a7ad688d3695f1b64cdd2173f9",
+      "8a3053f7bb44d0565fe32fd1d86741fbc5fb6dc26cf4666fe659f2d7fa288a4c",
+      "8af6abdcffa56647cc490fbbc7f71251497800255ba9de2665a828995dfaba4c",
+      "8b5c6e5ee1e4e681f1bee65524df44198fa019944914f68958e429c3b0a90584",
+      "8bba41c523a1ee4ef30ea112b0d3fe55a22dc3604d20b83413992bb41eac70b6",
+      "8bcd703ae53d67c1983b8150b94ee94cfeb7afa95831fe40769422cde6dea1c5",
+      "8c0cc95fbab0796deec2956ee3b6152722502d16271448641837ab26c48e7cd8",
+      "8c1a5a4c036aa2ecfbc68091249e113312e8cfebec061dedfba9b123c678cccc",
+      "8c616d271e084d810cb2db077a65d49785940ee89b2aaa275f2122870146d926",
+      "8cee9e67d3751c10253c62c2c9f80328d9433f048d3b85dac9ce33f6ee32eb7f",
+      "8f177a31595af2ad2f8d1fab2ced37f3c702f1b7bbc58024faa17bc5d4427d30",
+      "8f3fb4c0430c45db8059d4abd4e9a5afd8d28ba1ae1749d872418753c36c73d5",
+      "8f4537972ef7892eab00378a6accb45af18c57284591190dc2edbca099235200",
+      "8f66753ff2626f07a3af1cbfeb1306d485a42211f970e81a92a17d539719cf15",
+      "8f7b770dd5bd2eb8ae1b1b369ed87e0a071d08ffcbec5e806f809f0add464f5e",
+      "8fb3500b1304e7fc1affcaf62164603563b214716c06fce20f2d4fc8abf4d2c4",
+      "8fc3d14f848d9a7a3b70bc6dcaa3f2f98d0f8baa6d6ef1a3007763ea6e1b2dc9",
+      "8ffec53962898c5c3a0a51594327d157ca944d621dba34daabae4626d71317a1",
+      "9014432d71d615f885265dcb209a3ec030c1edcaf3ae65aaa069d8a47bae904e",
+      "907e581588f9ec05350d307dc590fa55b1479b5b2c462589b513cac11737b26c",
+      "90ad8b2d354ccd34358abd675de3b8e3705e2328dd65a0939138ee0638a50bbf",
+      "90afdf01340fc53795b26fb32ab9773e9ae2d009bec8b2edb8de14704c02f30d",
+      "912aa1683d10b77fdd8cdb90583333078c4e9d1523c8ee5b72bd5132e86045a6",
+      "91a5472404e7afcf2d5a13b927f0e1c41579d7061262ff5451b986959cbf7864",
+      "926c559ccc10baecd2615e83b570e6969cc7ac4984e91192d8e2e44db93f48e2",
+      "9275e139b0309b2db9b74ac825136912df717f73ac1bda93efaea54cc82fda07",
+      "92e64c121b17cd2371d055d778f3fca034186bff8ea6849ae9b7121b83fe0873",
+      "9312b0d781cabb7e1a152cd7cef9ce979e557cdb75d91868d5e6dc2f7385839e",
+      "933b7bde7ac0f69ab5e2f28116dc506cdea4f36c52016f8a4ddfe75f91d761f3",
+      "934a9a185395936ca5ed2e235ea1b0a794bc152bc50cc5a086e6c24e9321cc50",
+      "9398ca8f2ab96854c48fd0cbdc318cac408ed5fbef8b24351e6a6c2ddc668d46",
+      "93e40aff33eeb91f1bdd6550023bd32ab1d452a2451b570fbf4a9a9a39b1476f",
+      "93fed04e73acfeda29a533d2c9e7e692c6cf5ba68b1e249f13e033bbb9b1d438",
+      "948be44805936ecb8102744cc89561ddda184e3d96486fbd3b2603b427f121ca",
+      "94ed86fb2b8c9693c208c55f16df124cb171b2ab23c4f487cd878808a4733c26",
+      "9504956be85649917a26fd976843e1d3713c048ed9e438b22cb8d14debb81589",
+      "954209dbae05a9cbe1b4cae234cc91e70a004625a60a6fe8eb2b10bf326d9859",
+      "95a54e4265cfb37ad038f36c756ae3989bd99d5d1899e5ede7c24a941df8d3ca",
+      "95c298ef656bd8a3668bf83819462772ed77682d5e2b10c8bab214e688d7ea04",
+      "95fd2a599b067eb86f71aafcff6ed92f68ecbc18fee2cbb9f92dc58b4fd921c5",
+      "97482c2da8242fff304b1048f58c374fbbdaca22646fdd6d99b2eac3c82a4912",
+      "9751463660f3e19e27a8fe81e77b5aa988d3829d8e48fb089ccb7e7711db48e0",
+      "97827383f8ddb3f012e6aa05cf5b58454105a8281e8297f12f8170355a53d367",
+      "97b0d7d24fa731a0bf9492e4daba0a63f54757c43d1d1fd8d5ac9a4ce7a915dd",
+      "982ab11471de24b683d4cf1bfbbae30203770497c052fce7040d1c314b017377",
+      "98f70feed43f468d0bf9ad8cbaa685b09ce2802d80ec9ccf672bc238254cc8e0",
+      "99b4f990d00532e832460734aecb353be5f4a9a21e84deb3f9870e8a2f4cee96",
+      "9ac0ea73edaef95775f91bba7cc9dff698e46c4df65a4bd9ad436b61b2c8aaa9",
+      "9ae542d2b859baab1a65afc6bb2b66c6055404e0bb13827f4613bf76b917d0fa",
+      "9af383fb23c5a9ddf9bd7d1db39063d78956c6f2e63d2316e96f55363b614693",
+      "9b21a80fd6f46d29a9db65bf589389e121c4f46cc58d2fd6029d4469ae9d29bb",
+      "9b60132d2d5603c44581dfd9e817113d93cbb6f716179694c4aba493d1d5fe9d",
+      "9c4e33a867d4adcf8d00fd07c4a69209db3602e0223b6c71a1f6fd0de175b0d6",
+      "9daeefbdccfb0d0165af3719939e6032c5b343818c3df94cd99c6b6a17fce45d",
+      "9e50b8c8a3c3ad662a58718abcc1785606937a0807897f4c40c87b640038db31",
+      "9e6cb213ac1192d57bbfaba6317887e4528b8343182efb8285fa8b655229888a",
+      "9ed60b8ef32a2629e0e06b61f314455a291acda9a8faacda8eeaf33127dbb549",
+      "9f0682bf5e3f9f9961b1a82c2be182f3454745b69b028660758b323bc0f0ebb4",
+      "9f67731ff701166ff177d7b911f7a38b1ee3da240ab38e48288bda0dbec4b2d8",
+      "9ff33ee04a741da1217def313ffb2a13c255565a01c87fb69763e675283c108f",
+      "a0659ad6b10ffbb98c7c350d8c1cad432e3b9fe33806fde6c9efac9fcc9699ee",
+      "a115390b6e1b9faac928eeb01c6ea76b6f59bf87d3898e322c96568789d33aa7",
+      "a1277977e034320eacc5ddb5983e7b7220665f9273f0b80fd5df88da0f856ed9",
+      "a1c2de3154726111b740788003ae8715b2bf72814c88b3985f911d4be3701a81",
+      "a1e2934266bf0666a95cf63150bccfe24e4615f129d32e0977dac9e01ac29da2",
+      "a1e883bc124ed8015af8126fae7d3b3d1324e1f3aa35f087b56cc3b9f23308ab",
+      "a1f4ebbe19425ef6b272a4c6491b2fc708439989830558e0a2f3c4a6d2188b4d",
+      "a2c89ae45996033681d6092c47432c6c4da97149595d147ac83178fb72be570f",
+      "a2dedd500a415224d1556299a6166c22a2df6dff3632c6dbec1d04e06b10d8b3",
+      "a399a7a47b9e5b344cde6d236d5f43349bdca4584c68617022b7b450ed274e8a",
+      "a3d52a5bd3977146f43642fdbf2e907c6a63de0fbf580312c53c662264a29f41",
+      "a3e50abfb2c3bbfecdbb5a20c36bd852a1213911863708665aa19ce18ac2b3c2",
+      "a4c2d68af8d55f51c5df0a1fe41acb8430d0603caf58b5fbaa3dfde04fd68ce1",
+      "a5d5c501f7f645f308265ca29a147b67f53ffbea4f56f1f440f0e0a46e1410fb",
+      "a6504d77bbdf2f7279bd7003f35364ee78b5b9544936652f26615c1df1082604",
+      "a657c044bca0d87ca34075c9f8fc2d1d58232d448fa21e81be1c37fa078582b6",
+      "a6a732576c37cb3692872d5b25f3ee2bf4b6fe57ac95e2af7e7ac1409032fb02",
+      "a7452229f0632cf8e3a041d7fa7adefb7f76c57dc6dd3c2daabdb3347af23ea7",
+      "a76590c588ef563f833c089b641ce00b74664b8c56432b2b4f70e48e92e1c894",
+      "a798d0fb0f32de7781121f785debb66988cb94147d7e4f33dfe9abdd6af3109c",
+      "a8158853d882df0a1fca418b9d4a4c6ef659c582bd05232a0fbdc7892bea04c7",
+      "a81db65eef5ac2cefe536c2d1b2f4f9dace2d8047623a09c203d1707fdbcb089",
+      "a85d9146eacaa10d046fff0c1d7173beb8f6c4a2ab1481139c9fea59d1841d4f",
+      "a85efa27d327765a7c03bb4b168bd61a88283b3a21ad1b4394d3e44168623eca",
+      "a997c2b4e04a8fdc573df7a240d9877c4295424518656cecec0d92a790097ebc",
+      "aa31ead3b87f57724255d1a24c3363576fd9ca8bdea49482d4d8893f45030f10",
+      "aa46f09e64c9d8bff6d0f83ece08de9ed7da275ab0c6fa1bdc51a0612407a16e",
+      "aa6c35db62453952b5f8f02f115dadfcc0f3162bfe6e43603806af950cc2c887",
+      "aad0b60ddbb26461500f81f318e8985f6ac1bab3f4bc49fcacdb6a118ead8042",
+      "ac6e28e39d780d69d5f9da3a4473ccf9009f40a5cde07cef9493b0ce5c4b2300",
+      "aca5337dfeb4fa6a0e64a7bab4f9919b9cba722973422c387da87e00f083d41e",
+      "acb2ceb21d45ed43d43834a9230a64b1e6743ca9f51e2cce00fa04bdb94d67ac",
+      "ad35579ad5a624ed8d577dc7e5ad1ec75245ba3c2f42cf67e2477c44c1cd064e",
+      "ad828d0138d3307dbc8eedca10edf3dfa59079a5e7d20ef41aa48a95fd1f097c",
+      "adc687a28181eb9b5f77e4d4c1952dee943c84afb32449d346d526eaa7a5672e",
+      "addb393d541021fd0e9f2ac7388c5256ff1e38ee93d42c8e566fed7377243a00",
+      "ae5fc66ad7caa83fded4501f2c44dd6c602b90ff39c871d83958ae8e960ed664",
+      "ae613069becd7b9c06d67a69268672f0538355599827aea5cc900e4287cf565d",
+      "af256c4bfb273b0103528bfa244bc232e52f8fb29f3adf28490cf4660b5f7729",
+      "af586efe19ea7410efc67e529aab1137e0ac2c3d79755e855a4bbba0b5d1cd06",
+      "afcc674c09c8fdf7a09b8193c8fb6d11baf315eb258011eaca931b70370cbed3",
+      "b0615100fb6432ffd3ad29195fc4f7e65015364b87bfde70964a3354dd02264b",
+      "b0a93c86691a25766d74855c66ba2accba6f9ceb23b39a28b148abe242e2c414",
+      "b130b29b7b7528bf821cfcfd8cce10dcfc3e85b3fb5601d9fca89a96f8617d64",
+      "b1b4fdb38c4f3c38927319d7d5f52611db4c6be6e834b1cdc1fd5623d49c508f",
+      "b1f47d8759b04a971a30bd3458c161908be14d55ba8b630d2748b8bb0ecf3b9f",
+      "b2a2c41f4bac2fbb4e22b43e19482f8c742969e95efe7afa79d60365269ca5da",
+      "b2c0e656fbe96437f71d1db94b00ca2a10d35044a67ffe2d3c99f7931f52933f",
+      "b3814ec48e5aa92399176f7c849ad02f93eecc80ede139b65b80b04287808fb1",
+      "b389e0e633a5987932a4c4ea66bdec5168766cf8d3470000814649a69c11506a",
+      "b3b099b0a75b05c6b0d680f8577d8229b58387af1d4ce83a346c99fdd9c24b13",
+      "b467d7791c3ad3788944dd9dabef31ff874001ae1e7f2dc55371ffae7015c1fd",
+      "b46a0f7c190571c097b75e213feb3cd8a074bde3c4f2d28a3f5c9a00bbdd85f0",
+      "b4726ef932f79f477975e001c2501b2faf6d113e54631f1dc21d00c087245c9c",
+      "b4ff77d5b42907f724d0276446d746c7ea0ab08ad024ed6559bf7766e7348bb8",
+      "b515e3ca253a657d3215a8897b5572f83e5a05bddb1b344b4104b605f3b8e086",
+      "b51c76852a6d32aeffc1a57e5d87b0fd1825520d6628152dfcd12c4c7182b1a3",
+      "b565a506f33e08bdfb713800f4fdffc901c97862f5871faa0061df37db3c01ed",
+      "b5734160f939d8bdcdcaa8e789303f3da8fabf753ac4112f5a37ff66b3379d83",
+      "b5d3ce374522c04fcdc5abb9d3ca85b83ed25a15cc95e57a6965ff8751b8dbfd",
+      "b5e9474adbf1ba9449780d5052c7521fb692802d5e4b7ead00df638027588417",
+      "b6dafccaadd5063e9630769bc7b7d864937bce8a88191536151cee702efa1696",
+      "b6e1538e092564ae7ef9d5b8d1746d0885610bacfedafde543d80e978f7c52d0",
+      "b6ed3a1ab02a2b72849724febe3149dbe7049d7cc85792430468b44d1289d6a8",
+      "b7252b74fa38b377f0dd1b968d6b4f26b00b2d5d1b82fbff9a2ec9fd6f728a42",
+      "b761bbe13f22f9ce58b5ab634dadaa772621eed37d8629bb673873500a0ab22d",
+      "b765f2f460a9913f0ced733f27537d965525dea8717d95443e2d5e6109b05efe",
+      "b7abb03f67629f710ad42f47a8f79ced5422b683f43516bcf4952a1dd0690deb",
+      "b7cd2e1549882a55b4e3e51435913748af9f6041646d3385d7c17e2ebb80b6ef",
+      "b8e1427297085545da3241367b0e1c2558cb5e0c91397112d529f245c0517a9f",
+      "b950b8dc038585da02e5470d0cdf2bdb2d60be33b86f79b3ecd190144f2a71d2",
+      "b9650415c54b157bd5432948287779da2be7ace555288167eb0190cc4d60d92e",
+      "ba3a87edf592ccc493c80397438e5bd6e273d75c711bfa117d13bfeab1631530",
+      "ba53218463a61d827d0a54afe8e8e4ba290ecd20f21420521658726bd68c7b70",
+      "bace43e425981a3e79a6acff2bd6f3725a0dfee3690cbc705058e889b8b95a16",
+      "bba252b26524eed36120f59fb3bfb997c3a1c6712ae97abc0236dd3d44951f97",
+      "bba9a735322313c612a3b99e7142e56856712ff959096ec8e70d804ae7eb8b3d",
+      "bbf5fdff3aa766c6ab466afa077f5c140b90f3605283dcf0d55b922c21b029f9",
+      "bc121a97a8ff84064d1662e134622248d27bb2705fe9779d8f624533f123945d",
+      "bd6cf677e3f7720a6d1211a1800c81e52e1fb53a6a6f850db760cb0fc1c5eabf",
+      "bdacbb892e99fc35ee0ed23fa45e66374ebf6cda155c231b8271ead05669b5cf",
+      "bdcdfba54e4a5c21be53c19a38ae68bfb1ec38fb6689249fc8182c7d99e0fc3e",
+      "be0ecc56da093c91e7b2b348b10a806ac48abe82a2bf51deded9099a3af13964",
+      "be2450fc9707bc3c56878e481f1edcffe296c5599899248e0777aa3c199b7284",
+      "bf87f10cc932e19130a8829413d67b92f31a71519599e195ae57be14bacff43a",
+      "bfb82d8fba607e95e6caaad115b6052196cd64b83a93ed6ccaf17ed1abe6fe7a",
+      "bfce70cba8f7b168261c9aeb3f96ceaf738619f60a03511a3bb9fffcfd26a660",
+      "bfd5b61bfa12b6cd1f0f9aee0245f3415b12406b88d5520c57b1413e878dd80d",
+      "bfe6a9f6ea07ad2be18f4d836868ee0f28d6f8f6fc7cc55879b91ae33d550ca3",
+      "c0b890f3346f14a11df62375794188e9a4f7143e94f280cb4d307482ab2e16a4",
+      "c18552ac579b19e49dcc7b55f15f56945ea1bfd4d8b22bf3c39ed1f334d135cd",
+      "c2a0d15803aa78879be0290f9e252f7747ce8400e8988d928638faaff33e3b2b",
+      "c36a85dab2ec6402d6ac057426ade5d1015c60617d494d3de3d7e82f3146956c",
+      "c3b8343784e0b538673dd0b8796504fd7c31599a2ff2f42e7bf923e65863b511",
+      "c46fe81960e20e4853f463f850a1b0a48c77e23c0b6f1ecfab1378cbe68a6d0c",
+      "c4e2c05c8c56ccceb539201c04ff14467496b0b1b2cf37ea7eab23f98c6e8176",
+      "c4f9f68ce449e2e0f73f7d00e2c62cbce225f7a54a52479ee4e9780e2f622256",
+      "c579e711ebdac1727162b3c04128d0ab5cd6d40c78b7b2f25ae69383b8bcce73",
+      "c58e0315c71e815f592a94fa0215901e11e0c001682a067ff6ef86cd512b20b6",
+      "c59b2f23ca1a0351bb2274ed4c2b0c01edd49a1d5dcc990718833ff1099ab545",
+      "c5ee41083bdb9a1bca940d896ec9e319de12cc9208cabb1a8cdf8a991d241f75",
+      "c607207916bb83022f51f5068d092977bcb8580aab68098f749a7659efe25d47",
+      "c6207cd6a0eb3bf877481ac048084f99ca233df73393efb56c38fd81d2addbeb",
+      "c6aeb4cb728038cdb75082f6afdef552c7a880656822fd637e9ffc978dfafc45",
+      "c6bdd70b1dfa359de11203e5ee08801bd7df17555287027011115474f5c86785",
+      "c77fe373576482c8982a4694e57321ad119be6c807351783767f59b7d4397e66",
+      "c84037269621369a54dfefc536290187f11c2326805138bba71edf53fcb665be",
+      "c860fea8a2fd81289fc1a450b90cde6163fb1329f52ebe83b1fcaf0b9aca533d",
+      "c8b8dd91283cc22452970b708cc6021d54d0594fd6fb824a61f77b00770085eb",
+      "c902ef26a6011ae80cfaac6cdeb7ae92b0066ac669fa0584d5fe760b3e9725d3",
+      "c906fa6c2e24b5733da341381666e65e041905a34df53aaf8b4b8ff9c689455e",
+      "c92b72b7e231957c8f80d17496a086fd9eca2bbbd31c1c987d831eeb3b7916a4",
+      "c97dfe1ad2794bb1a4dc292244003fd5cb19ac8719753fac012f6b22d1556cb5",
+      "c99ee89698909679904324b2da409a6ec587ceae32238268368fe68c613a0117",
+      "c9e68627957c174aab3775463cb94707443eff1d6c3dc1aa87909a48cfefa6db",
+      "c9f223ef4ca40a49105d951f3ef74cfcd67e451a7e63a9ac7ef3c8882a7662f9",
+      "ca30e30c7c9ae87691babaef4fd5543ea42a2ea6d47903d5fea6341479129ac3",
+      "ca400112dab5e7b5752b4f796ee03579d68a0a2e7587fe002e3835c885e83262",
+      "cac401c8b1c41769101a9ba03bb6d071fb140402c5ae6e828f981e20ee071f39",
+      "cae906d6e7862a82e8e438e567b8e09bbdbc7848188cc2b352f4d1cfc975e070",
+      "cb2945ec51d31541c78e9638915c62c09dfbec62e10ef8f9b2c7085563c145d7",
+      "cb561d35c37ed7bbd032dbb7936fa3127d9ea752b4d8b725be3ee7299ebb4604",
+      "cb87610980d3d8607735f02c75fe182e1be9667d64ae354abd3c81020f50071a",
+      "cbaafc3c91c2566d6eda8bf9be95a77e4e9bfde8654bff3c5bda2d36dfd4ed57",
+      "cbfd824795a51e347ba23a73c0b77aadead056ee122fee9f5d95431b4d5d65f3",
+      "cc16fc804441b8ddc70b2fbb0621ef20af396620c4efd71148910744b3f0e646",
+      "cc8a6909e075a8318b23dc473f5082d45dde73b2c4729488e901d338abccd2b8",
+      "ccc76eff4046199da3dd01edd312a1545b09c9bba26ce25bb829d59ca82e05b4",
+      "ccfc090cc9f2be61866a70328d8dc5fdce75fd9fd0ed8052e1d7efdfeefeddd8",
+      "ce1024141fb18f6265109f007bdc1f5d266529219130af846a8ed8845d6191a7",
+      "cedbeed26dbc469273f4a482f2a5a7507ee1c981dbbbb715054b4ebce8b24a9a",
+      "cef9979e1e6229b826ac1f55dff661948ffa5e356c87fabf04a3c0d0c4a1df5c",
+      "cf013d5d243a94645a11f0e4ded16b1eb8498054e6e7cbb397722b3b43b3b0ec",
+      "cfb136bfeceb6e4bc9a4780a23b2b81d2871693fe0c25ebf684a423287d67081",
+      "d054ac5681bbb79cfb9f63625b4cad0ce89c22d3bdc9711a920a6786687b28f6",
+      "d09a353c578231594839b2852bb33c4c4f8fb5b437d90b180387f9f987c2c59b",
+      "d0b34e5a1ac7958b0f8102e0c529166bcd87ce6b332ebb1204b8928d04da9df0",
+      "d13a7fe7796a3ef2f25047b7396224b915dd02e9b9c909069c85d8a78f645206",
+      "d19626132d0f3ea97d7de3949ebcd89a08a6c3ae1646240eff35442203671c3c",
+      "d22ff9d26b31a97a70fef9207a587e22ed1d6997e182b0bfbba8626e424cba8b",
+      "d301245bc97a8674dbc28d02e76f9ca7f1998debc87efab3842e60d673839b6e",
+      "d36e43331bb3e75202699e9895c90dec304f090f68e0e0973e08b0e4a32f287a",
+      "d3d48d67a966172bf479251d91ad426202c5bd1da9e9d14134989c9d0358195d",
+      "d4dfe67dd72f78f13428b3036f85ca8544d0367450ad042886df87703fb37053",
+      "d4e74b578007a387a864f0c47bc75e42493d27672a97fc2d2a072aa00f7959c3",
+      "d54aae8ab059acdcec80655fb1700b96bbb073f3f2ce63e24d4cfdea3b532b7c",
+      "d5949074d0e21a3f8f7a04ae9c058fda6afdb20edec594be39060d8060fc2631",
+      "d599af29e2254d3590070c2eaf30dd43ac11cda0e0ad9af4be4882667a1dd8e6",
+      "d5b01e64524e0c14e71c14f32dd3de7fbc3a88e293f2c19875a3e8775abf74c1",
+      "d5c2e148c520c45be6759fa808e289694f67514edf793d45ee69246387d610ba",
+      "d6bcbbd72ea120139ca81adb771dfa62874b57a5027c3439e9f79e9841aaccb3",
+      "d715f0b48a9b719b708e323f4b2f650d8c1dbdcbb4758487f5f56e6a59bb1849",
+      "d77b8faccb26b31a501d6364ec9f6476046fecef6e313825bb042b67bfe7b025",
+      "d88016efb40095a67c52c60e096fc8707effde3c251fda524066028838a22dd5",
+      "d8805e44cd2ba7bda0f48455ab40e1034c4fc23b92aa936c2fa8c4aee67378ed",
+      "d8eaceaae1e4e34f2028bfb3cf71609f644eb0d07c5a636cea8507bd6fa6193c",
+      "da02b3c7c0f533909352c21644340cadbba532bf0cda41bc10636f204770f6b0",
+      "da36634c91cf15a49f4e19e45bb2e76171b2c533814a3545b5637c12c3062675",
+      "da43d7db05fc73637a7b814cefdb1ceb3f1ea6f6e13bc512c3d6da84b1262847",
+      "da8b3b807f215bcd7ce79632ff5867c768a7843cc1cbf49366f7bec088c92aa2",
+      "dab761b9cfd6f65b655d5b399cb57740db41a964f4dc71bd5414118ecd3c5c07",
+      "dbfee50d76b81570181b518c597a1e9324807a0065ccb7ba3096c860f15e6e14",
+      "dc16b078287b89694773f84b2abe4e8246f9178d0fd77812ee29f43eb1e54ba5",
+      "dc669feba9ed9aa2b296295e48850ea766848f3fb1d7a1fa43a836c88d8f6b88",
+      "dc6ad1dfc1a5e4e5ddbcd54276d7309fc04d9332da206bd34ef97a5facb120d8",
+      "dd0d3ee3b7ca7d2a2512d083518098a2d71834f6bab2ce20bb8360b3126cde2f",
+      "dd9bba5b6cb76674fcb4ce026931fcfc5c46bf0be678e784df52120a5d65902d",
+      "ddff77d6382bc8c7c8ef81bb9e4f1e07fc8beb50568db554dec9eb78352ae9bd",
+      "df845deed2ce5959b488ac6cfe49aff73551082db3cac4132d568cdc2ec59778",
+      "dfa259a1f0301870672678c532b722e2bcfc012b88f616656e2c667e7004a9ec",
+      "dfe929d06d57e70b71643300261699c42a6b008e6bc6872be07d4bb24de2772a",
+      "e0d68c7f9584b7e7d6ca0b700cfd5c313d22c4aa98a1f1942d8d7884f7135619",
+      "e157c215128d992717aa700d2a498fd12cb51a37b385c3130589f4acbe23f215",
+      "e18f2d74401fe0341001e3494752828f17320c7e5dc5155095d4d91ff31968eb",
+      "e1c4b3ec0102c2001c4f31a6121fa9af912833bf51af59dd9f3e6135bc80876c",
+      "e1d2a85572108af5bf5241331e9f2475ee1ab097b8e8dcc956e06e235e49e2e0",
+      "e2078e85e138d2cb2d81553a2fd143223473e3f2fa30342ecc0d96155c18b97c",
+      "e214ca8ae50283e9e64d8fd9633702cbbaf01c70e843bd46add3872423fb80e7",
+      "e271b06e02e4abab88a015898aa6f4655458d589db34550b72e7e23478bd8fa2",
+      "e2f7a4591fc87a54db78d255fe6c2ade34931f7b2f9b5d306ad05ff5ea8eee51",
+      "e309f9f3d99720bf1562435597af00a3fa3ad17b4a1677955da481aab2094759",
+      "e36573ddbbbc44e4ec819bbb463069d9c8e359e3186f0258fea0066ad244f643",
+      "e3b92d737cd77445e49baf37e7f5210767a3ed57906ea1266aed8b6a381befd0",
+      "e40ade24c76182ba6d299a0359a48e5e8a172ea1b9a425b5b91642917f475c1d",
+      "e4b010c1ccb0ce8b95912cc71ee9f91eb95c3a7dda82a58e39f9c8d857569289",
+      "e4bcbc1bb2be1952302980cffa1b0b3cb346e4e6f0b09d6912bf6e1fb3cfea8a",
+      "e5776b0e597473ab3c8ae6538249a6862047978f2512517c5d072d39f101614a",
+      "e59d482700bb0bcb92339a5c1b27d32384bf5dad5504eef8631475f09e330bf6",
+      "e624943c06e3e135b6e19554c1d2126d97c3d19cc42655b2105ef1e89b4a856d",
+      "e63a931c813aeadd979bbf682fcb11eae917523bf2fa85bcf87c500b6171941c",
+      "e6733ba2e1e3e5026b3f8fc912f979d78da2842deecde335ff0e9a010e24103a",
+      "e6f14b10dd96321d20c753e371ae55d64f1eed2b5a006089297433a9708bdeb5",
+      "e721df1244ae1eeaa32ef56c8104ac9bae302f5df024812876724f44d6c1c566",
+      "e7b677834082be8ffcbd13fe2ee65fc1b854b1be6588953b694738d04ecc089a",
+      "e7e4d2e8f026b573b6b3b5128eba4281abd1a67038f914ec98f4d15c9bfa485f",
+      "e8038e0c7fd145d296494bce230bf411c3148032896908cea830a6f6c7c9fbde",
+      "e8e1f138d1413c54c55bf85725204d505bd7db5c3421a32523ad8822dd638189",
+      "e9384c3ca7693789b14655c2dc16f868be081c87dfe325b0166b3dbfcbaf42ce",
+      "e9c15896b016e9ac55e6d5da2b16f4d5525fc609b7c8d23ef2a661b285d92375",
+      "e9e7cf4c1b8f42661f2267b9a0b0e00d6599f324af23d1c68146aa7195f1c240",
+      "eaefbe164bc0650d5687ab1862ac1fcb00f0c483d099da62e401125200091650",
+      "eb38d8efc0df423bd094a25eafaa78b1363710b7ea01cbfbb02fda53a1b7abcb",
+      "eb558acac844c68577145dc30e72116895faf1d35550b12404881299f8330b2a",
+      "ec7158ceb965beb9cc88f83a28781caf68c084920b5c0d0b0f8afd6f980c0811",
+      "ec8597e7275c66cc7469632c387f4f9135410e3f96b7f5bc66ec7acf5ae4beec",
+      "ece72fdae687bed71c9b5e03594f2de6b255bd0c0a1cf43cb12dfd95c47143c9",
+      "ed0fcdc7b194905b216951046f3edc3a2d28290087655197c6c68a12003f1b66",
+      "ed16eb7b5005451a31735554f692d8f8f64be37f099eca7fdd0cad61b4b0bd19",
+      "ed276f1d232e0721174529c9206f0d2d357a226dd512130f542f323e7954c6f7",
+      "ed2b6a799d33a2a5023b50645a4559677259969d054bad7e6cff1577ba9c86fd",
+      "ed7b74888e120d1a504ff80edadecc7b8dba10c2b96157770f9e04998acbbfe8",
+      "edb074c2edace6cbfc431fba6ac54b8178dfa5ada8899c45ce36c0f67869bcab",
+      "ee10ebe0a08a80a4ba3d3b0be920caa0e8da2df9dfd3edbbed57e65391b91d0b",
+      "ee2c418b8e989c52030a65afc6caeca4d10329ac80185a6e866d7f13708a494e",
+      "ee8aa5c5eb919f01061642031839076d6fd25e037bd84485571b1e4e00398fb2",
+      "eefb1ea6d6da86115f4d57a775edd31b8e2f23cc6293a354608c720a21dcbb1b",
+      "ef444c671b9c0fd08d2ada31cda4b9cb9a60bdd01c4a24b6924084bcd8980823",
+      "f00dfb60056f477a9aa4fefb8ffefd719d4ae2d3dc8d998b2a373eae071dc30d",
+      "f0aacef97cf1967fe305ebc9f12781e21b23973c625f0b8624e7670616a74204",
+      "f0eca88ab55e639827f8df3bf9c99d0808bf25d2d313ef9d2fcb9a4a86443752",
+      "f130b90bab9f06d1fa03a74400b3928f92538d3880fb91f7076a1006c3a922ad",
+      "f17efaa13da7467bf68409e80edc4bf0f9e4c6f7f025a8b2c6e2842f820860c9",
+      "f1d4b44379913436c86beb9b8449cf26073b3fa45452d948ce1d3aa67e749815",
+      "f26a5435a4e7dfbf69013fd54e2e3c4c8ab5abf7fce2593328a944da21549038",
+      "f2e70fa4abb04fa14a5dd88732de5c3e05b085c6179d644bfb999051f9f25810",
+      "f379c072d18feeb240c05d954d652d358a517f48cfc883d7d19086fbd1cbbe6a",
+      "f3b7f3b413dd74a76e14fa356e3f2d6989b4c646b70c58447b52bec290a725e6",
+      "f3fd6c98d13042f7e43903262445eda7ad89ac577e35d088bad7639e9472bd67",
+      "f4420830ba26c24fb08723a8970c3e1f46e0acca686f3eca8b6e6cc4cce0d382",
+      "f45cf97f0f4a41d947b9afe89dad7e53e18dc1d72cf7cf75423b8e00952feb1b",
+      "f45e05003463878d2805c54b1e7438df05e59bddcef5e40375364e9a344bf13d",
+      "f47779255897201df33cb06c5823d18cd1052e9a558196a2ce74c2fb3d5b1350",
+      "f54b76dc91b032876adb818ab9691ecad009d66def7b6758554886252dc1d445",
+      "f57a3eab731dfacbcd07b800234f7a9694e9716efb31568e60f8b535fdfa4436",
+      "f6a68a37879cbace174e20be35fd836eedd7a7b9f42c1f87e04edd4777aba024",
+      "f6c104fe776320eb6f95f176acfe208af30e383cff9504b03d711fac62dc7fcd",
+      "f716799614944980e1561e9b2a6a9d281f45952057633a8a924aede9dcf3a577",
+      "f810b918dd45bf4e636740ca1cd470ae46a49c6876c5433ccdf800454db0bdb5",
+      "f889df3fcb103526e771a7474ea0817a4415419832f96c628ed180da992dde38",
+      "f8c5847cd60e35c96452b86f750b75ed44587e1277f9a498b67a18a574add024",
+      "f8ef3bfaa4fe077133a506bb620703dc8dc17c280b7670e5137cdaa0f7cdb14f",
+      "f91a1e735059a439fa6555e5746c3dbbd8c6c1b4e783d13c333df85c5720a243",
+      "fa2b4cf16487e6b84f79b87e6efaa18d5b88ea55514d35e9486d99a9b2acf4e3",
+      "fa33ac0c0f1c5196393374131014e4b8e4be2ad2f54c1b3cb555557d49fddfac",
+      "fa3e504eb0ea8594b840a14ce92fa048303d6cfdcdbd38fad5456973126be1a0",
+      "fb43456d6e4f2ac84b7a12ff22668edb4d025807ff995662140010830e5dc09d",
+      "fcfd557032c9d606b39293d8251b06c800eef1c97591334c3e24e357731e37f8",
+      "fd062bb04be00c453b257c006bb9ca4c09f0a692b8dcb5804969fd5958ed72fc",
+      "fd266acb6240830faaa50151cc3c74f78f02a25638359c5e55a086908a200d62",
+      "fd70fea7aa077ed0786efa641be8eee9fddc55429cf25d3774402e3cab3e3545",
+      "fe7be28d2afaf05b30417a896471fa986312cb28f26d2898b5d52cc83ecc0fca",
+      "fed49617f83075e9c3d33463277e8342ad6baf457c98a914cd47197188a3dbe1",
+      "fef470dfa2cee241f7fe4990750bead9ffd63855f0ed99802a55312ba6ceae86",
+      "ff2dbe80c5acd4db0a0fb669b85e659dcfedacaf00d46b2f758903af38d48f78",
+      "ff4a47ebeed251012af1015973156f48d7fcb4333fe629c4e9b0811b5be2a84b"
+    ]
+  },
+  "prior_seeds": [
+    464,
+    4641,
+    4661,
+    5331,
+    5332,
+    5333,
+    5334,
+    5335,
+    5336,
+    6551,
+    6552,
+    6553,
+    6641,
+    6642,
+    6643,
+    6661,
+    6662,
+    6663,
+    6691,
+    6692,
+    6721,
+    6911,
+    6912,
+    6921,
+    6922
+  ],
+  "query_layout": [
+    128,
+    1,
+    126
+  ],
+  "refusals": {
+    "at_close": "refused-at-close",
+    "at_close_refused": "refused-at-close",
+    "by_structure": "refused-by-structure",
+    "empty": "none"
+  },
+  "register_specs": [
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r14d",
+          "ishort": "r11d"
+        },
+        "callee_saved_used": "r14",
+        "candidate_index": 0,
+        "changed_line_count": 7,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r11",
+            "old": "r10",
+            "text": "#define i r11"
+          },
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r14",
+            "old": "r11",
+            "text": "#define h r14"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r10",
+            "old": "rbx",
+            "text": "#define r r10"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r14d",
+            "old": "r11d",
+            "text": "#define hshort r14d"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r11d",
+            "old": "r10d",
+            "text": "#define ishort r11d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r14",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r14)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r14",
+            "old": "rbx",
+            "text": "        CFI_POP(r14)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r14",
+          "i": "r11",
+          "r": "r10"
+        },
+        "save_slot": "r14",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r14_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r14\n \n-#define r rbx\n+#define r r10\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r14d\n+#define ishort r11d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r14)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r14)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "58684ca39feaba25a03109c69de9ed62259c2e977b90ded16180aa59cba466a6"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r14d",
+          "ishort": "r10d"
+        },
+        "callee_saved_used": "r14",
+        "candidate_index": 1,
+        "changed_line_count": 5,
+        "changed_lines": [
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r14",
+            "old": "r11",
+            "text": "#define h r14"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r11",
+            "old": "rbx",
+            "text": "#define r r11"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r14d",
+            "old": "r11d",
+            "text": "#define hshort r14d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r14",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r14)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r14",
+            "old": "rbx",
+            "text": "        CFI_POP(r14)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r14",
+          "i": "r10",
+          "r": "r11"
+        },
+        "save_slot": "r14",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r14_r11.S\n@@ -35,11 +35,11 @@\n #define x r8\n \n #define i r10\n-#define h r11\n+#define h r14\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n+#define hshort r14d\n #define ishort r10d\n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r14)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r14)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "a64505d2b6de0e37efbb74b14badf456fd59e7111af443f357b08e10b5ddcdd6"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r11d"
+        },
+        "callee_saved_used": "r12",
+        "candidate_index": 2,
+        "changed_line_count": 7,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r11",
+            "old": "r10",
+            "text": "#define i r11"
+          },
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r10",
+            "old": "r11",
+            "text": "#define h r10"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r12",
+            "old": "rbx",
+            "text": "#define r r12"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r10d",
+            "old": "r11d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r11d",
+            "old": "r10d",
+            "text": "#define ishort r11d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r12",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r12)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r12",
+            "old": "rbx",
+            "text": "        CFI_POP(r12)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r10",
+          "i": "r11",
+          "r": "r12"
+        },
+        "save_slot": "r12",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r10_r12.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r10\n \n-#define r rbx\n+#define r r12\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r11d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r12)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r12)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "2910f73dda8bc7e85c690e921dfb195c393d58cf0d3431c2596505fb3f0a70b3"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r13d"
+        },
+        "callee_saved_used": "r13",
+        "candidate_index": 3,
+        "changed_line_count": 5,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r13",
+            "old": "r10",
+            "text": "#define i r13"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r10",
+            "old": "rbx",
+            "text": "#define r r10"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r13d",
+            "old": "r10d",
+            "text": "#define ishort r13d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r13",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r13)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r13",
+            "old": "rbx",
+            "text": "        CFI_POP(r13)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r11",
+          "i": "r13",
+          "r": "r10"
+        },
+        "save_slot": "r13",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r13_r11_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n+#define i r13\n #define h r11\n \n-#define r rbx\n+#define r r10\n \n #define hshort r11d\n-#define ishort r10d\n+#define ishort r13d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r13)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r13)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "4c1bb59171b55316c34692d4629f8f239127ab00dd34882165ea39564deeb35e"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r10d"
+        },
+        "callee_saved_used": "r12",
+        "candidate_index": 4,
+        "changed_line_count": 3,
+        "changed_lines": [
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r12",
+            "old": "rbx",
+            "text": "#define r r12"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r12",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r12)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r12",
+            "old": "rbx",
+            "text": "        CFI_POP(r12)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r11",
+          "i": "r10",
+          "r": "r12"
+        },
+        "save_slot": "r12",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r11_r12.S\n@@ -37,7 +37,7 @@\n #define i r10\n #define h r11\n \n-#define r rbx\n+#define r r12\n \n #define hshort r11d\n #define ishort r10d\n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r12)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r12)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "75b3695e3be8e4566d2e7e7185114738686f7ac772c77cdf61b52294c3d3912d"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r15d"
+        },
+        "callee_saved_used": "r15",
+        "candidate_index": 5,
+        "changed_line_count": 5,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r15",
+            "old": "r10",
+            "text": "#define i r15"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r10",
+            "old": "rbx",
+            "text": "#define r r10"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r15d",
+            "old": "r10d",
+            "text": "#define ishort r15d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r15",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r15)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r15",
+            "old": "rbx",
+            "text": "        CFI_POP(r15)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r11",
+          "i": "r15",
+          "r": "r10"
+        },
+        "save_slot": "r15",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r15_r11_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n+#define i r15\n #define h r11\n \n-#define r rbx\n+#define r r10\n \n #define hshort r11d\n-#define ishort r10d\n+#define ishort r15d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r15)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r15)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "318ad1c94633edde477f4b5e7fc9f3b6e1c1771b3e447a47f900d2ee8a8e3fe7"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r14d"
+        },
+        "callee_saved_used": "r14",
+        "candidate_index": 6,
+        "changed_line_count": 7,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r14",
+            "old": "r10",
+            "text": "#define i r14"
+          },
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r10",
+            "old": "r11",
+            "text": "#define h r10"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r11",
+            "old": "rbx",
+            "text": "#define r r11"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r10d",
+            "old": "r11d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r14d",
+            "old": "r10d",
+            "text": "#define ishort r14d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r14",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r14)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r14",
+            "old": "rbx",
+            "text": "        CFI_POP(r14)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r10",
+          "i": "r14",
+          "r": "r11"
+        },
+        "save_slot": "r14",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r14_r10_r11.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r14\n+#define h r10\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r14d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r14)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r14)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "104da45a98a5a3488370ec4e9b48be56e253ea2879e72b79cb3a98b7b740d856"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r15d",
+          "ishort": "r11d"
+        },
+        "callee_saved_used": "r15",
+        "candidate_index": 7,
+        "changed_line_count": 7,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r11",
+            "old": "r10",
+            "text": "#define i r11"
+          },
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r15",
+            "old": "r11",
+            "text": "#define h r15"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r10",
+            "old": "rbx",
+            "text": "#define r r10"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r15d",
+            "old": "r11d",
+            "text": "#define hshort r15d"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r11d",
+            "old": "r10d",
+            "text": "#define ishort r11d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r15",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r15)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r15",
+            "old": "rbx",
+            "text": "        CFI_POP(r15)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r15",
+          "i": "r11",
+          "r": "r10"
+        },
+        "save_slot": "r15",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r15_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r15\n \n-#define r rbx\n+#define r r10\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r15d\n+#define ishort r11d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r15)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r15)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "47e60ecc9eb9970ec3382eeccf001702a702a7c61ed8260322e16da1e93fd0c9"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r12d"
+        },
+        "callee_saved_used": "r12",
+        "candidate_index": 8,
+        "changed_line_count": 7,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r12",
+            "old": "r10",
+            "text": "#define i r12"
+          },
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r10",
+            "old": "r11",
+            "text": "#define h r10"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r11",
+            "old": "rbx",
+            "text": "#define r r11"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r10d",
+            "old": "r11d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r12d",
+            "old": "r10d",
+            "text": "#define ishort r12d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r12",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r12)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r12",
+            "old": "rbx",
+            "text": "        CFI_POP(r12)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r10",
+          "i": "r12",
+          "r": "r11"
+        },
+        "save_slot": "r12",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r12_r10_r11.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r12\n+#define h r10\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r12d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r12)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r12)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "9a013a215041b750f60ac461a87f3e6ff202a5654cfef00e0bb839cf36ffa65b"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r13d",
+          "ishort": "r10d"
+        },
+        "callee_saved_used": "r13",
+        "candidate_index": 9,
+        "changed_line_count": 5,
+        "changed_lines": [
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r13",
+            "old": "r11",
+            "text": "#define h r13"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r11",
+            "old": "rbx",
+            "text": "#define r r11"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r13d",
+            "old": "r11d",
+            "text": "#define hshort r13d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r13",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r13)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r13",
+            "old": "rbx",
+            "text": "        CFI_POP(r13)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r13",
+          "i": "r10",
+          "r": "r11"
+        },
+        "save_slot": "r13",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r13_r11.S\n@@ -35,11 +35,11 @@\n #define x r8\n \n #define i r10\n-#define h r11\n+#define h r13\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n+#define hshort r13d\n #define ishort r10d\n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r13)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r13)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "58495a06ca3098a0587040faeac36ddd914d3d3bd80e79b1ab8b8ce31e666f11"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r13d",
+          "ishort": "r11d"
+        },
+        "callee_saved_used": "r13",
+        "candidate_index": 10,
+        "changed_line_count": 7,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r11",
+            "old": "r10",
+            "text": "#define i r11"
+          },
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r13",
+            "old": "r11",
+            "text": "#define h r13"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r10",
+            "old": "rbx",
+            "text": "#define r r10"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r13d",
+            "old": "r11d",
+            "text": "#define hshort r13d"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r11d",
+            "old": "r10d",
+            "text": "#define ishort r11d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r13",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r13)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r13",
+            "old": "rbx",
+            "text": "        CFI_POP(r13)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r13",
+          "i": "r11",
+          "r": "r10"
+        },
+        "save_slot": "r13",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r13_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r13\n \n-#define r rbx\n+#define r r10\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r13d\n+#define ishort r11d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r13)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r13)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "92f53fe7e2e2835f140ec58742f1041e6bcdb30da2a389036008ebb1923e0010"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r11d"
+        },
+        "callee_saved_used": "r14",
+        "candidate_index": 11,
+        "changed_line_count": 7,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r11",
+            "old": "r10",
+            "text": "#define i r11"
+          },
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r10",
+            "old": "r11",
+            "text": "#define h r10"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r14",
+            "old": "rbx",
+            "text": "#define r r14"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r10d",
+            "old": "r11d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r11d",
+            "old": "r10d",
+            "text": "#define ishort r11d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r14",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r14)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r14",
+            "old": "rbx",
+            "text": "        CFI_POP(r14)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r10",
+          "i": "r11",
+          "r": "r14"
+        },
+        "save_slot": "r14",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r10_r14.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r10\n \n-#define r rbx\n+#define r r14\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r11d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r14)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r14)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "679570489b0270fd0589191be11ce1677b9536ddb73f5aefb70c3a2d225feeec"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r12d"
+        },
+        "callee_saved_used": "r12",
+        "candidate_index": 12,
+        "changed_line_count": 5,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r12",
+            "old": "r10",
+            "text": "#define i r12"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r10",
+            "old": "rbx",
+            "text": "#define r r10"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r12d",
+            "old": "r10d",
+            "text": "#define ishort r12d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r12",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r12)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r12",
+            "old": "rbx",
+            "text": "        CFI_POP(r12)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r11",
+          "i": "r12",
+          "r": "r10"
+        },
+        "save_slot": "r12",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r12_r11_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n+#define i r12\n #define h r11\n \n-#define r rbx\n+#define r r10\n \n #define hshort r11d\n-#define ishort r10d\n+#define ishort r12d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r12)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r12)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "20765f383f646660663ca81793ebd962530af29b4dee66e698567e63402ef092"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r10d"
+        },
+        "callee_saved_used": "r14",
+        "candidate_index": 13,
+        "changed_line_count": 3,
+        "changed_lines": [
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r14",
+            "old": "rbx",
+            "text": "#define r r14"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r14",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r14)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r14",
+            "old": "rbx",
+            "text": "        CFI_POP(r14)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r11",
+          "i": "r10",
+          "r": "r14"
+        },
+        "save_slot": "r14",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r11_r14.S\n@@ -37,7 +37,7 @@\n #define i r10\n #define h r11\n \n-#define r rbx\n+#define r r14\n \n #define hshort r11d\n #define ishort r10d\n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r14)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r14)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "89e553a160d6ce8e3e06cbaf85b247746a0246447a44c8453fcbf6e221e36444"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r11d"
+        },
+        "callee_saved_used": "r13",
+        "candidate_index": 14,
+        "changed_line_count": 7,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r11",
+            "old": "r10",
+            "text": "#define i r11"
+          },
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r10",
+            "old": "r11",
+            "text": "#define h r10"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r13",
+            "old": "rbx",
+            "text": "#define r r13"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r10d",
+            "old": "r11d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r11d",
+            "old": "r10d",
+            "text": "#define ishort r11d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r13",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r13)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r13",
+            "old": "rbx",
+            "text": "        CFI_POP(r13)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r10",
+          "i": "r11",
+          "r": "r13"
+        },
+        "save_slot": "r13",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r10_r13.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r10\n \n-#define r rbx\n+#define r r13\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r11d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r13)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r13)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "844293feed475d7e8c0be455dca736013f0b68bade45868f32cd1751e5393159"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r12d",
+          "ishort": "r10d"
+        },
+        "callee_saved_used": "r12",
+        "candidate_index": 15,
+        "changed_line_count": 5,
+        "changed_lines": [
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r12",
+            "old": "r11",
+            "text": "#define h r12"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r11",
+            "old": "rbx",
+            "text": "#define r r11"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r12d",
+            "old": "r11d",
+            "text": "#define hshort r12d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r12",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r12)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r12",
+            "old": "rbx",
+            "text": "        CFI_POP(r12)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r12",
+          "i": "r10",
+          "r": "r11"
+        },
+        "save_slot": "r12",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r12_r11.S\n@@ -35,11 +35,11 @@\n #define x r8\n \n #define i r10\n-#define h r11\n+#define h r12\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n+#define hshort r12d\n #define ishort r10d\n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r12)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r12)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "9ff9aa3b98ed7dad5da1fbeabdcbfb4a639583894111327517757beaf00833fd"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r11d"
+        },
+        "callee_saved_used": "r15",
+        "candidate_index": 16,
+        "changed_line_count": 7,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r11",
+            "old": "r10",
+            "text": "#define i r11"
+          },
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r10",
+            "old": "r11",
+            "text": "#define h r10"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r15",
+            "old": "rbx",
+            "text": "#define r r15"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r10d",
+            "old": "r11d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r11d",
+            "old": "r10d",
+            "text": "#define ishort r11d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r15",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r15)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r15",
+            "old": "rbx",
+            "text": "        CFI_POP(r15)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r10",
+          "i": "r11",
+          "r": "r15"
+        },
+        "save_slot": "r15",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r10_r15.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r10\n \n-#define r rbx\n+#define r r15\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r11d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r15)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r15)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "b31d723200ee0c1dbfcc86cedfeba8670ffbc135c4191ea7eb8be1d169f7f30b"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r15d",
+          "ishort": "r10d"
+        },
+        "callee_saved_used": "r15",
+        "candidate_index": 17,
+        "changed_line_count": 5,
+        "changed_lines": [
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r15",
+            "old": "r11",
+            "text": "#define h r15"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r11",
+            "old": "rbx",
+            "text": "#define r r11"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r15d",
+            "old": "r11d",
+            "text": "#define hshort r15d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r15",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r15)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r15",
+            "old": "rbx",
+            "text": "        CFI_POP(r15)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r15",
+          "i": "r10",
+          "r": "r11"
+        },
+        "save_slot": "r15",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r15_r11.S\n@@ -35,11 +35,11 @@\n #define x r8\n \n #define i r10\n-#define h r11\n+#define h r15\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n+#define hshort r15d\n #define ishort r10d\n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r15)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r15)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "f4603b8550c0b0d16fcac7e93536280eafb869dee12a85a055d81a56e8847f53"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r12d",
+          "ishort": "r11d"
+        },
+        "callee_saved_used": "r12",
+        "candidate_index": 18,
+        "changed_line_count": 7,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r11",
+            "old": "r10",
+            "text": "#define i r11"
+          },
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r12",
+            "old": "r11",
+            "text": "#define h r12"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r10",
+            "old": "rbx",
+            "text": "#define r r10"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r12d",
+            "old": "r11d",
+            "text": "#define hshort r12d"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r11d",
+            "old": "r10d",
+            "text": "#define ishort r11d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r12",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r12)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r12",
+            "old": "rbx",
+            "text": "        CFI_POP(r12)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r12",
+          "i": "r11",
+          "r": "r10"
+        },
+        "save_slot": "r12",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r12_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r12\n \n-#define r rbx\n+#define r r10\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r12d\n+#define ishort r11d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r12)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r12)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "27ff2501c92b42e6803ce0f2b58a6bcc89c9ad424982267961912568ee7cbd91"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r10d"
+        },
+        "callee_saved_used": "r13",
+        "candidate_index": 19,
+        "changed_line_count": 3,
+        "changed_lines": [
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r13",
+            "old": "rbx",
+            "text": "#define r r13"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r13",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r13)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r13",
+            "old": "rbx",
+            "text": "        CFI_POP(r13)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r11",
+          "i": "r10",
+          "r": "r13"
+        },
+        "save_slot": "r13",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r11_r13.S\n@@ -37,7 +37,7 @@\n #define i r10\n #define h r11\n \n-#define r rbx\n+#define r r13\n \n #define hshort r11d\n #define ishort r10d\n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r13)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r13)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "78b039a2b93af8f1711d516b28e7cf0020e4cefb754a6d477e0b0a3ed316c3fc"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r13d"
+        },
+        "callee_saved_used": "r13",
+        "candidate_index": 20,
+        "changed_line_count": 7,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r13",
+            "old": "r10",
+            "text": "#define i r13"
+          },
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r10",
+            "old": "r11",
+            "text": "#define h r10"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r11",
+            "old": "rbx",
+            "text": "#define r r11"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r10d",
+            "old": "r11d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r13d",
+            "old": "r10d",
+            "text": "#define ishort r13d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r13",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r13)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r13",
+            "old": "rbx",
+            "text": "        CFI_POP(r13)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r10",
+          "i": "r13",
+          "r": "r11"
+        },
+        "save_slot": "r13",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r13_r10_r11.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r13\n+#define h r10\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r13d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r13)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r13)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "06b5c350a936b524451ffde24ce643407cbf9a15bd0d13249ea4f66fc3c42331"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r15d"
+        },
+        "callee_saved_used": "r15",
+        "candidate_index": 21,
+        "changed_line_count": 7,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r15",
+            "old": "r10",
+            "text": "#define i r15"
+          },
+          {
+            "field": "define:h",
+            "line": 38,
+            "new": "r10",
+            "old": "r11",
+            "text": "#define h r10"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r11",
+            "old": "rbx",
+            "text": "#define r r11"
+          },
+          {
+            "field": "define:hshort",
+            "line": 42,
+            "new": "r10d",
+            "old": "r11d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r15d",
+            "old": "r10d",
+            "text": "#define ishort r15d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r15",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r15)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r15",
+            "old": "rbx",
+            "text": "        CFI_POP(r15)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r10",
+          "i": "r15",
+          "r": "r11"
+        },
+        "save_slot": "r15",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r15_r10_r11.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r15\n+#define h r10\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r15d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r15)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r15)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "27eb09b38bf59eb29cb0560d09e7767e97245be5629ae4d1d40213c69b7df0b7"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r14d"
+        },
+        "callee_saved_used": "r14",
+        "candidate_index": 22,
+        "changed_line_count": 5,
+        "changed_lines": [
+          {
+            "field": "define:i",
+            "line": 37,
+            "new": "r14",
+            "old": "r10",
+            "text": "#define i r14"
+          },
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r10",
+            "old": "rbx",
+            "text": "#define r r10"
+          },
+          {
+            "field": "define:ishort",
+            "line": 43,
+            "new": "r14d",
+            "old": "r10d",
+            "text": "#define ishort r14d"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r14",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r14)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r14",
+            "old": "rbx",
+            "text": "        CFI_POP(r14)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r11",
+          "i": "r14",
+          "r": "r10"
+        },
+        "save_slot": "r14",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r14_r11_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n+#define i r14\n #define h r11\n \n-#define r rbx\n+#define r r10\n \n #define hshort r11d\n-#define ishort r10d\n+#define ishort r14d\n \n \n \n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r14)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r14)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "ae68c11b63181378203e0a9bcffd210e4324c8a9bbc01bb2dcd45cca9ef7f793"
+    },
+    {
+      "meta": {
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "r10d"
+        },
+        "callee_saved_used": "r15",
+        "candidate_index": 23,
+        "changed_line_count": 3,
+        "changed_lines": [
+          {
+            "field": "define:r",
+            "line": 40,
+            "new": "r15",
+            "old": "rbx",
+            "text": "#define r r15"
+          },
+          {
+            "field": "CFI_PUSH",
+            "line": 63,
+            "new": "r15",
+            "old": "rbx",
+            "text": "        CFI_PUSH(r15)"
+          },
+          {
+            "field": "CFI_POP",
+            "line": 138,
+            "new": "r15",
+            "old": "rbx",
+            "text": "        CFI_POP(r15)"
+          }
+        ],
+        "fixed_abi": {
+          "c": "r9",
+          "n": "rcx",
+          "p": "rdi",
+          "x": "r8",
+          "z": "rsi"
+        },
+        "operator": "register_permutation",
+        "role_map": {
+          "h": "r11",
+          "i": "r10",
+          "r": "r15"
+        },
+        "save_slot": "r15",
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_r11_r15.S\n@@ -37,7 +37,7 @@\n #define i r10\n #define h r11\n \n-#define r rbx\n+#define r r15\n \n #define hshort r11d\n #define ishort r10d\n@@ -60,7 +60,7 @@\n \n // Seems hard to avoid one more register\n \n-        CFI_PUSH(rbx)\n+        CFI_PUSH(r15)\n \n // First clamp the input size n := min(p,n) since we can never need to read\n // past the p'th term of the input to generate p-digit output.\n@@ -135,7 +135,7 @@\n Lbignum_cmadd_end:\n         mov     rax, h\n \n-        CFI_POP(rbx)\n+        CFI_POP(r15)\n #if WINDOWS_ABI\n         CFI_POP(rsi)\n         CFI_POP(rdi)\n"
+      },
+      "source_head": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR M",
+      "source_len": 3707,
+      "source_sha256": "2a5272bc584bca10aafe2519303d01360208722d9d15bde01db654e7d5740203"
+    }
+  ],
+  "register_target": 8,
+  "rewrite_refusals": [
+    {
+      "assignment": {
+        "h": "r11",
+        "i": "r10",
+        "r": "rbx"
+      },
+      "error": "identity register assignment is not a mutation",
+      "save_slot": "rbx"
+    },
+    {
+      "assignment": {
+        "h": "r10",
+        "i": "rdi",
+        "r": "r11"
+      },
+      "error": "assignment touches fixed ABI/body register rdi",
+      "save_slot": "rbx"
+    },
+    {
+      "assignment": {
+        "h": "r13",
+        "i": "r12",
+        "r": "r10"
+      },
+      "error": "a single-save-slot assignment must use exactly one callee-saved register, got ['r12', 'r13']",
+      "save_slot": "r12"
+    },
+    {
+      "assignment": {
+        "h": "r10",
+        "i": "r12",
+        "r": "r11"
+      },
+      "error": "save slot r13 does not match the callee-saved role register r12",
+      "save_slot": "r13"
+    },
+    {
+      "assignment": {
+        "h": "r10",
+        "i": "rbp",
+        "r": "r11"
+      },
+      "error": "assignment touches fixed ABI/body register rbp",
+      "save_slot": "rbp"
+    },
+    {
+      "assignment": {
+        "h": "r12",
+        "i": "r12",
+        "r": "r11"
+      },
+      "error": "assignment must use three distinct registers",
+      "save_slot": "r12"
+    }
+  ],
+  "seed_register": 6923,
+  "seed_substitution": 6924,
+  "subst_specs": [
+    {
+      "meta": {
+        "candidate_index": 0,
+        "clobbered_regs": [
+          "rbx"
+        ],
+        "dest": "rdx",
+        "equivalence": "d := d + (-s) equals d - s modulo 2^64; s is overwritten, so s must be dead after the site, and all flags must be dead",
+        "form": "sub_neg_add",
+        "index": 28,
+        "kind": "sub_to_neg_add",
+        "operator": "instruction_substitution",
+        "original": "sub rdx, rbx",
+        "replacement": [
+          "        neg rbx",
+          "        add rdx, rbx"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_sub_to_neg_add_28.S\n@@ -26,7 +26,8 @@\n         sbb rbx, rbx\n         mov rax, [r8+8*r10]\n         mul r9\n-        sub rdx, rbx\n+        neg rbx\n+        add rdx, rbx\n         add rax, r11\n         mov [rsi+8*r10], rax\n         mov r11, rdx\n",
+        "src": "rbx"
+      },
+      "source_head": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .",
+      "source_len": 1449,
+      "source_sha256": "947304324ff294c32d9e9751e6bd0894eca8a8d2f45248ac6eb3c48b87b4e972"
+    },
+    {
+      "meta": {
+        "candidate_index": 1,
+        "clobbered_regs": [],
+        "equivalence": "or r,r writes the same value r and identical ZF/SF/PF/CF/OF as test r,r (AF undefined in both)",
+        "form": "test_and",
+        "index": 13,
+        "kind": "test_to_or",
+        "operator": "instruction_substitution",
+        "original": "test rcx, rcx",
+        "reg": "rcx",
+        "replacement": [
+          "        or rcx, rcx"
+        ],
+        "required_dead_flags": [],
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_test_to_or_13.S\n@@ -11,7 +11,7 @@\n         cmovc rcx, rdi\n         sub rdi, rcx\n         xor r11, r11\n-        test rcx, rcx\n+        or rcx, rcx\n         jz Lbignum_cmadd_end\n         mov r9, rdx\n         mov rax, [r8]\n"
+      },
+      "source_head": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .",
+      "source_len": 1431,
+      "source_sha256": "37f8c73c8da2b213bbc19d489a5a22c0ce3f96c56445ca11532e095221d43e27"
+    },
+    {
+      "meta": {
+        "candidate_index": 2,
+        "clobbered_regs": [],
+        "delta": 1,
+        "equivalence": "inc writes all flags except CF and preserves CF; lea writes no flags and preserves CF, so every non-CF flag must be dead",
+        "form": "lea_add_arithmetic",
+        "index": 42,
+        "kind": "inc_to_lea",
+        "operator": "instruction_substitution",
+        "original": "inc r10",
+        "reg": "r10",
+        "replacement": [
+          "        lea r10, [r10+1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_inc_to_lea_42.S\n@@ -40,7 +40,7 @@\n         jz Lbignum_cmadd_end\n         add [rsi+8*r10], r11\n         mov r11d, 0\n-        inc r10\n+        lea r10, [r10+1]\n         dec rdi\n         jz Lbignum_cmadd_highend\n Lbignum_cmadd_tloop:\n"
+      },
+      "source_head": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .",
+      "source_len": 1442,
+      "source_sha256": "a0ef79ad0b54a8edd4985dce15b5301748b62af98dacc0a20356cb103f8bdff5"
+    },
+    {
+      "meta": {
+        "candidate_index": 3,
+        "clobbered_regs": [],
+        "delta": 1,
+        "equivalence": "inc writes all flags except CF and preserves CF; lea writes no flags and preserves CF, so every non-CF flag must be dead",
+        "form": "lea_add_arithmetic",
+        "index": 47,
+        "kind": "inc_to_lea",
+        "operator": "instruction_substitution",
+        "original": "inc r10",
+        "reg": "r10",
+        "replacement": [
+          "        lea r10, [r10+1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_inc_to_lea_47.S\n@@ -45,7 +45,7 @@\n         jz Lbignum_cmadd_highend\n Lbignum_cmadd_tloop:\n         adc [rsi+8*r10], r11\n-        inc r10\n+        lea r10, [r10+1]\n         dec rdi\n         jnz Lbignum_cmadd_tloop\n Lbignum_cmadd_highend:\n"
+      },
+      "source_head": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .",
+      "source_len": 1442,
+      "source_sha256": "b062825173abd4941ea49505d31839b0cb3fed140c6f1898b5267dc90b70e869"
+    },
+    {
+      "meta": {
+        "candidate_index": 4,
+        "clobbered_regs": [],
+        "equivalence": "and r,0 zeroes r and writes flags; all differing flags must be dead",
+        "form": "zeroing_idiom",
+        "index": 12,
+        "kind": "xor_to_and0",
+        "operator": "instruction_substitution",
+        "original": "xor r11, r11",
+        "reg": "r11",
+        "replacement": [
+          "        and r11, 0"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_xor_to_and0_12.S\n@@ -10,7 +10,7 @@\n         cmp rdi, rcx\n         cmovc rcx, rdi\n         sub rdi, rcx\n-        xor r11, r11\n+        and r11, 0\n         test rcx, rcx\n         jz Lbignum_cmadd_end\n         mov r9, rdx\n"
+      },
+      "source_head": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .",
+      "source_len": 1431,
+      "source_sha256": "b1a51fe29fc1975f6717c2805d0be9d16c360c66cc7d6b2c094f0109adb22900"
+    },
+    {
+      "meta": {
+        "candidate_index": 5,
+        "clobbered_regs": [],
+        "delta": 1,
+        "equivalence": "inc writes all flags except CF and preserves CF; lea writes no flags and preserves CF, so every non-CF flag must be dead",
+        "form": "lea_add_arithmetic",
+        "index": 32,
+        "kind": "inc_to_lea",
+        "operator": "instruction_substitution",
+        "original": "inc r10",
+        "reg": "r10",
+        "replacement": [
+          "        lea r10, [r10+1]"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_inc_to_lea_32.S\n@@ -30,7 +30,7 @@\n         add rax, r11\n         mov [rsi+8*r10], rax\n         mov r11, rdx\n-        inc r10\n+        lea r10, [r10+1]\n         dec rcx\n         jnz Lbignum_cmadd_loop\n Lbignum_cmadd_hightail:\n"
+      },
+      "source_head": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .",
+      "source_len": 1442,
+      "source_sha256": "1cd13964cb4c37cab9f29e92c5a67eade4cc88aa960a1b523b7f64a9e968d74e"
+    },
+    {
+      "meta": {
+        "candidate_index": 6,
+        "clobbered_regs": [],
+        "equivalence": "and r,r writes the same value r and identical ZF/SF/PF/CF/OF as test r,r (AF undefined in both)",
+        "form": "test_and",
+        "index": 38,
+        "kind": "test_to_and",
+        "operator": "instruction_substitution",
+        "original": "test rdi, rdi",
+        "reg": "rdi",
+        "replacement": [
+          "        and rdi, rdi"
+        ],
+        "required_dead_flags": [],
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_test_to_and_38.S\n@@ -36,7 +36,7 @@\n Lbignum_cmadd_hightail:\n         adc r11, 0\n Lbignum_cmadd_tail:\n-        test rdi, rdi\n+        and rdi, rdi\n         jz Lbignum_cmadd_end\n         add [rsi+8*r10], r11\n         mov r11d, 0\n"
+      },
+      "source_head": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .",
+      "source_len": 1432,
+      "source_sha256": "330fd851f3cfe6b534f404e362549e9f7f55f20b96b935a4dfccebc7b29a9aa8"
+    },
+    {
+      "meta": {
+        "alias32": "r11d",
+        "candidate_index": 7,
+        "clobbered_regs": [],
+        "equivalence": "mov r32,0 and mov r64,0 both set the full 64-bit register to zero and touch no flags",
+        "form": "zeroing_idiom",
+        "index": 41,
+        "kind": "mov32_zero_to_mov64",
+        "operator": "instruction_substitution",
+        "original": "mov r11d, 0",
+        "reg": "r11",
+        "replacement": [
+          "        mov r11, 0"
+        ],
+        "required_dead_flags": [],
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_mov32_zero_to_mov64_41.S\n@@ -39,7 +39,7 @@\n         test rdi, rdi\n         jz Lbignum_cmadd_end\n         add [rsi+8*r10], r11\n-        mov r11d, 0\n+        mov r11, 0\n         inc r10\n         dec rdi\n         jz Lbignum_cmadd_highend\n"
+      },
+      "source_head": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .",
+      "source_len": 1432,
+      "source_sha256": "c9b2fabd0613c7a4b30c488afdf0da6b3e599a0431db011155e29b1b5c839a04"
+    },
+    {
+      "meta": {
+        "candidate_index": 8,
+        "clobbered_regs": [],
+        "equivalence": "and r,r writes the same value r and identical ZF/SF/PF/CF/OF as test r,r (AF undefined in both)",
+        "form": "test_and",
+        "index": 13,
+        "kind": "test_to_and",
+        "operator": "instruction_substitution",
+        "original": "test rcx, rcx",
+        "reg": "rcx",
+        "replacement": [
+          "        and rcx, rcx"
+        ],
+        "required_dead_flags": [],
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_test_to_and_13.S\n@@ -11,7 +11,7 @@\n         cmovc rcx, rdi\n         sub rdi, rcx\n         xor r11, r11\n-        test rcx, rcx\n+        and rcx, rcx\n         jz Lbignum_cmadd_end\n         mov r9, rdx\n         mov rax, [r8]\n"
+      },
+      "source_head": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .",
+      "source_len": 1432,
+      "source_sha256": "b61e18f0f9a843f54a935361efd2704cdae12063d3411d7e94b153f2e5fcfc48"
+    },
+    {
+      "meta": {
+        "candidate_index": 9,
+        "clobbered_regs": [],
+        "equivalence": "xor r,r zeroes r; replacement zeroes r and touches no flags, so the flags the original clears must be dead",
+        "form": "zeroing_idiom",
+        "index": 12,
+        "kind": "xor_to_mov64",
+        "operator": "instruction_substitution",
+        "original": "xor r11, r11",
+        "reg": "r11",
+        "replacement": [
+          "        mov r11, 0"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_xor_to_mov64_12.S\n@@ -10,7 +10,7 @@\n         cmp rdi, rcx\n         cmovc rcx, rdi\n         sub rdi, rcx\n-        xor r11, r11\n+        mov r11, 0\n         test rcx, rcx\n         jz Lbignum_cmadd_end\n         mov r9, rdx\n"
+      },
+      "source_head": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .",
+      "source_len": 1431,
+      "source_sha256": "1e10ca4ef92fcd5fdc01d86afb2bf315364b2edac6952b5178bdce2ae54f58ca"
+    },
+    {
+      "meta": {
+        "alias32": "r11d",
+        "candidate_index": 10,
+        "clobbered_regs": [],
+        "equivalence": "mov r32,0 zero-extends to r=0 on x86-64 and touches no flags; the flags the original clears must be dead",
+        "form": "zeroing_idiom",
+        "index": 12,
+        "kind": "xor_to_mov32",
+        "operator": "instruction_substitution",
+        "original": "xor r11, r11",
+        "reg": "r11",
+        "replacement": [
+          "        mov r11d, 0"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_xor_to_mov32_12.S\n@@ -10,7 +10,7 @@\n         cmp rdi, rcx\n         cmovc rcx, rdi\n         sub rdi, rcx\n-        xor r11, r11\n+        mov r11d, 0\n         test rcx, rcx\n         jz Lbignum_cmadd_end\n         mov r9, rdx\n"
+      },
+      "source_head": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .",
+      "source_len": 1432,
+      "source_sha256": "56928ba6cb02ff9bc24f00ca674db1d9f1a4059d8381f12624e7f591910a84ea"
+    },
+    {
+      "meta": {
+        "candidate_index": 11,
+        "clobbered_regs": [],
+        "equivalence": "sub r,r zeroes r and writes flags; the original xor also writes flags, so all flags that differ must be dead",
+        "form": "zeroing_idiom",
+        "index": 12,
+        "kind": "xor_to_sub",
+        "operator": "instruction_substitution",
+        "original": "xor r11, r11",
+        "reg": "r11",
+        "replacement": [
+          "        sub r11, r11"
+        ],
+        "required_dead_flags": [
+          "AF",
+          "CF",
+          "OF",
+          "PF",
+          "SF",
+          "ZF"
+        ],
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_xor_to_sub_12.S\n@@ -10,7 +10,7 @@\n         cmp rdi, rcx\n         cmovc rcx, rdi\n         sub rdi, rcx\n-        xor r11, r11\n+        sub r11, r11\n         test rcx, rcx\n         jz Lbignum_cmadd_end\n         mov r9, rdx\n"
+      },
+      "source_head": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .",
+      "source_len": 1433,
+      "source_sha256": "b106cc245278b0c849258a068f996175edee4395094a3beb089bc7d36044ca84"
+    },
+    {
+      "meta": {
+        "candidate_index": 12,
+        "clobbered_regs": [],
+        "equivalence": "or r,r writes the same value r and identical ZF/SF/PF/CF/OF as test r,r (AF undefined in both)",
+        "form": "test_and",
+        "index": 38,
+        "kind": "test_to_or",
+        "operator": "instruction_substitution",
+        "original": "test rdi, rdi",
+        "reg": "rdi",
+        "replacement": [
+          "        or rdi, rdi"
+        ],
+        "required_dead_flags": [],
+        "soundness_reason": "sound",
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_subst_test_to_or_38.S\n@@ -36,7 +36,7 @@\n Lbignum_cmadd_hightail:\n         adc r11, 0\n Lbignum_cmadd_tail:\n-        test rdi, rdi\n+        or rdi, rdi\n         jz Lbignum_cmadd_end\n         add [rsi+8*r10], r11\n         mov r11d, 0\n"
+      },
+      "source_head": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .",
+      "source_len": 1431,
+      "source_sha256": "275151633686872889f7974f23b343ddb77ee67c07b469a982d3bb19808171a1"
+    }
+  ],
+  "substitution_target": 8,
+  "tag": "xcii704"
+}

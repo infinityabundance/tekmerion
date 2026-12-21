@@ -1,0 +1,101 @@
+{
+  "classify_query_cases": [
+    {
+      "arch": "x86",
+      "class": "fixed_width_x86_demont_inverse_mod",
+      "query": "bignum_from_memory (z,4) s = (inverse_mod p_256 (2 EXP 256) * a) MOD p_256",
+      "reason": "x86 fixed-width de-Montgomery shape (inverse_mod p_256 (2 EXP 256) * a) MOD p_256 at word count L=4, exponent 64*L=256; matches the registered fixed-width MontgomeryReduction constructor"
+    },
+    {
+      "arch": "arm",
+      "class": "fixed_width_x86_demont_inverse_mod",
+      "query": "bignum_from_memory (z,4) s = (inverse_mod p_256 (2 EXP 256) * a) MOD p_256",
+      "reason": "de-Montgomery inverse_mod shape but arch is not x86; the registered fixed-width constructor is x86-only, so out of scope"
+    },
+    {
+      "arch": "x86",
+      "class": "forward_montgomery_conversion",
+      "query": "bignum_from_memory (z,4) result = (2 EXP 256 * a) MOD p_256",
+      "reason": "forward Montgomery conversion shape (2 EXP N * a) MOD p; no frozen tomont constructor \u2014 out of scope"
+    },
+    {
+      "arch": "x86",
+      "class": "constant_multiply_mod",
+      "query": "bignum_from_memory (z,4) result = (val c * a) MOD p_256",
+      "reason": "constant multiply-mod shape (val c * a) MOD p; the cmul route is not a frozen fixed-width de-Montgomery constructor \u2014 out of scope"
+    },
+    {
+      "arch": "x86",
+      "class": "variable_length_montgomery_reduction",
+      "query": "bignum_from_memory (z,4) r = EMONTREDC ... 2 EXP (64 * val k) ... MOD p_256",
+      "reason": "variable-length Montgomery reduction shape (val k / 2 EXP (64 * val k)); no frozen variable-length constructor \u2014 out of scope"
+    },
+    {
+      "arch": "x86",
+      "class": "modular_inverse",
+      "query": "coprime(a,b) ==> a * z == 1 MOD b",
+      "reason": "modular inverse shape (coprime(a,b) and a*z == 1 mod b); no frozen modular-inverse constructor \u2014 out of scope"
+    },
+    {
+      "arch": "x86",
+      "class": "curve_group_point_scalar",
+      "query": "group_mul g h = affinepoint_p256 res",
+      "reason": "curve group/point/scalar operation shape (group_mul/group_pow/represents_pN); no frozen curve constructor \u2014 out of scope"
+    },
+    {
+      "arch": "x86",
+      "class": "post_quantum_mldsa",
+      "query": "mldsa ntt reduce",
+      "reason": "post-quantum ML-DSA shape (NTT/reduce/pointwise-accumulate); no frozen lattice constructor \u2014 out of scope"
+    },
+    {
+      "arch": "x86",
+      "class": "post_quantum_mlkem",
+      "query": "mlkem ntt basemul",
+      "reason": "post-quantum ML-KEM shape (NTT/basemul/tobytes/unpack/wordlist); no frozen lattice constructor \u2014 out of scope"
+    },
+    {
+      "arch": "x86",
+      "class": "other_unrecognised",
+      "query": "a generic specification without shape",
+      "reason": "public query shape not recognised by any registered frozen constructor"
+    },
+    {
+      "arch": "arm",
+      "class": "other_unrecognised",
+      "query": "bignum_from_memory (z,4) s = (inverse_mod p_256 (2 EXP 128) * a) MOD p_256",
+      "reason": "inverse_mod shape but modulus/exponent/word count disagree (p=p_256, out=p_256, exponent=128, words=4)"
+    }
+  ],
+  "committed_sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a",
+  "coverage_sha256": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4",
+  "fresh_counts": {
+    "by_class": {
+      "constant_multiply_mod": 2,
+      "curve_group_point_scalar": 16,
+      "fixed_width_x86_demont_inverse_mod": 3,
+      "forward_montgomery_conversion": 3,
+      "modular_inverse": 1,
+      "post_quantum_mldsa": 3,
+      "post_quantum_mlkem": 7,
+      "variable_length_montgomery_reduction": 1
+    },
+    "in_scope": 3,
+    "out_of_scope": 33,
+    "total": 36
+  },
+  "fresh_equals_committed": false,
+  "fresh_in_scope_ids": [
+    "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+    "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+    "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+  ],
+  "fresh_selected_ids": [
+    "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+    "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+    "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+  ],
+  "fresh_sha256": "33f8ed8cfc8b0c2716733809ada2c453c2ef59760d4f1ae50ac88574f549a134",
+  "problems_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+  "reserve_sha256": "8699a2a0dada0c3c667a85049fec9c265cfe9186e2dfbe9a7dcdc8604fe1dcf7"
+}

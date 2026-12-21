@@ -253,11 +253,15 @@ pub fn unified_diff(old: &str, new: &str, fromfile: &str, tofile: &str) -> Strin
     let new_lines = crate::tools::gov_util::splitlines_keepends_py(new);
     let groups = grouped_opcodes(&old_lines, &new_lines, 3);
     let mut out = String::new();
+    let mut started = false;
     for group in groups {
         let first = &group[0];
         let last = &group[group.len() - 1];
-        out.push_str(&format!("--- {fromfile}\n"));
-        out.push_str(&format!("+++ {tofile}\n"));
+        if !started {
+            started = true;
+            out.push_str(&format!("--- {fromfile}\n"));
+            out.push_str(&format!("+++ {tofile}\n"));
+        }
         out.push_str(&format!(
             "@@ -{} +{} @@\n",
             format_range_unified(first.i1, last.i2),

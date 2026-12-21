@@ -1,0 +1,42 @@
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/dev_corpus_tactics.rs
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+ M src/tools/py_diff.rs
+?? research/receipts/t11_131_7h-measurements/
+?? research/receipts/t11_131_7h-rust-experiments-batch3.md
+?? src/bin/experiment_xcii691_generate_cmadd_variants.rs
+?? src/bin/experiment_xcii691_run_sweep.rs
+?? src/bin/experiment_xcii692_generate_cmadd_variants.rs
+?? src/bin/experiment_xcii692_run_sweep.rs
+?? src/bin/experiment_xcii694_classify_montmul_rows.rs
+?? src/bin/experiment_xcii695_optimisation.rs
+?? src/bin/experiment_xcii695_scaling.rs
+?? src/bin/experiment_xcii703_reemit_variants.rs
+?? src/bin/experiment_xcii703_run_sweep.rs
+?? src/bin/experiment_xcii704_generate_cmadd_variants.rs
+?? src/bin/experiment_xcii704_run_sweep.rs
+?? src/bin/experiment_xcii708_report.rs
+?? src/bin/experiment_xcii710_gen_event_trace.rs
+?? src/bin/experiment_xcii710_upstream_baseline.rs
+?? src/bin/experiment_xcii712_classify_montmul_rows.rs
+?? src/bin/experiment_xcii713_report.rs
+?? src/tools/montmul_classify.rs
+?? src/tools/xcii691_generate.rs
+?? src/tools/xcii691_sweep.rs
+?? src/tools/xcii692_generate.rs
+?? src/tools/xcii692_sweep.rs
+?? src/tools/xcii695_reports.rs
+?? src/tools/xcii703.rs
+?? src/tools/xcii704_generate.rs
+?? src/tools/xcii704_sweep.rs
+?? src/tools/xcii708_report.rs
+?? src/tools/xcii710_reports.rs
+?? src/tools/xcii713_report.rs
+?? src/tools/xcii_widened_generator.rs
+?? src/tools/xcii_widened_sweep.rs
+?? tests/fixtures/t11_131_7h/
+?? tests/t11_131_7h_experiments_batch3.rs
+?? tests/t11_131_7h_support/

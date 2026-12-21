@@ -1,0 +1,170 @@
+$ target/debug/experiment_xcii695_optimisation --check
+optimisation: OK /mnt/1tb_kingston/Tekmerion/research/experiments/xcii695/optimisation.json /mnt/1tb_kingston/Tekmerion/research/experiments/xcii695/optimisation.md
+[rc=0]
+
+$ target/debug/experiment_xcii695_scaling --check
+scaling: OUT OF DATE /mnt/1tb_kingston/Tekmerion/research/experiments/xcii695/scaling.json
+scaling: OUT OF DATE /mnt/1tb_kingston/Tekmerion/research/experiments/xcii695/scaling.md
+[rc=1]
+
+$ target/debug/experiment_xcii708_report --check
+xcii708 report: MISMATCH research/experiments/xcii708/report.json
+xcii708 report: MISMATCH research/experiments/xcii708/report.md
+[rc=1]
+
+$ target/debug/experiment_xcii710_gen_event_trace --instance research/experiments/xcii710/instance_loop_select.json --out research/experiments/xcii710/loop_select_ct.ml --check
+gen_event_trace: OK research/experiments/xcii710/loop_select_ct.ml sha256=f5279db7edc9cfb5be82cfb9672ee5612793f784d06c91fdba3bea6e23bd3693
+[rc=0]
+
+$ target/debug/experiment_xcii710_gen_event_trace --instance research/experiments/xcii710/instance_demont_n4.json --out .bench/t11_131_7h/demo_demont.ml
+gen_event_trace: wrote .bench/t11_131_7h/demo_demont.ml sha256=2c770d197e90a67e680f134546b9719fb509cc07371af550887a5b97993f6e52
+[rc=0]
+
+$ sha256sum .bench/t11_131_7h/demo_demont.ml
+2c770d197e90a67e680f134546b9719fb509cc07371af550887a5b97993f6e52  .bench/t11_131_7h/demo_demont.ml
+
+$ target/debug/experiment_xcii713_report --check
+report.py: check=ok demo_sha256=736d355a351c7548bef4771a132b37b098e95fb218c4b6d3b13d96265f4eca44
+[rc=0]
+
+$ target/debug/experiment_xcii703_reemit_variants
+reemit: frozen engine does not match research/sealed/frozen.json
+{
+  "frozen_json": "research/sealed/frozen.json",
+  "frozen_json_sha256": "cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6",
+  "git_revision": "93be2ec142a746b983c2f6a7d2a9ce40bd9d149a",
+  "checks": [
+    {
+      "label": "emit",
+      "path": "target/release/emit",
+      "expected_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "live_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "expected_bytes": 6174872,
+      "live_bytes": 6174872,
+      "match": true
+    },
+    {
+      "label": "emit_x86",
+      "path": "target/release/emit_x86",
+      "expected_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "live_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "expected_bytes": 6321592,
+      "live_bytes": 6321592,
+      "match": true
+    },
+    {
+      "label": "Cargo.lock",
+      "path": "Cargo.lock",
+      "expected_sha256": "781ef65a3df82b5a15f9ab612714d844a743b6d22474e208afc698923a5e8859",
+      "live_sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0",
+      "expected_bytes": 2392,
+      "live_bytes": 2401,
+      "match": false
+    }
+  ],
+  "match": false
+}
+[rc=2]
+
+$ target/debug/experiment_xcii703_run_sweep --help
+usage: run_sweep.py [-h]
+[rc=0]
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii703_run_sweep
+cannot read /mnt/1tb_kingston/Tekmerion/.bench/t11_131_7h/empty_demo/research/experiments/xcii703/reemit-manifest.json: No such file or directory (os error 2)
+[rc=1]
+
+$ target/debug/experiment_xcii694_classify_montmul_rows --help
+usage: classify_montmul_rows.py [-h] [--check]
+[rc=0]
+
+$ target/debug/experiment_xcii694_classify_montmul_rows --bogus
+classify_montmul_rows.py: error: unrecognized arguments: --bogus
+[rc=2]
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii694_classify_montmul_rows
+/mnt/1tb_kingston/Tekmerion/.bench/t11_131_7h/empty_demo/.bench/problems.json: No such file or directory (os error 2)
+[rc=1]
+
+$ target/debug/experiment_xcii712_classify_montmul_rows --help
+usage: classify_montmul_rows.py [-h] [--check]
+[rc=0]
+
+$ target/debug/experiment_xcii691_generate_cmadd_variants --seed-register 999 --out-root .bench/t11_131_7h/demo/out691
+generate_cmadd_variants: seed override is not supported for the frozen XCII.691 population (refusing; nothing is fetched)
+[rc=2]
+
+$ target/debug/experiment_xcii692_generate_cmadd_variants --seed-register 999 --out-root .bench/t11_131_7h/demo/out692
+generate_cmadd_variants: seed override is not supported for the frozen XCII.692 population (refusing; nothing is fetched)
+[rc=2]
+
+$ target/debug/experiment_xcii704_generate_cmadd_variants --seed-register 999 --out-root .bench/t11_131_7h/demo/out704
+generate_cmadd_variants: seed override is not supported for the frozen XCII.704 population (refusing; nothing is fetched)
+[rc=2]
+
+$ target/debug/experiment_xcii691_generate_cmadd_variants --out-root .bench/t11_131_7h/demo/out691f
+generate_cmadd_variants: research/sealed/frozen.json sha256 cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6 differs from the frozen digest 2d85ce5e4afdabfe08062eaab84b2115b2891da899d29b8481d86866aaec9472 (refusing; nothing is fetched)
+[rc=2]
+
+$ target/debug/experiment_xcii692_generate_cmadd_variants --out-root .bench/t11_131_7h/demo/out692f
+generate_cmadd_variants: research/sealed/frozen.json sha256 cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6 differs from the frozen digest 420c538d321763b9046a969223902787b0227e26d3cdb1128d7cfef18f755c08 (refusing; nothing is fetched)
+[rc=2]
+
+$ target/debug/experiment_xcii704_generate_cmadd_variants --out-root .bench/t11_131_7h/demo/out704f
+generate_cmadd_variants: research/sealed/frozen.json sha256 cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6 differs from the frozen digest 144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d (refusing; nothing is fetched)
+[rc=2]
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii691_generate_cmadd_variants
+generate_cmadd_variants: missing input original cmadd source: /mnt/1tb_kingston/Tekmerion/.bench/t11_131_7h/empty_demo/.bench/s2n-bignum/x86/generic/bignum_cmadd.S (refusing; nothing is fetched)
+[rc=2]
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii692_generate_cmadd_variants
+generate_cmadd_variants: missing input original cmadd source: /mnt/1tb_kingston/Tekmerion/.bench/t11_131_7h/empty_demo/.bench/s2n-bignum/x86/generic/bignum_cmadd.S (refusing; nothing is fetched)
+[rc=2]
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii704_generate_cmadd_variants
+generate_cmadd_variants: missing input original cmadd source: /mnt/1tb_kingston/Tekmerion/.bench/t11_131_7h/empty_demo/.bench/s2n-bignum/x86/generic/bignum_cmadd.S (refusing; nothing is fetched)
+[rc=2]
+
+$ target/debug/experiment_xcii691_run_sweep
+sweep: ledger=.bench/t11_131_7h/ledger_xcii691.jsonl records_before=0
+generate_cmadd_variants: research/sealed/frozen.json sha256 cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6 differs from the frozen digest 2d85ce5e4afdabfe08062eaab84b2115b2891da899d29b8481d86866aaec9472 (refusing; nothing is fetched)
+[rc=2]
+
+$ target/debug/experiment_xcii692_run_sweep
+sweep: ledger=.bench/t11_131_7h/ledger_xcii692.jsonl records_before=0
+generate_cmadd_variants: research/sealed/frozen.json sha256 cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6 differs from the frozen digest 420c538d321763b9046a969223902787b0227e26d3cdb1128d7cfef18f755c08 (refusing; nothing is fetched)
+[rc=2]
+
+$ target/debug/experiment_xcii704_run_sweep
+sweep: ledger=.bench/xcii704/sessions.jsonl records_before=34
+generate_cmadd_variants: research/sealed/frozen.json sha256 cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6 differs from the frozen digest 144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d (refusing; nothing is fetched)
+[rc=2]
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii704_run_sweep
+sweep: missing research/experiments/xcii704/generator-manifest.json
+[rc=2]
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii691_run_sweep
+cannot read /mnt/1tb_kingston/Tekmerion/.bench/t11_131_7h/empty_demo/research/experiments/xcii691/generator-manifest.json: No such file or directory (os error 2)
+[rc=1]
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii692_run_sweep
+cannot read /mnt/1tb_kingston/Tekmerion/.bench/t11_131_7h/empty_demo/research/experiments/xcii692/generator-manifest.json: No such file or directory (os error 2)
+[rc=1]
+
+$ target/debug/xcii678_classify_reserve --reserve research/axis-a/sealed-reserve-v2.json --record-reserve-path research/axis-a/sealed-reserve.json
+counts total=36 in_scope=3 out_of_scope=33
+class constant_multiply_mod count=2
+class curve_group_point_scalar count=16
+class fixed_width_x86_demont_inverse_mod count=3
+class forward_montgomery_conversion count=3
+class modular_inverse count=1
+class post_quantum_mldsa count=3
+class post_quantum_mlkem count=7
+class variable_length_montgomery_reduction count=1
+in_scope_ids_sorted x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT,x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT,x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT
+selected_ids x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT,x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT,x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT
+classification_sha256 33f8ed8cfc8b0c2716733809ada2c453c2ef59760d4f1ae50ac88574f549a134
+[rc=0]
+

@@ -1,0 +1,41 @@
+{
+  "generators": {
+    "xcii691": {
+      "freeze": {
+        "rc": 2,
+        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6 differs from the frozen digest 2d85ce5e4afdabfe08062eaab84b2115b2891da899d29b8481d86866aaec9472 (refusing; nothing is fetched)\n"
+      },
+      "bad_seed": {
+        "rc": 2,
+        "stderr": "generate_cmadd_variants: seed override is not supported for the frozen XCII.691 population (refusing; nothing is fetched)\n"
+      },
+      "missing_input_stderr": "generate_cmadd_variants: missing input original cmadd source: <ROOT>/.bench/s2n-bignum/x86/generic/bignum_cmadd.S (refusing; nothing is fetched)\n"
+    },
+    "xcii692": {
+      "freeze": {
+        "rc": 2,
+        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6 differs from the frozen digest 420c538d321763b9046a969223902787b0227e26d3cdb1128d7cfef18f755c08 (refusing; nothing is fetched)\n"
+      },
+      "bad_seed": {
+        "rc": 2,
+        "stderr": "generate_cmadd_variants: seed override is not supported for the frozen XCII.692 population (refusing; nothing is fetched)\n"
+      },
+      "missing_input_stderr": "generate_cmadd_variants: missing input original cmadd source: <ROOT>/.bench/s2n-bignum/x86/generic/bignum_cmadd.S (refusing; nothing is fetched)\n"
+    },
+    "xcii704": {
+      "freeze": {
+        "rc": 2,
+        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6 differs from the frozen digest 144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d (refusing; nothing is fetched)\n"
+      },
+      "bad_seed": {
+        "rc": 2,
+        "stderr": "generate_cmadd_variants: seed override is not supported for the frozen XCII.704 population (refusing; nothing is fetched)\n"
+      },
+      "missing_input_stderr": "generate_cmadd_variants: missing input original cmadd source: <ROOT>/.bench/s2n-bignum/x86/generic/bignum_cmadd.S (refusing; nothing is fetched)\n"
+    }
+  },
+  "sweep_missing_manifest_704": {
+    "rc": 2,
+    "stderr": "sweep: missing research/experiments/xcii704/generator-manifest.json\n"
+  }
+}

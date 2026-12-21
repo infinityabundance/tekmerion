@@ -341,7 +341,7 @@
     "tools/dev_corpus_mont.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: partial port only — constants and `build_montmul_instructions` are native in src/tools/dev_corpus_mont.rs and match the Python layout fixture, but the 1894-line CLI (render/emit/assemble/selfcheck/query modes) is not ported; do not treat it as complete."
+      "notes": "Pending exact blocker: partial port only \u2014 constants and `build_montmul_instructions` are native in src/tools/dev_corpus_mont.rs and match the Python layout fixture, but the 1894-line CLI (render/emit/assemble/selfcheck/query modes) is not ported; do not treat it as complete."
     },
     "tools/dev_corpus_tomont.py": {
       "status": "pending",
@@ -979,6 +979,121 @@
       "status": "ported",
       "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
       "notes": "T11.131.7g port: src/tools/xcii684_recheck.rs + src/bin/experiment_xcii684_recheck_reserve_scope.rs, reusing native classify_reserve and reserve_scope. Full read-only parity on current repository inputs: generated document bytes and stdout are byte-identical with Python (document sha256 2d9761cf8bc7cb56aa3ee69a8ee683248aaacef0205ba7e655afac0adab226f5; 32 tasks, 4 in_scope, 4 selected). No Python runtime."
+    },
+    "research/experiments/xcii678/test_classify_reserve.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h port: assertions ported into tests/t11_131_7h_experiments_batch3.rs against fixtures/t11_131_7h/xcii678_test.json, reusing native src/tools/classify_reserve.rs. Committed reserve-classification.json invariants (36 rows, 3 in_scope, sorted ids/selected ids, class subset) are checked; fresh regeneration from research/axis-a/sealed-reserve-v2.json matches the Python-recorded fresh digest 33f8ed8cfc8b0c2716733809ada2c453c2ef59760d4f1ae50ac88574f549a134 (committed f7944020... predates the current coverage.csv digest; Python prototype now produces the same fresh digest, artifacts were not modified); proof-open guard fails closed; no forbidden command strings. No Python runtime in tests."
+    },
+    "research/experiments/xcii691/generate_cmadd_variants.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii_widened_generator.rs + src/tools/xcii691_generate.rs + src/bin/experiment_xcii691_generate_cmadd_variants.rs. Frozen/query layout, original layout decode, register pool/assignments/specs, substitutions/CFG liveness/refusals, prior-manifest digest loading, rewrite refusals and assembly layout match Python-recorded fixtures; CLI missing-input/seed/freeze refusals match Python (current frozen.json digest differs from the manifest, so full emission refuses rc=2 by design; no artifacts written by tests)."
+    },
+    "research/experiments/xcii691/run_sweep.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii_widened_sweep.rs + src/tools/xcii691_sweep.rs + src/bin/experiment_xcii691_run_sweep.rs. Plan loading/operator ordering, parse_output, freeze refusal and write_manifest JSON bytes match Python-recorded fixtures; CLI freeze refusal matches Python rc=2. No real kernel sweep run."
+    },
+    "research/experiments/xcii691/test_generator.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h: assertions ported into tests/t11_131_7h_experiments_batch3.rs + fixtures/t11_131_7h/xcii691_generator.json, including layout/query determinism, pool decode, fresh assignments, rewrite/refusals, bounded gcc/as assembly layout (ret_stripped 0x81/span 0x82/exit 0x7f), catalogue/liveness, substitution specs, prior-digest dedupe and refusal classes. No Python at test runtime."
+    },
+    "research/experiments/xcii692/generate_cmadd_variants.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii_widened_generator.rs + src/tools/xcii692_generate.rs + src/bin/experiment_xcii692_generate_cmadd_variants.rs. Same helper/parity coverage as XCII.691 plus statement adaptation (entry pc+2, MAYCHANGE widening round-trip, invalid-register refusal, adapted layout entry_label=2); CLI seed/freeze refusals match Python rc=2. Full emission refuses on current frozen.json digest mismatch, as Python does."
+    },
+    "research/experiments/xcii692/run_sweep.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii_widened_sweep.rs + src/tools/xcii692_sweep.rs + src/bin/experiment_xcii692_run_sweep.rs. Adapted plan fields, operator prefix, parse_output, freeze refusal and write_manifest bytes match Python-recorded fixtures; CLI freeze refusal matches Python rc=2. No real kernel sweep run."
+    },
+    "research/experiments/xcii692/test_generator.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h: assertions ported into tests/t11_131_7h_experiments_batch3.rs + fixtures/t11_131_7h/xcii692_generator.json, covering adaptation/query/MAYCHANGE, pool/fresh assignments, rewrite and extra duplicate-register refusal, assembly entry_label=2, catalogue/specs and prior manifest inclusion of XCII.691. No Python at test runtime."
+    },
+    "research/experiments/xcii694/classify_montmul_rows.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/montmul_classify.rs (Variant Xcii694) + src/bin/experiment_xcii694_classify_montmul_rows.rs. Pure helpers parse_query_form (80 public queries), parse_decoded_plan, classify_refusal, missing_relation_for, shape_key_for_plan, dev_shape_match_reason, verdict validators, proof-path guard and synthetic object resolution all match Python-recorded fixtures; committed classification.json/csv invariants and dev-witness digests/verdicts are checked; proof dirs are pruned from walks. Full live 80-row re-emission (102 emitter invocations) was not run in tests/demo because committed outputs predate current emitter digests; CLI --check remains available."
+    },
+    "research/experiments/xcii694/test_classifier.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h: assertions ported into tests/t11_131_7h_experiments_batch3.rs + fixtures/t11_131_7h/xcii694_classifier.json (80 scope rows/refusal distribution, named relations, verbatim outputs, dev witnesses, verdict validation fail-closed, query forms, synthetic resolution, CSV columns); live full regeneration not run for the staleness/emitter-cost reason above. No Python runtime."
+    },
+    "research/experiments/xcii695/optimisation.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii695_reports.rs + src/bin/experiment_xcii695_optimisation.rs. Fresh build_optimisation_report/render_optimisation_md match Python-recorded fixture; CLI --check returns OK rc=0 with identical output; no artifact writes in tests."
+    },
+    "research/experiments/xcii695/scaling.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii695_reports.rs + src/bin/experiment_xcii695_scaling.rs. Fresh build_scaling_report/render_scaling_md match Python-recorded fixture; CLI --check reports OUT OF DATE rc=1 identically to Python because tracked constructor inputs (gen_mont_help_widths.py/mont_help_widths.ml/mont_help_extra.ml) changed since the committed scaling.json/md; artifacts untouched. measure_timing native (not run in tests)."
+    },
+    "research/experiments/xcii703/reemit_variants.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii703.rs + src/bin/experiment_xcii703_reemit_variants.rs. freeze_state parity (normalizing volatile git revision), classify_refusal cases, parse_output cases and CLI frozen-engine refusal match Python (rc=2, identical stderr; current Cargo.lock digest differs, so no emitter run or manifest write occurs)."
+    },
+    "research/experiments/xcii703/run_sweep.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii703.rs + src/bin/experiment_xcii703_run_sweep.rs, reusing parse_output_cmadd. freeze_state/parse_output parity fixtures; no real kernel sweep run (the prototype writes sweep-freeze.json before the frozen check, so the write path was deliberately not exercised against the real tree)."
+    },
+    "research/experiments/xcii704/generate_cmadd_variants.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii_widened_generator.rs + src/tools/xcii704_generate.rs + src/bin/experiment_xcii704_generate_cmadd_variants.rs. Helper/layout/adaptation/catalogue/specs/prior-dedupe parity fixtures; assembled variant layout and seed-6923 selection of 8 distinct prior-disjoint objects verified with bounded gcc/as; CLI seed/freeze refusals match Python rc=2 (current frozen.json digest differs, so full emission refuses)."
+    },
+    "research/experiments/xcii704/run_sweep.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii_widened_sweep.rs + src/tools/xcii704_sweep.rs + src/bin/experiment_xcii704_run_sweep.rs. New-style adapted plan, freeze_variants, verify_baseline_704 (temp copy), parse_output, missing-manifest refusal and write_manifest_new bytes match Python-recorded fixtures; real kernel sweep not run."
+    },
+    "research/experiments/xcii704/test_generator.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h: assertions ported into tests/t11_131_7h_experiments_batch3.rs + fixtures/t11_131_7h/xcii704_generator.json, including seed-6923 eight distinct prior-disjoint assembled objects, adaptation/query/MAYCHANGE and prior manifest inclusion of XCII.691/692/703. No Python at test runtime."
+    },
+    "research/experiments/xcii708/report.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii708_report.rs + src/bin/experiment_xcii708_report.rs (reuses native arith_boundary). Fresh build_report/render_md/render_json match Python-recorded fixture, including arbitrary-size inverse integers; CLI --check returns MISMATCH rc=1 identically to Python because current arith_boundary/arith_derive_all inputs changed since the committed report.json/md; artifacts untouched."
+    },
+    "research/experiments/xcii710/gen_event_trace.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii710_reports.rs + src/bin/experiment_xcii710_gen_event_trace.rs. render_ml matches Python for both committed instances (normalized repo root) and the committed loop_select_ct.ml --check passes (sha256 f5279db7...); write mode tested only to temp fixture paths."
+    },
+    "research/experiments/xcii710/upstream_baseline.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii710_reports.rs + src/bin/experiment_xcii710_upstream_baseline.rs. measure_upstream/render match a Python-recorded synthetic problems fixture; full read-only CLI --check against the committed 2622-problem upstream-baseline.json passes with identical output. No proof files read."
+    },
+    "research/experiments/xcii712/classify_montmul_rows.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/montmul_classify.rs (Variant Xcii712) + src/bin/experiment_xcii712_classify_montmul_rows.rs. Same helper/guard/resolution parity as XCII.694 across all 80 roster queries/rows plus committed v2 invariants: outcome C, scope 4 emitted/8 guard-refused/16 disclosed, refusal-token and idiom distributions, emitted-row typing/output, only-14-rows-changed-vs-XCII.694 regression, accepted production answer hashes when XCII.694 scratch is present, dev witnesses/CSV columns. Full live re-emission not run (committed outputs predate current emitter digests)."
+    },
+    "research/experiments/xcii712/test_classifier.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h: assertions ported into tests/t11_131_7h_experiments_batch3.rs + fixtures/t11_131_7h/xcii712_classifier.json (scope, distributions, only-14-changed, emitted rows, verbatim outputs, accepted-answer byte identity when scratch present, helper/guard/resolution units); no Python runtime."
+    },
+    "research/experiments/xcii713/report.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h native port: src/tools/xcii713_report.rs + src/bin/experiment_xcii713_report.rs. build_document/render_json/markdown, parse_demo fields, fixture binding, tampered/missing-marker refusals match Python-recorded fixture; read-only CLI --check passes with identical demo sha256 736d355a...; no artifact writes."
+    },
+    "research/experiments/xcii713/test_report.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
+      "notes": "T11.131.7h: assertions ported into tests/t11_131_7h_experiments_batch3.rs + fixtures/t11_131_7h/xcii713.json (deterministic document/markdown, source digests, captured demo binding/digest, tampered refusal, README/report reproduce commands). No Python runtime."
     }
   }
 }

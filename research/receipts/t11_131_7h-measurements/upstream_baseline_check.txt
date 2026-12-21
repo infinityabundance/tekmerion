@@ -1,0 +1,4 @@
+cap.sh: preflight memory available_gb=63 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+upstream_baseline: OK /mnt/1tb_kingston/Tekmerion/research/experiments/xcii710/upstream-baseline.json
+cap.sh: group=2250018 rc=0 sampled_group_peak_rss_kb=289644 max_process_vmhwm_kb=355164 elapsed_s=189.484
+rc=0

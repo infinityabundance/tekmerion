@@ -52,7 +52,7 @@ fn b_pow(k: usize) -> String {
     power_of_two_decimal(64 * k as u32)
 }
 
-fn power_block(n: usize) -> String {
+pub fn power_block(n: usize) -> String {
     let lines: Vec<String> = (1..=n)
         .map(|k| {
             let val = b_pow(k);
@@ -73,7 +73,7 @@ fn outer_weighted(xs: &[String]) -> String {
     parts.join(" + ")
 }
 
-fn digit_block(n: usize) -> String {
+pub fn digit_block(n: usize) -> String {
     let xs: Vec<String> = (0..n).map(|k| format!("x{k}")).collect();
     let params = xs
         .iter()
@@ -91,7 +91,7 @@ fn digit_block(n: usize) -> String {
     )
 }
 
-fn prod_block(n: usize) -> String {
+pub fn prod_block(n: usize) -> String {
     let xs: Vec<String> = (0..n).map(|k| format!("x{k}")).collect();
     let ys: Vec<String> = (0..n).map(|k| format!("y{k}")).collect();
     let params = xs

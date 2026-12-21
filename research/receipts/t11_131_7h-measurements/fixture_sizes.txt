@@ -1,0 +1,16 @@
+292033 tests/fixtures/t11_131_7h/xcii712_classifier.json
+278420 tests/fixtures/t11_131_7h/xcii694_classifier.json
+175475 tests/fixtures/t11_131_7h/xcii692_generator.json
+174844 tests/fixtures/t11_131_7h/xcii704_generator.json
+173958 tests/fixtures/t11_131_7h/xcii691_generator.json
+117486 tests/fixtures/t11_131_7h/xcii691_sweep.json
+84038 tests/fixtures/t11_131_7h/xcii704_sweep.json
+81333 tests/fixtures/t11_131_7h/xcii695_reports.json
+72587 tests/fixtures/t11_131_7h/xcii692_sweep.json
+48910 tests/fixtures/t11_131_7h/xcii708_report.json
+20479 tests/fixtures/t11_131_7h/xcii710.json
+13662 tests/fixtures/t11_131_7h/xcii713.json
+5617 tests/fixtures/t11_131_7h/xcii703.json
+4493 tests/fixtures/t11_131_7h/xcii678_test.json
+2296 tests/fixtures/t11_131_7h/cli_refusals.json
+1172 tests/fixtures/t11_131_7h/xcii710_synthetic_problems.json

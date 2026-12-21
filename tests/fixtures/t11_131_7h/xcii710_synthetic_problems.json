@@ -1,0 +1,46 @@
+{
+  "arm.func1.Mod1": {
+    "category": "functional_correctness_arm",
+    "query": "ensures arm /\n MAYCHANGE [events]\n C_ARGUMENTS... read events s1 = e",
+    "json": {
+      "theorem_name": "T1",
+      "filename": "f1.ml"
+    }
+  },
+  "x86.func2.Mod2": {
+    "category": "functional_correctness_x86",
+    "query": "ensures2 arm \nMAYCHANGE [events]\n s1 <-> s2\n (s1 : ustate)",
+    "json": {
+      "theorem_name": "T2",
+      "filename": "f2.ml"
+    }
+  },
+  "arm.other.Mod3": {
+    "category": "functional_correctness_arm",
+    "query": "read events s = x\n (s1: armstate)",
+    "json": {
+      "theorem_name": "T1",
+      "filename": "f3.ml"
+    }
+  },
+  "common.c.Mod4": {
+    "category": "common_other",
+    "query": "ensures x /\n events y /\n read events z /\n s1 or s2",
+    "json": {
+      "theorem_name": "T3",
+      "filename": "f3.ml"
+    }
+  },
+  "misc.M5": {
+    "category": "misc",
+    "query": "plain query with ensures and no events"
+  },
+  "x86.struct.Mod6": {
+    "category": "structural_x86",
+    "query": "ensuresx \n eventsx \n MAYCHANGE [events]\n (s2 : my_state)",
+    "json": {
+      "theorem_name": "T4",
+      "filename": "f4.ml"
+    }
+  }
+}
