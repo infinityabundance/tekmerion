@@ -1,0 +1,15 @@
+ M src/bin/tekmerion.rs
+ M src/native/bitblast.rs
+ M src/native/check.rs
+ M src/native/lrat.rs
+ M src/native/mod.rs
+ M src/tools/flight_recorder.rs
+ M src/tools/proc.rs
+ M src/tools/refcheck.rs
+ M src/tools/rss_sampler.rs
+ M src/tools/subprocess.rs
+ M src/tools/verify.rs
+?? research/decisions/0032-no-partial-certificate-verdict-cache.md
+?? research/receipts/t11_130_16-measurements/
+?? research/receipts/t11_130_16-observability-hardening.md
+?? tests/t11_130_16_observability_hardening.rs

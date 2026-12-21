@@ -1,0 +1,52 @@
+src/tools/proc.rs:135:    #[cfg(unix)]
+src/tools/proc.rs:138:        let ticks = unsafe { libc::sysconf(libc::_SC_CLK_TCK) };
+src/tools/proc.rs:168:#[cfg(unix)]
+src/tools/proc.rs:169:extern "C" fn handle_sigint(_signal: libc::c_int) {
+src/tools/proc.rs:173:#[cfg(unix)]
+src/tools/proc.rs:174:extern "C" fn handle_sigterm(_signal: libc::c_int) {
+src/tools/proc.rs:186:    #[cfg(unix)]
+src/tools/proc.rs:192:            let previous_int = libc::signal(
+src/tools/proc.rs:193:                libc::SIGINT,
+src/tools/proc.rs:194:                handle_sigint as *const () as libc::sighandler_t,
+src/tools/proc.rs:196:            let previous_term = libc::signal(
+src/tools/proc.rs:197:                libc::SIGTERM,
+src/tools/proc.rs:198:                handle_sigterm as *const () as libc::sighandler_t,
+src/tools/proc.rs:200:            previous_int != libc::SIG_ERR && previous_term != libc::SIG_ERR
+src/tools/proc.rs:203:    #[cfg(not(unix))]
+src/tools/proc.rs:252:    #[cfg(unix)]
+src/tools/proc.rs:255:        unsafe { libc::kill(-pgid, signal) == 0 }
+src/tools/proc.rs:257:    #[cfg(not(unix))]
+src/tools/proc.rs:275:    #[cfg(unix)]
+src/tools/proc.rs:278:        unsafe { libc::kill(pid as i32, 0) == 0 }
+src/tools/proc.rs:280:    #[cfg(not(unix))]
+src/tools/proc.rs:296:    #[cfg(unix)]
+src/tools/proc.rs:300:            let mut size: libc::winsize = std::mem::zeroed();
+src/tools/proc.rs:301:            if libc::ioctl(libc::STDOUT_FILENO, libc::TIOCGWINSZ, &mut size) == 0 && size.ws_col > 0
+src/tools/proc.rs:411:    #[cfg(unix)]
+src/tools/proc.rs:419:    #[cfg(not(unix))]
+src/tools/subprocess.rs:108:    #[cfg(unix)]
+src/tools/subprocess.rs:110:        use std::os::unix::process::CommandExt;
+src/tools/subprocess.rs:115:                if libc::setsid() == -1 {
+src/tools/subprocess.rs:167:        #[cfg(unix)]
+src/tools/subprocess.rs:169:            kill_process_group(child_pid as i32, libc::SIGTERM);
+src/tools/subprocess.rs:180:                        #[cfg(unix)]
+src/tools/subprocess.rs:182:                            kill_process_group(child_pid as i32, libc::SIGKILL);
+src/tools/subprocess.rs:205:        #[cfg(unix)]
+src/tools/subprocess.rs:207:            kill_process_group(child_pid as i32, libc::SIGKILL);
+src/tools/subprocess.rs:271:    #[cfg(unix)]
+src/tools/subprocess.rs:274:        unsafe { libc::kill(-pgid, signal) == 0 }
+src/tools/subprocess.rs:276:    #[cfg(not(unix))]
+src/tools/subprocess.rs:291:    #[cfg(unix)]
+src/tools/subprocess.rs:310:    #[cfg(unix)]
+src/tools/subprocess.rs:328:    #[cfg(unix)]
+src/tools/subprocess.rs:350:    #[cfg(unix)]
+src/tools/rss_sampler.rs:17:#[cfg(unix)]
+src/tools/rss_sampler.rs:26:    #[cfg(unix)]
+src/tools/rss_sampler.rs:28:        libc::signal(libc::SIGTERM, on_signal as *const () as usize);
+src/tools/rss_sampler.rs:29:        libc::signal(libc::SIGINT, on_signal as *const () as usize);
+src/bin/tekmerion.rs:1763:    #[cfg(unix)]
+src/bin/tekmerion.rs:1765:        use std::os::unix::process::CommandExt;
+src/bin/tekmerion.rs:2743:        #[cfg(unix)]
+src/bin/tekmerion.rs:2745:            proc::signal_process_group(meta.pid as i32, libc::SIGTERM)
+src/bin/tekmerion.rs:2746:                || proc::signal_process_group(meta.pid as i32, libc::SIGTERM)
+src/bin/tekmerion.rs:2748:        #[cfg(not(unix))]

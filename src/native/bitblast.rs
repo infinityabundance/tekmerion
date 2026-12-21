@@ -20,7 +20,9 @@
 
 use std::collections::BTreeMap;
 
-use crate::native::{Error, Sort, Term};
+use crate::native::{
+    CancelControl, ControlStop, Controlled, Error, FnCancel, NeverCancel, Sort, Term,
+};
 use crate::{Canon, Digest};
 
 /// Hard bounds so a malformed certificate cannot ask for unbounded allocation.
@@ -65,15 +67,43 @@ impl Cnf {
         c.finish()
     }
 
-    /// Strict canonical DIMACS parser.
+    /// Strict canonical DIMACS parser. This is the pure path: it cannot be
+    /// interrupted.
     pub fn parse_dimacs(bytes: &[u8]) -> Result<Self, Error> {
+        match Cnf::parse_dimacs_inner(bytes, &NeverCancel) {
+            Ok(cnf) => Ok(cnf),
+            Err(ControlStop::Refused(error)) => Err(error),
+            Err(ControlStop::Interrupted { .. }) => {
+                unreachable!("the pure DIMACS parser never observes cancellation")
+            }
+        }
+    }
+
+    /// Instrumented canonical DIMACS parser for the diagnostic path.
+    ///
+    /// Semantics are identical to [`Cnf::parse_dimacs`] when `cancelled` never
+    /// returns true. A fired checkpoint yields [`Controlled::Interrupted`] and
+    /// no parse verdict. Not part of the trusted verdict path.
+    pub fn parse_dimacs_controlled(
+        bytes: &[u8],
+        cancelled: &dyn Fn() -> bool,
+    ) -> Controlled<Cnf, Error> {
+        Controlled::from_stop(Cnf::parse_dimacs_inner(bytes, &FnCancel(cancelled)))
+    }
+
+    pub(crate) fn parse_dimacs_inner<C: CancelControl>(
+        bytes: &[u8],
+        control: &C,
+    ) -> Result<Self, ControlStop<Error>> {
+        const LINE_CHECK_INTERVAL: usize = 256;
+        const TOKEN_CHECK_INTERVAL: usize = 4096;
         let text = std::str::from_utf8(bytes)
             .map_err(|_| Error::BadDimacs("input is not UTF-8".to_string()))?;
         if !text.ends_with('\n') {
-            return Err(Error::BadDimacs("missing final newline".to_string()));
+            return Err(Error::BadDimacs("missing final newline".to_string()).into());
         }
         if text.len() == 1 {
-            return Err(Error::BadDimacs("empty input".to_string()));
+            return Err(Error::BadDimacs("empty input".to_string()).into());
         }
         let body = &text[..text.len() - 1];
         let mut lines = body.split('\n');
@@ -91,29 +121,43 @@ impl Cnf {
             .next()
             .ok_or_else(|| Error::BadDimacs("missing clause count".to_string()))?;
         if hs.next().is_some() {
-            return Err(Error::BadDimacs("extra header fields".to_string()));
+            return Err(Error::BadDimacs("extra header fields".to_string()).into());
         }
         let num_vars = parse_canonical_u32(nv, "variable count")?;
         let declared = parse_canonical_usize(nc, "clause count")?;
         if num_vars > MAX_VARS {
-            return Err(Error::BadDimacs("too many variables".to_string()));
+            return Err(Error::BadDimacs("too many variables".to_string()).into());
         }
         if declared > MAX_CLAUSES {
-            return Err(Error::BadDimacs("too many clauses".to_string()));
+            return Err(Error::BadDimacs("too many clauses".to_string()).into());
         }
 
         let mut clauses = Vec::with_capacity(declared);
-        for line in lines {
+        for (line_index, line) in lines.enumerate() {
+            if (line_index == 0 || line_index % LINE_CHECK_INTERVAL == 0) && control.cancelled() {
+                return Err(ControlStop::Interrupted {
+                    checkpoint: "cnf.parse_lines",
+                    progress: line_index as u64,
+                });
+            }
             if line.is_empty() {
-                return Err(Error::BadDimacs("empty line".to_string()));
+                return Err(Error::BadDimacs("empty line".to_string()).into());
             }
             let mut lits = Vec::new();
             let mut terminated = false;
+            let mut tokens = 0usize;
             for tok in line.split(' ') {
+                tokens += 1;
+                if tokens % TOKEN_CHECK_INTERVAL == 0 && control.cancelled() {
+                    return Err(ControlStop::Interrupted {
+                        checkpoint: "cnf.parse_tokens",
+                        progress: line_index as u64,
+                    });
+                }
                 if terminated {
-                    return Err(Error::BadDimacs(
-                        "tokens after clause terminator".to_string(),
-                    ));
+                    return Err(
+                        Error::BadDimacs("tokens after clause terminator".to_string()).into(),
+                    );
                 }
                 let lit = parse_canonical_i32(tok, "literal")?;
                 if lit == 0 {
@@ -122,18 +166,17 @@ impl Cnf {
                     if lit.unsigned_abs() > num_vars {
                         return Err(Error::BadDimacs(format!(
                             "literal {lit} exceeds variable count {num_vars}"
-                        )));
+                        ))
+                        .into());
                     }
                     lits.push(lit);
                 }
             }
             if !terminated {
-                return Err(Error::BadDimacs(
-                    "clause is not terminated by 0".to_string(),
-                ));
+                return Err(Error::BadDimacs("clause is not terminated by 0".to_string()).into());
             }
             if clauses.len() == declared {
-                return Err(Error::BadDimacs("more clauses than declared".to_string()));
+                return Err(Error::BadDimacs("more clauses than declared".to_string()).into());
             }
             clauses.push(lits);
         }
@@ -141,18 +184,46 @@ impl Cnf {
             return Err(Error::BadDimacs(format!(
                 "declared {declared} clauses, found {}",
                 clauses.len()
-            )));
+            ))
+            .into());
         }
         let cnf = Cnf { num_vars, clauses };
         // Canonical-language refinement by construction (TNPS §1.7, P1): an
         // accepted input is exactly its own canonical rendering, so no
         // non-canonical whitespace, header or clause form can slip through.
-        if cnf.to_dimacs() != text {
+        let canonical = cnf.to_dimacs_controlled(control)?;
+        if canonical != text {
             return Err(Error::BadDimacs(
                 "input is not the canonical DIMACS rendering".to_string(),
-            ));
+            )
+            .into());
         }
         Ok(cnf)
+    }
+
+    /// Instrumented rendering used only by the controlled parse; the pure
+    /// [`Cnf::to_dimacs`] is unchanged.
+    fn to_dimacs_controlled<C: CancelControl>(
+        &self,
+        control: &C,
+    ) -> Result<String, ControlStop<Error>> {
+        const CLAUSE_CHECK_INTERVAL: usize = 1024;
+        let mut s = String::new();
+        s.push_str(&format!("p cnf {} {}\n", self.num_vars, self.clauses.len()));
+        for (index, clause) in self.clauses.iter().enumerate() {
+            if (index == 0 || index % CLAUSE_CHECK_INTERVAL == 0) && control.cancelled() {
+                return Err(ControlStop::Interrupted {
+                    checkpoint: "cnf.canonical_render",
+                    progress: index as u64,
+                });
+            }
+            for lit in clause {
+                s.push_str(&lit.to_string());
+                s.push(' ');
+            }
+            s.push_str("0\n");
+        }
+        Ok(s)
     }
 }
 
@@ -190,16 +261,40 @@ fn parse_canonical_i32(s: &str, what: &str) -> Result<i32, Error> {
 /// Bit-blast a Boolean proposition and assert its negation.
 ///
 /// The returned CNF is unsatisfiable exactly when the proposition is valid under
-/// the width-modular semantics of [`Term::eval`].
+/// the width-modular semantics of [`Term::eval`]. This is the pure path and
+/// cannot be interrupted.
 pub fn bitblast(prop: &Term) -> Result<Cnf, Error> {
+    match bitblast_inner(prop, &NeverCancel) {
+        Ok(cnf) => Ok(cnf),
+        Err(ControlStop::Refused(error)) => Err(error),
+        Err(ControlStop::Interrupted { .. }) => {
+            unreachable!("the pure bit-blaster never observes cancellation")
+        }
+    }
+}
+
+/// Instrumented bit-blast for the diagnostic path.
+///
+/// Semantics are identical to [`bitblast`] when `cancelled` never returns true.
+/// A fired checkpoint yields [`Controlled::Interrupted`] and no encoding
+/// verdict. Not part of the trusted verdict path.
+pub fn bitblast_controlled(prop: &Term, cancelled: &dyn Fn() -> bool) -> Controlled<Cnf, Error> {
+    Controlled::from_stop(bitblast_inner(prop, &FnCancel(cancelled)))
+}
+
+pub(crate) fn bitblast_inner<C: CancelControl>(
+    prop: &Term,
+    control: &C,
+) -> Result<Cnf, ControlStop<Error>> {
     prop.validate()?;
     if prop.sort() != Sort::Bool {
         return Err(Error::SortMismatch {
             expected: "Bool",
             found: prop.sort().name(),
-        });
+        }
+        .into());
     }
-    let mut bb = Blaster::new();
+    let mut bb = Blaster::new(control);
     let top = bb.bool_lit(prop)?;
     match top.neg() {
         Lit::Const(false) => bb.clause(vec![]),
@@ -208,7 +303,7 @@ pub fn bitblast(prop: &Term) -> Result<Cnf, Error> {
     }
     Ok(Cnf {
         num_vars: bb.next - 1,
-        clauses: bb.clauses,
+        clauses: std::mem::take(&mut bb.clauses),
     })
 }
 
@@ -234,19 +329,31 @@ impl Lit {
     }
 }
 
-struct Blaster {
+struct Blaster<'a, C: CancelControl> {
     next: u32,
     clauses: Vec<Vec<i32>>,
     vars: BTreeMap<(String, u32), Vec<Lit>>,
+    control: &'a C,
 }
 
-impl Blaster {
-    fn new() -> Self {
+impl<'a, C: CancelControl> Blaster<'a, C> {
+    fn new(control: &'a C) -> Self {
         Blaster {
             next: 1,
             clauses: Vec::new(),
             vars: BTreeMap::new(),
+            control,
         }
+    }
+
+    fn checkpoint(&self) -> Result<(), ControlStop<Error>> {
+        if self.control.cancelled() {
+            return Err(ControlStop::Interrupted {
+                checkpoint: "encoding.bitblast",
+                progress: self.clauses.len() as u64,
+            });
+        }
+        Ok(())
     }
 
     fn fresh(&mut self) -> Lit {
@@ -343,7 +450,8 @@ impl Blaster {
         acc
     }
 
-    fn bits(&mut self, term: &Term) -> Result<Vec<Lit>, Error> {
+    fn bits(&mut self, term: &Term) -> Result<Vec<Lit>, ControlStop<Error>> {
+        self.checkpoint()?;
         match term {
             Term::Var { width, name } => {
                 let key = (name.clone(), *width);
@@ -364,7 +472,8 @@ impl Blaster {
                     return Err(Error::WidthMismatch {
                         left: a.len() as u32,
                         right: b.len() as u32,
-                    });
+                    }
+                    .into());
                 }
                 Ok(self.add_bits(&a, &b, Lit::Const(false)).0)
             }
@@ -375,18 +484,21 @@ impl Blaster {
                     return Err(Error::WidthMismatch {
                         left: a.len() as u32,
                         right: b.len() as u32,
-                    });
+                    }
+                    .into());
                 }
                 Ok(self.add_bits(&a, &b, Lit::Const(true)).0)
             }
             other => Err(Error::SortMismatch {
                 expected: "BitVec",
                 found: other.sort().name(),
-            }),
+            }
+            .into()),
         }
     }
 
-    fn bool_lit(&mut self, term: &Term) -> Result<Lit, Error> {
+    fn bool_lit(&mut self, term: &Term) -> Result<Lit, ControlStop<Error>> {
+        self.checkpoint()?;
         match term {
             Term::Bool(b) => Ok(Lit::Const(*b)),
             Term::Not(inner) => Ok(self.bool_lit(inner)?.neg()),
@@ -397,14 +509,16 @@ impl Blaster {
                     return Err(Error::WidthMismatch {
                         left: a.len() as u32,
                         right: b.len() as u32,
-                    });
+                    }
+                    .into());
                 }
                 Ok(self.eq_bits(&a, &b))
             }
             other => Err(Error::SortMismatch {
                 expected: "Bool",
                 found: other.sort().name(),
-            }),
+            }
+            .into()),
         }
     }
 }

@@ -261,12 +261,23 @@ fn read_bounded<R: Read>(mut reader: R, max_bytes: usize) -> (Vec<u8>, bool) {
 }
 
 /// Send `signal` to a process group (`pgid` must be positive).
+///
+/// Non-Unix has no POSIX process groups: returns `false`; timeout cleanup
+/// still falls back to `Child::kill` for the direct child.
 pub fn kill_process_group(pgid: i32, signal: i32) -> bool {
     if pgid <= 0 {
         return false;
     }
-    // SAFETY: kill(2) with a negative pid addresses the process group.
-    unsafe { libc::kill(-pgid, signal) == 0 }
+    #[cfg(unix)]
+    {
+        // SAFETY: kill(2) with a negative pid addresses the process group.
+        unsafe { libc::kill(-pgid, signal) == 0 }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = signal;
+        false
+    }
 }
 
 pub fn argv(items: &[&str]) -> Vec<String> {

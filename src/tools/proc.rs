@@ -115,7 +115,8 @@ impl ResourceSampler {
 }
 
 /// Process CPU time (user + system) in milliseconds from `/proc/self/stat`.
-/// Returns `None` when `/proc/self/stat` is unreadable or malformed.
+/// Returns `None` when `/proc/self/stat` is unreadable or malformed (for
+/// example on a non-Linux/non-Unix host without procfs).
 pub fn process_cpu_time_ms() -> Option<u64> {
     let text = std::fs::read_to_string("/proc/self/stat").ok()?;
     // The comm field may contain spaces and parentheses; fields after the last
@@ -126,15 +127,20 @@ pub fn process_cpu_time_ms() -> Option<u64> {
     // field 3 state = index 0; utime field 14 = index 11; stime field 15 = index 12
     let utime: u64 = fields.get(11)?.parse().ok()?;
     let stime: u64 = fields.get(12)?.parse().ok()?;
-    // SAFETY: sysconf(_SC_CLK_TCK) reads a process-independent constant.
-    let ticks_per_second = unsafe { libc::sysconf(libc::_SC_CLK_TCK) };
-    let ticks_per_second = if ticks_per_second > 0 {
-        ticks_per_second as u64
-    } else {
-        100
-    };
     let total_ticks = utime.saturating_add(stime);
-    Some(total_ticks.saturating_mul(1000) / ticks_per_second)
+    Some(total_ticks.saturating_mul(1000) / clock_ticks_per_second())
+}
+
+fn clock_ticks_per_second() -> u64 {
+    #[cfg(unix)]
+    {
+        // SAFETY: sysconf(_SC_CLK_TCK) reads a process-independent constant.
+        let ticks = unsafe { libc::sysconf(libc::_SC_CLK_TCK) };
+        if ticks > 0 {
+            return ticks as u64;
+        }
+    }
+    100
 }
 
 /// Read `/proc/meminfo` `MemTotal` and `MemAvailable` (values are kB).
@@ -159,31 +165,57 @@ pub fn system_memory() -> SystemMemory {
     memory
 }
 
+#[cfg(unix)]
 extern "C" fn handle_sigint(_signal: libc::c_int) {
     INTERRUPTED.store(true, Ordering::SeqCst);
 }
 
+#[cfg(unix)]
 extern "C" fn handle_sigterm(_signal: libc::c_int) {
     TERMINATE_REQUESTED.store(true, Ordering::SeqCst);
 }
 
 /// Install SIGINT/SIGTERM handlers that set a flag checked at phase/event
 /// boundaries. The handler does no allocation and only stores an atomic.
+///
+/// On non-Unix platforms POSIX signals are not available: this returns `false`
+/// and installs nothing. Interactive interruption is then unavailable; budgets
+/// still fail closed where enforced by the caller, and no signal is silently
+/// pretended to be handled.
 pub fn install_signal_handlers() -> bool {
-    // SAFETY: `signal` with a handler that only writes a static atomic is
-    // async-signal-safe. We install plain function pointers with the
-    // `sighandler_t` signature expected by libc.
-    unsafe {
-        let previous_int = libc::signal(
-            libc::SIGINT,
-            handle_sigint as *const () as libc::sighandler_t,
-        );
-        let previous_term = libc::signal(
-            libc::SIGTERM,
-            handle_sigterm as *const () as libc::sighandler_t,
-        );
-        previous_int != libc::SIG_ERR && previous_term != libc::SIG_ERR
+    #[cfg(unix)]
+    {
+        // SAFETY: `signal` with a handler that only writes a static atomic is
+        // async-signal-safe. We install plain function pointers with the
+        // `sighandler_t` signature expected by libc.
+        unsafe {
+            let previous_int = libc::signal(
+                libc::SIGINT,
+                handle_sigint as *const () as libc::sighandler_t,
+            );
+            let previous_term = libc::signal(
+                libc::SIGTERM,
+                handle_sigterm as *const () as libc::sighandler_t,
+            );
+            previous_int != libc::SIG_ERR && previous_term != libc::SIG_ERR
+        }
     }
+    #[cfg(not(unix))]
+    {
+        false
+    }
+}
+
+/// Whether POSIX process-group signalling and liveness probing are available.
+/// Unix provides both; non-Unix callers must fail closed/structured instead of
+/// assuming a process group can be signalled or probed.
+pub fn process_control_supported() -> bool {
+    cfg!(unix)
+}
+
+/// Whether process liveness can be probed on this platform.
+pub fn process_liveness_supported() -> bool {
+    cfg!(unix)
 }
 
 pub fn interrupt_requested() -> bool {
@@ -208,20 +240,47 @@ pub fn request_interrupt_for_test() {
 }
 
 /// Send a signal to a process group (used for detached children).
+///
+/// Non-Unix has no POSIX process groups: returns `false` and does nothing.
+/// Callers that require process-group control check
+/// [`process_control_supported`] first and fail closed with a structured
+/// unsupported error.
 pub fn signal_process_group(pgid: i32, signal: i32) -> bool {
     if pgid <= 0 {
         return false;
     }
-    // SAFETY: kill(2) with a negative pid addresses the process group.
-    unsafe { libc::kill(-pgid, signal) == 0 }
+    #[cfg(unix)]
+    {
+        // SAFETY: kill(2) with a negative pid addresses the process group.
+        unsafe { libc::kill(-pgid, signal) == 0 }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = signal;
+        false
+    }
 }
 
+/// Whether a process with `pid` is alive.
+///
+/// On non-Unix POSIX `kill(pid, 0)` is unavailable. The fallback is
+/// conservative for a non-zero pid (reports `true`/unknown-as-alive) so a
+/// recorded running/paused run is never falsely declared stale; callers that
+/// surface liveness as data check [`process_liveness_supported`] and report it
+/// unavailable instead.
 pub fn process_alive(pid: u32) -> bool {
     if pid == 0 {
         return false;
     }
-    // SAFETY: kill(pid, 0) probes existence without sending a signal.
-    unsafe { libc::kill(pid as i32, 0) == 0 }
+    #[cfg(unix)]
+    {
+        // SAFETY: kill(pid, 0) probes existence without sending a signal.
+        unsafe { libc::kill(pid as i32, 0) == 0 }
+    }
+    #[cfg(not(unix))]
+    {
+        true
+    }
 }
 
 /// Terminal width in columns: `COLUMNS` first, then the kernel ioctl on
@@ -234,11 +293,15 @@ pub fn terminal_width() -> usize {
             }
         }
     }
-    // SAFETY: TIOCGWINSZ fills a `winsize` struct; a zeroed struct is valid.
-    unsafe {
-        let mut size: libc::winsize = std::mem::zeroed();
-        if libc::ioctl(libc::STDOUT_FILENO, libc::TIOCGWINSZ, &mut size) == 0 && size.ws_col > 0 {
-            return (size.ws_col as usize).clamp(20, 240);
+    #[cfg(unix)]
+    {
+        // SAFETY: TIOCGWINSZ fills a `winsize` struct; a zeroed struct is valid.
+        unsafe {
+            let mut size: libc::winsize = std::mem::zeroed();
+            if libc::ioctl(libc::STDOUT_FILENO, libc::TIOCGWINSZ, &mut size) == 0 && size.ws_col > 0
+            {
+                return (size.ws_col as usize).clamp(20, 240);
+            }
         }
     }
     80
@@ -332,5 +395,33 @@ mod tests {
         assert!(interrupt_requested());
         clear_interrupt();
         assert!(!interrupt_requested());
+    }
+
+    #[test]
+    fn platform_process_control_and_liveness_capabilities_match_cfg() {
+        assert_eq!(process_control_supported(), cfg!(unix));
+        assert_eq!(process_liveness_supported(), cfg!(unix));
+        // Non-positive process groups are always rejected without signalling.
+        assert!(!signal_process_group(0, 15));
+        assert!(!signal_process_group(-7, 15));
+        // PID zero is never alive on any platform.
+        assert!(!process_alive(0));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unix_signal_handlers_install_and_probe_self() {
+        assert!(install_signal_handlers());
+        // Our own pid is alive on Unix.
+        assert!(process_alive(std::process::id()));
+    }
+
+    #[cfg(not(unix))]
+    #[test]
+    fn non_unix_fallbacks_fail_closed_and_never_panic() {
+        assert!(!install_signal_handlers());
+        assert!(!signal_process_group(1, 15));
+        // Unknown liveness is conservative for a non-zero pid.
+        assert!(process_alive(1));
     }
 }

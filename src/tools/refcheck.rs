@@ -58,7 +58,8 @@ use std::time::{Duration, Instant};
 use crate::native::logic::decode_hex;
 use crate::native::lrat::{self, LratError};
 use crate::native::{
-    bitblast, blob_digest, check, Blob, BlobKind, Certificate, Cnf, Error, Rule, Step,
+    bitblast_controlled, blob_digest, check_controlled, Blob, BlobKind, Certificate, Cnf,
+    Controlled, Error, Rule, Step,
 };
 use crate::tools::sha256;
 use crate::Digest;
@@ -138,7 +139,12 @@ pub enum Outcome {
     Ok,
     /// The stage ran and refused its input, for the stated reason.
     Refused(String),
-    /// The stage did not run because an earlier stage refused.
+    /// The stage was cooperatively interrupted inside a long operation at a
+    /// bounded checkpoint. This is neither acceptance nor refusal: no verdict
+    /// about the stage's input is implied.
+    Interrupted(String),
+    /// The stage did not run because an earlier stage refused or execution was
+    /// interrupted.
     NotAttempted,
 }
 
@@ -148,6 +154,7 @@ impl Outcome {
         match self {
             Outcome::Ok => "ok",
             Outcome::Refused(_) => "refused",
+            Outcome::Interrupted(_) => "interrupted",
             Outcome::NotAttempted => "not attempted",
         }
     }
@@ -163,6 +170,11 @@ impl Outcome {
             Outcome::Refused(reason) => Some(reason),
             _ => None,
         }
+    }
+
+    /// Whether the stage was interrupted inside a checkpointed operation.
+    pub fn is_interrupted(&self) -> bool {
+        matches!(self, Outcome::Interrupted(_))
     }
 }
 
@@ -275,20 +287,28 @@ impl Report {
         self.stages.iter().all(|result| result.outcome.is_ok())
     }
 
-    /// `ACCEPTED`, `REFUSED AT <stage>`, or `INCOMPLETE` if no stage refused but
-    /// some stage did not run (defensive; unreachable for [`diagnose`] output).
+    /// `ACCEPTED`, `REFUSED AT <stage>`, `INTERRUPTED AT <stage>`, or
+    /// `INCOMPLETE` if no stage refused or was interrupted but some stage did
+    /// not run (defensive; unreachable for [`diagnose`] output).
     pub fn verdict(&self) -> String {
         if self.accepted() {
             return "ACCEPTED".to_string();
         }
-        match self
+        if let Some(result) = self
             .stages
             .iter()
             .find(|result| matches!(result.outcome, Outcome::Refused(_)))
         {
-            Some(result) => format!("REFUSED AT {}", result.stage.name()),
-            None => "INCOMPLETE".to_string(),
+            return format!("REFUSED AT {}", result.stage.name());
         }
+        if let Some(result) = self
+            .stages
+            .iter()
+            .find(|result| matches!(result.outcome, Outcome::Interrupted(_)))
+        {
+            return format!("INTERRUPTED AT {}", result.stage.name());
+        }
+        "INCOMPLETE".to_string()
     }
 }
 
@@ -307,11 +327,30 @@ pub fn diagnose(path: &Path) -> Report {
 /// `NotAttempted` with an `interrupted at consistent boundary` detail. This is
 /// the observability hook used by the Rust CLI; it does not change the
 /// acceptance logic of [`diagnose`] (which always returns `true`).
-pub fn diagnose_with_control<F>(path: &Path, mut observer: F) -> Report
+pub fn diagnose_with_control<F>(path: &Path, observer: F) -> Report
 where
     F: FnMut(&StageResult) -> bool,
 {
-    diagnose_inner(path, &mut observer)
+    diagnose_with_control_and_cancel(path, observer, || false)
+}
+
+/// Diagnose one certificate file with a live observer and a cooperative
+/// cancellation probe.
+///
+/// The observer still requests a stop at stage boundaries. In addition,
+/// `cancelled` is sampled at bounded checkpoints inside the long native stages
+/// (CNF parse/canonical render, bit-blast encoding, LRAT parse+replay and the
+/// root `native::check` replay). When it fires, the in-progress stage is
+/// recorded as [`Outcome::Interrupted`] (never `Ok` or `Refused`), remaining
+/// stages are recorded `NotAttempted` with an interrupted detail, and the
+/// report is never accepted. Semantics are unchanged when `cancelled` returns
+/// false (the pure [`diagnose`] path passes `|| false`).
+pub fn diagnose_with_control_and_cancel<F, C>(path: &Path, mut observer: F, cancelled: C) -> Report
+where
+    F: FnMut(&StageResult) -> bool,
+    C: Fn() -> bool,
+{
+    diagnose_inner(path, &mut observer, &cancelled)
 }
 
 struct StageSink<'a> {
@@ -341,7 +380,11 @@ impl<'a> StageSink<'a> {
     }
 }
 
-fn diagnose_inner(path: &Path, observer: &mut dyn FnMut(&StageResult) -> bool) -> Report {
+fn diagnose_inner(
+    path: &Path,
+    observer: &mut dyn FnMut(&StageResult) -> bool,
+    cancelled: &dyn Fn() -> bool,
+) -> Report {
     let mut sink = StageSink::new(observer);
     let mut blobs: Vec<BlobCheck> = Vec::new();
     let mut annotated_deletions: Option<usize> = None;
@@ -598,46 +641,117 @@ fn diagnose_inner(path: &Path, observer: &mut dyn FnMut(&StageResult) -> bool) -
 
                 // ---- 4. cnf (step-scoped) ----------------------------------
                 let start = Instant::now();
-                let decoded = certificate
-                    .blob(*cnf_digest, BlobKind::Cnf)
-                    .map_err(|error| error.to_string())
-                    .and_then(|blob| {
-                        Cnf::parse_dimacs(blob.bytes()).map_err(|error| error.to_string())
-                    });
-                let attached = match decoded {
-                    Ok(cnf) => {
-                        let detail = format!(
-                            "step {step_id}: num_vars={} clause_count={}",
-                            cnf.num_vars(),
-                            cnf.clauses().len()
-                        );
-                        record_step(&mut sink, Stage::Cnf, step_id, Outcome::Ok, detail, start);
-                        cnf
+                let parsed_cnf = match certificate.blob(*cnf_digest, BlobKind::Cnf) {
+                    Ok(blob) => {
+                        let probe = || cancelled();
+                        Cnf::parse_dimacs_controlled(blob.bytes(), &probe)
                     }
-                    Err(detail) => {
-                        let detail = format!("step {step_id}: {detail}");
+                    Err(error) => Controlled::Complete(Err(error)),
+                };
+                let attached = match parsed_cnf {
+                    Controlled::Interrupted {
+                        checkpoint,
+                        progress,
+                    } => {
+                        let detail = format!(
+                            "step {step_id}: interrupted within cnf parse ({checkpoint} after \
+                             {progress} unit(s)); no parse verdict"
+                        );
                         record_step(
                             &mut sink,
                             Stage::Cnf,
                             step_id,
-                            Outcome::Refused(detail.clone()),
+                            Outcome::Interrupted(detail.clone()),
                             detail,
                             start,
                         );
-                        blocked = Some(Stage::Cnf);
+                        sink.cancelled = true;
                         for stage in [Stage::Encoding, Stage::LratGrammar, Stage::LratAccept] {
-                            skip_step(&mut sink, stage, step_id, Stage::Cnf);
+                            skip_step_interrupted(
+                                &mut sink,
+                                stage,
+                                step_id,
+                                "not attempted: interrupted within cnf",
+                            );
                         }
                         continue;
                     }
+                    Controlled::Complete(result) => match result {
+                        Ok(cnf) => {
+                            let detail = format!(
+                                "step {step_id}: num_vars={} clause_count={}",
+                                cnf.num_vars(),
+                                cnf.clauses().len()
+                            );
+                            record_step(&mut sink, Stage::Cnf, step_id, Outcome::Ok, detail, start);
+                            cnf
+                        }
+                        Err(error) => {
+                            let detail = format!("step {step_id}: {error}");
+                            record_step(
+                                &mut sink,
+                                Stage::Cnf,
+                                step_id,
+                                Outcome::Refused(detail.clone()),
+                                detail,
+                                start,
+                            );
+                            blocked = Some(Stage::Cnf);
+                            for stage in [Stage::Encoding, Stage::LratGrammar, Stage::LratAccept] {
+                                skip_step(&mut sink, stage, step_id, Stage::Cnf);
+                            }
+                            continue;
+                        }
+                    },
                 };
+                if sink.cancelled && blocked.is_none() {
+                    for stage in [Stage::Encoding, Stage::LratGrammar, Stage::LratAccept] {
+                        skip_step_interrupted(
+                            &mut sink,
+                            stage,
+                            step_id,
+                            "not attempted: interrupted at consistent boundary",
+                        );
+                    }
+                    continue;
+                }
 
                 // ---- 5. encoding (step-scoped) ------------------------------
                 let start = Instant::now();
                 let step = certificate.step(step_id).expect("the bitblast step exists");
-                let expected = match bitblast(step.conclusion()) {
-                    Ok(expected) => expected,
-                    Err(error) => {
+                let expected = match {
+                    let probe = || cancelled();
+                    bitblast_controlled(step.conclusion(), &probe)
+                } {
+                    Controlled::Interrupted {
+                        checkpoint,
+                        progress,
+                    } => {
+                        let detail = format!(
+                            "step {step_id}: interrupted within re-encode/bitblast ({checkpoint} \
+                             after {progress} unit(s)); no encoding verdict"
+                        );
+                        record_step(
+                            &mut sink,
+                            Stage::Encoding,
+                            step_id,
+                            Outcome::Interrupted(detail.clone()),
+                            detail,
+                            start,
+                        );
+                        sink.cancelled = true;
+                        for stage in [Stage::LratGrammar, Stage::LratAccept] {
+                            skip_step_interrupted(
+                                &mut sink,
+                                stage,
+                                step_id,
+                                "not attempted: interrupted within encoding",
+                            );
+                        }
+                        continue;
+                    }
+                    Controlled::Complete(Ok(expected)) => expected,
+                    Controlled::Complete(Err(error)) => {
                         let detail = format!("step {step_id}: re-encode failed: {error}");
                         record_step(
                             &mut sink,
@@ -654,6 +768,29 @@ fn diagnose_inner(path: &Path, observer: &mut dyn FnMut(&StageResult) -> bool) -
                         continue;
                     }
                 };
+                if cancelled() {
+                    let detail = format!(
+                        "step {step_id}: interrupted before CNF comparison; no encoding verdict"
+                    );
+                    record_step(
+                        &mut sink,
+                        Stage::Encoding,
+                        step_id,
+                        Outcome::Interrupted(detail.clone()),
+                        detail,
+                        start,
+                    );
+                    sink.cancelled = true;
+                    for stage in [Stage::LratGrammar, Stage::LratAccept] {
+                        skip_step_interrupted(
+                            &mut sink,
+                            stage,
+                            step_id,
+                            "not attempted: interrupted within encoding",
+                        );
+                    }
+                    continue;
+                }
                 if let Some(detail) = compare_cnf(&attached, &expected) {
                     let detail = format!("step {step_id}: {detail}");
                     record_step(
@@ -684,6 +821,17 @@ fn diagnose_inner(path: &Path, observer: &mut dyn FnMut(&StageResult) -> bool) -
                     detail,
                     start,
                 );
+                if sink.cancelled && blocked.is_none() {
+                    for stage in [Stage::LratGrammar, Stage::LratAccept] {
+                        skip_step_interrupted(
+                            &mut sink,
+                            stage,
+                            step_id,
+                            "not attempted: interrupted at consistent boundary",
+                        );
+                    }
+                    continue;
+                }
 
                 // ---- 6. lrat grammar + replay (one combined pass, RV.34) ----
                 let start = Instant::now();
@@ -723,7 +871,39 @@ fn diagnose_inner(path: &Path, observer: &mut dyn FnMut(&StageResult) -> bool) -
                 };
                 let annotated = count_annotated_deletions(payload);
                 annotated_deletions = Some(annotated);
-                let verdict = lrat::check(&expected, payload);
+                let verdict = {
+                    let probe = || cancelled();
+                    lrat::check_controlled(&expected, payload, &probe)
+                };
+                let verdict = match verdict {
+                    Controlled::Interrupted {
+                        checkpoint,
+                        progress,
+                    } => {
+                        let detail = format!(
+                            "step {step_id}: interrupted within LRAT parse+replay ({checkpoint} \
+                             after {progress} unit(s)); no logical verdict; {annotated} annotated \
+                             deletion record(s) counted"
+                        );
+                        record_step(
+                            &mut sink,
+                            Stage::LratGrammar,
+                            step_id,
+                            Outcome::Interrupted(detail.clone()),
+                            detail,
+                            start,
+                        );
+                        sink.cancelled = true;
+                        skip_step_interrupted(
+                            &mut sink,
+                            Stage::LratAccept,
+                            step_id,
+                            "not attempted: interrupted within lrat_grammar",
+                        );
+                        continue;
+                    }
+                    Controlled::Complete(result) => result,
+                };
                 match &verdict {
                     Ok(stats) => {
                         let detail = format!(
@@ -778,6 +958,16 @@ fn diagnose_inner(path: &Path, observer: &mut dyn FnMut(&StageResult) -> bool) -
                     }
                 }
 
+                if sink.cancelled && blocked.is_none() {
+                    skip_step_interrupted(
+                        &mut sink,
+                        Stage::LratAccept,
+                        step_id,
+                        "not attempted: interrupted at consistent boundary",
+                    );
+                    continue;
+                }
+
                 // ---- 7. lrat accept (step-scoped) --------------------------–
                 let start = Instant::now();
                 match &verdict {
@@ -826,8 +1016,29 @@ fn diagnose_inner(path: &Path, observer: &mut dyn FnMut(&StageResult) -> bool) -
     } else {
         let certificate = parsed.as_ref().expect("the accept stage ran");
         let start = Instant::now();
-        match check(certificate) {
-            Err(error) => {
+        let checked = {
+            let probe = || cancelled();
+            check_controlled(certificate, &probe)
+        };
+        match checked {
+            Controlled::Interrupted {
+                checkpoint,
+                progress,
+            } => {
+                let detail = format!(
+                    "interrupted within root checker replay ({checkpoint} after {progress} \
+                     unit(s)); no theorem returned"
+                );
+                record(
+                    &mut sink,
+                    Stage::Root,
+                    Outcome::Interrupted(detail.clone()),
+                    detail,
+                    start,
+                );
+                sink.cancelled = true;
+            }
+            Controlled::Complete(Err(error)) => {
                 let detail = format!("checker refused: {error}");
                 record(
                     &mut sink,
@@ -838,7 +1049,7 @@ fn diagnose_inner(path: &Path, observer: &mut dyn FnMut(&StageResult) -> bool) -
                 );
                 blocked = Some(Stage::Root);
             }
-            Ok(result) => match certificate.step(certificate.theorem_id()) {
+            Controlled::Complete(Ok(result)) => match certificate.step(certificate.theorem_id()) {
                 Some(step) if step.conclusion() == result.proposition() => {
                     // Statement binding (RV.44): the root must be a step whose
                     // proof the encoding/LRAT stages actually checked. A

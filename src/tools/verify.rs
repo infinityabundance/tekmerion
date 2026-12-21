@@ -8,14 +8,18 @@
 //!
 //! **Budget mechanism (chosen, documented):** `--timeout` and `--memory-limit`
 //! are cooperative: the main loop samples `/proc/self/status` `VmRSS` at 10 Hz
-//! and checks the deadline and SIGINT/SIGTERM flag; the worker stops at the next
-//! consistent stage/role boundary because the observer callback returns false.
+//! and checks the deadline and SIGINT/SIGTERM flag. The worker stops at the next
+//! consistent stage/role boundary AND at bounded cooperative checkpoints inside
+//! the long native certificate stages (CNF parse/canonical render, bit-blast
+//! encoding, LRAT parse+replay, root checker replay). Interruption yields an
+//! explicit `interrupted`/`resource-exhausted` outcome and never a verdict.
 //! No `RLIMIT_AS` wrapper is installed (the repository policy forbids silently
-//! reintroducing unsafe address-space wrappers). If a single native stage
-//! exceeds a short grace window after a budget/signal request, the main loop
-//! emits a `resource-exhausted`/`interrupted` report and returns; the CLI
-//! process then exits (terminating the worker thread), so the budget is still
-//! fail-closed without pretending the in-progress stage completed.
+//! reintroducing unsafe address-space wrappers). If a remaining atomic stage
+//! (for example whole-file read/SHA-256 or a single blob digest) exceeds a short
+//! grace window after a budget/signal request, the main loop emits a
+//! `resource-exhausted`/`interrupted` report and returns; the CLI process then
+//! exits (terminating the worker thread), so the budget is still fail-closed
+//! without pretending the in-progress stage completed.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -2162,7 +2166,7 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
     budgets.insert(
         "mechanism".into(),
         Json::Str(
-            "cooperative /proc/self/status VmRSS monitoring at 10 Hz; stage/role boundary checks; \
+            "cooperative /proc/self/status VmRSS monitoring at 10 Hz; stage/role boundary checks and bounded within-stage checkpoints for CNF/encoding/LRAT/root; \
              no RLIMIT_AS wrapper"
                 .to_string(),
         ),
@@ -2770,23 +2774,27 @@ fn run_certificate_worker(
         ));
         return;
     };
-    let report = refcheck::diagnose_with_control(path, |stage_result| {
-        let _ = tx.send(WorkerMsg::CertStage(stage_result.clone()));
-        if delay_ms > 0 {
-            // Test fault-injection hook: a deliberate delay between actual
-            // stages so timeout/interrupt/stall paths can be exercised.
-            thread::sleep(Duration::from_millis(delay_ms));
-        }
-        let phase = stage_phase(stage_result.stage);
-        if matches_pause(
-            &opts.pause_after,
-            &[stage_result.stage.name(), phase.as_str(), "phase"],
-        ) {
-            control.cancel("paused");
-            return false;
-        }
-        !control.cancelled()
-    });
+    let report = refcheck::diagnose_with_control_and_cancel(
+        path,
+        |stage_result| {
+            let _ = tx.send(WorkerMsg::CertStage(stage_result.clone()));
+            if delay_ms > 0 {
+                // Test fault-injection hook: a deliberate delay between actual
+                // stages so timeout/interrupt/stall paths can be exercised.
+                thread::sleep(Duration::from_millis(delay_ms));
+            }
+            let phase = stage_phase(stage_result.stage);
+            if matches_pause(
+                &opts.pause_after,
+                &[stage_result.stage.name(), phase.as_str(), "phase"],
+            ) {
+                control.cancel("paused");
+                return false;
+            }
+            !control.cancelled()
+        },
+        || control.cancelled(),
+    );
     let _ = tx.send(WorkerMsg::Done(WorkerOutcome::Certificate(report)));
 }
 
@@ -3945,6 +3953,57 @@ fn execute_reuse_path(
     Ok(RunOutcome::Completed(report))
 }
 
+/// Resource preflight for `--memory-limit`: returns every reason the budget
+/// cannot be satisfied or enforced. Missing process memory sampling fails
+/// closed rather than silently disabling the budget (for example on a
+/// non-Unix platform without `/proc/self/status`).
+fn memory_budget_preflight_reasons(
+    sample: &proc::MemSample,
+    system: &proc::SystemMemory,
+    limit: u64,
+) -> Vec<String> {
+    let mut reasons = Vec::new();
+    match sample.rss_bytes {
+        Some(rss) => {
+            if rss > limit {
+                reasons.push(format!(
+                    "current process RSS {} bytes already exceeds --memory-limit {} bytes",
+                    rss, limit
+                ));
+            }
+        }
+        None => reasons.push(
+            "memory budget cannot be enforced: process memory sampling is unavailable on this platform (no readable /proc/self/status); refusing fail-closed"
+                .to_string(),
+        ),
+    }
+    if let Some(available) = system.available_bytes {
+        if limit > available {
+            reasons.push(format!(
+                "--memory-limit {} bytes exceeds available system memory {} bytes",
+                limit, available
+            ));
+        }
+    }
+    reasons
+}
+
+/// Resource preflight for `--cpu-limit`: a missing CPU-time reading fails
+/// closed rather than silently skipping the budget check.
+fn cpu_budget_preflight_problem(cpu_ms: Option<u64>, limit: u64) -> Option<String> {
+    match cpu_ms {
+        Some(cpu_ms) if cpu_ms >= limit => Some(format!(
+            "current process CPU time {} ms already reaches --cpu-limit {} ms",
+            cpu_ms, limit
+        )),
+        Some(_) => None,
+        None => Some(
+            "CPU budget cannot be enforced: process CPU-time sampling (/proc/self/stat) is unavailable on this platform; refusing fail-closed"
+                .to_string(),
+        ),
+    }
+}
+
 /// Main verification entry used by tests with custom writers. `input` is the
 /// CLI target argument. Returns the outcome or a structured error.
 pub fn execute_verification(
@@ -4347,23 +4406,7 @@ pub fn execute_verification(
     if let Some(limit) = memory_limit {
         let sample = proc::sample_self_memory();
         let system = proc::system_memory();
-        let mut reasons = Vec::new();
-        if let Some(rss) = sample.rss_bytes {
-            if rss > limit {
-                reasons.push(format!(
-                    "current process RSS {} bytes already exceeds --memory-limit {} bytes",
-                    rss, limit
-                ));
-            }
-        }
-        if let Some(available) = system.available_bytes {
-            if limit > available {
-                reasons.push(format!(
-                    "--memory-limit {} bytes exceeds available system memory {} bytes",
-                    limit, available
-                ));
-            }
-        }
+        let reasons = memory_budget_preflight_reasons(&sample, &system, limit);
         if !reasons.is_empty() {
             preflight_exhausted = true;
             preflight_reason = Some("memory-limit".to_string());
@@ -4377,23 +4420,17 @@ pub fn execute_verification(
         }
     }
     if let Some(limit) = cpu_limit {
-        if let Some(cpu_ms) = proc::process_cpu_time_ms() {
-            if cpu_ms >= limit {
-                preflight_exhausted = true;
-                if preflight_reason.is_none() {
-                    preflight_reason = Some("cpu-limit".to_string());
-                }
-                let message = format!(
-                    "current process CPU time {} ms already reaches --cpu-limit {} ms",
-                    cpu_ms, limit
-                );
-                session.emit_diagnostic(
-                    "resource-exhausted",
-                    &message,
-                    Some("choose a larger --cpu-limit (the mechanism is cooperative /proc/self/stat CPU-time monitoring)".to_string()),
-                );
-                session.renderer.on_diagnostic("error", &message);
+        if let Some(message) = cpu_budget_preflight_problem(proc::process_cpu_time_ms(), limit) {
+            preflight_exhausted = true;
+            if preflight_reason.is_none() {
+                preflight_reason = Some("cpu-limit".to_string());
             }
+            session.emit_diagnostic(
+                "resource-exhausted",
+                &message,
+                Some("choose a larger --cpu-limit (the mechanism is cooperative /proc/self/stat CPU-time monitoring)".to_string()),
+            );
+            session.renderer.on_diagnostic("error", &message);
         }
     }
 
@@ -4760,17 +4797,18 @@ pub fn execute_verification(
                 if last_memory_poll.elapsed() >= Duration::from_millis(100) {
                     last_memory_poll = Instant::now();
                     if let Some(limit) = memory_limit {
-                        if let Some(rss) = proc::sample_self_memory().rss_bytes {
-                            if rss > limit {
-                                control.cancel("memory-limit");
-                            }
+                        match proc::sample_self_memory().rss_bytes {
+                            Some(rss) if rss > limit => control.cancel("memory-limit"),
+                            // Fail closed if monitoring becomes unavailable.
+                            None => control.cancel("memory-limit"),
+                            Some(_) => {}
                         }
                     }
                     if let Some(limit) = cpu_limit {
-                        if let Some(cpu_ms) = proc::process_cpu_time_ms() {
-                            if cpu_ms >= limit {
-                                control.cancel("cpu-limit");
-                            }
+                        match proc::process_cpu_time_ms() {
+                            Some(cpu_ms) if cpu_ms >= limit => control.cancel("cpu-limit"),
+                            None => control.cancel("cpu-limit"),
+                            Some(_) => {}
                         }
                     }
                 }
@@ -5435,6 +5473,8 @@ fn build_certificate_report(
         verdict: report.as_ref().map(|report| {
             if report.accepted() {
                 "accepted".to_string()
+            } else if let Some(stage) = interrupted_stage_name(report) {
+                format!("interrupted-at:{stage}")
             } else {
                 format!("refused-at:{}", refusal_stage_name(report))
             }
@@ -5608,6 +5648,15 @@ fn build_certificate_report(
         completion.reason_code = "certificate-accepted".to_string();
         completion.reason_message =
             "all native checker stages accepted the certificate".to_string();
+    } else if let Some(stage_name) = report.as_ref().and_then(interrupted_stage_name) {
+        completion.verdict = Verdict::Interrupted;
+        completion.reason_code = "interrupted".to_string();
+        completion.reason_message = format!(
+            "checker interrupted within stage {stage_name} at a bounded cooperative checkpoint; no acceptance or refusal verdict is reported"
+        );
+        completion.failure_kind = Some("interrupted".to_string());
+        completion.telemetry.independent_checker_verdict = Some("not-completed".to_string());
+        completion.independent_checker.verdict = Some("not-completed".to_string());
     } else if reason_allows_result && report.is_some() {
         // A rejected certificate is a proof-construction/validation failure,
         // never a mathematical disproof.
@@ -5643,7 +5692,7 @@ fn build_certificate_report(
         hits: 0,
         misses: 0,
         hit_rate: None,
-        note: "certificate verification is a single native kernel pass; resumed certificate runs re-execute from read and reuse no partial verdict (no cache hit is claimed)"
+        note: "certificate verification is a single native kernel pass; resumed certificate runs re-execute from read and reuse no partial verdict or partial stage state (decision 0032: no unverified tree/stage cache; no cache hit is claimed)"
             .to_string(),
     };
     completion.telemetry.set_cache(0, 0);
@@ -5651,7 +5700,7 @@ fn build_certificate_report(
     completion.duration_ms = elapsed_ms;
     completion.peak_memory_bytes = peak_memory_bytes;
     completion.budget.mechanism =
-        "cooperative /proc/self/status VmRSS monitoring at 10 Hz + stage-boundary cancellation; no RLIMIT_AS"
+        "cooperative /proc/self/status VmRSS monitoring at 10 Hz + stage-boundary and bounded within-stage cooperative checkpoint cancellation; no RLIMIT_AS"
             .to_string();
     completion
 }
@@ -5663,6 +5712,12 @@ fn refusal_stage_name(report: &RefcheckReport) -> String {
         }
     }
     "none".to_string()
+}
+
+fn interrupted_stage_name(report: &RefcheckReport) -> Option<String> {
+    report.stages.iter().find_map(|stage| {
+        matches!(stage.outcome, Outcome::Interrupted(_)).then(|| stage.stage.name().to_string())
+    })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -6334,7 +6389,7 @@ fn build_pause_doc(
     map.insert(
         "note".into(),
         Json::Str(
-            "paused at a consistent stage/role boundary; resume verifies spec/input digests first"
+            "paused at a consistent stage/role boundary; resume verifies spec/input digests first and re-executes certificate stages (no partial verdict or unverified stage state is cached)"
                 .to_string(),
         ),
     );
@@ -7061,4 +7116,54 @@ pub fn render_inspect_human_with_options(
         ));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn memory_preflight_fails_closed_when_sampling_is_unavailable() {
+        let reasons = memory_budget_preflight_reasons(
+            &proc::MemSample::default(),
+            &proc::SystemMemory {
+                total_bytes: None,
+                available_bytes: None,
+            },
+            1024 * 1024,
+        );
+        assert_eq!(reasons.len(), 1);
+        assert!(reasons[0].contains("cannot be enforced"));
+        assert!(reasons[0].contains("fail-closed"));
+    }
+
+    #[test]
+    fn cpu_preflight_fails_closed_when_sampling_is_unavailable() {
+        let message =
+            cpu_budget_preflight_problem(None, 100).expect("missing CPU sampling must fail closed");
+        assert!(message.contains("cannot be enforced"));
+        assert!(message.contains("fail-closed"));
+        assert!(cpu_budget_preflight_problem(Some(99), 100).is_none());
+        assert!(cpu_budget_preflight_problem(Some(100), 100).is_some());
+    }
+
+    #[test]
+    fn memory_preflight_still_reports_real_overages() {
+        let sample = proc::MemSample {
+            rss_bytes: Some(4096),
+            ..proc::MemSample::default()
+        };
+        let system = proc::SystemMemory {
+            total_bytes: Some(8192),
+            available_bytes: Some(2048),
+        };
+        let reasons = memory_budget_preflight_reasons(&sample, &system, 3000);
+        assert_eq!(reasons.len(), 2);
+        assert!(reasons
+            .iter()
+            .any(|reason| reason.contains("already exceeds")));
+        assert!(reasons
+            .iter()
+            .any(|reason| reason.contains("available system memory")));
+    }
 }

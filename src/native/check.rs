@@ -19,10 +19,12 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use crate::native::bitblast::{bitblast, Cnf};
+use crate::native::bitblast::{bitblast_inner, Cnf};
 use crate::native::cert::{BlobKind, Certificate, Rule};
 use crate::native::lrat;
-use crate::native::{Error, LratError, Term};
+use crate::native::{
+    CancelControl, ControlStop, Controlled, Error, FnCancel, LratError, NeverCancel, Term,
+};
 use crate::{Canon, Digest};
 
 /// A proposition that this checker has derived.
@@ -76,12 +78,45 @@ impl fmt::Display for Theorem {
 }
 
 /// Check every step of `cert` and return the theorem named by its root step.
+/// This is the pure verdict path and cannot be interrupted.
 pub fn check(cert: &Certificate) -> Result<Theorem, Error> {
+    match check_inner(cert, &NeverCancel) {
+        Ok(theorem) => Ok(theorem),
+        Err(ControlStop::Refused(error)) => Err(error),
+        Err(ControlStop::Interrupted { .. }) => {
+            unreachable!("the pure checker never observes cancellation")
+        }
+    }
+}
+
+/// Instrumented checker for the diagnostic path.
+///
+/// Semantics are identical to [`check`] when `cancelled` never returns true.
+/// A fired checkpoint yields [`Controlled::Interrupted`] and no theorem. This
+/// is not part of the trusted verdict path.
+pub fn check_controlled(
+    cert: &Certificate,
+    cancelled: &dyn Fn() -> bool,
+) -> Controlled<Theorem, Error> {
+    Controlled::from_stop(check_inner(cert, &FnCancel(cancelled)))
+}
+
+pub(crate) fn check_inner<C: CancelControl>(
+    cert: &Certificate,
+    control: &C,
+) -> Result<Theorem, ControlStop<Error>> {
+    const STEP_CHECK_INTERVAL: usize = 16;
     let order = cert.topological_order()?;
     let mut proved: BTreeMap<u32, Term> = BTreeMap::new();
-    for id in order {
+    for (index, id) in order.iter().copied().enumerate() {
+        if index % STEP_CHECK_INTERVAL == 0 && control.cancelled() {
+            return Err(ControlStop::Interrupted {
+                checkpoint: "check.steps",
+                progress: index as u64,
+            });
+        }
         let step = cert.step(id).ok_or(Error::DanglingRef(id))?;
-        let prop = apply_rule(cert, step, &proved)?;
+        let prop = apply_rule(cert, step, &proved, control)?;
         // Lean `Ale04.checkedB` checks steps in ascending id order and requires
         // every premise to name a step in the already-checked prefix. Step ids
         // are unique and ascending, so this is exactly `premise id < step id`.
@@ -90,7 +125,7 @@ pub fn check(cert: &Certificate) -> Result<Theorem, Error> {
         // application to leave existing rule diagnostics unchanged.
         for &p in step.premises() {
             if p >= id {
-                return Err(Error::DanglingRef(p));
+                return Err(Error::DanglingRef(p).into());
             }
         }
         proved.insert(id, prop);
@@ -102,11 +137,12 @@ pub fn check(cert: &Certificate) -> Result<Theorem, Error> {
     Ok(Theorem::new(prop))
 }
 
-fn apply_rule(
+fn apply_rule<C: CancelControl>(
     cert: &Certificate,
     step: &crate::native::Step,
     proved: &BTreeMap<u32, Term>,
-) -> Result<Term, Error> {
+    control: &C,
+) -> Result<Term, ControlStop<Error>> {
     match step.rule() {
         Rule::Refl => Ok(step.conclusion().clone()),
         Rule::Sym => {
@@ -118,9 +154,10 @@ fn apply_rule(
             if x == b && y == a {
                 Ok(step.conclusion().clone())
             } else {
-                Err(Error::RuleMismatch(
-                    "sym conclusion is not the premise with sides exchanged",
-                ))
+                Err(
+                    Error::RuleMismatch("sym conclusion is not the premise with sides exchanged")
+                        .into(),
+                )
             }
         }
         Rule::Trans => {
@@ -133,18 +170,16 @@ fn apply_rule(
                 "trans second premise is not an equality",
             ))?;
             if b != c {
-                return Err(Error::RuleMismatch(
-                    "trans premises do not share a middle term",
-                ));
+                return Err(
+                    Error::RuleMismatch("trans premises do not share a middle term").into(),
+                );
             }
             let (x, y) = as_eq(step.conclusion())
                 .ok_or(Error::RuleMismatch("trans conclusion is not an equality"))?;
             if x == a && y == d {
                 Ok(step.conclusion().clone())
             } else {
-                Err(Error::RuleMismatch(
-                    "trans conclusion is not the outer pair",
-                ))
+                Err(Error::RuleMismatch("trans conclusion is not the outer pair").into())
             }
         }
         Rule::Congr => {
@@ -156,18 +191,19 @@ fn apply_rule(
             if congruent(a, b, left, right) {
                 Ok(step.conclusion().clone())
             } else {
-                Err(Error::RuleMismatch(
-                    "congr does not replace exactly one operand of add/sub",
-                ))
+                Err(
+                    Error::RuleMismatch("congr does not replace exactly one operand of add/sub")
+                        .into(),
+                )
             }
         }
         Rule::Bitblast { cnf, lrat } => {
             let cnf_blob = cert.blob(*cnf, BlobKind::Cnf)?;
             let lrat_blob = cert.blob(*lrat, BlobKind::Lrat)?;
-            let attached = Cnf::parse_dimacs(cnf_blob.bytes())?;
-            let expected = bitblast(step.conclusion())?;
+            let attached = Cnf::parse_dimacs_inner(cnf_blob.bytes(), control)?;
+            let expected = bitblast_inner(step.conclusion(), control)?;
             if attached != expected {
-                return Err(Error::CnfMismatch);
+                return Err(Error::CnfMismatch.into());
             }
             let text = std::str::from_utf8(lrat_blob.bytes()).map_err(|_| {
                 Error::Lrat(LratError::Malformed {
@@ -175,7 +211,21 @@ fn apply_rule(
                     detail: "LRAT payload is not UTF-8",
                 })
             })?;
-            lrat::check(&expected, text)?;
+            match lrat::check_inner(&expected, text, control) {
+                Ok(_) => {}
+                Err(ControlStop::Refused(error)) => {
+                    return Err(ControlStop::Refused(Error::Lrat(error)))
+                }
+                Err(ControlStop::Interrupted {
+                    checkpoint,
+                    progress,
+                }) => {
+                    return Err(ControlStop::Interrupted {
+                        checkpoint,
+                        progress,
+                    })
+                }
+            }
             Ok(step.conclusion().clone())
         }
     }

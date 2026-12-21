@@ -64,12 +64,91 @@ pub mod lrat;
 #[doc(hidden)]
 pub mod reference;
 
-pub use bitblast::{bitblast, Cnf};
+pub use bitblast::{bitblast, bitblast_controlled, Cnf};
 pub use bounded::{evaluate, evaluate_certificate, Budget, Outcome};
 pub use cert::{blob_digest, Blob, BlobKind, Certificate, Rule, Step};
-pub use check::{check, Theorem};
+pub use check::{check, check_controlled, Theorem};
 pub use logic::{Sort, Term, Value};
-pub use lrat::{check as check_lrat, LratError, LratStats};
+pub use lrat::{
+    check as check_lrat, check_controlled as check_lrat_controlled, LratError, LratStats,
+};
+
+/// Outcome of an instrumented (diagnostic) native operation that may be
+/// cooperatively interrupted.
+///
+/// The pure verdict path (`native::check`, `native::lrat::check`,
+/// `Cnf::parse_dimacs`, `bitblast`) never returns this: it runs with
+/// [`NeverCancel`] and therefore always produces `Complete`. Only the
+/// `*_controlled` entry points used by
+/// [`crate::tools::refcheck::diagnose_with_control_and_cancel`] can report
+/// [`Controlled::Interrupted`]. Interruption is neither acceptance nor refusal
+/// and never contributes a verdict.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Controlled<T, E> {
+    /// The operation ran to completion with its ordinary result.
+    Complete(Result<T, E>),
+    /// A cooperative cancellation probe fired at `checkpoint` after observing
+    /// `progress` loop units. No verdict is implied.
+    Interrupted {
+        checkpoint: &'static str,
+        progress: u64,
+    },
+}
+
+/// Internal cooperative cancellation probe. The pure verdict path uses
+/// [`NeverCancel`], whose check is a compile-time `false`.
+pub(crate) trait CancelControl {
+    fn cancelled(&self) -> bool;
+}
+
+pub(crate) struct NeverCancel;
+
+impl CancelControl for NeverCancel {
+    #[inline]
+    fn cancelled(&self) -> bool {
+        false
+    }
+}
+
+pub(crate) struct FnCancel<'a>(pub(crate) &'a dyn Fn() -> bool);
+
+impl CancelControl for FnCancel<'_> {
+    #[inline]
+    fn cancelled(&self) -> bool {
+        (self.0)()
+    }
+}
+
+/// Internal stop reason for instrumented native loops.
+pub(crate) enum ControlStop<E> {
+    Refused(E),
+    Interrupted {
+        checkpoint: &'static str,
+        progress: u64,
+    },
+}
+
+impl<E> From<E> for ControlStop<E> {
+    fn from(error: E) -> Self {
+        ControlStop::Refused(error)
+    }
+}
+
+impl<T, E> Controlled<T, E> {
+    pub(crate) fn from_stop(result: Result<T, ControlStop<E>>) -> Self {
+        match result {
+            Ok(value) => Controlled::Complete(Ok(value)),
+            Err(ControlStop::Refused(error)) => Controlled::Complete(Err(error)),
+            Err(ControlStop::Interrupted {
+                checkpoint,
+                progress,
+            }) => Controlled::Interrupted {
+                checkpoint,
+                progress,
+            },
+        }
+    }
+}
 
 /// Every way the native checker can refuse input.
 #[derive(Debug, Clone, PartialEq, Eq)]

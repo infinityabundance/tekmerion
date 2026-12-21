@@ -14,12 +14,16 @@ static STOPPING: AtomicBool = AtomicBool::new(false);
 
 pub const SUMMARY_SCHEMA: &str = "tekmerion.rss-sample-summary/v1";
 
+#[cfg(unix)]
 extern "C" fn on_signal(_signum: i32) {
     STOPPING.store(true, Ordering::SeqCst);
 }
 
+/// Install SIGTERM/SIGINT stop handlers on Unix. Non-Unix has no POSIX signal
+/// API; the sampler still stops on its stop file and on the loop deadline.
 fn install_signal_handlers() {
     STOPPING.store(false, Ordering::SeqCst);
+    #[cfg(unix)]
     unsafe {
         libc::signal(libc::SIGTERM, on_signal as *const () as usize);
         libc::signal(libc::SIGINT, on_signal as *const () as usize);

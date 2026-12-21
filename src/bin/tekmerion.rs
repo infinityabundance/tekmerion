@@ -1650,6 +1650,17 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
 }
 
 fn spawn_detached(opts: &VerifyOptions, target: &str, format: OutputFormat) -> i32 {
+    if !proc::process_control_supported() {
+        return emit_error(
+            format,
+            &StructuredError::new(
+                ErrorClass::Unsupported,
+                "detached execution requires Unix process-group control and is unsupported on this platform"
+                    .to_string(),
+            )
+            .with_recovery("run `tekmerion verify` in the foreground without --detach"),
+        );
+    }
     if let Err(error) = fs::create_dir_all(&opts.state_dir) {
         return emit_error(
             format,
@@ -1749,8 +1760,11 @@ fn spawn_detached(opts: &VerifyOptions, target: &str, format: OutputFormat) -> i
         .stdin(Stdio::null())
         .stdout(Stdio::from(log_stdout))
         .stderr(Stdio::from(log_file));
-    use std::os::unix::process::CommandExt;
-    command.process_group(0);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
     let child = match command.spawn() {
         Ok(child) => child,
         Err(error) => {
@@ -2709,14 +2723,32 @@ fn render_prune_human(doc: &Json) -> String {
 }
 
 fn run_stop(store: &RunStore, selector: &str, format: OutputFormat) -> i32 {
+    if !proc::process_control_supported() {
+        return emit_error(
+            format,
+            &StructuredError::new(
+                ErrorClass::Unsupported,
+                "process-group stop signalling requires Unix process groups and is unsupported on this platform"
+                    .to_string(),
+            )
+            .with_recovery("stop the process using the host's native process management"),
+        );
+    }
     let (meta, _paths) = match flight_recorder::resolve_selector(store, selector) {
         Ok(found) => found,
         Err(error) => return emit_error(format, &error),
     };
     let alive_before = proc::process_alive(meta.pid);
     let sent = if alive_before {
-        proc::signal_process_group(meta.pid as i32, libc::SIGTERM)
-            || proc::signal_process_group(meta.pid as i32, libc::SIGTERM)
+        #[cfg(unix)]
+        {
+            proc::signal_process_group(meta.pid as i32, libc::SIGTERM)
+                || proc::signal_process_group(meta.pid as i32, libc::SIGTERM)
+        }
+        #[cfg(not(unix))]
+        {
+            false
+        }
     } else {
         false
     };

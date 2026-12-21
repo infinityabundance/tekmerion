@@ -571,12 +571,14 @@ pub fn run_status_json(
         (Json::Null, Json::Null, Json::Null)
     };
     let journal_sha = store.journal_sha256(&paths).unwrap_or_default();
-    let process_alive =
-        if resolved.meta_status == "ok" && (meta.status == "running" || meta.status == "paused") {
-            Some(proc::process_alive(meta.pid))
-        } else {
-            None
-        };
+    let process_alive = if resolved.meta_status == "ok"
+        && (meta.status == "running" || meta.status == "paused")
+        && proc::process_liveness_supported()
+    {
+        Some(proc::process_alive(meta.pid))
+    } else {
+        None
+    };
     let mut unavailable = BTreeMap::new();
     if last.is_none() {
         unavailable.insert(
@@ -642,7 +644,11 @@ pub fn run_status_json(
     if process_alive.is_none() {
         unavailable.insert(
             "process_alive".to_string(),
-            "process liveness is only sampled for running/paused runs".to_string(),
+            if !proc::process_liveness_supported() {
+                "process liveness probing is unavailable on this platform".to_string()
+            } else {
+                "process liveness is only sampled for running/paused runs".to_string()
+            },
         );
     }
 
@@ -940,7 +946,9 @@ pub fn wait_run(
     let mut meta = start_meta.clone();
     loop {
         meta = store.read_meta(&paths).map_err(internal)?;
-        let alive = if meta.status == "running" || meta.status == "paused" {
+        let alive = if (meta.status == "running" || meta.status == "paused")
+            && proc::process_liveness_supported()
+        {
             Some(proc::process_alive(meta.pid))
         } else {
             None
@@ -989,7 +997,9 @@ pub fn wait_run(
     } else {
         (Json::Null, Json::Null, Json::Null)
     };
-    let process_alive = if meta.status == "running" || meta.status == "paused" {
+    let process_alive = if (meta.status == "running" || meta.status == "paused")
+        && proc::process_liveness_supported()
+    {
         Some(proc::process_alive(meta.pid))
     } else {
         None

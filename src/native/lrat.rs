@@ -30,7 +30,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use crate::native::Cnf;
+use crate::native::{CancelControl, Cnf, ControlStop, Controlled, FnCancel, NeverCancel};
 
 /// Why an LRAT refutation was refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -128,18 +128,50 @@ pub struct LratStats {
 
 /// Check an LRAT refutation of `cnf`.
 ///
-/// `text` must be ASCII/UTF-8 LRAT with a final newline.
+/// `text` must be ASCII/UTF-8 LRAT with a final newline. This is the pure
+/// verdict path: it runs with [`NeverCancel`] and can never be interrupted.
 pub fn check(cnf: &Cnf, text: &str) -> Result<LratStats, LratError> {
+    match check_inner(cnf, text, &NeverCancel) {
+        Ok(stats) => Ok(stats),
+        Err(ControlStop::Refused(error)) => Err(error),
+        Err(ControlStop::Interrupted { .. }) => {
+            unreachable!("the pure LRAT checker never observes cancellation")
+        }
+    }
+}
+
+/// Instrumented LRAT check for the diagnostic path.
+///
+/// Semantics are identical to [`check`] when `cancelled` never returns true.
+/// When it fires at a bounded checkpoint, the operation returns
+/// [`Controlled::Interrupted`] and **no verdict** (acceptance or refusal) is
+/// reported for the remaining input. This is not part of the trusted verdict
+/// path.
+pub fn check_controlled(
+    cnf: &Cnf,
+    text: &str,
+    cancelled: &dyn Fn() -> bool,
+) -> Controlled<LratStats, LratError> {
+    Controlled::from_stop(check_inner(cnf, text, &FnCancel(cancelled)))
+}
+
+pub(crate) fn check_inner<C: CancelControl>(
+    cnf: &Cnf,
+    text: &str,
+    control: &C,
+) -> Result<LratStats, ControlStop<LratError>> {
     if !text.ends_with('\n') {
-        return Err(LratError::Truncated { line: 1 });
+        return Err(LratError::Truncated { line: 1 }.into());
     }
     if text.len() == 1 {
-        return Err(LratError::Truncated { line: 1 });
+        return Err(LratError::Truncated { line: 1 }.into());
     }
     let body = &text[..text.len() - 1];
     if body.is_empty() {
-        return Err(LratError::Truncated { line: 1 });
+        return Err(LratError::Truncated { line: 1 }.into());
     }
+    const LINE_CHECK_INTERVAL: usize = 256;
+    let checkpoint = "lrat.replay";
 
     let mut clauses: BTreeMap<u64, Vec<i32>> = BTreeMap::new();
     for (i, clause) in cnf.clauses().iter().enumerate() {
@@ -156,24 +188,31 @@ pub fn check(cnf: &Cnf, text: &str) -> Result<LratStats, LratError> {
 
     for (idx, line) in body.split('\n').enumerate() {
         let line_no = idx + 1;
+        if (line_no == 1 || line_no % LINE_CHECK_INTERVAL == 0) && control.cancelled() {
+            return Err(ControlStop::Interrupted {
+                checkpoint,
+                progress: line_no as u64,
+            });
+        }
         if line.is_empty() {
             return Err(LratError::Malformed {
                 line: line_no,
                 detail: "empty line",
-            });
+            }
+            .into());
         }
         if empty_at.is_some() {
-            return Err(LratError::TrailingGarbage { line: line_no });
+            return Err(LratError::TrailingGarbage { line: line_no }.into());
         }
 
         if let Some(rest) = line.strip_prefix("d ") {
-            let ids = parse_ids(rest, line_no)?;
+            let ids = parse_ids(rest, line_no, control)?;
             for id in ids {
                 if deleted.contains(&id) {
-                    return Err(LratError::DeletedClause { line: line_no, id });
+                    return Err(LratError::DeletedClause { line: line_no, id }.into());
                 }
                 if !clauses.contains_key(&id) {
-                    return Err(LratError::UnknownClause { line: line_no, id });
+                    return Err(LratError::UnknownClause { line: line_no, id }.into());
                 }
                 clauses.remove(&id);
                 deleted.insert(id);
@@ -193,15 +232,16 @@ pub fn check(cnf: &Cnf, text: &str) -> Result<LratStats, LratError> {
                 return Err(LratError::Malformed {
                     line: line_no,
                     detail: "deletion annotation does not follow that clause id",
-                });
+                }
+                .into());
             }
-            let ids = parse_ids(deleted_rest, line_no)?;
+            let ids = parse_ids(deleted_rest, line_no, control)?;
             for id in ids {
                 if deleted.contains(&id) {
-                    return Err(LratError::DeletedClause { line: line_no, id });
+                    return Err(LratError::DeletedClause { line: line_no, id }.into());
                 }
                 if !clauses.contains_key(&id) {
-                    return Err(LratError::UnknownClause { line: line_no, id });
+                    return Err(LratError::UnknownClause { line: line_no, id }.into());
                 }
                 clauses.remove(&id);
                 deleted.insert(id);
@@ -214,22 +254,32 @@ pub fn check(cnf: &Cnf, text: &str) -> Result<LratStats, LratError> {
             return Err(LratError::BadInteger {
                 line: line_no,
                 token: id.to_string(),
-            });
+            }
+            .into());
         }
         if id <= max_id {
-            return Err(LratError::DuplicateClauseId { line: line_no, id });
+            return Err(LratError::DuplicateClauseId { line: line_no, id }.into());
         }
 
-        let (clause, rest) = parse_literals(rest, cnf.num_vars(), line_no)?;
-        let (hints, rest) = parse_hints(rest, line_no)?;
+        let (clause, rest) = parse_literals(rest, cnf.num_vars(), line_no, control)?;
+        let (hints, rest) = parse_hints(rest, line_no, control)?;
         if !rest.is_empty() {
             return Err(LratError::Malformed {
                 line: line_no,
                 detail: "tokens after the hint terminator",
-            });
+            }
+            .into());
         }
 
-        check_rup(&clauses, &deleted, cnf.num_vars(), &clause, &hints, line_no)?;
+        check_rup(
+            &clauses,
+            &deleted,
+            cnf.num_vars(),
+            &clause,
+            &hints,
+            line_no,
+            control,
+        )?;
         stats.additions += 1;
         stats.hints += hints.len() as u64;
         stats.max_clause_id = id;
@@ -244,7 +294,7 @@ pub fn check(cnf: &Cnf, text: &str) -> Result<LratStats, LratError> {
     }
 
     if empty_at.is_none() {
-        return Err(LratError::NoEmptyClause);
+        return Err(LratError::NoEmptyClause.into());
     }
     Ok(stats)
 }
@@ -280,10 +330,24 @@ fn token(s: &str, line: usize) -> Result<(&str, &str), LratError> {
     }
 }
 
-fn parse_ids(s: &str, line: usize) -> Result<Vec<u64>, LratError> {
+const TOKEN_CHECK_INTERVAL: usize = 1024;
+
+fn parse_ids<C: CancelControl>(
+    s: &str,
+    line: usize,
+    control: &C,
+) -> Result<Vec<u64>, ControlStop<LratError>> {
     let mut out = Vec::new();
     let mut rest = s;
+    let mut tokens = 0usize;
     loop {
+        tokens += 1;
+        if tokens % TOKEN_CHECK_INTERVAL == 0 && control.cancelled() {
+            return Err(ControlStop::Interrupted {
+                checkpoint: "lrat.deletion_tokens",
+                progress: line as u64,
+            });
+        }
         let (tok, next) = token(rest, line)?;
         let v = parse_u64(tok, line)?;
         if v == 0 {
@@ -291,86 +355,117 @@ fn parse_ids(s: &str, line: usize) -> Result<Vec<u64>, LratError> {
                 return Err(LratError::Malformed {
                     line,
                     detail: "empty deletion list",
-                });
+                }
+                .into());
             }
             if !next.is_empty() {
                 return Err(LratError::Malformed {
                     line,
                     detail: "tokens after deletion terminator",
-                });
+                }
+                .into());
             }
             return Ok(out);
         }
         out.push(v);
         rest = next;
         if rest.is_empty() {
-            return Err(LratError::Truncated { line });
+            return Err(LratError::Truncated { line }.into());
         }
     }
 }
 
-fn parse_literals(s: &str, num_vars: u32, line: usize) -> Result<(Vec<i32>, &str), LratError> {
+fn parse_literals<'a, C: CancelControl>(
+    s: &'a str,
+    num_vars: u32,
+    line: usize,
+    control: &C,
+) -> Result<(Vec<i32>, &'a str), ControlStop<LratError>> {
     let mut out: Vec<i32> = Vec::new();
     let mut seen: BTreeSet<i32> = BTreeSet::new();
     let mut rest = s;
+    let mut tokens = 0usize;
     loop {
+        tokens += 1;
+        if tokens % TOKEN_CHECK_INTERVAL == 0 && control.cancelled() {
+            return Err(ControlStop::Interrupted {
+                checkpoint: "lrat.clause_tokens",
+                progress: line as u64,
+            });
+        }
         let (tok, next) = token(rest, line)?;
         let v = parse_i64(tok, line)?;
         if v == 0 {
             return Ok((out, next));
         }
         if v.unsigned_abs() > num_vars as u64 {
-            return Err(LratError::LiteralOutOfRange { line, lit: v });
+            return Err(LratError::LiteralOutOfRange { line, lit: v }.into());
         }
         let lit = v as i32;
         if !seen.insert(lit) {
             return Err(LratError::AmbiguousClause {
                 line,
                 detail: "repeated literal",
-            });
+            }
+            .into());
         }
         if seen.contains(&-lit) {
             return Err(LratError::AmbiguousClause {
                 line,
                 detail: "tautological clause",
-            });
+            }
+            .into());
         }
         out.push(lit);
         rest = next;
         if rest.is_empty() {
-            return Err(LratError::Truncated { line });
+            return Err(LratError::Truncated { line }.into());
         }
     }
 }
 
-fn parse_hints(s: &str, line: usize) -> Result<(Vec<i64>, &str), LratError> {
+fn parse_hints<'a, C: CancelControl>(
+    s: &'a str,
+    line: usize,
+    control: &C,
+) -> Result<(Vec<i64>, &'a str), ControlStop<LratError>> {
     let mut out = Vec::new();
     let mut rest = s;
+    let mut tokens = 0usize;
     loop {
+        tokens += 1;
+        if tokens % TOKEN_CHECK_INTERVAL == 0 && control.cancelled() {
+            return Err(ControlStop::Interrupted {
+                checkpoint: "lrat.hint_tokens",
+                progress: line as u64,
+            });
+        }
         let (tok, next) = token(rest, line)?;
         let v = parse_i64(tok, line)?;
         if v == 0 {
             return Ok((out, next));
         }
         if v < 0 {
-            return Err(LratError::RatUnsupported { line });
+            return Err(LratError::RatUnsupported { line }.into());
         }
         out.push(v);
         rest = next;
         if rest.is_empty() {
-            return Err(LratError::Truncated { line });
+            return Err(LratError::Truncated { line }.into());
         }
     }
 }
 
-fn check_rup(
+#[allow(clippy::too_many_arguments)]
+fn check_rup<C: CancelControl>(
     clauses: &BTreeMap<u64, Vec<i32>>,
     deleted: &BTreeSet<u64>,
     num_vars: u32,
     clause: &[i32],
     hints: &[i64],
     line: usize,
-) -> Result<(), LratError> {
+    control: &C,
+) -> Result<(), ControlStop<LratError>> {
     let mut assign = vec![0i8; num_vars as usize + 1];
     for &lit in clause {
         let var = lit.unsigned_abs() as usize;
@@ -381,12 +476,18 @@ fn check_rup(
 
     let mut conflict = false;
     for (i, &hint) in hints.iter().enumerate() {
+        if i % TOKEN_CHECK_INTERVAL == 0 && control.cancelled() {
+            return Err(ControlStop::Interrupted {
+                checkpoint: "lrat.rup_hints",
+                progress: line as u64,
+            });
+        }
         if hint <= 0 {
-            return Err(LratError::RatUnsupported { line });
+            return Err(LratError::RatUnsupported { line }.into());
         }
         let id = hint as u64;
         if deleted.contains(&id) {
-            return Err(LratError::DeletedClause { line, id });
+            return Err(LratError::DeletedClause { line, id }.into());
         }
         let hinted = clauses
             .get(&id)
@@ -411,7 +512,8 @@ fn check_rup(
                 line,
                 id: hint,
                 detail: "is satisfied, not unit",
-            });
+            }
+            .into());
         }
         if open == 0 {
             conflict = true;
@@ -420,7 +522,8 @@ fn check_rup(
                     line,
                     id: hint,
                     detail: "conflicts before the final hint",
-                });
+                }
+                .into());
             }
             break;
         }
@@ -429,7 +532,8 @@ fn check_rup(
                 line,
                 id: hint,
                 detail: "is not unit",
-            });
+            }
+            .into());
         }
         let lit = unassigned.expect("open == 1");
         let var = lit.unsigned_abs() as usize;
@@ -437,7 +541,7 @@ fn check_rup(
     }
 
     if !conflict {
-        return Err(LratError::NotRup { line });
+        return Err(LratError::NotRup { line }.into());
     }
     Ok(())
 }
