@@ -1,0 +1,5 @@
+ schemas/tekmerion.capabilities-result.v1.json |  36 ++
+ src/bin/tekmerion.rs                          | 570 +++++++++++++++++++++++++-
+ src/tools/cli_support.rs                      | 176 ++++----
+ src/tools/mod.rs                              |   1 +
+ 4 files changed, 673 insertions(+), 110 deletions(-)

@@ -1,0 +1,5 @@
+tekmerion status (0.5.7) — linux x86_64
+doctor: ok=14 warn=1 fail=0 exit_code=1
+state: /tmp/tekmerion-t11-133-demo-state runs=2 available=true
+verification: verified=2 inconclusive=0 unsupported=0 disproved=0
+coverage: 279/898 official_accepted (619 unsupported) baseline_matches_current=true

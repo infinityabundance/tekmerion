@@ -1,0 +1,23 @@
+schemas: 22 committed file(s) under schemas/ (read-only)
+  tekmerion.api-request.v1.json  id=tekmerion.api-request/1  bytes=481  valid=true
+  tekmerion.api-response.v1.json  id=tekmerion.api-response/1  bytes=1481  valid=true
+  tekmerion.capabilities-cli.v1.json  id=tekmerion.capabilities-cli/1  bytes=2630  valid=true
+  tekmerion.capabilities-result.v1.json  id=tekmerion.capabilities/1  bytes=1715  valid=true
+  tekmerion.certificate-synthesis-result.v1.json  id=tekmerion.api-certificate-synthesis/1  bytes=2794  valid=true
+  tekmerion.claim-assessment-result.v1.json  id=tekmerion.api-claim-assessment/1  bytes=1481  valid=true
+  tekmerion.completion-report.v1.json  id=tekmerion.completion-report/1  bytes=6002  valid=true
+  tekmerion.config.v1.json  id=tekmerion.config/1  bytes=1319  valid=true
+  tekmerion.coverage-dashboard.v1.json  id=tekmerion.coverage-dashboard/1  bytes=2041  valid=true
+  tekmerion.coverage-summary-result.v1.json  id=tekmerion.api-coverage-summary/1  bytes=620  valid=true
+  tekmerion.doctor.v1.json  id=tekmerion.doctor/1  bytes=1629  valid=true
+  tekmerion.engine-prediction.v1.json  id=(no $id)  bytes=7667  valid=false
+  tekmerion.evidence-status-result.v1.json  id=tekmerion.api-evidence-status/1  bytes=1343  valid=true
+  tekmerion.execution-event.v1.json  id=tekmerion.execution-event/1  bytes=4471  valid=true
+  tekmerion.failure-result.v1.json  id=tekmerion.api-failure/1  bytes=820  valid=true
+  tekmerion.obstruction-analysis-result.v1.json  id=tekmerion.api-obstruction-analysis/1  bytes=2869  valid=true
+  tekmerion.proof-adjudicate-result.v1.json  id=tekmerion.api-proof-adjudicate/1  bytes=3691  valid=true
+  tekmerion.proof-check-result.v1.json  id=tekmerion.api-proof-check/1  bytes=3060  valid=true
+  tekmerion.run-profile.v1.json  id=tekmerion.run-profile/1  bytes=2511  valid=true
+  tekmerion.runtime-estimate.v1.json  id=tekmerion.runtime-estimate/1  bytes=1456  valid=true
+  tekmerion.verification-diagnostics-result.v1.json  id=tekmerion.api-verification-diagnostics/1  bytes=4336  valid=true
+  tekmerion.withholding-status-result.v1.json  id=tekmerion.api-withholding-status/1  bytes=996  valid=true

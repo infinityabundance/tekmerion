@@ -1,0 +1,4 @@
+tekmerion.capabilities-cli.v1.json
+tekmerion.capabilities-cli/1
+tekmerion.capabilities-result.v1.json
+tekmerion.capabilities/1

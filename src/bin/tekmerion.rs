@@ -21,6 +21,7 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use tekmerion::tools::cli_config::{self, ColorChoice, LoadedConfig, ProfileSettings};
+use tekmerion::tools::cli_discovery;
 use tekmerion::tools::cli_support;
 use tekmerion::tools::coverage::{self, CoverageFilters};
 use tekmerion::tools::doctor;
@@ -277,6 +278,15 @@ fn run(raw: Vec<String>) -> i32 {
     }
     let Some(command) = rest.first().cloned() else {
         if global.help {
+            if scraped_format(&raw) == OutputFormat::Json {
+                match cli_discovery::help_json(None) {
+                    Ok(doc) => {
+                        println!("{}", json::encode(&doc));
+                        return 0;
+                    }
+                    Err(error) => return emit_error(OutputFormat::Json, &error),
+                }
+            }
             print_help(None);
             return 0;
         }
@@ -286,27 +296,57 @@ fn run(raw: Vec<String>) -> i32 {
     };
     let command_args: Vec<String> = rest.iter().skip(1).cloned().collect();
     if global.help || command == "help" {
-        let topic = if command == "help" {
-            command_args.first().map(String::as_str)
-        } else {
-            Some(command.as_str())
-        };
-        print_help(topic);
+        let mut json_flag = false;
+        let mut topic: Option<String> = None;
+        let mut tokens: Vec<String> = Vec::new();
+        if command != "help" {
+            tokens.push(command.clone());
+        }
+        tokens.extend(command_args.iter().cloned());
+        for token in &tokens {
+            if token == "--json" {
+                json_flag = true;
+                continue;
+            }
+            if token.starts_with('-') {
+                continue;
+            }
+            if topic.is_none() {
+                topic = Some(token.clone());
+            }
+        }
+        let want_json = json_flag || scraped_format(&raw) == OutputFormat::Json;
+        if want_json {
+            match cli_discovery::help_json(topic.as_deref()) {
+                Ok(doc) => {
+                    println!("{}", json::encode(&doc));
+                    return 0;
+                }
+                Err(error) => return emit_error(OutputFormat::Json, &error),
+            }
+        }
+        print_help(topic.as_deref());
         return 0;
     }
     match command.as_str() {
-        "verify" => cmd_verify(&global, &command_args),
+        "verify" | "check" => cmd_verify(&global, &command_args),
         "runs" => cmd_runs(&global, &command_args),
         "explain" => cmd_explain(&global, &command_args),
+        "inspect" => cmd_inspect(&global, &command_args),
+        "status" => cmd_status(&global, &command_args),
         "capabilities" => cmd_capabilities(&global, &command_args),
         "coverage" => cmd_coverage(&global, &command_args),
         "doctor" => cmd_doctor(&global, &command_args),
-        "completion" => cmd_completion(&global, &command_args),
+        "completion" | "completions" => cmd_completion(&global, &command_args),
+        "search" => cmd_search(&global, &command_args),
+        "schema" => cmd_schema(&global, &command_args),
+        "diff" => cmd_diff(&global, &command_args),
         "config" => cmd_config(&global, &command_args),
         "stats" => cmd_stats(&global, &command_args),
         "diagnostics" => cmd_diagnostics(&global, &command_args),
         "deps" => cmd_deps(&global, &command_args),
         "bench" => cmd_bench(&global, &command_args),
+        "__complete" => cmd_complete_internal(&global, &command_args),
         other => {
             let candidates: Vec<&str> = cli_support::COMMANDS
                 .iter()
@@ -438,6 +478,64 @@ fn print_help(topic: Option<&str>) {
             "bench" => {
                 println!("usage: tekmerion bench [--iterations <n>] [--fixture <path>] [--state-dir <dir>]\n");
                 println!("Measures instrumentation overhead (event construction + NDJSON journal + /proc sampling) vs uninstrumented check.");
+            }
+            "check" => {
+                println!("usage: tekmerion check <target> [options]\n");
+                println!("Authoritative evidence/certificate/claim checking entry point; exact alias of `verify`.");
+                println!("It dispatches to the same execution path and emits the same completion report/verdict/exit codes as verify.");
+                println!("run `tekmerion help verify --json` for machine-readable arguments, options, exit codes and related commands.");
+            }
+            "inspect" => {
+                println!("usage: tekmerion inspect [--kind auto|run|certificate|claim|evidence-bundle|task] <target> [options]\n");
+                println!("Read-only inspection reusing existing native parsers:");
+                println!(
+                    "  run ids -> runs inspect journal/result document (tekmerion.run-inspect/1)"
+                );
+                println!("  certificate paths -> refcheck::diagnose stage/verdict report");
+                println!("  claim paths -> claim::load_claim metadata (no role assessment)");
+                println!("  evidence-bundle manifests -> manifest member presence/digest report");
+                println!("  task ids -> committed coverage/failure/claim task summary");
+                println!(
+                    "options: --kind <...> --events --replay --format human|json|ndjson --json"
+                );
+                println!(
+                    "unsupported target kinds are refused with error class unsupported (exit 5)."
+                );
+            }
+            "status" => {
+                println!("usage: tekmerion status [--format human|json] [--json] [--state-dir <dir>] [--repo <dir>]\n");
+                println!("Read-only summary: doctor environment checks, local run state, verification verdict history and committed coverage status.");
+                println!(
+                    "Unreadable/unavailable fields are reported explicitly instead of fabricated."
+                );
+            }
+            "search" => {
+                println!(
+                    "usage: tekmerion search <query> [--limit N] [--format human|json] [--json]\n"
+                );
+                println!("Deterministic search over committed task ids, capability names/aliases, mathematical families, architectures and");
+                println!("semantic classifications from coverage.csv, coverage-lattice.csv, families.csv, coverage-frontier.json and committed vocabularies.");
+                println!("Results are classified exact/related with counts; search never auto-resolves one ambiguous target.");
+            }
+            "schema" => {
+                println!("usage: tekmerion schema [list] | <id-or-filename> | --schema <id-or-filename> [--format human|json] [--json]\n");
+                println!("Lists committed schemas/*.json or shows one committed schema document. Reads only the committed schemas directory.");
+                println!(
+                    "Unknown schema ids/filenames fail closed with error class not-found (exit 3)."
+                );
+            }
+            "diff" => {
+                println!(
+                    "usage: tekmerion diff <run-id-a> <run-id-b> [--format human|json] [--json]\n"
+                );
+                println!("Minimal real run-to-run comparison (exact alias of `runs compare`; schema tekmerion.run-compare/1).");
+                println!(
+                    "Certificate/artifact diff and impact analysis are deferred to T11.133.9."
+                );
+            }
+            "completions" => {
+                println!("usage: tekmerion completions <bash|zsh|fish>\n");
+                println!("Alias of `completion`: prints a contextual completion script for the tekmerion command surface.");
             }
             other => {
                 let suggestion = suggest(
@@ -1375,20 +1473,26 @@ fn cmd_capabilities(global: &GlobalArgs, args: &[String]) -> i32 {
         Ok(common) => common,
         Err(error) => return emit_error(scraped_format(args), &error),
     };
+    let mut format = common.format;
     for arg in args {
-        if arg.starts_with('-') {
-            return unknown_option("capabilities", arg, common.format, &["--format"]);
+        match arg.as_str() {
+            "--json" => format = OutputFormat::Json,
+            other if other.starts_with('-') => {
+                return unknown_option("capabilities", other, format, &["--format", "--json"]);
+            }
+            other => {
+                return emit_error(
+                    format,
+                    &StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        format!("unexpected argument {other:?}"),
+                    ),
+                );
+            }
         }
-        return emit_error(
-            common.format,
-            &StructuredError::new(
-                ErrorClass::InvalidInput,
-                format!("unexpected argument {arg:?}"),
-            ),
-        );
     }
     let doc = cli_support::capabilities_json(&common.repo_root);
-    match common.format {
+    match format {
         OutputFormat::Human => print!("{}", cli_support::render_capabilities_human()),
         OutputFormat::Json | OutputFormat::Ndjson => println!("{}", json::encode(&doc)),
     }
@@ -2136,6 +2240,436 @@ fn cmd_bench(global: &GlobalArgs, args: &[String]) -> i32 {
             common.format,
             &StructuredError::new(ErrorClass::Internal, error),
         ),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// search / schema / status / inspect / diff / internal completion helper
+// ---------------------------------------------------------------------------
+
+fn cmd_search(global: &GlobalArgs, args: &[String]) -> i32 {
+    let common = match resolve_common(global, false) {
+        Ok(common) => common,
+        Err(error) => return emit_error(scraped_format(args), &error),
+    };
+    let mut format = common.format;
+    let mut json_alias = false;
+    let mut query: Option<String> = None;
+    let mut limit = cli_discovery::SEARCH_DEFAULT_LIMIT;
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--json" => {
+                json_alias = true;
+                index += 1;
+            }
+            "--limit" => {
+                let Some(value) = args.get(index + 1) else {
+                    return emit_error(
+                        format,
+                        &StructuredError::new(ErrorClass::InvalidInput, "--limit requires a value")
+                            .with_recovery("pass --limit <n> with n >= 1"),
+                    );
+                };
+                match value.trim().parse::<usize>() {
+                    Ok(parsed) if parsed >= 1 => {
+                        limit = parsed;
+                        index += 2;
+                    }
+                    _ => {
+                        return emit_error(
+                            format,
+                            &StructuredError::new(
+                                ErrorClass::InvalidInput,
+                                format!("invalid --limit {value:?}; expected a positive integer"),
+                            )
+                            .with_recovery("pass --limit 1 or a larger integer"),
+                        );
+                    }
+                }
+            }
+            other if other.starts_with('-') => {
+                return unknown_option("search", other, format, &["--limit", "--json"]);
+            }
+            other => {
+                if query.replace(other.to_string()).is_some() {
+                    return emit_error(
+                        format,
+                        &StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            "search accepts exactly one query",
+                        )
+                        .with_recovery("quote a multi-word query"),
+                    );
+                }
+                index += 1;
+            }
+        }
+    }
+    if json_alias {
+        format = OutputFormat::Json;
+    }
+    let Some(query) = query else {
+        return emit_error(
+            format,
+            &StructuredError::new(ErrorClass::InvalidInput, "search requires a query")
+                .with_recovery("example: tekmerion search bignum --format json"),
+        );
+    };
+    match cli_discovery::search_json(&common.repo_root, &query, limit) {
+        Ok(doc) => {
+            match format {
+                OutputFormat::Human => print!("{}", cli_discovery::render_search_human(&doc)),
+                OutputFormat::Json | OutputFormat::Ndjson => {
+                    println!("{}", json::encode(&doc))
+                }
+            }
+            0
+        }
+        Err(error) => {
+            if error == "empty search query" {
+                emit_error(
+                    format,
+                    &StructuredError::new(ErrorClass::InvalidInput, error)
+                        .with_recovery("pass a non-empty query"),
+                )
+            } else if error.contains("cannot read")
+                || error.contains("coverage")
+                || error.contains("axis-a")
+            {
+                emit_error(
+                    format,
+                    &StructuredError::new(ErrorClass::NotFound, error)
+                        .with_recovery("run from the repository root or pass --repo <repo>"),
+                )
+            } else {
+                emit_error(format, &StructuredError::new(ErrorClass::Internal, error))
+            }
+        }
+    }
+}
+
+fn cmd_schema(global: &GlobalArgs, args: &[String]) -> i32 {
+    let common = match resolve_common(global, false) {
+        Ok(common) => common,
+        Err(error) => return emit_error(scraped_format(args), &error),
+    };
+    let mut format = common.format;
+    let mut json_alias = false;
+    let mut list_flag = false;
+    let mut spec: Option<String> = None;
+    let mut positionals: Vec<String> = Vec::new();
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--json" => {
+                json_alias = true;
+                index += 1;
+            }
+            "--list" => {
+                list_flag = true;
+                index += 1;
+            }
+            "--schema" => {
+                let Some(value) = args.get(index + 1) else {
+                    return emit_error(
+                        format,
+                        &StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            "--schema requires a schema id or filename",
+                        )
+                        .with_recovery("example: tekmerion schema --schema tekmerion.doctor/1"),
+                    );
+                };
+                spec = Some(value.clone());
+                index += 2;
+            }
+            other if other.starts_with('-') => {
+                return unknown_option("schema", other, format, &["--list", "--schema", "--json"]);
+            }
+            other => {
+                positionals.push(other.to_string());
+                index += 1;
+            }
+        }
+    }
+    if json_alias {
+        format = OutputFormat::Json;
+    }
+    let mut show_explicit = false;
+    if !positionals.is_empty() {
+        match positionals[0].as_str() {
+            "list" => {
+                list_flag = true;
+                positionals.remove(0);
+            }
+            "show" => {
+                show_explicit = true;
+                positionals.remove(0);
+            }
+            _ => {}
+        }
+    }
+    if positionals.len() > 1 {
+        return emit_error(
+            format,
+            &StructuredError::new(
+                ErrorClass::InvalidInput,
+                "schema accepts at most one id or filename",
+            )
+            .with_recovery("usage: tekmerion schema [list] | <id-or-filename>"),
+        );
+    }
+    if let Some(positional) = positionals.pop() {
+        if list_flag || spec.is_some() {
+            return emit_error(
+                format,
+                &StructuredError::new(
+                    ErrorClass::InvalidInput,
+                    "choose either schema listing or one schema selector",
+                )
+                .with_recovery("usage: tekmerion schema [list] | <id-or-filename>"),
+            );
+        }
+        spec = Some(positional);
+    }
+    if spec.is_some() && list_flag {
+        return emit_error(
+            format,
+            &StructuredError::new(
+                ErrorClass::InvalidInput,
+                "choose either --list or one schema selector",
+            )
+            .with_recovery("usage: tekmerion schema --list | --schema <id-or-filename>"),
+        );
+    }
+    if show_explicit && spec.is_none() {
+        return emit_error(
+            format,
+            &StructuredError::new(
+                ErrorClass::InvalidInput,
+                "schema show requires an id or filename",
+            )
+            .with_recovery("usage: tekmerion schema show <id-or-filename>"),
+        );
+    }
+    match &spec {
+        Some(selector) => match cli_discovery::show_schema_json(&common.repo_root, selector) {
+            Ok(doc) => {
+                println!("{}", json::encode(&doc));
+                0
+            }
+            Err(error) => emit_error(format, &error.to_structured_error()),
+        },
+        None => match cli_discovery::schema_list_json(&common.repo_root) {
+            Ok(doc) => {
+                match format {
+                    OutputFormat::Human => {
+                        print!("{}", cli_discovery::render_schema_list_human(&doc))
+                    }
+                    OutputFormat::Json | OutputFormat::Ndjson => {
+                        println!("{}", json::encode(&doc))
+                    }
+                }
+                0
+            }
+            Err(error) => emit_error(format, &error.to_structured_error()),
+        },
+    }
+}
+
+fn cmd_status(global: &GlobalArgs, args: &[String]) -> i32 {
+    let common = match resolve_common(global, false) {
+        Ok(common) => common,
+        Err(error) => return emit_error(scraped_format(args), &error),
+    };
+    let mut format = common.format;
+    let mut json_alias = false;
+    for arg in args {
+        match arg.as_str() {
+            "--json" => json_alias = true,
+            other if other.starts_with('-') => {
+                return unknown_option("status", other, format, &["--json"]);
+            }
+            other => {
+                return emit_error(
+                    format,
+                    &StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        format!("unexpected argument {other:?}"),
+                    )
+                    .with_recovery("usage: tekmerion status [--format human|json] [--json]"),
+                );
+            }
+        }
+    }
+    if json_alias {
+        format = OutputFormat::Json;
+    }
+    let doc = cli_discovery::status_json(&common.repo_root, &common.state_dir);
+    match format {
+        OutputFormat::Human => print!("{}", cli_discovery::render_status_human(&doc)),
+        OutputFormat::Json | OutputFormat::Ndjson => println!("{}", json::encode(&doc)),
+    }
+    0
+}
+
+fn cmd_inspect(global: &GlobalArgs, args: &[String]) -> i32 {
+    let common = match resolve_common(global, false) {
+        Ok(common) => common,
+        Err(error) => return emit_error(scraped_format(args), &error),
+    };
+    let mut format = common.format;
+    let mut json_alias = false;
+    let mut kind: Option<String> = None;
+    let mut include_events = false;
+    let mut replay = false;
+    let mut target: Option<String> = None;
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--json" => {
+                json_alias = true;
+                index += 1;
+            }
+            "--kind" => {
+                let Some(value) = args.get(index + 1) else {
+                    return emit_error(
+                        format,
+                        &StructuredError::new(ErrorClass::InvalidInput, "--kind requires a value")
+                            .with_recovery(
+                                "use --kind auto|run|certificate|claim|evidence-bundle|task",
+                            ),
+                    );
+                };
+                kind = Some(value.clone());
+                index += 2;
+            }
+            "--events" => {
+                include_events = true;
+                index += 1;
+            }
+            "--replay" => {
+                replay = true;
+                index += 1;
+            }
+            other if other.starts_with('-') => {
+                return unknown_option(
+                    "inspect",
+                    other,
+                    format,
+                    &["--kind", "--events", "--replay", "--json"],
+                );
+            }
+            other => {
+                if target.replace(other.to_string()).is_some() {
+                    return emit_error(
+                        format,
+                        &StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            "inspect accepts exactly one target",
+                        )
+                        .with_recovery("usage: tekmerion inspect [--kind ...] <target>"),
+                    );
+                }
+                index += 1;
+            }
+        }
+    }
+    if json_alias {
+        format = OutputFormat::Json;
+    }
+    let Some(target) = target else {
+        return emit_error(
+            format,
+            &StructuredError::new(ErrorClass::InvalidInput, "inspect requires a target")
+                .with_recovery(
+                "example: tekmerion inspect tests/fixtures/native/add_comm_8.cert --format json",
+            ),
+        );
+    };
+    match cli_discovery::inspect_target(
+        &common.repo_root,
+        &common.state_dir,
+        &target,
+        kind.as_deref(),
+        include_events,
+        replay,
+    ) {
+        Ok(doc) => {
+            match format {
+                OutputFormat::Human => print!("{}", cli_discovery::render_inspect_human(&doc)),
+                OutputFormat::Json | OutputFormat::Ndjson => {
+                    println!("{}", json::encode(&doc))
+                }
+            }
+            0
+        }
+        Err(error) => emit_error(format, &error),
+    }
+}
+
+fn cmd_diff(global: &GlobalArgs, args: &[String]) -> i32 {
+    let common = match resolve_common(global, false) {
+        Ok(common) => common,
+        Err(error) => return emit_error(scraped_format(args), &error),
+    };
+    let mut format = common.format;
+    let mut json_alias = false;
+    let mut selectors: Vec<String> = Vec::new();
+    for arg in args {
+        match arg.as_str() {
+            "--json" => json_alias = true,
+            other if other.starts_with('-') => {
+                return unknown_option("diff", other, format, &["--json"]);
+            }
+            other => selectors.push(other.to_string()),
+        }
+    }
+    if json_alias {
+        format = OutputFormat::Json;
+    }
+    if selectors.len() != 2 {
+        return emit_error(
+            format,
+            &StructuredError::new(ErrorClass::InvalidInput, "diff requires two run ids")
+                .with_recovery("usage: tekmerion diff <run-id-a> <run-id-b>"),
+        );
+    }
+    let store = RunStore::new(&common.state_dir);
+    match verify::compare_runs_json(&store, &selectors[0], &selectors[1]) {
+        Ok(doc) => {
+            match format {
+                OutputFormat::Human => print!("{}", verify::render_compare_human(&doc)),
+                OutputFormat::Json | OutputFormat::Ndjson => {
+                    println!("{}", json::encode(&doc))
+                }
+            }
+            0
+        }
+        Err(error) => emit_error(format, &error),
+    }
+}
+
+fn cmd_complete_internal(global: &GlobalArgs, args: &[String]) -> i32 {
+    let repo_root = resolve_repo(global);
+    let state_dir = RunStore::resolve(global.state_dir.as_deref());
+    let Some(kind) = args.first() else {
+        eprintln!("error: __complete requires a kind");
+        return ErrorClass::InvalidInput.exit_code();
+    };
+    let prefix = args.get(1).map(String::as_str).unwrap_or("");
+    match cli_discovery::completion_candidates(&repo_root, &state_dir, kind, prefix) {
+        Ok(values) => {
+            for value in values {
+                println!("{value}");
+            }
+            0
+        }
+        Err(error) => {
+            eprintln!("error: {error}");
+            ErrorClass::InvalidInput.exit_code()
+        }
     }
 }
 

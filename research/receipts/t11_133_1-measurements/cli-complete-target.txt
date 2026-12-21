@@ -1,0 +1,2 @@
+tests/fixtures/native/add_comm_8.cert
+tests/fixtures/native/sub_add_64.cert

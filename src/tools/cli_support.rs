@@ -8,6 +8,7 @@ use std::io::Write;
 use std::path::Path;
 use std::time::Instant;
 
+use crate::tools::cli_discovery;
 use crate::tools::coverage;
 use crate::tools::estimator::ProfileStore;
 use crate::tools::execution_event::{
@@ -51,19 +52,24 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
         ],
     ),
     (
-        "runs",
-        "Inspect the local run journal: list | inspect <run-id> | resume <run-id> | replay <run-id> | compare <a> <b> | stop <run-id>.",
-        &["list", "inspect", "resume", "replay", "compare", "stop", "--replay", "--events", "--format"],
+        "check",
+        "Authoritative evidence/certificate/claim checking entry point; exact alias of `verify` (same execution path, verdict and exit codes).",
+        &["<target>", "--format <human|json|ndjson>", "--kind <auto|certificate|claim|task|evidence-bundle>", "--state-dir <dir>"],
     ),
     (
         "explain",
         "Explain a committed failure/obstruction id (exact id or unique prefix) from research/failures.",
-        &["<obstruction-id>", "--format"],
+        &["<obstruction-id>", "--search <text>", "--format"],
     ),
     (
-        "capabilities",
-        "List operations, flags, schemas, error classes, exit codes and trust boundary (native Rust; no Python).",
-        &["--format <json|human>"],
+        "inspect",
+        "Read-only inspection of a run id, native certificate, claim, evidence-bundle manifest or task metadata; refuses unsupported kinds.",
+        &["--kind <auto|run|certificate|claim|evidence-bundle|task>", "<target>", "--events", "--replay", "--format <human|json|ndjson>", "--json", "--state-dir <dir>"],
+    ),
+    (
+        "status",
+        "Read-only summary of environment (doctor), local run state, verification history and committed coverage status.",
+        &["--format <human|json>", "--json", "--state-dir <dir>", "--repo <dir>"],
     ),
     (
         "coverage",
@@ -76,14 +82,44 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
         ],
     ),
     (
+        "runs",
+        "Inspect the local run journal: list | inspect <run-id> | resume <run-id> | replay <run-id> | compare <a> <b> | stop <run-id>.",
+        &["list", "inspect", "resume", "replay", "compare", "stop", "--replay", "--events", "--format"],
+    ),
+    (
+        "diff",
+        "Minimal run-to-run comparison (exact alias of `runs compare`); artifact/impact diff is deferred to T11.133.9.",
+        &["<run-id-a>", "<run-id-b>", "--format <human|json>", "--json"],
+    ),
+    (
         "doctor",
         "Python-free environment/toolchain/repo/schema/data/state-dir diagnostics.",
-        &["--format <human|json>", "--state-dir <dir>", "--repo <dir>"],
+        &["--format <human|json>", "--json", "--state-dir <dir>", "--repo <dir>"],
     ),
     (
         "completion",
         "Print a shell completion script for bash, zsh or fish.",
         &["bash|zsh|fish"],
+    ),
+    (
+        "completions",
+        "Alias of `completion`: print a shell completion script for bash, zsh or fish.",
+        &["bash|zsh|fish"],
+    ),
+    (
+        "capabilities",
+        "List operations, flags, schemas, error classes, exit codes, domains, architectures, guarantees, limits, recovery options and trust boundary (native Rust; no Python).",
+        &["--format <json|human>", "--json"],
+    ),
+    (
+        "search",
+        "Deterministic search over committed task ids, capability names, families, architectures and semantic classifications.",
+        &["<query>", "--limit <n>", "--format <human|json>", "--json"],
+    ),
+    (
+        "schema",
+        "List committed schemas/*.json or show one schema by id or filename; unknown schemas fail closed with not-found.",
+        &["list", "<id-or-filename>", "--schema <id-or-filename>", "--format <human|json>", "--json"],
     ),
     (
         "config",
@@ -164,28 +200,48 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
         (
             "tekmerion.execution-event/1",
             "schemas/tekmerion.execution-event.v1.json",
+            "output",
         ),
         (
             "tekmerion.completion-report/1",
             "schemas/tekmerion.completion-report.v1.json",
+            "output",
         ),
         (
             "tekmerion.runtime-estimate/1",
             "schemas/tekmerion.runtime-estimate.v1.json",
+            "internal",
         ),
         (
             "tekmerion.run-profile/1",
             "schemas/tekmerion.run-profile.v1.json",
+            "state",
         ),
-        ("tekmerion.config/1", "schemas/tekmerion.config.v1.json"),
+        ("tekmerion.config/1", "schemas/tekmerion.config.v1.json", "input"),
         (
             "tekmerion.coverage-dashboard/1",
             "schemas/tekmerion.coverage-dashboard.v1.json",
+            "output",
         ),
-        ("tekmerion.doctor/1", "schemas/tekmerion.doctor.v1.json"),
+        ("tekmerion.doctor/1", "schemas/tekmerion.doctor.v1.json", "output"),
+        (
+            "tekmerion.capabilities-cli/1",
+            "schemas/tekmerion.capabilities-cli.v1.json",
+            "manifest",
+        ),
+        (
+            "tekmerion.api-request/1",
+            "schemas/tekmerion.api-request.v1.json",
+            "input",
+        ),
+        (
+            "tekmerion.api-response/1",
+            "schemas/tekmerion.api-response.v1.json",
+            "output",
+        ),
     ];
     let mut schemas = Vec::new();
-    for (id, relative) in expected_schemas {
+    for (id, relative, role) in expected_schemas {
         let path = repo_root.join(relative);
         let parsed = fs::read(&path)
             .ok()
@@ -200,6 +256,7 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
         let mut item = BTreeMap::new();
         item.insert("id".into(), Json::Str(id.to_string()));
         item.insert("path".into(), Json::Str((*relative).to_string()));
+        item.insert("role".into(), Json::Str(role.to_string()));
         item.insert("present".into(), Json::Bool(present));
         item.insert("matches_canonical".into(), Json::Bool(matches));
         schemas.push(Json::Obj(item));
@@ -231,26 +288,25 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
     authority.insert("network".into(), Json::Bool(false));
     authority.insert("tool_version".into(), Json::Str(TOOL_VERSION.to_string()));
     authority.insert(
+        "capabilities_schema_path".into(),
+        Json::Str(cli_discovery::CAPABILITIES_CLI_SCHEMA_PATH.to_string()),
+    );
+    authority.insert(
         "operations_native".into(),
         Json::Arr(vec![
             Json::Str("certificate verification (native checker)".to_string()),
-            Json::Str("claim assessment (native Rust semantics; explicit blockers where Python validator unported)".to_string()),
+            Json::Str("claim assessment (native Rust semantics for all 7 tekmerion.claim/1 kinds; no Python invoked)".to_string()),
             Json::Str("task metadata summary (read-only committed ledgers)".to_string()),
             Json::Str("obstruction explain (committed failure records)".to_string()),
             Json::Str("coverage dashboard (committed Axis A data)".to_string()),
             Json::Str("doctor / runs / journal / estimator / completion".to_string()),
+            Json::Str("frontier self-discovery / schema listing / detached search (committed ledgers only)".to_string()),
+            Json::Str("status summary (doctor + local run state + committed coverage)".to_string()),
+            Json::Str("inspect (run journal, native certificate diagnostics, claim metadata, evidence-bundle manifest)".to_string()),
+            Json::Str("diff (minimal run-to-run compare; deeper diff deferred to T11.133.9)".to_string()),
         ]),
     );
-    authority.insert(
-        "porting_blockers".into(),
-        Json::Arr(vec![
-            Json::Str("claim kinds admission_record (validator in tools/evidence_dimensions.py, T11.131)".to_string()),
-            Json::Str("claim kind construction_record full validator (tools/evidence_dimensions.py, T11.131)".to_string()),
-            Json::Str("claim kind evidence_bundle xz transcript validation (no xz decoder; T11.131)".to_string()),
-            Json::Str("obstruction semantic ranking/scheduling (dev/failure_store/store.py, T11.131)".to_string()),
-            Json::Str("coverage facets obstruction_class/proof_method/certificate_status (not in coverage.csv; Python tooling T11.131)".to_string()),
-        ]),
-    );
+    authority.insert("porting_blockers".into(), Json::Arr(Vec::new()));
 
     let mut trust = BTreeMap::new();
     trust.insert("kind".into(), Json::Str("native-rust-cli".to_string()));
@@ -336,7 +392,7 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
     let mut map = BTreeMap::new();
     map.insert(
         "api_version".into(),
-        Json::Str("1.2.0+rust-cli".to_string()),
+        Json::Str("1.3.0+rust-cli".to_string()),
     );
     map.insert("operations".into(), Json::Arr(operations));
     map.insert("error_codes".into(), Json::Arr(error_codes));
@@ -360,6 +416,9 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
         authority.insert("observability_contract".into(), obs);
         authority.insert("capabilities_schema".into(), schema);
     }
+    for (key, value) in cli_discovery::manifest_extension(repo_root) {
+        map.insert(key, value);
+    }
     Json::Obj(map)
 }
 
@@ -373,80 +432,13 @@ pub fn render_capabilities_human() -> String {
         }
     }
     out.push_str("exit codes: verified/ok=0 disproved=1 invalid=2 not-found=3 unknown-command=4 unsupported/refused=5 inconclusive=6 interrupted=7 resource-exhausted=8 internal=70\n");
-    out.push_str("schemas: schemas/tekmerion.execution-event.v1.json, completion-report, runtime-estimate, run-profile, config, coverage-dashboard, doctor\n");
+    out.push_str("schemas: schemas/tekmerion.execution-event.v1.json, completion-report, runtime-estimate, run-profile, config, coverage-dashboard, doctor, capabilities-cli, api-request, api-response\n");
     out
 }
 
 pub fn completion_script(shell: &str) -> Result<String, String> {
     let commands: Vec<&str> = COMMANDS.iter().map(|(name, _, _)| *name).collect();
-    match shell.trim().to_ascii_lowercase().as_str() {
-        "bash" => Ok(format!(
-            "# tekmerion bash completion (generated by `tekmerion completion bash`)\n\
-_tekmerion_complete() {{\n\
-  local cur prev\n\
-  COMPREPLY=()\n\
-  cur=\"${{COMP_WORDS[COMP_CWORD]}}\"\n\
-  prev=\"${{COMP_WORDS[COMP_CWORD-1]}}\"\n\
-  local commands=\"{commands}\"\n\
-  case \"$prev\" in\n\
-    --format) COMPREPLY=( $(compgen -W \"human json ndjson\" -- \"$cur\") ); return 0 ;;\n\
-    --kind) COMPREPLY=( $(compgen -W \"auto certificate claim task evidence-bundle\" -- \"$cur\") ); return 0 ;;\n\
-    --color) COMPREPLY=( $(compgen -W \"auto always never\" -- \"$cur\") ); return 0 ;;\n\
-    completion) COMPREPLY=( $(compgen -W \"bash zsh fish\" -- \"$cur\") ); return 0 ;;\n\
-    runs) COMPREPLY=( $(compgen -W \"list inspect resume replay stop\" -- \"$cur\") ); return 0 ;;\n\
-    config) COMPREPLY=( $(compgen -W \"show\" -- \"$cur\") ); return 0 ;;\n\
-  esac\n\
-  if [[ ${{COMP_CWORD}} -eq 1 ]]; then\n\
-    COMPREPLY=( $(compgen -W \"$commands\" -- \"$cur\") )\n\
-    return 0\n\
-  fi\n\
-  COMPREPLY=( $(compgen -W \"--format --verbose --quiet --kind --state-dir --repo --help\" -- \"$cur\") )\n\
-}}\n\
-complete -F _tekmerion_complete tekmerion\n",
-            commands = commands.join(" ")
-        )),
-        "zsh" => Ok(format!(
-            "#compdef tekmerion\n\
-# tekmerion zsh completion (generated by `tekmerion completion zsh`)\n\
-_tekmerion() {{\n\
-  local -a commands\n\
-  commands=(\n{cmds}\n  )\n\
-  _arguments '-h[help]' '--help[help]' '-V[version]' '--version[version]' \\\n\
-    '1:command:->cmd' '*::arg:->args'\n\
-  case $state in\n\
-    cmd) _describe 'command' commands ;;\n\
-    args)\n\
-      case $words[1] in\n\
-        --format) _values 'format' human json ndjson ;;\n\
-        completion) _values 'shell' bash zsh fish ;;\n\
-        runs) _values 'subcommand' list inspect resume replay stop ;;\n\
-        config) _values 'subcommand' show ;;\n\
-      esac\n\
-      ;;\n\
-  esac\n\
-}}\n\
-_tekmerion \"$@\"\n",
-            cmds = commands
-                .iter()
-                .map(|name| format!("    '{name}:{name} command'"))
-                .collect::<Vec<_>>()
-                .join("\n")
-        )),
-        "fish" => Ok(format!(
-            "# tekmerion fish completion (generated by `tekmerion completion fish`)\n\
-complete -c tekmerion -f -n '__fish_use_subcommand' -a '{}' \n\
-complete -c tekmerion -f -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish'\n\
-complete -c tekmerion -f -n '__fish_seen_subcommand_from runs' -a 'list inspect resume replay stop'\n\
-complete -c tekmerion -f -n '__fish_seen_subcommand_from config' -a 'show'\n\
-complete -c tekmerion -l format -xa 'human json ndjson'\n\
-complete -c tekmerion -l kind -xa 'auto certificate claim task evidence-bundle'\n\
-complete -c tekmerion -l color -xa 'auto always never'\n",
-            commands.join(" ")
-        )),
-        other => Err(format!(
-            "unsupported shell {other:?}; expected bash, zsh or fish"
-        )),
-    }
+    cli_discovery::generate_completion_script(shell, &commands)
 }
 
 pub fn stats_json(store: &RunStore) -> Result<Json, String> {

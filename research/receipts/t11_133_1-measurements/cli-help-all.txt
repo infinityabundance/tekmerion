@@ -1,0 +1,38 @@
+tekmerion 0.5.7 — native Rust verification & observability CLI (no Python runtime)
+
+usage: tekmerion <command> [options]
+
+  verify        Verify a native certificate, task id, claim JSON file, or evidence-bundle manifest; emits live execution events plus a completion report.
+  check         Authoritative evidence/certificate/claim checking entry point; exact alias of `verify` (same execution path, verdict and exit codes).
+  explain       Explain a committed failure/obstruction id (exact id or unique prefix) from research/failures.
+  inspect       Read-only inspection of a run id, native certificate, claim, evidence-bundle manifest or task metadata; refuses unsupported kinds.
+  status        Read-only summary of environment (doctor), local run state, verification history and committed coverage status.
+  coverage      Coverage dashboard over the real 279/898 Axis A ledger with filters, top leverage and HTML export.
+  runs          Inspect the local run journal: list | inspect <run-id> | resume <run-id> | replay <run-id> | compare <a> <b> | stop <run-id>.
+  diff          Minimal run-to-run comparison (exact alias of `runs compare`); artifact/impact diff is deferred to T11.133.9.
+  doctor        Python-free environment/toolchain/repo/schema/data/state-dir diagnostics.
+  completion    Print a shell completion script for bash, zsh or fish.
+  completions   Alias of `completion`: print a shell completion script for bash, zsh or fish.
+  capabilities  List operations, flags, schemas, error classes, exit codes, domains, architectures, guarantees, limits, recovery options and trust boundary (native Rust; no Python).
+  search        Deterministic search over committed task ids, capability names, families, architectures and semantic classifications.
+  schema        List committed schemas/*.json or show one schema by id or filename; unknown schemas fail closed with not-found.
+  config        Show project-local config, named profiles and environment diagnostics.
+  stats         Historical local run statistics from the state directory and execution profiles.
+  diagnostics   Searchable diagnostics over committed failure records and the coverage ledger.
+  deps          Proof/capability dependency exploration for a task id or capability name.
+  bench         Measure observability instrumentation overhead on a real committed certificate workload.
+  help          Show this help or help for a command (`tekmerion help verify`).
+
+global options: --repo <dir> --state-dir <dir> --config <path> --profile <name> --format human|json|ndjson
+                --verbose/-v --quiet/-q --color auto|always|never --no-color --ascii --reduced-motion
+                --help/-h --version/-V
+environment:    NO_COLOR, CI, COLUMNS, TEKMERION_STATE_DIR, TEKMERION_CONFIG, TEKMERION_PROFILE, TEKMERION_ASCII,
+                TEKMERION_REDUCED_MOTION, TEKMERION_TEST_PHASE_DELAY_MS (test fault injection)
+exit codes:     0 verified/ok, 1 disproved, 2 invalid-input, 3 not-found, 4 unknown-operation,
+                5 unsupported/refused, 6 inconclusive, 7 interrupted, 8 resource-exhausted, 70 internal
+examples:
+  tekmerion verify tests/fixtures/native/add_comm_8.cert
+  tekmerion verify tests/fixtures/native/sub_add_64.cert --format ndjson
+  tekmerion coverage --arch x86 --status official_accepted
+  tekmerion doctor --format json
+  tekmerion explain 0180002735f9

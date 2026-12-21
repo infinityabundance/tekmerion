@@ -1,0 +1,86 @@
+{
+  "$id": "tekmerion.capabilities-cli/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion CLI capabilities manifest (v1)",
+  "description": "Versioned machine-readable integration manifest emitted by `tekmerion capabilities --format json`. Existing T11.130 keys are stable; discovery, domains, architectures, methods, limits, guarantees, recovery and next-action keys are additive.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "api_version",
+    "operations",
+    "error_codes",
+    "exit_codes",
+    "authority",
+    "schemas",
+    "trust_boundary",
+    "interface",
+    "domains",
+    "architectures",
+    "construction_methods",
+    "verification_methods",
+    "resource_limits",
+    "guarantees",
+    "limitations",
+    "recovery",
+    "next_actions",
+    "resolution_policy",
+    "internal_commands"
+  ],
+  "properties": {
+    "api_version": { "type": "string", "minLength": 1 },
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "arguments", "summary"],
+        "properties": {
+          "name": { "type": "string" },
+          "arguments": { "type": "array", "items": { "type": "string" } },
+          "summary": { "type": "string" }
+        }
+      }
+    },
+    "error_codes": { "type": "array", "items": { "type": "string" } },
+    "exit_codes": { "type": "object" },
+    "authority": { "type": "object" },
+    "schemas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "path", "present", "matches_canonical"],
+        "properties": {
+          "id": { "type": "string" },
+          "path": { "type": "string" },
+          "role": { "type": "string" },
+          "present": { "type": "boolean" },
+          "matches_canonical": { "type": "boolean" }
+        }
+      }
+    },
+    "trust_boundary": { "type": "object" },
+    "interface": { "type": "object" },
+    "domains": { "type": "object" },
+    "architectures": { "type": "object" },
+    "construction_methods": { "type": "object" },
+    "verification_methods": { "type": "object" },
+    "resource_limits": { "type": "object" },
+    "guarantees": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "statement"]
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "statement"]
+      }
+    },
+    "recovery": { "type": "object" },
+    "next_actions": { "type": "array" },
+    "resolution_policy": { "type": "object" },
+    "internal_commands": { "type": "array" }
+  }
+}

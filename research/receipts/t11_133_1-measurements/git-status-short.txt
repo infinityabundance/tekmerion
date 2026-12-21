@@ -1,0 +1,9 @@
+ M schemas/tekmerion.capabilities-result.v1.json
+ M src/bin/tekmerion.rs
+ M src/tools/cli_support.rs
+ M src/tools/mod.rs
+?? research/receipts/t11_133_1-measurements/
+?? research/receipts/t11_133_1_cli_discovery.md
+?? schemas/tekmerion.capabilities-cli.v1.json
+?? src/tools/cli_discovery.rs
+?? tests/t11_133_1_cli_discovery.rs

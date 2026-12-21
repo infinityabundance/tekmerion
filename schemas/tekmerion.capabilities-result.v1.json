@@ -6,7 +6,16 @@
     "api_version": {
       "type": "string"
     },
+    "architectures": {
+      "type": "object"
+    },
     "authority": {
+      "type": "object"
+    },
+    "construction_methods": {
+      "type": "object"
+    },
+    "domains": {
       "type": "object"
     },
     "error_codes": {
@@ -18,6 +27,21 @@
     "exit_codes": {
       "type": "object"
     },
+    "guarantees": {
+      "type": "array"
+    },
+    "interface": {
+      "type": "object"
+    },
+    "internal_commands": {
+      "type": "array"
+    },
+    "limitations": {
+      "type": "array"
+    },
+    "next_actions": {
+      "type": "array"
+    },
     "operations": {
       "items": {
         "required": [
@@ -28,6 +52,15 @@
         "type": "object"
       },
       "type": "array"
+    },
+    "recovery": {
+      "type": "object"
+    },
+    "resolution_policy": {
+      "type": "object"
+    },
+    "resource_limits": {
+      "type": "object"
     },
     "schemas": {
       "items": {
@@ -42,6 +75,9 @@
       "type": "array"
     },
     "trust_boundary": {
+      "type": "object"
+    },
+    "verification_methods": {
       "type": "object"
     }
   },

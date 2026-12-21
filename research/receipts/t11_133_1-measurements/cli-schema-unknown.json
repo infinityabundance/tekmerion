@@ -1,0 +1,1 @@
+{"code":"not-found","correlation_id":null,"detail":null,"error":true,"exit_code":3,"message":"schema \"definitely.not.a/schema\" was not found under schemas/*.json (match by exact filename or $id)","recovery":"run `tekmerion schema --format json` for committed schema ids and filenames","retryable":false,"schema":"tekmerion.cli-error/1"}

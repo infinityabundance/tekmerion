@@ -1,0 +1,3 @@
+3b0f9dbb TODO: add frontier CLI and AI-native interface requirements
+efe1965d TODO: add Rust consolidation oracle parity and CLI acceptance roadmap
+68b0f849 T11.131.8c: port third test batch to native Rust

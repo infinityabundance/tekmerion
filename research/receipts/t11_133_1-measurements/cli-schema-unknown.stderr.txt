@@ -1,0 +1,2 @@
+error [not-found]: schema "definitely.not.a/schema" was not found under schemas/*.json (match by exact filename or $id)
+recovery: run `tekmerion schema --format json` for committed schema ids and filenames

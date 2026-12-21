@@ -1,0 +1,3 @@
+bash -n: ok
+zsh -n: ok
+fish -n: ok

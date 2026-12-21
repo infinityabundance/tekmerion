@@ -1,0 +1,1 @@
+cmp: capabilities alias identical; schema list alias identical; diff == runs compare; completions == completion

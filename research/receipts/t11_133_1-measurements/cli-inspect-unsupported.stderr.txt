@@ -1,0 +1,2 @@
+error [unsupported]: unrecognized file kind for /tmp/tekmerion-t11-133-unsupported.txt (expected native certificate, tekmerion.claim/1 JSON, or tekmerion.evidence-bundle/1 manifest)
+recovery: inspect supports run ids, native certificates, tekmerion.claim/1 documents, tekmerion.evidence-bundle/1 manifests and task ids

@@ -1,0 +1,1 @@
+{"code":"invalid-input","correlation_id":null,"detail":null,"error":true,"exit_code":2,"message":"empty search query","recovery":"pass a non-empty query","retryable":false,"schema":"tekmerion.cli-error/1"}

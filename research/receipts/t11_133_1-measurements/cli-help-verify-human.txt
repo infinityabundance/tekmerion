@@ -1,0 +1,40 @@
+usage: tekmerion verify <target> [options]
+
+Verify a native certificate file, task id, claim JSON file, or evidence-bundle manifest.
+Targets are auto-detected; --kind overrides. Progress/events go to stderr (and the run journal);
+stdout carries the result (human report, one canonical JSON report, or NDJSON events + report).
+
+options:
+  --kind <auto|certificate|claim|task|evidence-bundle>
+  --format <human|json|ndjson>
+  --verbose
+  --quiet
+  --memory-limit <bytes|K|M|G>
+  --cpu-limit <ms|s>
+  --timeout <ms|s>
+  --state-dir <dir>
+  --repo <dir>
+  --dry-run
+  --cache-explain
+  --pause-after <stage|role|phase>
+  --stall-ms <ms>
+  --notify
+  --detach
+  --color <auto|always|never>
+  --ascii
+  --reduced-motion
+  --profile <name>
+  --config <path>
+
+examples:
+  tekmerion verify tests/fixtures/native/add_comm_8.cert
+  tekmerion verify tests/fixtures/native/sub_add_64.cert --format json
+  tekmerion verify arm.bignum_add.BIGNUM_ADD_CORRECT --format json
+  tekmerion verify research/assessments/claims/variant-a-generalises.claim.json --format json
+  tekmerion verify tests/fixtures/native/sub_add_64.cert --format ndjson
+  tekmerion verify tests/fixtures/native/sub_add_64.cert --dry-run --format json
+  tekmerion verify tests/fixtures/native/sub_add_64.cert --timeout 5s --memory-limit 512M
+
+--timeout/--cpu-limit accept ms/s suffixes or seconds (e.g. 50ms, 5s, 5); --memory-limit accepts bytes or K/M/G suffixes.
+--memory-limit/--cpu-limit/--timeout use cooperative /proc monitoring (VmRSS, utime+stime) + stage-boundary checks; no RLIMIT_AS wrapper.
+exit codes: verified=0, refused-certificate=6 (inconclusive), unsupported=5, interrupted=7, resource-exhausted=8, invalid=2, not-found=3, internal=70
