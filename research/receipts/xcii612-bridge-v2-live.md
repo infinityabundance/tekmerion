@@ -432,3 +432,9 @@ $ git --no-pager diff --stat
 * The two excluded candidates (`sum_s11`, `sum_s20`) were identified via a
   scratch instrumented copy of the bridge; the patch is not part of any
   committed file, and the scratch logs remain under git-ignored `.bench/xcii612`.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

@@ -230,3 +230,9 @@ Blob-size check (`blob_sizes.txt`, `blob_over_limit.txt`, limit `8,388,608` byte
 - Only four targeted behavior changes were made; the large structural issues (pervasive dynamic JSON enums, stringly CLI dispatch, many unbounded `Command::new` sites, high production unwrap counts, test-helper duplication, source-text checks) remain recorded risks and were deliberately not rewritten.
 - Clippy fails on 6 pre-existing deny-by-default lints and 1,007 warnings; the default dev-profile build OOMs under 8G on this host. Neither was hidden or worked around by raising the cap; profile overrides used for tests/checks are documented above.
 - No Python runtime, network, kernel/HOL proof, sealed capture or protected answer path was invoked. `cargo`/`rustc`, `git`, `rg`, `awk` and standard shell utilities were used. No commit, push, branch switch or amend was performed.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

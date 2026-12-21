@@ -125,3 +125,9 @@ Evidence blob sizes (`new_blob_sizes.txt`, top rows):
   `PORT_INVENTORY_CHECK_OK files=322 bytes=9163054 lines=222794 json_bytes=487244 markdown_bytes=50978`.
 - Inventory: 267 ported / 55 pending. No `.py` file added, edited or deleted;
   proof consultation log remains 0 lines.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

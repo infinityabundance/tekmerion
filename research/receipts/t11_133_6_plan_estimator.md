@@ -149,3 +149,9 @@ All under `research/receipts/t11_133_6-measurements/`:
 - Phase costs, peak memory, budget likelihood and cache benefit are only meaningful relative to the bounded local profile history; unavailable signals remain explicit `available=false`/`null` with reasons.
 - `--plan` does not execute verification and never emits a verdict; `--dry-run` compatibility is preserved.
 - No commit, push, branch switch or amend was performed; changes remain uncommitted for the orchestrator.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

@@ -1,0 +1,26 @@
+ M research/receipts/ix52-two-guard-modes.md
+ M research/receipts/t11_131_8b-python-test-batch.md
+ M research/receipts/t11_131_8c-python-test-batch.md
+ M research/receipts/t11_132_1_oracle_parity.md
+ M research/receipts/t11_132_4-5-7_acceptance_independence_benchmark.md
+ M research/receipts/t11_132_6_rust_quality_audit.md
+ M research/receipts/t11_133_4_ai_contract.md
+ M research/receipts/t11_133_6_plan_estimator.md
+ M research/receipts/t11_133_7_obstruction_intelligence.md
+ M research/receipts/t11_133_8_flight_recorder.md
+ M research/receipts/t11_133_9_evidence_intelligence.md
+ M research/receipts/t11_134_1-4-7_reuse_safety.md
+ M research/receipts/xcii1b-structure-dispatch.md
+ M research/receipts/xcii364-bound-adjudication.md
+ M research/receipts/xcii453-modular-madd.md
+ M research/receipts/xcii455-modular-close.md
+ M research/receipts/xcii488-source-identity.md
+ M research/receipts/xcii612-bridge-v2-live.md
+ M research/receipts/xcii618-n25519-reduce-step.md
+ M research/receipts/xcii640-preflight-fixes.md
+ M research/receipts/xcii646-n25519-five-round.md
+ M research/receipts/xcii679-reserve2-run.md
+ M src/tools/receipt_lint.rs
+ M tests/t11_130_observability.rs
+?? research/receipts/t11_134_5-6-measurements/
+?? tests/t11_134_receipt_lint.rs

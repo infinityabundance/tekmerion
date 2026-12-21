@@ -163,3 +163,9 @@ Schema validation is exercised inside `tests/t11_133_8_flight_recorder.rs` via `
 - The critical-path tree contains no color, animation or ANSI escapes; line width follows the existing terminal-width probe (`COLUMNS`/ioctl, default 80; clamped 20–240) and the node list is capped at 128. Narrow-terminal output truncates with `...` rather than overflowing.
 - The pre-existing `t11_130_observability` host-memory doctor failure remains unchanged and is reported honestly; no thresholds or existing tests were changed.
 - No commit, push, branch switch or amend was performed; changes remain uncommitted for the orchestrator.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

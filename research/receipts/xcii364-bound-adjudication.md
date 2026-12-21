@@ -1174,3 +1174,9 @@ records the commit.
 
 This correction is itself uncommitted at the time of writing; regenerate the
 state after committing with `tools/receipt_state.sh`.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

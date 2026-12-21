@@ -183,3 +183,9 @@ existing `madd` close.
 
 Untouched, as required: no `proofs/<base>.ml`, no `.bench/ml_files/**`, no blind holdout
 `math/big` `mulAddVWW`, no `pass_close.rs`, no `TODO.md`/`CLAIMS.md`, no kernel.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

@@ -215,3 +215,9 @@ axiom mask `1,2,3`. The two ring-step helpers `ROUND_RING_ADD` and `ROUND_RING_L
 also kernel-checked. What remains outside this file (unchanged by this task) is the
 five-round Horner composition using `MOD_STEP` and the instruction-level x86 simulation
 of the reduction region; no emitter/source change was in scope for T11.104.10.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

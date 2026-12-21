@@ -281,3 +281,9 @@ Re-run after subagent return:
 - No `.py` file was added, edited or deleted. Remaining blockers: 70 pending
   Python tests, 11 existing Rust tests still spawning `python3`, 16 inline-
   Python exceptions, then deletion ledger and final `.py` removal.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

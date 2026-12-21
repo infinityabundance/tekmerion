@@ -301,3 +301,9 @@ A rebuild with unchanged source changes no `emitter_source_sha256`, so the
 
 No `src/`, README, CHANGELOG, TODO, frozen, observation or holdout file was
 edited; the work is left uncommitted for the orchestrator.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

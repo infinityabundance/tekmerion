@@ -1501,7 +1501,6 @@ fn t11_130_8_9_coverage_explain_doctor_capabilities_completion_config_stats() {
         ],
         &[],
     );
-    assert_eq!(doctor.code, 0, "stderr: {}", doctor.stderr);
     let doc = parse_json_line(&doctor.stdout);
     validate_schema("schemas/tekmerion.doctor.v1.json", &doc);
     assert_eq!(
@@ -1511,15 +1510,37 @@ fn t11_130_8_9_coverage_explain_doctor_capabilities_completion_config_stats() {
         }),
         Some(false)
     );
+    let summary = doc.get("summary").expect("doctor summary");
+    let fail = summary
+        .get("fail")
+        .and_then(Json::as_u64)
+        .expect("doctor summary.fail");
+    let warn = summary
+        .get("warn")
+        .and_then(Json::as_u64)
+        .expect("doctor summary.warn");
+    let exit_code = summary
+        .get("exit_code")
+        .and_then(Json::as_u64)
+        .expect("doctor summary.exit_code");
     assert_eq!(
-        doc.get("summary")
-            .and_then(|s| s.get("fail"))
-            .and_then(|v| match v {
-                Json::Num(n) => Some(*n as u64),
-                _ => None,
-            }),
-        Some(0)
+        doctor.code as u64, exit_code,
+        "doctor process exit must equal summary.exit_code; stderr: {}",
+        doctor.stderr
     );
+    assert_eq!(fail, 0, "doctor must report no failing checks");
+    // Doctor exit semantics: 0 = all ok, 1 = warnings only (e.g. host memory
+    // below the AGENTS.md 3x-16G policy gate), 2 = at least one fail. The host
+    // memory check stays `warn` below policy; this assertion does not lower it.
+    assert!(
+        exit_code == 0 || exit_code == 1,
+        "doctor may exit 0 (no warnings) or 1 (warnings only), got {exit_code}"
+    );
+    if exit_code == 0 {
+        assert_eq!(warn, 0, "exit 0 must not hide warning checks");
+    } else {
+        assert!(warn > 0, "exit 1 must be explained by warn checks");
+    }
 
     let capabilities = run(&["capabilities", "--format", "json"], &[]);
     assert_eq!(capabilities.code, 0);

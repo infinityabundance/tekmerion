@@ -1,0 +1,64 @@
+REFUSED receipts/ix52-two-guard-modes.md
+  76: [uncommitted-claim] the IX.52 edits are uncommitted.
+REFUSED receipts/t11_131_8b-python-test-batch.md
+  4: [uncommitted-claim] Working tree started clean at `1ef1eb19`. All changes remain uncommitted in the
+REFUSED receipts/t11_131_8c-python-test-batch.md
+  5: [uncommitted-claim] to native Rust"). All changes remain uncommitted in the working tree for
+REFUSED receipts/t11_132_1_oracle_parity.md
+  7: [uncommitted-claim] - **Changes:** left uncommitted in the working tree for orchestrator publication. The worktree contains all changes; thi
+REFUSED receipts/t11_132_4-5-7_acceptance_independence_benchmark.md
+  8: [uncommitted-claim] - **Changes:** left uncommitted in the working tree for orchestrator publication. No commit, push, branch switch or amen
+REFUSED receipts/t11_132_6_rust_quality_audit.md
+  8: [uncommitted-claim] - **Changes:** left uncommitted in the working tree for orchestrator publication. No commit, push, branch switch or amen
+REFUSED receipts/t11_133_4_ai_contract.md
+  155: [uncommitted-claim] - No commit, push, branch switch or amend was performed; changes remain uncommitted for the orchestrator.
+REFUSED receipts/t11_133_6_plan_estimator.md
+  151: [uncommitted-claim] - No commit, push, branch switch or amend was performed; changes remain uncommitted for the orchestrator.
+REFUSED receipts/t11_133_7_obstruction_intelligence.md
+  170: [uncommitted-claim] - No commit, push, branch switch or amend was performed; changes remain uncommitted for the orchestrator.
+REFUSED receipts/t11_133_8_flight_recorder.md
+  165: [uncommitted-claim] - No commit, push, branch switch or amend was performed; changes remain uncommitted for the orchestrator.
+REFUSED receipts/t11_133_9_evidence_intelligence.md
+  166: [uncommitted-claim] - No commit, push, branch switch or amend was performed; changes remain uncommitted for the orchestrator.
+REFUSED receipts/t11_134_1-4-7_reuse_safety.md
+  5: [uncommitted-claim] - **Changes:** left uncommitted in the working tree for the orchestrator. No commit, push, branch switch or amend was pe
+REFUSED receipts/xcii1b-structure-dispatch.md
+  212: [uncommitted-claim] The tree is dirty because this task's source edits are uncommitted. The runner
+REFUSED receipts/xcii364-bound-adjudication.md
+  5: [uncommitted-claim] outside this task); this follow-up is uncommitted on top of it. The earlier
+  311: [uncommitted-claim] **Base:** `staging` @ `8b060d9`; this follow-up is uncommitted.
+  506: [uncommitted-claim] **Base:** `staging` @ `4bcb043`; this follow-up is uncommitted.
+  780: [uncommitted-claim] **Base:** `staging` @ `133900c`; this follow-up is uncommitted.
+  1037: [uncommitted-claim] **Base:** `staging` @ `7ef6a90` (HEAD); this follow-up is uncommitted.
+REFUSED receipts/xcii453-modular-madd.md
+  4: [uncommitted-claim] - **Branch / HEAD:** `staging` at `b0208a6` (the change and this receipt are uncommitted;
+REFUSED receipts/xcii455-modular-close.md
+  4: [uncommitted-claim] - **Branch / HEAD:** `staging` at `bec6c5557fed24d59c7a29edf867ca35fcf4f57c` (work left uncommitted;
+REFUSED receipts/xcii488-source-identity.md
+  8: [uncommitted-claim] census regeneration. The tree is left uncommitted for the orchestrator.
+  303: [uncommitted-claim] edited; the work is left uncommitted for the orchestrator.
+REFUSED receipts/xcii612-bridge-v2-live.md
+  406: [uncommitted-claim] Working tree at the end (changes are left uncommitted for the orchestrator):
+REFUSED receipts/xcii618-n25519-reduce-step.md
+  4: [uncommitted-claim] - **Branch / HEAD:** `staging` at `8ba0cb7` (starting HEAD at dispatch; work left uncommitted).
+REFUSED receipts/xcii640-preflight-fixes.md
+  250: [uncommitted-claim] Changed tracked files (left uncommitted):
+REFUSED receipts/xcii646-n25519-five-round.md
+  5: [uncommitted-claim] `git rev-parse HEAD`; work left uncommitted).
+REFUSED receipts/xcii679-reserve2-run.md
+  353: [uncommitted-claim] ## 9. Changed / new files (left uncommitted)
+receipt_lint: 13 receipt(s) carry an appended correction (historical claims acknowledged):
+  corrected xcii184-representation.md
+  corrected xcii259-semantic-ordering.md
+  corrected xcii267-carry-graph.md
+  corrected xcii364-coefficient-parameters.md
+  corrected xcii364-go-assembly.md
+  corrected xcii364-mont-discovery.md
+  corrected xcii365-go-addmulvvw-concrete-gate.md
+  corrected xcii572-x86-p384.md
+  corrected xcii576-p384-witness.md
+  corrected xcii582-dev-recurrence.md
+  corrected xcii583-benchmark-folds.md
+  corrected xcii589-montmul-core.md
+  corrected xcii641-reserve-run.md
+receipt_lint: 22 offender(s), 13 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts

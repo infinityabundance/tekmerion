@@ -276,3 +276,9 @@ named**: from "a modular reduction of the product-plus-addend" to "`REDUCE_STEP_
 (single-round conditional value lemma) + its five-round `MOD_STEP` application + the
 instruction-level simulation", with the composition law and the two ring steps now
 kernel-checked and the reduction arithmetic confirmed by replay.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

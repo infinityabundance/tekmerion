@@ -177,3 +177,9 @@ Blob sizes (`blob_sizes.txt`) list every changed/new file with byte counts; the 
 - **Minimal existing-test update (`tests/t11_133_4_ai_contract.rs`):** the taxonomy class-count assertion was updated from 10 to 11 with `REUSED` added to the checked names; three assertions that reused a state directory but expected `outcome_class == VERIFIED` (summary vs full, `--fields`, `--explain`) now pass `--recompute` so they compare freshly executed reports. This removes the old assumption that a reused report is plain `VERIFIED`; no assertion was weakened and no fresh-report behavior changed.
 - **Scope limits:** `sealed_clean_capture`'s full sealed OCaml capture pipeline was not executed; its transcript refusal is wired and its detection is covered by the shared guard unit tests. The reserve/census gate tests use synthetic JSON/CSV fixtures rather than full committed reserve/census runs, which would require large external artifacts. No network was used.
 - **No new trusted component / dependency:** only std + existing crates; `Cargo.toml` and `Cargo.lock` untouched. The native checker verdict path is unchanged; reuse changes are confined to execution identity/reporting/gates.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

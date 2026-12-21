@@ -168,3 +168,9 @@ All under `research/receipts/t11_133_7-measurements/`:
 - Resource-exhaustion recovery is a single suggested command validated against the supported CLI surface; for memory it also checks currently available host memory and withholds a command with a reason when host state is unknown or the suggested limit is not feasible. `runs resume` cannot change a stored budget in this codebase, so it is not offered for resource exhaustion.
 - The pre-existing doctor host-memory failure remains unchanged and is reported honestly; no thresholds or existing tests were changed.
 - No commit, push, branch switch or amend was performed; changes remain uncommitted for the orchestrator.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

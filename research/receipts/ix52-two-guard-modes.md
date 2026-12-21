@@ -77,3 +77,9 @@ No sealed answer was generated. `--sealed-eval` on this tree refuses because
 - `emit_ref_proof.py` (ARM reference route) was also given the modes because it
   shares the proof-read path, although the brief named only the other two
   emitters.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

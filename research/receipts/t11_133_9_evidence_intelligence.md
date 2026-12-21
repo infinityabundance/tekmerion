@@ -164,3 +164,9 @@ All under `research/receipts/t11_133_9-measurements/`:
 - Offline `check` reuses the existing native verification path and still writes a local run journal into the chosen state directory; it requires no repository session, committed run journal or network. The acceptance test runs it from a temp working directory with a private state directory.
 - The pre-existing `t11_130_observability` host-memory doctor assertion remains unchanged and is reported honestly; no thresholds, decisions or existing tests were changed.
 - No commit, push, branch switch or amend was performed; changes remain uncommitted for the orchestrator.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

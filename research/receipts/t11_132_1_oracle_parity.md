@@ -295,3 +295,9 @@ The largest blob is `research/receipts/t11_132_1-measurements/oracle_parity_repl
 - `redteam_corpus` and `redteam_pipeline` raw outputs differ only in command-surface strings and one documented exception excerpt per suite; canonical decision records are compared byte-for-byte and the exact raw diff ledger is stored, not silently normalized.
 - Processes are run sequentially, one at a time, without network access, under bounded subprocess timeouts.
 - Agreement catches porting bugs, not correctness (Knight & Leveson 1986); the frozen Python oracles are reference oracles and never production verdict authority.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

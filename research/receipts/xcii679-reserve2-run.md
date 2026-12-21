@@ -424,3 +424,9 @@ allowed write set; it still describes the 36-task/4-spent state.
 <!-- TEKMERION_HARNESS_SESSIONS -->
 kernel_sessions=11 elapsed_s=223.677 max_session_s=69.959 nonzero_rc=0
 <!-- END TEKMERION_HARNESS_SESSIONS -->
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

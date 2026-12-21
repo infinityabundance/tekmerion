@@ -405,3 +405,9 @@ classifier or close result.
 
 None of these was performed here. The task's write set excluded the seal and
 the harness scripts, so the runner was attempted and its blocker recorded.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

@@ -8839,13 +8839,13 @@
         "research/receipts/t11_126_6-failed-construction-scaling.md",
         "research/receipts/t11_126_7-compact-evidence-infrastructure.md",
         "research/receipts/t11_126_8-architectural-doctrine.md",
+        "research/receipts/t11_134_5-6_receipt_lint_observability.md",
         "research/receipts/xcii373-receipt-state-lint.md",
         "research/receipts/xcii387-guarantees.md",
         "research/receipts/xcii435-exit-carrier.md",
-        "research/receipts/xcii439-hand-choice-recompute.md",
-        "research/receipts/xcii441-provenance.md"
+        "research/receipts/xcii439-hand-choice-recompute.md"
       ],
-      "callers_total": 135,
+      "callers_total": 136,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",

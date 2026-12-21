@@ -153,3 +153,9 @@ All under `research/receipts/t11_133_4-measurements/`:
 - `--artifact-ref` uses the local run state directory (`<state-dir>/artifacts/`) for non-verify artifact storage and the persisted journal/result/certificate digests for verify reports; a dedicated evidence-store integration/retention policy is not added here.
 - `--max-output-bytes` marker truncation writes the full payload to the artifact store when writable and otherwise reports the content-addressed digest with `artifact_ref: null`; the marker itself is always valid JSON for JSON/NDJSON output.
 - No commit, push, branch switch or amend was performed; changes remain uncommitted for the orchestrator.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

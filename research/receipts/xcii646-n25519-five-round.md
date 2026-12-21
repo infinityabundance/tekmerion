@@ -396,3 +396,9 @@ File hashes:
 658f61e9b7fa75bd4ce9461cfb6ced60bbe2532532dc121553f61f0cfef32026  tools/n25519_reduce_check.ml
 8e1dc359eb8665abd489e95c2bd0763dda30a80f27c64a797cf4684f3ef2be61  .bench/xcii646/final.log
 ```
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

@@ -245,3 +245,9 @@ Blob-size check over all new/changed files and measurement directories (`researc
 - Benchmark native binaries are unoptimized dev-profile builds because release builds exceeded the 8G cap; the select/classify regressions are reported honestly and are not hidden. Peak RSS is 0 kB for tiny bins where the 0.5 s cap.sh sampler missed the process; cap.sh elapsed is wrapper-inclusive.
 - No network, kernel, HOL Light proof, live compiler or sealed capture was run. `classify_sealed_targets` used only committed object files and `llvm-objdump`.
 - `python_runtime_gate` still has 16 documented active-shell exception lines and 11 Python-spawning Rust test files; these remain explicit blockers in the retirement plan and were not weakened.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

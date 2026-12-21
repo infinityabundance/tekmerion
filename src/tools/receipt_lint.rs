@@ -1,6 +1,13 @@
 //! `receipt_lint` — fail on hand-typed repository-state claims and receipt
 //! quality errors (T11.131.5 port of `tools/receipt_lint.py`).
 //! **Not on the verdict path.**
+//!
+//! T11.134.5 adds the native-only `uncommitted-claim` rule: a git-tracked
+//! receipt may not assert that its changes remain uncommitted unless the whole
+//! receipt carries an appended correction marker or the line is fenced,
+//! quoted, negated, or clearly historical. If the tracked-path set is
+//! unavailable (for example the target is outside a git work tree), the rule
+//! does not fire because commitment of the receipt cannot be established.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -469,6 +476,88 @@ fn backtick_paths(line: &str) -> Vec<String> {
     out
 }
 
+fn uncommitted_claim_match(plain: &str) -> bool {
+    let trimmed = plain.trim_start();
+    if trimmed.starts_with('>') {
+        return false;
+    }
+    let lower = lower_ascii(plain);
+    if !lower.contains("uncommitted") {
+        return false;
+    }
+    for negation in [
+        "no uncommitted",
+        "not uncommitted",
+        "without uncommitted",
+        "zero uncommitted",
+        "0 uncommitted",
+        "never uncommitted",
+        "non-uncommitted",
+    ] {
+        if lower.contains(negation) {
+            return false;
+        }
+    }
+    if is_git_quoting(&lower) {
+        return false;
+    }
+    for historical in [
+        "at the time",
+        "at write time",
+        "at diff time",
+        "at run time",
+        "when written",
+        "were true when written",
+        "not the current state",
+        "superseded by",
+        "orchestrator committed",
+        "committed it afterwards",
+        "committed afterwards",
+        "subsequently committed",
+        "since been committed",
+        "was committed",
+        "were committed",
+        "now committed",
+        "later committed",
+        "once committed",
+        "pre-existing",
+        "preexisting",
+        "historical",
+    ] {
+        if lower.contains(historical) {
+            return false;
+        }
+    }
+    [
+        "remain uncommitted",
+        "remains uncommitted",
+        "remained uncommitted",
+        "remaining uncommitted",
+        "left uncommitted",
+        "leave uncommitted",
+        "leaves uncommitted",
+        "leaving uncommitted",
+        "are uncommitted",
+        "is uncommitted",
+        "were uncommitted",
+        "was uncommitted",
+        "still uncommitted",
+        "kept uncommitted",
+        "keep uncommitted",
+        "stays uncommitted",
+        "stay uncommitted",
+        "tree uncommitted",
+        "work uncommitted",
+        "uncommitted for the orchestrator",
+        "uncommitted for orchestrator",
+        "uncommitted in the working tree",
+        "uncommitted in the worktree",
+        "uncommitted on the working tree",
+    ]
+    .iter()
+    .any(|needle| word_boundary_find_ci(&lower, needle))
+}
+
 fn claim_kind(line: &str, tracked: Option<&BTreeSet<String>>) -> Option<String> {
     let plain = line.replace('`', "");
     if canonical_state_match(&plain) {
@@ -479,6 +568,9 @@ fn claim_kind(line: &str, tracked: Option<&BTreeSet<String>>) -> Option<String> 
     }
     if contains_ci(&plain, "no commit or push") || contains_ci(&plain, "was not committed") {
         return Some("no-commit-claim".to_string());
+    }
+    if uncommitted_claim_match(&plain) {
+        return Some("uncommitted-claim".to_string());
     }
     if untracked_match(&plain) {
         if is_git_quoting(&plain) || historical_match(&plain) {
@@ -994,14 +1086,50 @@ pub fn find_git_root(root: &Path) -> Option<String> {
     .map(|s| s.trim().to_string())
 }
 
+fn ignored_scratch_claim(line: &str, previous: &str) -> bool {
+    let lower = lower_ascii(line);
+    let prev_lower = lower_ascii(previous);
+    let ignored_context = ["git-ignored", ".bench/", "scratch"]
+        .iter()
+        .any(|needle| lower.contains(needle) || prev_lower.contains(needle));
+    if !ignored_context {
+        return false;
+    }
+    ![
+        "changes",
+        "edits",
+        "this receipt",
+        "follow-up",
+        "this task",
+        "the work is left",
+        "tree is left",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle))
+}
+
+fn path_is_tracked(path: &Path, tracked: &BTreeSet<String>) -> bool {
+    let normalized = path.to_string_lossy().replace('\\', "/");
+    tracked.iter().any(|entry| {
+        if entry == &normalized {
+            return true;
+        }
+        !entry.is_empty() && normalized.ends_with(&format!("/{entry}"))
+    })
+}
+
 pub fn scan_file(path: &Path, tracked: Option<&BTreeSet<String>>) -> (Vec<Offence>, bool) {
     let raw = fs::read(path).unwrap_or_default();
     let text = String::from_utf8_lossy(&raw).into_owned();
     let corrected = correction_match(&text) || text.contains(CORRECTION_MARKER);
     let has_commit_evidence = commit_sha_match(&text) || git_add_match(&text);
+    let receipt_tracked = tracked
+        .map(|set| path_is_tracked(path, set))
+        .unwrap_or(false);
     let mut offences = Vec::new();
     let mut in_fence = false;
-    for (offset, line) in splitlines_py(&text).iter().enumerate() {
+    let lines = splitlines_py(&text);
+    for (offset, line) in lines.iter().enumerate() {
         let number = offset + 1;
         if is_fence(line) {
             in_fence = !in_fence;
@@ -1015,6 +1143,15 @@ pub fn scan_file(path: &Path, tracked: Option<&BTreeSet<String>>) -> (Vec<Offenc
         };
         if kind == "no-commit-claim" && !has_commit_evidence {
             continue;
+        }
+        if kind == "uncommitted-claim" {
+            if !receipt_tracked {
+                continue;
+            }
+            let previous = if offset > 0 { lines[offset - 1] } else { "" };
+            if ignored_scratch_claim(line, previous) {
+                continue;
+            }
         }
         offences.push(Offence {
             line: number,
@@ -1369,5 +1506,77 @@ mod tests {
             "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
         ));
         assert!(git_add_match("run git add x"));
+    }
+
+    #[test]
+    fn uncommitted_claim_matches_only_current_assertions() {
+        for line in [
+            "All changes remain uncommitted in the working tree.",
+            "Changes remain uncommitted.",
+            "Changes are uncommitted.",
+            "The work is left uncommitted for the orchestrator.",
+            "The subagent left the tree uncommitted.",
+        ] {
+            assert!(uncommitted_claim_match(line), "should flag: {line}");
+        }
+        for line in [
+            "No uncommitted tracked changes; the working tree was clean.",
+            "This work is uncommitted at the time of writing.",
+            "The subagent left the tree uncommitted; the orchestrator committed it afterwards.",
+            "> Changes remain uncommitted for the orchestrator.",
+            "pre-existing uncommitted work in another file",
+            "release binaries are uncommitted at run time.",
+            "Git-ignored scratch under `.bench/` is uncommitted.",
+        ] {
+            assert!(!uncommitted_claim_match(line), "should exempt: {line}");
+        }
+    }
+
+    #[test]
+    fn uncommitted_claim_requires_a_tracked_receipt_and_correction_exemption() {
+        let dir = std::env::temp_dir().join(format!(
+            "tekmerion-receipt-lint-unit-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let rel = "research/receipts/unit-fixture.md";
+        let path = dir.join(rel);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(
+            &path,
+            "All changes remain uncommitted in the working tree.\n",
+        )
+        .unwrap();
+        let mut tracked = BTreeSet::new();
+        tracked.insert(rel.to_string());
+        let (offences, corrected) = scan_file(&path, Some(&tracked));
+        assert!(!corrected);
+        assert_eq!(offences.len(), 1);
+        assert_eq!(offences[0].kind, "uncommitted-claim");
+        let (untracked_offences, _) = scan_file(&path, None);
+        assert!(untracked_offences.is_empty());
+        let (not_in_set, _) = scan_file(&path, Some(&BTreeSet::new()));
+        assert!(not_in_set.is_empty());
+
+        fs::write(
+            &path,
+            "All changes remain uncommitted in the working tree.\n\
+             <!-- receipt-state-lint: corrected -->\n",
+        )
+        .unwrap();
+        let (_, corrected) = scan_file(&path, Some(&tracked));
+        assert!(corrected);
+
+        fs::write(
+            &path,
+            "Git-ignored scratch under `.bench/x/`\n(logs and work) is uncommitted.\n",
+        )
+        .unwrap();
+        let (scratch_offences, _) = scan_file(&path, Some(&tracked));
+        assert!(scratch_offences.is_empty());
+        let _ = fs::remove_dir_all(&dir);
     }
 }

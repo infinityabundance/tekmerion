@@ -277,3 +277,9 @@ research/receipts/xcii640-preflight-fixes.md
 ?? research/receipts/xcii640-preflight-fixes.md
 ?? research/sealed/reserve1/
 ```
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.
