@@ -15,7 +15,7 @@
 | `research/receipts/t11_123_1-measurements/tomont_p384_trace_23g.json` | `10d29abaf846d4c47a49af66035273c552f72ad0157ec959753c97fe5ad00531` | 830205 | raw_measurement |
 | `research/receipts/t11_123_1-measurements/tomont_p384_trace_4g.json` | `a1afaa3d1877d5f79da2cf3d44184c9ca74c2ad6df642afd4898e1e630a063c5` | 827331 | raw_measurement |
 
-Lifecycle performance infrastructure: `research/axis-a/lifecycle-perf-receipt.json` schema=tekmerion.lifecycle-perf-receipt/v1 sha256=`6398e0dd5a551b9f03261882256abfd8682892da327fa3fa23715a383006ef07` (read-only reference)
+Lifecycle performance infrastructure: `research/axis-a/lifecycle-perf-receipt.json` schema=tekmerion.lifecycle-perf-receipt/v1 sha256=`d12e8d79eb8a70a3d0844d84814402d9032142fb20f79589814a98a772801478` (read-only reference)
 
 ## Workload peaks
 

@@ -62,9 +62,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20); T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20); T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20); T11.131 — Rust port of all Python tooling (review intake 2026-12-20). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20); T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20); T11.131 — Rust port of all Python tooling (review intake 2026-12-20); T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2059 open items in `TODO.md` (205 in review-intake sections; 33 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2068 open items in `TODO.md` (214 in review-intake sections; 28 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -81,66 +81,9 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20) | 8 | 8 | 0 | 0 | 0 | 8 |
 | T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20) | 9 | 7 | 2 | 0 | 0 | 9 |
 | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 2 | 2 | 0 | 1 | 0 | 1 |
+| T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21) | 9 | 5 | 4 | 0 | 0 | 9 |
 
 ### Current P0/P1 blockers (last four review intakes)
-
-#### T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)
-
-- **T11.127.1 (P0; [ ] todo)** Branch-53/root carry-chain elimination experiment. Step 0: dump and classify branch 53's 12 residual `bitval` atoms from `branch19_dump.txt`/`run11_dump.txt` (`rows_acc`/`tbl_ref`): record defining instruction (`adds`/`adcs`, `subs`/`sbcs`, `cmp`, `csel`/`cset`, mask) and uses; link each carry-out to next carry-in; test the expectation of one/two 6-limb chains plus a select flag. Step 1: restrict rows to the 12 carry columns, compute an integer basis of the left null space (exact Hermite/Smith normal form), apply combinations that cancel carry columns, count remaining atoms, round combined rows. Do this offline first using the `check53leaves.py`/`dfs53.py` pattern and test at the root before the first outer split. If 12 atoms drop to 2 or fewer, wire a general "eliminate binary atoms by linear algebra before splitting" step into the bridge, with certificate replay of the found multipliers. Remove `FWD_WC_TEL_2`, `FWD_WC_TEL_3` and any chain-specific code; no target, modulus, literal, or atom-name special case; keep `fwd_split_limit=4` and fail-closed refusal. Validate selftest fixtures for add/sub chains of length 2–9 with/without final select, private witness family, then development `tomont_p384`; aim for binary atoms per branch <=2, far fewer outer branches, kernel-checked verdict in minutes at ~1 GiB or less
-  - **Acceptance:** offline+production implementation/tests + dev verdict or exact blocker + measurement/gate/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.127.2 (P0; [ ] todo)** Track the proof tree, not only closed branches. Extend `tools/doctrine_
-  - **Acceptance:** tracked metrics/tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.127.3 (P0; [ ] todo)** Declared construction-boundary decision record. Write a decision record distinguishing allowed written-once knowledge (kernel, instruction semantics, primitive inference rules, general algorithms with no domain content: exact linear algebra, LP, integer rounding, unification/anti-unification, induction schema, search) from disallowed human-supplied knowledge (family-specific strategies/templates, particular-operation lemmas shaped by a known proof). Freeze the primitive set; require every capability beyond it to carry a discovery log; define a "discovered" construction level. Record the forward-Montgomery bridge's hand-written lines and telescoping advice as the wrong side of this line and plan removal of chain-specific code
-  - **Acceptance:** decision + boundary schema/check/tests + receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.127.4 (P0; [ ] todo)** Theory exploration and library learning. Collect the system's own successful certificates across instances (chains of length 2..9 from self-generated programs), anti-unify their shared shape (e.g. power-of-2^64 weighting and cancelled intermediate atoms) into a conjecture, prove the conjecture using the generic induction schema, file lemmas with a discovery log, and use library lemmas as first-class steps in later searches. Compare against QuickSpec/Hipster, DreamCoder and LEGO-Prover with actual cited sources; keep sealed provenance and no human-proof leakage
-  - **Acceptance:** prototype/library/schema/tests + measured lemma reuse or exact blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.127.5 (P0; [ ] todo)** System-generated corpus independent of human routines. Generate programs from the instruction grammar (random adds/subs with carries, selects, masks, shifts, compositions), derive each spec from the exact arithmetic oracle rather than human judgement, keep generated and private corpora separate, and raise difficulty as capability improves
-  - **Acceptance:** generator/corpus/provenance ledger/tests + measurements; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.127.6 (P0; [ ] todo)** Measurable-
-  - **Acceptance:** search prototype/metrics/tests + measured results or exact blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.127.7 (P0; [ ] todo)** Generic conditional-select and binary-product handling. Prove once by induction on n a limb-wise select lemma (select by flag b over n limbs gives val R = if b then X else D); split only on chain-out/select flags (at most 4, within `fwd_split_limit`); linearise a product b*v exactly with z >= 0, z <= v, z <= (2^64-1)*b, z >= v - (2^64-1)*(1-b). Add a chain-compression pass to `fwd_linearise_decoded` that builds the carry dataflow graph, finds maximal carry/borrow chains, replaces each with a telescope instance of its length, replaces recognised limb selects with the select lemma, allows splits only on remaining chain-out/select flags, and refuses beyond 4
-  - **Acceptance:** generic implementation/tests/measurements or exact blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.127.8 (P0; [ ] todo)** Domain-aware DSFB obstruction classification. Classify residual obstructions by the mathematical information needed to eliminate them: linear underdetermination, range ambiguity, binary ambiguity, integer ambiguity, modular ambiguity, quotient ambiguity, nonlinear ambiguity, iterative ambiguity, conditional ambiguity; map each class to candidate resolution and let residuals guide both search and calculus choice. Integrate with DSFB/defeater ledgers and separate rational obstructions from true domain obstructions
-  - **Acceptance:** classifier/ledger integration/tests + measured discovery or exact blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.127.9 (P0; [ ] todo)** Unified certified constraint-propagation engine. Propagate newly established facts incrementally to a fixed point or exact obstruction across binary, integer/divisibility, interval, affine, modular, polynomial, quotient and conditional domains; every propagated fact carries a compact independently checkable derivation; eliminate determined variables before expensive analysis and integrate with DSFB
-  - **Acceptance:** generic propagation/calculus/tests + measured reduction or exact blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.127.10 (P0; [ ] todo)** Mathematical liveness as an invariant and memory-aware schedule. Distinguish foundational immutable state, established task state, speculative state and replay frontier; define live dependency frontier L_pi(t) and peak live state M_pi = max_t sum_{v in L_pi(t)} s(v); investigate schedules minimising peak live state while controlling recomputation and preserving dependency order; connect to graph pebbling and register allocation; demonstrate lifetime properties with repeated tests
-  - **Acceptance:** liveness/scheduler prototype/report/tests or exact blockers; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.127.11 (P1; [ ] todo)** Permanent computational amplification metrics. Track structural (total/unique nodes), allocation (allocated/peak live), replay (checker work/certificate operations), representation (kernel size/ compact IR size), failure retention (post-failure live minus pre-attempt), discovery (candidate work/useful relationships), and certificate amplification (intermediate proof/final evidence); make replay amplification visible and gate regressions
-  - **Acceptance:** metrics/report/tests; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.127.12 (P1; [ ] todo)** Memory-complexity research programme. Build controlled admissible populations independently varying arithmetic width, instruction count, relationship density, coefficient size, dependency depth and speculative construction count; estimate empirical M(n) ≈ a n^k + b growth and reduce growth rate/asymptotics; evaluate 2x/5x/10x/25x/50x/100x ambitions only on completed equivalent workloads (not the incomplete 22.82 GiB run as denominator)
-  - **Acceptance:** population/growth measurement/report/ tests + measured result or exact blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.127.13 (P0; [ ] todo)** Coverage leverage and production integration. Tie every new primitive to the coverage frontier; compute prospective marginal leverage L(c)=Delta accepted/C_engineering on admissible workloads with capability interactions accounted for; document additional required capabilities and translate improvements into strict authoritative admissions toward 898/898
-  - **Acceptance:** leverage report + prospective evaluation/tests + admission progress or exact blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.127.14 (P1; [ ] todo)** Separate implementation-isolated from end-to-end architectural comparisons. Extend the measurement gate to distinguish controlled identical-workload/identical-policy implementation comparisons from end-to-end architectural comparisons (same theorem/assurance, different algorithms/certificates/strategies); require physical, managed, mathematical representation, execution, certificate, assurance, provenance and reproducibility dimensions; reject invalid comparisons automatically. Do not require identical intermediate representations where that would block evaluating better algorithms; never compare different theorem semantics
-  - **Acceptance:** gate/schema/report/tests; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 #### T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20)
 
@@ -224,11 +167,55 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** parity matrix/ benchmarks/tests/receipt; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
+#### T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21)
+
+- **T11.132.1 (P0; [ ] todo)** Freeze Python reference oracles for assurance-boundary gates. Preserve the Python implementations of sealed selectors, reserve populations, self-containment admission, proof access, the red-team corpus and pipeline, and sealed reports as read-only frozen reference oracles with a path+SHA-256 manifest; no Python file may be deleted before the dual- implementation replay passes, and the oracles may be retained permanently for these gates. Reference oracles are never production verdict authority; they run in parallel agreement checks and any disagreement fails closed
+  - **Acceptance:** oracle manifest + freeze guard + agreement protocol/tests + receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.132.2 (P0; [ ] todo)** Exhaustive recorded-input dual-implementation replay. Run the frozen Python oracle and native Rust implementation over every recorded input: every census row, every past reserve and eligibility decision, every red-team attack, every self-containment verdict, plus committed sealed/variant/template/spec fixtures. Require byte-identical stdout, stderr, exit codes, canonical JSON/Markdown artifacts, ordering and refusal classes; record any mismatch in a refusal ledger rather than silently normalizing it
+  - **Acceptance:** replay harness + compared-input manifest/counts + byte-identity receipt + mismatch report; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.132.3 (P0; [ ] todo)** Permanent admission and sealed-selection agreement gate. Keep the gate Python implementations as frozen reference oracles at least until the replay passes; then decide or implement permanent dual- implementation checking on every admission and sealed selection (shadow/oracle CI check), failing closed on disagreement. The two implementations are not fully independent authorship, but agreement catches porting bugs; record the permanence decision
+  - **Acceptance:** agreement gate/decision record/tests + receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.132.4 (P0; [ ] todo)** Migration acceptance and retirement model. Apply the six-part acceptance model to every ported module: (1) behavioural parity of meaningful assertions, (2) adversarial parity for malformed inputs, boundary conditions and negative cases, (3) evidence parity for authoritative outputs and mathematical verdicts, (4) runtime independence with no silent Python or environment dependency, (5) measured improvement in distribution complexity/overhead/maintainability, and (6) retirement of superseded implementations after equivalence. Commit a per-module matrix; do not retain two implementations indefinitely without an explicit decision
+  - **Acceptance:** matrix + retirement plan/decision + tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.132.5 (P0; [ ] todo)** Python-independent build, installation and execution gates. Verify build, install and execution in a clean environment without Python for intended production paths; add CI/hook gates asserting no Python runtime requirements in production tools, hooks, scripts and installation; keep frozen-oracle invocation isolated from production. Document supported environments and external verification dependencies
+  - **Acceptance:** clean- environment gate/CI + install/run receipt + tests; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.132.6 (P1; [ ] todo)** Idiomatic Rust quality audit of ported modules. Audit for excessive cloning, unnecessary JSON round trips, Python-style dynamic structures, unbounded subprocess execution, panics in production paths, nondeterministic iteration, excessive test duplication, fixture drift and dependency proliferation; prefer borrowing/shared ownership, typed enums and domain types, structured errors, bounded cancellation, canonical ordering and focused reusable tests. Native tests must exercise production execution paths rather than recreating production logic in helpers
+  - **Acceptance:** audit report + targeted fixes/tests + minimal-dependency justification/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.132.7 (P1; [ ] todo)** Benchmark consolidated system against the previous implementation. Measure behavioural equivalence plus wall time, startup, memory and distribution/setup complexity for the Rust system versus the previous Python implementation on representative recorded workloads; report improvements and regressions honestly with matched methodology
+  - **Acceptance:** benchmark harness/matrix/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.132.8 (P1; [ ] todo)** Polished CLI and execution-event experience. Deliver a native `tekmerion doctor` checking runtime, verification backend, certificate store, evidence integrity, resource configuration and Python-independence; and structured `tekmerion verify <target>` phases with dependency/cache
+  - **Acceptance:** CLI commands/contract/tests/demo + honest measured receipt; pushed/mirrored.
+  - **Latest progress:** progress, elapsed/ETA confidence, memory/peak and machine-readable output. Build on T11.130.13-16 without changing verdict semantics. *Acceptance:* CLI commands/contract/tests/demo + honest measured receipt; pushed/mirrored.
+  - **References:** `T11.130.13` (open)
+
+- **T11.132.9 (P1; [ ] todo)** Convert consolidation leverage into formal soundness and coverage
+  - **Acceptance:** updated priority plan + measured coverage/soundness progress or exact blockers; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.126` (not found), `T11.127` (not found)
+
 ## Dependency relationships
 
 ### Cross-references from current open items
 
-_No cross-references found in current open items._
+| Source item | Referenced item | Referenced status in TODO |
+| --- | --- | --- |
+| `T11.132.8` | `T11.130.13` | open |
+| `T11.132.9` | `T11.126` | not found |
+| `T11.132.9` | `T11.127` | not found |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 

@@ -1199,6 +1199,95 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   with `tools/cap.sh` and offline cargo settings. *Acceptance:* parity matrix/
   benchmarks/tests/receipt; pushed/mirrored.
 
+## T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21)
+
+Scope rule: no new research axis. Finish native Rust consolidation with
+behavioural parity, keep assurance-boundary reference oracles, establish
+Python-independent gates, benchmark the consolidated system, then direct the
+resulting leverage to formal soundness closure and 898/898 coverage.
+
+- [ ] **T11.132.1 (P0) Freeze Python reference oracles for assurance-boundary
+  gates.** Preserve the Python implementations of sealed selectors, reserve
+  populations, self-containment admission, proof access, the red-team corpus
+  and pipeline, and sealed reports as read-only frozen reference oracles with a
+  path+SHA-256 manifest; no Python file may be deleted before the dual-
+  implementation replay passes, and the oracles may be retained permanently for
+  these gates. Reference oracles are never production verdict authority; they
+  run in parallel agreement checks and any disagreement fails closed. *Acceptance:*
+  oracle manifest + freeze guard + agreement protocol/tests + receipt;
+  pushed/mirrored.
+
+- [ ] **T11.132.2 (P0) Exhaustive recorded-input dual-implementation replay.**
+  Run the frozen Python oracle and native Rust implementation over every
+  recorded input: every census row, every past reserve and eligibility
+  decision, every red-team attack, every self-containment verdict, plus
+  committed sealed/variant/template/spec fixtures. Require byte-identical
+  stdout, stderr, exit codes, canonical JSON/Markdown artifacts, ordering and
+  refusal classes; record any mismatch in a refusal ledger rather than
+  silently normalizing it. *Acceptance:* replay harness + compared-input
+  manifest/counts + byte-identity receipt + mismatch report; pushed/mirrored.
+
+- [ ] **T11.132.3 (P0) Permanent admission and sealed-selection agreement
+  gate.** Keep the gate Python implementations as frozen reference oracles at
+  least until the replay passes; then decide or implement permanent dual-
+  implementation checking on every admission and sealed selection (shadow/oracle
+  CI check), failing closed on disagreement. The two implementations are not
+  fully independent authorship, but agreement catches porting bugs; record the
+  permanence decision. *Acceptance:* agreement gate/decision record/tests +
+  receipt; pushed/mirrored.
+
+- [ ] **T11.132.4 (P0) Migration acceptance and retirement model.** Apply the
+  six-part acceptance model to every ported module: (1) behavioural parity of
+  meaningful assertions, (2) adversarial parity for malformed inputs, boundary
+  conditions and negative cases, (3) evidence parity for authoritative outputs
+  and mathematical verdicts, (4) runtime independence with no silent Python or
+  environment dependency, (5) measured improvement in distribution
+  complexity/overhead/maintainability, and (6) retirement of superseded
+  implementations after equivalence. Commit a per-module matrix; do not retain
+  two implementations indefinitely without an explicit decision. *Acceptance:*
+  matrix + retirement plan/decision + tests/receipt; pushed/mirrored.
+
+- [ ] **T11.132.5 (P0) Python-independent build, installation and execution
+  gates.** Verify build, install and execution in a clean environment without
+  Python for intended production paths; add CI/hook gates asserting no Python
+  runtime requirements in production tools, hooks, scripts and installation;
+  keep frozen-oracle invocation isolated from production. Document supported
+  environments and external verification dependencies. *Acceptance:* clean-
+  environment gate/CI + install/run receipt + tests; pushed/mirrored.
+
+- [ ] **T11.132.6 (P1) Idiomatic Rust quality audit of ported modules.** Audit
+  for excessive cloning, unnecessary JSON round trips, Python-style dynamic
+  structures, unbounded subprocess execution, panics in production paths,
+  nondeterministic iteration, excessive test duplication, fixture drift and
+  dependency proliferation; prefer borrowing/shared ownership, typed enums and
+  domain types, structured errors, bounded cancellation, canonical ordering and
+  focused reusable tests. Native tests must exercise production execution paths
+  rather than recreating production logic in helpers. *Acceptance:* audit
+  report + targeted fixes/tests + minimal-dependency justification/receipt;
+  pushed/mirrored.
+
+- [ ] **T11.132.7 (P1) Benchmark consolidated system against the previous
+  implementation.** Measure behavioural equivalence plus wall time, startup,
+  memory and distribution/setup complexity for the Rust system versus the
+  previous Python implementation on representative recorded workloads; report
+  improvements and regressions honestly with matched methodology. *Acceptance:*
+  benchmark harness/matrix/receipt; pushed/mirrored.
+
+- [ ] **T11.132.8 (P1) Polished CLI and execution-event experience.** Deliver a
+  native `tekmerion doctor` checking runtime, verification backend, certificate
+  store, evidence integrity, resource configuration and Python-independence;
+  and structured `tekmerion verify <target>` phases with dependency/cache
+  progress, elapsed/ETA confidence, memory/peak and machine-readable output.
+  Build on T11.130.13-16 without changing verdict semantics. *Acceptance:* CLI
+  commands/contract/tests/demo + honest measured receipt; pushed/mirrored.
+
+- [ ] **T11.132.9 (P1) Convert consolidation leverage into formal soundness and
+  coverage progress.** After parity and gates, resume the formal soundness
+  closure and 898/898 coverage programme (T11.127/T11.126 frontier work) using
+  the native architecture; do not introduce another major research axis.
+  *Acceptance:* updated priority plan + measured coverage/soundness progress or
+  exact blockers; pushed/mirrored.
+
 ## T11.130 — CLI observability follow-ups (2026-12-20)
 
 - [ ] **T11.130.13 (P1) Meet the <1% observability overhead target.** The Rust
