@@ -1,0 +1,33 @@
+{
+  "bridge_done_count": 4,
+  "bridge_entry_count": 4,
+  "compile_cap": "cap.sh: group=886506 rc=0 sampled_group_peak_rss_kb=297952 max_process_vmhwm_kb=281584 elapsed_s=7.262 rlimit_as=disabled",
+  "markers": 320,
+  "max_marker_cg_peak_bytes": [
+    364056576,
+    "phase:answer_start"
+  ],
+  "max_marker_gc_alloc_bytes": [
+    121271575968,
+    "phase:answer_end"
+  ],
+  "max_marker_gc_live_bytes": [
+    158982208,
+    "phase:answer_start"
+  ],
+  "max_marker_rss_kb": [
+    240828,
+    "bridge:combined"
+  ],
+  "patched_answer": 584295,
+  "patched_answer_sha256": "c5061e0646c0a3ac5bd660474753659ef2f2364f097dc4d9a0795056d59747ef",
+  "phase_answer": 579630,
+  "phase_answer_sha256": "2abf038df930dedcea86d6fdfce1577f0514c74545350e226b57716ea396f842",
+  "rss_summary_max_bytes": 336986112,
+  "rss_summary_max_peak_bytes": 364056576,
+  "source_json": ".bench/t11_134_14/dev_real_p384_final2.json",
+  "source_json_bytes": 2113452,
+  "transcript_sha256": "a0d0c1981d0e01796dea88b513199098e803093a55587eb6ea8e7979640a503a",
+  "verdict_checked": true,
+  "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338"
+}

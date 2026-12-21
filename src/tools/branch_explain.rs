@@ -3107,3 +3107,2069 @@ pub fn render_branch_explain_human(doc: &Json) -> String {
     }
     out
 }
+
+// ---------------------------------------------------------------------------
+// T11.134.14 stage B — bounded iterative binary-atom elimination experiment.
+// Diagnostic only; not on the verdict path. Every value is exact BigInt/
+// rational arithmetic over the committed dump; no Python, no network, no
+// atom-name/modulus/target special case. The candidate modulus is derived
+// generically as the gcd of the recorded residual coefficients on non-bad
+// atoms (the same derivation as the stage-A explainer).
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EliminationMode {
+    /// Extend the row system with exact left-nullspace combinations of rows
+    /// that cancel the current residual binary columns, then re-run the
+    /// offline unit elimination; iterate.
+    RowsHomogeneous,
+    /// Cancel the current residual's binary columns directly with an exact
+    /// affine row combination, replace the residual, and iterate.
+    ResidualAffine,
+    /// Exact linear algebra over Z/(candidate modulus): solve for integer row
+    /// multipliers making the residual's every coefficient and constant
+    /// divisible by the modulus. Generic closure check.
+    ModularClosure,
+}
+
+impl EliminationMode {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            EliminationMode::RowsHomogeneous => "rows_homogeneous",
+            EliminationMode::ResidualAffine => "residual_affine",
+            EliminationMode::ModularClosure => "modular_closure",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct EliminationConfig {
+    pub mode: EliminationMode,
+    pub max_rounds: usize,
+    pub include_fixed_rows: bool,
+    pub include_propagation: bool,
+    pub max_basis_per_round: usize,
+    pub max_new_rows_per_round: usize,
+    pub max_total_rows: usize,
+    pub max_basis_emitted: usize,
+    pub criterion_binary_threshold: usize,
+    pub max_linear_atoms: usize,
+    pub max_linear_rows: usize,
+    pub round_zero_uses_dump_residual: bool,
+    pub binary_target_includes_non_bitval: bool,
+}
+
+impl Default for EliminationConfig {
+    fn default() -> Self {
+        EliminationConfig {
+            mode: EliminationMode::RowsHomogeneous,
+            max_rounds: 12,
+            include_fixed_rows: false,
+            include_propagation: false,
+            max_basis_per_round: 64,
+            max_new_rows_per_round: 64,
+            max_total_rows: 2048,
+            max_basis_emitted: 64,
+            criterion_binary_threshold: 2,
+            max_linear_atoms: 1024,
+            max_linear_rows: 2048,
+            round_zero_uses_dump_residual: false,
+            binary_target_includes_non_bitval: false,
+        }
+    }
+}
+
+fn f_floor(value: &Frac) -> Frac {
+    let (quotient, _) = value.numerator().div_rem_floor(value.denominator());
+    Frac::from_int(&quotient)
+}
+
+fn f_ceil(value: &Frac) -> Frac {
+    let (quotient, remainder) = value.numerator().div_rem_floor(value.denominator());
+    if remainder.is_zero() {
+        Frac::from_int(&quotient)
+    } else {
+        Frac::from_int(&quotient.add(&BigInt::one()))
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct ElimRowKey {
+    terms: Vec<(i64, BigInt)>,
+    constant: BigInt,
+}
+
+fn elim_row_key(row: &Row) -> ElimRowKey {
+    let normalized = normalize_integer_row(row);
+    ElimRowKey {
+        terms: normalized.terms,
+        constant: normalized.constant,
+    }
+}
+
+fn row_is_exact_contradiction(row: &Row) -> bool {
+    row.0.is_empty() && !row.1.is_zero()
+}
+
+fn rows_have_exact_contradiction(rows: &[Row]) -> bool {
+    rows.iter().any(row_is_exact_contradiction)
+}
+
+fn normalized_to_row(normalized: &NormalizedRow) -> Row {
+    let mut terms = Terms::new();
+    for (atom, coeff) in &normalized.terms {
+        terms.set_raw(*atom, fbig(coeff));
+    }
+    (terms, fbig(&normalized.constant))
+}
+
+/// Verify that `normalized` is a nonzero rational multiple of `orig` and
+/// return that exact ratio when it holds.
+fn proportional_scale(orig: &Row, normalized: &Row) -> Option<Frac> {
+    if orig.0.is_empty() && normalized.0.is_empty() {
+        if orig.1.is_zero() && normalized.1.is_zero() {
+            return Some(fone());
+        }
+        return None;
+    }
+    let (atom, ncoeff) = normalized.0.iter().find(|(_, coeff)| !coeff.is_zero())?;
+    let ocoeff = orig.0.get(*atom).cloned().ok_or_else(|| ()).ok()?;
+    let scale = ocoeff.div(ncoeff);
+    if scale.is_zero() {
+        return None;
+    }
+    let expected_terms = scale_row(normalized, &scale);
+    if !expected_terms.0.eq_content(&orig.0) || expected_terms.1 != orig.1 {
+        return None;
+    }
+    Some(scale)
+}
+
+fn coeff_is_bad_mod(coeff: &Frac, modulus: &BigInt) -> bool {
+    if coeff.is_zero() {
+        return false;
+    }
+    let gcd_den = gcd_big(coeff.denominator(), modulus);
+    if gcd_den != BigInt::one() {
+        // A denominator sharing the candidate modulus cannot be inverted;
+        // report conservatively as bad instead of claiming divisibility.
+        return true;
+    }
+    !coeff.numerator().floor_mod(modulus).is_zero()
+}
+
+struct ResidualClassification {
+    bad_atoms: Vec<i64>,
+    bad_binary_atoms: Vec<i64>,
+    bad_binary_domain_atoms: Vec<i64>,
+    constant_bad: Option<bool>,
+    residual_divisible: bool,
+    exact_zero: bool,
+    rows_contradiction: bool,
+    closed: bool,
+}
+
+fn classify_residual(
+    parsed: &ParsedDump,
+    residual: &Row,
+    bad_set: &BTreeSet<i64>,
+    modulus: Option<&BigInt>,
+    rows: &[Row],
+) -> ResidualClassification {
+    let mut bad_atoms = Vec::new();
+    let mut bad_binary_atoms = Vec::new();
+    let mut bad_binary_domain_atoms = Vec::new();
+    for (atom, coeff) in residual.0.iter() {
+        if coeff.is_zero() {
+            continue;
+        }
+        let bad = match modulus {
+            Some(p) => coeff_is_bad_mod(coeff, p),
+            None => bad_set.contains(atom) && !coeff.is_zero(),
+        };
+        if bad {
+            bad_atoms.push(*atom);
+            if is_binary_bitval_atom(parsed, *atom) {
+                bad_binary_atoms.push(*atom);
+            }
+            if is_binary_domain(&parsed.bounds, *atom) {
+                bad_binary_domain_atoms.push(*atom);
+            }
+        }
+    }
+    let constant_bad = modulus.map(|p| coeff_is_bad_mod(&residual.1, p));
+    let exact_zero = residual.0.is_empty() && residual.1.is_zero();
+    let residual_divisible = match (modulus, constant_bad) {
+        (Some(_), Some(false)) => bad_atoms.is_empty(),
+        (None, _) => exact_zero,
+        _ => false,
+    };
+    let rows_contradiction = rows_have_exact_contradiction(rows);
+    let closed = residual_divisible || rows_contradiction;
+    ResidualClassification {
+        bad_atoms,
+        bad_binary_atoms,
+        bad_binary_domain_atoms,
+        constant_bad,
+        residual_divisible,
+        exact_zero,
+        rows_contradiction,
+        closed,
+    }
+}
+
+fn terms_of_row(row: &Row) -> Vec<(i64, Frac)> {
+    row.0
+        .iter()
+        .map(|(atom, coeff)| (*atom, coeff.clone()))
+        .collect()
+}
+
+#[derive(Clone)]
+struct PreparedRows {
+    rows: Vec<Row>,
+    _origins: Vec<String>,
+    free_atoms: HashSet<i64>,
+    fixed_meta: Vec<Json>,
+    propagation_contradiction: bool,
+    propagation_rounds: usize,
+}
+
+fn prepared_bounds(parsed: &ParsedDump) -> BTreeMap<i64, (Option<Frac>, Option<Frac>)> {
+    let mut map = BTreeMap::new();
+    for atom in parsed.bounds.sorted_keys() {
+        if let Some(bound) = parsed.bounds.get(atom) {
+            map.insert(atom, (bound.lo.clone(), bound.hi.clone()));
+        }
+    }
+    map
+}
+
+fn propagate_bounds(
+    rows: &[Row],
+    mut bounds: BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+) -> Option<(BTreeMap<i64, (Option<Frac>, Option<Frac>)>, usize)> {
+    let mut changed = true;
+    let mut rounds = 0usize;
+    while changed && rounds < 100 {
+        rounds += 1;
+        changed = false;
+        for (terms, constant) in rows.iter() {
+            for (x, kx) in terms.iter() {
+                if kx.is_zero() {
+                    continue;
+                }
+                let mut lsum = constant.clone();
+                let mut usum = constant.clone();
+                let mut okl = true;
+                let mut oku = true;
+                for (a, ka) in terms.iter() {
+                    if a == x || ka.is_zero() {
+                        continue;
+                    }
+                    let (lo, hi) = bounds.get(a).cloned().unwrap_or((None, None));
+                    if !ka.is_negative() {
+                        match lo {
+                            Some(v) => lsum = lsum.add(&ka.mul(&v)),
+                            None => okl = false,
+                        }
+                        match hi {
+                            Some(v) => usum = usum.add(&ka.mul(&v)),
+                            None => oku = false,
+                        }
+                    } else {
+                        match hi {
+                            Some(v) => lsum = lsum.add(&ka.mul(&v)),
+                            None => okl = false,
+                        }
+                        match lo {
+                            Some(v) => usum = usum.add(&ka.mul(&v)),
+                            None => oku = false,
+                        }
+                    }
+                }
+                if okl && oku {
+                    let b1 = lsum.neg().div(kx);
+                    let b2 = usum.neg().div(kx);
+                    let (min_b, max_b) = if b1 <= b2 { (&b1, &b2) } else { (&b2, &b1) };
+                    let lo_v = f_ceil(min_b);
+                    let hi_v = f_floor(max_b);
+                    let entry = bounds.entry(*x).or_insert((None, None));
+                    if entry.0.as_ref().map(|v| lo_v > *v).unwrap_or(true) {
+                        entry.0 = Some(lo_v);
+                        changed = true;
+                    }
+                    if entry.1.as_ref().map(|v| hi_v < *v).unwrap_or(true) {
+                        entry.1 = Some(hi_v);
+                        changed = true;
+                    }
+                    if let (Some(lo), Some(hi)) = (&entry.0, &entry.1) {
+                        if hi < lo {
+                            return None;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Some((bounds, rounds))
+}
+
+fn prepare_rows(parsed: &ParsedDump, config: &EliminationConfig) -> PreparedRows {
+    let mut rows = parsed.rows.clone();
+    let mut origins: Vec<String> = (0..parsed.rows.len())
+        .map(|index| format!("dump_row:{index}"))
+        .collect();
+    let mut free_atoms = derive_input_free_atoms(parsed);
+    let mut fixed_meta = Vec::new();
+    let mut propagation_contradiction = false;
+    let mut propagation_rounds = 0usize;
+    let mut existing_keys: BTreeSet<ElimRowKey> = rows.iter().map(elim_row_key).collect();
+
+    if !config.include_fixed_rows {
+        return PreparedRows {
+            rows,
+            _origins: origins,
+            free_atoms,
+            fixed_meta,
+            propagation_contradiction,
+            propagation_rounds,
+        };
+    }
+
+    // Recorded fixed values: bound singletons and forced lines.
+    let mut fixed_values: BTreeMap<i64, (Frac, String)> = BTreeMap::new();
+    if let Some(bounds) = Some(prepared_bounds(parsed)) {
+        for (atom, (lo, hi)) in bounds {
+            if let (Some(lo), Some(hi)) = (lo, hi) {
+                if lo == hi {
+                    fixed_values
+                        .entry(atom)
+                        .or_insert((lo, "bound_singleton".to_string()));
+                }
+            }
+        }
+    }
+    for (atom, value) in parsed.forced0.iter() {
+        if let Some((old, _)) = fixed_values.get(atom) {
+            if old != value {
+                propagation_contradiction = true;
+            }
+        }
+        fixed_values
+            .entry(*atom)
+            .or_insert((value.clone(), "forced_line".to_string()));
+    }
+
+    let mut add_fixed_row = |rows: &mut Vec<Row>,
+                             origins: &mut Vec<String>,
+                             existing_keys: &mut BTreeSet<ElimRowKey>,
+                             fixed_meta: &mut Vec<Json>,
+                             atom: i64,
+                             value: &Frac,
+                             kind: &str| {
+        let mut terms = Terms::new();
+        terms.set_raw(atom, fone());
+        let row = (terms, value.neg());
+        let key = elim_row_key(&row);
+        if existing_keys.insert(key) {
+            origins.push(format!("fixed:{kind}:{atom}"));
+            rows.push(row);
+            fixed_meta.push(Json::object([
+                ("atom", Json::Int(atom)),
+                ("name", Json::Str(atom_expr(parsed, atom))),
+                ("value", f_json(value)),
+                ("kind", Json::Str(kind.to_string())),
+            ]));
+        }
+    };
+
+    for (atom, (value, kind)) in fixed_values.iter() {
+        add_fixed_row(
+            &mut rows,
+            &mut origins,
+            &mut existing_keys,
+            &mut fixed_meta,
+            *atom,
+            value,
+            kind,
+        );
+    }
+
+    if config.include_propagation {
+        let mut bounds = prepared_bounds(parsed);
+        for (atom, (value, _)) in fixed_values.iter() {
+            bounds.insert(*atom, (Some(value.clone()), Some(value.clone())));
+        }
+        match propagate_bounds(&rows, bounds) {
+            None => propagation_contradiction = true,
+            Some((bounds, rounds)) => {
+                propagation_rounds = rounds;
+                for (atom, (lo, hi)) in bounds {
+                    if let (Some(lo), Some(hi)) = (lo, hi) {
+                        if lo == hi && !fixed_values.contains_key(&atom) {
+                            fixed_values.insert(atom, (lo, "propagated_singleton".to_string()));
+                        }
+                    }
+                }
+                for (atom, (value, kind)) in fixed_values.iter() {
+                    add_fixed_row(
+                        &mut rows,
+                        &mut origins,
+                        &mut existing_keys,
+                        &mut fixed_meta,
+                        *atom,
+                        value,
+                        kind,
+                    );
+                }
+            }
+        }
+    }
+
+    for atom in fixed_values.keys() {
+        free_atoms.remove(atom);
+    }
+
+    PreparedRows {
+        rows,
+        _origins: origins,
+        free_atoms,
+        fixed_meta,
+        propagation_contradiction,
+        propagation_rounds,
+    }
+}
+
+fn mod_norm(value: &BigInt, modulus: &BigInt) -> BigInt {
+    value.floor_mod(modulus)
+}
+
+fn mod_mul(a: &BigInt, b: &BigInt, modulus: &BigInt) -> BigInt {
+    a.mul(b).floor_mod(modulus)
+}
+
+fn mod_sub(a: &BigInt, b: &BigInt, modulus: &BigInt) -> BigInt {
+    mod_norm(&a.sub(b), modulus)
+}
+
+fn mod_inv(a: &BigInt, modulus: &BigInt) -> Option<BigInt> {
+    let a_mod = mod_norm(a, modulus);
+    if a_mod.is_zero() {
+        return None;
+    }
+    let mut t0 = BigInt::zero();
+    let mut t1 = BigInt::one();
+    let mut r0 = modulus.clone();
+    let mut r1 = a_mod;
+    while !r1.is_zero() {
+        let (q, r2) = r0.div_rem_floor(&r1);
+        let t2 = t0.sub(&q.mul(&t1));
+        t0 = t1;
+        t1 = t2;
+        r0 = r1;
+        r1 = r2;
+    }
+    if r0 != BigInt::one() {
+        return None;
+    }
+    Some(mod_norm(&t0, modulus))
+}
+
+fn integerize_row_mod(row: &Row, modulus: &BigInt) -> Option<(Row, BigInt)> {
+    let mut lcm = BigInt::one();
+    for (_, coeff) in row.0.iter() {
+        lcm = lcm_big(&lcm, coeff.denominator());
+    }
+    lcm = lcm_big(&lcm, row.1.denominator());
+    if lcm.is_zero() {
+        lcm = BigInt::one();
+    }
+    if gcd_big(&lcm, modulus) != BigInt::one() {
+        return None;
+    }
+    let mut terms = Terms::new();
+    for (atom, coeff) in row.0.iter() {
+        let scaled = coeff.numerator().mul(&exact_div(&lcm, coeff.denominator()));
+        if !scaled.is_zero() {
+            terms.set_raw(*atom, fbig(&scaled));
+        }
+    }
+    let constant = row.1.numerator().mul(&exact_div(&lcm, row.1.denominator()));
+    Some(((terms, fbig(&constant)), lcm))
+}
+
+const MOD_CONST_KEY: i64 = -1;
+
+fn row_mod_vector(row: &Row, modulus: &BigInt) -> Option<BTreeMap<i64, BigInt>> {
+    let mut map = BTreeMap::new();
+    for (atom, coeff) in row.0.iter() {
+        if coeff.is_zero() {
+            continue;
+        }
+        let den = coeff.denominator();
+        let gcd_den = gcd_big(den, modulus);
+        if gcd_den != BigInt::one() {
+            return None;
+        }
+        let den_inv = mod_inv(den, modulus)?;
+        let value = mod_mul(&mod_norm(coeff.numerator(), modulus), &den_inv, modulus);
+        if !value.is_zero() {
+            map.insert(*atom, value);
+        }
+    }
+    if !row.1.is_zero() {
+        let den = row.1.denominator();
+        if gcd_big(den, modulus) != BigInt::one() {
+            return None;
+        }
+        let den_inv = mod_inv(den, modulus)?;
+        let value = mod_mul(&mod_norm(row.1.numerator(), modulus), &den_inv, modulus);
+        if !value.is_zero() {
+            map.insert(MOD_CONST_KEY, value);
+        }
+    }
+    Some(map)
+}
+
+fn mod_vector_sub_scaled(
+    target: &mut BTreeMap<i64, BigInt>,
+    source: &BTreeMap<i64, BigInt>,
+    factor: &BigInt,
+    modulus: &BigInt,
+) {
+    for (key, value) in source.iter() {
+        let sub = mod_mul(factor, value, modulus);
+        let next = match target.get(key) {
+            Some(old) => mod_sub(old, &sub, modulus),
+            None => mod_norm(&sub.neg(), modulus),
+        };
+        if next.is_zero() {
+            target.remove(key);
+        } else {
+            target.insert(*key, next);
+        }
+    }
+}
+
+fn mod_weights_sub_scaled(
+    target: &mut BTreeMap<usize, BigInt>,
+    source: &BTreeMap<usize, BigInt>,
+    factor: &BigInt,
+    modulus: &BigInt,
+) {
+    for (key, value) in source.iter() {
+        let sub = mod_mul(factor, value, modulus);
+        let next = match target.get(key) {
+            Some(old) => mod_sub(old, &sub, modulus),
+            None => mod_norm(&sub.neg(), modulus),
+        };
+        if next.is_zero() {
+            target.remove(key);
+        } else {
+            target.insert(*key, next);
+        }
+    }
+}
+
+struct ModBasisEntry {
+    vec: BTreeMap<i64, BigInt>,
+    weights: BTreeMap<usize, BigInt>,
+}
+
+fn modular_closure_solve(
+    parsed: &ParsedDump,
+    rows: &[Row],
+    residual: &Row,
+    modulus: &BigInt,
+    config: &EliminationConfig,
+) -> Result<Json, BranchExplainError> {
+    if rows.len() > config.max_linear_rows || parsed.atoms.len() > config.max_linear_atoms {
+        return Ok(Json::object([
+            ("available", Json::Bool(false)),
+            (
+                "reason",
+                Json::Str(format!(
+                    "bounded linear cap exceeded (rows={} limit={}, atoms={} limit={})",
+                    rows.len(),
+                    config.max_linear_rows,
+                    parsed.atoms.len(),
+                    config.max_linear_atoms
+                )),
+            ),
+        ]));
+    }
+    let mut cleared_rows: Vec<Row> = Vec::with_capacity(rows.len());
+    let mut row_scales: Vec<BigInt> = Vec::with_capacity(rows.len());
+    for (index, row) in rows.iter().enumerate() {
+        let Some((cleared, scale)) = integerize_row_mod(row, modulus) else {
+            return Ok(Json::object([
+                ("available", Json::Bool(false)),
+                (
+                    "reason",
+                    Json::Str(format!(
+                        "row {index} has a coefficient denominator sharing the candidate modulus; refusing modular closure"
+                    )),
+                ),
+            ]));
+        };
+        cleared_rows.push(cleared);
+        row_scales.push(scale);
+    }
+    let Some(residual_vec) = row_mod_vector(residual, modulus) else {
+        return Ok(Json::object([
+            ("available", Json::Bool(false)),
+            (
+                "reason",
+                Json::Str(
+                    "residual has a coefficient denominator sharing the candidate modulus; refusing modular closure"
+                        .to_string(),
+                ),
+            ),
+        ]));
+    };
+
+    let mut basis: BTreeMap<i64, ModBasisEntry> = BTreeMap::new();
+    let mut row_reduction_failures = 0usize;
+    for (index, row) in cleared_rows.iter().enumerate() {
+        let Some(mut vec) = row_mod_vector(row, modulus) else {
+            row_reduction_failures += 1;
+            continue;
+        };
+        let mut weights: BTreeMap<usize, BigInt> = BTreeMap::new();
+        weights.insert(index, BigInt::one());
+        loop {
+            let pivot_key = vec.keys().copied().find(|key| basis.contains_key(key));
+            let Some(key) = pivot_key else {
+                break;
+            };
+            let factor = vec.get(&key).cloned().unwrap_or_else(BigInt::zero);
+            let entry = &basis[&key];
+            mod_vector_sub_scaled(&mut vec, &entry.vec, &factor, modulus);
+            mod_weights_sub_scaled(&mut weights, &entry.weights, &factor, modulus);
+        }
+        if vec.is_empty() {
+            continue;
+        }
+        let pivot = *vec.keys().next().unwrap();
+        let pivot_coeff = vec[&pivot].clone();
+        let Some(inv) = mod_inv(&pivot_coeff, modulus) else {
+            return Ok(Json::object([
+                ("available", Json::Bool(false)),
+                (
+                    "reason",
+                    Json::Str(format!(
+                        "non-invertible pivot at row {index} (modulus is not coprime to the pivot); refusing"
+                    )),
+                ),
+            ]));
+        };
+        if inv != BigInt::one() {
+            let keys: Vec<i64> = vec.keys().copied().collect();
+            for key in keys {
+                let value = mod_mul(&vec[&key], &inv, modulus);
+                if value.is_zero() {
+                    vec.remove(&key);
+                } else {
+                    vec.insert(key, value);
+                }
+            }
+            let weight_keys: Vec<usize> = weights.keys().copied().collect();
+            for key in weight_keys {
+                let value = mod_mul(&weights[&key], &inv, modulus);
+                if value.is_zero() {
+                    weights.remove(&key);
+                } else {
+                    weights.insert(key, value);
+                }
+            }
+        }
+        basis.insert(pivot, ModBasisEntry { vec, weights });
+    }
+
+    let mut rem = residual_vec;
+    let mut used_weights: BTreeMap<usize, BigInt> = BTreeMap::new();
+    loop {
+        let pivot_key = rem.keys().copied().find(|key| basis.contains_key(key));
+        let Some(key) = pivot_key else {
+            break;
+        };
+        let factor = rem.get(&key).cloned().unwrap_or_else(BigInt::zero);
+        let entry = &basis[&key];
+        mod_vector_sub_scaled(&mut rem, &entry.vec, &factor, modulus);
+        mod_weights_add_scaled(&mut used_weights, &entry.weights, &factor, modulus);
+    }
+
+    let half = modulus.floor_div(&BigInt::from_i64(2));
+    if !rem.is_empty() {
+        let remainder_keys: Vec<i64> = rem.keys().copied().collect();
+        let remainder_json: Vec<Json> = remainder_keys
+            .iter()
+            .take(64)
+            .map(|key| {
+                if *key == MOD_CONST_KEY {
+                    Json::object([
+                        ("atom", Json::Null),
+                        ("name", Json::Str("constant".to_string())),
+                    ])
+                } else {
+                    atom_ref_json(parsed, *key)
+                }
+            })
+            .collect();
+        return Ok(Json::object([
+            ("available", Json::Bool(true)),
+            ("closed", Json::Bool(false)),
+            (
+                "status",
+                Json::Str("not_in_row_span_mod_candidate_modulus".to_string()),
+            ),
+            ("basis_dimension", Json::UInt(basis.len() as u64)),
+            ("rows", Json::UInt(rows.len() as u64)),
+            (
+                "row_reduction_failures",
+                Json::UInt(row_reduction_failures as u64),
+            ),
+            (
+                "remainder_nonzero_count",
+                Json::UInt(remainder_keys.len() as u64),
+            ),
+            (
+                "remainder_entries_emitted",
+                Json::UInt(remainder_json.len() as u64),
+            ),
+            ("remainder_entries", Json::Arr(remainder_json)),
+        ]));
+    }
+
+    // residual = sum used_weights_i * cleared_row_i (mod p), so adding
+    // -used_weights to the residual cancels every coefficient modulo p.
+    let mut multipliers: Vec<(usize, Frac)> = Vec::new();
+    let mut certificate_json = Vec::new();
+    for (index, weight) in used_weights.iter() {
+        let y = mod_norm(&weight.neg(), modulus);
+        if y.is_zero() {
+            continue;
+        }
+        let centered = if y > half { y.sub(modulus) } else { y };
+        // cleared_row = row_scale * original_row, so the exact multiplier on
+        // the original working row is centered * row_scale.
+        let original_multiplier = centered.mul(&row_scales[*index]);
+        multipliers.push((*index, fbig(&original_multiplier)));
+        certificate_json.push(Json::object([
+            ("row_id", Json::UInt(*index as u64)),
+            ("multiplier", Json::Str(original_multiplier.to_string())),
+            ("centered_mod_modulus", Json::Str(centered.to_string())),
+            (
+                "row_scale_for_integerisation",
+                Json::Str(row_scales[*index].to_string()),
+            ),
+            ("origin", Json::Str(format!("working_row:{index}"))),
+        ]));
+    }
+    let combined = combine_rows(&multipliers, rows);
+    let recomputed = combine_rows(&multipliers, rows);
+    let exact_identity = recomputed.0.eq_content(&combined.0) && recomputed.1 == combined.1;
+    let new_residual = add_rows(residual, &combined);
+    let bad_set: BTreeSet<i64> = parsed.bad.iter().copied().collect();
+    let stats_after = classify_residual(parsed, &new_residual, &bad_set, Some(modulus), rows);
+    let exact_integer = new_residual.0.iter().all(|(_, coeff)| f_is_integer(coeff))
+        && f_is_integer(&new_residual.1);
+    let all_divisible = exact_integer
+        && new_residual
+            .0
+            .iter()
+            .all(|(_, coeff)| coeff.numerator().floor_mod(modulus).is_zero())
+        && new_residual.1.numerator().floor_mod(modulus).is_zero();
+    let closed = stats_after.closed && all_divisible;
+    Ok(Json::object([
+        ("available", Json::Bool(true)),
+        ("closed", Json::Bool(closed)),
+        (
+            "status",
+            Json::Str(
+                if closed {
+                    "closed_by_exact_modular_row_combination"
+                } else {
+                    "modular_combination_did_not_verify"
+                }
+                .to_string(),
+            ),
+        ),
+        ("basis_dimension", Json::UInt(basis.len() as u64)),
+        ("rows", Json::UInt(rows.len() as u64)),
+        (
+            "row_reduction_failures",
+            Json::UInt(row_reduction_failures as u64),
+        ),
+        ("multiplier_count", Json::UInt(multipliers.len() as u64)),
+        (
+            "multipliers_emitted",
+            Json::UInt(certificate_json.len() as u64),
+        ),
+        ("multipliers", Json::Arr(certificate_json)),
+        ("exact_recomputation_identity", bool_json(exact_identity)),
+        (
+            "all_coefficients_and_constant_divisible",
+            bool_json(all_divisible),
+        ),
+        (
+            "new_residual_atom_count",
+            Json::UInt(new_residual.0.len() as u64),
+        ),
+        (
+            "new_residual_bad_count",
+            Json::UInt(stats_after.bad_atoms.len() as u64),
+        ),
+        (
+            "new_residual_binary_bad_count",
+            Json::UInt(stats_after.bad_binary_atoms.len() as u64),
+        ),
+        (
+            "new_residual_binary_bad_atoms",
+            Json::Arr(
+                stats_after
+                    .bad_binary_atoms
+                    .iter()
+                    .map(|atom| atom_ref_json(parsed, *atom))
+                    .collect(),
+            ),
+        ),
+        ("new_residual_constant", f_json(&new_residual.1)),
+    ]))
+}
+
+fn mod_weights_add_scaled(
+    target: &mut BTreeMap<usize, BigInt>,
+    source: &BTreeMap<usize, BigInt>,
+    factor: &BigInt,
+    modulus: &BigInt,
+) {
+    for (key, value) in source.iter() {
+        let add = mod_mul(factor, value, modulus);
+        let next = match target.get(key) {
+            Some(old) => mod_norm(&old.add(&add), modulus),
+            None => mod_norm(&add, modulus),
+        };
+        if next.is_zero() {
+            target.remove(key);
+        } else {
+            target.insert(*key, next);
+        }
+    }
+}
+
+fn round_common_json(
+    parsed: &ParsedDump,
+    round: usize,
+    residual: &Row,
+    stats: &ResidualClassification,
+    rows_count: usize,
+    extra: Vec<(&str, Json)>,
+) -> Json {
+    let mut members: Vec<(String, Json)> = vec![
+        ("round".to_string(), Json::UInt(round as u64)),
+        ("rows_count".to_string(), Json::UInt(rows_count as u64)),
+        (
+            "residual_atom_count".to_string(),
+            Json::UInt(residual.0.len() as u64),
+        ),
+        (
+            "residual_binary_bad_count".to_string(),
+            Json::UInt(stats.bad_binary_atoms.len() as u64),
+        ),
+        (
+            "residual_binary_bad_atoms".to_string(),
+            Json::Arr(
+                stats
+                    .bad_binary_atoms
+                    .iter()
+                    .map(|atom| atom_ref_json(parsed, *atom))
+                    .collect(),
+            ),
+        ),
+        (
+            "residual_bad_count".to_string(),
+            Json::UInt(stats.bad_atoms.len() as u64),
+        ),
+        (
+            "residual_bad_atoms".to_string(),
+            Json::Arr(
+                stats
+                    .bad_atoms
+                    .iter()
+                    .map(|atom| atom_ref_json(parsed, *atom))
+                    .collect(),
+            ),
+        ),
+        (
+            "residual_constant_bad".to_string(),
+            stats.constant_bad.map(Json::Bool).unwrap_or(Json::Null),
+        ),
+        (
+            "residual_divisible".to_string(),
+            Json::Bool(stats.residual_divisible),
+        ),
+        (
+            "residual_exact_zero".to_string(),
+            Json::Bool(stats.exact_zero),
+        ),
+        (
+            "rows_exact_contradiction".to_string(),
+            Json::Bool(stats.rows_contradiction),
+        ),
+        ("closed".to_string(), Json::Bool(stats.closed)),
+        ("residual_constant".to_string(), f_json(&residual.1)),
+        (
+            "residual_terms".to_string(),
+            terms_json(parsed, &terms_of_row(residual)),
+        ),
+    ];
+    for (key, value) in extra {
+        members.push((key.to_string(), value));
+    }
+    Json::object(members)
+}
+
+#[derive(Clone)]
+struct RoundOutcome {
+    status: String,
+    closed: bool,
+    contradiction: bool,
+    criterion_binary_met: bool,
+}
+
+fn run_rows_homogeneous(
+    parsed: &ParsedDump,
+    base_residual: &Row,
+    bad_set: &BTreeSet<i64>,
+    modulus: Option<&BigInt>,
+    config: &EliminationConfig,
+    prepared: PreparedRows,
+) -> Result<(Vec<Json>, Json), BranchExplainError> {
+    let mut rows = prepared.rows;
+    let mut _origins = prepared._origins;
+    let mut free = prepared.free_atoms;
+    let mut existing_keys: BTreeSet<ElimRowKey> = rows.iter().map(elim_row_key).collect();
+    let mut rounds_json = Vec::new();
+    let mut final_status = "max_rounds".to_string();
+    let mut closed_any = prepared.propagation_contradiction;
+    let mut contradiction_any = prepared.propagation_contradiction;
+    let mut min_binary = usize::MAX;
+    let mut criterion_met = false;
+    let mut fixed_point_round: Option<usize> = None;
+    let mut total_rows_added = 0usize;
+
+    if prepared.propagation_contradiction {
+        final_status = "propagation_contradiction".to_string();
+        closed_any = true;
+        contradiction_any = true;
+        criterion_met = true;
+    }
+
+    for round in 0..config.max_rounds {
+        if closed_any && round > 0 {
+            break;
+        }
+        let (residual, pivots, rows_remaining) =
+            if round == 0 && config.round_zero_uses_dump_residual {
+                (base_residual.clone(), 0, rows.len())
+            } else {
+                unit_elim(base_residual, &rows, &free)
+            };
+        let stats = classify_residual(parsed, &residual, bad_set, modulus, &rows);
+        min_binary = min_binary.min(stats.bad_binary_atoms.len());
+        if stats.closed || stats.bad_binary_atoms.len() <= config.criterion_binary_threshold {
+            criterion_met = true;
+        }
+        let binary_atoms = if config.binary_target_includes_non_bitval {
+            stats.bad_binary_domain_atoms.clone()
+        } else {
+            stats.bad_binary_atoms.clone()
+        };
+        let mut extra: Vec<(&str, Json)> = vec![
+            ("unit_elim_pivots", Json::UInt(pivots as u64)),
+            (
+                "rows_remaining_after_unit_elim",
+                Json::UInt(rows_remaining as u64),
+            ),
+        ];
+        if stats.closed {
+            let mut outcome = RoundOutcome {
+                status: if stats.rows_contradiction {
+                    "rows_contradiction".to_string()
+                } else {
+                    "closed_residual_divisible".to_string()
+                },
+                closed: true,
+                contradiction: stats.rows_contradiction,
+                criterion_binary_met: true,
+            };
+            extra.push(("status", Json::Str(outcome.status.clone())));
+            let round_obj = round_common_json(parsed, round, &residual, &stats, rows.len(), extra);
+            rounds_json.push(round_obj);
+            final_status = outcome.status.clone();
+            closed_any = true;
+            contradiction_any |= outcome.contradiction;
+            outcome.closed = true;
+            criterion_met = true;
+            break;
+        }
+        if binary_atoms.is_empty() {
+            extra.push(("status", Json::Str("no_binary_residual_atoms".to_string())));
+            extra.push(("binary_atoms_targeted", Json::Arr(Vec::new())));
+            let round_obj = round_common_json(parsed, round, &residual, &stats, rows.len(), extra);
+            rounds_json.push(round_obj);
+            final_status = "no_binary_residual_atoms".to_string();
+            break;
+        }
+
+        let relevant: Vec<usize> = (0..rows.len())
+            .filter(|&row_index| {
+                binary_atoms.iter().any(|atom| {
+                    rows[row_index]
+                        .0
+                        .get(*atom)
+                        .map(|value| !value.is_zero())
+                        .unwrap_or(false)
+                })
+            })
+            .collect();
+        let equations: Vec<Vec<Frac>> = binary_atoms
+            .iter()
+            .map(|atom| {
+                relevant
+                    .iter()
+                    .map(|&row_index| rows[row_index].0.get(*atom).cloned().unwrap_or_else(fzero))
+                    .collect()
+            })
+            .collect();
+        let rank = if relevant.is_empty() || binary_atoms.is_empty() {
+            0
+        } else {
+            rank_of_rows(&equations, relevant.len())
+        };
+        let left_nullity = relevant.len().saturating_sub(rank);
+        let basis = if relevant.is_empty() {
+            Vec::new()
+        } else {
+            rational_nullspace_primitive(&equations, relevant.len())
+        };
+        let basis_dimension = basis.len();
+        extra.push((
+            "binary_atoms_targeted",
+            Json::Arr(
+                binary_atoms
+                    .iter()
+                    .map(|atom| atom_ref_json(parsed, *atom))
+                    .collect(),
+            ),
+        ));
+        extra.push((
+            "linear_algebra",
+            Json::object([
+                ("relevant_rows", Json::UInt(relevant.len() as u64)),
+                ("columns", Json::UInt(binary_atoms.len() as u64)),
+                ("rank", Json::UInt(rank as u64)),
+                ("left_nullity", Json::UInt(left_nullity as u64)),
+                ("basis_dimension", Json::UInt(basis_dimension as u64)),
+            ]),
+        ));
+
+        let mut entries = Vec::new();
+        let mut new_rows_added = 0usize;
+        let mut capped = false;
+        let mut duplicate_count = 0usize;
+        let mut zero_combination_count = 0usize;
+        let mut contradiction_in_round = false;
+        let mut integer_inconsistent_count = 0usize;
+        let mut basis_emitted = 0usize;
+
+        for (basis_index, vector) in basis.iter().enumerate() {
+            if basis_emitted >= config.max_basis_emitted
+                || new_rows_added >= config.max_new_rows_per_round
+                || rows.len() >= config.max_total_rows
+            {
+                capped = true;
+                break;
+            }
+            basis_emitted += 1;
+            let coeffs: Vec<(usize, Frac)> = relevant
+                .iter()
+                .zip(vector.iter())
+                .filter(|(_, multiplier)| !multiplier.is_zero())
+                .map(|(row_index, multiplier)| (*row_index, fbig(multiplier)))
+                .collect();
+            let combined = combine_rows(&coeffs, &rows);
+            let recomputed = combine_rows(&coeffs, &rows);
+            let exact_recomputation =
+                recomputed.0.eq_content(&combined.0) && recomputed.1 == combined.1;
+            let columns_zero = binary_atoms.iter().all(|atom| {
+                combined
+                    .0
+                    .get(*atom)
+                    .map(|value| value.is_zero())
+                    .unwrap_or(true)
+            });
+            let normalized = normalize_integer_row(&combined);
+            let norm_row = normalized_to_row(&normalized);
+            let scale = proportional_scale(&combined, &norm_row);
+            let normalization_verified = scale.is_some();
+            let exact_contradiction = row_is_exact_contradiction(&combined);
+            let exact_zero = norm_row.0.is_empty() && norm_row.1.is_zero();
+            if normalized.integer_inconsistent {
+                integer_inconsistent_count += 1;
+            }
+            if exact_contradiction {
+                contradiction_in_round = true;
+            }
+            let mut added = false;
+            let mut skipped_reason: Option<&str> = None;
+            if exact_contradiction {
+                skipped_reason = Some("contradiction");
+                closed_any = true;
+                contradiction_any = true;
+            } else if exact_zero {
+                zero_combination_count += 1;
+                skipped_reason = Some("zero_row");
+            } else {
+                let key = ElimRowKey {
+                    terms: normalized.terms.clone(),
+                    constant: normalized.constant.clone(),
+                };
+                if existing_keys.contains(&key) {
+                    duplicate_count += 1;
+                    skipped_reason = Some("duplicate_existing_row");
+                } else if new_rows_added >= config.max_new_rows_per_round
+                    || rows.len() >= config.max_total_rows
+                {
+                    capped = true;
+                    skipped_reason = Some("cap");
+                } else {
+                    existing_keys.insert(key);
+                    rows.push(norm_row.clone());
+                    _origins.push(format!("derived:round{round}:basis{basis_index}"));
+                    new_rows_added += 1;
+                    total_rows_added += 1;
+                    added = true;
+                }
+            }
+            let multipliers_json: Vec<Json> = coeffs
+                .iter()
+                .map(|(row_index, multiplier)| {
+                    let origin = _origins
+                        .get(*row_index)
+                        .cloned()
+                        .unwrap_or_else(|| format!("row:{row_index}"));
+                    Json::object([
+                        ("row_id", Json::UInt(*row_index as u64)),
+                        ("origin", Json::Str(origin)),
+                        ("multiplier", f_json(multiplier)),
+                    ])
+                })
+                .collect();
+            entries.push(Json::object([
+                ("basis_index", Json::UInt(basis_index as u64)),
+                (
+                    "new_row_id",
+                    if added {
+                        Json::UInt((rows.len() - 1) as u64)
+                    } else {
+                        Json::Null
+                    },
+                ),
+                ("source_rows", Json::Arr(multipliers_json)),
+                ("binary_columns_zero", bool_json(columns_zero)),
+                (
+                    "exact_recomputation_identity",
+                    bool_json(exact_recomputation),
+                ),
+                (
+                    "normalization_scale",
+                    scale.as_ref().map(f_json).unwrap_or(Json::Null),
+                ),
+                ("normalization_verified", bool_json(normalization_verified)),
+                ("combined_atom_count", Json::UInt(combined.0.len() as u64)),
+                ("combined_constant", f_json(&combined.1)),
+                (
+                    "combined_terms",
+                    terms_json(parsed, &terms_of_row(&combined)),
+                ),
+                (
+                    "normalized_terms",
+                    Json::Arr(
+                        normalized
+                            .terms
+                            .iter()
+                            .map(|(atom, coeff)| {
+                                Json::object([
+                                    ("atom", Json::Int(*atom)),
+                                    ("name", Json::Str(atom_expr(parsed, *atom))),
+                                    ("coefficient", Json::Str(coeff.to_string())),
+                                ])
+                            })
+                            .collect(),
+                    ),
+                ),
+                (
+                    "normalized_constant",
+                    Json::Str(normalized.constant.to_string()),
+                ),
+                (
+                    "lcm_denominators",
+                    Json::Str(normalized.lcm_denominators.to_string()),
+                ),
+                (
+                    "coefficient_gcd",
+                    Json::Str(normalized.coefficient_gcd.to_string()),
+                ),
+                (
+                    "integer_inconsistent",
+                    bool_json(normalized.integer_inconsistent),
+                ),
+                ("added", bool_json(added)),
+                (
+                    "skipped_reason",
+                    skipped_reason
+                        .map(|s| Json::Str(s.to_string()))
+                        .unwrap_or(Json::Null),
+                ),
+            ]));
+        }
+
+        extra.push(("basis_emitted", Json::UInt(basis_emitted as u64)));
+        extra.push(("rows_added_this_round", Json::UInt(new_rows_added as u64)));
+        extra.push(("rows_added_total", Json::UInt(total_rows_added as u64)));
+        extra.push(("duplicate_combinations", Json::UInt(duplicate_count as u64)));
+        extra.push((
+            "zero_combinations",
+            Json::UInt(zero_combination_count as u64),
+        ));
+        extra.push((
+            "integer_inconsistent_combinations",
+            Json::UInt(integer_inconsistent_count as u64),
+        ));
+        extra.push(("combinations_capped", bool_json(capped)));
+        extra.push(("combinations", Json::Arr(entries)));
+
+        let status = if contradiction_in_round {
+            "contradiction".to_string()
+        } else if capped {
+            "bounded_row_cap".to_string()
+        } else if new_rows_added == 0 {
+            "fixed_point_no_new_rows".to_string()
+        } else {
+            "added_rows".to_string()
+        };
+        extra.push(("status", Json::Str(status.clone())));
+        let round_obj = round_common_json(parsed, round, &residual, &stats, rows.len(), extra);
+        rounds_json.push(round_obj);
+        if contradiction_in_round {
+            closed_any = true;
+            contradiction_any = true;
+            criterion_met = true;
+            final_status = "contradiction".to_string();
+            break;
+        }
+        if capped {
+            final_status = "bounded_row_cap".to_string();
+            break;
+        }
+        if new_rows_added == 0 {
+            final_status = "fixed_point_no_new_rows".to_string();
+            fixed_point_round = Some(round);
+            break;
+        }
+    }
+
+    let summary = Json::object([
+        (
+            "mode",
+            Json::Str(EliminationMode::RowsHomogeneous.as_str().to_string()),
+        ),
+        ("rounds_run", Json::UInt(rounds_json.len() as u64)),
+        ("termination", Json::Str(final_status.clone())),
+        (
+            "fixed_point_round",
+            fixed_point_round
+                .map(|r| Json::UInt(r as u64))
+                .unwrap_or(Json::Null),
+        ),
+        (
+            "minimum_residual_binary_bad_count",
+            if min_binary == usize::MAX {
+                Json::Null
+            } else {
+                Json::UInt(min_binary as u64)
+            },
+        ),
+        ("rows_added_total", Json::UInt(total_rows_added as u64)),
+        ("closed", bool_json(closed_any)),
+        ("contradiction", bool_json(contradiction_any)),
+        ("criterion_binary_met", bool_json(criterion_met)),
+    ]);
+    Ok((rounds_json, summary))
+}
+
+fn run_residual_affine(
+    parsed: &ParsedDump,
+    base_residual: &Row,
+    bad_set: &BTreeSet<i64>,
+    modulus: Option<&BigInt>,
+    config: &EliminationConfig,
+    prepared: PreparedRows,
+) -> Result<(Vec<Json>, Json), BranchExplainError> {
+    let rows = prepared.rows;
+    let free = prepared.free_atoms;
+    let mut current_res = base_residual.clone();
+    let mut rounds_json = Vec::new();
+    let mut final_status = "max_rounds".to_string();
+    let mut closed_any = prepared.propagation_contradiction;
+    let mut contradiction_any = prepared.propagation_contradiction;
+    let mut min_binary = usize::MAX;
+    let mut criterion_met = false;
+    let mut seen_residuals: BTreeSet<ElimRowKey> = BTreeSet::new();
+
+    if prepared.propagation_contradiction {
+        final_status = "propagation_contradiction".to_string();
+        closed_any = true;
+        contradiction_any = true;
+        criterion_met = true;
+    }
+
+    for round in 0..config.max_rounds {
+        if closed_any && round > 0 {
+            break;
+        }
+        let stats = classify_residual(parsed, &current_res, bad_set, modulus, &rows);
+        min_binary = min_binary.min(stats.bad_binary_atoms.len());
+        if stats.closed || stats.bad_binary_atoms.len() <= config.criterion_binary_threshold {
+            criterion_met = true;
+        }
+        let binary_atoms = if config.binary_target_includes_non_bitval {
+            stats.bad_binary_domain_atoms.clone()
+        } else {
+            stats.bad_binary_atoms.clone()
+        };
+        let mut extra: Vec<(&str, Json)> = Vec::new();
+        if stats.closed {
+            extra.push(("status", Json::Str("closed_residual_divisible".to_string())));
+            let round_obj =
+                round_common_json(parsed, round, &current_res, &stats, rows.len(), extra);
+            rounds_json.push(round_obj);
+            final_status = "closed_residual_divisible".to_string();
+            closed_any = true;
+            criterion_met = true;
+            break;
+        }
+        if binary_atoms.is_empty() {
+            extra.push(("status", Json::Str("no_binary_residual_atoms".to_string())));
+            let round_obj =
+                round_common_json(parsed, round, &current_res, &stats, rows.len(), extra);
+            rounds_json.push(round_obj);
+            final_status = "no_binary_residual_atoms".to_string();
+            break;
+        }
+        let relevant: Vec<usize> = (0..rows.len())
+            .filter(|&row_index| {
+                binary_atoms.iter().any(|atom| {
+                    rows[row_index]
+                        .0
+                        .get(*atom)
+                        .map(|value| !value.is_zero())
+                        .unwrap_or(false)
+                })
+            })
+            .collect();
+        let equations: Vec<Vec<Frac>> = binary_atoms
+            .iter()
+            .map(|atom| {
+                relevant
+                    .iter()
+                    .map(|&row_index| rows[row_index].0.get(*atom).cloned().unwrap_or_else(fzero))
+                    .collect()
+            })
+            .collect();
+        let rhs: Vec<Frac> = binary_atoms
+            .iter()
+            .map(|atom| {
+                current_res
+                    .0
+                    .get(*atom)
+                    .map(|value| value.neg())
+                    .unwrap_or_else(fzero)
+            })
+            .collect();
+        let rank = if relevant.is_empty() || binary_atoms.is_empty() {
+            0
+        } else {
+            rank_of_rows(&equations, relevant.len())
+        };
+        extra.push((
+            "binary_atoms_targeted",
+            Json::Arr(
+                binary_atoms
+                    .iter()
+                    .map(|atom| atom_ref_json(parsed, *atom))
+                    .collect(),
+            ),
+        ));
+        extra.push((
+            "linear_algebra",
+            Json::object([
+                ("relevant_rows", Json::UInt(relevant.len() as u64)),
+                ("columns", Json::UInt(binary_atoms.len() as u64)),
+                ("rank", Json::UInt(rank as u64)),
+                (
+                    "nullity",
+                    Json::UInt(relevant.len().saturating_sub(rank) as u64),
+                ),
+            ]),
+        ));
+        let solution = solve_rational_system(&equations, &rhs, relevant.len());
+        let Some(solution) = solution else {
+            extra.push((
+                "status",
+                Json::Str("no_affine_cancellation_solution".to_string()),
+            ));
+            let round_obj =
+                round_common_json(parsed, round, &current_res, &stats, rows.len(), extra);
+            rounds_json.push(round_obj);
+            final_status = "no_affine_cancellation_solution".to_string();
+            break;
+        };
+        let mut common_den = BigInt::one();
+        for value in &solution {
+            common_den = lcm_big(&common_den, value.denominator());
+        }
+        let mut lambdas: Vec<BigInt> = solution
+            .iter()
+            .map(|value| {
+                value
+                    .numerator()
+                    .mul(&exact_div(&common_den, value.denominator()))
+            })
+            .collect();
+        // Reduce the common integer factor while keeping exact integer
+        // multipliers and tracking the denominator.
+        let mut common = common_den.clone();
+        for value in &lambdas {
+            common = gcd_big(&common, value);
+        }
+        if !common.is_zero() && common != BigInt::one() {
+            common_den = exact_div(&common_den, &common);
+            for value in &mut lambdas {
+                *value = exact_div(value, &common);
+            }
+        }
+        if common_den.sign() < 0 {
+            common_den = common_den.neg();
+            for value in &mut lambdas {
+                *value = value.neg();
+            }
+        }
+        let coeffs: Vec<(usize, Frac)> = relevant
+            .iter()
+            .zip(lambdas.iter())
+            .filter(|(_, multiplier)| !multiplier.is_zero())
+            .map(|(row_index, multiplier)| {
+                (
+                    *row_index,
+                    Frac::new(multiplier.clone(), common_den.clone()),
+                )
+            })
+            .collect();
+        let combo = combine_rows(&coeffs, &rows);
+        let recomputed = combine_rows(&coeffs, &rows);
+        let exact_recomputation = recomputed.0.eq_content(&combo.0) && recomputed.1 == combo.1;
+        let new_res = add_rows(&current_res, &combo);
+        let new_res_recomputed = add_rows(&current_res, &combine_rows(&coeffs, &rows));
+        let exact_identity =
+            new_res_recomputed.0.eq_content(&new_res.0) && new_res_recomputed.1 == new_res.1;
+        let columns_zero = binary_atoms.iter().all(|atom| {
+            new_res
+                .0
+                .get(*atom)
+                .map(|value| value.is_zero())
+                .unwrap_or(true)
+        });
+        let den_coprime = modulus
+            .map(|p| gcd_big(&common_den, p) == BigInt::one())
+            .unwrap_or(true);
+        let multipliers_json: Vec<Json> = coeffs
+            .iter()
+            .map(|(row_index, multiplier)| {
+                Json::object([
+                    ("row_id", Json::UInt(*row_index as u64)),
+                    (
+                        "origin",
+                        Json::Str(
+                            prepared
+                                ._origins
+                                .get(*row_index)
+                                .cloned()
+                                .unwrap_or_else(|| format!("row:{row_index}")),
+                        ),
+                    ),
+                    ("multiplier", f_json(multiplier)),
+                ])
+            })
+            .collect();
+        extra.push((
+            "affine_cancellation",
+            Json::object([
+                ("solution_exists", Json::Bool(true)),
+                ("common_denominator", Json::Str(common_den.to_string())),
+                ("denominator_coprime_to_modulus", bool_json(den_coprime)),
+                ("multiplier_count", Json::UInt(coeffs.len() as u64)),
+                ("source_rows", Json::Arr(multipliers_json)),
+                ("binary_columns_zero_after", bool_json(columns_zero)),
+                (
+                    "exact_recomputation_identity",
+                    bool_json(exact_recomputation),
+                ),
+                ("exact_new_residual_identity", bool_json(exact_identity)),
+                (
+                    "new_residual_atom_count",
+                    Json::UInt(new_res.0.len() as u64),
+                ),
+                ("new_residual_constant", f_json(&new_res.1)),
+                (
+                    "new_residual_terms",
+                    terms_json(parsed, &terms_of_row(&new_res)),
+                ),
+            ]),
+        ));
+        if !columns_zero || !exact_identity || !exact_recomputation {
+            extra.push((
+                "status",
+                Json::Str("affine_cancellation_verification_failed".to_string()),
+            ));
+            let round_obj =
+                round_common_json(parsed, round, &current_res, &stats, rows.len(), extra);
+            rounds_json.push(round_obj);
+            final_status = "affine_cancellation_verification_failed".to_string();
+            break;
+        }
+        let key = elim_row_key(&new_res);
+        if seen_residuals.contains(&key)
+            || new_res.0.eq_content(&current_res.0) && new_res.1 == current_res.1
+        {
+            extra.push((
+                "status",
+                Json::Str("fixed_point_repeated_residual".to_string()),
+            ));
+            let round_obj =
+                round_common_json(parsed, round, &current_res, &stats, rows.len(), extra);
+            rounds_json.push(round_obj);
+            final_status = "fixed_point_repeated_residual".to_string();
+            break;
+        }
+        seen_residuals.insert(key);
+        current_res = new_res;
+        extra.push((
+            "status",
+            Json::Str("affine_cancelled_binary_columns".to_string()),
+        ));
+        let round_obj = round_common_json(parsed, round, &current_res, &stats, rows.len(), extra);
+        rounds_json.push(round_obj);
+    }
+
+    let iterated_final_stats = classify_residual(parsed, &current_res, bad_set, modulus, &rows);
+    let (reduced_final, pivots, rows_remaining) = unit_elim(&current_res, &rows, &free);
+    let final_stats = classify_residual(parsed, &reduced_final, bad_set, modulus, &rows);
+    if iterated_final_stats.closed
+        || iterated_final_stats.bad_binary_atoms.len() <= config.criterion_binary_threshold
+        || final_stats.closed
+        || final_stats.bad_binary_atoms.len() <= config.criterion_binary_threshold
+    {
+        criterion_met = true;
+    }
+    if iterated_final_stats.closed || final_stats.closed {
+        closed_any = true;
+    }
+    let summary = Json::object([
+        (
+            "mode",
+            Json::Str(EliminationMode::ResidualAffine.as_str().to_string()),
+        ),
+        ("rounds_run", Json::UInt(rounds_json.len() as u64)),
+        ("termination", Json::Str(final_status)),
+        (
+            "minimum_residual_binary_bad_count",
+            if min_binary == usize::MAX {
+                Json::Null
+            } else {
+                Json::UInt(min_binary as u64)
+            },
+        ),
+        (
+            "final_iterated_residual_binary_bad_count",
+            Json::UInt(iterated_final_stats.bad_binary_atoms.len() as u64),
+        ),
+        (
+            "final_iterated_residual_bad_count",
+            Json::UInt(iterated_final_stats.bad_atoms.len() as u64),
+        ),
+        (
+            "final_iterated_residual_constant_bad",
+            iterated_final_stats
+                .constant_bad
+                .map(Json::Bool)
+                .unwrap_or(Json::Null),
+        ),
+        (
+            "final_unit_elim_residual_binary_bad_count",
+            Json::UInt(final_stats.bad_binary_atoms.len() as u64),
+        ),
+        (
+            "final_unit_elim_residual_bad_count",
+            Json::UInt(final_stats.bad_atoms.len() as u64),
+        ),
+        ("final_unit_elim_pivots", Json::UInt(pivots as u64)),
+        (
+            "final_unit_elim_rows_remaining",
+            Json::UInt(rows_remaining as u64),
+        ),
+        (
+            "final_unit_elim_residual_binary_bad_atoms",
+            Json::Arr(
+                final_stats
+                    .bad_binary_atoms
+                    .iter()
+                    .map(|atom| atom_ref_json(parsed, *atom))
+                    .collect(),
+            ),
+        ),
+        (
+            "closed",
+            bool_json(closed_any || iterated_final_stats.closed || final_stats.closed),
+        ),
+        ("contradiction", bool_json(contradiction_any)),
+        ("criterion_binary_met", bool_json(criterion_met)),
+    ]);
+    Ok((rounds_json, summary))
+}
+
+/// Run one bounded elimination experiment mode on a committed branch dump.
+pub fn run_branch_elimination_experiment(
+    path: &Path,
+    config: &EliminationConfig,
+) -> Result<Json, BranchExplainError> {
+    if let Some(reason) = py_json::guard_path_reason(path) {
+        return Err(BranchExplainError::new(
+            "refused",
+            "forbidden-path",
+            format!("refusing forbidden path {} ({reason})", path.display()),
+        )
+        .with_file(path));
+    }
+    let metadata = fs::metadata(path).map_err(|error| {
+        BranchExplainError::new(
+            "not-found",
+            "branch-dump-not-found",
+            format!("cannot stat {}: {error}", path.display()),
+        )
+        .with_file(path)
+    })?;
+    if metadata.len() as usize > MAX_DUMP_BYTES {
+        return Err(BranchExplainError::new(
+            "refused",
+            "branch-dump-too-large",
+            format!(
+                "dump {} is {} bytes, above the bounded limit {MAX_DUMP_BYTES}",
+                path.display(),
+                metadata.len()
+            ),
+        )
+        .with_file(path));
+    }
+    let bytes = fs::read(path).map_err(|error| {
+        BranchExplainError::new(
+            "invalid-input",
+            "branch-dump-unreadable",
+            format!("cannot read {}: {error}", path.display()),
+        )
+        .with_file(path)
+    })?;
+    let digest = sha256::hex(&bytes);
+    let text = String::from_utf8(bytes.clone()).map_err(|_| {
+        BranchExplainError::new(
+            "invalid-input",
+            "branch-dump-not-utf8",
+            "dump is not valid UTF-8",
+        )
+        .with_file(path)
+    })?;
+    let parsed = parse_dump_text(&text).map_err(|error| {
+        BranchExplainError::new(
+            "invalid-input",
+            "branch-dump-malformed",
+            format!("cannot parse branch dump: {error}"),
+        )
+        .with_file(path)
+    })?;
+    validate_dump(&parsed, path)?;
+    let Some(base_residual) = parsed.residual.clone() else {
+        return Ok(Json::object([
+            (
+                "schema",
+                Json::Str("tekmerion.branch-elimination-experiment/1".to_string()),
+            ),
+            (
+                "source",
+                Json::object([
+                    ("file", Json::Str(path.to_string_lossy().into_owned())),
+                    ("sha256", Json::Str(digest)),
+                    ("bytes", Json::UInt(bytes.len() as u64)),
+                ]),
+            ),
+            ("available", Json::Bool(false)),
+            ("reason", Json::Str("dump has no residual line".to_string())),
+        ]));
+    };
+    let bad_set: BTreeSet<i64> = parsed.bad.iter().copied().collect();
+    let modulus = residual_modulus_candidate(&base_residual, &bad_set);
+    let prepared = prepare_rows(&parsed, config);
+    let initial_stats = classify_residual(
+        &parsed,
+        &base_residual,
+        &bad_set,
+        modulus.as_ref(),
+        &prepared.rows,
+    );
+    let fixed_meta = Json::Arr(prepared.fixed_meta.clone());
+    let propagation_note = Json::object([
+        (
+            "ran",
+            Json::Bool(config.include_propagation && config.include_fixed_rows),
+        ),
+        ("rounds", Json::UInt(prepared.propagation_rounds as u64)),
+        (
+            "contradiction",
+            Json::Bool(prepared.propagation_contradiction),
+        ),
+    ]);
+
+    let (rounds_json, mode_summary) = match config.mode {
+        EliminationMode::RowsHomogeneous => run_rows_homogeneous(
+            &parsed,
+            &base_residual,
+            &bad_set,
+            modulus.as_ref(),
+            config,
+            prepared.clone(),
+        )?,
+        EliminationMode::ResidualAffine => run_residual_affine(
+            &parsed,
+            &base_residual,
+            &bad_set,
+            modulus.as_ref(),
+            config,
+            prepared.clone(),
+        )?,
+        EliminationMode::ModularClosure => {
+            let prepared_for_mod = prepared.clone();
+            let mut rows = prepared_for_mod.rows;
+            // Propagation contradiction is already represented by
+            // `prepared_for_mod.propagation_contradiction`; modular closure
+            // only needs the current row system.
+            let initial_for_mod =
+                classify_residual(&parsed, &base_residual, &bad_set, modulus.as_ref(), &rows);
+            if prepared_for_mod.propagation_contradiction {
+                rows.clear();
+            }
+            let closure = match modulus.as_ref() {
+                Some(p) => modular_closure_solve(&parsed, &rows, &base_residual, p, config)?,
+                None => Json::object([
+                    ("available", Json::Bool(false)),
+                    (
+                        "reason",
+                        Json::Str(
+                            "no candidate modulus could be derived from the residual".to_string(),
+                        ),
+                    ),
+                ]),
+            };
+            let closed = prepared_for_mod.propagation_contradiction
+                || closure
+                    .get("closed")
+                    .and_then(Json::as_bool)
+                    .unwrap_or(false);
+            let closed_by_binary = closed
+                || initial_for_mod.bad_binary_atoms.len() <= config.criterion_binary_threshold;
+            let summary = Json::object([
+                (
+                    "mode",
+                    Json::Str(EliminationMode::ModularClosure.as_str().to_string()),
+                ),
+                ("rounds_run", Json::UInt(1)),
+                (
+                    "termination",
+                    Json::Str(
+                        closure
+                            .get("status")
+                            .and_then(Json::as_str)
+                            .unwrap_or("modular_closure_unavailable")
+                            .to_string(),
+                    ),
+                ),
+                (
+                    "initial_binary_bad_count",
+                    Json::UInt(initial_for_mod.bad_binary_atoms.len() as u64),
+                ),
+                ("closed", bool_json(closed)),
+                (
+                    "contradiction",
+                    bool_json(prepared_for_mod.propagation_contradiction),
+                ),
+                ("criterion_binary_met", bool_json(closed_by_binary)),
+                ("closure", closure),
+            ]);
+            (Vec::new(), summary)
+        }
+    };
+
+    let closed = mode_summary
+        .get("closed")
+        .and_then(Json::as_bool)
+        .unwrap_or(false);
+    let criterion_met = mode_summary
+        .get("criterion_binary_met")
+        .and_then(Json::as_bool)
+        .unwrap_or(false);
+    let min_binary = mode_summary
+        .get("minimum_residual_binary_bad_count")
+        .cloned()
+        .unwrap_or(Json::Null);
+
+    Ok(Json::object([
+        (
+            "schema",
+            Json::Str("tekmerion.branch-elimination-experiment/1".to_string()),
+        ),
+        (
+            "source",
+            Json::object([
+                ("file", Json::Str(path.to_string_lossy().into_owned())),
+                ("sha256", Json::Str(digest)),
+                ("bytes", Json::UInt(bytes.len() as u64)),
+                (
+                    "header",
+                    Json::object(
+                        parsed
+                            .header
+                            .iter()
+                            .map(|(key, value)| (key.clone(), Json::Str(value.clone()))),
+                    ),
+                ),
+            ]),
+        ),
+        ("mode", Json::Str(config.mode.as_str().to_string())),
+        (
+            "config",
+            Json::object([
+                ("max_rounds", Json::UInt(config.max_rounds as u64)),
+                ("include_fixed_rows", Json::Bool(config.include_fixed_rows)),
+                ("include_propagation", Json::Bool(config.include_propagation)),
+                (
+                    "max_basis_per_round",
+                    Json::UInt(config.max_basis_per_round as u64),
+                ),
+                (
+                    "max_new_rows_per_round",
+                    Json::UInt(config.max_new_rows_per_round as u64),
+                ),
+                ("max_total_rows", Json::UInt(config.max_total_rows as u64)),
+                (
+                    "criterion_binary_threshold",
+                    Json::UInt(config.criterion_binary_threshold as u64),
+                ),
+                (
+                    "round_zero_uses_dump_residual",
+                    Json::Bool(config.round_zero_uses_dump_residual),
+                ),
+                (
+                    "binary_target_includes_non_bitval",
+                    Json::Bool(config.binary_target_includes_non_bitval),
+                ),
+            ]),
+        ),
+        (
+            "candidate_modulus",
+            match modulus.as_ref() {
+                Some(p) => Json::object([
+                    ("available", Json::Bool(true)),
+                    ("value", Json::Str(p.to_string())),
+                    (
+                        "source",
+                        Json::Str(
+                            "gcd of recorded residual coefficients on non-bad atoms"
+                                .to_string(),
+                        ),
+                    ),
+                ]),
+                None => Json::object([
+                    ("available", Json::Bool(false)),
+                    (
+                        "reason",
+                        Json::Str(
+                            "no nonzero modulus candidate could be derived from the recorded residual coefficients on non-bad atoms"
+                                .to_string(),
+                        ),
+                    ),
+                ]),
+            },
+        ),
+        (
+            "initial_state",
+            Json::object([
+                ("dump_rows", Json::UInt(parsed.rows.len() as u64)),
+                ("working_rows", Json::UInt(prepared.rows.len() as u64)),
+                (
+                    "working_rows_note",
+                    Json::Str(
+                        "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+                            .to_string(),
+                    ),
+                ),
+                ("fixed_rows_added", Json::UInt(fixed_meta.as_array().map(|v| v.len() as u64).unwrap_or(0))),
+                ("fixed_rows", fixed_meta),
+                ("propagation", propagation_note),
+                ("free_atoms", Json::Arr({
+                    let mut atoms: Vec<i64> = prepared.free_atoms.iter().copied().collect();
+                    atoms.sort_unstable();
+                    atoms
+                        .iter()
+                        .map(|atom| atom_ref_json(&parsed, *atom))
+                        .collect()
+                })),
+                (
+                    "residual_binary_bad_count",
+                    Json::UInt(initial_stats.bad_binary_atoms.len() as u64),
+                ),
+                (
+                    "residual_binary_bad_atoms",
+                    Json::Arr(
+                        initial_stats
+                            .bad_binary_atoms
+                            .iter()
+                            .map(|atom| atom_ref_json(&parsed, *atom))
+                            .collect(),
+                    ),
+                ),
+                (
+                    "residual_bad_count",
+                    Json::UInt(initial_stats.bad_atoms.len() as u64),
+                ),
+                (
+                    "residual_constant_bad",
+                    initial_stats.constant_bad.map(Json::Bool).unwrap_or(Json::Null),
+                ),
+            ]),
+        ),
+        (
+            "rounds",
+            Json::Arr(rounds_json),
+        ),
+        ("result", mode_summary),
+        (
+            "criterion",
+            Json::object([
+                ("statement", Json::Str(format!(
+                    "residual binary bitval count <= {} or branch closes (divisible residual / contradiction)",
+                    config.criterion_binary_threshold
+                ))),
+                ("binary_threshold", Json::UInt(config.criterion_binary_threshold as u64)),
+                ("met", bool_json(criterion_met)),
+                ("closed", bool_json(closed)),
+                ("minimum_residual_binary_bad_count", min_binary),
+            ]),
+        ),
+        (
+            "root_state_reconstruction",
+            Json::object([
+                ("possible", Json::Bool(false)),
+                (
+                    "available_from_dump",
+                    Json::Arr(vec![
+                        Json::Str("atom expressions and ids".to_string()),
+                        Json::Str("linear rows with exact integer/rational coefficients".to_string()),
+                        Json::Str("atom interval bounds".to_string()),
+                        Json::Str("recorded forced atom values".to_string()),
+                        Json::Str("split atom list and bad atom list".to_string()),
+                        Json::Str("recorded residual linear form and constant".to_string()),
+                        Json::Str("header counts and tag (e.g. split_refuse)".to_string()),
+                    ]),
+                ),
+                (
+                    "not_in_dump",
+                    Json::Arr(vec![
+                        Json::Str("branch index and the earlier outer-split decisions".to_string()),
+                        Json::Str("original target/goal expression before the first outer split".to_string()),
+                        Json::Str("decoded instruction mnemonics".to_string()),
+                        Json::Str("which recorded forced values came from split pins versus propagation".to_string()),
+                        Json::Str("the row/propagation state at the root before any outer split".to_string()),
+                    ]),
+                ),
+                (
+                    "note",
+                    Json::Str(
+                        "The committed dump is a branch snapshot. The pre-first-split root state cannot be reconstructed from it without fabricating earlier branch pins or the original goal; this experiment analyses the committed snapshot only (with or without the recorded fixed rows, as configured)."
+                            .to_string(),
+                    ),
+                ),
+            ]),
+        ),
+        (
+            "authority",
+            Json::Str(
+                "bounded exact BigInt/rational experiment over a read-only committed branch dump; diagnostic only, not on the verdict path"
+                    .to_string(),
+            ),
+        ),
+    ]))
+}
+
+pub fn render_branch_elimination_human(doc: &Json) -> String {
+    let mut out = String::new();
+    out.push_str(&format!(
+        "branch-elimination experiment: mode={} file={}\n",
+        json_str(doc.get("mode")),
+        doc.get("source")
+            .and_then(|source| source.get("file"))
+            .and_then(Json::as_str)
+            .unwrap_or("?")
+    ));
+    if let Some(initial) = doc.get("initial_state") {
+        out.push_str(&format!(
+            "  initial: rows={} binary_bad={} bad={} constant_bad={}\n",
+            json_str(initial.get("working_rows")),
+            json_str(initial.get("residual_binary_bad_count")),
+            json_str(initial.get("residual_bad_count")),
+            json_str(initial.get("residual_constant_bad"))
+        ));
+    }
+    if let Some(Json::Arr(rounds)) = doc.get("rounds") {
+        for round in rounds {
+            out.push_str(&format!(
+                "  round {}: binary_bad={} bad={} constant_bad={} closed={} status={}\n",
+                json_str(round.get("round")),
+                json_str(round.get("residual_binary_bad_count")),
+                json_str(round.get("residual_bad_count")),
+                json_str(round.get("residual_constant_bad")),
+                json_str(round.get("closed")),
+                json_str(round.get("status"))
+            ));
+        }
+    }
+    if let Some(criterion) = doc.get("criterion") {
+        out.push_str(&format!(
+            "  criterion: met={} closed={} min_binary={}\n",
+            json_str(criterion.get("met")),
+            json_str(criterion.get("closed")),
+            json_str(criterion.get("minimum_residual_binary_bad_count"))
+        ));
+    }
+    out
+}

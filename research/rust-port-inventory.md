@@ -215,7 +215,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tests/test_attempt_budget.py` | 879 | 36833 | `tests` | T11.131.8 | P0 | pending | 7 | `tests/test_attempt_budget.rs` |
 | `tests/test_bounded_parallel.py` | 609 | 24014 | `tests` | T11.131.8 | P0 | pending | 3 | `tests/test_bounded_parallel.rs` |
 | `tests/test_bridge_cache_retention.py` | 190 | 7707 | `tests` | T11.131.8 | P0 | ported | 6 | `tests/t11_131_8b_python_test_batch.rs` |
-| `tests/test_bridge_fwd_cert.py` | 472 | 19604 | `tests` | T11.131.8 | P0 | pending | 9 | `tests/test_bridge_fwd_cert.rs` |
+| `tests/test_bridge_fwd_cert.py` | 472 | 19604 | `tests` | T11.131.8 | P0 | pending | 10 | `tests/test_bridge_fwd_cert.rs` |
 | `tests/test_cap_rss.py` | 735 | 29244 | `tests` | T11.131.8 | P0 | pending | 15 | `tests/test_cap_rss.rs` |
 | `tests/test_cargo_guard.py` | 240 | 9021 | `tests` | T11.131.8 | P0 | ported | 9 | `tests/t11_131_8c_python_test_batch.rs` |
 | `tests/test_clean_provenance_status.py` | 256 | 11085 | `tests` | T11.131.8 | P0 | ported | 3 | `tests/t11_131_8a_python_test_batch.rs` |
@@ -401,7 +401,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/todo_index.py` | 313 | 10921 | `governance` | T11.131.5 | P0 | ported | 10 | `src/bin/todo_index.rs` |
 | `tools/todo_lint.py` | 129 | 4597 | `governance` | T11.131.5 | P0 | ported | 11 | `src/bin/todo_lint.rs` |
 | `tools/todo_split.py` | 256 | 9119 | `governance` | T11.131.5 | P0 | ported | 8 | `src/bin/todo_split.rs` |
-| `tools/tomont_memory_diagnosis.py` | 1139 | 50498 | `measurement` | T11.131.3 | P0 | ported | 31 | `src/bin/tomont_memory_diagnosis.rs` |
+| `tools/tomont_memory_diagnosis.py` | 1139 | 50498 | `measurement` | T11.131.3 | P0 | ported | 32 | `src/bin/tomont_memory_diagnosis.rs` |
 | `tools/validate_barrier_manifest.py` | 195 | 6620 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 8 | `src/bin/validate_barrier_manifest.rs` |
 | `tools/variant_manifest.py` | 612 | 25940 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 17 | `src/bin/variant_manifest.rs` |
 | `tools/variant_target_manifest.py` | 1440 | 58219 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 8 | `src/bin/variant_target_manifest.rs` |

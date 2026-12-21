@@ -1,0 +1,2386 @@
+{
+  "branch19_affine.json": {
+    "config": {
+      "binary_target_includes_non_bitval": false,
+      "criterion_binary_threshold": 2,
+      "include_fixed_rows": false,
+      "include_propagation": false,
+      "max_basis_per_round": 64,
+      "max_new_rows_per_round": 64,
+      "max_rounds": 8,
+      "max_total_rows": 2048,
+      "round_zero_uses_dump_residual": false
+    },
+    "criterion": {
+      "binary_threshold": 2,
+      "closed": false,
+      "met": false,
+      "minimum_residual_binary_bad_count": 5,
+      "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+    },
+    "initial": {
+      "dump_rows": 264,
+      "fixed_rows": [],
+      "fixed_rows_added": 0,
+      "free_atoms": [
+        {
+          "atom": 231,
+          "name": "&(val a_4)"
+        },
+        {
+          "atom": 233,
+          "name": "&(val a_3)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 238,
+          "name": "&(val a_1)"
+        },
+        {
+          "atom": 241,
+          "name": "&(val a_0)"
+        },
+        {
+          "atom": 253,
+          "name": "&(val a_5)"
+        }
+      ],
+      "propagation": {
+        "contradiction": false,
+        "ran": false,
+        "rounds": 0
+      },
+      "residual_bad_count": 13,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 89,
+          "name": "&(bitval carry_s138)"
+        },
+        {
+          "atom": 107,
+          "name": "&(bitval carry_s126)"
+        },
+        {
+          "atom": 213,
+          "name": "&(bitval carry_s48)"
+        },
+        {
+          "atom": 150,
+          "name": "&(bitval carry_s95)"
+        },
+        {
+          "atom": 175,
+          "name": "&(bitval carry_s77)"
+        },
+        {
+          "atom": 177,
+          "name": "&(bitval carry_s76)"
+        },
+        {
+          "atom": 191,
+          "name": "&(bitval carry_s65)"
+        },
+        {
+          "atom": 193,
+          "name": "&(bitval carry_s64)"
+        },
+        {
+          "atom": 218,
+          "name": "&(bitval carry_s46)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        }
+      ],
+      "residual_binary_bad_count": 12,
+      "residual_constant_bad": true,
+      "working_rows": 264,
+      "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+    },
+    "mode": "residual_affine",
+    "result": {
+      "closed": false,
+      "contradiction": false,
+      "criterion_binary_met": false,
+      "final_iterated_residual_bad_count": 13,
+      "final_iterated_residual_binary_bad_count": 6,
+      "final_iterated_residual_constant_bad": true,
+      "final_unit_elim_pivots": 210,
+      "final_unit_elim_residual_bad_count": 4,
+      "final_unit_elim_residual_binary_bad_atoms": [
+        {
+          "atom": 89,
+          "name": "&(bitval carry_s138)"
+        },
+        {
+          "atom": 107,
+          "name": "&(bitval carry_s126)"
+        },
+        {
+          "atom": 213,
+          "name": "&(bitval carry_s48)"
+        }
+      ],
+      "final_unit_elim_residual_binary_bad_count": 3,
+      "final_unit_elim_rows_remaining": 54,
+      "minimum_residual_binary_bad_count": 5,
+      "mode": "residual_affine",
+      "rounds_run": 3,
+      "termination": "fixed_point_repeated_residual"
+    },
+    "rounds": [
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": 12,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": 12,
+        "related_rows": 20,
+        "residual_bad_count": 13,
+        "residual_binary_bad_count": 12,
+        "residual_constant_bad": true,
+        "round": 0,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "affine_cancelled_binary_columns"
+      },
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": 5,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": 5,
+        "related_rows": 14,
+        "residual_bad_count": 14,
+        "residual_binary_bad_count": 5,
+        "residual_constant_bad": true,
+        "round": 1,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "affine_cancelled_binary_columns"
+      },
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": 6,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": 6,
+        "related_rows": 16,
+        "residual_bad_count": 13,
+        "residual_binary_bad_count": 6,
+        "residual_constant_bad": true,
+        "round": 2,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "fixed_point_repeated_residual"
+      }
+    ],
+    "source_sha256": "6a46ce3cc2f992810f928ee207ba66a9037332c65200c0991bb7db491b0c519b"
+  },
+  "branch19_modular.json": {
+    "config": {
+      "binary_target_includes_non_bitval": false,
+      "criterion_binary_threshold": 2,
+      "include_fixed_rows": false,
+      "include_propagation": false,
+      "max_basis_per_round": 64,
+      "max_new_rows_per_round": 64,
+      "max_rounds": 12,
+      "max_total_rows": 2048,
+      "round_zero_uses_dump_residual": false
+    },
+    "criterion": {
+      "binary_threshold": 2,
+      "closed": false,
+      "met": false,
+      "minimum_residual_binary_bad_count": null,
+      "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+    },
+    "initial": {
+      "dump_rows": 264,
+      "fixed_rows": [],
+      "fixed_rows_added": 0,
+      "free_atoms": [
+        {
+          "atom": 231,
+          "name": "&(val a_4)"
+        },
+        {
+          "atom": 233,
+          "name": "&(val a_3)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 238,
+          "name": "&(val a_1)"
+        },
+        {
+          "atom": 241,
+          "name": "&(val a_0)"
+        },
+        {
+          "atom": 253,
+          "name": "&(val a_5)"
+        }
+      ],
+      "propagation": {
+        "contradiction": false,
+        "ran": false,
+        "rounds": 0
+      },
+      "residual_bad_count": 13,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 89,
+          "name": "&(bitval carry_s138)"
+        },
+        {
+          "atom": 107,
+          "name": "&(bitval carry_s126)"
+        },
+        {
+          "atom": 213,
+          "name": "&(bitval carry_s48)"
+        },
+        {
+          "atom": 150,
+          "name": "&(bitval carry_s95)"
+        },
+        {
+          "atom": 175,
+          "name": "&(bitval carry_s77)"
+        },
+        {
+          "atom": 177,
+          "name": "&(bitval carry_s76)"
+        },
+        {
+          "atom": 191,
+          "name": "&(bitval carry_s65)"
+        },
+        {
+          "atom": 193,
+          "name": "&(bitval carry_s64)"
+        },
+        {
+          "atom": 218,
+          "name": "&(bitval carry_s46)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        }
+      ],
+      "residual_binary_bad_count": 12,
+      "residual_constant_bad": true,
+      "working_rows": 264,
+      "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+    },
+    "mode": "modular_closure",
+    "result": {
+      "closed": false,
+      "closure": {
+        "available": true,
+        "basis_dimension": 211,
+        "closed": false,
+        "remainder_entries": [
+          {
+            "atom": 92,
+            "name": "&(bitval carry_s137)"
+          },
+          {
+            "atom": 107,
+            "name": "&(bitval carry_s126)"
+          },
+          {
+            "atom": 109,
+            "name": "&(bitval carry_s125)"
+          },
+          {
+            "atom": 136,
+            "name": "&(bitval carry_s106)"
+          },
+          {
+            "atom": 152,
+            "name": "&(bitval carry_s94)"
+          },
+          {
+            "atom": 179,
+            "name": "&(bitval carry_s75)"
+          },
+          {
+            "atom": 196,
+            "name": "&(bitval carry_s63)"
+          },
+          {
+            "atom": 198,
+            "name": "&(val sum_s60)"
+          },
+          {
+            "atom": 204,
+            "name": "&(bitval carry_s59)"
+          },
+          {
+            "atom": 223,
+            "name": "&(bitval carry_s42)"
+          },
+          {
+            "atom": 230,
+            "name": "&(bitval carry_s36)"
+          },
+          {
+            "atom": 240,
+            "name": "&(bitval carry_s32)"
+          },
+          {
+            "atom": 263,
+            "name": "&(bitval carry_s7)"
+          },
+          {
+            "atom": 264,
+            "name": "&(val sum_s7)"
+          },
+          {
+            "atom": 265,
+            "name": "&a"
+          },
+          {
+            "atom": 276,
+            "name": "&(val (word_sub (word 0) sum_s141))"
+          },
+          {
+            "atom": 285,
+            "name": "&(val (word_sub (word 0) sum_s51))"
+          },
+          {
+            "atom": 288,
+            "name": "&(val (word_sub (word 0) sum_s81))"
+          },
+          {
+            "atom": 293,
+            "name": "&(val (word_subword sum_s23 (0,32)))"
+          },
+          {
+            "atom": 294,
+            "name": "&(val (word_subword sum_s53 (0,32)))"
+          }
+        ],
+        "remainder_entries_emitted": 20,
+        "remainder_nonzero_count": 20,
+        "row_reduction_failures": 0,
+        "rows": 264,
+        "status": "not_in_row_span_mod_candidate_modulus"
+      },
+      "contradiction": false,
+      "criterion_binary_met": false,
+      "initial_binary_bad_count": 12,
+      "mode": "modular_closure",
+      "rounds_run": 1,
+      "termination": "not_in_row_span_mod_candidate_modulus"
+    },
+    "rounds": [],
+    "source_sha256": "6a46ce3cc2f992810f928ee207ba66a9037332c65200c0991bb7db491b0c519b"
+  },
+  "branch19_rows_raw.json": {
+    "config": {
+      "binary_target_includes_non_bitval": false,
+      "criterion_binary_threshold": 2,
+      "include_fixed_rows": false,
+      "include_propagation": false,
+      "max_basis_per_round": 64,
+      "max_new_rows_per_round": 64,
+      "max_rounds": 8,
+      "max_total_rows": 2048,
+      "round_zero_uses_dump_residual": true
+    },
+    "criterion": {
+      "binary_threshold": 2,
+      "closed": false,
+      "met": false,
+      "minimum_residual_binary_bad_count": 3,
+      "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+    },
+    "initial": {
+      "dump_rows": 264,
+      "fixed_rows": [],
+      "fixed_rows_added": 0,
+      "free_atoms": [
+        {
+          "atom": 231,
+          "name": "&(val a_4)"
+        },
+        {
+          "atom": 233,
+          "name": "&(val a_3)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 238,
+          "name": "&(val a_1)"
+        },
+        {
+          "atom": 241,
+          "name": "&(val a_0)"
+        },
+        {
+          "atom": 253,
+          "name": "&(val a_5)"
+        }
+      ],
+      "propagation": {
+        "contradiction": false,
+        "ran": false,
+        "rounds": 0
+      },
+      "residual_bad_count": 13,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 89,
+          "name": "&(bitval carry_s138)"
+        },
+        {
+          "atom": 107,
+          "name": "&(bitval carry_s126)"
+        },
+        {
+          "atom": 213,
+          "name": "&(bitval carry_s48)"
+        },
+        {
+          "atom": 150,
+          "name": "&(bitval carry_s95)"
+        },
+        {
+          "atom": 175,
+          "name": "&(bitval carry_s77)"
+        },
+        {
+          "atom": 177,
+          "name": "&(bitval carry_s76)"
+        },
+        {
+          "atom": 191,
+          "name": "&(bitval carry_s65)"
+        },
+        {
+          "atom": 193,
+          "name": "&(bitval carry_s64)"
+        },
+        {
+          "atom": 218,
+          "name": "&(bitval carry_s46)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        }
+      ],
+      "residual_binary_bad_count": 12,
+      "residual_constant_bad": true,
+      "working_rows": 264,
+      "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+    },
+    "mode": "rows_homogeneous",
+    "result": {
+      "closed": false,
+      "contradiction": false,
+      "criterion_binary_met": false,
+      "fixed_point_round": 1,
+      "minimum_residual_binary_bad_count": 3,
+      "mode": "rows_homogeneous",
+      "rounds_run": 2,
+      "rows_added_total": 8,
+      "termination": "fixed_point_no_new_rows"
+    },
+    "rounds": [
+      {
+        "basis_emitted": 8,
+        "closed": false,
+        "columns": 12,
+        "combinations_capped": false,
+        "duplicate_combinations": 0,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 8,
+        "rank": 12,
+        "related_rows": 20,
+        "residual_bad_count": 13,
+        "residual_binary_bad_count": 12,
+        "residual_constant_bad": true,
+        "round": 0,
+        "rows_added_this_round": 8,
+        "rows_added_total": 8,
+        "status": "added_rows"
+      },
+      {
+        "basis_emitted": 3,
+        "closed": false,
+        "columns": 3,
+        "combinations_capped": false,
+        "duplicate_combinations": 3,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 3,
+        "rank": 3,
+        "related_rows": 6,
+        "residual_bad_count": 4,
+        "residual_binary_bad_count": 3,
+        "residual_constant_bad": false,
+        "round": 1,
+        "rows_added_this_round": 0,
+        "rows_added_total": 8,
+        "status": "fixed_point_no_new_rows"
+      }
+    ],
+    "source_sha256": "6a46ce3cc2f992810f928ee207ba66a9037332c65200c0991bb7db491b0c519b"
+  },
+  "run11_affine.json": {
+    "config": {
+      "binary_target_includes_non_bitval": false,
+      "criterion_binary_threshold": 2,
+      "include_fixed_rows": false,
+      "include_propagation": false,
+      "max_basis_per_round": 64,
+      "max_new_rows_per_round": 64,
+      "max_rounds": 8,
+      "max_total_rows": 2048,
+      "round_zero_uses_dump_residual": false
+    },
+    "criterion": {
+      "binary_threshold": 2,
+      "closed": false,
+      "met": false,
+      "minimum_residual_binary_bad_count": 6,
+      "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+    },
+    "initial": {
+      "dump_rows": 305,
+      "fixed_rows": [],
+      "fixed_rows_added": 0,
+      "free_atoms": [
+        {
+          "atom": 231,
+          "name": "&(val a_4)"
+        },
+        {
+          "atom": 233,
+          "name": "&(val a_3)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 238,
+          "name": "&(val a_1)"
+        },
+        {
+          "atom": 241,
+          "name": "&(val a_0)"
+        },
+        {
+          "atom": 253,
+          "name": "&(val a_5)"
+        }
+      ],
+      "propagation": {
+        "contradiction": false,
+        "ran": false,
+        "rounds": 0
+      },
+      "residual_bad_count": 16,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 218,
+          "name": "&(bitval carry_s46)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 236,
+          "name": "&(bitval carry_s30)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        },
+        {
+          "atom": 109,
+          "name": "&(bitval carry_s125)"
+        },
+        {
+          "atom": 136,
+          "name": "&(bitval carry_s106)"
+        },
+        {
+          "atom": 152,
+          "name": "&(bitval carry_s94)"
+        },
+        {
+          "atom": 196,
+          "name": "&(bitval carry_s63)"
+        },
+        {
+          "atom": 223,
+          "name": "&(bitval carry_s42)"
+        },
+        {
+          "atom": 240,
+          "name": "&(bitval carry_s32)"
+        }
+      ],
+      "residual_binary_bad_count": 12,
+      "residual_constant_bad": false,
+      "working_rows": 305,
+      "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+    },
+    "mode": "residual_affine",
+    "result": {
+      "closed": false,
+      "contradiction": false,
+      "criterion_binary_met": false,
+      "final_iterated_residual_bad_count": 32,
+      "final_iterated_residual_binary_bad_count": 7,
+      "final_iterated_residual_constant_bad": false,
+      "final_unit_elim_pivots": 233,
+      "final_unit_elim_residual_bad_count": 18,
+      "final_unit_elim_residual_binary_bad_atoms": [
+        {
+          "atom": 53,
+          "name": "&(bitval carry_s166)"
+        },
+        {
+          "atom": 26,
+          "name": "&(bitval carry_s185)"
+        },
+        {
+          "atom": 4,
+          "name": "&(bitval carry_s197)"
+        },
+        {
+          "atom": 28,
+          "name": "&(bitval carry_s184)"
+        },
+        {
+          "atom": 7,
+          "name": "&(bitval carry_s196)"
+        },
+        {
+          "atom": 70,
+          "name": "&(bitval carry_s154)"
+        },
+        {
+          "atom": 73,
+          "name": "&(bitval carry_s153)"
+        },
+        {
+          "atom": 114,
+          "name": "&(bitval carry_s123)"
+        },
+        {
+          "atom": 117,
+          "name": "&(bitval carry_s122)"
+        },
+        {
+          "atom": 141,
+          "name": "&(bitval carry_s102)"
+        },
+        {
+          "atom": 144,
+          "name": "&(bitval carry_s100)"
+        },
+        {
+          "atom": 158,
+          "name": "&(bitval carry_s92)"
+        },
+        {
+          "atom": 163,
+          "name": "&(bitval carry_s89)"
+        },
+        {
+          "atom": 165,
+          "name": "&(bitval carry_s88)"
+        },
+        {
+          "atom": 0,
+          "name": "&(bitval carry_s198)"
+        }
+      ],
+      "final_unit_elim_residual_binary_bad_count": 15,
+      "final_unit_elim_rows_remaining": 72,
+      "minimum_residual_binary_bad_count": 6,
+      "mode": "residual_affine",
+      "rounds_run": 4,
+      "termination": "fixed_point_repeated_residual"
+    },
+    "rounds": [
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": 12,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": 12,
+        "related_rows": 21,
+        "residual_bad_count": 16,
+        "residual_binary_bad_count": 12,
+        "residual_constant_bad": false,
+        "round": 0,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "affine_cancelled_binary_columns"
+      },
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": 7,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": 7,
+        "related_rows": 21,
+        "residual_bad_count": 27,
+        "residual_binary_bad_count": 7,
+        "residual_constant_bad": false,
+        "round": 1,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "affine_cancelled_binary_columns"
+      },
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": 6,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": 6,
+        "related_rows": 19,
+        "residual_bad_count": 30,
+        "residual_binary_bad_count": 6,
+        "residual_constant_bad": false,
+        "round": 2,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "affine_cancelled_binary_columns"
+      },
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": 7,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": 7,
+        "related_rows": 29,
+        "residual_bad_count": 32,
+        "residual_binary_bad_count": 7,
+        "residual_constant_bad": false,
+        "round": 3,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "fixed_point_repeated_residual"
+      }
+    ],
+    "source_sha256": "f1948bcb5d24789f2f6949ec0d39172f5d18d1f69559f6be4ad801d68092e6a0"
+  },
+  "run11_fixture_copy_rows_raw.json": {
+    "config": {
+      "binary_target_includes_non_bitval": false,
+      "criterion_binary_threshold": 2,
+      "include_fixed_rows": false,
+      "include_propagation": false,
+      "max_basis_per_round": 64,
+      "max_new_rows_per_round": 64,
+      "max_rounds": 8,
+      "max_total_rows": 2048,
+      "round_zero_uses_dump_residual": true
+    },
+    "criterion": {
+      "binary_threshold": 2,
+      "closed": false,
+      "met": true,
+      "minimum_residual_binary_bad_count": 0,
+      "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+    },
+    "initial": {
+      "dump_rows": 305,
+      "fixed_rows": [],
+      "fixed_rows_added": 0,
+      "free_atoms": [
+        {
+          "atom": 231,
+          "name": "&(val a_4)"
+        },
+        {
+          "atom": 233,
+          "name": "&(val a_3)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 238,
+          "name": "&(val a_1)"
+        },
+        {
+          "atom": 241,
+          "name": "&(val a_0)"
+        },
+        {
+          "atom": 253,
+          "name": "&(val a_5)"
+        }
+      ],
+      "propagation": {
+        "contradiction": false,
+        "ran": false,
+        "rounds": 0
+      },
+      "residual_bad_count": 16,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 218,
+          "name": "&(bitval carry_s46)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 236,
+          "name": "&(bitval carry_s30)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        },
+        {
+          "atom": 109,
+          "name": "&(bitval carry_s125)"
+        },
+        {
+          "atom": 136,
+          "name": "&(bitval carry_s106)"
+        },
+        {
+          "atom": 152,
+          "name": "&(bitval carry_s94)"
+        },
+        {
+          "atom": 196,
+          "name": "&(bitval carry_s63)"
+        },
+        {
+          "atom": 223,
+          "name": "&(bitval carry_s42)"
+        },
+        {
+          "atom": 240,
+          "name": "&(bitval carry_s32)"
+        }
+      ],
+      "residual_binary_bad_count": 12,
+      "residual_constant_bad": false,
+      "working_rows": 305,
+      "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+    },
+    "mode": "rows_homogeneous",
+    "result": {
+      "closed": false,
+      "contradiction": false,
+      "criterion_binary_met": true,
+      "fixed_point_round": null,
+      "minimum_residual_binary_bad_count": 0,
+      "mode": "rows_homogeneous",
+      "rounds_run": 3,
+      "rows_added_total": 13,
+      "termination": "no_binary_residual_atoms"
+    },
+    "rounds": [
+      {
+        "basis_emitted": 9,
+        "closed": false,
+        "columns": 12,
+        "combinations_capped": false,
+        "duplicate_combinations": 0,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 9,
+        "rank": 12,
+        "related_rows": 21,
+        "residual_bad_count": 16,
+        "residual_binary_bad_count": 12,
+        "residual_constant_bad": false,
+        "round": 0,
+        "rows_added_this_round": 9,
+        "rows_added_total": 9,
+        "status": "added_rows"
+      },
+      {
+        "basis_emitted": 4,
+        "closed": false,
+        "columns": 6,
+        "combinations_capped": false,
+        "duplicate_combinations": 0,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 4,
+        "rank": 6,
+        "related_rows": 10,
+        "residual_bad_count": 10,
+        "residual_binary_bad_count": 6,
+        "residual_constant_bad": true,
+        "round": 1,
+        "rows_added_this_round": 4,
+        "rows_added_total": 13,
+        "status": "added_rows"
+      },
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": null,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": null,
+        "related_rows": null,
+        "residual_bad_count": 1,
+        "residual_binary_bad_count": 0,
+        "residual_constant_bad": false,
+        "round": 2,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "no_binary_residual_atoms"
+      }
+    ],
+    "source_sha256": "f1948bcb5d24789f2f6949ec0d39172f5d18d1f69559f6be4ad801d68092e6a0"
+  },
+  "run11_modular.json": {
+    "config": {
+      "binary_target_includes_non_bitval": false,
+      "criterion_binary_threshold": 2,
+      "include_fixed_rows": false,
+      "include_propagation": false,
+      "max_basis_per_round": 64,
+      "max_new_rows_per_round": 64,
+      "max_rounds": 12,
+      "max_total_rows": 2048,
+      "round_zero_uses_dump_residual": false
+    },
+    "criterion": {
+      "binary_threshold": 2,
+      "closed": false,
+      "met": false,
+      "minimum_residual_binary_bad_count": null,
+      "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+    },
+    "initial": {
+      "dump_rows": 305,
+      "fixed_rows": [],
+      "fixed_rows_added": 0,
+      "free_atoms": [
+        {
+          "atom": 231,
+          "name": "&(val a_4)"
+        },
+        {
+          "atom": 233,
+          "name": "&(val a_3)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 238,
+          "name": "&(val a_1)"
+        },
+        {
+          "atom": 241,
+          "name": "&(val a_0)"
+        },
+        {
+          "atom": 253,
+          "name": "&(val a_5)"
+        }
+      ],
+      "propagation": {
+        "contradiction": false,
+        "ran": false,
+        "rounds": 0
+      },
+      "residual_bad_count": 16,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 218,
+          "name": "&(bitval carry_s46)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 236,
+          "name": "&(bitval carry_s30)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        },
+        {
+          "atom": 109,
+          "name": "&(bitval carry_s125)"
+        },
+        {
+          "atom": 136,
+          "name": "&(bitval carry_s106)"
+        },
+        {
+          "atom": 152,
+          "name": "&(bitval carry_s94)"
+        },
+        {
+          "atom": 196,
+          "name": "&(bitval carry_s63)"
+        },
+        {
+          "atom": 223,
+          "name": "&(bitval carry_s42)"
+        },
+        {
+          "atom": 240,
+          "name": "&(bitval carry_s32)"
+        }
+      ],
+      "residual_binary_bad_count": 12,
+      "residual_constant_bad": false,
+      "working_rows": 305,
+      "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+    },
+    "mode": "modular_closure",
+    "result": {
+      "closed": false,
+      "closure": {
+        "available": true,
+        "basis_dimension": 234,
+        "closed": false,
+        "remainder_entries": [
+          {
+            "atom": 66,
+            "name": "&(bitval carry_s156)"
+          }
+        ],
+        "remainder_entries_emitted": 1,
+        "remainder_nonzero_count": 1,
+        "row_reduction_failures": 0,
+        "rows": 305,
+        "status": "not_in_row_span_mod_candidate_modulus"
+      },
+      "contradiction": false,
+      "criterion_binary_met": false,
+      "initial_binary_bad_count": 12,
+      "mode": "modular_closure",
+      "rounds_run": 1,
+      "termination": "not_in_row_span_mod_candidate_modulus"
+    },
+    "rounds": [],
+    "source_sha256": "f1948bcb5d24789f2f6949ec0d39172f5d18d1f69559f6be4ad801d68092e6a0"
+  },
+  "run11_rows_default.json": {
+    "config": {
+      "binary_target_includes_non_bitval": false,
+      "criterion_binary_threshold": 2,
+      "include_fixed_rows": false,
+      "include_propagation": false,
+      "max_basis_per_round": 64,
+      "max_new_rows_per_round": 64,
+      "max_rounds": 8,
+      "max_total_rows": 2048,
+      "round_zero_uses_dump_residual": false
+    },
+    "criterion": {
+      "binary_threshold": 2,
+      "closed": false,
+      "met": true,
+      "minimum_residual_binary_bad_count": 0,
+      "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+    },
+    "initial": {
+      "dump_rows": 305,
+      "fixed_rows": [],
+      "fixed_rows_added": 0,
+      "free_atoms": [
+        {
+          "atom": 231,
+          "name": "&(val a_4)"
+        },
+        {
+          "atom": 233,
+          "name": "&(val a_3)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 238,
+          "name": "&(val a_1)"
+        },
+        {
+          "atom": 241,
+          "name": "&(val a_0)"
+        },
+        {
+          "atom": 253,
+          "name": "&(val a_5)"
+        }
+      ],
+      "propagation": {
+        "contradiction": false,
+        "ran": false,
+        "rounds": 0
+      },
+      "residual_bad_count": 16,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 218,
+          "name": "&(bitval carry_s46)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 236,
+          "name": "&(bitval carry_s30)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        },
+        {
+          "atom": 109,
+          "name": "&(bitval carry_s125)"
+        },
+        {
+          "atom": 136,
+          "name": "&(bitval carry_s106)"
+        },
+        {
+          "atom": 152,
+          "name": "&(bitval carry_s94)"
+        },
+        {
+          "atom": 196,
+          "name": "&(bitval carry_s63)"
+        },
+        {
+          "atom": 223,
+          "name": "&(bitval carry_s42)"
+        },
+        {
+          "atom": 240,
+          "name": "&(bitval carry_s32)"
+        }
+      ],
+      "residual_binary_bad_count": 12,
+      "residual_constant_bad": false,
+      "working_rows": 305,
+      "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+    },
+    "mode": "rows_homogeneous",
+    "result": {
+      "closed": false,
+      "contradiction": false,
+      "criterion_binary_met": true,
+      "fixed_point_round": null,
+      "minimum_residual_binary_bad_count": 0,
+      "mode": "rows_homogeneous",
+      "rounds_run": 2,
+      "rows_added_total": 4,
+      "termination": "no_binary_residual_atoms"
+    },
+    "rounds": [
+      {
+        "basis_emitted": 4,
+        "closed": false,
+        "columns": 6,
+        "combinations_capped": false,
+        "duplicate_combinations": 0,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 4,
+        "rank": 6,
+        "related_rows": 10,
+        "residual_bad_count": 10,
+        "residual_binary_bad_count": 6,
+        "residual_constant_bad": true,
+        "round": 0,
+        "rows_added_this_round": 4,
+        "rows_added_total": 4,
+        "status": "added_rows"
+      },
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": null,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": null,
+        "related_rows": null,
+        "residual_bad_count": 1,
+        "residual_binary_bad_count": 0,
+        "residual_constant_bad": false,
+        "round": 1,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "no_binary_residual_atoms"
+      }
+    ],
+    "source_sha256": "f1948bcb5d24789f2f6949ec0d39172f5d18d1f69559f6be4ad801d68092e6a0"
+  },
+  "run11_rows_raw_domain.json": {
+    "config": {
+      "binary_target_includes_non_bitval": true,
+      "criterion_binary_threshold": 2,
+      "include_fixed_rows": false,
+      "include_propagation": false,
+      "max_basis_per_round": 64,
+      "max_new_rows_per_round": 64,
+      "max_rounds": 8,
+      "max_total_rows": 2048,
+      "round_zero_uses_dump_residual": true
+    },
+    "criterion": {
+      "binary_threshold": 2,
+      "closed": false,
+      "met": true,
+      "minimum_residual_binary_bad_count": 0,
+      "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+    },
+    "initial": {
+      "dump_rows": 305,
+      "fixed_rows": [],
+      "fixed_rows_added": 0,
+      "free_atoms": [
+        {
+          "atom": 231,
+          "name": "&(val a_4)"
+        },
+        {
+          "atom": 233,
+          "name": "&(val a_3)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 238,
+          "name": "&(val a_1)"
+        },
+        {
+          "atom": 241,
+          "name": "&(val a_0)"
+        },
+        {
+          "atom": 253,
+          "name": "&(val a_5)"
+        }
+      ],
+      "propagation": {
+        "contradiction": false,
+        "ran": false,
+        "rounds": 0
+      },
+      "residual_bad_count": 16,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 218,
+          "name": "&(bitval carry_s46)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 236,
+          "name": "&(bitval carry_s30)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        },
+        {
+          "atom": 109,
+          "name": "&(bitval carry_s125)"
+        },
+        {
+          "atom": 136,
+          "name": "&(bitval carry_s106)"
+        },
+        {
+          "atom": 152,
+          "name": "&(bitval carry_s94)"
+        },
+        {
+          "atom": 196,
+          "name": "&(bitval carry_s63)"
+        },
+        {
+          "atom": 223,
+          "name": "&(bitval carry_s42)"
+        },
+        {
+          "atom": 240,
+          "name": "&(bitval carry_s32)"
+        }
+      ],
+      "residual_binary_bad_count": 12,
+      "residual_constant_bad": false,
+      "working_rows": 305,
+      "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+    },
+    "mode": "rows_homogeneous",
+    "result": {
+      "closed": false,
+      "contradiction": false,
+      "criterion_binary_met": true,
+      "fixed_point_round": 3,
+      "minimum_residual_binary_bad_count": 0,
+      "mode": "rows_homogeneous",
+      "rounds_run": 4,
+      "rows_added_total": 16,
+      "termination": "fixed_point_no_new_rows"
+    },
+    "rounds": [
+      {
+        "basis_emitted": 9,
+        "closed": false,
+        "columns": 12,
+        "combinations_capped": false,
+        "duplicate_combinations": 0,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 9,
+        "rank": 12,
+        "related_rows": 21,
+        "residual_bad_count": 16,
+        "residual_binary_bad_count": 12,
+        "residual_constant_bad": false,
+        "round": 0,
+        "rows_added_this_round": 9,
+        "rows_added_total": 9,
+        "status": "added_rows"
+      },
+      {
+        "basis_emitted": 4,
+        "closed": false,
+        "columns": 6,
+        "combinations_capped": false,
+        "duplicate_combinations": 0,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 4,
+        "rank": 6,
+        "related_rows": 10,
+        "residual_bad_count": 10,
+        "residual_binary_bad_count": 6,
+        "residual_constant_bad": true,
+        "round": 1,
+        "rows_added_this_round": 4,
+        "rows_added_total": 13,
+        "status": "added_rows"
+      },
+      {
+        "basis_emitted": 3,
+        "closed": false,
+        "columns": 1,
+        "combinations_capped": false,
+        "duplicate_combinations": 0,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 3,
+        "rank": 1,
+        "related_rows": 4,
+        "residual_bad_count": 1,
+        "residual_binary_bad_count": 0,
+        "residual_constant_bad": false,
+        "round": 2,
+        "rows_added_this_round": 3,
+        "rows_added_total": 16,
+        "status": "added_rows"
+      },
+      {
+        "basis_emitted": 3,
+        "closed": false,
+        "columns": 1,
+        "combinations_capped": false,
+        "duplicate_combinations": 3,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 3,
+        "rank": 1,
+        "related_rows": 4,
+        "residual_bad_count": 1,
+        "residual_binary_bad_count": 0,
+        "residual_constant_bad": false,
+        "round": 3,
+        "rows_added_this_round": 0,
+        "rows_added_total": 16,
+        "status": "fixed_point_no_new_rows"
+      }
+    ],
+    "source_sha256": "f1948bcb5d24789f2f6949ec0d39172f5d18d1f69559f6be4ad801d68092e6a0"
+  },
+  "run11_rows_raw_fixed_propagation.json": {
+    "config": {
+      "binary_target_includes_non_bitval": false,
+      "criterion_binary_threshold": 2,
+      "include_fixed_rows": true,
+      "include_propagation": true,
+      "max_basis_per_round": 64,
+      "max_new_rows_per_round": 64,
+      "max_rounds": 8,
+      "max_total_rows": 2048,
+      "round_zero_uses_dump_residual": true
+    },
+    "criterion": {
+      "binary_threshold": 2,
+      "closed": false,
+      "met": true,
+      "minimum_residual_binary_bad_count": 0,
+      "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+    },
+    "initial": {
+      "dump_rows": 305,
+      "fixed_rows": [],
+      "fixed_rows_added": 0,
+      "free_atoms": [
+        {
+          "atom": 231,
+          "name": "&(val a_4)"
+        },
+        {
+          "atom": 233,
+          "name": "&(val a_3)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 238,
+          "name": "&(val a_1)"
+        },
+        {
+          "atom": 241,
+          "name": "&(val a_0)"
+        },
+        {
+          "atom": 253,
+          "name": "&(val a_5)"
+        }
+      ],
+      "propagation": {
+        "contradiction": false,
+        "ran": true,
+        "rounds": 1
+      },
+      "residual_bad_count": 16,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 218,
+          "name": "&(bitval carry_s46)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 236,
+          "name": "&(bitval carry_s30)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        },
+        {
+          "atom": 109,
+          "name": "&(bitval carry_s125)"
+        },
+        {
+          "atom": 136,
+          "name": "&(bitval carry_s106)"
+        },
+        {
+          "atom": 152,
+          "name": "&(bitval carry_s94)"
+        },
+        {
+          "atom": 196,
+          "name": "&(bitval carry_s63)"
+        },
+        {
+          "atom": 223,
+          "name": "&(bitval carry_s42)"
+        },
+        {
+          "atom": 240,
+          "name": "&(bitval carry_s32)"
+        }
+      ],
+      "residual_binary_bad_count": 12,
+      "residual_constant_bad": false,
+      "working_rows": 305,
+      "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+    },
+    "mode": "rows_homogeneous",
+    "result": {
+      "closed": false,
+      "contradiction": false,
+      "criterion_binary_met": true,
+      "fixed_point_round": null,
+      "minimum_residual_binary_bad_count": 0,
+      "mode": "rows_homogeneous",
+      "rounds_run": 3,
+      "rows_added_total": 13,
+      "termination": "no_binary_residual_atoms"
+    },
+    "rounds": [
+      {
+        "basis_emitted": 9,
+        "closed": false,
+        "columns": 12,
+        "combinations_capped": false,
+        "duplicate_combinations": 0,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 9,
+        "rank": 12,
+        "related_rows": 21,
+        "residual_bad_count": 16,
+        "residual_binary_bad_count": 12,
+        "residual_constant_bad": false,
+        "round": 0,
+        "rows_added_this_round": 9,
+        "rows_added_total": 9,
+        "status": "added_rows"
+      },
+      {
+        "basis_emitted": 4,
+        "closed": false,
+        "columns": 6,
+        "combinations_capped": false,
+        "duplicate_combinations": 0,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 4,
+        "rank": 6,
+        "related_rows": 10,
+        "residual_bad_count": 10,
+        "residual_binary_bad_count": 6,
+        "residual_constant_bad": true,
+        "round": 1,
+        "rows_added_this_round": 4,
+        "rows_added_total": 13,
+        "status": "added_rows"
+      },
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": null,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": null,
+        "related_rows": null,
+        "residual_bad_count": 1,
+        "residual_binary_bad_count": 0,
+        "residual_constant_bad": false,
+        "round": 2,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "no_binary_residual_atoms"
+      }
+    ],
+    "source_sha256": "f1948bcb5d24789f2f6949ec0d39172f5d18d1f69559f6be4ad801d68092e6a0"
+  },
+  "run11_rows_raw_round_zero_dump.json": {
+    "config": {
+      "binary_target_includes_non_bitval": false,
+      "criterion_binary_threshold": 2,
+      "include_fixed_rows": false,
+      "include_propagation": false,
+      "max_basis_per_round": 64,
+      "max_new_rows_per_round": 64,
+      "max_rounds": 8,
+      "max_total_rows": 2048,
+      "round_zero_uses_dump_residual": true
+    },
+    "criterion": {
+      "binary_threshold": 2,
+      "closed": false,
+      "met": true,
+      "minimum_residual_binary_bad_count": 0,
+      "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+    },
+    "initial": {
+      "dump_rows": 305,
+      "fixed_rows": [],
+      "fixed_rows_added": 0,
+      "free_atoms": [
+        {
+          "atom": 231,
+          "name": "&(val a_4)"
+        },
+        {
+          "atom": 233,
+          "name": "&(val a_3)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 238,
+          "name": "&(val a_1)"
+        },
+        {
+          "atom": 241,
+          "name": "&(val a_0)"
+        },
+        {
+          "atom": 253,
+          "name": "&(val a_5)"
+        }
+      ],
+      "propagation": {
+        "contradiction": false,
+        "ran": false,
+        "rounds": 0
+      },
+      "residual_bad_count": 16,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 218,
+          "name": "&(bitval carry_s46)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 236,
+          "name": "&(bitval carry_s30)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        },
+        {
+          "atom": 109,
+          "name": "&(bitval carry_s125)"
+        },
+        {
+          "atom": 136,
+          "name": "&(bitval carry_s106)"
+        },
+        {
+          "atom": 152,
+          "name": "&(bitval carry_s94)"
+        },
+        {
+          "atom": 196,
+          "name": "&(bitval carry_s63)"
+        },
+        {
+          "atom": 223,
+          "name": "&(bitval carry_s42)"
+        },
+        {
+          "atom": 240,
+          "name": "&(bitval carry_s32)"
+        }
+      ],
+      "residual_binary_bad_count": 12,
+      "residual_constant_bad": false,
+      "working_rows": 305,
+      "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+    },
+    "mode": "rows_homogeneous",
+    "result": {
+      "closed": false,
+      "contradiction": false,
+      "criterion_binary_met": true,
+      "fixed_point_round": null,
+      "minimum_residual_binary_bad_count": 0,
+      "mode": "rows_homogeneous",
+      "rounds_run": 3,
+      "rows_added_total": 13,
+      "termination": "no_binary_residual_atoms"
+    },
+    "rounds": [
+      {
+        "basis_emitted": 9,
+        "closed": false,
+        "columns": 12,
+        "combinations_capped": false,
+        "duplicate_combinations": 0,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 9,
+        "rank": 12,
+        "related_rows": 21,
+        "residual_bad_count": 16,
+        "residual_binary_bad_count": 12,
+        "residual_constant_bad": false,
+        "round": 0,
+        "rows_added_this_round": 9,
+        "rows_added_total": 9,
+        "status": "added_rows"
+      },
+      {
+        "basis_emitted": 4,
+        "closed": false,
+        "columns": 6,
+        "combinations_capped": false,
+        "duplicate_combinations": 0,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 4,
+        "rank": 6,
+        "related_rows": 10,
+        "residual_bad_count": 10,
+        "residual_binary_bad_count": 6,
+        "residual_constant_bad": true,
+        "round": 1,
+        "rows_added_this_round": 4,
+        "rows_added_total": 13,
+        "status": "added_rows"
+      },
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": null,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": null,
+        "related_rows": null,
+        "residual_bad_count": 1,
+        "residual_binary_bad_count": 0,
+        "residual_constant_bad": false,
+        "round": 2,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "no_binary_residual_atoms"
+      }
+    ],
+    "source_sha256": "f1948bcb5d24789f2f6949ec0d39172f5d18d1f69559f6be4ad801d68092e6a0"
+  },
+  "run7_affine.json": {
+    "config": {
+      "binary_target_includes_non_bitval": false,
+      "criterion_binary_threshold": 2,
+      "include_fixed_rows": false,
+      "include_propagation": false,
+      "max_basis_per_round": 64,
+      "max_new_rows_per_round": 64,
+      "max_rounds": 8,
+      "max_total_rows": 2048,
+      "round_zero_uses_dump_residual": false
+    },
+    "criterion": {
+      "binary_threshold": 2,
+      "closed": false,
+      "met": false,
+      "minimum_residual_binary_bad_count": 3,
+      "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+    },
+    "initial": {
+      "dump_rows": 301,
+      "fixed_rows": [],
+      "fixed_rows_added": 0,
+      "free_atoms": [
+        {
+          "atom": 231,
+          "name": "&(val a_4)"
+        },
+        {
+          "atom": 233,
+          "name": "&(val a_3)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 238,
+          "name": "&(val a_1)"
+        },
+        {
+          "atom": 241,
+          "name": "&(val a_0)"
+        },
+        {
+          "atom": 253,
+          "name": "&(val a_5)"
+        }
+      ],
+      "propagation": {
+        "contradiction": false,
+        "ran": false,
+        "rounds": 0
+      },
+      "residual_bad_count": 9,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 175,
+          "name": "&(bitval carry_s77)"
+        },
+        {
+          "atom": 177,
+          "name": "&(bitval carry_s76)"
+        },
+        {
+          "atom": 191,
+          "name": "&(bitval carry_s65)"
+        },
+        {
+          "atom": 193,
+          "name": "&(bitval carry_s64)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        }
+      ],
+      "residual_binary_bad_count": 8,
+      "residual_constant_bad": true,
+      "working_rows": 301,
+      "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+    },
+    "mode": "residual_affine",
+    "result": {
+      "closed": false,
+      "contradiction": false,
+      "criterion_binary_met": false,
+      "final_iterated_residual_bad_count": 12,
+      "final_iterated_residual_binary_bad_count": 3,
+      "final_iterated_residual_constant_bad": true,
+      "final_unit_elim_pivots": 228,
+      "final_unit_elim_residual_bad_count": 11,
+      "final_unit_elim_residual_binary_bad_atoms": [
+        {
+          "atom": 34,
+          "name": "&(bitval carry_s182)"
+        },
+        {
+          "atom": 14,
+          "name": "&(bitval carry_s192)"
+        },
+        {
+          "atom": 39,
+          "name": "&(bitval carry_s179)"
+        },
+        {
+          "atom": 18,
+          "name": "&(bitval carry_s190)"
+        },
+        {
+          "atom": 41,
+          "name": "&(bitval carry_s178)"
+        },
+        {
+          "atom": 0,
+          "name": "&(bitval carry_s198)"
+        }
+      ],
+      "final_unit_elim_residual_binary_bad_count": 6,
+      "final_unit_elim_rows_remaining": 73,
+      "minimum_residual_binary_bad_count": 3,
+      "mode": "residual_affine",
+      "rounds_run": 4,
+      "termination": "fixed_point_repeated_residual"
+    },
+    "rounds": [
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": 8,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": 8,
+        "related_rows": 15,
+        "residual_bad_count": 9,
+        "residual_binary_bad_count": 8,
+        "residual_constant_bad": true,
+        "round": 0,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "affine_cancelled_binary_columns"
+      },
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": 3,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": 3,
+        "related_rows": 9,
+        "residual_bad_count": 8,
+        "residual_binary_bad_count": 3,
+        "residual_constant_bad": true,
+        "round": 1,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "affine_cancelled_binary_columns"
+      },
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": 4,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": 4,
+        "related_rows": 9,
+        "residual_bad_count": 11,
+        "residual_binary_bad_count": 4,
+        "residual_constant_bad": true,
+        "round": 2,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "affine_cancelled_binary_columns"
+      },
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": 3,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": 3,
+        "related_rows": 8,
+        "residual_bad_count": 12,
+        "residual_binary_bad_count": 3,
+        "residual_constant_bad": true,
+        "round": 3,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "fixed_point_repeated_residual"
+      }
+    ],
+    "source_sha256": "682d10a5cf2957cf55b7d06fe7b7d2f9a3865aad1e42474c221fcc202fe39b78"
+  },
+  "run7_modular.json": {
+    "config": {
+      "binary_target_includes_non_bitval": false,
+      "criterion_binary_threshold": 2,
+      "include_fixed_rows": false,
+      "include_propagation": false,
+      "max_basis_per_round": 64,
+      "max_new_rows_per_round": 64,
+      "max_rounds": 12,
+      "max_total_rows": 2048,
+      "round_zero_uses_dump_residual": false
+    },
+    "criterion": {
+      "binary_threshold": 2,
+      "closed": false,
+      "met": false,
+      "minimum_residual_binary_bad_count": null,
+      "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+    },
+    "initial": {
+      "dump_rows": 301,
+      "fixed_rows": [],
+      "fixed_rows_added": 0,
+      "free_atoms": [
+        {
+          "atom": 231,
+          "name": "&(val a_4)"
+        },
+        {
+          "atom": 233,
+          "name": "&(val a_3)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 238,
+          "name": "&(val a_1)"
+        },
+        {
+          "atom": 241,
+          "name": "&(val a_0)"
+        },
+        {
+          "atom": 253,
+          "name": "&(val a_5)"
+        }
+      ],
+      "propagation": {
+        "contradiction": false,
+        "ran": false,
+        "rounds": 0
+      },
+      "residual_bad_count": 9,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 175,
+          "name": "&(bitval carry_s77)"
+        },
+        {
+          "atom": 177,
+          "name": "&(bitval carry_s76)"
+        },
+        {
+          "atom": 191,
+          "name": "&(bitval carry_s65)"
+        },
+        {
+          "atom": 193,
+          "name": "&(bitval carry_s64)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        }
+      ],
+      "residual_binary_bad_count": 8,
+      "residual_constant_bad": true,
+      "working_rows": 301,
+      "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+    },
+    "mode": "modular_closure",
+    "result": {
+      "closed": false,
+      "closure": {
+        "available": true,
+        "basis_dimension": 229,
+        "closed": false,
+        "remainder_entries": [
+          {
+            "atom": 66,
+            "name": "&(bitval carry_s156)"
+          },
+          {
+            "atom": 230,
+            "name": "&(bitval carry_s36)"
+          }
+        ],
+        "remainder_entries_emitted": 2,
+        "remainder_nonzero_count": 2,
+        "row_reduction_failures": 0,
+        "rows": 301,
+        "status": "not_in_row_span_mod_candidate_modulus"
+      },
+      "contradiction": false,
+      "criterion_binary_met": false,
+      "initial_binary_bad_count": 8,
+      "mode": "modular_closure",
+      "rounds_run": 1,
+      "termination": "not_in_row_span_mod_candidate_modulus"
+    },
+    "rounds": [],
+    "source_sha256": "682d10a5cf2957cf55b7d06fe7b7d2f9a3865aad1e42474c221fcc202fe39b78"
+  },
+  "run7_rows_raw.json": {
+    "config": {
+      "binary_target_includes_non_bitval": false,
+      "criterion_binary_threshold": 2,
+      "include_fixed_rows": false,
+      "include_propagation": false,
+      "max_basis_per_round": 64,
+      "max_new_rows_per_round": 64,
+      "max_rounds": 8,
+      "max_total_rows": 2048,
+      "round_zero_uses_dump_residual": true
+    },
+    "criterion": {
+      "binary_threshold": 2,
+      "closed": false,
+      "met": true,
+      "minimum_residual_binary_bad_count": 0,
+      "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+    },
+    "initial": {
+      "dump_rows": 301,
+      "fixed_rows": [],
+      "fixed_rows_added": 0,
+      "free_atoms": [
+        {
+          "atom": 231,
+          "name": "&(val a_4)"
+        },
+        {
+          "atom": 233,
+          "name": "&(val a_3)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 238,
+          "name": "&(val a_1)"
+        },
+        {
+          "atom": 241,
+          "name": "&(val a_0)"
+        },
+        {
+          "atom": 253,
+          "name": "&(val a_5)"
+        }
+      ],
+      "propagation": {
+        "contradiction": false,
+        "ran": false,
+        "rounds": 0
+      },
+      "residual_bad_count": 9,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 175,
+          "name": "&(bitval carry_s77)"
+        },
+        {
+          "atom": 177,
+          "name": "&(bitval carry_s76)"
+        },
+        {
+          "atom": 191,
+          "name": "&(bitval carry_s65)"
+        },
+        {
+          "atom": 193,
+          "name": "&(bitval carry_s64)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        }
+      ],
+      "residual_binary_bad_count": 8,
+      "residual_constant_bad": true,
+      "working_rows": 301,
+      "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+    },
+    "mode": "rows_homogeneous",
+    "result": {
+      "closed": false,
+      "contradiction": false,
+      "criterion_binary_met": true,
+      "fixed_point_round": null,
+      "minimum_residual_binary_bad_count": 0,
+      "mode": "rows_homogeneous",
+      "rounds_run": 3,
+      "rows_added_total": 11,
+      "termination": "no_binary_residual_atoms"
+    },
+    "rounds": [
+      {
+        "basis_emitted": 7,
+        "closed": false,
+        "columns": 8,
+        "combinations_capped": false,
+        "duplicate_combinations": 0,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 7,
+        "rank": 8,
+        "related_rows": 15,
+        "residual_bad_count": 9,
+        "residual_binary_bad_count": 8,
+        "residual_constant_bad": true,
+        "round": 0,
+        "rows_added_this_round": 7,
+        "rows_added_total": 7,
+        "status": "added_rows"
+      },
+      {
+        "basis_emitted": 4,
+        "closed": false,
+        "columns": 6,
+        "combinations_capped": false,
+        "duplicate_combinations": 0,
+        "integer_inconsistent_combinations": 0,
+        "left_nullity": 4,
+        "rank": 6,
+        "related_rows": 10,
+        "residual_bad_count": 11,
+        "residual_binary_bad_count": 6,
+        "residual_constant_bad": true,
+        "round": 1,
+        "rows_added_this_round": 4,
+        "rows_added_total": 11,
+        "status": "added_rows"
+      },
+      {
+        "basis_emitted": null,
+        "closed": false,
+        "columns": null,
+        "combinations_capped": null,
+        "duplicate_combinations": null,
+        "integer_inconsistent_combinations": null,
+        "left_nullity": null,
+        "rank": null,
+        "related_rows": null,
+        "residual_bad_count": 2,
+        "residual_binary_bad_count": 0,
+        "residual_constant_bad": false,
+        "round": 2,
+        "rows_added_this_round": null,
+        "rows_added_total": null,
+        "status": "no_binary_residual_atoms"
+      }
+    ],
+    "source_sha256": "682d10a5cf2957cf55b7d06fe7b7d2f9a3865aad1e42474c221fcc202fe39b78"
+  }
+}

@@ -539,9 +539,139 @@ let () =
   check "word: quotient_signed divisible constant"
     (let (xq, qc) = fwd_quotient_signed (i 3) ([], i 6) in
      xq = [] && Num.eq_num qc (i 2));
-  ignore (expect_failure "word: quotient_signed non-multiple refused"
+ ignore (expect_failure "word: quotient_signed non-multiple refused"
     (fun s -> starts_with "FWD_REAL: residual is not a multiple of the modulus" s)
     (fun () -> fwd_quotient_signed (i 3) ([], i 1)));
+;;
+
+(* --- 8. T11.134.14 stage B: generic binary-atom elimination and
+       synthetic add/sub carry-chain fixtures of length 2..9, with and
+       without a final select flag. ---------------------------------- *)
+
+let () =
+  let bit_atom name =
+    mk_comb(bridge_int_of_num_tm,
+      mk_comb(mk_const("bitval",[]), mk_var(name, `:bool`))) in
+  let b64 = Num.power_num (i 2) (i 64) in
+  let one = fwd_one and minus_one = Num.minus_num fwd_one in
+  let row_of_form form =
+    let lhs = bridge_lf_term (fst form, fwd_zero) in
+    let rhs = bridge_int_lit (Num.minus_num (snd form)) in
+    let tm = mk_eq(lhs, rhs) in
+    (ASSUME tm, form, tm) in
+  let make_chain kind n with_select =
+    let tag = Printf.sprintf "fi_%s_%d_%s" kind n
+        (if with_select then "sel" else "nosel") in
+    let carries = List.init (n + 1) (fun k ->
+        bit_atom (Printf.sprintf "%s_c%d" tag k)) in
+    let xs = List.init n (fun k -> var (Printf.sprintf "%s_x%d" tag k)) in
+    let ys = List.init n (fun k -> var (Printf.sprintf "%s_y%d" tag k)) in
+    let rows = List.init n (fun idx ->
+        let c_in = List.nth carries idx in
+        let c_out = List.nth carries (idx + 1) in
+        let x = List.nth xs idx and y = List.nth ys idx in
+        let form = if kind = "add" then
+            ([(c_out, b64); (x, one); (y, minus_one); (c_in, minus_one)],
+             fwd_zero)
+          else
+            ([(x, one); (c_in, one); (y, minus_one);
+              (c_out, Num.minus_num b64)], fwd_zero) in
+        row_of_form form) in
+    let rows = if with_select then begin
+        let c_n = List.nth carries n in
+        let sel = bit_atom (Printf.sprintf "%s_sel" tag) in
+        let form = ([(c_n, one); (sel, one)], minus_one) in
+        rows @ [row_of_form form]
+      end else rows in
+    let targets = List.filteri (fun idx _ -> idx > 0) carries in
+    (rows, targets, carries) in
+  let check_chain kind n with_select =
+    let (rows_triples, targets, _) = make_chain kind n with_select in
+    let rows = List.map (fun (r,form,_) -> (r, form)) rows_triples in
+    let source_hyps = List.map (fun (_,_,tm) -> tm) rows_triples in
+    let (status, new_rows) = fwd_eliminate_binary_rows rows targets in
+    let label = Printf.sprintf "chain: %s n=%d %s" kind n
+        (if with_select then "with select" else "without select") in
+    let status_ok =
+      if with_select then status = "added" && List.length new_rows = 1
+      else status = "none" && new_rows = [] in
+    if not status_ok then
+      Printf.printf "  status=%s new_rows=%d\n%!" status (List.length new_rows);
+    check (label ^ " elimination status") status_ok;
+    if with_select && new_rows <> [] then begin
+      let (th, form) = List.hd new_rows in
+      check (label ^ " derived row target columns zero")
+        (List.for_all (fun a ->
+             Num.eq_num (bridge_lf_coeff a (fst form)) fwd_zero) targets);
+      check (label ^ " derived row linear form matches theorem")
+        (match fwd_elim_row_form th with
+         | Some f -> fwd_elim_form_eq f form
+         | None -> false);
+      check (label ^ " derived row hypotheses bounded to sources")
+        (List.for_all (fun h -> List.exists (aconv h) source_hyps) (hyp th))
+    end;
+    let (plan_tag, _, plan_n) = fwd_split_plan fwd_split_limit targets in
+    check (label ^ " split plan respects fixed limit")
+      (plan_n = n &&
+       (if n > fwd_split_limit then plan_tag = "refuse"
+        else plan_tag = "split"))
+  in
+  List.iter (fun kind ->
+      List.iter (fun with_select ->
+          for n = 2 to 9 do check_chain kind n with_select done)
+        [false; true])
+    ["add"; "sub"];
+
+  (* Bounded cap refusals and primitive normalization. *)
+  let (rows3, targets3, _) = make_chain "add" 3 true in
+  let rows3 = List.map (fun (r,form,_) -> (r, form)) rows3 in
+  let (st_cols, out_cols) =
+    fwd_eliminate_binary_rows ~max_columns:2 rows3 targets3 in
+  check "elim: column cap refuses"
+    (st_cols = "cap_columns" && out_cols = []);
+  let (st_rows, out_rows) =
+    fwd_eliminate_binary_rows ~max_rows:1 rows3 targets3 in
+  check "elim: relevant row cap refuses"
+    (st_rows = "cap_rows" && out_rows = []);
+  let (st_added, out_added) =
+    fwd_eliminate_binary_rows ~max_added:0 rows3 targets3 in
+  check "elim: added row cap refuses"
+    (st_added = "cap_added" && out_added = []);
+  let (st_total, out_total) =
+    fwd_eliminate_binary_rows ~max_total_rows:2 rows3 targets3 in
+  check "elim: total row cap refuses"
+    (st_total = "cap_total_rows" && out_total = []);
+  check "elim: caps are positive"
+    (fwd_elim_max_columns > 0 && fwd_elim_max_rows > 0 &&
+     fwd_elim_max_added > 0 && fwd_elim_max_total_rows > 0 &&
+     fwd_elim_max_rounds > 0);
+
+  let (st_scaled, out_scaled) =
+    let (rows_triples, targets, _) = make_chain "sub" 3 true in
+    let double_form form =
+      (List.map (fun (a,k) -> (a, Num.mult_num (i 2) k)) (fst form),
+       Num.mult_num (i 2) (snd form)) in
+    let rows = List.map (fun ((r_ignored, form, _)) ->
+        ignore r_ignored;
+        let f2 = double_form form in
+        let lhs = bridge_lf_term (fst f2, fwd_zero) in
+        let rhs = bridge_int_lit (Num.minus_num (snd f2)) in
+        (ASSUME (mk_eq(lhs, rhs)), f2)) rows_triples in
+    fwd_eliminate_binary_rows rows targets in
+  if not (st_scaled = "added" && List.length out_scaled = 1) then
+    Printf.printf "  scaled status=%s new_rows=%d\n%!" st_scaled
+      (List.length out_scaled);
+  check "elim: scaled rows normalize to primitive row"
+    (st_scaled = "added" && List.length out_scaled = 1 &&
+     (let (th_ignored, form) = List.hd out_scaled in
+      ignore th_ignored;
+      let g = List.fold_left (fun acc (_,k) ->
+          if Num.eq_num k fwd_zero then acc
+          else let ak = Num.abs_num k in
+            if Num.eq_num acc fwd_zero then ak else gcd_num acc ak)
+          fwd_zero (fst form) in
+      let g = if Num.eq_num g fwd_zero then Num.abs_num (snd form) else g in
+      Num.eq_num g fwd_one))
 ;;
 
 Printf.printf "BRIDGE_FWD_CERT_OK checks=%d failures=%d\n%!" !checks !failures;;

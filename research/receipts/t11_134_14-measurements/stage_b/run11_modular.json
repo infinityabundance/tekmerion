@@ -1,0 +1,179 @@
+{
+  "authority": "bounded exact BigInt/rational experiment over a read-only committed branch dump; diagnostic only, not on the verdict path",
+  "candidate_modulus": {
+    "available": true,
+    "source": "gcd of recorded residual coefficients on non-bad atoms",
+    "value": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319"
+  },
+  "config": {
+    "binary_target_includes_non_bitval": false,
+    "criterion_binary_threshold": 2,
+    "include_fixed_rows": false,
+    "include_propagation": false,
+    "max_basis_per_round": 64,
+    "max_new_rows_per_round": 64,
+    "max_rounds": 12,
+    "max_total_rows": 2048,
+    "round_zero_uses_dump_residual": false
+  },
+  "criterion": {
+    "binary_threshold": 2,
+    "closed": false,
+    "met": false,
+    "minimum_residual_binary_bad_count": null,
+    "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+  },
+  "initial_state": {
+    "dump_rows": 305,
+    "fixed_rows": [],
+    "fixed_rows_added": 0,
+    "free_atoms": [
+      {
+        "atom": 231,
+        "name": "&(val a_4)"
+      },
+      {
+        "atom": 233,
+        "name": "&(val a_3)"
+      },
+      {
+        "atom": 235,
+        "name": "&(val a_2)"
+      },
+      {
+        "atom": 238,
+        "name": "&(val a_1)"
+      },
+      {
+        "atom": 241,
+        "name": "&(val a_0)"
+      },
+      {
+        "atom": 253,
+        "name": "&(val a_5)"
+      }
+    ],
+    "propagation": {
+      "contradiction": false,
+      "ran": false,
+      "rounds": 0
+    },
+    "residual_bad_count": 16,
+    "residual_binary_bad_atoms": [
+      {
+        "atom": 66,
+        "name": "&(bitval carry_s156)"
+      },
+      {
+        "atom": 218,
+        "name": "&(bitval carry_s46)"
+      },
+      {
+        "atom": 220,
+        "name": "&(bitval carry_s45)"
+      },
+      {
+        "atom": 234,
+        "name": "&(bitval carry_s34)"
+      },
+      {
+        "atom": 236,
+        "name": "&(bitval carry_s30)"
+      },
+      {
+        "atom": 237,
+        "name": "&(bitval carry_s33)"
+      },
+      {
+        "atom": 109,
+        "name": "&(bitval carry_s125)"
+      },
+      {
+        "atom": 136,
+        "name": "&(bitval carry_s106)"
+      },
+      {
+        "atom": 152,
+        "name": "&(bitval carry_s94)"
+      },
+      {
+        "atom": 196,
+        "name": "&(bitval carry_s63)"
+      },
+      {
+        "atom": 223,
+        "name": "&(bitval carry_s42)"
+      },
+      {
+        "atom": 240,
+        "name": "&(bitval carry_s32)"
+      }
+    ],
+    "residual_binary_bad_count": 12,
+    "residual_constant_bad": false,
+    "working_rows": 305,
+    "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+  },
+  "mode": "modular_closure",
+  "result": {
+    "closed": false,
+    "closure": {
+      "available": true,
+      "basis_dimension": 234,
+      "closed": false,
+      "remainder_entries": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        }
+      ],
+      "remainder_entries_emitted": 1,
+      "remainder_nonzero_count": 1,
+      "row_reduction_failures": 0,
+      "rows": 305,
+      "status": "not_in_row_span_mod_candidate_modulus"
+    },
+    "contradiction": false,
+    "criterion_binary_met": false,
+    "initial_binary_bad_count": 12,
+    "mode": "modular_closure",
+    "rounds_run": 1,
+    "termination": "not_in_row_span_mod_candidate_modulus"
+  },
+  "root_state_reconstruction": {
+    "available_from_dump": [
+      "atom expressions and ids",
+      "linear rows with exact integer/rational coefficients",
+      "atom interval bounds",
+      "recorded forced atom values",
+      "split atom list and bad atom list",
+      "recorded residual linear form and constant",
+      "header counts and tag (e.g. split_refuse)"
+    ],
+    "not_in_dump": [
+      "branch index and the earlier outer-split decisions",
+      "original target/goal expression before the first outer split",
+      "decoded instruction mnemonics",
+      "which recorded forced values came from split pins versus propagation",
+      "the row/propagation state at the root before any outer split"
+    ],
+    "note": "The committed dump is a branch snapshot. The pre-first-split root state cannot be reconstructed from it without fabricating earlier branch pins or the original goal; this experiment analyses the committed snapshot only (with or without the recorded fixed rows, as configured).",
+    "possible": false
+  },
+  "rounds": [],
+  "schema": "tekmerion.branch-elimination-experiment/1",
+  "source": {
+    "bytes": 44739,
+    "file": "research/receipts/t11_126_11-measurements/run11_dump.txt",
+    "header": {
+      "bad": "16",
+      "forced": "120",
+      "n_atoms": "295",
+      "n_bounds": "590",
+      "n_rows": "305",
+      "split": "12",
+      "tag": "split_refuse"
+    },
+    "sha256": "f1948bcb5d24789f2f6949ec0d39172f5d18d1f69559f6be4ad801d68092e6a0"
+  }
+}

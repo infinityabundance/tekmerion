@@ -2080,6 +2080,306 @@ let fwd_word_op_shape w =
   | Comb(Comb(Const("word_subword",_), _), _) -> "subword"
   | _ -> "other";;
 
+(* ------------------------------------------------------------------------- *)
+(* T11.134.14 stage B: bounded generic binary-atom row elimination.          *)
+(*                                                                           *)
+(* Offline on the committed branch-53 dump, exact left-nullspace            *)
+(* combinations of the current rows that vanish on the residual binary      *)
+(* columns, added back to the row system, change the unit-elimination        *)
+(* representative and drop the residual binary bitval count to zero.  This   *)
+(* step computes those combinations over exact rationals (Num), scales each  *)
+(* to a primitive integer row, replays the integer multipliers through       *)
+(* kernel equations, and returns the derived rows.  No target, modulus,      *)
+(* literal or atom name is inspected; every dimension is capped and any      *)
+(* cap or verification failure refuses by returning no rows.                 *)
+(* ------------------------------------------------------------------------- *)
+
+let fwd_elim_max_columns = 24;;
+let fwd_elim_max_rows = 128;;
+let fwd_elim_max_added = 32;;
+let fwd_elim_max_total_rows = 4096;;
+let fwd_elim_max_rounds = 6;;
+
+let FWD_ELIM_MUL_CANCEL = prove
+ (`!k x y:int. ~(k = &0) /\ k * x = k * y ==> x = y`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[INT_EQ_MUL_LCANCEL] THEN MESON_TAC[]);;
+
+let fwd_elim_lf_zero (xs,c) = xs = [] && Num.eq_num c fwd_zero;;
+
+let fwd_elim_row_form th =
+  let t = concl th in
+  if not (is_eq t) || type_of (lhand t) <> `:int` then None else
+  match bridge_lf_of_term (lhand t), bridge_lf_of_term (rand t) with
+  | Some l, Some r -> Some(bridge_lf_add l (bridge_lf_neg r))
+  | _ -> None;;
+
+let fwd_elim_form_eq f1 f2 =
+  let ((xs1,c1),(xs2,c2)) = (f1,f2) in
+  Num.eq_num c1 c2 &&
+  List.length xs1 = List.length xs2 &&
+  List.for_all (fun (a,k) ->
+      Num.eq_num (bridge_lf_coeff a xs2) k) xs1 &&
+  List.for_all (fun (a,k) ->
+      Num.eq_num (bridge_lf_coeff a xs1) k) xs2;;
+
+let fwd_elim_forms_proportional f1 f2 =
+  let ((xs1,c1),(xs2,c2)) = (f1,f2) in
+  let nz xs = List.filter (fun (_,k) -> not (Num.eq_num k fwd_zero)) xs in
+  let xs1 = nz xs1 and xs2 = nz xs2 in
+  if xs1 = [] && xs2 = [] then
+    (Num.eq_num c1 fwd_zero && Num.eq_num c2 fwd_zero) ||
+    (not (Num.eq_num c1 fwd_zero) && not (Num.eq_num c2 fwd_zero))
+  else if xs1 = [] || xs2 = [] then false
+  else
+    let (a,k1) = List.hd xs1 in
+    let k2 = bridge_lf_coeff a xs2 in
+    if Num.eq_num k2 fwd_zero then false
+    else begin
+      let ratio = Num.div_num k1 k2 in
+      Num.eq_num c1 (Num.mult_num ratio c2) &&
+      List.for_all (fun (a,k) ->
+          Num.eq_num k (Num.mult_num ratio (bridge_lf_coeff a xs2))) xs1 &&
+      List.for_all (fun (a,k) ->
+          Num.eq_num (Num.mult_num ratio k) (bridge_lf_coeff a xs1)) xs2
+    end;;
+
+let fwd_elim_rref matrix nvars =
+  let m = Array.length matrix in
+  let a = Array.init m (fun i -> Array.copy matrix.(i)) in
+  let pivots = ref [] in
+  let pr = ref 0 in
+  for col = 0 to nvars - 1 do
+    if !pr < m then begin
+      let found = ref (-1) in
+      for i = !pr to m - 1 do
+        if !found < 0 && not (Num.eq_num a.(i).(col) fwd_zero) then
+          found := i
+      done;
+      if !found >= 0 then begin
+        let r = !found in
+        if r <> !pr then begin
+          let tmp = a.(r) in
+          a.(r) <- a.(!pr);
+          a.(!pr) <- tmp
+        end;
+        let piv = a.(!pr).(col) in
+        if not (Num.eq_num piv fwd_one) then
+          for j = 0 to nvars - 1 do
+            a.(!pr).(j) <- Num.div_num a.(!pr).(j) piv
+          done;
+        for i = 0 to m - 1 do
+          if i <> !pr then begin
+            let fac = a.(i).(col) in
+            if not (Num.eq_num fac fwd_zero) then
+              for j = 0 to nvars - 1 do
+                a.(i).(j) <- Num.sub_num a.(i).(j)
+                  (Num.mult_num fac a.(!pr).(j))
+              done
+          end
+        done;
+        pivots := (col, !pr) :: !pivots;
+        incr pr
+      end
+    end
+  done;
+  (a, List.rev !pivots);;
+
+let fwd_elim_nullspace matrix nvars =
+  let (a, pivots) = fwd_elim_rref matrix nvars in
+  let pcols = List.map fst pivots in
+  let basis = ref [] in
+  for f = 0 to nvars - 1 do
+    if not (List.mem f pcols) then begin
+      let v = Array.make nvars fwd_zero in
+      v.(f) <- fwd_one;
+      List.iter (fun (col,row) ->
+          v.(col) <- Num.minus_num a.(row).(f)) pivots;
+      basis := Array.to_list v :: !basis
+    end
+  done;
+  (List.rev !basis, List.length pivots);;
+
+let fwd_elim_lcm_num a b =
+  if Num.eq_num a fwd_zero || Num.eq_num b fwd_zero then fwd_zero
+  else Num.div_num (Num.mult_num a b) (gcd_num a b);;
+
+let fwd_elim_primitive vec =
+  let lcm = List.fold_left (fun acc v ->
+      let (_,d) = numdom v in
+      let d = Num.abs_num d in
+      if Num.eq_num d fwd_zero then acc else fwd_elim_lcm_num acc d)
+      fwd_one vec in
+  let ints = List.map (fun v ->
+      let (n,d) = numdom v in
+      let d = Num.abs_num d in
+      if Num.eq_num n fwd_zero then fwd_zero
+      else begin
+        let q = Num.div_num lcm d in
+        if not (Num.is_integer_num q) then
+          failwith "FWD_ELIM: non-integer lcm quotient";
+        let k = Num.mult_num n q in
+        if not (Num.is_integer_num k) then
+          failwith "FWD_ELIM: non-integer scaled entry";
+        k
+      end) vec in
+  let g = List.fold_left (fun acc k ->
+      if Num.eq_num k fwd_zero then acc
+      else let ak = Num.abs_num k in
+        if Num.eq_num acc fwd_zero then ak else gcd_num acc ak)
+      fwd_zero ints in
+  let g = if Num.eq_num g fwd_zero then fwd_one else g in
+  let ints = List.map (fun k -> Num.div_num k g) ints in
+  match List.find_opt (fun k -> not (Num.eq_num k fwd_zero)) ints with
+  | Some first when Num.lt_num first fwd_zero ->
+      List.map (fun k -> Num.minus_num k) ints
+  | _ -> ints;;
+
+let fwd_elim_combine_theorems rows weights =
+  let pieces = List.filter_map (fun (i,k) ->
+      if Num.eq_num k fwd_zero then None else
+      let th = fst (List.nth rows i) in
+      if Num.lt_num k fwd_zero then
+        Some (fwd_eq_scale (SYM th) (Num.minus_num k))
+      else Some (fwd_eq_scale th k)) weights in
+  match pieces with
+  | [] -> failwith "FWD_ELIM: empty linear combination"
+  | p0 :: ps -> List.fold_left (fun acc p -> fwd_eq_add acc p) p0 ps;;
+
+let fwd_elim_trans label th1 th2 =
+  if not (aconv (rand (concl th1)) (lhand (concl th2))) then
+    failwith ("FWD_ELIM_TRANS_" ^ label)
+  else TRANS th1 th2;;
+
+let fwd_elim_normalize_row th =
+  let form = match fwd_elim_row_form th with
+    | Some f -> f
+    | None -> failwith "FWD_ELIM: combined theorem is not a linear int equation" in
+  if fwd_elim_lf_zero form then None else begin
+    let (xs,c) = form in
+    let lcm = List.fold_left (fun acc k ->
+        let (_,d) = numdom k in
+        let d = Num.abs_num d in
+        if Num.eq_num d fwd_zero then acc else fwd_elim_lcm_num acc d)
+        fwd_one (c :: List.map snd xs) in
+    let scaled_terms = List.map (fun (a,k) ->
+        (a, Num.mult_num lcm k)) xs in
+    let scaled_const = Num.mult_num lcm c in
+    let g = List.fold_left (fun acc (_,k) ->
+        if Num.eq_num k fwd_zero then acc
+        else let ak = Num.abs_num k in
+          if Num.eq_num acc fwd_zero then ak else gcd_num acc ak)
+        fwd_zero scaled_terms in
+    let g = if Num.eq_num g fwd_zero then Num.abs_num scaled_const else g in
+    if Num.eq_num g fwd_zero then None else begin
+      let prim_terms = List.filter (fun (_,k) -> not (Num.eq_num k fwd_zero))
+          (List.map (fun (a,k) -> (a, Num.div_num k g)) scaled_terms) in
+      let prim_const = Num.div_num scaled_const g in
+      if prim_terms = [] then None else begin
+        let prim_form = (prim_terms, prim_const) in
+        let l = lhand (concl th) and r = rand (concl th) in
+        let sub_tm = `(-):int->int->int` in
+        let l' = bridge_lf_term (prim_terms, fwd_zero) in
+        let r' = bridge_int_lit (Num.minus_num prim_const) in
+        let l_int = bridge_int_lit lcm and g_int = bridge_int_lit g in
+        let lhs = mk_binop sub_tm l r and rhs = mk_binop sub_tm l' r' in
+        let id_tm = mk_eq(mk_binop bridge_int_mul_tm l_int lhs,
+                          mk_binop bridge_int_mul_tm g_int rhs) in
+        let id_th = prove(id_tm, CONV_TAC INT_RING) in
+        let h_diff0 = EQ_MP (SYM (ISPECL [l; r] INT_SUB_0)) th in
+        let h_Ldiff = AP_TERM (mk_comb(bridge_int_mul_tm, l_int)) h_diff0 in
+        let h_prod0 = fwd_elim_trans "id" (SYM id_th) h_Ldiff in
+        let h_Lzero = ISPEC l_int INT_MUL_RZERO in
+        let h_prod_zero = fwd_elim_trans "lzero" h_prod0 h_Lzero in
+        let h_zero_mul = ISPEC g_int INT_MUL_RZERO in
+        let h_prod_eq = fwd_elim_trans "zero" h_prod_zero (SYM h_zero_mul) in
+        let g_nonzero =
+          prove(mk_neg(mk_eq(g_int, bridge_int_lit fwd_zero)),
+                CONV_TAC INT_REDUCE_CONV) in
+        let cancel = SPECL [g_int; rhs; bridge_int_lit fwd_zero]
+            FWD_ELIM_MUL_CANCEL in
+        let h_diff_zero = MP cancel (CONJ g_nonzero h_prod_eq) in
+        let h_eq = EQ_MP (ISPECL [l'; r'] INT_SUB_0) h_diff_zero in
+        Some (h_eq, prim_form)
+      end
+    end
+  end;;
+
+let fwd_eliminate_binary_rows ?(max_columns = fwd_elim_max_columns)
+    ?(max_rows = fwd_elim_max_rows) ?(max_added = fwd_elim_max_added)
+    ?(max_total_rows = fwd_elim_max_total_rows) rows target_atoms =
+  let nt = List.length target_atoms in
+  let nr = List.length rows in
+  if nt = 0 then ("none", [])
+  else if nt > max_columns then ("cap_columns", [])
+  else if nr > max_total_rows then ("cap_total_rows", [])
+  else begin
+    let relevant =
+      List.filter_map (fun (i, ((_, (xs,_)) as row)) ->
+          if List.exists (fun a ->
+              not (Num.eq_num (bridge_lf_coeff a xs) fwd_zero)) target_atoms
+          then Some (i, row) else None)
+        (List.mapi (fun i row -> (i,row)) rows) in
+    let mrel = List.length relevant in
+    if mrel = 0 then ("none", [])
+    else if mrel > max_rows then ("cap_rows", [])
+    else begin
+      let matrix = Array.of_list (List.map (fun a ->
+          Array.of_list (List.map (fun (_, (_, (xs,_))) ->
+              bridge_lf_coeff a xs) relevant)) target_atoms) in
+      let (basis, rank_unused) = fwd_elim_nullspace matrix mrel in
+      ignore rank_unused;
+      let basis = List.map fwd_elim_primitive basis in
+      let basis = List.filter (fun v ->
+          List.exists (fun k -> not (Num.eq_num k fwd_zero)) v) basis in
+      if basis = [] then ("none", [])
+      else if List.length basis > max_added then ("cap_added", [])
+      else begin
+        let existing_forms = List.map snd rows in
+        let existing_keys = ref [] in
+        let added = ref [] in
+        let failure = ref None in
+        List.iter (fun vec ->
+            if !failure = None then begin
+              try
+                let weights = List.filter (fun (_,k) ->
+                    not (Num.eq_num k fwd_zero))
+                    (List.mapi (fun k mult ->
+                         let (i,_) = List.nth relevant k in
+                         (i, mult)) vec) in
+                let combined_th = fwd_elim_combine_theorems rows weights in
+                match fwd_elim_row_form combined_th with
+                | None -> failure := Some "row_form"
+                | Some combined_form ->
+                    let cols_zero = List.for_all (fun a ->
+                        Num.eq_num (bridge_lf_coeff a (fst combined_form))
+                          fwd_zero) target_atoms in
+                    if not cols_zero then
+                      failure := Some "columns_not_zero"
+                    else
+                      (match fwd_elim_normalize_row combined_th with
+                       | None -> ()
+                       | Some (norm_th, norm_form) ->
+                           let dup =
+                             List.exists (fun f ->
+                                 fwd_elim_forms_proportional f norm_form)
+                               (existing_forms @ !existing_keys) in
+                           if not dup then begin
+                             existing_keys := norm_form :: !existing_keys;
+                             added := !added @ [(norm_th, norm_form)]
+                           end)
+              with Failure _ -> failure := Some "kernel_replay"
+                 | _ -> failure := Some "kernel_replay"
+            end) basis;
+        match !failure with
+        | Some why -> ("refused_" ^ why, [])
+        | None ->
+            if !added = [] then ("none", [])
+            else if List.length !added > max_added then ("cap_added", [])
+            else ("added", !added)
+      end
+    end
+  end;;
+
 (* END FWD_WORD_STANDALONE *)
 
 let FWD_OF_NUM_ADD = prove
@@ -3694,12 +3994,29 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
             !tb in
       let binary_probe_left = ref fwd_binary_probe_cap in
       let binary_probe_failed = ref ([] : term list) in
+      let elim_rounds_left = ref fwd_elim_max_rounds in
+      let elim_rows_added = ref 0 in
+      (* Unit elimination is not confluent in its pivot order.  The offline
+         iterative model reduces the recorded residual again after adding
+         derived rows, rather than restarting from the raw target form.  The
+         first residual at an elimination step is equivalent to the target
+         modulo the current rows (every step is an integer row combination),
+         so keeping it as the base form preserves soundness and lets later
+         augmented-row reductions compose.  Branches that never eliminate
+         keep the original target-form reduction. *)
+      let elim_base_residual = ref None in
       let rec solve_residual rows_acc forced_acc tbl_acc =
         fwd_extra_ineq_ths := ineq_ths;
         let row_forms = List.map snd rows_acc in
         let free_atoms = List.filter (fun a ->
             not (List.exists (fun (a',_,_) -> aconv a a') forced_acc))
             free_atoms in
+        (* Shadow the target form with the captured equivalent base after
+           an elimination step; the unit-elim call line stays unchanged for
+           the existing instrumentation patch anchor. *)
+        let target_form = match !elim_base_residual with
+          | Some form -> form
+          | None -> target_form in
         let residual = fwd_unit_elim target_form row_forms free_atoms in
         let bad = List.filter (fun (a,k) ->
             not (Num.eq_num (Num.mod_num k pnum) fwd_zero)) (fst residual) in
@@ -3766,6 +4083,28 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                       | Some((lv,_)), Some((hv,_)) ->
                           Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
                       | _ -> false) bad_atoms in
+                  let try_binary_elimination () =
+                    if split_cands = [] || !elim_rounds_left <= 0 ||
+                       !elim_rows_added >= fwd_elim_max_added then None
+                    else begin
+                      let budget = min fwd_elim_max_added
+                          (fwd_elim_max_added - !elim_rows_added) in
+                      let (status_unused, new_rows) =
+                        fwd_eliminate_binary_rows ~max_added:budget
+                          !rows_acc split_cands in
+                      ignore status_unused;
+                      if new_rows = [] then None
+                      else begin
+                        (match !elim_base_residual with
+                         | Some _ -> ()
+                         | None -> elim_base_residual := Some residual);
+                        decr elim_rounds_left;
+                        elim_rows_added :=
+                          !elim_rows_added + List.length new_rows;
+                        rows_acc := !rows_acc @ new_rows;
+                        Some (solve_residual !rows_acc !forced_acc !tbl_ref)
+                      end
+                    end in
                   let try_probe_restart () =
                     if !binary_probe_left <= 0 then None
                     else
@@ -3822,18 +4161,24 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                        (match try_probe_restart () with
                         | Some res -> res
                         | None ->
-                            try_contra ();
-                            failwith (Printf.sprintf
-                              "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
-                              n fwd_split_limit))
+                            (match try_binary_elimination () with
+                             | Some res -> res
+                             | None ->
+                                 try_contra ();
+                                 failwith (Printf.sprintf
+                                   "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
+                                   n fwd_split_limit)))
                    | _ when List.length split_cands > fwd_split_limit ->
                        (match try_probe_restart () with
                         | Some res -> res
                         | None ->
-                            try_contra ();
-                            failwith (Printf.sprintf
-                              "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
-                              (List.length split_cands) fwd_split_limit))
+                            (match try_binary_elimination () with
+                             | Some res -> res
+                             | None ->
+                                 try_contra ();
+                                 failwith (Printf.sprintf
+                                   "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
+                                   (List.length split_cands) fwd_split_limit)))
                    | _ ->
                        (match split_cands with
                         | a :: _ ->

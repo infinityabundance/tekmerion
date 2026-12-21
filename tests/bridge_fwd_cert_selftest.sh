@@ -54,7 +54,10 @@ for wanted in FWD_WC_TEL_2 FWD_WC_TEL_3 FWD_VAL_WORD_NOT_ZERO \
               FWD_VAL_SUBWORD_JOIN_SPLIT FWD_VAL_WORD_SUB_ZERO \
               FWD_VAL_USHR_HI_INT FWD_MASK_AND_WORD_SYM \
               FWD_INT_BINARY_CASES fwd_split_limit \
-              fwd_split_plan fwd_word_op_shape; do
+              fwd_split_plan fwd_word_op_shape \
+              fwd_eliminate_binary_rows fwd_elim_max_columns \
+              fwd_elim_max_rows fwd_elim_max_added fwd_elim_max_rounds \
+              FWD_ELIM_MUL_CANCEL fwd_elim_normalize_row; do
   if ! grep -q "$wanted" "$word_block"; then
     echo "FAIL: $wanted not found in the extracted word block" >&2
     exit 1
@@ -86,6 +89,12 @@ fi
 if grep -Eq '(^|[[:space:]])FAIL [a-z]' "$tmp/out.txt"; then
   echo "FAIL: bridge_fwd_cert_selftest (failing cases)" >&2
   grep -E '(^|[[:space:]])FAIL [a-z]' "$tmp/out.txt" >&2
+  exit 1
+fi
+
+if grep -Eq '(^|[[:space:]])Error:' "$tmp/out.txt"; then
+  echo "FAIL: bridge_fwd_cert_selftest (HOL Light reported an error)" >&2
+  grep -E '(^|[[:space:]])Error:' "$tmp/out.txt" >&2
   exit 1
 fi
 

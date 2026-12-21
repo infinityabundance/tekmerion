@@ -14,8 +14,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::tools::gov_util;
 use crate::tools::measurement_util::{
-    abs_norm, default_root, py_float_repr, read_json_str_py_loose, rel_to, sha256_bytes, sha256_file,
-    write_text_atomic, PValue,
+    abs_norm, default_root, py_float_repr, read_json_str_py_loose, rel_to, sha256_bytes,
+    sha256_file, write_text_atomic, PValue,
 };
 use crate::tools::rss_sampler;
 
@@ -367,8 +367,8 @@ fn find_sim_matches(text: &str) -> Vec<SimMatch> {
     let mut matches = Vec::new();
     let mut i = 0usize;
     while i < bytes.len() {
-        let starts_with_prefix = text[i..].starts_with("TEKMERION_ARM_ACCSTEPS_TAC");
-        let starts_plain = text[i..].starts_with("ARM_ACCSTEPS_TAC");
+        let starts_with_prefix = bytes[i..].starts_with(b"TEKMERION_ARM_ACCSTEPS_TAC");
+        let starts_plain = bytes[i..].starts_with(b"ARM_ACCSTEPS_TAC");
         let (tactic, tactic_len) = if starts_with_prefix {
             (
                 "TEKMERION_ARM_ACCSTEPS_TAC",
@@ -381,7 +381,10 @@ fn find_sim_matches(text: &str) -> Vec<SimMatch> {
             continue;
         };
         // Avoid matching a plain prefix in the middle of TEKMERION_ARM_ACCSTEPS_TAC.
-        if starts_plain && i > 0 && text[..i].ends_with("TEKMERION_") {
+        if starts_plain
+            && i >= "TEKMERION_".len()
+            && &bytes[i - "TEKMERION_".len()..i] == b"TEKMERION_"
+        {
             i += 1;
             continue;
         }
@@ -418,7 +421,7 @@ fn find_sim_matches(text: &str) -> Vec<SimMatch> {
         pos += 1;
         let anums = text[list_start..pos].to_string();
         skip_ws(&mut pos);
-        if !text[pos..].starts_with("(1--") {
+        if pos + 4 > bytes.len() || &bytes[pos..pos + 4] != b"(1--" {
             i += 1;
             continue;
         }
@@ -801,7 +804,8 @@ pub fn parse_capture(workdir: &Path, capture_dir: &Path) -> PValue {
     let mut rss_log: Option<String> = None;
     let meta_path = workdir.join("meta.json");
     if meta_path.is_file() {
-        if let Ok(meta_doc) = read_json_str_py_loose(&fs::read_to_string(&meta_path).unwrap_or_default())
+        if let Ok(meta_doc) =
+            read_json_str_py_loose(&fs::read_to_string(&meta_path).unwrap_or_default())
         {
             let run = meta_doc.get("run");
             let options = meta_doc.get("options");
@@ -2161,5 +2165,23 @@ mod tests {
         assert_eq!(summary.get_i64("compile_stage_peak_bytes"), Some(250));
         assert_eq!(summary.get_str("peak_stage"), Some("compile"));
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn find_sim_matches_is_utf8_byte_safe() {
+        let text = "prefix §e\u{00e9} TEKMERION_ARM_ACCSTEPS_TAC H [1;2] (1--3) tail";
+        let matches = find_sim_matches(text);
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].tactic, "TEKMERION_ARM_ACCSTEPS_TAC");
+        assert_eq!(matches[0].execth, "H");
+        assert_eq!(matches[0].anums, "[1;2]");
+        assert_eq!(matches[0].last, "3");
+        // A non-ASCII byte sequence before the tactic must not panic even
+        // when the scan advances past partial UTF-8 bytes.
+        let non_ascii = "§§§§ ARM_ACCSTEPS_TAC H [] (1--7)";
+        let matches = find_sim_matches(non_ascii);
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].tactic, "ARM_ACCSTEPS_TAC");
+        assert_eq!(matches[0].last, "7");
     }
 }

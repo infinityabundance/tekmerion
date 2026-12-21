@@ -4226,10 +4226,11 @@
         "research/receipts/t11_126_10-fwd-integrality-aggregate.md",
         "research/receipts/t11_126_11-19th-branch-verdict.md",
         "research/receipts/t11_126_9-fwd-carry-aggregate.md",
+        "research/receipts/t11_134_14-branch53-bridge-experiment.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md"
       ],
-      "callers_total": 9,
+      "callers_total": 10,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -10254,10 +10255,10 @@
         "research/receipts/t11_126_5-measurement-taxonomy.md",
         "research/receipts/t11_126_9-fwd-carry-aggregate.md",
         "research/receipts/t11_126_9-measurements/tests_verbatim.txt",
-        "research/rust-port-acceptance-matrix.json",
-        "research/rust-port-acceptance-matrix.md"
+        "research/receipts/t11_134_14-branch53-bridge-experiment.md",
+        "research/rust-port-acceptance-matrix.json"
       ],
-      "callers_total": 31,
+      "callers_total": 32,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",

@@ -1,0 +1,6 @@
+branch-elimination experiment: mode=rows_homogeneous file=research/receipts/t11_126_11-measurements/run11_dump.txt
+  initial: rows=305 binary_bad=12 bad=16 constant_bad=false
+  round 0: binary_bad=12 bad=16 constant_bad=false closed=false status=added_rows
+  round 1: binary_bad=6 bad=10 constant_bad=true closed=false status=added_rows
+  round 2: binary_bad=0 bad=1 constant_bad=false closed=false status=no_binary_residual_atoms
+  criterion: met=true closed=false min_binary=0

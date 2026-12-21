@@ -1,0 +1,11 @@
+capture_log_bytes=548454588
+bridge_entry=59
+bridge_done=58
+answer_exception=0
+tactic_exception=0
+verdict_lines=0
+last_marker=TEK_MEM label=bridge:prove_bound:1:3:exit seq=231412 wall_s=2768.872709 cpu_s=2783.670883 gc_minor_words=184394578323 gc_promoted_words=7753564198 gc_major_words=10344566283 gc_alloc_bytes=14958846432
+last_solve_residual_bad=TEK_MEM label=bridge:solve_residual:bad_nonempty:1
+last_force_atom_rows=TEK_MEM label=bridge:solve_residual:force_atom:entry:299
+max_marker_rss=984760
+max_marker_wall_s=2768.89

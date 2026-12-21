@@ -1,0 +1,240 @@
+{
+  "meta": {
+    "workload": "dev_real_p384",
+    "task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+    "kind": "dev",
+    "op": "tomont",
+    "options": {
+      "cap": "2G",
+      "decision": null,
+      "force_gc": false,
+      "full_gc": "all",
+      "full_gc_interval_s": null,
+      "full_gc_max_mb": null,
+      "inner_timeout": 480,
+      "limb_width": 6,
+      "margin": null,
+      "max_nodes": 250000,
+      "memprof": false,
+      "memprof_rate": "0.0001",
+      "memprof_sites": false,
+      "objects": 8,
+      "outer_timeout": 600,
+      "policy": "legacy",
+      "reserve": null,
+      "rss_log": "/mnt/1tb_kingston/Tekmerion/.bench/t11_134_14/dev_real_p384/rss-samples.jsonl",
+      "skip_decoded": false,
+      "step_stride": 1,
+      "top_relations": 8,
+      "trace": false
+    },
+    "phase_answer": {
+      "bytes": 578508,
+      "child_maxrss_kb_after": 45524,
+      "child_maxrss_kb_before": 0,
+      "child_peak_rss_kb": 45524,
+      "command": [
+        "/mnt/1tb_kingston/Tekmerion/target/release/emit",
+        "--task",
+        "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+        "--op",
+        "tomont",
+        "--mode",
+        "phase",
+        "--query",
+        "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt",
+        "--object",
+        "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/tomont-real/bignum_tomont_real_p384.o",
+        "--theorem",
+        "P_TOMONT_REAL_P384_CORRECT",
+        "--out",
+        "/mnt/1tb_kingston/Tekmerion/.bench/t11_134_14/dev_real_p384/phase.answer",
+        "--dev-object-root",
+        "research/dev-corpus/tomont-real"
+      ],
+      "path": "/mnt/1tb_kingston/Tekmerion/.bench/t11_134_14/dev_real_p384/phase.answer",
+      "rc": 0,
+      "sha256": "091aaec125f6fe409d8af0247acca66bc0752554d175f438d838174346dcd616",
+      "wall_s": 0.2226269245147705
+    },
+    "patched_answer": {
+      "bytes": 583173,
+      "patch": {
+        "answer_bytes": 583173,
+        "answer_sha256": "c3bf3a98e72bdd7005aae9a63420648b216c53c3e05b71b4830684db05b2fff3",
+        "replacements": [
+          {
+            "count": 1,
+            "what": "csat_mark"
+          },
+          {
+            "count": 1,
+            "what": "csat_mark_at"
+          },
+          {
+            "count": 1,
+            "what": "csat_mark_goal"
+          },
+          {
+            "count": 1,
+            "what": "bridge_decoded_chain"
+          },
+          {
+            "count": 1,
+            "what": "trace_propagate"
+          },
+          {
+            "count": 1,
+            "what": "trace_prove_bound"
+          },
+          {
+            "count": 1,
+            "what": "trace_unit_elim"
+          },
+          {
+            "count": 1,
+            "what": "trace_bad_nonempty"
+          },
+          {
+            "count": 1,
+            "what": "trace_force_atom"
+          },
+          {
+            "count": 1,
+            "what": "trace_progressed"
+          },
+          {
+            "count": 1,
+            "what": "trace_try_tight_call"
+          },
+          {
+            "count": 1,
+            "what": "trace_try_tight_bounds"
+          },
+          {
+            "count": 1,
+            "what": "trace_tight_force_bound"
+          },
+          {
+            "count": 1,
+            "what": "trace_try_val"
+          },
+          {
+            "count": 1,
+            "what": "trace_force_bound_prove"
+          },
+          {
+            "count": 1,
+            "what": "trace_update_tbl_lo"
+          },
+          {
+            "count": 1,
+            "what": "trace_update_tbl_hi"
+          },
+          {
+            "count": 1,
+            "what": "bridge_entry"
+          },
+          {
+            "count": 1,
+            "what": "bridge_atoms"
+          },
+          {
+            "count": 1,
+            "what": "bridge_propagated"
+          },
+          {
+            "count": 1,
+            "what": "solve_residual"
+          },
+          {
+            "count": 1,
+            "what": "before_linear"
+          },
+          {
+            "count": 1,
+            "what": "combined"
+          },
+          {
+            "count": 1,
+            "what": "before_cert"
+          },
+          {
+            "count": 1,
+            "what": "after_cert"
+          },
+          {
+            "count": 1,
+            "what": "before_lt"
+          },
+          {
+            "count": 1,
+            "what": "after_lt"
+          },
+          {
+            "count": 1,
+            "what": "bridge_done"
+          },
+          {
+            "count": 1,
+            "last": 224,
+            "what": "simulation_step_wrapper"
+          }
+        ]
+      },
+      "sha256": "c3bf3a98e72bdd7005aae9a63420648b216c53c3e05b71b4830684db05b2fff3"
+    },
+    "pinned_answer": null,
+    "object_sha256": "b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338"
+  },
+  "parsed": {
+    "checked": true,
+    "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338",
+    "marker_count": 320,
+    "compile_cap": "cap.sh: group=275039 rc=0 sampled_group_peak_rss_kb=246900 max_process_vmhwm_kb=247444 elapsed_s=7.134 rlimit_as=disabled",
+    "rss_summary": {
+      "max_bytes": 337252352,
+      "max_peak_bytes": 364302336
+    },
+    "bridge_entry": 4,
+    "bridge_done": 4,
+    "max_gc_live": {
+      "label": "phase:answer_start",
+      "gc_live_bytes": 162454144
+    },
+    "max_gc_alloc": {
+      "label": "phase:answer_end",
+      "gc_alloc_bytes": 121271584144
+    },
+    "max_rss": {
+      "label": "phase:answer_end",
+      "rss_kb": 240436
+    },
+    "max_cg_peak": {
+      "label": "phase:answer_end",
+      "cg_peak_bytes": 364302336
+    },
+    "cap_lines": [
+      {
+        "line": "cap_rss.sh: WARNING: inherited RLIMIT_AS=4194304 is active; cgroup memory.max is not the sole memory limit (invoke cap_rss.sh standalone or via tools/cap.sh --no-rlimit)",
+        "source": "capture"
+      },
+      {
+        "line": "cap.sh: group=275868 rc=0 sampled_group_peak_rss_kb=240436 max_process_vmhwm_kb=240436 elapsed_s=163.879 rlimit_as=disabled",
+        "source": "capture"
+      },
+      {
+        "line": "cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p274930-i21192429.scope rss_cap_bytes=2147483648 rss_cap=2G rc=0 memory.max=2147483648 memory.swap.max=0 memory.peak_bytes=364302336 memory.peak_kb=355764 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/.bench/t11_134_14/dev_real_p384/rss-samples.jsonl rss_samples=174 rss_sampler_rc=0 decision=none rlimit_as=4194304",
+        "source": "capture"
+      },
+      {
+        "line": "cap.sh: group=275868 rc=0 sampled_group_peak_rss_kb=240436 max_process_vmhwm_kb=240436 elapsed_s=163.879 rlimit_as=disabled",
+        "source": "transcript"
+      },
+      {
+        "line": "cap.sh: group=275039 rc=0 sampled_group_peak_rss_kb=246900 max_process_vmhwm_kb=247444 elapsed_s=7.134 rlimit_as=disabled",
+        "source": "compile"
+      }
+    ]
+  }
+}
