@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20); T11.131 — Rust port of all Python tooling (review intake 2026-12-20); T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21); T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2064 open items in `TODO.md` (210 in review-intake sections; 16 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2060 open items in `TODO.md` (207 in review-intake sections; 13 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -82,7 +82,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20) | 9 | 7 | 2 | 0 | 0 | 9 |
 | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 2 | 2 | 0 | 1 | 0 | 1 |
 | T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21) | 1 | 0 | 1 | 1 | 0 | 0 |
-| T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21) | 4 | 1 | 3 | 1 | 0 | 3 |
+| T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21) | 1 | 1 | 0 | 1 | 0 | 0 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -142,18 +142,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **References:** `T11.126` (not found), `T11.127` (not found), `T11.127.1` (open), `T11.127.13` (open), `T11.127.2` (open), `T11.127.6` (open), `T11.127.8` (open), `T11.131.8` (open), `T11.132` (not found), `T11.132.1` (done)
 
 #### T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)
-
-- **T11.134.11 (P1; [ ] todo)** Critical-path-aware ETA and historical resource forecasting. Combine critical-path dependency durations, historical phase durations, available parallelism and uncertainty to forecast duration/peak memory, identify the dominant remaining dependency, explain why ETA changed and calibrate on held-out runs including interrupted/resource-exhausted outcomes
-  - **Acceptance:** estimator/schema/tests/calibration receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.134.12 (P1; [ ] todo)** Agent usability benchmark with fresh-agent scenarios. Measure discovery (one invocation), failure understanding (one structured diagnostic), incremental event retrieval (no duplicate payloads), equivalent verification reuse, option-change invalidation, blocking-dependency lookup, interruption recovery and offline evidence validation; report tool calls, output bytes, unnecessary recomputations, elapsed time and incorrect agent decisions
-  - **Acceptance:** benchmark harness/results/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.134.13 (P1; [ ] todo)** Acceptance audit of the existing CLI priority list. Check, rather than blindly expand: token-efficient field selection, contextual recovery commands, measured CLI overhead, optional interactive inspector (P2 deferred decision), and composition of existing flight recorder/reuse/critical-path features. Record pass/gap with measurements and no new subsystem unless genuinely required
-  - **Acceptance:** audit matrix + targeted fixes/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.134.14 (P0; [~] in-progress)** Run the tomont_p384 branch-53 experiment with the obstruction explainer first. Point `tekmerion explain`/obstruction diagnostics at branch 53's committed dump (`branch19_dump.txt`/ `run11_dump.txt` or the current branch-53 artefact), classify the 12 residual `bitval` atoms and carry chain, compute exact linear combinations cancelling carry columns, and check whether the explainer proposes the row combination that cancels the carries and select flag. Then execute the T11.127.1 experiment offline before first outer split, wire general binary-atom elimination before splitting if successful, remove `FWD_WC_TEL_2`/`FWD_WC_TEL_3` chain code, validate add/sub fixture chains of length 2-9 plus private witness family, and run development `tomont_p384` under `tools/cap.sh` with one proof build at a time; report actual kernel verdict or exact blocker
   - **Acceptance:** explainer evidence + offline basis/ rows + general implementation/tests + dev verdict or exact blocker + measurement/receipt; pushed/mirrored. *Progress (stages A/B):* native `tekmerion explain --branch-dump <path>` classifies the 12 residual branch-53 `bitval` atoms, carry components, select-flag rows and exact carry-column left-nullspace combinations (`research/receipts/t11_134_14-branch53-obstruction-explainer.md`). Exact iterative row elimination reduces branch-53 residual binary bad bitvals `12 -> 6 -> 0` (criterion met; branch still has one non-binary bad atom). Generic bounded binary-row elimination with kernel certificate replay was wired into the existing over-limit refusal path (no new axiom, no target/ modulus/literal/atom-name special case, `fwd_split_limit = 4` and fail-closed refusal unchanged); add/sub chain fixtures lengths 2-9 with and without select pass (`BRIDGE_FWD_CERT_OK checks=270 failures=0`). The development `tomont_p384` run now passes branch 53 and reaches 59 branch entries / 58 completions with zero exceptions before the documented 2800 s inner timeout; no kernel verdict yet. Private witness `dev_real_p384` remains kernel-checked. Remaining: `FWD_WC_TEL_2`/`FWD_WC_TEL_3` removal is blocked by the pending Python structural test `tests/test_bridge_fwd_cert.py` (T11.131.8; no `.py` edits permitted here), and a longer bounded run or further generalisation is needed for a `tomont_p384` verdict. Receipt: `research/receipts/t11_134_14-branch53-bridge-experiment.md`.

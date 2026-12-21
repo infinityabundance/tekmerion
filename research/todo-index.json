@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 109,
-    "archive": 1542,
+    "active": 105,
+    "archive": 1546,
     "blocked": 100,
-    "done": 1542,
+    "done": 1546,
     "in_progress": 223,
-    "open": 2064,
+    "open": 2060,
     "open_backlog": 1955,
-    "todo": 1741,
+    "todo": 1737,
     "total": 3606
   },
   "duplicate_ids": [
@@ -12318,15 +12318,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.130",
       "id": "T11.130.13",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
-      "section": "T11.130 \u2014 CLI observability follow-ups (2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "receipts": [
+        "research/receipts/t11_130_13-overhead-target.md"
+      ],
+      "section": "T11.130 \u2014 CLI experience and execution observability (review intake 2026-12-20)",
+      "source": "research/todo-archive/T11.130.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Meet the <1% observability overhead target.** The Rust CLI's short-fixture overhead is 1.239% debug / 2.294% release (absolute ~0.38 ms / ~0.08 ms); target <1% requires eit..."
     },
     {
@@ -12961,41 +12963,47 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.134",
       "id": "T11.134.11",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_134_11-critical-path-eta.md"
+      ],
       "section": "T11.134 \u2014 Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.134.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Critical-path-aware ETA and historical resource forecasting.** Combine critical-path dependency durations, historical phase durations, available parallelism and uncertainty..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.134",
       "id": "T11.134.12",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_134_12-agent-usability-benchmark.md"
+      ],
       "section": "T11.134 \u2014 Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.134.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Agent usability benchmark with fresh-agent scenarios.** Measure discovery (one invocation), failure understanding (one structured diagnostic), incremental event retrieval (..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.134",
       "id": "T11.134.13",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_134_13-cli-acceptance-audit.md"
+      ],
       "section": "T11.134 \u2014 Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.134.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Acceptance audit of the existing CLI priority list.** Check, rather than blindly expand: token-efficient field selection, contextual recovery commands, measured CLI overhea..."
     },
     {

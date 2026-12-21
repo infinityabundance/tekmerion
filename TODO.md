@@ -1236,30 +1236,6 @@ surface expansion; these are P0/P1 acceptance checks against existing
 implementation first.
 
 
-- [ ] **T11.134.11 (P1) Critical-path-aware ETA and historical resource
-  forecasting.** Combine critical-path dependency durations, historical phase
-  durations, available parallelism and uncertainty to forecast duration/peak
-  memory, identify the dominant remaining dependency, explain why ETA changed
-  and calibrate on held-out runs including interrupted/resource-exhausted
-  outcomes. *Acceptance:* estimator/schema/tests/calibration receipt;
-  pushed/mirrored.
-
-- [ ] **T11.134.12 (P1) Agent usability benchmark with fresh-agent scenarios.**
-  Measure discovery (one invocation), failure understanding (one structured
-  diagnostic), incremental event retrieval (no duplicate payloads), equivalent
-  verification reuse, option-change invalidation, blocking-dependency lookup,
-  interruption recovery and offline evidence validation; report tool calls,
-  output bytes, unnecessary recomputations, elapsed time and incorrect agent
-  decisions. *Acceptance:* benchmark harness/results/receipt;
-  pushed/mirrored.
-
-- [ ] **T11.134.13 (P1) Acceptance audit of the existing CLI priority list.**
-  Check, rather than blindly expand: token-efficient field selection,
-  contextual recovery commands, measured CLI overhead, optional interactive
-  inspector (P2 deferred decision), and composition of existing flight
-  recorder/reuse/critical-path features. Record pass/gap with measurements and
-  no new subsystem unless genuinely required. *Acceptance:* audit matrix +
-  targeted fixes/receipt; pushed/mirrored.
 
 - [~] **T11.134.14 (P0) Run the tomont_p384 branch-53 experiment with the
   obstruction explainer first.** Point `tekmerion explain`/obstruction
@@ -1298,14 +1274,6 @@ implementation first.
 
 ## T11.130 — CLI observability follow-ups (2026-12-20)
 
-- [ ] **T11.130.13 (P1) Meet the <1% observability overhead target.** The Rust
-  CLI's short-fixture overhead is 1.239% debug / 2.294% release (absolute
-  ~0.38 ms / ~0.08 ms); target <1% requires either a larger representative
-  committed valid workload (>~8 ms release or >~40 ms debug) or lower-
-  allocation event encoding (avoid per-event `BTreeMap` allocation / single-pass
-  NDJSON writer) plus benchmark. Keep semantic transparency and all tests green;
-  report actual measured overhead honestly. *Acceptance:* optimized encoder or
-  documented representative benchmark + tests/receipt; pushed/mirrored.
 
 - [ ] **T11.130.14 (P1) Complete runtime-estimation signal inputs.** Add
   dependency-graph/critical-path, construction throughput, cache availability,
