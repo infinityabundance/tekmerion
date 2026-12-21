@@ -57,6 +57,7 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
             "--repo <dir>",
             "--dry-run",
             "--plan",
+            "--recompute / --force",
             "--cache-explain",
             "--pause-after <stage|role|phase>",
             "--stall-ms <ms>",
@@ -105,8 +106,8 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
     ),
     (
         "runs",
-        "Inspect the local run journal: list | inspect <run-id> | resume <run-id> | replay <run-id> | compare <a> <b> | stop <run-id>.",
-        &["list", "inspect", "resume", "replay", "compare", "stop", "--replay", "--events", "--format", "--json", "--ndjson", "--schema", "--summary", "--fields <a,b>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--limit <N>", "--cursor <token>", "--since <seq|unix-ms>", "--artifact-ref", "--non-interactive", "--offline", "--reproducible"],
+        "Inspect the local run journal: list | inspect | status | wait | events | explain | resume | replay | compare | stop (run id, unique prefix, or deterministic latest/previous).",
+        &["list", "inspect", "status", "wait", "events", "explain", "resume", "replay", "compare", "stop", "--timeout <ms|s>", "--critical-path", "--replay", "--events", "--format", "--json", "--ndjson", "--schema", "--summary", "--fields <a,b>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--limit <N>", "--cursor <token>", "--since <seq|elapsed|unix-ms>", "--artifact-ref", "--non-interactive", "--offline", "--reproducible"],
     ),
     (
         "diff",
@@ -303,6 +304,41 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
             "tekmerion.obstruction-explanation/1",
             "schemas/tekmerion.obstruction-explanation.v1.json",
             "output",
+        ),
+        (
+            "tekmerion.run-status/1",
+            "schemas/tekmerion.run-status.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.run-wait/1",
+            "schemas/tekmerion.run-wait.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.run-events/1",
+            "schemas/tekmerion.run-events.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.run-explain/1",
+            "schemas/tekmerion.run-explain.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.critical-path/1",
+            "schemas/tekmerion.critical-path.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.execution-reuse/1",
+            "schemas/tekmerion.execution-reuse.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.request-fingerprint/1",
+            "schemas/tekmerion.request-fingerprint.v1.json",
+            "state",
         ),
     ];
     let mut schemas = Vec::new();
@@ -509,7 +545,7 @@ pub fn render_capabilities_human() -> String {
     out.push_str("ai-native flags: --json --ndjson --schema --summary --fields <a,b> --detail <compact|full> --max-output-bytes <N> --output <path> --limit <N> --cursor <token> --since <seq|time> --artifact-ref --non-interactive --offline --reproducible --jobs <1> --max-attempts <1> --explain\n");
     out.push_str("outcome classes: VERIFIED, CONDITIONAL (reserved, producible=false), DISPROVED, INCONCLUSIVE, UNSUPPORTED, RESOURCE_EXHAUSTED, INTERRUPTED, INVALID_EVIDENCE, INVALID_INPUT, INTERNAL_ERROR (schema tekmerion.outcome-taxonomy/1)\n");
     out.push_str("diagnostic codes: stable TKM-Exxxx (errors/reasons) and TKM-Oxxxx (outcomes/obstruction classes); structured errors, explain output and completion reports answer what happened, where, why, what remains valid and what to do next (table: tekmerion.diagnostic-codes/1)\n");
-    out.push_str("schemas: schemas/tekmerion.execution-event.v1.json, completion-report, runtime-estimate, execution-plan, verification-plan, run-profile, config, coverage-dashboard, doctor, capabilities-cli, api-request, api-response, outcome-taxonomy, cli-error, diagnostic, diagnostic-codes, obstruction-explanation\n");
+    out.push_str("schemas: schemas/tekmerion.execution-event.v1.json, completion-report, runtime-estimate, execution-plan, verification-plan, run-profile, config, coverage-dashboard, doctor, capabilities-cli, api-request, api-response, outcome-taxonomy, cli-error, diagnostic, diagnostic-codes, obstruction-explanation, run-status, run-wait, run-events, run-explain, critical-path, execution-reuse, request-fingerprint\n");
     out
 }
 

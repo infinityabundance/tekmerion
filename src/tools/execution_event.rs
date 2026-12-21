@@ -166,6 +166,25 @@ impl Progress {
             source: source.into(),
         }
     }
+
+    pub fn to_json(&self) -> Json {
+        let mut map = BTreeMap::new();
+        map.insert(
+            "completed".into(),
+            self.completed
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        map.insert(
+            "total".into(),
+            self.total
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        map.insert("unit".into(), Json::Str(self.unit.clone()));
+        map.insert("source".into(), Json::Str(self.source.clone()));
+        Json::Obj(map)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -186,6 +205,28 @@ impl Eta {
             confidence: Confidence::Unavailable,
             basis: basis.into(),
         }
+    }
+
+    pub fn to_json(&self) -> Json {
+        let mut map = BTreeMap::new();
+        map.insert(
+            "lower_ms".into(),
+            self.lower_ms.map(Json::Num).unwrap_or(Json::Null),
+        );
+        map.insert(
+            "upper_ms".into(),
+            self.upper_ms.map(Json::Num).unwrap_or(Json::Null),
+        );
+        map.insert(
+            "point_ms".into(),
+            self.point_ms.map(Json::Num).unwrap_or(Json::Null),
+        );
+        map.insert(
+            "confidence".into(),
+            Json::Str(self.confidence.as_str().to_string()),
+        );
+        map.insert("basis".into(), Json::Str(self.basis.clone()));
+        Json::Obj(map)
     }
 }
 
@@ -228,6 +269,43 @@ impl Resources {
                    sample_age_ms discloses the age of a 10 Hz-capped live sample (0 = fresh)"
                 .to_string(),
         }
+    }
+
+    pub fn to_json(&self) -> Json {
+        let mut map = BTreeMap::new();
+        map.insert(
+            "live_heap_bytes".into(),
+            self.live_heap_bytes
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        map.insert(
+            "rss_bytes".into(),
+            self.rss_bytes
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        map.insert(
+            "peak_rss_bytes".into(),
+            self.peak_rss_bytes
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        map.insert(
+            "vm_size_bytes".into(),
+            self.vm_size_bytes
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        map.insert(
+            "sample_age_ms".into(),
+            self.sample_age_ms
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        map.insert("source".into(), Json::Str(self.source.clone()));
+        map.insert("note".into(), Json::Str(self.note.clone()));
+        Json::Obj(map)
     }
 }
 

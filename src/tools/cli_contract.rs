@@ -1008,6 +1008,7 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
                     "guarantees",
                     "evidence",
                     "execution",
+                    "execution_reuse",
                     "next_actions",
                     "explanation",
                     "receipt_hash",
@@ -1129,6 +1130,100 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
         "tekmerion.run-compare/1" => {
             pick_keys(doc, &["schema", "a", "b", "differences", "same_verdict"])
         }
+        "tekmerion.run-status/1" => pick_keys(
+            doc,
+            &[
+                "schema",
+                "run_id",
+                "status",
+                "phase",
+                "last_event",
+                "event_count",
+                "verdict",
+                "exit_code",
+                "outcome_class",
+                "result_present",
+                "unavailable",
+                "pagination",
+                "artifact_refs",
+            ],
+        ),
+        "tekmerion.run-wait/1" => pick_keys(
+            doc,
+            &[
+                "schema",
+                "run_id",
+                "outcome",
+                "terminal",
+                "timed_out",
+                "interrupted",
+                "timeout_ms",
+                "waited_ms",
+                "status",
+                "verdict",
+                "exit_code",
+                "pagination",
+                "artifact_refs",
+            ],
+        ),
+        "tekmerion.run-events/1" => {
+            let mut summary = pick_keys(
+                doc,
+                &[
+                    "schema",
+                    "run_id",
+                    "status",
+                    "verdict",
+                    "event_count",
+                    "returned_count",
+                    "since",
+                    "pagination",
+                    "artifact_refs",
+                ],
+            );
+            if let Some(Json::Arr(events)) = doc.get("events") {
+                if let Some(map) = summary.as_obj_mut() {
+                    map.insert("events".into(), slim_array(events, 5));
+                }
+            }
+            summary
+        }
+        "tekmerion.run-explain/1" => pick_keys(
+            doc,
+            &[
+                "schema",
+                "run_id",
+                "status",
+                "verdict",
+                "verdict_reason_code",
+                "outcome_class",
+                "diagnostic_code",
+                "phase_timeline",
+                "resources",
+                "verdict_and_guarantees",
+                "next_actions",
+                "unavailable",
+                "critical_path",
+                "pagination",
+                "artifact_refs",
+            ],
+        ),
+        "tekmerion.critical-path/1" => pick_keys(
+            doc,
+            &[
+                "schema",
+                "available",
+                "reason",
+                "run_id",
+                "target",
+                "blocking_dependency",
+                "blocking_note",
+                "node_count",
+                "truncated",
+                "sources",
+                "artifact_refs",
+            ],
+        ),
         "tekmerion.diagnostics-search/1" => {
             let mut summary = pick_keys(
                 doc,
@@ -1261,6 +1356,7 @@ const COMPLETION_REPORT_FIELDS: &[&str] = &[
     "explanation",
     "artifact_refs",
     "resource_attribution",
+    "execution_reuse",
     // pre-execution plan fields accepted for verify --plan/--dry-run
     "schema_version",
     "mode",
@@ -1908,9 +2004,9 @@ pub fn schema_reference(command: &str) -> Json {
             "project config document (show output adds runtime fields)",
         ),
         "runs" => (
-            "tekmerion.runs-list/1 | tekmerion.run-inspect/1 | tekmerion.run-compare/1",
+            "tekmerion.runs-list/1 | tekmerion.run-inspect/1 | tekmerion.run-compare/1 | tekmerion.run-status/1 | tekmerion.run-wait/1 | tekmerion.run-events/1 | tekmerion.run-explain/1 | tekmerion.critical-path/1",
             Some("schemas/tekmerion.execution-event.v1.json"),
-            "run journal events are tekmerion.execution-event/1; run commands add their own inline documents",
+            "run journal events are tekmerion.execution-event/1; run commands add their own inline documents; critical-path/status/explain/wait/events have committed schemas",
         ),
         "schema" => (
             "tekmerion.schema-list/1",
@@ -2044,6 +2140,11 @@ pub fn ai_contract_json() -> Json {
             "verify, check (and all error responses)",
         ),
         (
+            "--recompute / --force",
+            "verify/check: explicitly recompute even when equivalent verified evidence exists; the completion report records reused=false and the recomputation reason",
+            "verify, check (not applied to explicit runs resume)",
+        ),
+        (
             "--output",
             "writes the response payload to a file instead of stdout (same bytes, still bounded by --max-output-bytes)",
             "structured commands (not help/completion/__complete)",
@@ -2168,6 +2269,9 @@ pub fn ai_contract_json() -> Json {
             flags.push("--plan");
             flags.push("--timeout");
             flags.push("--memory-limit");
+            flags.push("--cpu-limit");
+            flags.push("--recompute");
+            flags.push("--force");
         }
         if command == "explain" {
             flags.push("--dependencies");

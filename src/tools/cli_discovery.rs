@@ -80,6 +80,7 @@ const VERIFY_OPTIONS: &[&str] = &[
     "--repo <dir>",
     "--dry-run",
     "--plan",
+    "--recompute / --force",
     "--cache-explain",
     "--pause-after <stage|role|phase>",
     "--stall-ms <ms>",
@@ -111,6 +112,7 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
             "check is an exact alias of verify (same execution path, verdict and exit codes)",
             "--plan emits the read-only pre-execution plan (tekmerion.execution-plan/1) without executing verification or creating a run journal; --dry-run keeps its existing tekmerion.verification-plan/1 contract",
             "--plan/--dry-run refuse execution-control combinations (--detach, --pause-after, --notify)",
+            "idempotent: an equivalent request reuses verified evidence only when target/input, semantics, options/policy, dependencies and assumptions match and integrity checks pass; the completion report records execution_reuse (reused or recomputed with reasons); --recompute/--force bypasses reuse; an equivalent running request is refused with its run id instead of duplicated",
         ],
     },
     CommandHelp {
@@ -255,20 +257,32 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
     },
     CommandHelp {
         name: "runs",
-        summary: "Inspect the local run journal: list | inspect <run-id> | resume <run-id> | replay <run-id> | compare <a> <b> | stop <run-id>.",
-        usage: "tekmerion runs <list|inspect|resume|replay|compare|stop> [run-id] [options]",
-        arguments: &["<run-id>: exact run id or unique prefix"],
+        summary: "Inspect the local run journal: list | inspect | status | wait | events | explain | resume | replay | compare | stop (run id, unique prefix, or deterministic latest/previous).",
+        usage: "tekmerion runs <list|inspect|status|wait|events|explain|resume|replay|compare|stop> [run-id|latest|previous] [options]",
+        arguments: &["<run-id>: exact run id, unique prefix, or deterministic latest/previous"],
         options: &[
-            "list", "inspect", "resume", "replay", "compare", "stop", "--replay", "--events",
+            "list", "inspect", "status", "wait", "events", "explain", "resume", "replay", "compare", "stop",
+            "--timeout <ms|s>", "--critical-path", "--replay", "--events",
             "--format", "--json", "--ndjson", "--schema", "--summary", "--fields <a,b>",
             "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>",
-            "--limit <N>", "--cursor <token>", "--since <seq|unix-ms>", "--artifact-ref",
+            "--limit <N>", "--cursor <token>", "--since <seq|elapsed|unix-ms>", "--artifact-ref",
             "--non-interactive", "--offline", "--reproducible",
         ],
         related: &["diff", "inspect", "status", "verify"],
         alias_of: None,
-        examples: &["tekmerion runs inspect <run-id> --events --format json"],
-        notes: &["ambiguous run-id prefixes fail closed (no first-match resolution)"],
+        examples: &[
+            "tekmerion runs inspect latest --events --format json",
+            "tekmerion runs status latest --critical-path --json",
+            "tekmerion runs wait latest --timeout 5s --json",
+            "tekmerion runs events latest --since 3 --json",
+            "tekmerion runs explain latest --critical-path --json",
+        ],
+        notes: &[
+            "ambiguous run-id prefixes fail closed (no first-match resolution); latest/previous are deterministic by (started_unix_ms, run_id) and missing previous fails closed",
+            "runs wait is bounded polling over the state directory and returns structured timeout/interrupted outcomes; it never blocks indefinitely",
+            "runs explain reports phase timeline, obstructions/diagnostics, resources, verdict/guarantees and next actions from recorded events only; unavailable fields are explicit",
+            "--critical-path adds a bounded JSON critical-path tree; unavailable dependency data is reported with a reason instead of inventing a path",
+        ],
     },
     CommandHelp {
         name: "diff",
@@ -1063,6 +1077,30 @@ pub fn manifest_extension(repo_root: &Path) -> BTreeMap<String, Json> {
                 ("search_schema", Json::Str(SEARCH_SCHEMA.to_string())),
                 ("status_schema", Json::Str(STATUS_SCHEMA.to_string())),
                 ("inspect_schema", Json::Str(INSPECT_SCHEMA.to_string())),
+                (
+                    "run_status_schema",
+                    Json::Str(crate::tools::flight_recorder::RUN_STATUS_SCHEMA.to_string()),
+                ),
+                (
+                    "run_wait_schema",
+                    Json::Str(crate::tools::flight_recorder::RUN_WAIT_SCHEMA.to_string()),
+                ),
+                (
+                    "run_events_schema",
+                    Json::Str(crate::tools::flight_recorder::RUN_EVENTS_SCHEMA.to_string()),
+                ),
+                (
+                    "run_explain_schema",
+                    Json::Str(crate::tools::flight_recorder::RUN_EXPLAIN_SCHEMA.to_string()),
+                ),
+                (
+                    "critical_path_schema",
+                    Json::Str(crate::tools::flight_recorder::CRITICAL_PATH_SCHEMA.to_string()),
+                ),
+                (
+                    "execution_reuse_schema",
+                    Json::Str(crate::tools::flight_recorder::EXECUTION_REUSE_SCHEMA.to_string()),
+                ),
                 ("cli_error_schema", Json::Str("tekmerion.cli-error/1".to_string())),
                 ("diagnostic_schema", Json::Str("tekmerion.diagnostic/1".to_string())),
                 (
@@ -3148,7 +3186,14 @@ pub fn inspect_target(
     };
     match kind.as_str() {
         "run" => {
-            let doc = verify::inspect_run_json(&store, target.trim(), include_events, replay)?;
+            let doc = verify::inspect_run_json(
+                &store,
+                target.trim(),
+                include_events,
+                replay,
+                repo_root,
+                false,
+            )?;
             Ok(doc)
         }
         "task" => inspect_task(repo_root, target.trim()),
@@ -3163,26 +3208,39 @@ pub fn inspect_target(
                     "target {target:?} is a directory; inspect does not scan directories"
                 )))
             } else {
-                match store.resolve_run(target.trim()) {
-                    Ok(_) => {
-                        let doc = verify::inspect_run_json(
-                            &store,
-                            target.trim(),
-                            include_events,
-                            replay,
-                        )?;
-                        Ok(doc)
+                let selector = target.trim();
+                let run_like = matches!(selector, "latest" | "previous")
+                    || store
+                        .list_runs()
+                        .map(|runs| {
+                            runs.iter()
+                                .any(|(meta, _)| meta.run_id.starts_with(selector))
+                        })
+                        .unwrap_or(false);
+                if run_like {
+                    match verify::inspect_run_json(
+                        &store,
+                        selector,
+                        include_events,
+                        replay,
+                        repo_root,
+                        false,
+                    ) {
+                        Ok(doc) => Ok(doc),
+                        Err(error) if error.class == ErrorClass::InvalidInput => Err(error),
+                        Err(_) if selector.contains('.') && !selector.contains('/') => {
+                            inspect_task(repo_root, selector)
+                        }
+                        Err(_) => Err(inspect_error_not_found(format!(
+                            "inspect target {target:?} not found as a run id, file, or task id"
+                        ))),
                     }
-                    Err(message) if message.contains("ambiguous") => {
-                        Err(StructuredError::new(ErrorClass::InvalidInput, message)
-                            .with_recovery("pass a longer run-id prefix or the exact run id"))
-                    }
-                    Err(_) if target.contains('.') && !target.contains('/') => {
-                        inspect_task(repo_root, target.trim())
-                    }
-                    Err(_) => Err(inspect_error_not_found(format!(
+                } else if selector.contains('.') && !selector.contains('/') {
+                    inspect_task(repo_root, selector)
+                } else {
+                    Err(inspect_error_not_found(format!(
                         "inspect target {target:?} not found as a run id, file, or task id"
-                    ))),
+                    )))
                 }
             }
         }
@@ -3898,7 +3956,7 @@ _tekmerion_complete() {{\n\
     completion|completions) COMPREPLY=( $(compgen -W \"bash zsh fish\" -- \"$cur\") ); return 0 ;;\n\
     config) COMPREPLY=( $(compgen -W \"show\" -- \"$cur\") ); return 0 ;;\n\
     schema) cands=( $( tekmerion __complete schema \"$cur\" 2>/dev/null ) ); COMPREPLY=( $(compgen -W \"${{cands[*]}}\" -- \"$cur\") ); return 0 ;;\n\
-    runs) COMPREPLY=( $(compgen -W \"list inspect resume replay compare stop\" -- \"$cur\") ); return 0 ;;\n\
+    runs) COMPREPLY=( $(compgen -W \"list inspect status wait events explain resume replay compare stop\" -- \"$cur\") ); return 0 ;;\n\
   esac\n\
   if [[ ${{COMP_CWORD}} -eq 1 ]]; then\n\
     COMPREPLY=( $(compgen -W \"$commands\" -- \"$cur\") )\n\
@@ -3964,8 +4022,8 @@ _tekmerion() {{\n\
     diff) _tekmerion_dynamic run \"${{words[CURRENT]}}\"; return ;;\n\
     runs)\n\
       case \"${{words[3]}}\" in\n\
-        inspect|resume|replay|compare|stop) _tekmerion_dynamic run \"${{words[CURRENT]}}\"; return ;;\n\
-        *) _values 'subcommand' list inspect resume replay compare stop; return ;;\n\
+        inspect|status|wait|events|explain|resume|replay|compare|stop) _tekmerion_dynamic run \"${{words[CURRENT]}}\"; return ;;
+        *) _values 'subcommand' list inspect status wait events explain resume replay compare stop; return ;;\n\
       esac ;;\n\
   esac\n\
   _arguments '-h[help]' '--help[help]' '-V[version]' '--version[version]' \\\n\
@@ -3995,7 +4053,7 @@ complete -c tekmerion -f -n '__fish_seen_subcommand_from config' -a 'show'\n\
 complete -c tekmerion -f -n '__fish_seen_subcommand_from schema' -a '(__tekmerion_dynamic schema (commandline -ct))'\n\
 complete -c tekmerion -f -n '__fish_seen_subcommand_from verify check inspect search deps explain' -a '(__tekmerion_dynamic target (commandline -ct))'\n\
 complete -c tekmerion -f -n '__fish_seen_subcommand_from diff' -a '(__tekmerion_dynamic run (commandline -ct))'\n\
-complete -c tekmerion -f -n '__fish_seen_subcommand_from runs' -a '(__tekmerion_dynamic run (commandline -ct))'\n\
+complete -c tekmerion -f -n '__fish_seen_subcommand_from runs' -a 'list inspect status wait events explain resume replay compare stop (__tekmerion_dynamic run (commandline -ct))'\n\
 complete -c tekmerion -f -n '__fish_seen_subcommand_from coverage' -a '(__tekmerion_dynamic family (commandline -ct))'\n\
 complete -c tekmerion -l arch -r -a '(__tekmerion_dynamic arch (commandline -ct))'\n\
 complete -c tekmerion -l family -r -a '(__tekmerion_dynamic family (commandline -ct))'\n\

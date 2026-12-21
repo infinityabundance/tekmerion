@@ -861,6 +861,9 @@ pub struct CompletionReport {
     /// Real per-phase/construction-method/resource-scope attribution when
     /// measurements exist; explicit null/unavailable otherwise.
     pub resource_attribution: Json,
+    /// T11.133.8 additive idempotency explanation (reused vs recomputed and
+    /// why). Json::Null for reports constructed directly outside the CLI.
+    pub execution_reuse: Json,
 }
 
 impl CompletionReport {
@@ -948,7 +951,284 @@ impl CompletionReport {
             include_explanation: false,
             include_artifact_refs: false,
             resource_attribution: Json::Null,
+            execution_reuse: Json::Null,
         }
+    }
+
+    /// Reconstruct a completion report from its JSON form (used by the
+    /// idempotent reuse path so the reused report remains a real
+    /// `tekmerion.completion-report/1` document derived from the source
+    /// evidence). Unknown/unavailable fields fall back to explicit nulls.
+    pub fn from_json(value: &Json) -> Result<Self, String> {
+        let obj = value
+            .as_obj()
+            .ok_or_else(|| "completion report is not an object".to_string())?;
+        let get_str = |key: &str| -> Option<String> {
+            obj.get(key).and_then(Json::as_str).map(str::to_string)
+        };
+        let req_str = |key: &str| -> Result<String, String> {
+            get_str(key).ok_or_else(|| format!("completion report missing string field {key}"))
+        };
+        let schema = req_str("schema")?;
+        if schema != REPORT_SCHEMA {
+            return Err(format!(
+                "completion report schema is {schema:?}, expected {REPORT_SCHEMA:?}"
+            ));
+        }
+        let verdict = match get_str("verdict").as_deref() {
+            Some("verified") => Verdict::Verified,
+            Some("disproved") => Verdict::Disproved,
+            Some("unsupported") => Verdict::Unsupported,
+            Some("inconclusive") => Verdict::Inconclusive,
+            Some("interrupted") => Verdict::Interrupted,
+            Some("resource-exhausted") => Verdict::ResourceExhausted,
+            Some("internal-error") => Verdict::InternalError,
+            other => return Err(format!("unknown completion report verdict {other:?}")),
+        };
+        let reason = obj.get("verdict_reason");
+        let reason_code = reason
+            .and_then(|r| r.get("code"))
+            .and_then(Json::as_str)
+            .unwrap_or("unknown")
+            .to_string();
+        let reason_message = reason
+            .and_then(|r| r.get("message"))
+            .and_then(Json::as_str)
+            .unwrap_or("unknown")
+            .to_string();
+        let obligations_json = obj.get("obligations");
+        let obligations = ObligationsReport {
+            required: obligations_json
+                .and_then(|o| o.get("required"))
+                .and_then(Json::as_u64),
+            discharged: obligations_json
+                .and_then(|o| o.get("discharged"))
+                .and_then(Json::as_u64),
+            unresolved: obligations_json
+                .and_then(|o| o.get("unresolved"))
+                .and_then(Json::as_u64),
+            unit: obligations_json
+                .and_then(|o| o.get("unit"))
+                .and_then(Json::as_str)
+                .unwrap_or("unavailable")
+                .to_string(),
+            note: obligations_json
+                .and_then(|o| o.get("note"))
+                .and_then(Json::as_str)
+                .map(str::to_string),
+        };
+        let checker_json = obj.get("independent_checker");
+        let independent_checker = CheckerReport {
+            name: checker_json
+                .and_then(|c| c.get("name"))
+                .and_then(Json::as_str)
+                .unwrap_or("none")
+                .to_string(),
+            verdict: checker_json
+                .and_then(|c| c.get("verdict"))
+                .and_then(Json::as_str)
+                .map(str::to_string),
+            detail: checker_json
+                .and_then(|c| c.get("detail"))
+                .and_then(Json::as_str)
+                .map(str::to_string),
+            authority: checker_json
+                .and_then(|c| c.get("authority"))
+                .and_then(Json::as_str)
+                .unwrap_or("none")
+                .to_string(),
+        };
+        let string_list = |key: &str| -> Option<Vec<String>> {
+            match obj.get(key) {
+                Some(Json::Arr(items)) => Some(
+                    items
+                        .iter()
+                        .filter_map(Json::as_str)
+                        .map(str::to_string)
+                        .collect(),
+                ),
+                _ => None,
+            }
+        };
+        let integrity_json = obj.get("certificate_integrity");
+        let certificate_integrity = CertificateIntegrity {
+            file_sha256: integrity_json
+                .and_then(|i| i.get("file_sha256"))
+                .and_then(Json::as_str)
+                .map(str::to_string),
+            intact: integrity_json
+                .and_then(|i| i.get("intact"))
+                .and_then(Json::as_bool),
+            blobs: integrity_json
+                .and_then(|i| i.get("blobs"))
+                .and_then(Json::as_array)
+                .map(|items| items.to_vec()),
+            stages: integrity_json
+                .and_then(|i| i.get("stages"))
+                .and_then(Json::as_array)
+                .map(|items| items.to_vec()),
+            note: integrity_json
+                .and_then(|i| i.get("note"))
+                .and_then(Json::as_str)
+                .map(str::to_string),
+        };
+        let persistence_json = obj.get("evidence_persistence");
+        let evidence_persistence = EvidencePersistence {
+            state_dir: persistence_json
+                .and_then(|p| p.get("state_dir"))
+                .and_then(Json::as_str)
+                .unwrap_or("")
+                .to_string(),
+            journal_path: persistence_json
+                .and_then(|p| p.get("journal_path"))
+                .and_then(Json::as_str)
+                .map(str::to_string),
+            journal_sha256: persistence_json
+                .and_then(|p| p.get("journal_sha256"))
+                .and_then(Json::as_str)
+                .map(str::to_string),
+            result_path: persistence_json
+                .and_then(|p| p.get("result_path"))
+                .and_then(Json::as_str)
+                .map(str::to_string),
+            persisted: persistence_json
+                .and_then(|p| p.get("persisted"))
+                .and_then(Json::as_bool)
+                .unwrap_or(false),
+            note: persistence_json
+                .and_then(|p| p.get("note"))
+                .and_then(Json::as_str)
+                .map(str::to_string),
+        };
+        let cache_json = obj.get("cache_reuse");
+        let cache_reuse = CacheReuse {
+            hit: cache_json
+                .and_then(|c| c.get("hit"))
+                .and_then(Json::as_bool)
+                .unwrap_or(false),
+            hits: cache_json
+                .and_then(|c| c.get("hits"))
+                .and_then(Json::as_u64)
+                .unwrap_or(0),
+            misses: cache_json
+                .and_then(|c| c.get("misses"))
+                .and_then(Json::as_u64)
+                .unwrap_or(0),
+            hit_rate: cache_json
+                .and_then(|c| c.get("hit_rate"))
+                .and_then(Json::as_f64),
+            note: cache_json
+                .and_then(|c| c.get("note"))
+                .and_then(Json::as_str)
+                .unwrap_or("")
+                .to_string(),
+        };
+        let telemetry = obj
+            .get("telemetry")
+            .map(Telemetry::from_json)
+            .unwrap_or_default();
+        let estimate = match obj.get("estimator") {
+            None | Some(Json::Null) => None,
+            Some(value) => Some(value.clone()),
+        };
+        let budget_json = obj.get("budget");
+        let budget = BudgetReport {
+            timeout_ms: budget_json
+                .and_then(|b| b.get("timeout_ms"))
+                .and_then(Json::as_u64),
+            memory_limit_bytes: budget_json
+                .and_then(|b| b.get("memory_limit_bytes"))
+                .and_then(Json::as_u64),
+            cpu_limit_ms: budget_json
+                .and_then(|b| b.get("cpu_limit_ms"))
+                .and_then(Json::as_u64),
+            cpu_time_ms: budget_json
+                .and_then(|b| b.get("cpu_time_ms"))
+                .and_then(Json::as_u64),
+            elapsed_ms: budget_json
+                .and_then(|b| b.get("elapsed_ms"))
+                .and_then(Json::as_f64)
+                .unwrap_or(0.0),
+            time_exceeded: budget_json
+                .and_then(|b| b.get("time_exceeded"))
+                .and_then(Json::as_bool)
+                .unwrap_or(false),
+            memory_exceeded: budget_json
+                .and_then(|b| b.get("memory_exceeded"))
+                .and_then(Json::as_bool)
+                .unwrap_or(false),
+            cpu_exceeded: budget_json
+                .and_then(|b| b.get("cpu_exceeded"))
+                .and_then(Json::as_bool)
+                .unwrap_or(false),
+            mechanism: budget_json
+                .and_then(|b| b.get("mechanism"))
+                .and_then(Json::as_str)
+                .unwrap_or("")
+                .to_string(),
+        };
+        let renderer_json = obj.get("renderer");
+        let renderer = RendererReport {
+            mode: renderer_json
+                .and_then(|r| r.get("mode"))
+                .and_then(Json::as_str)
+                .unwrap_or("unassigned")
+                .to_string(),
+            degraded: renderer_json
+                .and_then(|r| r.get("degraded"))
+                .and_then(Json::as_bool)
+                .unwrap_or(false),
+            detail: renderer_json
+                .and_then(|r| r.get("detail"))
+                .and_then(Json::as_str)
+                .map(str::to_string),
+        };
+        let mut field_notes = BTreeMap::new();
+        if let Some(Json::Obj(notes)) = obj.get("field_notes") {
+            for (key, value) in notes {
+                if let Some(text) = value.as_str() {
+                    field_notes.insert(key.clone(), text.to_string());
+                }
+            }
+        }
+        Ok(CompletionReport {
+            run_id: req_str("run_id")?,
+            correlation_id: req_str("correlation_id")?,
+            operation: req_str("operation")?,
+            target: req_str("target")?,
+            target_kind: req_str("target_kind")?,
+            verdict,
+            reason_code,
+            reason_message,
+            failure_kind: get_str("failure_kind"),
+            obligations,
+            independent_checker,
+            unresolved_assumptions: string_list("unresolved_assumptions"),
+            defeaters: string_list("defeaters"),
+            certificate_integrity,
+            evidence_persistence,
+            duration_ms: obj.get("duration_ms").and_then(Json::as_f64).unwrap_or(0.0),
+            peak_memory_bytes: obj.get("peak_memory_bytes").and_then(Json::as_u64),
+            cache_reuse,
+            telemetry,
+            estimate,
+            budget,
+            renderer,
+            field_notes,
+            receipt_hash: get_str("receipt_hash").unwrap_or_default(),
+            dependencies: obj
+                .get("evidence")
+                .and_then(|e| e.get("dependencies"))
+                .and_then(Json::as_array)
+                .map(|items| items.to_vec()),
+            include_explanation: obj.get("explanation").is_some(),
+            include_artifact_refs: obj.get("artifact_refs").is_some(),
+            resource_attribution: obj
+                .get("resource_attribution")
+                .cloned()
+                .unwrap_or(Json::Null),
+            execution_reuse: obj.get("execution_reuse").cloned().unwrap_or(Json::Null),
+        })
     }
 
     fn resource_kind(&self) -> Option<&'static str> {
@@ -2026,6 +2306,9 @@ impl CompletionReport {
             "resource_attribution".into(),
             self.resource_attribution.clone(),
         );
+        if !self.execution_reuse.is_null() {
+            map.insert("execution_reuse".into(), self.execution_reuse.clone());
+        }
         Json::Obj(map)
     }
 

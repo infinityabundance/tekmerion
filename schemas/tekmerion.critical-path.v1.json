@@ -1,0 +1,59 @@
+{
+  "$id": "tekmerion.critical-path/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion critical-path view (v1)",
+  "description": "Dependency/stage/role critical-path view derived only from recorded run data. When no dependency data was recorded the document reports available=false with a reason instead of inventing a path.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema",
+    "available",
+    "reason",
+    "run_id",
+    "target",
+    "target_kind",
+    "root_id",
+    "blocking_dependency",
+    "blocking_note",
+    "nodes",
+    "node_count",
+    "truncated",
+    "sources",
+    "unavailable",
+    "provenance"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.critical-path/1" },
+    "available": { "type": "boolean" },
+    "reason": { "type": ["string", "null"] },
+    "run_id": { "type": "string", "minLength": 1 },
+    "target": { "type": "string", "minLength": 1 },
+    "target_kind": { "type": "string", "minLength": 1 },
+    "root_id": { "type": "string", "minLength": 1 },
+    "blocking_dependency": { "type": ["string", "null"] },
+    "blocking_note": { "type": "string", "minLength": 1 },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "kind", "state", "blocking", "parent", "source", "detail", "evidence"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "minLength": 1 },
+          "state": { "type": "string", "enum": ["established", "active", "pending"] },
+          "blocking": { "type": "boolean" },
+          "parent": { "type": "string" },
+          "source": { "type": "string" },
+          "detail": { "type": ["string", "null"] },
+          "evidence": { "type": ["object", "null"] }
+        }
+      }
+    },
+    "node_count": { "type": "integer", "minimum": 0 },
+    "truncated": { "type": "boolean" },
+    "sources": { "type": "array", "items": { "type": "string" } },
+    "unavailable": { "type": "object" },
+    "provenance": { "type": "string", "minLength": 1 }
+  }
+}

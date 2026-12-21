@@ -1,0 +1,84 @@
+{
+  "$id": "tekmerion.run-explain/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion run explanation (v1)",
+  "description": "Why a run reached its recorded outcome, derived only from recorded events/result: phase timeline, obstructions/diagnostics, resources, verdict/guarantees and next actions, with explicit unavailable reasons.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema",
+    "run_id",
+    "correlation_id",
+    "operation",
+    "target",
+    "target_kind",
+    "status",
+    "verdict",
+    "verdict_reason_code",
+    "verdict_reason_message",
+    "exit_code",
+    "outcome_class",
+    "duration_ms",
+    "peak_memory_bytes",
+    "diagnostic_code",
+    "phase_timeline",
+    "events",
+    "obstructions_and_diagnostics",
+    "discoveries",
+    "resources",
+    "verdict_and_guarantees",
+    "next_actions",
+    "unavailable",
+    "journal_path"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.run-explain/1" },
+    "run_id": { "type": "string", "minLength": 1 },
+    "correlation_id": { "type": "string", "minLength": 1 },
+    "operation": { "type": "string", "minLength": 1 },
+    "target": { "type": "string", "minLength": 1 },
+    "target_kind": { "type": "string", "minLength": 1 },
+    "status": { "type": "string", "minLength": 1 },
+    "verdict": { "type": ["string", "null"] },
+    "verdict_reason_code": { "type": ["string", "null"] },
+    "verdict_reason_message": { "type": ["string", "null"] },
+    "exit_code": { "type": ["integer", "null"] },
+    "outcome_class": { "type": ["string", "null"] },
+    "duration_ms": { "type": ["number", "null"], "minimum": 0 },
+    "peak_memory_bytes": { "type": ["integer", "null"], "minimum": 0 },
+    "diagnostic_code": { "type": ["string", "null"] },
+    "phase_timeline": {
+      "type": "object",
+      "required": ["available", "phases", "note"],
+      "properties": {
+        "available": { "type": "boolean" },
+        "phases": { "type": "array", "items": { "type": "object" } },
+        "note": { "type": "string" }
+      }
+    },
+    "events": {
+      "type": "object",
+      "required": ["count", "first_sequence", "last_sequence", "last_event", "journal_path", "journal_sha256"]
+    },
+    "obstructions_and_diagnostics": {
+      "type": "object",
+      "required": ["events", "result_diagnostic", "note"]
+    },
+    "discoveries": {
+      "type": "object",
+      "required": ["events", "note"]
+    },
+    "resources": {
+      "type": "object",
+      "required": ["budget", "peak_memory_bytes", "peak_rss_from_events_bytes", "last_event_resources", "note"]
+    },
+    "verdict_and_guarantees": {
+      "type": "object",
+      "required": ["verdict", "verdict_reason", "guarantees", "independent_checker", "obligations", "evidence", "execution_reuse", "receipt_hash"]
+    },
+    "next_actions": { "type": "array" },
+    "unavailable": { "type": "object" },
+    "journal_path": { "type": "string", "minLength": 1 },
+    "critical_path": { "type": ["object", "null"] }
+  }
+}

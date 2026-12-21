@@ -1,0 +1,37 @@
+{
+  "$id": "tekmerion.execution-reuse/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion execution reuse explanation (v1)",
+  "description": "Whether verified evidence was reused for an equivalent request or the request was recomputed, with the matched components, integrity checks, differences and avoided execution time.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema",
+    "decision",
+    "reused",
+    "recomputed",
+    "reason",
+    "reasons"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.execution-reuse/1" },
+    "decision": { "type": "string", "enum": ["reused", "recomputed"] },
+    "reused": { "type": "boolean" },
+    "recomputed": { "type": "boolean" },
+    "recompute_requested": { "type": "boolean" },
+    "reason": { "type": "string", "minLength": 1 },
+    "reasons": { "type": "array", "items": { "type": "string" } },
+    "source_run_id": { "type": ["string", "null"] },
+    "source_receipt_hash": { "type": ["string", "null"] },
+    "source_journal_sha256": { "type": ["string", "null"] },
+    "matched": { "type": ["object", "null"] },
+    "checks": { "type": ["object", "null"] },
+    "considered_run_id": { "type": ["string", "null"] },
+    "equivalent_evidence_available": { "type": "boolean" },
+    "source_execution_ms": { "type": ["number", "null"], "minimum": 0 },
+    "execution_avoided_ms": { "type": ["number", "null"], "minimum": 0 },
+    "differences": { "type": "array" },
+    "policy": { "type": "object" },
+    "note": { "type": "string" }
+  }
+}

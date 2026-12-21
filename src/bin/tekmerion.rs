@@ -30,6 +30,7 @@ use tekmerion::tools::diagnostics;
 use tekmerion::tools::doctor;
 use tekmerion::tools::execution_event::{now_unix_ms, validate_run_id, RunStore};
 use tekmerion::tools::failure_explain;
+use tekmerion::tools::flight_recorder;
 use tekmerion::tools::json::{self, Json};
 use tekmerion::tools::observability::{
     make_renderer_with_writers, ErrorClass, OutputFormat, RenderOptions, SafeRenderer,
@@ -729,10 +730,14 @@ fn print_help(topic: Option<&str>) {
                 println!("exit codes: verified=0, refused-certificate=6 (inconclusive), unsupported=5, interrupted=7, resource-exhausted=8, invalid=2, not-found=3, internal=70");
             }
             "runs" => {
-                println!("usage: tekmerion runs <list|inspect <run-id>|resume <run-id>|replay <run-id>|compare <a> <b>|stop <run-id>> [options]\n");
+                println!("usage: tekmerion runs <list|inspect <run-id>|status <run-id|latest>|wait <run-id|latest> --timeout <ms|s>|events <run-id|latest> [--since <seq|elapsed>]|explain <run-id|latest>|resume <run-id>|replay <run-id>|compare <a> <b>|stop <run-id>> [options]\n");
                 println!("The run journal lives under the state dir (default .bench/tekmerion-runs, override with --state-dir or TEKMERION_STATE_DIR).");
                 println!("  list [--format human|json|ndjson] [--limit <N>] [--cursor <token>] [--since <unix-ms>] [--summary] [--fields <a,b>] [--artifact-ref]");
-                println!("  inspect <run-id> [--events] [--replay] [--html <path>]");
+                println!("  inspect <run-id|latest|previous> [--events] [--replay] [--critical-path] [--html <path>]");
+                println!("  status <run-id|latest|previous> [--critical-path]   (current durable status from meta/journal/result)");
+                println!("  wait <run-id|latest|previous> --timeout <ms|s> [--critical-path]   (bounded polling; structured timeout/interrupted outcome)");
+                println!("  events <run-id|latest|previous> [--since <seq|nms|ns>] [--limit <N>] [--cursor <token>]");
+                println!("  explain <run-id|latest|previous> [--critical-path]   (why the run reached its outcome; phase timeline/obstructions/resources/verdict)");
                 println!("  resume <run-id>  (reuses the run only when spec/input digests match; otherwise restarts safely)");
                 println!("  replay <run-id>  (deterministic reconstruction from recorded events)");
                 println!("  compare <a> <b>  (compare two runs: verdict, reason, target, digests, event counts)");
@@ -1120,6 +1125,8 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
         "--notify",
         "--detach",
         "--run-id",
+        "--recompute",
+        "--force",
     ];
     let mut kind: Option<String> = None;
     let mut timeout_ms: Option<u64> = common.settings.timeout_ms;
@@ -1131,6 +1138,7 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
     let mut plan = false;
     let mut cache_explain = false;
     let mut detach = false;
+    let mut recompute = false;
     let mut pause_after: Option<String> = None;
     let mut run_id: Option<String> = None;
     let mut target: Option<String> = None;
@@ -1233,6 +1241,10 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
                 detach = true;
                 index += 1;
             }
+            "--recompute" | "--force" => {
+                recompute = true;
+                index += 1;
+            }
             other if other.starts_with('-') => {
                 return unknown_option("verify", other, format, &known_flags);
             }
@@ -1302,6 +1314,7 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
         injected_delay_ms,
         run_id_override: run_id,
         resume_run: None,
+        recompute,
         contract: global.contract.clone(),
     };
     if plan && !opts.contract.artifact_ref {
@@ -1391,6 +1404,9 @@ fn spawn_detached(opts: &VerifyOptions, target: &str, format: OutputFormat) -> i
     if opts.cache_explain {
         command.arg("--cache-explain");
     }
+    if opts.recompute {
+        command.arg("--recompute");
+    }
     command
         .stdin(Stdio::null())
         .stdout(Stdio::from(
@@ -1461,12 +1477,15 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
         return emit_error(
             format,
             &StructuredError::new(ErrorClass::InvalidInput, "runs requires a subcommand")
-                .with_recovery("usage: tekmerion runs list|inspect <run-id>|resume <run-id>|replay <run-id>|stop <run-id>"),
+                .with_recovery("usage: tekmerion runs list|inspect|status|wait|events|explain|resume|replay|compare|stop [run-id|latest|previous] [options]"),
         );
     };
-    if let Err(error) = cli_contract::validate_since_value("runs", global.contract.since.as_deref())
-    {
-        return emit_error(format, &error);
+    if !matches!(sub, "events" | "status" | "explain" | "wait") {
+        if let Err(error) =
+            cli_contract::validate_since_value("runs", global.contract.since.as_deref())
+        {
+            return emit_error(format, &error);
+        }
     }
     let store = RunStore::new(&common.state_dir);
     match sub {
@@ -1554,6 +1573,353 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                 Err(error) => emit_error(format, &error),
             }
         }
+        "status" => {
+            let mut selector: Option<String> = None;
+            let mut critical_path = false;
+            let mut index = 1;
+            while index < args.len() {
+                match args[index].as_str() {
+                    "--critical-path" => {
+                        critical_path = true;
+                        index += 1;
+                    }
+                    other if other.starts_with('-') => {
+                        return unknown_option(
+                            "runs status",
+                            other,
+                            format,
+                            &["--critical-path", "--format"],
+                        );
+                    }
+                    other => {
+                        if selector.replace(other.to_string()).is_some() {
+                            return emit_error(
+                                format,
+                                &StructuredError::new(
+                                    ErrorClass::InvalidInput,
+                                    "runs status accepts one run id or latest/previous",
+                                ),
+                            );
+                        }
+                        index += 1;
+                    }
+                }
+            }
+            let Some(selector) = selector else {
+                return emit_error(
+                    format,
+                    &StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        "runs status requires a run id",
+                    )
+                    .with_recovery(
+                        "usage: tekmerion runs status <run-id|latest|previous> [--critical-path]",
+                    ),
+                );
+            };
+            if global.contract.limit.is_some() || global.contract.cursor.is_some() {
+                return contract_refusal(
+                    format,
+                    "runs status",
+                    "--limit/--cursor",
+                    "status returns one current-state document, not a paginated collection",
+                    "remove --limit/--cursor or use `runs events`/`runs list`",
+                );
+            }
+            let since = match global.contract.since.as_deref() {
+                Some(value) => match flight_recorder::parse_run_event_since(value) {
+                    Ok(filter) => Some(filter),
+                    Err(error) => return emit_error(format, &error),
+                },
+                None => None,
+            };
+            match flight_recorder::run_status_json(
+                &store,
+                &selector,
+                &common.repo_root,
+                critical_path,
+                since,
+            ) {
+                Ok(doc) => output_doc(
+                    global,
+                    "runs",
+                    &doc,
+                    format,
+                    &common.state_dir,
+                    common.quiet,
+                    |doc| flight_recorder::render_status_human_opts(doc, common.ascii),
+                ),
+                Err(error) => emit_error(format, &error),
+            }
+        }
+        "events" => {
+            let mut selector: Option<String> = None;
+            for arg in args.iter().skip(1) {
+                if arg.starts_with('-') {
+                    return unknown_option("runs events", arg, format, &["--format"]);
+                }
+                if selector.replace(arg.clone()).is_some() {
+                    return emit_error(
+                        format,
+                        &StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            "runs events accepts one run id or latest/previous",
+                        ),
+                    );
+                }
+            }
+            let Some(selector) = selector else {
+                return emit_error(
+                    format,
+                    &StructuredError::new(ErrorClass::InvalidInput, "runs events requires a run id")
+                        .with_recovery("usage: tekmerion runs events <run-id|latest|previous> [--since <seq|elapsed>]"),
+                );
+            };
+            let since = match global.contract.since.as_deref() {
+                Some(value) => match flight_recorder::parse_run_event_since(value) {
+                    Ok(filter) => Some(filter),
+                    Err(error) => return emit_error(format, &error),
+                },
+                None => None,
+            };
+            match flight_recorder::run_events_json(&store, &selector, since) {
+                Ok(mut doc) => {
+                    let since_text = global
+                        .contract
+                        .since
+                        .clone()
+                        .unwrap_or_else(|| "all".to_string());
+                    let context = cli_contract::pagination_context(
+                        "runs events",
+                        &[selector.as_str(), since_text.as_str()],
+                    );
+                    let default_limit =
+                        if global.contract.limit.is_some() || global.contract.cursor.is_some() {
+                            Some(50)
+                        } else {
+                            None
+                        };
+                    match cli_contract::paginate_doc(
+                        &doc,
+                        "events",
+                        default_limit,
+                        &context,
+                        &global.contract,
+                    ) {
+                        Ok(paginated) => doc = paginated,
+                        Err(error) => return emit_error(format, &error),
+                    }
+                    match format {
+                        OutputFormat::Ndjson => {
+                            match cli_contract::emit_ndjson_rows(
+                                "runs",
+                                &doc,
+                                "events",
+                                &global.contract,
+                                &common.state_dir,
+                            ) {
+                                Ok(()) => 0,
+                                Err(error) => emit_error(format, &error),
+                            }
+                        }
+                        _ => output_doc(
+                            global,
+                            "runs",
+                            &doc,
+                            format,
+                            &common.state_dir,
+                            common.quiet,
+                            flight_recorder::render_events_human,
+                        ),
+                    }
+                }
+                Err(error) => emit_error(format, &error),
+            }
+        }
+        "wait" => {
+            let mut selector: Option<String> = None;
+            let mut timeout: Option<u64> = None;
+            let mut critical_path = false;
+            let mut index = 1;
+            while index < args.len() {
+                match args[index].as_str() {
+                    "--timeout" => match args.get(index + 1) {
+                        Some(value) => match flight_recorder::parse_wait_timeout(value) {
+                            Ok(ms) => {
+                                timeout = Some(ms);
+                                index += 2;
+                            }
+                            Err(error) => return emit_error(format, &error),
+                        },
+                        None => {
+                            return emit_error(
+                                format,
+                                &StructuredError::new(
+                                    ErrorClass::InvalidInput,
+                                    "--timeout requires a value (e.g. 500ms or 5s)",
+                                ),
+                            )
+                        }
+                    },
+                    "--critical-path" => {
+                        critical_path = true;
+                        index += 1;
+                    }
+                    other if other.starts_with('-') => {
+                        return unknown_option(
+                            "runs wait",
+                            other,
+                            format,
+                            &["--timeout <ms|s>", "--critical-path", "--format"],
+                        );
+                    }
+                    other => {
+                        if selector.replace(other.to_string()).is_some() {
+                            return emit_error(
+                                format,
+                                &StructuredError::new(
+                                    ErrorClass::InvalidInput,
+                                    "runs wait accepts one run id or latest/previous",
+                                ),
+                            );
+                        }
+                        index += 1;
+                    }
+                }
+            }
+            let Some(selector) = selector else {
+                return emit_error(
+                    format,
+                    &StructuredError::new(ErrorClass::InvalidInput, "runs wait requires a run id")
+                        .with_recovery(
+                            "usage: tekmerion runs wait <run-id|latest> --timeout <ms|s>",
+                        ),
+                );
+            };
+            if global.contract.limit.is_some()
+                || global.contract.cursor.is_some()
+                || global.contract.since.is_some()
+            {
+                return contract_refusal(
+                    format,
+                    "runs wait",
+                    "--limit/--cursor/--since",
+                    "wait returns one bounded wait outcome document, not a paginated collection",
+                    "remove --limit/--cursor/--since",
+                );
+            }
+            let Some(timeout_ms) = timeout else {
+                return emit_error(
+                    format,
+                    &StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        "runs wait requires a bounded --timeout <ms|s>",
+                    )
+                    .with_recovery("example: tekmerion runs wait latest --timeout 5s --json"),
+                );
+            };
+            match flight_recorder::wait_run(
+                &store,
+                &selector,
+                timeout_ms,
+                50,
+                &common.repo_root,
+                critical_path,
+            ) {
+                Ok((doc, exit_code)) => match cli_contract::emit_doc(
+                    "runs",
+                    &doc,
+                    format,
+                    &global.contract,
+                    &common.state_dir,
+                    common.quiet,
+                    |doc| flight_recorder::render_wait_human_opts(doc, common.ascii),
+                ) {
+                    Ok(()) => exit_code,
+                    Err(error) => emit_error(format, &error),
+                },
+                Err(error) => emit_error(format, &error),
+            }
+        }
+        "explain" => {
+            let mut selector: Option<String> = None;
+            let mut critical_path = false;
+            let mut index = 1;
+            while index < args.len() {
+                match args[index].as_str() {
+                    "--critical-path" => {
+                        critical_path = true;
+                        index += 1;
+                    }
+                    other if other.starts_with('-') => {
+                        return unknown_option(
+                            "runs explain",
+                            other,
+                            format,
+                            &["--critical-path", "--format"],
+                        );
+                    }
+                    other => {
+                        if selector.replace(other.to_string()).is_some() {
+                            return emit_error(
+                                format,
+                                &StructuredError::new(
+                                    ErrorClass::InvalidInput,
+                                    "runs explain accepts one run id or latest/previous",
+                                ),
+                            );
+                        }
+                        index += 1;
+                    }
+                }
+            }
+            let Some(selector) = selector else {
+                return emit_error(
+                    format,
+                    &StructuredError::new(
+                        ErrorClass::InvalidInput,
+                        "runs explain requires a run id",
+                    )
+                    .with_recovery(
+                        "usage: tekmerion runs explain <run-id|latest|previous> [--critical-path]",
+                    ),
+                );
+            };
+            if global.contract.limit.is_some() || global.contract.cursor.is_some() {
+                return contract_refusal(
+                    format,
+                    "runs explain",
+                    "--limit/--cursor",
+                    "explain returns one explanation document, not a paginated collection",
+                    "remove --limit/--cursor or use `runs events`",
+                );
+            }
+            let since = match global.contract.since.as_deref() {
+                Some(value) => match flight_recorder::parse_run_event_since(value) {
+                    Ok(filter) => Some(filter),
+                    Err(error) => return emit_error(format, &error),
+                },
+                None => None,
+            };
+            match flight_recorder::run_explain_json(
+                &store,
+                &selector,
+                &common.repo_root,
+                critical_path,
+                since,
+            ) {
+                Ok(doc) => output_doc(
+                    global,
+                    "runs",
+                    &doc,
+                    format,
+                    &common.state_dir,
+                    common.quiet,
+                    |doc| flight_recorder::render_explain_human_opts(doc, common.ascii),
+                ),
+                Err(error) => emit_error(format, &error),
+            }
+        }
         "compare" => {
             if global.contract.limit.is_some()
                 || global.contract.cursor.is_some()
@@ -1610,6 +1976,7 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
             let mut include_events = common.verbose;
             let mut replay = sub == "replay";
             let mut html: Option<String> = None;
+            let mut critical_path = false;
             let mut index = 1;
             while index < args.len() {
                 match args[index].as_str() {
@@ -1640,12 +2007,23 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                             )
                         }
                     },
+                    "--critical-path" if sub == "inspect" => {
+                        critical_path = true;
+                        index += 1;
+                    }
                     other if other.starts_with('-') => {
                         return unknown_option(
                             &format!("runs {sub}"),
                             other,
                             format,
-                            &["--events", "--replay", "--no-replay", "--html", "--format"],
+                            &[
+                                "--events",
+                                "--replay",
+                                "--no-replay",
+                                "--html",
+                                "--critical-path",
+                                "--format",
+                            ],
                         );
                     }
                     other => {
@@ -1746,7 +2124,14 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                         "remove --limit/--cursor or use `runs list`",
                     );
                 }
-                match verify::inspect_run_json(&store, &selector, include_events, replay || true) {
+                match verify::inspect_run_json(
+                    &store,
+                    &selector,
+                    include_events,
+                    replay || true,
+                    &common.repo_root,
+                    critical_path,
+                ) {
                     Ok(doc) => {
                         if let Some(path) = &html {
                             let html_text = cli_support::print_verify_html(&doc);
@@ -1772,7 +2157,7 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                             format,
                             &common.state_dir,
                             common.quiet,
-                            |doc| verify::render_inspect_human(doc, true),
+                            |doc| verify::render_inspect_human_with_ascii(doc, true, common.ascii),
                         )
                     }
                     Err(error) => emit_error(format, &error),
@@ -1782,16 +2167,19 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
         other => {
             let suggestion = suggest(
                 other,
-                &["list", "inspect", "resume", "replay", "stop", "compare"],
+                &[
+                    "list", "inspect", "status", "wait", "events", "explain", "resume", "replay",
+                    "stop", "compare",
+                ],
             );
             let mut error = StructuredError::new(
                 ErrorClass::InvalidInput,
                 format!("unknown runs subcommand {other:?}"),
             )
-            .with_recovery("usage: tekmerion runs list|inspect|resume|replay|stop");
+            .with_recovery("usage: tekmerion runs list|inspect|status|wait|events|explain|resume|replay|compare|stop");
             if let Some(suggestion) = suggestion {
                 error = error.with_recovery(format!(
-                    "did you mean `runs {suggestion}`? usage: tekmerion runs list|inspect|resume|replay|stop"
+                    "did you mean `runs {suggestion}`? usage: tekmerion runs list|inspect|status|wait|events|explain|resume|replay|compare|stop"
                 ));
             }
             emit_error(format, &error)
@@ -1800,15 +2188,9 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
 }
 
 fn run_stop(store: &RunStore, selector: &str, format: OutputFormat) -> i32 {
-    let (meta, _paths) = match store.resolve_run(selector) {
+    let (meta, _paths) = match flight_recorder::resolve_selector(store, selector) {
         Ok(found) => found,
-        Err(message) => {
-            return emit_error(
-                format,
-                &StructuredError::new(ErrorClass::NotFound, message)
-                    .with_recovery("list runs with `tekmerion runs list`"),
-            )
-        }
+        Err(error) => return emit_error(format, &error),
     };
     let alive_before = proc::process_alive(meta.pid);
     let sent = if alive_before {

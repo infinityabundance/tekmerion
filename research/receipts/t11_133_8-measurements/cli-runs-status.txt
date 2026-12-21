@@ -1,0 +1,6 @@
+run run-1797850150205-a8851a5376a1 status=completed phase=finalize last_event=verdict events=14
+  target=tests/fixtures/native/add_comm_8.cert kind=certificate verdict=verified exit=0 result_present=true
+  progress: completed=9 total=9 unit=stage source=engine:final
+  eta: point_ms=null confidence=unavailable basis=verdict finalized
+  resources: rss_bytes=8822784 peak_rss_bytes=8822784 source=/proc/self/status (VmRSS/VmHWM/VmSize; sampled at <=10 Hz)
+  unavailable process_alive: process liveness is only sampled for running/paused runs

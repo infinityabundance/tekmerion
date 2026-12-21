@@ -33,10 +33,11 @@ use crate::tools::claim::{
 use crate::tools::coverage;
 use crate::tools::estimator::{evaluate_heldout, Estimate, ProfileStore, Sample};
 use crate::tools::execution_event::{
-    derive_run_id, now_unix_ms, BoundedEventQueue, Eta, ExecutionEvent, Phase, Progress, RunMeta,
-    RunPaths, RunStore, EVENT_QUEUE_CAPACITY,
+    derive_run_id, now_unix_ms, BoundedEventQueue, Eta, ExecutionEvent, Phase, Progress, Resources,
+    RunMeta, RunPaths, RunStore, EVENT_QUEUE_CAPACITY,
 };
 use crate::tools::execution_plan;
+use crate::tools::flight_recorder;
 use crate::tools::json::{self, Json};
 use crate::tools::observability::{
     make_renderer_with_writers, replay_events, CacheReuse, CertificateIntegrity, CheckerReport,
@@ -109,6 +110,9 @@ pub struct VerifyOptions {
     pub injected_delay_ms: Option<u64>,
     pub run_id_override: Option<String>,
     pub resume_run: Option<String>,
+    /// Explicit recomputation request (`--recompute`/`--force`): bypass
+    /// equivalent verified-evidence reuse and record why.
+    pub recompute: bool,
     pub contract: crate::tools::cli_contract::OutputControl,
 }
 
@@ -137,6 +141,7 @@ impl VerifyOptions {
             injected_delay_ms: None,
             run_id_override: None,
             resume_run: None,
+            recompute: false,
             contract: crate::tools::cli_contract::OutputControl::default(),
         }
     }
@@ -408,15 +413,57 @@ pub fn detect_target(
                     dependencies,
                 })
             }
-            TargetKind::EvidenceBundle => Ok(DetectedTarget {
-                kind,
-                target,
-                path: Some(path),
-                input_bytes: bytes.len() as u64,
-                input_digest: digest,
-                claim: None,
-                dependencies: deps,
-            }),
+            TargetKind::EvidenceBundle => {
+                let mut dependencies = deps;
+                if let Ok(manifest) = json::parse(&bytes) {
+                    let bundle_root = path.parent().unwrap_or_else(|| Path::new("."));
+                    if let Some(files) = manifest.get("files").and_then(Json::as_array) {
+                        for item in files {
+                            let name = item.get("name").and_then(Json::as_str).unwrap_or("");
+                            if name.is_empty()
+                                || name.contains("..")
+                                || Path::new(name).is_absolute()
+                            {
+                                continue;
+                            }
+                            let expected_sha256 = item
+                                .get("sha256")
+                                .and_then(Json::as_str)
+                                .map(str::to_string);
+                            let member = bundle_root.join(name);
+                            let (exists, actual_sha256, member_bytes) = match fs::read(&member) {
+                                Ok(payload) => (
+                                    true,
+                                    Some(sha256::hex(&payload)),
+                                    Some(payload.len() as u64),
+                                ),
+                                Err(_) => (false, None, None),
+                            };
+                            dependencies.push(Dependency {
+                                path: format!("{}#{name}", target),
+                                role: "bundle-member".to_string(),
+                                expected_sha256,
+                                actual_sha256,
+                                exists,
+                                bytes: member_bytes,
+                                note: Some(
+                                    "evidence-bundle member file from MANIFEST.json files[]"
+                                        .to_string(),
+                                ),
+                            });
+                        }
+                    }
+                }
+                Ok(DetectedTarget {
+                    kind,
+                    target,
+                    path: Some(path),
+                    input_bytes: bytes.len() as u64,
+                    input_digest: digest,
+                    claim: None,
+                    dependencies,
+                })
+            }
             TargetKind::Task => Err(StructuredError::new(
                 crate::tools::observability::ErrorClass::InvalidInput,
                 "a task target is an id, not a file path",
@@ -617,8 +664,126 @@ fn task_dependencies(repo_root: &Path) -> Result<(Vec<Dependency>, String), Stru
 // Spec and plan
 // ---------------------------------------------------------------------------
 
+fn dependencies_digest(target: &DetectedTarget) -> String {
+    let mut items: Vec<Json> = target
+        .dependencies
+        .iter()
+        .map(Dependency::to_json)
+        .collect();
+    items.sort_by_key(|item| json::encode(item));
+    let mut material = String::new();
+    for item in items {
+        material.push_str(&json::encode(&item));
+        material.push('\n');
+    }
+    sha256::hex(material.as_bytes())
+}
+
+fn assumptions_fingerprint(target: &DetectedTarget) -> Json {
+    if let Some(claim) = &target.claim {
+        let roles: Vec<Json> = claim
+            .required
+            .iter()
+            .map(|role| {
+                Json::object([
+                    ("role", Json::Str(role.role.clone())),
+                    ("kind", Json::Str(role.kind.clone())),
+                    ("path", Json::Str(role.path.clone())),
+                    ("sha256", Json::Str(role.sha256.clone())),
+                ])
+            })
+            .collect();
+        let material = json::encode(&Json::object([
+            ("claim_id", Json::Str(claim.id.clone())),
+            ("transition", Json::Str(claim.transition.clone())),
+            (
+                "chain",
+                Json::Arr(claim.chain.iter().cloned().map(Json::Str).collect()),
+            ),
+            ("required", Json::Arr(roles)),
+        ]));
+        Json::object([
+            ("available", Json::Bool(true)),
+            (
+                "source",
+                Json::Str("claim.required roles + transition/chain".to_string()),
+            ),
+            ("count", Json::Num(claim.required.len() as f64)),
+            ("digest", Json::Str(sha256::hex(material.as_bytes()))),
+            (
+                "note",
+                Json::Str(
+                    "claim assumptions/roles are fingerprinted; any change forces recomputation"
+                        .to_string(),
+                ),
+            ),
+        ])
+    } else {
+        Json::object([
+            ("available", Json::Bool(false)),
+            ("source", Json::Str("none".to_string())),
+            ("count", Json::Num(0.0)),
+            ("digest", Json::Null),
+            (
+                "note",
+                Json::Str(
+                    "this target kind exposes no assumption ledger in the native verifier; absence is recorded explicitly"
+                        .to_string(),
+                ),
+            ),
+        ])
+    }
+}
+
+fn policy_fingerprint(opts: &VerifyOptions) -> Json {
+    Json::object([
+        ("verification_policy", Json::Str("native-checker-v1".to_string())),
+        ("reuse_policy", Json::Str("verified-evidence-v1".to_string())),
+        ("independent_checker_required", Json::Bool(true)),
+        ("allow_partial_verification", Json::Bool(false)),
+        ("jobs", Json::Num(opts.contract.jobs.unwrap_or(1) as f64)),
+        ("max_attempts", Json::Num(opts.contract.max_attempts.unwrap_or(1) as f64)),
+        (
+            "config_identity",
+            Json::Str(
+                "effective options capture verification-relevant config; no hidden config keys affect verification"
+                    .to_string(),
+            ),
+        ),
+    ])
+}
+
+fn semantics_fingerprint() -> Json {
+    Json::object([
+        (
+            "schema",
+            Json::Str(flight_recorder::REQUEST_FINGERPRINT_SCHEMA.to_string()),
+        ),
+        ("tool_version", Json::Str(TOOL_VERSION.to_string())),
+        (
+            "event_schema",
+            Json::Str(crate::tools::execution_event::EXECUTION_EVENT_SCHEMA.to_string()),
+        ),
+        (
+            "report_schema",
+            Json::Str(crate::tools::observability::REPORT_SCHEMA.to_string()),
+        ),
+        (
+            "checker_authority",
+            Json::Str(
+                "crate::native::check and crate::native::lrat::check (independent Rust proof-object checker)"
+                    .to_string(),
+            ),
+        ),
+    ])
+}
+
 fn spec_json(opts: &VerifyOptions, target: &DetectedTarget) -> Json {
-    let mut map = BTreeMap::new();
+    let mut map: BTreeMap<String, Json> = BTreeMap::new();
+    map.insert(
+        "schema".to_string(),
+        Json::Str(flight_recorder::REQUEST_FINGERPRINT_SCHEMA.to_string()),
+    );
     map.insert("operation".into(), Json::Str("verify".to_string()));
     map.insert("kind".into(), Json::Str(target.kind.as_str().to_string()));
     map.insert("target".into(), Json::Str(target.target.clone()));
@@ -651,6 +816,24 @@ fn spec_json(opts: &VerifyOptions, target: &DetectedTarget) -> Json {
             .unwrap_or(Json::Null),
     );
     map.insert("cache_explain".into(), Json::Bool(opts.cache_explain));
+    map.insert("semantics".into(), semantics_fingerprint());
+    map.insert("policy".into(), policy_fingerprint(opts));
+    map.insert(
+        "dependencies".into(),
+        Json::object([
+            ("available", Json::Bool(true)),
+            ("count", Json::Num(target.dependencies.len() as f64)),
+            ("digest", Json::Str(dependencies_digest(target))),
+            (
+                "note",
+                Json::Str(
+                    "sha256 over canonical recorded dependency entries (path, role, expected/actual digests, existence, bytes)"
+                        .to_string(),
+                ),
+            ),
+        ]),
+    );
+    map.insert("assumptions".into(), assumptions_fingerprint(target));
     Json::Obj(map)
 }
 
@@ -2406,6 +2589,423 @@ fn render_error(renderer: &mut SafeRenderer, error: &StructuredError) {
     renderer.on_diagnostic("error", &error.render_human());
 }
 
+fn dependency_event_parts(
+    target: &DetectedTarget,
+) -> (String, String, BTreeMap<String, Json>, Progress) {
+    let total = target.dependencies.len() as u64;
+    let mut available = 0u64;
+    let mut missing = 0u64;
+    let mut stale = 0u64;
+    let mut changed: Vec<Json> = Vec::new();
+    for dep in &target.dependencies {
+        let digest_matches = match (&dep.expected_sha256, &dep.actual_sha256) {
+            (Some(expected), Some(actual)) => expected == actual,
+            _ => true,
+        };
+        if dep.exists && digest_matches {
+            available += 1;
+        } else {
+            if !dep.exists {
+                missing += 1;
+            } else if !digest_matches {
+                stale += 1;
+            }
+            changed.push(Json::object([
+                ("path", Json::Str(dep.path.clone())),
+                ("role", Json::Str(dep.role.clone())),
+                ("exists", Json::Bool(dep.exists)),
+                (
+                    "expected_sha256",
+                    dep.expected_sha256
+                        .clone()
+                        .map(Json::Str)
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "actual_sha256",
+                    dep.actual_sha256
+                        .clone()
+                        .map(Json::Str)
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "reason",
+                    Json::Str(if !dep.exists {
+                        "dependency is missing".to_string()
+                    } else {
+                        "dependency digest does not match its expected digest".to_string()
+                    }),
+                ),
+            ]));
+        }
+    }
+    let event = if changed.is_empty() {
+        "dependency.resolved"
+    } else {
+        "dependency.changed"
+    };
+    let detail = format!(
+        "dependencies total={total} available={available} missing={missing} stale={stale} changed={}",
+        changed.len()
+    );
+    let mut metrics = BTreeMap::new();
+    metrics.insert(
+        "dependencies".into(),
+        Json::Arr(
+            target
+                .dependencies
+                .iter()
+                .map(Dependency::to_json)
+                .collect(),
+        ),
+    );
+    metrics.insert(
+        "dependencies_digest".into(),
+        Json::Str(dependencies_digest(target)),
+    );
+    metrics.insert("available_count".into(), Json::Num(available as f64));
+    metrics.insert("missing".into(), Json::Num(missing as f64));
+    metrics.insert("stale".into(), Json::Num(stale as f64));
+    metrics.insert("changed".into(), Json::Arr(changed));
+    let progress = Progress::measured(available, total.max(1), "dependency", "detect_target");
+    (event.to_string(), detail, metrics, progress)
+}
+
+/// Execute an equivalent request by reusing verified evidence from a source
+/// run. A new durable run id/journal is created so the flight recorder stays
+/// append-only and the report/explanation identify the source evidence.
+fn execute_reuse_path(
+    opts: &VerifyOptions,
+    store: &RunStore,
+    target: &DetectedTarget,
+    spec: &Json,
+    spec_digest: &str,
+    evidence: flight_recorder::ReusableEvidence,
+    mut renderer: SafeRenderer,
+) -> Result<RunOutcome, StructuredError> {
+    let reuse_started = Instant::now();
+    let now_ms = now_unix_ms();
+    let run_id = opts
+        .run_id_override
+        .clone()
+        .unwrap_or_else(|| derive_run_id(spec_digest, now_ms, std::process::id()));
+    let correlation_id = format!(
+        "corr-{}",
+        &sha256::hex(format!("{run_id}:{spec_digest}").as_bytes())[..16]
+    );
+    let meta = RunMeta {
+        schema: RUN_META_SCHEMA.to_string(),
+        run_id: run_id.clone(),
+        correlation_id: correlation_id.clone(),
+        operation: "verify".to_string(),
+        target: target.target.clone(),
+        target_kind: target.kind.as_str().to_string(),
+        input_digest: Some(target.input_digest.clone()),
+        spec_digest: spec_digest.to_string(),
+        started_unix_ms: now_ms,
+        updated_unix_ms: now_ms,
+        status: "running".to_string(),
+        verdict: None,
+        exit_code: None,
+        pid: std::process::id(),
+        tool_version: TOOL_VERSION.to_string(),
+        spec: Some(spec.clone()),
+    };
+    let paths = store.create_run(&meta).map_err(|message| {
+        StructuredError::new(
+            crate::tools::observability::ErrorClass::Internal,
+            format!("cannot create run journal: {message}"),
+        )
+    })?;
+    let mut report = crate::tools::observability::CompletionReport::from_json(&evidence.result)
+        .map_err(|message| {
+            StructuredError::new(
+                crate::tools::observability::ErrorClass::Internal,
+                format!("source evidence report cannot be reconstructed: {message}"),
+            )
+        })?;
+    report.run_id = run_id.clone();
+    report.correlation_id = correlation_id.clone();
+    report.operation = "verify".to_string();
+    report.target = target.target.clone();
+    report.target_kind = target.kind.as_str().to_string();
+    report.evidence_persistence = EvidencePersistence {
+        state_dir: opts.state_dir.to_string_lossy().into_owned(),
+        journal_path: Some(paths.events.to_string_lossy().into_owned()),
+        journal_sha256: None,
+        result_path: Some(paths.result.to_string_lossy().into_owned()),
+        persisted: true,
+        note: Some(format!(
+            "reused verified evidence from run {}; events.ndjson records the reuse decision and result.json carries the source evidence digests",
+            evidence.source_run_id
+        )),
+    };
+    report.include_explanation = opts.contract.explain;
+    report.include_artifact_refs = opts.contract.artifact_ref;
+    report.budget.timeout_ms = opts.timeout_ms;
+    report.budget.memory_limit_bytes = opts.memory_limit_bytes;
+    report.budget.cpu_limit_ms = opts.cpu_limit_ms;
+    report.budget.cpu_time_ms = proc::process_cpu_time_ms();
+    report.budget.time_exceeded = false;
+    report.budget.memory_exceeded = false;
+    report.budget.cpu_exceeded = false;
+    report.budget.mechanism =
+        "reused verified evidence; no verification worker or checker stage executed".to_string();
+    report.renderer = RendererReport {
+        mode: opts.render_options().mode_name().to_string(),
+        degraded: false,
+        detail: None,
+    };
+    let reuse_info = flight_recorder::reused_reuse_json(&evidence, policy_fingerprint(opts));
+    report.execution_reuse = reuse_info.clone();
+    report.field_notes.insert(
+        "execution_reuse".to_string(),
+        format!(
+            "reused verified evidence from run {}; source receipt_hash={}",
+            evidence.source_run_id,
+            evidence
+                .result
+                .get("receipt_hash")
+                .and_then(Json::as_str)
+                .unwrap_or("unavailable")
+        ),
+    );
+    if opts.contract.offline {
+        report.field_notes.insert(
+            "offline".to_string(),
+            "--offline requested: the CLI performs no network I/O and has no network-dependent operation; this flag is an assertion, not a network control"
+                .to_string(),
+        );
+    }
+    if opts.contract.reproducible {
+        report.field_notes.insert(
+            "reproducible".to_string(),
+            "--reproducible fixed env/locale/ordering and disabled interactive/color/animation output; measured fields (run_id, duration_ms, peak_memory_bytes, timestamps) remain real measurements and are not fabricated or zeroed"
+                .to_string(),
+        );
+    }
+    if opts.contract.non_interactive {
+        report.field_notes.insert(
+            "non_interactive".to_string(),
+            "--non-interactive requested: no prompts or animations are emitted; no command path requires terminal input"
+                .to_string(),
+        );
+    }
+    if opts.contract.jobs.is_some() {
+        report.field_notes.insert(
+            "jobs".to_string(),
+            "--jobs 1: single sequential verification worker".to_string(),
+        );
+    }
+    if opts.contract.max_attempts.is_some() {
+        report.field_notes.insert(
+            "max_attempts".to_string(),
+            "--max-attempts 1: one authoritative attempt; no hidden retry loop".to_string(),
+        );
+    }
+    let pre_elapsed = round3(reuse_started.elapsed().as_secs_f64() * 1000.0);
+    let pre_peak = proc::sample_self_memory().peak_rss_bytes;
+    report.duration_ms = pre_elapsed;
+    report.peak_memory_bytes = pre_peak;
+    report.budget.elapsed_ms = pre_elapsed;
+    report.telemetry.journal_events = 4;
+    report.telemetry.event_queue_capacity = EVENT_QUEUE_CAPACITY;
+    report.telemetry.event_queue_dropped = 0;
+    report.telemetry.unavailable.insert(
+        "execution_reuse".to_string(),
+        format!(
+            "telemetry obligations/checker fields are the source run's recorded measurements reused from run {}; no new verification worker executed",
+            evidence.source_run_id
+        ),
+    );
+
+    let mut verdict_summary = BTreeMap::new();
+    verdict_summary.insert(
+        "verdict".into(),
+        Json::Str(report.verdict.as_str().to_string()),
+    );
+    verdict_summary.insert(
+        "exit_code".into(),
+        Json::Num(report.verdict.exit_code() as f64),
+    );
+    verdict_summary.insert("reason_code".into(), Json::Str(report.reason_code.clone()));
+    verdict_summary.insert(
+        "mathematical_disproof".into(),
+        Json::Bool(report.verdict.is_mathematical_disproof()),
+    );
+    verdict_summary.insert("duration_ms".into(), Json::Num(report.duration_ms));
+    verdict_summary.insert(
+        "peak_memory_bytes".into(),
+        report
+            .peak_memory_bytes
+            .map(|n| Json::Num(n as f64))
+            .unwrap_or(Json::Null),
+    );
+    verdict_summary.insert(
+        "independent_checker_verdict".into(),
+        report
+            .independent_checker
+            .verdict
+            .clone()
+            .map(Json::Str)
+            .unwrap_or(Json::Null),
+    );
+    verdict_summary.insert("obligations".into(), {
+        let mut obligations = BTreeMap::new();
+        obligations.insert(
+            "required".into(),
+            report
+                .obligations
+                .required
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        obligations.insert(
+            "discharged".into(),
+            report
+                .obligations
+                .discharged
+                .map(|n| Json::Num(n as f64))
+                .unwrap_or(Json::Null),
+        );
+        obligations.insert("unit".into(), Json::Str(report.obligations.unit.clone()));
+        Json::Obj(obligations)
+    });
+    let mut base_metrics = report.telemetry.to_event_metrics();
+    base_metrics.insert("execution_reuse".into(), reuse_info.clone());
+    let mut verdict_metrics = base_metrics.clone();
+    verdict_metrics.insert("verdict".into(), Json::Obj(verdict_summary));
+    verdict_metrics.insert(
+        "resource_attribution".into(),
+        report.resource_attribution.clone(),
+    );
+
+    let target_label = Some(target.target.clone());
+    let mut events: Vec<ExecutionEvent> = Vec::new();
+    let mut started_metrics = base_metrics.clone();
+    started_metrics.insert(
+        "input_digest".into(),
+        Json::Str(target.input_digest.clone()),
+    );
+    started_metrics.insert("spec".into(), spec.clone());
+    events.push(flight_recorder::make_event(
+        &run_id,
+        &correlation_id,
+        0,
+        "run.started",
+        Phase::LoadSemantics,
+        target_label.clone(),
+        pre_elapsed,
+        Some(format!(
+            "verify {} target {} ({}); equivalent verified evidence found in run {}",
+            target.kind.as_str(),
+            target.target,
+            target.kind.as_str(),
+            evidence.source_run_id
+        )),
+        started_metrics,
+        None,
+        Resources::sample(),
+    ));
+    events.push(flight_recorder::make_event(
+        &run_id,
+        &correlation_id,
+        1,
+        "evidence.reused",
+        Phase::IndependentVerification,
+        target_label.clone(),
+        pre_elapsed,
+        Some(format!(
+            "reused verified evidence from run {} (receipt_hash={})",
+            evidence.source_run_id,
+            evidence
+                .result
+                .get("receipt_hash")
+                .and_then(Json::as_str)
+                .unwrap_or("unavailable")
+        )),
+        base_metrics.clone(),
+        None,
+        Resources::sample(),
+    ));
+    events.push(flight_recorder::make_event(
+        &run_id,
+        &correlation_id,
+        2,
+        "phase.completed",
+        Phase::CommitEvidence,
+        target_label.clone(),
+        pre_elapsed,
+        Some(format!(
+            "persist reuse journal and result for run {run_id} (4 event(s))"
+        )),
+        verdict_metrics.clone(),
+        None,
+        Resources::sample(),
+    ));
+    events.push(flight_recorder::make_event(
+        &run_id,
+        &correlation_id,
+        3,
+        "verdict",
+        Phase::Finalize,
+        target_label,
+        pre_elapsed,
+        Some(format!(
+            "{}: {}",
+            report.verdict.as_str(),
+            report.reason_message
+        )),
+        verdict_metrics,
+        None,
+        Resources::sample(),
+    ));
+    for event in &events {
+        if let Err(error) = store.append_event(&paths, event) {
+            renderer.on_diagnostic("error", &format!("journal append failed: {error}"));
+        }
+        let _ = renderer.on_event(event);
+    }
+    let journal_sha = store.journal_sha256(&paths).unwrap_or_default();
+    report.evidence_persistence.journal_sha256 = if journal_sha.is_empty() {
+        None
+    } else {
+        Some(journal_sha)
+    };
+    report.duration_ms = round3(reuse_started.elapsed().as_secs_f64() * 1000.0);
+    report.budget.elapsed_ms = report.duration_ms;
+    report.peak_memory_bytes = proc::sample_self_memory().peak_rss_bytes;
+    report.finalize_hash();
+    let report_json = report.to_json();
+    if let Err(error) = store.write_result(&paths, &report_json) {
+        renderer.on_diagnostic("error", &format!("result.json write failed: {error}"));
+    }
+    let mut final_meta = meta;
+    final_meta.status = "completed".to_string();
+    final_meta.updated_unix_ms = now_unix_ms();
+    final_meta.verdict = Some(report.verdict.as_str().to_string());
+    final_meta.exit_code = Some(report.verdict.exit_code());
+    let _ = store.update_meta(&paths, &final_meta);
+    let _ = renderer.on_report(&report);
+    if opts.notify {
+        let note = format!(
+            "{{\"run_id\":\"{}\",\"verdict\":\"{}\",\"unix_ms\":{}}}\n",
+            final_meta.run_id,
+            report.verdict.as_str(),
+            now_unix_ms()
+        );
+        let _ = fs::create_dir_all(&opts.state_dir);
+        if let Ok(mut file) = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(opts.state_dir.join("notifications.log"))
+        {
+            let _ = file.write_all(note.as_bytes());
+        }
+    }
+    Ok(RunOutcome::Completed(report))
+}
+
 /// Main verification entry used by tests with custom writers. `input` is the
 /// CLI target argument. Returns the outcome or a structured error.
 pub fn execute_verification(
@@ -2417,6 +3017,93 @@ pub fn execute_verification(
     let store = RunStore::new(&opts.state_dir);
     let spec = spec_json(&opts, &target);
     let spec_digest = sha256::hex(json::encode(&spec).as_bytes());
+    let policy_identity = policy_fingerprint(&opts);
+
+    // Idempotent equivalent-request handling (T11.133.8). Explicit resume and
+    // paused execution keep their existing semantics and never reuse. An
+    // equivalent running request is never duplicated; equivalent verified
+    // evidence is reused only when integrity/policy checks pass.
+    let mut recompute_info: Option<Json> = None;
+    if opts.resume_run.is_none() && opts.pause_after.is_none() {
+        let request = flight_recorder::ReuseRequest {
+            operation: "verify",
+            target: &target.target,
+            target_kind: target.kind.as_str(),
+            input_digest: &target.input_digest,
+            spec: &spec,
+            spec_digest: &spec_digest,
+        };
+        match flight_recorder::lookup_reuse(&store, &request) {
+            flight_recorder::ReuseLookup::Running {
+                run_id,
+                pid,
+                status,
+                started_unix_ms,
+            } => {
+                let error = StructuredError::new(
+                    crate::tools::observability::ErrorClass::Refused,
+                    format!(
+                        "equivalent verification request is already running (run_id={run_id}, pid={pid}, status={status}); refusing to start a duplicate"
+                    ),
+                )
+                .with_recovery(format!(
+                    "wait with `tekmerion runs wait {run_id} --timeout 30s` or inspect with `tekmerion runs status {run_id}`"
+                ))
+                .with_detail(Json::object([
+                    ("reason_code", Json::Str("equivalent-run-in-progress".to_string())),
+                    ("existing_run_id", Json::Str(run_id)),
+                    ("pid", Json::Num(pid as f64)),
+                    ("status", Json::Str(status)),
+                    ("started_unix_ms", Json::Num(started_unix_ms as f64)),
+                    ("spec_digest", Json::Str(spec_digest.clone())),
+                ]));
+                return Err(error);
+            }
+            flight_recorder::ReuseLookup::Reusable(evidence) if !opts.recompute => {
+                return execute_reuse_path(
+                    &opts,
+                    &store,
+                    &target,
+                    &spec,
+                    &spec_digest,
+                    evidence,
+                    renderer,
+                );
+            }
+            flight_recorder::ReuseLookup::Reusable(evidence) => {
+                let plan = flight_recorder::RecomputePlan {
+                    reasons: vec![format!(
+                        "equivalent verified evidence from run {} exists but explicit recomputation was requested",
+                        evidence.source_run_id
+                    )],
+                    differences: Vec::new(),
+                    considered_run_id: Some(evidence.source_run_id),
+                    equivalent_evidence_available: true,
+                };
+                recompute_info = Some(flight_recorder::recomputed_reuse_json(
+                    &plan,
+                    true,
+                    policy_identity.clone(),
+                ));
+            }
+            flight_recorder::ReuseLookup::Recompute(mut plan) => {
+                if opts.recompute
+                    && !plan
+                        .reasons
+                        .iter()
+                        .any(|reason| reason.contains("recompute/--force"))
+                {
+                    plan.reasons
+                        .insert(0, "explicit --recompute/--force requested".to_string());
+                }
+                recompute_info = Some(flight_recorder::recomputed_reuse_json(
+                    &plan,
+                    opts.recompute,
+                    policy_identity.clone(),
+                ));
+            }
+        }
+    }
 
     // Resume handling: reuse the existing run only when spec and input digests
     // match; otherwise restart safely in a new run directory.
@@ -2424,10 +3111,7 @@ pub fn execute_verification(
     let mut restart_note: Option<String> = None;
     let mut restarted_from: Option<String> = None;
     if let Some(selector) = &opts.resume_run {
-        let (meta, paths) = store.resolve_run(selector).map_err(|message| {
-            StructuredError::new(crate::tools::observability::ErrorClass::NotFound, message)
-                .with_recovery("list runs with `tekmerion runs list`")
-        })?;
+        let (meta, paths) = flight_recorder::resolve_selector(&store, selector)?;
         let input_matches = meta.input_digest.as_deref() == Some(target.input_digest.as_str());
         let spec_matches = meta.spec_digest == spec_digest;
         if !input_matches || !spec_matches {
@@ -2622,6 +3306,19 @@ pub fn execute_verification(
             extra,
         );
     }
+    // Record the dependency snapshot/change as a real journal event so
+    // `runs explain --critical-path` has recorded data even for running runs.
+    let (dep_event, dep_detail, dep_metrics, dep_progress) = dependency_event_parts(&target);
+    session.emit(
+        &dep_event,
+        Phase::ResolveDependencies,
+        None,
+        Some(dep_detail),
+        dep_progress,
+        Eta::unavailable("dependency snapshot recorded from detect_target"),
+        None,
+        dep_metrics,
+    );
     let _ = session.renderer.on_diagnostic(
         "info",
         &format!(
@@ -3162,6 +3859,24 @@ pub fn execute_verification(
         return Ok(RunOutcome::Paused(pause_doc));
     }
 
+    // Record whether this run reused equivalent evidence or recomputed, and
+    // why, before the final verdict event so the journal carries the decision.
+    let reuse_json = recompute_info.clone().unwrap_or_else(|| {
+        let reason = if opts.resume_run.is_some() {
+            "explicit `runs resume`: equivalent-request reuse is not applied to explicit resume"
+        } else {
+            "paused execution requested: equivalent-request reuse is not applied"
+        };
+        let plan = flight_recorder::RecomputePlan {
+            reasons: vec![reason.to_string()],
+            differences: Vec::new(),
+            considered_run_id: None,
+            equivalent_evidence_available: false,
+        };
+        flight_recorder::recomputed_reuse_json(&plan, opts.recompute, policy_identity.clone())
+    });
+    report.execution_reuse = reuse_json.clone();
+
     // Align the session telemetry with the report telemetry before emitting
     // the final events so replay reconstructs the exact reported state.
     session.telemetry = report.telemetry.clone();
@@ -3175,6 +3890,14 @@ pub fn execute_verification(
         detail: renderer_degraded.clone(),
     };
     report.field_notes = field_notes;
+    report.field_notes.insert(
+        "execution_reuse".to_string(),
+        reuse_json
+            .get("reason")
+            .and_then(Json::as_str)
+            .unwrap_or("recorded")
+            .to_string(),
+    );
     report.duration_ms = elapsed_ms;
     report.peak_memory_bytes = peak_memory_bytes;
     report.budget.elapsed_ms = elapsed_ms;
@@ -3272,6 +3995,7 @@ pub fn execute_verification(
     });
     verdict_metrics.insert("verdict".into(), Json::Obj(verdict_summary));
     verdict_metrics.insert("resource_attribution".into(), resource_attribution);
+    verdict_metrics.insert("execution_reuse".into(), reuse_json.clone());
     let final_progress = Progress::measured(
         match target.kind {
             TargetKind::Certificate => cert_stage_index.min(cert_total),
@@ -3293,6 +4017,65 @@ pub fn execute_verification(
         },
         "engine:final",
     );
+    // Record an explicit mathematical discovery or obstruction event derived
+    // from the authoritative result before finalization.
+    let mut outcome_metrics = BTreeMap::new();
+    outcome_metrics.insert(
+        "verdict".into(),
+        Json::Str(report.verdict.as_str().to_string()),
+    );
+    outcome_metrics.insert("reason_code".into(), Json::Str(report.reason_code.clone()));
+    outcome_metrics.insert(
+        "obligations_required".into(),
+        report
+            .obligations
+            .required
+            .map(|n| Json::Num(n as f64))
+            .unwrap_or(Json::Null),
+    );
+    outcome_metrics.insert(
+        "obligations_discharged".into(),
+        report
+            .obligations
+            .discharged
+            .map(|n| Json::Num(n as f64))
+            .unwrap_or(Json::Null),
+    );
+    if report.verdict == Verdict::Verified {
+        session.emit(
+            "discovery",
+            Phase::IndependentVerification,
+            None,
+            Some(format!("established: {}", report.reason_message)),
+            final_progress.clone(),
+            Eta::unavailable("discovery recorded from the authoritative result"),
+            None,
+            outcome_metrics,
+        );
+    } else {
+        session.emit(
+            "obstruction",
+            Phase::IndependentVerification,
+            None,
+            Some(format!(
+                "{}: {}",
+                report.verdict.as_str(),
+                report.reason_message
+            )),
+            final_progress.clone(),
+            Eta::unavailable("obstruction recorded from the authoritative result"),
+            Some(crate::tools::execution_event::EventError {
+                code: report.reason_code.clone(),
+                message: report.reason_message.clone(),
+                recovery: Some(
+                    "inspect the recorded diagnostic and next_actions with `tekmerion runs explain <run-id>`"
+                        .to_string(),
+                ),
+                retryable: false,
+            }),
+            outcome_metrics,
+        );
+    }
     // commit_evidence phase event before the final verdict.
     let commit_detail = format!(
         "persist journal and result for run {} ({} event(s))",
@@ -4488,12 +5271,9 @@ pub fn resume_cli(opts: VerifyOptions, selector: &str) -> i32 {
     let store = RunStore::new(&opts.state_dir);
     let renderer_opts = opts.render_options();
     let mut renderer = build_verify_renderer(renderer_opts, &opts);
-    let (meta, paths) = match store.resolve_run(selector) {
+    let (meta, paths) = match flight_recorder::resolve_selector(&store, selector) {
         Ok(found) => found,
-        Err(message) => {
-            let error =
-                StructuredError::new(crate::tools::observability::ErrorClass::NotFound, message)
-                    .with_recovery("list runs with `tekmerion runs list`");
+        Err(error) => {
             render_error(&mut renderer, &error);
             return error.class.exit_code();
         }
@@ -4637,11 +5417,10 @@ pub fn inspect_run_json(
     selector: &str,
     include_events: bool,
     replay: bool,
+    repo_root: &Path,
+    include_critical_path: bool,
 ) -> Result<Json, StructuredError> {
-    let (meta, paths) = store.resolve_run(selector).map_err(|message| {
-        StructuredError::new(crate::tools::observability::ErrorClass::NotFound, message)
-            .with_recovery("list runs with `tekmerion runs list`")
-    })?;
+    let (meta, paths) = flight_recorder::resolve_selector(store, selector)?;
     let events = store.read_events(&paths).map_err(|message| {
         StructuredError::new(crate::tools::observability::ErrorClass::Internal, message)
     })?;
@@ -4679,6 +5458,16 @@ pub fn inspect_run_json(
     if replay {
         map.insert("replay".into(), replay_doc);
         map.insert("replay_matches_result".into(), replay_matches);
+    }
+    if include_critical_path {
+        let critical = flight_recorder::build_critical_path(
+            repo_root,
+            &meta,
+            &paths,
+            &events,
+            result.as_ref(),
+        );
+        map.insert("critical_path".into(), critical);
     }
     map.insert("result".into(), result.unwrap_or(Json::Null));
     Ok(Json::Obj(map))
@@ -4776,10 +5565,7 @@ fn compare_replay_with_result(replay: &Json, result: Option<&Json>) -> Json {
 pub fn compare_runs_json(store: &RunStore, a: &str, b: &str) -> Result<Json, StructuredError> {
     let mut summaries = Vec::new();
     for selector in [a, b] {
-        let (meta, paths) = store.resolve_run(selector).map_err(|message| {
-            StructuredError::new(crate::tools::observability::ErrorClass::NotFound, message)
-                .with_recovery("list runs with `tekmerion runs list`")
-        })?;
+        let (meta, paths) = flight_recorder::resolve_selector(store, selector)?;
         let events = store.read_events(&paths).ok();
         let result = store.read_result(&paths).ok().flatten();
         let mut item = BTreeMap::new();
@@ -4906,9 +5692,7 @@ pub fn render_compare_human(doc: &Json) -> String {
 }
 
 pub fn replay_run_json(store: &RunStore, selector: &str) -> Result<Json, StructuredError> {
-    let (meta, paths) = store.resolve_run(selector).map_err(|message| {
-        StructuredError::new(crate::tools::observability::ErrorClass::NotFound, message)
-    })?;
+    let (meta, paths) = flight_recorder::resolve_selector(store, selector)?;
     let events = store.read_events(&paths).map_err(|message| {
         StructuredError::new(crate::tools::observability::ErrorClass::Internal, message)
     })?;
@@ -4964,6 +5748,10 @@ pub fn render_runs_human(list: &Json) -> String {
 }
 
 pub fn render_inspect_human(inspect: &Json, verbose: bool) -> String {
+    render_inspect_human_with_ascii(inspect, verbose, false)
+}
+
+pub fn render_inspect_human_with_ascii(inspect: &Json, verbose: bool, ascii: bool) -> String {
     let mut out = String::new();
     if let Some(meta) = inspect.get("meta") {
         out.push_str(&format!(
@@ -5059,7 +5847,17 @@ pub fn render_inspect_human(inspect: &Json, verbose: bool) -> String {
                     .and_then(Json::as_str)
                     .unwrap_or("?")
             ));
+            if let Some(reuse) = result.get("execution_reuse") {
+                out.push_str(&format!(
+                    "  execution_reuse: decision={} reason={}\n",
+                    reuse.get("decision").and_then(Json::as_str).unwrap_or("?"),
+                    reuse.get("reason").and_then(Json::as_str).unwrap_or("-")
+                ));
+            }
         }
+    }
+    if let Some(critical) = inspect.get("critical_path") {
+        out.push_str(&flight_recorder::render_critical_path_tree(critical, ascii));
     }
     out
 }

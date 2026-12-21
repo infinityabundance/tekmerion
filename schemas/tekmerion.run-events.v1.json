@@ -1,0 +1,45 @@
+{
+  "$id": "tekmerion.run-events/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion run events (v1)",
+  "description": "Sliced canonical execution-event stream for one run with sequence/elapsed --since filtering and deterministic pagination.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema",
+    "run_id",
+    "status",
+    "verdict",
+    "journal_path",
+    "journal_sha256",
+    "event_count",
+    "returned_count",
+    "since"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.run-events/1" },
+    "run_id": { "type": "string", "minLength": 1 },
+    "status": { "type": "string", "minLength": 1 },
+    "verdict": { "type": ["string", "null"] },
+    "journal_path": { "type": "string", "minLength": 1 },
+    "journal_sha256": { "type": ["string", "null"] },
+    "event_count": { "type": "integer", "minimum": 0 },
+    "returned_count": { "type": "integer", "minimum": 0 },
+    "since": { "type": ["string", "null"] },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["schema", "event", "run_id", "sequence", "phase"],
+        "properties": {
+          "schema": { "const": "tekmerion.execution-event/1" },
+          "event": { "type": "string" },
+          "run_id": { "type": "string" },
+          "sequence": { "type": "integer", "minimum": 0 },
+          "phase": { "type": "string" }
+        }
+      }
+    },
+    "pagination": { "type": "object" }
+  }
+}

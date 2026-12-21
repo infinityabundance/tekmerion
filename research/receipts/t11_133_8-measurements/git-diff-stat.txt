@@ -1,0 +1,11 @@
+ schemas/tekmerion.completion-report.v1.json |  28 +-
+ schemas/tekmerion.execution-event.v1.json   |   7 +-
+ src/bin/tekmerion.rs                        | 422 +++++++++++++-
+ src/tools/cli_contract.rs                   | 108 +++-
+ src/tools/cli_discovery.rs                  | 118 +++-
+ src/tools/cli_support.rs                    |  42 +-
+ src/tools/execution_event.rs                |  78 +++
+ src/tools/mod.rs                            |   1 +
+ src/tools/observability.rs                  | 283 +++++++++
+ src/tools/verify.rs                         | 862 ++++++++++++++++++++++++++--
+ 10 files changed, 1860 insertions(+), 89 deletions(-)

@@ -40,7 +40,12 @@
         "stall",
         "verdict",
         "run.completed",
-        "error"
+        "error",
+        "dependency.resolved",
+        "dependency.changed",
+        "evidence.reused",
+        "discovery",
+        "obstruction"
       ]
     },
     "run_id": { "type": "string", "minLength": 1, "maxLength": 128 },

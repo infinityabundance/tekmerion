@@ -118,6 +118,7 @@ pub mod failure_memory;
 pub mod failure_store;
 pub mod failure_store_seed;
 pub mod fcdist;
+pub mod flight_recorder;
 pub mod forensics;
 pub mod freeze;
 pub mod frozen_artifact;
