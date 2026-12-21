@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20); T11.131 — Rust port of all Python tooling (review intake 2026-12-20); T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21); T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2074 open items in `TODO.md` (220 in review-intake sections; 26 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2064 open items in `TODO.md` (210 in review-intake sections; 16 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -82,7 +82,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20) | 9 | 7 | 2 | 0 | 0 | 9 |
 | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 2 | 2 | 0 | 1 | 0 | 1 |
 | T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21) | 1 | 0 | 1 | 1 | 0 | 0 |
-| T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21) | 14 | 11 | 3 | 0 | 0 | 14 |
+| T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21) | 4 | 1 | 3 | 0 | 0 | 4 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -142,46 +142,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **References:** `T11.126` (not found), `T11.127` (not found), `T11.127.1` (open), `T11.127.13` (open), `T11.127.2` (open), `T11.127.6` (open), `T11.127.8` (open), `T11.131.8` (open), `T11.132` (not found), `T11.132.1` (done)
 
 #### T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)
-
-- **T11.134.1 (P0; [ ] todo)** Label reused verdicts and make reuse a distinct outcome class. A reused result must carry `reused_from: <run_id>` everywhere it appears (completion report JSON/NDJSON/human, run meta/result/journal events, diagnostics/explanations, schemas) and use a distinct outcome class (never simply `verified`); update `tekmerion.outcome-taxonomy` and all renderers
-  - **Acceptance:** schemas/rendering/tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.134.2 (P0; [ ] todo)** Refuse reused verdicts at admission, sealed captures, reserve runs and the official census. These paths must always replay through the kernel and refuse any reused verdict/result marker fail-closed; add a shared rejection helper, wire every ingestion point, and test each path refuses reused evidence while accepting fresh checked evidence
-  - **Acceptance:** refusal guards/tests/call-site audit/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.134.3 (P0; [ ] todo)** Bind reuse fingerprint to actual checker identity. Include checker binary sha256, image freeze digest and kernel-state fingerprint (not version labels) in the request/evidence fingerprint; a rebuilt/modified checker, changed freeze or changed kernel state must invalidate reuse. Record honest unavailable values rather than skipping the binding
-  - **Acceptance:** fingerprint/schema/tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.134.4 (P0; [ ] todo)** Separate execution identity from mathematical evidence identity. Changing rendering/presentation/output preferences must not invalidate mathematical evidence; changing instruction semantics, theorem assumptions, dependencies, verification policy or checker identity must. Test the full matrix and ensure reused reports disclose the equivalence decision
-  - **Acceptance:** identity tests/matrix/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.134.5 (P0; [ ] todo)** Receipt lint catches a receipt disagreeing with its own commit. Add a receipt-lint rule for claims that changes are uncommitted when the receipt is committed (and similar self-contradicting commit/push statements), with tests and corrections/errata for flagged receipts
-  - **Acceptance:** lint rule/tests/receipt corrections + receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.134.6 (P0; [ ] todo)** Resolve the pre-existing failing observability test. Make the existing `t11_130_observability` doctor/memory assertion green without weakening memory policy thresholds or hiding warnings; clarify warning-vs-failure exit semantics if needed and record the measured host condition
-  - **Acceptance:** test green under cap/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.134.7 (P0; [ ] todo)** Adversarial reuse and invalidation testing. Test tampered receipt/journal, forged/corrupt source evidence, changed input, assumptions, dependencies, policy, checker binary, freeze digest, kernel state, equivalent-running requests, stale/incomplete source runs, and refusal to reuse failed/partial runs
-  - **Acceptance:** adversarial test suite/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.134.8 (P0; [ ] todo)** Crash-consistent flight recorder hardening. Enforce bounded storage/configurable retention, crash-consistent event/journal persistence, stable event identities and incremental retrieval, explicit incomplete-journal detection, reconstructable execution summaries, and strict separation of observational events from authoritative mathematical evidence (an event success never substitutes for verified evidence)
-  - **Acceptance:** implementation/tests/fault-injection/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.134.9 (P0; [ ] todo)** Schema compatibility guarantees and evolution policy. Treat versioned schemas as public contracts: explicit version/evolution policy, permanent conformance tests, additive-minor/breaking-major rules, documented required fields and compatibility checks in CI/tests
-  - **Acceptance:** policy/conformance tests/checker/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.134.10 (P0; [ ] todo)** End-to-end execution lifecycle tests. Cover discover -> plan -> execute/detach -> incremental events/wait -> inspect/explain -> reuse -> invalidation -> cancel/resume -> evidence export/offline check as one bounded lifecycle suite on real committed fixtures, ensuring no duplicate payloads and committed evidence survives interruption
-  - **Acceptance:** lifecycle tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.134.11 (P1; [ ] todo)** Critical-path-aware ETA and historical resource forecasting. Combine critical-path dependency durations, historical phase durations, available parallelism and uncertainty to forecast duration/peak memory, identify the dominant remaining dependency, explain why ETA changed and calibrate on held-out runs including interrupted/resource-exhausted outcomes
   - **Acceptance:** estimator/schema/tests/calibration receipt; pushed/mirrored.

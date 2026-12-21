@@ -232,7 +232,7 @@ The metamorphic noninterference proof for protected-population membership is gen
 | `research/axis-a/evidence-record-completeness.json` | `23a96749ab8b8541c0c95e323c3a5895b1c9cd55ba2e37f10f21e10ee9bebf46` | 60135 |
 | `research/axis-a/evidence-refusals.csv` | `5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887` | 12612 |
 | `research/axis-a/kernel-attempt-budget-table.json` | `273fccf1df5983c47ae509064c9af845c9cbea3c8d5af0ed3d610921744125cb` | 34330 |
-| `research/axis-a/marginal-cost.json` | `2afc133529269b5e9745ab3fc778606c82079c7a82c7648b20530a2993aec2f2` | 510802 |
+| `research/axis-a/marginal-cost.json` | `a65cf9de11d84f1f06820e51d78a8fc8d995d6ed2aa66ce3efe3bc49abf99f54` | 510802 |
 | `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/refusal.json` | `3e147bdb79096c2ed5916f104681d8673f2131cbbbcbd73db3665216583b07e5` | 390 |
 | `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/refusal.json` | `3793196c9b2b8c35f4de385b02c6820811335a457857046a4de2c11e4e627a51` | 390 |
 | `research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/refusal.json` | `d191fbcd88292af2b0ff4eb521fb14c3f04de238deceaca841fcf93c91c8f69b` | 390 |
@@ -293,7 +293,7 @@ The metamorphic noninterference proof for protected-population membership is gen
 | `research/receipts/xcii672-madd-fresh-seed.md` | `3f0cdc35454798a4e5be0309abce44282c8246adf471b267a4f598d70dad34e5` | 35660 |
 | `research/receipts/xcii673-release-0.5.5-prep.md` | `57ffc4108cb8a6a2d4b24a2ed36a0300634a1f85d2e0d5996284f172a7e209db` | 22753 |
 | `research/receipts/xcii674-release-0.5.5.md` | `80594e03f02c4c7ea04c537b8a3013b3e33270d475f734536b701e0f4901b01d` | 5212 |
-| `research/receipts/xcii679-reserve2-run.md` | `b0b5a4d96bd1dd12fd6f9d54951b3b45d62fd73365db37aba7bafa943650a396` | 25143 |
+| `research/receipts/xcii679-reserve2-run.md` | `202ae170127eedcf4fbee2f6f74b5328c607b96525bdf69ff8a88984bad462cd` | 25370 |
 | `research/receipts/xcii680-reserve2-kernel-check.md` | `1aed142eb92a974fbfc6ddf9b4835c9fecf0bcf3e90b7e47e542f2a79bc50330` | 4781 |
 | `research/receipts/xcii681-x86-deamont-dis-ch-tac.md` | `ac1d9f0c213be0b03534216f5bc7a7af159da33d124b7363cc2c1430996819cf` | 18635 |
 | `research/receipts/xcii682-deamont-admission.md` | `6961009ae9df17221463f21e243e9087e48b168b29d85f399116dbe2905eab8f` | 60972 |

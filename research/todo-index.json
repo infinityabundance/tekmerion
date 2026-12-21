@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 119,
-    "archive": 1532,
+    "active": 109,
+    "archive": 1542,
     "blocked": 100,
-    "done": 1532,
+    "done": 1542,
     "in_progress": 222,
-    "open": 2074,
+    "open": 2064,
     "open_backlog": 1955,
-    "todo": 1752,
+    "todo": 1742,
     "total": 3606
   },
   "duplicate_ids": [
@@ -12931,28 +12931,32 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.134",
       "id": "T11.134.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_134_1-4-7_reuse_safety.md"
+      ],
       "section": "T11.134 \u2014 Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.134.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Label reused verdicts and make reuse a distinct outcome class.** A reused result must carry `reused_from: <run_id>` everywhere it appears (completion report JSON/NDJSON/hum..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.134",
       "id": "T11.134.10",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_134.8-10_hardening_schema_lifecycle.md"
+      ],
       "section": "T11.134 \u2014 Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.134.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) End-to-end execution lifecycle tests.** Cover discover -> plan -> execute/detach -> incremental events/wait -> inspect/explain -> reuse -> invalidation -> cancel/resume ->..."
     },
     {
@@ -13009,106 +13013,122 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.134",
       "id": "T11.134.2",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_134_1-4-7_reuse_safety.md"
+      ],
       "section": "T11.134 \u2014 Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.134.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Refuse reused verdicts at admission, sealed captures, reserve runs and the official census.** These paths must always replay through the kernel and refuse any reused verdic..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.134",
       "id": "T11.134.3",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_134_1-4-7_reuse_safety.md"
+      ],
       "section": "T11.134 \u2014 Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.134.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Bind reuse fingerprint to actual checker identity.** Include checker binary sha256, image freeze digest and kernel-state fingerprint (not version labels) in the request/evi..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.134",
       "id": "T11.134.4",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_134_1-4-7_reuse_safety.md"
+      ],
       "section": "T11.134 \u2014 Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.134.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Separate execution identity from mathematical evidence identity.** Changing rendering/presentation/output preferences must not invalidate mathematical evidence; changing in..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.134",
       "id": "T11.134.5",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_134_5-6_receipt_lint_observability.md"
+      ],
       "section": "T11.134 \u2014 Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.134.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Receipt lint catches a receipt disagreeing with its own commit.** Add a receipt-lint rule for claims that changes are uncommitted when the receipt is committed (and similar..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.134",
       "id": "T11.134.6",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_134_5-6_receipt_lint_observability.md"
+      ],
       "section": "T11.134 \u2014 Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.134.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Resolve the pre-existing failing observability test.** Make the existing `t11_130_observability` doctor/memory assertion green without weakening memory policy thresholds or..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.134",
       "id": "T11.134.7",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_134_1-4-7_reuse_safety.md"
+      ],
       "section": "T11.134 \u2014 Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.134.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Adversarial reuse and invalidation testing.** Test tampered receipt/journal, forged/corrupt source evidence, changed input, assumptions, dependencies, policy, checker binar..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.134",
       "id": "T11.134.8",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_134.8-10_hardening_schema_lifecycle.md"
+      ],
       "section": "T11.134 \u2014 Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.134.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Crash-consistent flight recorder hardening.** Enforce bounded storage/configurable retention, crash-consistent event/journal persistence, stable event identities and increm..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.134",
       "id": "T11.134.9",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_134.8-10_hardening_schema_lifecycle.md"
+      ],
       "section": "T11.134 \u2014 Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.134.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Schema compatibility guarantees and evolution policy.** Treat versioned schemas as public contracts: explicit version/evolution policy, permanent conformance tests, additiv..."
     },
     {

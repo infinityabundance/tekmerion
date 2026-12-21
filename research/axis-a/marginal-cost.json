@@ -7584,7 +7584,7 @@
       "roles": [
         "measured-receipt-footer"
       ],
-      "sha256": "b0b5a4d96bd1dd12fd6f9d54951b3b45d62fd73365db37aba7bafa943650a396"
+      "sha256": "202ae170127eedcf4fbee2f6f74b5328c607b96525bdf69ff8a88984bad462cd"
     },
     {
       "commit": null,
@@ -9122,7 +9122,7 @@
         "nonzero_rc": 0,
         "path": "research/receipts/xcii679-reserve2-run.md",
         "recorded_footer": null,
-        "sha256": "b0b5a4d96bd1dd12fd6f9d54951b3b45d62fd73365db37aba7bafa943650a396",
+        "sha256": "202ae170127eedcf4fbee2f6f74b5328c607b96525bdf69ff8a88984bad462cd",
         "status": "measured",
         "window": "v0.5.5..v0.5.6"
       },
