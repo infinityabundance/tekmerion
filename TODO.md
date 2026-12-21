@@ -1228,6 +1228,122 @@ resulting leverage to formal soundness closure and 898/898 coverage.
   inline-Python exceptions (T11.131.8), and unresolved branch-19 binary atoms
   exceeding the split limit of 4 (T11.127.1).
 
+## T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)
+
+Review finding: reusing a verdict decides the verdict without running the old
+kernel, and Kanon disallows a cache that decides a verdict. No new command
+surface expansion; these are P0/P1 acceptance checks against existing
+implementation first.
+
+- [ ] **T11.134.1 (P0) Label reused verdicts and make reuse a distinct outcome
+  class.** A reused result must carry `reused_from: <run_id>` everywhere it
+  appears (completion report JSON/NDJSON/human, run meta/result/journal events,
+  diagnostics/explanations, schemas) and use a distinct outcome class (never
+  simply `verified`); update `tekmerion.outcome-taxonomy` and all renderers.
+  *Acceptance:* schemas/rendering/tests/receipt; pushed/mirrored.
+
+- [ ] **T11.134.2 (P0) Refuse reused verdicts at admission, sealed captures,
+  reserve runs and the official census.** These paths must always replay
+  through the kernel and refuse any reused verdict/result marker fail-closed;
+  add a shared rejection helper, wire every ingestion point, and test each
+  path refuses reused evidence while accepting fresh checked evidence.
+  *Acceptance:* refusal guards/tests/call-site audit/receipt; pushed/mirrored.
+
+- [ ] **T11.134.3 (P0) Bind reuse fingerprint to actual checker identity.**
+  Include checker binary sha256, image freeze digest and kernel-state
+  fingerprint (not version labels) in the request/evidence fingerprint; a
+  rebuilt/modified checker, changed freeze or changed kernel state must
+  invalidate reuse. Record honest unavailable values rather than skipping the
+  binding. *Acceptance:* fingerprint/schema/tests/receipt; pushed/mirrored.
+
+- [ ] **T11.134.4 (P0) Separate execution identity from mathematical evidence
+  identity.** Changing rendering/presentation/output preferences must not
+  invalidate mathematical evidence; changing instruction semantics, theorem
+  assumptions, dependencies, verification policy or checker identity must.
+  Test the full matrix and ensure reused reports disclose the equivalence
+  decision. *Acceptance:* identity tests/matrix/receipt; pushed/mirrored.
+
+- [ ] **T11.134.5 (P0) Receipt lint catches a receipt disagreeing with its own
+  commit.** Add a receipt-lint rule for claims that changes are uncommitted
+  when the receipt is committed (and similar self-contradicting commit/push
+  statements), with tests and corrections/errata for flagged receipts.
+  *Acceptance:* lint rule/tests/receipt corrections + receipt; pushed/mirrored.
+
+- [ ] **T11.134.6 (P0) Resolve the pre-existing failing observability test.**
+  Make the existing `t11_130_observability` doctor/memory assertion green
+  without weakening memory policy thresholds or hiding warnings; clarify
+  warning-vs-failure exit semantics if needed and record the measured host
+  condition. *Acceptance:* test green under cap/receipt; pushed/mirrored.
+
+- [ ] **T11.134.7 (P0) Adversarial reuse and invalidation testing.** Test
+  tampered receipt/journal, forged/corrupt source evidence, changed input,
+  assumptions, dependencies, policy, checker binary, freeze digest, kernel
+  state, equivalent-running requests, stale/incomplete source runs, and
+  refusal to reuse failed/partial runs. *Acceptance:* adversarial test
+  suite/receipt; pushed/mirrored.
+
+- [ ] **T11.134.8 (P0) Crash-consistent flight recorder hardening.** Enforce
+  bounded storage/configurable retention, crash-consistent event/journal
+  persistence, stable event identities and incremental retrieval, explicit
+  incomplete-journal detection, reconstructable execution summaries, and
+  strict separation of observational events from authoritative mathematical
+  evidence (an event success never substitutes for verified evidence).
+  *Acceptance:* implementation/tests/fault-injection/receipt; pushed/mirrored.
+
+- [ ] **T11.134.9 (P0) Schema compatibility guarantees and evolution policy.**
+  Treat versioned schemas as public contracts: explicit version/evolution
+  policy, permanent conformance tests, additive-minor/breaking-major rules,
+  documented required fields and compatibility checks in CI/tests.
+  *Acceptance:* policy/conformance tests/checker/receipt; pushed/mirrored.
+
+- [ ] **T11.134.10 (P0) End-to-end execution lifecycle tests.** Cover discover
+  -> plan -> execute/detach -> incremental events/wait -> inspect/explain ->
+  reuse -> invalidation -> cancel/resume -> evidence export/offline check as
+  one bounded lifecycle suite on real committed fixtures, ensuring no
+  duplicate payloads and committed evidence survives interruption.
+  *Acceptance:* lifecycle tests/receipt; pushed/mirrored.
+
+- [ ] **T11.134.11 (P1) Critical-path-aware ETA and historical resource
+  forecasting.** Combine critical-path dependency durations, historical phase
+  durations, available parallelism and uncertainty to forecast duration/peak
+  memory, identify the dominant remaining dependency, explain why ETA changed
+  and calibrate on held-out runs including interrupted/resource-exhausted
+  outcomes. *Acceptance:* estimator/schema/tests/calibration receipt;
+  pushed/mirrored.
+
+- [ ] **T11.134.12 (P1) Agent usability benchmark with fresh-agent scenarios.**
+  Measure discovery (one invocation), failure understanding (one structured
+  diagnostic), incremental event retrieval (no duplicate payloads), equivalent
+  verification reuse, option-change invalidation, blocking-dependency lookup,
+  interruption recovery and offline evidence validation; report tool calls,
+  output bytes, unnecessary recomputations, elapsed time and incorrect agent
+  decisions. *Acceptance:* benchmark harness/results/receipt;
+  pushed/mirrored.
+
+- [ ] **T11.134.13 (P1) Acceptance audit of the existing CLI priority list.**
+  Check, rather than blindly expand: token-efficient field selection,
+  contextual recovery commands, measured CLI overhead, optional interactive
+  inspector (P2 deferred decision), and composition of existing flight
+  recorder/reuse/critical-path features. Record pass/gap with measurements and
+  no new subsystem unless genuinely required. *Acceptance:* audit matrix +
+  targeted fixes/receipt; pushed/mirrored.
+
+- [ ] **T11.134.14 (P0) Run the tomont_p384 branch-53 experiment with the
+  obstruction explainer first.** Point `tekmerion explain`/obstruction
+  diagnostics at branch 53's committed dump (`branch19_dump.txt`/
+  `run11_dump.txt` or the current branch-53 artefact), classify the 12 residual
+  `bitval` atoms and carry chain, compute exact linear combinations
+  cancelling carry columns, and check whether the explainer proposes the row
+  combination that cancels the carries and select flag. Then execute the
+  T11.127.1 experiment offline before first outer split, wire general
+  binary-atom elimination before splitting if successful, remove
+  `FWD_WC_TEL_2`/`FWD_WC_TEL_3` chain code, validate add/sub fixture chains of
+  length 2-9 plus private witness family, and run development `tomont_p384`
+  under `tools/cap.sh` with one proof build at a time; report actual kernel
+  verdict or exact blocker. *Acceptance:* explainer evidence + offline basis/
+  rows + general implementation/tests + dev verdict or exact blocker +
+  measurement/receipt; pushed/mirrored.
+
 ## T11.130 — CLI observability follow-ups (2026-12-20)
 
 - [ ] **T11.130.13 (P1) Meet the <1% observability overhead target.** The Rust

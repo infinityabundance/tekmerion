@@ -62,9 +62,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20); T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20); T11.131 — Rust port of all Python tooling (review intake 2026-12-20); T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20); T11.131 — Rust port of all Python tooling (review intake 2026-12-20); T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21); T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2060 open items in `TODO.md` (206 in review-intake sections; 20 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2074 open items in `TODO.md` (220 in review-intake sections; 26 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -82,42 +82,9 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20) | 9 | 7 | 2 | 0 | 0 | 9 |
 | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 2 | 2 | 0 | 1 | 0 | 1 |
 | T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21) | 1 | 0 | 1 | 1 | 0 | 0 |
+| T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21) | 14 | 11 | 3 | 0 | 0 | 14 |
 
 ### Current P0/P1 blockers (last four review intakes)
-
-#### T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20)
-
-- **T11.128.1 (P0; [ ] todo)** Formal algebra of mathematical assurance. Formally specify operations on evidence beyond Γ⊢P: reuse, compose, compress without losing mathematical meaning, applicability after change, migrate to another verification foundation, recover after corruption, weaken assumptions, independently reconstruct; give each formal semantics and mechanically established soundness properties; concentrate original research here
-  - **Acceptance:** formal specification/soundness proofs or exact blockers + prototype/tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.2 (P0; [ ] todo)** Adopt the six timeless architectural laws and seven foundational capabilities. Update doctrine/decision 0031 with: mathematics must outlive implementation; trust must be reconstructable; knowledge must be cumulative; nothing unverified may silently acquire verified
-  - **Acceptance:** doctrine/decision/checklist/check/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.3 (P0; [ ] todo)** DSSE, in-toto and SARIF as first-class projections of one canonical evidence model. Implement typed adapters/schemas from canonical proof/assumption/defeater/dependency evidence to authenticated DSSE envelopes, in-toto statements and SARIF findings; preserve one authoritative mathematical state with multiple interoperable representations; ensure deterministic round-trip/lossless projection and no independent reporting subsystems
-  - **Acceptance:** canonical model + adapters/schemas/tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.4 (P0; [ ] todo)** Tekmerion in-toto predicate namespace. Define and validate predicate types `formal-proof/v1`, `checker-soundness/v1`, `assumption-closure/v1`, `defeater-
-  - **Acceptance:** schemas/validators/tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.5 (P0; [ ] todo)** Formalised assurance acceptance gate. Require all applicable conditions: cryptographic authenticity/authorised signer; exact artifact digest integrity; independent proof replay; semantic correspondence to the actual artifact; assumption closure; defeater closure; dependency applicability; policy compliance; freshness/non-revocation. Formally verify that no transition lets untrusted, incomplete, conditional or expired evidence become an unconditional assurance verdict; adversarial tests
-  - **Acceptance:** formal policy/soundness proof or exact blocker + gate/tests/ receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.6 (P0; [ ] todo)** Extended assurance stack with distinct failure modes. P0: SLSA build provenance, Sigstore/private PKI identity/trust, reproducible builds, Merkle evidence DAG, independent proof replay. P1: SACM, SPDX/ CycloneDX inventories, transparency logs, TUF, RFC3161 timestamps. Enforce each as a policy-participating
-  - **Acceptance:** architecture/adapters/policy/tests or exact blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.7 (P0; [ ] todo)** Continuous cryptographic mathematical assurance. On dependency change, issue authenticated invalidation records, identify affected downstream claims, preserve independently unaffected proofs, and issue replacement attestations after successful reverification; demonstrate with a dependency-change simulation and policy gate. Target: Proven, Authenticated, Traceable, Reproducible, Independently verifiable, Continuously applicable
-  - **Acceptance:** prototype/simulation/policy/tests/ receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.8 (P0; [ ] todo)** Executable checker refinement boundary extended. Extend executable correspondence to `RustAccept(b) => exists c, Decode(b)=c and Valid(c)` covering malformed input, integer promotion, dependency validation, resource exhaustion and verdict serialization; prioritise verified procedures outside the existing trusted kernel; no unverified native computation replacing kernel acceptance and no TCB expansion
-  - **Acceptance:** refinement statement/proof or exact blocker + tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 #### T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20)
 
@@ -174,6 +141,65 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** *Progress:* consolidation items T11.132.1-8 are complete and archived in `research/todo-archive/T11.132.md`; frozen Python gate oracles and the 47-case replay harness are committed, Python-independent clean-environment gates pass, acceptance/retirement matrix and consolidated benchmark are recorded, and the idiomatic Rust audit applied targeted safe fixes. Current measured baseline is unchanged by consolidation: accepted 279/898, strict self-contained 246, clean-provenance 1 (committed `research/DASHBOARD.md`). Next priority order: T11.127.1 branch-53/root carry-chain elimination toward a development `tomont_p384` kernel-checked verdict; T11.127.2-3 proof-tree tracking and construction-boundary decision; T11.127.6 measurable-progress search; T11.127.8 domain-aware DSFB obstruction classification; T11.127.13 coverage leverage/production integration. Exact active blockers: 55 pending Py...
   - **References:** `T11.126` (not found), `T11.127` (not found), `T11.127.1` (open), `T11.127.13` (open), `T11.127.2` (open), `T11.127.6` (open), `T11.127.8` (open), `T11.131.8` (open), `T11.132` (not found), `T11.132.1` (done)
 
+#### T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)
+
+- **T11.134.1 (P0; [ ] todo)** Label reused verdicts and make reuse a distinct outcome class. A reused result must carry `reused_from: <run_id>` everywhere it appears (completion report JSON/NDJSON/human, run meta/result/journal events, diagnostics/explanations, schemas) and use a distinct outcome class (never simply `verified`); update `tekmerion.outcome-taxonomy` and all renderers
+  - **Acceptance:** schemas/rendering/tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.134.2 (P0; [ ] todo)** Refuse reused verdicts at admission, sealed captures, reserve runs and the official census. These paths must always replay through the kernel and refuse any reused verdict/result marker fail-closed; add a shared rejection helper, wire every ingestion point, and test each path refuses reused evidence while accepting fresh checked evidence
+  - **Acceptance:** refusal guards/tests/call-site audit/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.134.3 (P0; [ ] todo)** Bind reuse fingerprint to actual checker identity. Include checker binary sha256, image freeze digest and kernel-state fingerprint (not version labels) in the request/evidence fingerprint; a rebuilt/modified checker, changed freeze or changed kernel state must invalidate reuse. Record honest unavailable values rather than skipping the binding
+  - **Acceptance:** fingerprint/schema/tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.134.4 (P0; [ ] todo)** Separate execution identity from mathematical evidence identity. Changing rendering/presentation/output preferences must not invalidate mathematical evidence; changing instruction semantics, theorem assumptions, dependencies, verification policy or checker identity must. Test the full matrix and ensure reused reports disclose the equivalence decision
+  - **Acceptance:** identity tests/matrix/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.134.5 (P0; [ ] todo)** Receipt lint catches a receipt disagreeing with its own commit. Add a receipt-lint rule for claims that changes are uncommitted when the receipt is committed (and similar self-contradicting commit/push statements), with tests and corrections/errata for flagged receipts
+  - **Acceptance:** lint rule/tests/receipt corrections + receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.134.6 (P0; [ ] todo)** Resolve the pre-existing failing observability test. Make the existing `t11_130_observability` doctor/memory assertion green without weakening memory policy thresholds or hiding warnings; clarify warning-vs-failure exit semantics if needed and record the measured host condition
+  - **Acceptance:** test green under cap/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.134.7 (P0; [ ] todo)** Adversarial reuse and invalidation testing. Test tampered receipt/journal, forged/corrupt source evidence, changed input, assumptions, dependencies, policy, checker binary, freeze digest, kernel state, equivalent-running requests, stale/incomplete source runs, and refusal to reuse failed/partial runs
+  - **Acceptance:** adversarial test suite/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.134.8 (P0; [ ] todo)** Crash-consistent flight recorder hardening. Enforce bounded storage/configurable retention, crash-consistent event/journal persistence, stable event identities and incremental retrieval, explicit incomplete-journal detection, reconstructable execution summaries, and strict separation of observational events from authoritative mathematical evidence (an event success never substitutes for verified evidence)
+  - **Acceptance:** implementation/tests/fault-injection/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.134.9 (P0; [ ] todo)** Schema compatibility guarantees and evolution policy. Treat versioned schemas as public contracts: explicit version/evolution policy, permanent conformance tests, additive-minor/breaking-major rules, documented required fields and compatibility checks in CI/tests
+  - **Acceptance:** policy/conformance tests/checker/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.134.10 (P0; [ ] todo)** End-to-end execution lifecycle tests. Cover discover -> plan -> execute/detach -> incremental events/wait -> inspect/explain -> reuse -> invalidation -> cancel/resume -> evidence export/offline check as one bounded lifecycle suite on real committed fixtures, ensuring no duplicate payloads and committed evidence survives interruption
+  - **Acceptance:** lifecycle tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.134.11 (P1; [ ] todo)** Critical-path-aware ETA and historical resource forecasting. Combine critical-path dependency durations, historical phase durations, available parallelism and uncertainty to forecast duration/peak memory, identify the dominant remaining dependency, explain why ETA changed and calibrate on held-out runs including interrupted/resource-exhausted outcomes
+  - **Acceptance:** estimator/schema/tests/calibration receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.134.12 (P1; [ ] todo)** Agent usability benchmark with fresh-agent scenarios. Measure discovery (one invocation), failure understanding (one structured diagnostic), incremental event retrieval (no duplicate payloads), equivalent verification reuse, option-change invalidation, blocking-dependency lookup, interruption recovery and offline evidence validation; report tool calls, output bytes, unnecessary recomputations, elapsed time and incorrect agent decisions
+  - **Acceptance:** benchmark harness/results/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.134.13 (P1; [ ] todo)** Acceptance audit of the existing CLI priority list. Check, rather than blindly expand: token-efficient field selection, contextual recovery commands, measured CLI overhead, optional interactive inspector (P2 deferred decision), and composition of existing flight recorder/reuse/critical-path features. Record pass/gap with measurements and no new subsystem unless genuinely required
+  - **Acceptance:** audit matrix + targeted fixes/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.134.14 (P0; [ ] todo)** Run the tomont_p384 branch-53 experiment with the obstruction explainer first. Point `tekmerion explain`/obstruction diagnostics at branch 53's committed dump (`branch19_dump.txt`/ `run11_dump.txt` or the current branch-53 artefact), classify the 12 residual `bitval` atoms and carry chain, compute exact linear combinations cancelling carry columns, and check whether the explainer proposes the row combination that cancels the carries and select flag. Then execute the T11.127.1 experiment offline before first outer split, wire general binary-atom elimination before splitting if successful, remove `FWD_WC_TEL_2`/`FWD_WC_TEL_3` chain code, validate add/sub fixture chains of length 2-9 plus private witness family, and run development `tomont_p384` under `tools/cap.sh` with one proof build at a time; report actual kernel verdict or exact blocker
+  - **Acceptance:** explainer evidence + offline basis/ rows + general implementation/tests + dev verdict or exact blocker + measurement/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.127.1` (open)
+
 ## Dependency relationships
 
 ### Cross-references from current open items
@@ -190,6 +216,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | `T11.132.9` | `T11.131.8` | open |
 | `T11.132.9` | `T11.132` | not found |
 | `T11.132.9` | `T11.132.1` | done |
+| `T11.134.14` | `T11.127.1` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 
