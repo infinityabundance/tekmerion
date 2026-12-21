@@ -1204,7 +1204,7 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   `todo_tracker`, `research_scheduler`, `invariant_placement`,
   `dsfb_discovery`, `e2e_demo`, `failure_store`, demos). *Acceptance:* ported
   modules/tests/parity + receipt; pushed/mirrored.
-  **Progress (XCII.803, parts 1–6):** part 1 ported 11 tools natively
+  **Progress (XCII.803, parts 1–7):** part 1 ported 11 tools natively
   (`carry_mask_replay`, `n25519_reduce_replay`, `proof_dag_build`,
   `go_addmulvvw_freeze_gate`, `go_addmulvvw_dims_check`,
   `conservation_digests`, `scalar_calculus_metrics`,
@@ -1236,6 +1236,10 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   tests across 7 integration targets; inventory `ported 155`, `pending 167`.
   Honest gaps: two `run_generation` full emission paths and the S9 prototype
   digest tuple documented in receipt `t11_131_7f-rust-experiments-batch.md`.
+  Part 7 ported 17 more (`xcii655/664/666/669/672` generators/sweeps/Part-B,
+  `xcii684` recheck) with 5 integration tests; inventory `ported 172`,
+  `pending 150`. Real emitter/kernel sweeps were not run (bounded fixtures and
+  refusal gates verified); receipt `t11_131_7g-rust-experiments-batch2.md`.
 
 - [ ] **T11.131.8 (P0) Port Python tests and remove Python runtime/tooling.**
   Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or

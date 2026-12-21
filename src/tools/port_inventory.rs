@@ -314,6 +314,11 @@ const CALLER_SCAN_EXCLUDES: &[&str] = &[
     "tests/experiment_xcii533_test_residuals.rs",
     "tests/experiment_xcii534_test_freeze_refusal.rs",
     "tests/experiment_xcii557_test_pooled_analysis.rs",
+    "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+    "research/receipts/t11_131_7g-measurements/",
+    "tests/t11_131_7g_experiments_batch2.rs",
+    "tests/t11_131_7g_support/",
+    "tests/fixtures/t11_131_7g/",
 ];
 
 const CALLER_SCAN_EXTENSIONS: &[&str] = &[

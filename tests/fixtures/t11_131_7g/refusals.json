@@ -1,0 +1,88 @@
+{
+  "xcii655_generator": {
+    "missing_input": {
+      "rc": 2,
+      "stderr": "generate_cmadd_variants: missing input original cmadd source: <ROOT>/.bench/s2n-bignum/x86/generic/bignum_cmadd.S (refusing; nothing is fetched)\n"
+    }
+  },
+  "xcii664_generator": {
+    "missing_input": {
+      "rc": 2,
+      "stderr": "generate_cmadd_variants: missing input original cmadd source: <ROOT>/.bench/s2n-bignum/x86/generic/bignum_cmadd.S (refusing; nothing is fetched)\n"
+    }
+  },
+  "xcii666_generator": {
+    "missing_input": {
+      "rc": 2,
+      "stderr": "generate_cmadd_variants: missing input original cmadd source: <ROOT>/.bench/s2n-bignum/x86/generic/bignum_cmadd.S (refusing; nothing is fetched)\n"
+    }
+  },
+  "xcii669_generator": {
+    "missing_input": {
+      "rc": 2,
+      "stderr": "generate_madd_variants: missing input original madd source: <ROOT>/.bench/s2n-bignum/x86/generic/bignum_madd.S (refusing; nothing is fetched)\n"
+    },
+    "bad_seed": {
+      "rc": 2,
+      "stderr": "generate_madd_variants: seed 999 differs from the fixed fresh seed 6692 (refusing; nothing is fetched)\n"
+    },
+    "prior_seed": {
+      "rc": 2,
+      "stderr": "generate_madd_variants: seed 464 differs from the fixed fresh seed 6692 (refusing; nothing is fetched)\n"
+    }
+  },
+  "xcii672_generator": {
+    "missing_input": {
+      "rc": 2,
+      "stderr": "generate_madd_variants: missing input original madd source: <ROOT>/.bench/s2n-bignum/x86/generic/bignum_madd.S (refusing; nothing is fetched)\n"
+    },
+    "bad_seed": {
+      "rc": 2,
+      "stderr": "generate_madd_variants: seed 999 differs from the fixed fresh seed 6721 (refusing; nothing is fetched)\n"
+    },
+    "prior_seed": {
+      "rc": 2,
+      "stderr": "generate_madd_variants: seed 464 differs from the fixed fresh seed 6721 (refusing; nothing is fetched)\n"
+    }
+  },
+  "xcii655_sweep": {
+    "freeze_mismatch": {
+      "rc": 2,
+      "stdout": "sweep: ledger=.bench/xcii655/sessions.jsonl records_before=0\n",
+      "stderr": "generate_cmadd_variants: emit_x86 does not match the frozen sha256 in the brief (refusing; nothing is fetched)\n"
+    }
+  },
+  "xcii664_sweep": {
+    "freeze_mismatch": {
+      "rc": 2,
+      "stdout": "sweep: ledger=.bench/xcii664/sessions.jsonl records_before=0\n",
+      "stderr": "generate_cmadd_variants: emit_x86 does not match the frozen sha256 in the brief (refusing; nothing is fetched)\n"
+    }
+  },
+  "xcii666_sweep": {
+    "freeze_mismatch": {
+      "rc": 2,
+      "stdout": "sweep: ledger=.bench/xcii666/sessions.jsonl records_before=0\n",
+      "stderr": "generate_cmadd_variants: emit_x86 does not match the frozen sha256 in the brief (refusing; nothing is fetched)\n"
+    }
+  },
+  "xcii669_sweep": {
+    "missing_plan": {
+      "rc": 2,
+      "stdout": "",
+      "stderr": "run_sweep: missing Part A plan <ROOT>/.bench/xcii669/part_a_plan.json; run --prepare-part-a first\n"
+    }
+  },
+  "xcii672_sweep": {
+    "missing_manifest": {
+      "rc": 2,
+      "stdout": "",
+      "stderr": "run_sweep: missing generator manifest <ROOT>/research/experiments/xcii672/generator-manifest.json\n"
+    },
+    "wrong_count": {
+      "rc": 2,
+      "stdout": "",
+      "stderr": "run_sweep: expected 20 fresh variants, got 2\n"
+    }
+  }
+}

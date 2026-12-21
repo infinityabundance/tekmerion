@@ -1,0 +1,662 @@
+{
+  "kind": "cmadd",
+  "experiment": "XCII.664",
+  "tag": "xcii664",
+  "seed_register": 6641,
+  "seed_reorder": 6642,
+  "seed_substitution": 6643,
+  "reorder_window": 3,
+  "reorder_target": 12,
+  "reorder_candidate_target": 200,
+  "expected": {
+    "src": "01ac6659eab10b656c00859cd14ccd699d525aca3d06e7210913845973904abf",
+    "obj": "88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1",
+    "query": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+    "emitter": "358f5c764b2e410db9fa5d7d0e010d072ab3d74aebd44b1886d29bf3db324864",
+    "emit": null,
+    "lock": "259430eca758326ad2b105c10596a3a0097d7b1b84cd382d2c5150475fa89a2d",
+    "baseline_sha": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+    "baseline_bytes": 249701
+  },
+  "frozen_layout": [
+    128,
+    126
+  ],
+  "generated_query": "`!p z d c n x a pc.\n        nonoverlapping (word pc,0x81) (z,8 * val p) /\\\n        (x = z \\/ nonoverlapping(x,8 * val n) (z,8 * val p))\n        ==> ensures x86\n             (\\s. bytes_loaded s (word pc) (BUTLAST bignum_cmadd_tmc) /\\\n                  read RIP s = word(pc + 0x1) /\\\n                  C_ARGUMENTS [p;z;c;n;x] s /\\\n                  bignum_from_memory(z,val p) s = d /\\\n                  bignum_from_memory(x,val n) s = a)\n             (\\s. read RIP s = word(pc + 0x7f) /\\\n                  bignum_from_memory (z,val p) s =\n                  lowdigits (d + val c * a) (val p) /\\\n                  (val n <= val p\n                   ==> C_RETURN s = word(highdigits (d + val c * a) (val p))))\n             (MAYCHANGE [RIP; RAX; RDI; RCX; RDX; R9; R10; R11; RBX] ,,\n              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,\n              MAYCHANGE [memory :> bignum(z,val p)])\n`\n",
+  "derived_layout": {
+    "ret_full": 131,
+    "ret_stripped": 127,
+    "text_size": 132,
+    "span": 128,
+    "exit_label": 126
+  },
+  "register_specs": [
+    {
+      "source": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR MIT-0\n\n// ----------------------------------------------------------------------------\n// Multiply-add with single-word multiplier, z := z + c * y\n// Inputs c, y[n]; outputs function return (carry-out) and z[k]\n//\n//    extern uint64_t bignum_cmadd(uint64_t k, uint64_t *z, uint64_t c, uint64_t n,\n//                                 const uint64_t *y);\n//\n// Does the \"z := z + c * y\" operation where y is n digits, result z is p.\n// Truncates the result in general.\n//\n// The return value is a high/carry word that is meaningful when p = n + 1, or\n// more generally when n <= p and the result fits in p + 1 digits. In these\n// cases it gives the top digit of the (p + 1)-digit result.\n//\n// Standard x86-64 ABI: RDI = k, RSI = z, RDX = c, RCX = n, R8 = y, returns RAX\n// Microsoft x64 ABI:   RCX = k, RDX = z, R8 = c, R9 = n, [RSP+40] = y, returns RAX\n// ----------------------------------------------------------------------------\n\n#include \"_internal_s2n_bignum_x86.h\"\n\n        .intel_syntax noprefix\n        S2N_BN_SYM_VISIBILITY_DIRECTIVE(bignum_cmadd)\n        S2N_BN_FUNCTION_TYPE_DIRECTIVE(bignum_cmadd)\n        S2N_BN_SYM_PRIVACY_DIRECTIVE(bignum_cmadd)\n        .text\n        .balign 32\n\n#define p rdi\n#define z rsi\n#define c r9\n#define n rcx\n#define x r8\n\n#define i r11\n#define h rbx\n\n#define r r10\n\n#define hshort ebx\n#define ishort r11d\n\n\n\nS2N_BN_SYMBOL(bignum_cmadd):\n        CFI_START\n        _CET_ENDBR\n\n#if WINDOWS_ABI\n        CFI_PUSH(rdi)\n        CFI_PUSH(rsi)\n        mov     rdi, rcx\n        mov     rsi, rdx\n        mov     rdx, r8\n        mov     rcx, r9\n        mov     r8, [rsp+56]\n#endif\n\n// Seems hard to avoid one more register\n\n        CFI_PUSH(rbx)\n\n// First clamp the input size n := min(p,n) since we can never need to read\n// past the p'th term of the input to generate p-digit output.\n// Subtract p := p - min(n,p) so it holds the size of the extra tail needed\n\n        cmp     p, n\n        cmovc   n, p\n        sub     p, n\n\n// Initialize high part h = 0; if n = 0 do nothing but return that zero\n\n        xor     h, h\n        test    n, n\n        jz      Lbignum_cmadd_end\n\n// Move c into a safer register as multiplies overwrite rdx\n\n        mov     c, rdx\n\n// Initialization of the loop: 2^64 * CF + [h,z_0'] = z_0 + c * x_0\n\n        mov     rax, [x]\n        mul     c\n        add     [z], rax\n        mov     h, rdx\n        mov     ishort, 1\n        dec     n\n        jz      Lbignum_cmadd_hightail\n\n// Main loop, where we always have CF + previous high part h to add in\n\nLbignum_cmadd_loop:\n        adc     h, [z+8*i]\n        sbb     r, r\n        mov     rax, [x+8*i]\n        mul     c\n        sub     rdx, r\n        add     rax, h\n        mov     [z+8*i], rax\n        mov     h, rdx\n        inc     i\n        dec     n\n        jnz     Lbignum_cmadd_loop\n\nLbignum_cmadd_hightail:\n        adc     h, 0\n\n// Propagate the carry all the way to the end with h as extra carry word\n\nLbignum_cmadd_tail:\n        test    p, p\n        jz      Lbignum_cmadd_end\n\n        add     [z+8*i], h\n        mov     hshort, 0\n        inc     i\n        dec     p\n        jz      Lbignum_cmadd_highend\n\nLbignum_cmadd_tloop:\n        adc     [z+8*i], h\n        inc     i\n        dec     p\n        jnz     Lbignum_cmadd_tloop\n\nLbignum_cmadd_highend:\n\n        adc     h, 0\n\n// Return the high/carry word\n\nLbignum_cmadd_end:\n        mov     rax, h\n\n        CFI_POP(rbx)\n#if WINDOWS_ABI\n        CFI_POP(rsi)\n        CFI_POP(rdi)\n#endif\n        CFI_RET\n\nS2N_BN_SIZE_DIRECTIVE(bignum_cmadd)\n\n#if defined(__linux__) && defined(__ELF__)\n.section .note.GNU-stack,\"\",%progbits\n#endif\n",
+      "meta": {
+        "operator": "register_permutation",
+        "role_map": {
+          "i": "r11",
+          "h": "rbx",
+          "r": "r10"
+        },
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "ebx",
+          "ishort": "r11d"
+        },
+        "changed_define_lines": [
+          {
+            "line": 37,
+            "name": "i",
+            "old": "r10",
+            "new": "r11",
+            "text": "#define i r11"
+          },
+          {
+            "line": 38,
+            "name": "h",
+            "old": "r11",
+            "new": "rbx",
+            "text": "#define h rbx"
+          },
+          {
+            "line": 40,
+            "name": "r",
+            "old": "rbx",
+            "new": "r10",
+            "text": "#define r r10"
+          },
+          {
+            "line": 42,
+            "name": "hshort",
+            "old": "r11d",
+            "new": "ebx",
+            "text": "#define hshort ebx"
+          },
+          {
+            "line": 43,
+            "name": "ishort",
+            "old": "r10d",
+            "new": "r11d",
+            "text": "#define ishort r11d"
+          }
+        ],
+        "changed_define_line_count": 5,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_rbx_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h rbx\n \n-#define r rbx\n+#define r r10\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort ebx\n+#define ishort r11d\n \n \n \n"
+      }
+    },
+    {
+      "source": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR MIT-0\n\n// ----------------------------------------------------------------------------\n// Multiply-add with single-word multiplier, z := z + c * y\n// Inputs c, y[n]; outputs function return (carry-out) and z[k]\n//\n//    extern uint64_t bignum_cmadd(uint64_t k, uint64_t *z, uint64_t c, uint64_t n,\n//                                 const uint64_t *y);\n//\n// Does the \"z := z + c * y\" operation where y is n digits, result z is p.\n// Truncates the result in general.\n//\n// The return value is a high/carry word that is meaningful when p = n + 1, or\n// more generally when n <= p and the result fits in p + 1 digits. In these\n// cases it gives the top digit of the (p + 1)-digit result.\n//\n// Standard x86-64 ABI: RDI = k, RSI = z, RDX = c, RCX = n, R8 = y, returns RAX\n// Microsoft x64 ABI:   RCX = k, RDX = z, R8 = c, R9 = n, [RSP+40] = y, returns RAX\n// ----------------------------------------------------------------------------\n\n#include \"_internal_s2n_bignum_x86.h\"\n\n        .intel_syntax noprefix\n        S2N_BN_SYM_VISIBILITY_DIRECTIVE(bignum_cmadd)\n        S2N_BN_FUNCTION_TYPE_DIRECTIVE(bignum_cmadd)\n        S2N_BN_SYM_PRIVACY_DIRECTIVE(bignum_cmadd)\n        .text\n        .balign 32\n\n#define p rdi\n#define z rsi\n#define c r9\n#define n rcx\n#define x r8\n\n#define i rbx\n#define h r10\n\n#define r r11\n\n#define hshort r10d\n#define ishort ebx\n\n\n\nS2N_BN_SYMBOL(bignum_cmadd):\n        CFI_START\n        _CET_ENDBR\n\n#if WINDOWS_ABI\n        CFI_PUSH(rdi)\n        CFI_PUSH(rsi)\n        mov     rdi, rcx\n        mov     rsi, rdx\n        mov     rdx, r8\n        mov     rcx, r9\n        mov     r8, [rsp+56]\n#endif\n\n// Seems hard to avoid one more register\n\n        CFI_PUSH(rbx)\n\n// First clamp the input size n := min(p,n) since we can never need to read\n// past the p'th term of the input to generate p-digit output.\n// Subtract p := p - min(n,p) so it holds the size of the extra tail needed\n\n        cmp     p, n\n        cmovc   n, p\n        sub     p, n\n\n// Initialize high part h = 0; if n = 0 do nothing but return that zero\n\n        xor     h, h\n        test    n, n\n        jz      Lbignum_cmadd_end\n\n// Move c into a safer register as multiplies overwrite rdx\n\n        mov     c, rdx\n\n// Initialization of the loop: 2^64 * CF + [h,z_0'] = z_0 + c * x_0\n\n        mov     rax, [x]\n        mul     c\n        add     [z], rax\n        mov     h, rdx\n        mov     ishort, 1\n        dec     n\n        jz      Lbignum_cmadd_hightail\n\n// Main loop, where we always have CF + previous high part h to add in\n\nLbignum_cmadd_loop:\n        adc     h, [z+8*i]\n        sbb     r, r\n        mov     rax, [x+8*i]\n        mul     c\n        sub     rdx, r\n        add     rax, h\n        mov     [z+8*i], rax\n        mov     h, rdx\n        inc     i\n        dec     n\n        jnz     Lbignum_cmadd_loop\n\nLbignum_cmadd_hightail:\n        adc     h, 0\n\n// Propagate the carry all the way to the end with h as extra carry word\n\nLbignum_cmadd_tail:\n        test    p, p\n        jz      Lbignum_cmadd_end\n\n        add     [z+8*i], h\n        mov     hshort, 0\n        inc     i\n        dec     p\n        jz      Lbignum_cmadd_highend\n\nLbignum_cmadd_tloop:\n        adc     [z+8*i], h\n        inc     i\n        dec     p\n        jnz     Lbignum_cmadd_tloop\n\nLbignum_cmadd_highend:\n\n        adc     h, 0\n\n// Return the high/carry word\n\nLbignum_cmadd_end:\n        mov     rax, h\n\n        CFI_POP(rbx)\n#if WINDOWS_ABI\n        CFI_POP(rsi)\n        CFI_POP(rdi)\n#endif\n        CFI_RET\n\nS2N_BN_SIZE_DIRECTIVE(bignum_cmadd)\n\n#if defined(__linux__) && defined(__ELF__)\n.section .note.GNU-stack,\"\",%progbits\n#endif\n",
+      "meta": {
+        "operator": "register_permutation",
+        "role_map": {
+          "i": "rbx",
+          "h": "r10",
+          "r": "r11"
+        },
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "ebx"
+        },
+        "changed_define_lines": [
+          {
+            "line": 37,
+            "name": "i",
+            "old": "r10",
+            "new": "rbx",
+            "text": "#define i rbx"
+          },
+          {
+            "line": 38,
+            "name": "h",
+            "old": "r11",
+            "new": "r10",
+            "text": "#define h r10"
+          },
+          {
+            "line": 40,
+            "name": "r",
+            "old": "rbx",
+            "new": "r11",
+            "text": "#define r r11"
+          },
+          {
+            "line": 42,
+            "name": "hshort",
+            "old": "r11d",
+            "new": "r10d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "line": 43,
+            "name": "ishort",
+            "old": "r10d",
+            "new": "ebx",
+            "text": "#define ishort ebx"
+          }
+        ],
+        "changed_define_line_count": 5,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_rbx_r10_r11.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i rbx\n+#define h r10\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort ebx\n \n \n \n"
+      }
+    },
+    {
+      "source": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR MIT-0\n\n// ----------------------------------------------------------------------------\n// Multiply-add with single-word multiplier, z := z + c * y\n// Inputs c, y[n]; outputs function return (carry-out) and z[k]\n//\n//    extern uint64_t bignum_cmadd(uint64_t k, uint64_t *z, uint64_t c, uint64_t n,\n//                                 const uint64_t *y);\n//\n// Does the \"z := z + c * y\" operation where y is n digits, result z is p.\n// Truncates the result in general.\n//\n// The return value is a high/carry word that is meaningful when p = n + 1, or\n// more generally when n <= p and the result fits in p + 1 digits. In these\n// cases it gives the top digit of the (p + 1)-digit result.\n//\n// Standard x86-64 ABI: RDI = k, RSI = z, RDX = c, RCX = n, R8 = y, returns RAX\n// Microsoft x64 ABI:   RCX = k, RDX = z, R8 = c, R9 = n, [RSP+40] = y, returns RAX\n// ----------------------------------------------------------------------------\n\n#include \"_internal_s2n_bignum_x86.h\"\n\n        .intel_syntax noprefix\n        S2N_BN_SYM_VISIBILITY_DIRECTIVE(bignum_cmadd)\n        S2N_BN_FUNCTION_TYPE_DIRECTIVE(bignum_cmadd)\n        S2N_BN_SYM_PRIVACY_DIRECTIVE(bignum_cmadd)\n        .text\n        .balign 32\n\n#define p rdi\n#define z rsi\n#define c r9\n#define n rcx\n#define x r8\n\n#define i r11\n#define h r10\n\n#define r rbx\n\n#define hshort r10d\n#define ishort r11d\n\n\n\nS2N_BN_SYMBOL(bignum_cmadd):\n        CFI_START\n        _CET_ENDBR\n\n#if WINDOWS_ABI\n        CFI_PUSH(rdi)\n        CFI_PUSH(rsi)\n        mov     rdi, rcx\n        mov     rsi, rdx\n        mov     rdx, r8\n        mov     rcx, r9\n        mov     r8, [rsp+56]\n#endif\n\n// Seems hard to avoid one more register\n\n        CFI_PUSH(rbx)\n\n// First clamp the input size n := min(p,n) since we can never need to read\n// past the p'th term of the input to generate p-digit output.\n// Subtract p := p - min(n,p) so it holds the size of the extra tail needed\n\n        cmp     p, n\n        cmovc   n, p\n        sub     p, n\n\n// Initialize high part h = 0; if n = 0 do nothing but return that zero\n\n        xor     h, h\n        test    n, n\n        jz      Lbignum_cmadd_end\n\n// Move c into a safer register as multiplies overwrite rdx\n\n        mov     c, rdx\n\n// Initialization of the loop: 2^64 * CF + [h,z_0'] = z_0 + c * x_0\n\n        mov     rax, [x]\n        mul     c\n        add     [z], rax\n        mov     h, rdx\n        mov     ishort, 1\n        dec     n\n        jz      Lbignum_cmadd_hightail\n\n// Main loop, where we always have CF + previous high part h to add in\n\nLbignum_cmadd_loop:\n        adc     h, [z+8*i]\n        sbb     r, r\n        mov     rax, [x+8*i]\n        mul     c\n        sub     rdx, r\n        add     rax, h\n        mov     [z+8*i], rax\n        mov     h, rdx\n        inc     i\n        dec     n\n        jnz     Lbignum_cmadd_loop\n\nLbignum_cmadd_hightail:\n        adc     h, 0\n\n// Propagate the carry all the way to the end with h as extra carry word\n\nLbignum_cmadd_tail:\n        test    p, p\n        jz      Lbignum_cmadd_end\n\n        add     [z+8*i], h\n        mov     hshort, 0\n        inc     i\n        dec     p\n        jz      Lbignum_cmadd_highend\n\nLbignum_cmadd_tloop:\n        adc     [z+8*i], h\n        inc     i\n        dec     p\n        jnz     Lbignum_cmadd_tloop\n\nLbignum_cmadd_highend:\n\n        adc     h, 0\n\n// Return the high/carry word\n\nLbignum_cmadd_end:\n        mov     rax, h\n\n        CFI_POP(rbx)\n#if WINDOWS_ABI\n        CFI_POP(rsi)\n        CFI_POP(rdi)\n#endif\n        CFI_RET\n\nS2N_BN_SIZE_DIRECTIVE(bignum_cmadd)\n\n#if defined(__linux__) && defined(__ELF__)\n.section .note.GNU-stack,\"\",%progbits\n#endif\n",
+      "meta": {
+        "operator": "register_permutation",
+        "role_map": {
+          "i": "r11",
+          "h": "r10",
+          "r": "rbx"
+        },
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r10d",
+          "ishort": "r11d"
+        },
+        "changed_define_lines": [
+          {
+            "line": 37,
+            "name": "i",
+            "old": "r10",
+            "new": "r11",
+            "text": "#define i r11"
+          },
+          {
+            "line": 38,
+            "name": "h",
+            "old": "r11",
+            "new": "r10",
+            "text": "#define h r10"
+          },
+          {
+            "line": 42,
+            "name": "hshort",
+            "old": "r11d",
+            "new": "r10d",
+            "text": "#define hshort r10d"
+          },
+          {
+            "line": 43,
+            "name": "ishort",
+            "old": "r10d",
+            "new": "r11d",
+            "text": "#define ishort r11d"
+          }
+        ],
+        "changed_define_line_count": 4,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r10_rbx.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r10\n \n #define r rbx\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r11d\n \n \n \n"
+      }
+    },
+    {
+      "source": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR MIT-0\n\n// ----------------------------------------------------------------------------\n// Multiply-add with single-word multiplier, z := z + c * y\n// Inputs c, y[n]; outputs function return (carry-out) and z[k]\n//\n//    extern uint64_t bignum_cmadd(uint64_t k, uint64_t *z, uint64_t c, uint64_t n,\n//                                 const uint64_t *y);\n//\n// Does the \"z := z + c * y\" operation where y is n digits, result z is p.\n// Truncates the result in general.\n//\n// The return value is a high/carry word that is meaningful when p = n + 1, or\n// more generally when n <= p and the result fits in p + 1 digits. In these\n// cases it gives the top digit of the (p + 1)-digit result.\n//\n// Standard x86-64 ABI: RDI = k, RSI = z, RDX = c, RCX = n, R8 = y, returns RAX\n// Microsoft x64 ABI:   RCX = k, RDX = z, R8 = c, R9 = n, [RSP+40] = y, returns RAX\n// ----------------------------------------------------------------------------\n\n#include \"_internal_s2n_bignum_x86.h\"\n\n        .intel_syntax noprefix\n        S2N_BN_SYM_VISIBILITY_DIRECTIVE(bignum_cmadd)\n        S2N_BN_FUNCTION_TYPE_DIRECTIVE(bignum_cmadd)\n        S2N_BN_SYM_PRIVACY_DIRECTIVE(bignum_cmadd)\n        .text\n        .balign 32\n\n#define p rdi\n#define z rsi\n#define c r9\n#define n rcx\n#define x r8\n\n#define i rbx\n#define h r11\n\n#define r r10\n\n#define hshort r11d\n#define ishort ebx\n\n\n\nS2N_BN_SYMBOL(bignum_cmadd):\n        CFI_START\n        _CET_ENDBR\n\n#if WINDOWS_ABI\n        CFI_PUSH(rdi)\n        CFI_PUSH(rsi)\n        mov     rdi, rcx\n        mov     rsi, rdx\n        mov     rdx, r8\n        mov     rcx, r9\n        mov     r8, [rsp+56]\n#endif\n\n// Seems hard to avoid one more register\n\n        CFI_PUSH(rbx)\n\n// First clamp the input size n := min(p,n) since we can never need to read\n// past the p'th term of the input to generate p-digit output.\n// Subtract p := p - min(n,p) so it holds the size of the extra tail needed\n\n        cmp     p, n\n        cmovc   n, p\n        sub     p, n\n\n// Initialize high part h = 0; if n = 0 do nothing but return that zero\n\n        xor     h, h\n        test    n, n\n        jz      Lbignum_cmadd_end\n\n// Move c into a safer register as multiplies overwrite rdx\n\n        mov     c, rdx\n\n// Initialization of the loop: 2^64 * CF + [h,z_0'] = z_0 + c * x_0\n\n        mov     rax, [x]\n        mul     c\n        add     [z], rax\n        mov     h, rdx\n        mov     ishort, 1\n        dec     n\n        jz      Lbignum_cmadd_hightail\n\n// Main loop, where we always have CF + previous high part h to add in\n\nLbignum_cmadd_loop:\n        adc     h, [z+8*i]\n        sbb     r, r\n        mov     rax, [x+8*i]\n        mul     c\n        sub     rdx, r\n        add     rax, h\n        mov     [z+8*i], rax\n        mov     h, rdx\n        inc     i\n        dec     n\n        jnz     Lbignum_cmadd_loop\n\nLbignum_cmadd_hightail:\n        adc     h, 0\n\n// Propagate the carry all the way to the end with h as extra carry word\n\nLbignum_cmadd_tail:\n        test    p, p\n        jz      Lbignum_cmadd_end\n\n        add     [z+8*i], h\n        mov     hshort, 0\n        inc     i\n        dec     p\n        jz      Lbignum_cmadd_highend\n\nLbignum_cmadd_tloop:\n        adc     [z+8*i], h\n        inc     i\n        dec     p\n        jnz     Lbignum_cmadd_tloop\n\nLbignum_cmadd_highend:\n\n        adc     h, 0\n\n// Return the high/carry word\n\nLbignum_cmadd_end:\n        mov     rax, h\n\n        CFI_POP(rbx)\n#if WINDOWS_ABI\n        CFI_POP(rsi)\n        CFI_POP(rdi)\n#endif\n        CFI_RET\n\nS2N_BN_SIZE_DIRECTIVE(bignum_cmadd)\n\n#if defined(__linux__) && defined(__ELF__)\n.section .note.GNU-stack,\"\",%progbits\n#endif\n",
+      "meta": {
+        "operator": "register_permutation",
+        "role_map": {
+          "i": "rbx",
+          "h": "r11",
+          "r": "r10"
+        },
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "r11d",
+          "ishort": "ebx"
+        },
+        "changed_define_lines": [
+          {
+            "line": 37,
+            "name": "i",
+            "old": "r10",
+            "new": "rbx",
+            "text": "#define i rbx"
+          },
+          {
+            "line": 40,
+            "name": "r",
+            "old": "rbx",
+            "new": "r10",
+            "text": "#define r r10"
+          },
+          {
+            "line": 43,
+            "name": "ishort",
+            "old": "r10d",
+            "new": "ebx",
+            "text": "#define ishort ebx"
+          }
+        ],
+        "changed_define_line_count": 3,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_rbx_r11_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n+#define i rbx\n #define h r11\n \n-#define r rbx\n+#define r r10\n \n #define hshort r11d\n-#define ishort r10d\n+#define ishort ebx\n \n \n \n"
+      }
+    },
+    {
+      "source": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR MIT-0\n\n// ----------------------------------------------------------------------------\n// Multiply-add with single-word multiplier, z := z + c * y\n// Inputs c, y[n]; outputs function return (carry-out) and z[k]\n//\n//    extern uint64_t bignum_cmadd(uint64_t k, uint64_t *z, uint64_t c, uint64_t n,\n//                                 const uint64_t *y);\n//\n// Does the \"z := z + c * y\" operation where y is n digits, result z is p.\n// Truncates the result in general.\n//\n// The return value is a high/carry word that is meaningful when p = n + 1, or\n// more generally when n <= p and the result fits in p + 1 digits. In these\n// cases it gives the top digit of the (p + 1)-digit result.\n//\n// Standard x86-64 ABI: RDI = k, RSI = z, RDX = c, RCX = n, R8 = y, returns RAX\n// Microsoft x64 ABI:   RCX = k, RDX = z, R8 = c, R9 = n, [RSP+40] = y, returns RAX\n// ----------------------------------------------------------------------------\n\n#include \"_internal_s2n_bignum_x86.h\"\n\n        .intel_syntax noprefix\n        S2N_BN_SYM_VISIBILITY_DIRECTIVE(bignum_cmadd)\n        S2N_BN_FUNCTION_TYPE_DIRECTIVE(bignum_cmadd)\n        S2N_BN_SYM_PRIVACY_DIRECTIVE(bignum_cmadd)\n        .text\n        .balign 32\n\n#define p rdi\n#define z rsi\n#define c r9\n#define n rcx\n#define x r8\n\n#define i r10\n#define h rbx\n\n#define r r11\n\n#define hshort ebx\n#define ishort r10d\n\n\n\nS2N_BN_SYMBOL(bignum_cmadd):\n        CFI_START\n        _CET_ENDBR\n\n#if WINDOWS_ABI\n        CFI_PUSH(rdi)\n        CFI_PUSH(rsi)\n        mov     rdi, rcx\n        mov     rsi, rdx\n        mov     rdx, r8\n        mov     rcx, r9\n        mov     r8, [rsp+56]\n#endif\n\n// Seems hard to avoid one more register\n\n        CFI_PUSH(rbx)\n\n// First clamp the input size n := min(p,n) since we can never need to read\n// past the p'th term of the input to generate p-digit output.\n// Subtract p := p - min(n,p) so it holds the size of the extra tail needed\n\n        cmp     p, n\n        cmovc   n, p\n        sub     p, n\n\n// Initialize high part h = 0; if n = 0 do nothing but return that zero\n\n        xor     h, h\n        test    n, n\n        jz      Lbignum_cmadd_end\n\n// Move c into a safer register as multiplies overwrite rdx\n\n        mov     c, rdx\n\n// Initialization of the loop: 2^64 * CF + [h,z_0'] = z_0 + c * x_0\n\n        mov     rax, [x]\n        mul     c\n        add     [z], rax\n        mov     h, rdx\n        mov     ishort, 1\n        dec     n\n        jz      Lbignum_cmadd_hightail\n\n// Main loop, where we always have CF + previous high part h to add in\n\nLbignum_cmadd_loop:\n        adc     h, [z+8*i]\n        sbb     r, r\n        mov     rax, [x+8*i]\n        mul     c\n        sub     rdx, r\n        add     rax, h\n        mov     [z+8*i], rax\n        mov     h, rdx\n        inc     i\n        dec     n\n        jnz     Lbignum_cmadd_loop\n\nLbignum_cmadd_hightail:\n        adc     h, 0\n\n// Propagate the carry all the way to the end with h as extra carry word\n\nLbignum_cmadd_tail:\n        test    p, p\n        jz      Lbignum_cmadd_end\n\n        add     [z+8*i], h\n        mov     hshort, 0\n        inc     i\n        dec     p\n        jz      Lbignum_cmadd_highend\n\nLbignum_cmadd_tloop:\n        adc     [z+8*i], h\n        inc     i\n        dec     p\n        jnz     Lbignum_cmadd_tloop\n\nLbignum_cmadd_highend:\n\n        adc     h, 0\n\n// Return the high/carry word\n\nLbignum_cmadd_end:\n        mov     rax, h\n\n        CFI_POP(rbx)\n#if WINDOWS_ABI\n        CFI_POP(rsi)\n        CFI_POP(rdi)\n#endif\n        CFI_RET\n\nS2N_BN_SIZE_DIRECTIVE(bignum_cmadd)\n\n#if defined(__linux__) && defined(__ELF__)\n.section .note.GNU-stack,\"\",%progbits\n#endif\n",
+      "meta": {
+        "operator": "register_permutation",
+        "role_map": {
+          "i": "r10",
+          "h": "rbx",
+          "r": "r11"
+        },
+        "fixed_abi": {
+          "p": "rdi",
+          "z": "rsi",
+          "c": "r9",
+          "n": "rcx",
+          "x": "r8"
+        },
+        "alias_map": {
+          "hshort": "ebx",
+          "ishort": "r10d"
+        },
+        "changed_define_lines": [
+          {
+            "line": 38,
+            "name": "h",
+            "old": "r11",
+            "new": "rbx",
+            "text": "#define h rbx"
+          },
+          {
+            "line": 40,
+            "name": "r",
+            "old": "rbx",
+            "new": "r11",
+            "text": "#define r r11"
+          },
+          {
+            "line": 42,
+            "name": "hshort",
+            "old": "r11d",
+            "new": "ebx",
+            "text": "#define hshort ebx"
+          }
+        ],
+        "changed_define_line_count": 3,
+        "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_rbx_r11.S\n@@ -35,11 +35,11 @@\n #define x r8\n \n #define i r10\n-#define h r11\n+#define h rbx\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n+#define hshort ebx\n #define ishort r10d\n \n \n"
+      }
+    }
+  ],
+  "substitution_specs": [
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        mov r11, 0\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        add [rsi], rax\n        mov r11, rdx\n        mov r10d, 1\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "substitution",
+        "mask": 1,
+        "sites": [
+          {
+            "id": "xor_to_mov:12",
+            "kind": "xor_to_mov",
+            "index": 12,
+            "original": "xor r11, r11",
+            "replacement": [
+              "mov r11, 0"
+            ],
+            "reg": "r11"
+          }
+        ],
+        "kinds": [
+          "xor_to_mov"
+        ],
+        "operator": "instruction_substitution",
+        "seed": 6643,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_substituted.S\n@@ -10,7 +10,7 @@\n         cmp rdi, rcx\n         cmovc rcx, rdi\n         sub rdi, rcx\n-        xor r11, r11\n+        mov r11, 0\n         test rcx, rcx\n         jz Lbignum_cmadd_end\n         mov r9, rdx\n"
+      }
+    }
+  ],
+  "schedule_specs": [
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        mov r10d, 1\n        add [rsi], rax\n        mov r11, rdx\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 15,
+            "from": 5,
+            "to": 3,
+            "instruction": "mov r10d, 1"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -16,9 +16,9 @@\n         mov r9, rdx\n         mov rax, [r8]\n         mul r9\n+        mov r10d, 1\n         add [rsi], rax\n         mov r11, rdx\n-        mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        mov r11, rdx\n        mov r10d, 1\n        add [rsi], rax\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 15,
+            "from": 3,
+            "to": 5,
+            "instruction": "add [rsi], rax"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -16,9 +16,9 @@\n         mov r9, rdx\n         mov rax, [r8]\n         mul r9\n-        add [rsi], rax\n         mov r11, rdx\n         mov r10d, 1\n+        add [rsi], rax\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        add [rsi], rax\n        mov r11, rdx\n        mov r10d, 1\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        inc r10\n        mov r11, rdx\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 24,
+            "from": 7,
+            "to": 8,
+            "instruction": "mov r11, rdx"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -29,8 +29,8 @@\n         sub rdx, rbx\n         add rax, r11\n         mov [rsi+8*r10], rax\n+        inc r10\n         mov r11, rdx\n-        inc r10\n         dec rcx\n         jnz Lbignum_cmadd_loop\n Lbignum_cmadd_hightail:\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        add [rsi], rax\n        mov r11, rdx\n        dec rcx\n        mov r10d, 1\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 15,
+            "from": 5,
+            "to": 6,
+            "instruction": "mov r10d, 1"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -18,8 +18,8 @@\n         mul r9\n         add [rsi], rax\n         mov r11, rdx\n+        dec rcx\n         mov r10d, 1\n-        dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n         adc r11, [rsi+8*r10]\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        add [rsi], rax\n        mov r11, rdx\n        mov r10d, 1\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        mov rax, [r8+8*r10]\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 24,
+            "from": 2,
+            "to": 0,
+            "instruction": "mov rax, [r8+8*r10]"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -22,9 +22,9 @@\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n+        mov rax, [r8+8*r10]\n         adc r11, [rsi+8*r10]\n         sbb rbx, rbx\n-        mov rax, [r8+8*r10]\n         mul r9\n         sub rdx, rbx\n         add rax, r11\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        add [rsi], rax\n        dec rcx\n        mov r11, rdx\n        mov r10d, 1\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 15,
+            "from": 6,
+            "to": 4,
+            "instruction": "dec rcx"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -17,9 +17,9 @@\n         mov rax, [r8]\n         mul r9\n         add [rsi], rax\n+        dec rcx\n         mov r11, rdx\n         mov r10d, 1\n-        dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n         adc r11, [rsi+8*r10]\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        mov r11, rdx\n        add [rsi], rax\n        mov r10d, 1\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 15,
+            "from": 3,
+            "to": 4,
+            "instruction": "add [rsi], rax"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -16,8 +16,8 @@\n         mov r9, rdx\n         mov rax, [r8]\n         mul r9\n+        mov r11, rdx\n         add [rsi], rax\n-        mov r11, rdx\n         mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mov r10d, 1\n        mul r9\n        add [rsi], rax\n        mov r11, rdx\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 15,
+            "from": 5,
+            "to": 2,
+            "instruction": "mov r10d, 1"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -15,10 +15,10 @@\n         jz Lbignum_cmadd_end\n         mov r9, rdx\n         mov rax, [r8]\n+        mov r10d, 1\n         mul r9\n         add [rsi], rax\n         mov r11, rdx\n-        mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        add [rsi], rax\n        mov r11, rdx\n        mov r10d, 1\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        inc r10\n        dec rcx\n        mov r11, rdx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 24,
+            "from": 7,
+            "to": 9,
+            "instruction": "mov r11, rdx"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -29,9 +29,9 @@\n         sub rdx, rbx\n         add rax, r11\n         mov [rsi+8*r10], rax\n-        mov r11, rdx\n         inc r10\n         dec rcx\n+        mov r11, rdx\n         jnz Lbignum_cmadd_loop\n Lbignum_cmadd_hightail:\n         adc r11, 0\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        add [rsi], rax\n        mov r10d, 1\n        mov r11, rdx\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 15,
+            "from": 4,
+            "to": 5,
+            "instruction": "mov r11, rdx"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -17,8 +17,8 @@\n         mov rax, [r8]\n         mul r9\n         add [rsi], rax\n+        mov r10d, 1\n         mov r11, rdx\n-        mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        add [rsi], rax\n        mov r11, rdx\n        mov r10d, 1\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov r11, rdx\n        mov [rsi+8*r10], rax\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 24,
+            "from": 6,
+            "to": 7,
+            "instruction": "mov [rsi+8*r10], rax"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -28,8 +28,8 @@\n         mul r9\n         sub rdx, rbx\n         add rax, r11\n+        mov r11, rdx\n         mov [rsi+8*r10], rax\n-        mov r11, rdx\n         inc r10\n         dec rcx\n         jnz Lbignum_cmadd_loop\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        add [rsi], rax\n        mov r11, rdx\n        mov r10d, 1\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        inc r10\n        mov r11d, 0\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 40,
+            "from": 1,
+            "to": 2,
+            "instruction": "mov r11d, 0"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -39,8 +39,8 @@\n         test rdi, rdi\n         jz Lbignum_cmadd_end\n         add [rsi+8*r10], r11\n+        inc r10\n         mov r11d, 0\n-        inc r10\n         dec rdi\n         jz Lbignum_cmadd_highend\n Lbignum_cmadd_tloop:\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        add [rsi], rax\n        mov r11, rdx\n        mov r10d, 1\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        mov rax, [r8+8*r10]\n        sbb rbx, rbx\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 24,
+            "from": 1,
+            "to": 2,
+            "instruction": "sbb rbx, rbx"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -23,8 +23,8 @@\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n         adc r11, [rsi+8*r10]\n+        mov rax, [r8+8*r10]\n         sbb rbx, rbx\n-        mov rax, [r8+8*r10]\n         mul r9\n         sub rdx, rbx\n         add rax, r11\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov rax, [r8]\n        mov r9, rdx\n        mul r9\n        add [rsi], rax\n        mov r11, rdx\n        mov r10d, 1\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 15,
+            "from": 0,
+            "to": 1,
+            "instruction": "mov r9, rdx"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -13,8 +13,8 @@\n         xor r11, r11\n         test rcx, rcx\n         jz Lbignum_cmadd_end\n+        mov rax, [r8]\n         mov r9, rdx\n-        mov rax, [r8]\n         mul r9\n         add [rsi], rax\n         mov r11, rdx\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        add [rsi], rax\n        mov r11, rdx\n        mov r10d, 1\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        mov r11d, 0\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 40,
+            "from": 1,
+            "to": 3,
+            "instruction": "mov r11d, 0"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -39,9 +39,9 @@\n         test rdi, rdi\n         jz Lbignum_cmadd_end\n         add [rsi+8*r10], r11\n-        mov r11d, 0\n         inc r10\n         dec rdi\n+        mov r11d, 0\n         jz Lbignum_cmadd_highend\n Lbignum_cmadd_tloop:\n         adc [rsi+8*r10], r11\n"
+      }
+    },
+    {
+      "source": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        add [rsi], rax\n        mov r10d, 1\n        dec rcx\n        mov r11, rdx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 15,
+            "from": 4,
+            "to": 6,
+            "instruction": "mov r11, rdx"
+          }
+        ],
+        "operator": "schedule_reordering",
+        "window": 3,
+        "seed": 6642,
+        "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -17,9 +17,9 @@\n         mov rax, [r8]\n         mul r9\n         add [rsi], rax\n-        mov r11, rdx\n         mov r10d, 1\n         dec rcx\n+        mov r11, rdx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n         adc r11, [rsi+8*r10]\n"
+      }
+    }
+  ],
+  "prior": {
+    "digests": [
+      "03775790faec7674f38aadea18d99e559a9c77792e134ac800c802b1d19d42db",
+      "33041e95f500058c433747c14e978a107a77de7d9a4af48bae1914bf5ae2d056",
+      "37cbf45dd65653732983b87f36a027ddc9e41b409f0eccad0117ac7214a59f75",
+      "3c40545f1c602ab12a9086bc45c26bf301f7f1ffa80fc59475bef5e1c9019be6",
+      "49998f56365b2a4958a689ffd541090ab77b381333ec08339944f9dceed5e95a",
+      "5b20d4ee1ced540f1496b9381dd7d634fc1b54e2bc6ad5f813e5b4697a3a042f",
+      "63cdb24c00ce3260b538875f0a8933197c9632bb2a6677fece055979cf2b9f01",
+      "6b677efd4bce43244bdbf27f6cbe188c7c965b9a851f8bedc2f1a89d8604821a",
+      "934a9a185395936ca5ed2e235ea1b0a794bc152bc50cc5a086e6c24e9321cc50",
+      "9b60132d2d5603c44581dfd9e817113d93cbb6f716179694c4aba493d1d5fe9d",
+      "a85d9146eacaa10d046fff0c1d7173beb8f6c4a2ab1481139c9fea59d1841d4f",
+      "b130b29b7b7528bf821cfcfd8cce10dcfc3e85b3fb5601d9fca89a96f8617d64",
+      "c58e0315c71e815f592a94fa0215901e11e0c001682a067ff6ef86cd512b20b6",
+      "d13a7fe7796a3ef2f25047b7396224b915dd02e9b9c909069c85d8a78f645206",
+      "d301245bc97a8674dbc28d02e76f9ca7f1998debc87efab3842e60d673839b6e",
+      "da8b3b807f215bcd7ce79632ff5867c768a7843cc1cbf49366f7bec088c92aa2",
+      "edb074c2edace6cbfc431fba6ac54b8178dfa5ada8899c45ce36c0f67869bcab",
+      "f1d4b44379913436c86beb9b8449cf26073b3fa45452d948ce1d3aa67e749815"
+    ]
+  },
+  "errors": {
+    "identity": "identity register assignment is not a mutation",
+    "bad_keys": "assignment must cover exactly i, h, r",
+    "bad_values": "assignment must permute {r10, r11, rbx}",
+    "parse_no_layout": "expected one (word pc,0x...) span token, found []"
+  },
+  "refusals": {
+    "": "none",
+    "cmadd-shape-refused: x": "cmadd-shape-refused",
+    "deferred-op: x": "deferred-op",
+    "refused: x": "refused-other",
+    "REFUSED by structure": "refused-by-structure",
+    "is not an instruction boundary": "exit-offset-mismatch",
+    "some other error": "other-error"
+  },
+  "original_source_text": "// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\n// SPDX-License-Identifier: Apache-2.0 OR ISC OR MIT-0\n\n// ----------------------------------------------------------------------------\n// Multiply-add with single-word multiplier, z := z + c * y\n// Inputs c, y[n]; outputs function return (carry-out) and z[k]\n//\n//    extern uint64_t bignum_cmadd(uint64_t k, uint64_t *z, uint64_t c, uint64_t n,\n//                                 const uint64_t *y);\n//\n// Does the \"z := z + c * y\" operation where y is n digits, result z is p.\n// Truncates the result in general.\n//\n// The return value is a high/carry word that is meaningful when p = n + 1, or\n// more generally when n <= p and the result fits in p + 1 digits. In these\n// cases it gives the top digit of the (p + 1)-digit result.\n//\n// Standard x86-64 ABI: RDI = k, RSI = z, RDX = c, RCX = n, R8 = y, returns RAX\n// Microsoft x64 ABI:   RCX = k, RDX = z, R8 = c, R9 = n, [RSP+40] = y, returns RAX\n// ----------------------------------------------------------------------------\n\n#include \"_internal_s2n_bignum_x86.h\"\n\n        .intel_syntax noprefix\n        S2N_BN_SYM_VISIBILITY_DIRECTIVE(bignum_cmadd)\n        S2N_BN_FUNCTION_TYPE_DIRECTIVE(bignum_cmadd)\n        S2N_BN_SYM_PRIVACY_DIRECTIVE(bignum_cmadd)\n        .text\n        .balign 32\n\n#define p rdi\n#define z rsi\n#define c r9\n#define n rcx\n#define x r8\n\n#define i r10\n#define h r11\n\n#define r rbx\n\n#define hshort r11d\n#define ishort r10d\n\n\n\nS2N_BN_SYMBOL(bignum_cmadd):\n        CFI_START\n        _CET_ENDBR\n\n#if WINDOWS_ABI\n        CFI_PUSH(rdi)\n        CFI_PUSH(rsi)\n        mov     rdi, rcx\n        mov     rsi, rdx\n        mov     rdx, r8\n        mov     rcx, r9\n        mov     r8, [rsp+56]\n#endif\n\n// Seems hard to avoid one more register\n\n        CFI_PUSH(rbx)\n\n// First clamp the input size n := min(p,n) since we can never need to read\n// past the p'th term of the input to generate p-digit output.\n// Subtract p := p - min(n,p) so it holds the size of the extra tail needed\n\n        cmp     p, n\n        cmovc   n, p\n        sub     p, n\n\n// Initialize high part h = 0; if n = 0 do nothing but return that zero\n\n        xor     h, h\n        test    n, n\n        jz      Lbignum_cmadd_end\n\n// Move c into a safer register as multiplies overwrite rdx\n\n        mov     c, rdx\n\n// Initialization of the loop: 2^64 * CF + [h,z_0'] = z_0 + c * x_0\n\n        mov     rax, [x]\n        mul     c\n        add     [z], rax\n        mov     h, rdx\n        mov     ishort, 1\n        dec     n\n        jz      Lbignum_cmadd_hightail\n\n// Main loop, where we always have CF + previous high part h to add in\n\nLbignum_cmadd_loop:\n        adc     h, [z+8*i]\n        sbb     r, r\n        mov     rax, [x+8*i]\n        mul     c\n        sub     rdx, r\n        add     rax, h\n        mov     [z+8*i], rax\n        mov     h, rdx\n        inc     i\n        dec     n\n        jnz     Lbignum_cmadd_loop\n\nLbignum_cmadd_hightail:\n        adc     h, 0\n\n// Propagate the carry all the way to the end with h as extra carry word\n\nLbignum_cmadd_tail:\n        test    p, p\n        jz      Lbignum_cmadd_end\n\n        add     [z+8*i], h\n        mov     hshort, 0\n        inc     i\n        dec     p\n        jz      Lbignum_cmadd_highend\n\nLbignum_cmadd_tloop:\n        adc     [z+8*i], h\n        inc     i\n        dec     p\n        jnz     Lbignum_cmadd_tloop\n\nLbignum_cmadd_highend:\n\n        adc     h, 0\n\n// Return the high/carry word\n\nLbignum_cmadd_end:\n        mov     rax, h\n\n        CFI_POP(rbx)\n#if WINDOWS_ABI\n        CFI_POP(rsi)\n        CFI_POP(rdi)\n#endif\n        CFI_RET\n\nS2N_BN_SIZE_DIRECTIVE(bignum_cmadd)\n\n#if defined(__linux__) && defined(__ELF__)\n.section .note.GNU-stack,\"\",%progbits\n#endif\n",
+  "frozen_query_text": "`!p z d c n x a pc.\n        nonoverlapping (word pc,0x80) (z,8 * val p) /\\\n        (x = z \\/ nonoverlapping(x,8 * val n) (z,8 * val p))\n        ==> ensures x86\n             (\\s. bytes_loaded s (word pc) (BUTLAST bignum_cmadd_tmc) /\\\n                  read RIP s = word(pc + 0x1) /\\\n                  C_ARGUMENTS [p;z;c;n;x] s /\\\n                  bignum_from_memory(z,val p) s = d /\\\n                  bignum_from_memory(x,val n) s = a)\n             (\\s. read RIP s = word(pc + 0x7e) /\\\n                  bignum_from_memory (z,val p) s =\n                  lowdigits (d + val c * a) (val p) /\\\n                  (val n <= val p\n                   ==> C_RETURN s = word(highdigits (d + val c * a) (val p))))\n             (MAYCHANGE [RIP; RAX; RDI; RCX; RDX; R9; R10; R11; RBX] ,,\n              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,\n              MAYCHANGE [memory :> bignum(z,val p)])\n`\n",
+  "plain_text": "        .intel_syntax noprefix\n        .globl bignum_cmadd\n        .type bignum_cmadd, %function\n        .text\n        .balign 32\nbignum_cmadd:\n        .cfi_startproc\n        .byte 0xf3,0x0f,0x1e,0xfa\n        push rbx ; .cfi_adjust_cfa_offset 8 ; .cfi_rel_offset rbx, 0\n        cmp rdi, rcx\n        cmovc rcx, rdi\n        sub rdi, rcx\n        xor r11, r11\n        test rcx, rcx\n        jz Lbignum_cmadd_end\n        mov r9, rdx\n        mov rax, [r8]\n        mul r9\n        add [rsi], rax\n        mov r11, rdx\n        mov r10d, 1\n        dec rcx\n        jz Lbignum_cmadd_hightail\nLbignum_cmadd_loop:\n        adc r11, [rsi+8*r10]\n        sbb rbx, rbx\n        mov rax, [r8+8*r10]\n        mul r9\n        sub rdx, rbx\n        add rax, r11\n        mov [rsi+8*r10], rax\n        mov r11, rdx\n        inc r10\n        dec rcx\n        jnz Lbignum_cmadd_loop\nLbignum_cmadd_hightail:\n        adc r11, 0\nLbignum_cmadd_tail:\n        test rdi, rdi\n        jz Lbignum_cmadd_end\n        add [rsi+8*r10], r11\n        mov r11d, 0\n        inc r10\n        dec rdi\n        jz Lbignum_cmadd_highend\nLbignum_cmadd_tloop:\n        adc [rsi+8*r10], r11\n        inc r10\n        dec rdi\n        jnz Lbignum_cmadd_tloop\nLbignum_cmadd_highend:\n        adc r11, 0\nLbignum_cmadd_end:\n        mov rax, r11\n        pop rbx ; .cfi_adjust_cfa_offset -8 ; .cfi_restore rbx\n        ret ; .cfi_endproc\n.size bignum_cmadd, .-bignum_cmadd\n.section .note.GNU-stack,\"\",%progbits\n"
+}

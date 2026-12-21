@@ -1,0 +1,126 @@
+{
+  "items": [
+    {
+      "part": "fresh",
+      "operator": "schedule_reordering",
+      "index": 1,
+      "candidate_index": 11,
+      "attempt": null,
+      "seed": 6692,
+      "object": ".bench/x/obj/v_1.o",
+      "object_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "object_bytes": 101,
+      "query": ".bench/x/query/v_1.query",
+      "query_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "query_equals_frozen": false,
+      "emitter_command": null,
+      "emitter_rc": 0,
+      "emitter_cap_line": null,
+      "emitter_stdout": null,
+      "emitter_stderr": null,
+      "answer": ".bench/x/answer/v_1.answer",
+      "answer_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "answer_bytes": 123,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "metadata": {
+        "kind": "synthetic",
+        "operations": []
+      },
+      "layout": {
+        "text_size": null,
+        "ret_full_offset": "0x83",
+        "ret_stripped_offset": "0x7f",
+        "derived_code_span": "0x81",
+        "derived_exit_label": "0x7f",
+        "layout_changed": null
+      },
+      "labels_and_targets_preserved": null,
+      "object_control_flow_preserved": null
+    },
+    {
+      "part": "fresh",
+      "operator": "schedule_reordering",
+      "index": 3,
+      "candidate_index": 13,
+      "attempt": null,
+      "seed": 6692,
+      "object": ".bench/x/obj/v_3.o",
+      "object_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "object_bytes": 103,
+      "query": ".bench/x/query/v_3.query",
+      "query_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "query_equals_frozen": false,
+      "emitter_command": null,
+      "emitter_rc": 0,
+      "emitter_cap_line": null,
+      "emitter_stdout": null,
+      "emitter_stderr": null,
+      "answer": ".bench/x/answer/v_3.answer",
+      "answer_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "answer_bytes": 123,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "metadata": {
+        "kind": "synthetic",
+        "operations": []
+      },
+      "layout": {
+        "text_size": null,
+        "ret_full_offset": "0x83",
+        "ret_stripped_offset": "0x7f",
+        "derived_code_span": "0x81",
+        "derived_exit_label": "0x7f",
+        "layout_changed": null
+      },
+      "labels_and_targets_preserved": null,
+      "object_control_flow_preserved": null
+    }
+  ],
+  "rows": [
+    {
+      "part": "fresh",
+      "index": 1,
+      "kernel_status": "checked",
+      "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "status": "checked",
+      "theorem": "BIGNUM_MADD_CORRECT",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "c",
+      "verdict_object_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "object_bound": true,
+      "checked": true,
+      "admission_class": "Admitted",
+      "rejection_line": null,
+      "closed": true,
+      "residual_marker": false,
+      "tactic_exception": false,
+      "residual_text": null,
+      "tactic_exception_text": null,
+      "sealed_rc": 0,
+      "kernel_rc": 0,
+      "kernel_cap_line": "cap.sh: g rc=0",
+      "outer_cap_line": null,
+      "elapsed_s": 1.0,
+      "log": null,
+      "workdir": ".bench/x/w1",
+      "note": null
+    }
+  ],
+  "stop": "completed all 2 variants",
+  "freeze": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "git_revision": "deadbeef",
+    "checks": [],
+    "match": true
+  },
+  "ledger": {
+    "path": ".bench/xcii672/sessions.jsonl",
+    "records_before": 0,
+    "records_after": 0
+  }
+}

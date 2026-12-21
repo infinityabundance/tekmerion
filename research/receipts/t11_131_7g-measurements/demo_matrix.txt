@@ -1,0 +1,78 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii655_generate_cmadd_variants  # cwd=.bench/t11_131_7g/demo/g655
+rc=2 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=96b6285c6fbcbe2bde212e4a5d3ea1ebbd599fcc51e1f748ef8ee3ff5dd9e531 stdout_bytes=0 stderr_bytes=194
+--- stderr ---
+generate_cmadd_variants: missing input original cmadd source: /mnt/1tb_kingston/Tekmerion/.bench/t11_131_7g/demo/g655/.bench/s2n-bignum/x86/generic/bignum_cmadd.S (refusing; nothing is fetched)
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii664_generate_cmadd_variants  # cwd=.bench/t11_131_7g/demo/g664
+rc=2 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=7c7df9b19b81ea860d85d666dbbec3c3b0b4032f14eeddf11c05219554e435ab stdout_bytes=0 stderr_bytes=194
+--- stderr ---
+generate_cmadd_variants: missing input original cmadd source: /mnt/1tb_kingston/Tekmerion/.bench/t11_131_7g/demo/g664/.bench/s2n-bignum/x86/generic/bignum_cmadd.S (refusing; nothing is fetched)
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii666_generate_cmadd_variants  # cwd=.bench/t11_131_7g/demo/g666
+rc=2 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=cdb13581b6fdff7a8389414dad0fb29e5a5fc7901dea7c1711fcb8087659fc71 stdout_bytes=0 stderr_bytes=194
+--- stderr ---
+generate_cmadd_variants: missing input original cmadd source: /mnt/1tb_kingston/Tekmerion/.bench/t11_131_7g/demo/g666/.bench/s2n-bignum/x86/generic/bignum_cmadd.S (refusing; nothing is fetched)
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii669_generate_madd_variants  # cwd=.bench/t11_131_7g/demo/g669
+rc=2 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=d657382ae693ade1d09485a02cd752fd42ef7f7a760953d2bbdff42222e836b4 stdout_bytes=0 stderr_bytes=191
+--- stderr ---
+generate_madd_variants: missing input original madd source: /mnt/1tb_kingston/Tekmerion/.bench/t11_131_7g/demo/g669/.bench/s2n-bignum/x86/generic/bignum_madd.S (refusing; nothing is fetched)
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii672_generate_madd_variants  # cwd=.bench/t11_131_7g/demo/g672
+rc=2 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=cee4c40906cb80238ff46e55eed0356c638e047b3317dac7f7087c45ca3c8eae stdout_bytes=0 stderr_bytes=191
+--- stderr ---
+generate_madd_variants: missing input original madd source: /mnt/1tb_kingston/Tekmerion/.bench/t11_131_7g/demo/g672/.bench/s2n-bignum/x86/generic/bignum_madd.S (refusing; nothing is fetched)
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii655_run_sweep --results .bench/r.jsonl --write-manifest .bench/m.json  # cwd=.bench/t11_131_7g/refusal_scratch/sweep_xcii655
+rc=2 stdout_sha256=daced4d011728a162bb15467195ab317ba24fbe849d188747ad4f210872bbf93 stderr_sha256=70d38894071ba2b6cb448b42b1ce647b6326e3d9c31e7ab39e723bf136c40b6c stdout_bytes=61 stderr_bytes=111
+--- stdout ---
+sweep: ledger=.bench/xcii655/sessions.jsonl records_before=0
+--- stderr ---
+generate_cmadd_variants: emit_x86 does not match the frozen sha256 in the brief (refusing; nothing is fetched)
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii664_run_sweep --results .bench/r.jsonl --write-manifest .bench/m.json  # cwd=.bench/t11_131_7g/refusal_scratch/sweep_xcii664
+rc=2 stdout_sha256=f4ec564a66b704c7f15659d732830a2d5a9d511e2d1f5a2c718c221f4eb38e79 stderr_sha256=70d38894071ba2b6cb448b42b1ce647b6326e3d9c31e7ab39e723bf136c40b6c stdout_bytes=61 stderr_bytes=111
+--- stdout ---
+sweep: ledger=.bench/xcii664/sessions.jsonl records_before=0
+--- stderr ---
+generate_cmadd_variants: emit_x86 does not match the frozen sha256 in the brief (refusing; nothing is fetched)
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii666_run_sweep --results .bench/r.jsonl --write-manifest .bench/m.json  # cwd=.bench/t11_131_7g/refusal_scratch/sweep_xcii666
+rc=2 stdout_sha256=ab4077743a8e4de5a0098686538cfb9f0d8408db6279097c9af5a510e16f67c4 stderr_sha256=70d38894071ba2b6cb448b42b1ce647b6326e3d9c31e7ab39e723bf136c40b6c stdout_bytes=61 stderr_bytes=111
+--- stdout ---
+sweep: ledger=.bench/xcii666/sessions.jsonl records_before=0
+--- stderr ---
+generate_cmadd_variants: emit_x86 does not match the frozen sha256 in the brief (refusing; nothing is fetched)
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii669_run_sweep --ledger .bench/xcii669/sessions.jsonl  # cwd=.bench/t11_131_7g/refusal_scratch/sweep_669
+rc=2 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=2ae771fbc624269a3510507cf241842a5d60ef3e63b4411616f0cf435aa1eefd stdout_bytes=0 stderr_bytes=163
+--- stderr ---
+run_sweep: missing Part A plan /mnt/1tb_kingston/Tekmerion/.bench/t11_131_7g/refusal_scratch/sweep_669/.bench/xcii669/part_a_plan.json; run --prepare-part-a first
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii672_run_sweep --ledger .bench/xcii672/sessions.jsonl  # cwd=.bench/t11_131_7g/demo/g672_empty
+rc=2 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=0b97e9b7fc0a152a9ac58e9a5f46b56425176834159d2738d79fb6b22e8aed03 stdout_bytes=0 stderr_bytes=153
+--- stderr ---
+run_sweep: missing generator manifest /mnt/1tb_kingston/Tekmerion/.bench/t11_131_7g/demo/g672_empty/research/experiments/xcii672/generator-manifest.json
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii672_run_part_b --ledger .bench/t11_131_7g/demo/part_b_sessions.jsonl --results .bench/t11_131_7g/demo/part_b_results.jsonl --manifest .bench/t11_131_7g/demo/part_b_manifest.json  # cwd=.
+rc=2 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=3a3d38042094e266d5ffc126beb749ff6a5fadaa73af210e8c2a39be0ae4cff2 stdout_bytes=0 stderr_bytes=122
+--- stderr ---
+generate_madd_variants: live freeze does not match research/sealed/frozen.json: Cargo.lock (refusing; nothing is fetched)
+
+$ /mnt/1tb_kingston/Tekmerion/target/debug/experiment_xcii684_recheck_reserve_scope  # cwd=.
+rc=0 stdout_sha256=3235d1dd37ca5e180221c6fd6f06fe240055938523088a258a313283422fe8d8 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stdout_bytes=980 stderr_bytes=0
+--- stdout ---
+counts total=32 witness_present=4 witness_absent=28 in_scope=4 out_of_scope=28
+class constant_multiply_mod count=2
+class curve_group_point_scalar count=16
+class forward_montgomery_conversion count=2
+class modular_inverse count=1
+class post_quantum_mldsa count=3
+class post_quantum_mlkem count=7
+class variable_length_montgomery_reduction count=1
+in_scope_ids_sorted arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT,x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT,x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT,x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
+selected_ids arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT,x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT,x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT,x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
+spend_permitted true
+spend_statement 4 in-scope reserve id(s) may be selected by research/sealed/reserve3/select_reserve3.py up to cap 4
+recheck_sha256 2d9761cf8bc7cb56aa3ee69a8ee683248aaacef0205ba7e655afac0adab226f5
+

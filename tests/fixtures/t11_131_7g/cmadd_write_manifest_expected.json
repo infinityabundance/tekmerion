@@ -1,0 +1,79 @@
+{
+  "rows": [
+    {
+      "operator": "register_permutation",
+      "index": 2,
+      "kernel_status": "checked",
+      "verdict_line": "===VERDICT=== status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "status": "checked",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "c",
+      "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "object_bound": true,
+      "checked": true,
+      "admission_class": "Admitted",
+      "rejection_line": null,
+      "closed": true,
+      "residual_marker": false,
+      "tactic_exception": false,
+      "sealed_rc": 0,
+      "kernel_rc": 0,
+      "kernel_cap_line": "cap.sh: group=1 rc=0",
+      "outer_cap_line": "cap.sh: group=2 rc=0",
+      "cap_lines": [
+        "cap.sh: group=1 rc=0"
+      ],
+      "elapsed_s": 1.25,
+      "log": null,
+      "workdir": ".bench/x/w",
+      "note": null
+    },
+    {
+      "operator": "register_permutation",
+      "index": 0,
+      "kernel_status": "tactic-failed",
+      "verdict_line": null,
+      "status": null,
+      "hyp": null,
+      "frees": null,
+      "axiom_mask": null,
+      "axiom_mask_ok": false,
+      "conclusion_sha256": null,
+      "verdict_object_sha256": null,
+      "object_bound": false,
+      "checked": false,
+      "admission_class": "ObjectMismatch",
+      "rejection_line": "Rejection: ObjectMismatch",
+      "closed": false,
+      "residual_marker": false,
+      "tactic_exception": true,
+      "sealed_rc": 0,
+      "kernel_rc": 0,
+      "kernel_cap_line": "cap.sh: group=1 rc=0",
+      "outer_cap_line": null,
+      "cap_lines": [
+        "cap.sh: group=1 rc=0"
+      ],
+      "elapsed_s": 0.5,
+      "log": null,
+      "workdir": ".bench/x/w0",
+      "note": null
+    }
+  ],
+  "stop": "completed all 3 variants",
+  "freeze": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "git_revision": "deadbeef",
+    "checks": [],
+    "match": true
+  },
+  "ledger": {
+    "path": ".bench/xcii655/sessions.jsonl",
+    "records_before": 0,
+    "records_after": 0
+  }
+}

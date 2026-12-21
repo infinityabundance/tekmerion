@@ -889,6 +889,96 @@
       "status": "ported",
       "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
       "notes": "T11.131.7f port: tests/experiment_xcii557_test_pooled_analysis.rs (5 tests). Pool write/check/determinism, row reconciliation, dropped-row failure, dedup/rates/prediction/boundary and stale detection covered natively. No Python runtime."
+    },
+    "research/experiments/xcii655/generate_cmadd_variants.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: src/tools/xcii6_generator.rs + src/tools/xcii655_generate.rs + src/bin/experiment_xcii655_generate_cmadd_variants.rs. Native cmadd generator: CLI/defaults, cmadd query layout rewrite, register permutation diffs, schedule/substitution specs with Python-compatible difflib unified_diff, freeze/layout/input gates, prior dedupe and manifest emission. Recorded Python fixtures cover all helper specs/queries/layouts/refusals; full emitter/assembler population run was not executed because the current frozen engine does not match the prototype-brief expected hashes (verified refusal path covered). No Python runtime."
+    },
+    "research/experiments/xcii655/run_sweep.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: src/tools/xcii6_sweep.rs + src/tools/xcii655_sweep.rs + src/bin/experiment_xcii655_run_sweep.rs. Native plan loading/ordering, output parsing, result accounting, manifest writer and sequential capped sealed_capture command construction. Python fixtures match load_plan, parse_output and write_manifest byte-for-byte; freeze-mismatch refusal rc=2 matches. No real kernel/HOL run performed."
+    },
+    "research/experiments/xcii655/test_generator.py": {
+      "status": "ported",
+      "target_owner": "tests/t11_131_7g_experiments_batch2.rs",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: tests/t11_131_7g_experiments_batch2.rs (5 integration tests over all five generator experiments). Covers frozen layout tokens, byte-identical original query, layout-only query changes, five sound register permutations, identity refusal, substitution specs/site parity, fresh seeds, prior digest dedupe, baseline answer contract, layout derivation and refusal classes. No Python runtime."
+    },
+    "research/experiments/xcii664/generate_cmadd_variants.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: src/tools/xcii6_generator.rs + src/tools/xcii664_generate.rs + src/bin/experiment_xcii664_generate_cmadd_variants.rs. Native fresh-seed cmadd generator with XCII.655 prior-manifest digest dedupe and per-experiment constants; query/specs/prior-digest/refusal fixtures match Python. Full emitter population run not executed (current frozen engine hash differs; freeze gate verified). No Python runtime."
+    },
+    "research/experiments/xcii664/run_sweep.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: src/tools/xcii6_sweep.rs + src/tools/xcii664_sweep.rs + src/bin/experiment_xcii664_run_sweep.rs. Native plan/order/parse/accounting/write_manifest and absolute-path capped command construction; Python fixtures match plans, parse cases and manifest bytes; freeze-mismatch refusal rc=2 matches. No real kernel/HOL run."
+    },
+    "research/experiments/xcii664/test_generator.py": {
+      "status": "ported",
+      "target_owner": "tests/t11_131_7g_experiments_batch2.rs",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: tests/t11_131_7g_experiments_batch2.rs. Native parity covers XCII.664 seeds/tag, prior XCII.655 digest dedupe (18 digests), baseline contract, exhaustive register/substitution specs and layout/query checks. No Python runtime."
+    },
+    "research/experiments/xcii666/generate_cmadd_variants.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: src/tools/xcii6_generator.rs + src/tools/xcii666_generate.rs + src/bin/experiment_xcii666_generate_cmadd_variants.rs. Native fresh-seed cmadd generator with dual prior-manifest digest sources (XCII.655+XCII.664) and prior_manifest_kinds duplicate accounting; query/specs/digests/refusals match recorded Python fixtures. Full emitter population run not executed (freeze gate). No Python runtime."
+    },
+    "research/experiments/xcii666/run_sweep.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: src/tools/xcii6_sweep.rs + src/tools/xcii666_sweep.rs + src/bin/experiment_xcii666_run_sweep.rs. Native plan/order/parse/accounting/write_manifest and capped command construction; Python fixtures match; freeze-mismatch refusal rc=2 matches. No real kernel/HOL run."
+    },
+    "research/experiments/xcii666/test_generator.py": {
+      "status": "ported",
+      "target_owner": "tests/t11_131_7g_experiments_batch2.rs",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: tests/t11_131_7g_experiments_batch2.rs. Native parity covers XCII.666 seeds, dual prior-manifest digest sets (30 digests), target=20, baseline contract, exhaustive register/substitution specs and layout/query checks. No Python runtime."
+    },
+    "research/experiments/xcii669/generate_madd_variants.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: src/tools/xcii6_generator.rs + src/tools/xcii669_generate.rs + src/bin/experiment_xcii669_generate_madd_variants.rs. Native madd generator with ret-10 layout, capped emitter command, six prior manifests, seed-freshness refusals and dedupe accounting; query/specs/prior digests/refusal fixtures match Python. Full emitter population run not executed (freeze gate). No Python runtime."
+    },
+    "research/experiments/xcii669/run_sweep.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: src/tools/xcii6_sweep.rs + src/tools/xcii669_sweep.rs + src/bin/experiment_xcii669_run_sweep.rs. Native Part A prepare (XCII.542 set derivation, staging, capped emit) and Part B fresh-plan orchestration, parse_output, per-part/operator counts, manifest writer and refusal paths. Python fixtures match load_fresh_plan/parse_output/write_manifest byte-for-byte and missing-plan rc=2; Part A real emission/kernel sweep not run."
+    },
+    "research/experiments/xcii669/test_generator.py": {
+      "status": "ported",
+      "target_owner": "tests/t11_131_7g_experiments_batch2.rs",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: tests/t11_131_7g_experiments_batch2.rs. Native parity covers XCII.669 layout (0x8f/0x84), query rewrite, original layout, seeds/prior sets, four-manifest digest dedupe (461 digests), target/candidate budget, baseline contract, capped emitter command and schedule spec soundness/change. No Python runtime."
+    },
+    "research/experiments/xcii672/generate_madd_variants.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: src/tools/xcii6_generator.rs + src/tools/xcii672_generate.rs + src/bin/experiment_xcii672_generate_madd_variants.rs. Native madd generator with seed 6721, six prior manifests (481 digests), 8G cap/emit hash check and dedupe accounting; query/specs/prior digests/refusal fixtures match Python. Full emitter population run not executed (freeze gate). No Python runtime."
+    },
+    "research/experiments/xcii672/run_part_b.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: src/tools/xcii6_sweep.rs + src/tools/xcii672_part_b.rs + src/bin/experiment_xcii672_run_part_b.rs. Native derive_part_b_rows (26 passing/31 rerun/16 recheck) matches Python on committed manifests; emit cache, digest checks, parse_output, manifest writer and freeze refusal handling native. Fixtures match row derivation and write_manifest bytes; no real emitter/kernel run."
+    },
+    "research/experiments/xcii672/run_sweep.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: src/tools/xcii6_sweep.rs + src/tools/xcii672_sweep.rs + src/bin/experiment_xcii672_run_sweep.rs. Native 20-variant fresh-plan load, parse_output, entries/manifest, sweep-freeze writer and sequential capped command construction. Fixtures match load_fresh_plan/write_manifest byte-for-byte; missing-manifest and wrong-count refusals rc=2 match. No real kernel/HOL run."
+    },
+    "research/experiments/xcii672/test_generator.py": {
+      "status": "ported",
+      "target_owner": "tests/t11_131_7g_experiments_batch2.rs",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: tests/t11_131_7g_experiments_batch2.rs. Native parity covers XCII.672 layout/query, seed 6721 and prior sets, six-manifest digest dedupe (481 digests), budget, baseline contract, capped emitter command and schedule spec behavior. No Python runtime."
+    },
+    "research/experiments/xcii684/recheck_reserve_scope.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7g-rust-experiments-batch2.md",
+      "notes": "T11.131.7g port: src/tools/xcii684_recheck.rs + src/bin/experiment_xcii684_recheck_reserve_scope.rs, reusing native classify_reserve and reserve_scope. Full read-only parity on current repository inputs: generated document bytes and stdout are byte-identical with Python (document sha256 2d9761cf8bc7cb56aa3ee69a8ee683248aaacef0205ba7e655afac0adab226f5; 32 tasks, 4 in_scope, 4 selected). No Python runtime."
     }
   }
 }

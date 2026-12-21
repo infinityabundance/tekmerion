@@ -16,8 +16,8 @@ Python was prototyping only. New scripts, tests, hooks and tooling must be Rust;
 - Total bytes: 9163054
 - Total lines: 222794
 - Status counts:
-  - `pending`: 167
-  - `ported`: 155
+  - `pending`: 150
+  - `ported`: 172
   - `blocking`: 0
   - `retired`: 0
 
@@ -123,7 +123,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `research/experiments/xcii533/finalize_sweep.py` | 52 | 1974 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 3 | `src/bin/experiment_xcii533_finalize_sweep.rs` |
 | `research/experiments/xcii533/freeze_run.py` | 519 | 21571 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 28 | `src/bin/experiment_xcii533_freeze_run.rs` |
 | `research/experiments/xcii533/residuals.py` | 707 | 25815 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 5 | `src/bin/experiment_xcii533_residuals.rs` |
-| `research/experiments/xcii533/run_sweep.py` | 450 | 17858 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 56 | `src/bin/experiment_xcii533_run_sweep.rs` |
+| `research/experiments/xcii533/run_sweep.py` | 450 | 17858 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 68 | `src/bin/experiment_xcii533_run_sweep.rs` |
 | `research/experiments/xcii533/test_freeze_refusal.py` | 175 | 7855 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 7 | `tests/experiment_xcii533_test_freeze_refusal.rs` |
 | `research/experiments/xcii533/test_generator_defaults.py` | 125 | 5760 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 3 | `tests/experiment_xcii533_test_generator_defaults.rs` |
 | `research/experiments/xcii533/test_residuals.py` | 142 | 5496 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 4 | `tests/experiment_xcii533_test_residuals.rs` |
@@ -132,50 +132,50 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `research/experiments/xcii534/finalize_manifest.py` | 53 | 2091 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 2 | `src/bin/experiment_xcii534_finalize_manifest.rs` |
 | `research/experiments/xcii534/freeze_run.py` | 224 | 8368 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 28 | `src/bin/experiment_xcii534_freeze_run.rs` |
 | `research/experiments/xcii534/run_generation.py` | 177 | 7254 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 5 | `src/bin/experiment_xcii534_run_generation.rs` |
-| `research/experiments/xcii534/run_sweep.py` | 451 | 17873 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 56 | `src/bin/experiment_xcii534_run_sweep.rs` |
+| `research/experiments/xcii534/run_sweep.py` | 451 | 17873 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 68 | `src/bin/experiment_xcii534_run_sweep.rs` |
 | `research/experiments/xcii534/test_freeze_refusal.py` | 45 | 1483 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 7 | `tests/experiment_xcii534_test_freeze_refusal.rs` |
 | `research/experiments/xcii548/freeze_run.py` | 232 | 8558 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 28 | `src/bin/experiment_xcii548_freeze_run.rs` |
 | `research/experiments/xcii548/run_generation.py` | 295 | 11294 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 5 | `src/bin/experiment_xcii548_run_generation.rs` |
-| `research/experiments/xcii548/run_sweep.py` | 443 | 17544 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 56 | `src/bin/experiment_xcii548_run_sweep.rs` |
+| `research/experiments/xcii548/run_sweep.py` | 443 | 17544 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 68 | `src/bin/experiment_xcii548_run_sweep.rs` |
 | `research/experiments/xcii548/validate_manifest.py` | 168 | 6399 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 5 | `src/bin/experiment_xcii548_validate_manifest.rs` |
 | `research/experiments/xcii555/evidence/verify_perm.py` | 75 | 2349 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 3 | `src/bin/experiment_xcii555_evidence_verify_perm.rs` |
 | `research/experiments/xcii555/freeze_run.py` | 149 | 5093 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 28 | `src/bin/experiment_xcii555_freeze_run.rs` |
 | `research/experiments/xcii555/make_permuted.py` | 94 | 2686 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 8 | `src/bin/experiment_xcii555_make_permuted.rs` |
 | `research/experiments/xcii557/pool.py` | 863 | 32678 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 4 | `src/bin/experiment_xcii557_pool.rs` |
 | `research/experiments/xcii557/test_pooled_analysis.py` | 207 | 8724 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 1 | `tests/experiment_xcii557_test_pooled_analysis.rs` |
-| `research/experiments/xcii655/generate_cmadd_variants.py` | 1030 | 43068 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 20 | `src/bin/experiment_xcii655_generate_cmadd_variants.rs` |
-| `research/experiments/xcii655/run_sweep.py` | 531 | 20811 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 56 | `src/bin/experiment_xcii655_run_sweep.rs` |
-| `research/experiments/xcii655/test_generator.py` | 96 | 3931 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 20 | `tests/experiment_xcii655_test_generator.rs` |
-| `research/experiments/xcii664/generate_cmadd_variants.py` | 1074 | 45063 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 20 | `src/bin/experiment_xcii664_generate_cmadd_variants.rs` |
-| `research/experiments/xcii664/run_sweep.py` | 534 | 20973 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 56 | `src/bin/experiment_xcii664_run_sweep.rs` |
-| `research/experiments/xcii664/test_generator.py` | 139 | 5773 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 20 | `tests/experiment_xcii664_test_generator.rs` |
-| `research/experiments/xcii666/generate_cmadd_variants.py` | 1122 | 47178 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 20 | `src/bin/experiment_xcii666_generate_cmadd_variants.rs` |
-| `research/experiments/xcii666/run_sweep.py` | 534 | 20973 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 56 | `src/bin/experiment_xcii666_run_sweep.rs` |
-| `research/experiments/xcii666/test_generator.py` | 156 | 6635 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 20 | `tests/experiment_xcii666_test_generator.rs` |
-| `research/experiments/xcii669/generate_madd_variants.py` | 992 | 40396 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 8 | `src/bin/experiment_xcii669_generate_madd_variants.rs` |
-| `research/experiments/xcii669/run_sweep.py` | 862 | 36261 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 56 | `src/bin/experiment_xcii669_run_sweep.rs` |
-| `research/experiments/xcii669/test_generator.py` | 113 | 4941 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 20 | `tests/experiment_xcii669_test_generator.rs` |
-| `research/experiments/xcii672/generate_madd_variants.py` | 1008 | 41157 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 8 | `src/bin/experiment_xcii672_generate_madd_variants.rs` |
-| `research/experiments/xcii672/run_part_b.py` | 445 | 17532 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 2 | `src/bin/experiment_xcii672_run_part_b.rs` |
-| `research/experiments/xcii672/run_sweep.py` | 630 | 26416 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 56 | `src/bin/experiment_xcii672_run_sweep.rs` |
-| `research/experiments/xcii672/test_generator.py` | 117 | 5185 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 20 | `tests/experiment_xcii672_test_generator.rs` |
-| `research/experiments/xcii678/classify_reserve.py` | 371 | 14641 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 20 | `src/bin/experiment_xcii678_classify_reserve.rs` |
+| `research/experiments/xcii655/generate_cmadd_variants.py` | 1030 | 43068 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 27 | `src/bin/experiment_xcii655_generate_cmadd_variants.rs` |
+| `research/experiments/xcii655/run_sweep.py` | 531 | 20811 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 68 | `src/bin/experiment_xcii655_run_sweep.rs` |
+| `research/experiments/xcii655/test_generator.py` | 96 | 3931 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 20 | `tests/t11_131_7g_experiments_batch2.rs` |
+| `research/experiments/xcii664/generate_cmadd_variants.py` | 1074 | 45063 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 27 | `src/bin/experiment_xcii664_generate_cmadd_variants.rs` |
+| `research/experiments/xcii664/run_sweep.py` | 534 | 20973 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 68 | `src/bin/experiment_xcii664_run_sweep.rs` |
+| `research/experiments/xcii664/test_generator.py` | 139 | 5773 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 20 | `tests/t11_131_7g_experiments_batch2.rs` |
+| `research/experiments/xcii666/generate_cmadd_variants.py` | 1122 | 47178 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 27 | `src/bin/experiment_xcii666_generate_cmadd_variants.rs` |
+| `research/experiments/xcii666/run_sweep.py` | 534 | 20973 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 68 | `src/bin/experiment_xcii666_run_sweep.rs` |
+| `research/experiments/xcii666/test_generator.py` | 156 | 6635 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 20 | `tests/t11_131_7g_experiments_batch2.rs` |
+| `research/experiments/xcii669/generate_madd_variants.py` | 992 | 40396 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 14 | `src/bin/experiment_xcii669_generate_madd_variants.rs` |
+| `research/experiments/xcii669/run_sweep.py` | 862 | 36261 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 68 | `src/bin/experiment_xcii669_run_sweep.rs` |
+| `research/experiments/xcii669/test_generator.py` | 113 | 4941 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 20 | `tests/t11_131_7g_experiments_batch2.rs` |
+| `research/experiments/xcii672/generate_madd_variants.py` | 1008 | 41157 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 14 | `src/bin/experiment_xcii672_generate_madd_variants.rs` |
+| `research/experiments/xcii672/run_part_b.py` | 445 | 17532 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 4 | `src/bin/experiment_xcii672_run_part_b.rs` |
+| `research/experiments/xcii672/run_sweep.py` | 630 | 26416 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 68 | `src/bin/experiment_xcii672_run_sweep.rs` |
+| `research/experiments/xcii672/test_generator.py` | 117 | 5185 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 20 | `tests/t11_131_7g_experiments_batch2.rs` |
+| `research/experiments/xcii678/classify_reserve.py` | 371 | 14641 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 21 | `src/bin/experiment_xcii678_classify_reserve.rs` |
 | `research/experiments/xcii678/test_classify_reserve.py` | 98 | 3520 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 3 | `tests/experiment_xcii678_test_classify_reserve.rs` |
-| `research/experiments/xcii684/recheck_reserve_scope.py` | 214 | 8666 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 3 | `src/bin/experiment_xcii684_recheck_reserve_scope.rs` |
-| `research/experiments/xcii691/generate_cmadd_variants.py` | 1825 | 77013 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 19 | `src/bin/experiment_xcii691_generate_cmadd_variants.rs` |
-| `research/experiments/xcii691/run_sweep.py` | 543 | 21290 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 56 | `src/bin/experiment_xcii691_run_sweep.rs` |
+| `research/experiments/xcii684/recheck_reserve_scope.py` | 214 | 8666 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 5 | `src/bin/experiment_xcii684_recheck_reserve_scope.rs` |
+| `research/experiments/xcii691/generate_cmadd_variants.py` | 1825 | 77013 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 26 | `src/bin/experiment_xcii691_generate_cmadd_variants.rs` |
+| `research/experiments/xcii691/run_sweep.py` | 543 | 21290 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 68 | `src/bin/experiment_xcii691_run_sweep.rs` |
 | `research/experiments/xcii691/test_generator.py` | 343 | 15994 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 20 | `tests/experiment_xcii691_test_generator.rs` |
-| `research/experiments/xcii692/generate_cmadd_variants.py` | 1925 | 81558 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 19 | `src/bin/experiment_xcii692_generate_cmadd_variants.rs` |
-| `research/experiments/xcii692/run_sweep.py` | 548 | 21707 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 56 | `src/bin/experiment_xcii692_run_sweep.rs` |
+| `research/experiments/xcii692/generate_cmadd_variants.py` | 1925 | 81558 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 26 | `src/bin/experiment_xcii692_generate_cmadd_variants.rs` |
+| `research/experiments/xcii692/run_sweep.py` | 548 | 21707 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 68 | `src/bin/experiment_xcii692_run_sweep.rs` |
 | `research/experiments/xcii692/test_generator.py` | 288 | 13683 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 20 | `tests/experiment_xcii692_test_generator.rs` |
 | `research/experiments/xcii694/classify_montmul_rows.py` | 1161 | 46813 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 7 | `src/bin/experiment_xcii694_classify_montmul_rows.rs` |
 | `research/experiments/xcii694/test_classifier.py` | 306 | 13222 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 5 | `tests/experiment_xcii694_test_classifier.rs` |
 | `research/experiments/xcii695/optimisation.py` | 544 | 23263 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 3 | `src/bin/experiment_xcii695_optimisation.rs` |
 | `research/experiments/xcii695/scaling.py` | 702 | 27463 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 3 | `src/bin/experiment_xcii695_scaling.rs` |
 | `research/experiments/xcii703/reemit_variants.py` | 240 | 8959 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 1 | `src/bin/experiment_xcii703_reemit_variants.rs` |
-| `research/experiments/xcii703/run_sweep.py` | 377 | 14185 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 56 | `src/bin/experiment_xcii703_run_sweep.rs` |
-| `research/experiments/xcii704/generate_cmadd_variants.py` | 1927 | 81698 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 19 | `src/bin/experiment_xcii704_generate_cmadd_variants.rs` |
-| `research/experiments/xcii704/run_sweep.py` | 698 | 27644 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 56 | `src/bin/experiment_xcii704_run_sweep.rs` |
+| `research/experiments/xcii703/run_sweep.py` | 377 | 14185 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 68 | `src/bin/experiment_xcii703_run_sweep.rs` |
+| `research/experiments/xcii704/generate_cmadd_variants.py` | 1927 | 81698 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 26 | `src/bin/experiment_xcii704_generate_cmadd_variants.rs` |
+| `research/experiments/xcii704/run_sweep.py` | 698 | 27644 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 68 | `src/bin/experiment_xcii704_run_sweep.rs` |
 | `research/experiments/xcii704/test_generator.py` | 341 | 16164 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 20 | `tests/experiment_xcii704_test_generator.rs` |
 | `research/experiments/xcii708/report.py` | 535 | 21311 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 67 | `src/bin/experiment_xcii708_report.rs` |
 | `research/experiments/xcii710/gen_event_trace.py` | 195 | 9829 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 7 | `src/bin/experiment_xcii710_gen_event_trace.rs` |
@@ -202,7 +202,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `research/sealed/reserve3/build_manifests.py` | 118 | 4391 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 11 | `src/bin/sealed_reserve3_build_manifests.rs` |
 | `research/sealed/reserve3/build_preregistration.py` | 440 | 20879 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 16 | `src/bin/sealed_reserve3_build_preregistration.rs` |
 | `research/sealed/reserve3/build_targets.py` | 115 | 4383 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 3 | `src/bin/sealed_reserve3_build_targets.rs` |
-| `research/sealed/reserve3/select_reserve3.py` | 249 | 9947 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 11 | `src/bin/sealed_reserve3_select_reserve3.rs` |
+| `research/sealed/reserve3/select_reserve3.py` | 249 | 9947 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 12 | `src/bin/sealed_reserve3_select_reserve3.rs` |
 | `research/specs/go_addmulvvw_oracle.py` | 499 | 17667 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 9 | `src/bin/spec_go_addmulvvw_oracle.rs` |
 | `research/specs/godiff/compare.py` | 63 | 2234 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 2 | `src/bin/spec_godiff_compare.rs` |
 | `tekmerion-discovery-001/build_manifest.py` | 254 | 8564 | `discovery` | T11.131.7 | P1 | pending | 4 | `src/bin/discovery_build_manifest.rs` |
@@ -367,7 +367,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/redteam_pipeline.py` | 2282 | 93634 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 8 | `src/bin/redteam_pipeline.rs` |
 | `tools/research_dashboard.py` | 1846 | 78712 | `measurement` | T11.131.3 | P0 | ported | 116 | `src/bin/research_dashboard.rs` |
 | `tools/reserve_populations.py` | 2361 | 106384 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 22 | `src/bin/reserve_populations.rs` |
-| `tools/reserve_scope.py` | 981 | 38344 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 35 | `src/bin/reserve_scope.rs` |
+| `tools/reserve_scope.py` | 981 | 38344 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 37 | `src/bin/reserve_scope.rs` |
 | `tools/reserve_v4_metadata.py` | 436 | 18035 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 11 | `src/bin/reserve_v4_metadata.rs` |
 | `tools/rss_sampler.py` | 264 | 10048 | `measurement` | T11.131.3 | P0 | ported | 28 | `src/bin/rss_sampler.rs` |
 | `tools/sampled_mutation.py` | 2172 | 91038 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 8 | `src/bin/sampled_mutation.rs` |

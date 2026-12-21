@@ -1,0 +1,85 @@
+{
+  "rows": [
+    {
+      "part": "fresh",
+      "index": 1,
+      "object": "o1",
+      "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "query": "q1",
+      "query_sha256": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+      "answer_sha256": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "answer_bytes": 10
+    },
+    {
+      "part": "fresh",
+      "index": 2,
+      "object": "o2",
+      "object_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "query": "q2",
+      "query_sha256": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+      "answer_sha256": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "answer_bytes": 20
+    }
+  ],
+  "results": [
+    {
+      "tag": "fresh_001",
+      "part": "fresh",
+      "index": 1,
+      "emit_state": "emitted",
+      "emission": {
+        "rc": 0
+      },
+      "answer": "a",
+      "answer_sha256": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "answer_bytes": 10,
+      "old_answer_sha256": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "old_answer_bytes": 10,
+      "answer_matches_xcii669": true,
+      "answer_bytes_match_xcii669": true,
+      "answer_equals_standard": true,
+      "old_kernel_status": "checked",
+      "old_checked": true,
+      "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "status": "checked",
+      "theorem": "BIGNUM_MADD_CORRECT",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "c",
+      "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "closed": true,
+      "residual_marker": false,
+      "tactic_exception": false,
+      "residual_text": null,
+      "tactic_exception_text": null,
+      "kernel_cap_line": null,
+      "outer_cap_line": null,
+      "kernel_rc": 0,
+      "admission_class": "Admitted",
+      "rejection_line": null,
+      "cap_lines": [],
+      "sealed_rc": 0,
+      "elapsed_s": 0.5,
+      "log": null,
+      "workdir": null,
+      "command": [
+        "x"
+      ],
+      "object_bound": true,
+      "kernel_status": "checked",
+      "checked": true
+    }
+  ],
+  "freeze": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "git_revision": "deadbeef",
+    "checks": [],
+    "match": true
+  },
+  "ledger": {
+    "path": ".bench/xcii672/sessions.jsonl"
+  }
+}

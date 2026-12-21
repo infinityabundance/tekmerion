@@ -1,0 +1,254 @@
+{
+  "manifest": "out.json",
+  "experiment": "XCII.672",
+  "task": "XCII.672 fresh-seed x86 bignum_madd schedule-reordering population sealed-kernel verification under the refrozen release engine (seed 6721, 8G cap)",
+  "generator_manifest": "research/experiments/xcii672/generator-manifest.json",
+  "generator_manifest_sha256": "678f34f8cb19d9dc74be5a0a44c65c30b3c340c4ee28a12a11ad86443c390411",
+  "seeds": {
+    "schedule_reordering": 6692,
+    "reorder_window": 3,
+    "fresh_seed_note": "synthetic"
+  },
+  "operators_order": [
+    "schedule_reordering"
+  ],
+  "freeze_before": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "git_revision": "deadbeef",
+    "checks": [],
+    "match": true
+  },
+  "freeze_after": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "git_revision": "deadbeef",
+    "checks": [],
+    "match": true
+  },
+  "freeze_unchanged": true,
+  "ledger": {
+    "path": ".bench/xcii672/sessions.jsonl",
+    "records_before": 0,
+    "records_after": 0
+  },
+  "stop": "completed all 2 variants",
+  "part_c": {
+    "target": 20,
+    "candidate_budget": 200,
+    "dedupe_prior_manifests": [
+      {
+        "kind": "prior",
+        "path": "x",
+        "sha256": "y",
+        "digests_count": 1
+      }
+    ],
+    "dedupe_prior_digests_union_count": 1,
+    "dedupe_all_distinct": true,
+    "dedupe_prior_overlap_selected": 0,
+    "dedupe_duplicates_skipped_by_kind": {
+      "original": 0
+    }
+  },
+  "counts": {
+    "fresh": {
+      "total": 2,
+      "emitted": 1,
+      "not_emitted": 0,
+      "kernel_checked": 1,
+      "kernel_not_checked": 0,
+      "tactic_failed": 0,
+      "residual_goals": 0,
+      "capped": 0,
+      "no_verdict": 0,
+      "compile_or_link_failed": 0,
+      "not_run": 1
+    },
+    "overall": {
+      "total": 2,
+      "emitted": 1,
+      "not_emitted": 0,
+      "kernel_checked": 1,
+      "kernel_not_checked": 0,
+      "tactic_failed": 0,
+      "residual_goals": 0,
+      "capped": 0,
+      "no_verdict": 0,
+      "compile_or_link_failed": 0,
+      "not_run": 1
+    }
+  },
+  "overall_counts": {
+    "total": 2,
+    "emitted": 1,
+    "not_emitted": 0,
+    "kernel_checked": 1,
+    "kernel_not_checked": 0,
+    "tactic_failed": 0,
+    "residual_goals": 0,
+    "capped": 0,
+    "no_verdict": 0,
+    "compile_or_link_failed": 0,
+    "not_run": 1
+  },
+  "pass_rates": {
+    "fresh": {
+      "emitted_over_total": "1/2",
+      "emitted_percent": 50.0,
+      "kernel_checked_over_total": "1/2",
+      "kernel_checked_over_total_percent": 50.0,
+      "kernel_checked_over_emitted": "1/1",
+      "kernel_checked_over_emitted_percent": 100.0
+    },
+    "overall": {
+      "emitted_over_total": "1/2",
+      "emitted_percent": 50.0,
+      "kernel_checked_over_total": "1/2",
+      "kernel_checked_over_total_percent": 50.0,
+      "kernel_checked_over_emitted": "1/1",
+      "kernel_checked_over_emitted_percent": 100.0
+    }
+  },
+  "admission_class_counts": {
+    "Admitted": 1
+  },
+  "variants": [
+    {
+      "part": "fresh",
+      "operator": "schedule_reordering",
+      "index": 1,
+      "candidate_index": 11,
+      "attempt": null,
+      "seed": 6692,
+      "object": ".bench/x/obj/v_1.o",
+      "object_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "object_bytes": 101,
+      "query": ".bench/x/query/v_1.query",
+      "query_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "query_equals_frozen": false,
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_command": null,
+      "emitter_cap_line": null,
+      "emitter_stdout": null,
+      "emitter_stderr": null,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/x/answer/v_1.answer",
+      "answer_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "answer_bytes": 123,
+      "answer_equals_standard": false,
+      "kernel_status": "checked",
+      "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "status": "checked",
+      "theorem": "BIGNUM_MADD_CORRECT",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "c",
+      "verdict_object_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "object_bound": true,
+      "checked": true,
+      "admission_class": "Admitted",
+      "rejection_line": null,
+      "closed": true,
+      "residual_marker": false,
+      "tactic_exception": false,
+      "residual_text": null,
+      "tactic_exception_text": null,
+      "sealed_rc": 0,
+      "kernel_rc": 0,
+      "kernel_cap_line": "cap.sh: g rc=0",
+      "outer_cap_line": null,
+      "elapsed_s": 1.0,
+      "log": null,
+      "transcript_sha256": null,
+      "workdir": ".bench/x/w1",
+      "note": null,
+      "layout": {
+        "text_size": null,
+        "ret_full_offset": "0x83",
+        "ret_stripped_offset": "0x7f",
+        "derived_code_span": "0x81",
+        "derived_exit_label": "0x7f",
+        "layout_changed": null
+      },
+      "labels_and_targets_preserved": null,
+      "object_control_flow_preserved": null,
+      "mutations": {
+        "kind": "synthetic",
+        "operations": []
+      }
+    },
+    {
+      "part": "fresh",
+      "operator": "schedule_reordering",
+      "index": 3,
+      "candidate_index": 13,
+      "attempt": null,
+      "seed": 6692,
+      "object": ".bench/x/obj/v_3.o",
+      "object_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "object_bytes": 103,
+      "query": ".bench/x/query/v_3.query",
+      "query_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "query_equals_frozen": false,
+      "emitter_rc": 0,
+      "emitted": true,
+      "emitter_command": null,
+      "emitter_cap_line": null,
+      "emitter_stdout": null,
+      "emitter_stderr": null,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "answer": ".bench/x/answer/v_3.answer",
+      "answer_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "answer_bytes": 123,
+      "answer_equals_standard": false,
+      "kernel_status": "not-run",
+      "verdict_line": null,
+      "status": null,
+      "theorem": null,
+      "hyp": null,
+      "frees": null,
+      "axiom_mask": null,
+      "axiom_mask_ok": null,
+      "conclusion_sha256": null,
+      "verdict_object_sha256": null,
+      "object_bound": false,
+      "checked": false,
+      "admission_class": null,
+      "rejection_line": null,
+      "closed": null,
+      "residual_marker": null,
+      "tactic_exception": null,
+      "residual_text": null,
+      "tactic_exception_text": null,
+      "sealed_rc": null,
+      "kernel_rc": null,
+      "kernel_cap_line": null,
+      "outer_cap_line": null,
+      "elapsed_s": null,
+      "log": null,
+      "transcript_sha256": null,
+      "workdir": null,
+      "note": null,
+      "layout": {
+        "text_size": null,
+        "ret_full_offset": "0x83",
+        "ret_stripped_offset": "0x7f",
+        "derived_code_span": "0x81",
+        "derived_exit_label": "0x7f",
+        "layout_changed": null
+      },
+      "labels_and_targets_preserved": null,
+      "object_control_flow_preserved": null,
+      "mutations": {
+        "kind": "synthetic",
+        "operations": []
+      }
+    }
+  ]
+}

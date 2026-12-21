@@ -1,0 +1,110 @@
+{
+  "manifest": "out.json",
+  "experiment": "XCII.672",
+  "task": "XCII.672 Part B -- re-check the 16 XCII.669 passing variants not rerun by XCII.670 against the new frozen release engine",
+  "source_manifests": {
+    "xcii669_variant_manifest": {
+      "path": "research/experiments/xcii669/variant-manifest.json",
+      "sha256": "c8baf0bd9a3214fe67f4d010664c27449dee1aaffcb3d1ceb148079bc6beb858"
+    },
+    "xcii670_variant_manifest": {
+      "path": "research/experiments/xcii670/variant-manifest.json",
+      "sha256": "2e740b72d43325ac88e38b87d9d5408ad68e674de6afcaed8bde4382aeda1397"
+    }
+  },
+  "freeze_before": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "git_revision": "deadbeef",
+    "checks": [],
+    "match": true
+  },
+  "freeze_after": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "git_revision": "deadbeef",
+    "checks": [],
+    "match": true
+  },
+  "freeze_unchanged": true,
+  "ledger": {
+    "path": ".bench/xcii672/sessions.jsonl"
+  },
+  "counts": {
+    "total": 2,
+    "checked": 1,
+    "not_checked": 0,
+    "answer_matches_xcii669": 1,
+    "answer_differs_xcii669": 0,
+    "admission_classes": {
+      "Admitted": 1
+    }
+  },
+  "variants": [
+    {
+      "tag": "fresh_001",
+      "part": "fresh",
+      "index": 1,
+      "emit_state": "emitted",
+      "emission": {
+        "rc": 0
+      },
+      "answer": "a",
+      "answer_sha256": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "answer_bytes": 10,
+      "old_answer_sha256": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "old_answer_bytes": 10,
+      "answer_matches_xcii669": true,
+      "answer_bytes_match_xcii669": true,
+      "answer_equals_standard": true,
+      "old_kernel_status": "checked",
+      "old_checked": true,
+      "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "status": "checked",
+      "theorem": "BIGNUM_MADD_CORRECT",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "c",
+      "verdict_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "closed": true,
+      "residual_marker": false,
+      "tactic_exception": false,
+      "residual_text": null,
+      "tactic_exception_text": null,
+      "kernel_cap_line": null,
+      "outer_cap_line": null,
+      "kernel_rc": 0,
+      "admission_class": "Admitted",
+      "rejection_line": null,
+      "cap_lines": [],
+      "sealed_rc": 0,
+      "elapsed_s": 0.5,
+      "log": null,
+      "workdir": null,
+      "command": [
+        "x"
+      ],
+      "object_bound": true,
+      "kernel_status": "checked",
+      "checked": true
+    },
+    {
+      "tag": "fresh_002",
+      "part": "fresh",
+      "index": 2,
+      "object": "o2",
+      "object_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "query": "q2",
+      "query_sha256": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+      "old_answer_sha256": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "old_answer_bytes": 20,
+      "kernel_status": "not-run",
+      "checked": false,
+      "residual_text": null,
+      "tactic_exception_text": null,
+      "admission_class": null
+    }
+  ]
+}

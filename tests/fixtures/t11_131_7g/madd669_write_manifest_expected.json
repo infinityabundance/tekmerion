@@ -1,0 +1,169 @@
+{
+  "items": [
+    {
+      "part": "transferred",
+      "operator": "schedule_reordering",
+      "index": 7,
+      "source_index": 7,
+      "seed": 4641,
+      "object": ".bench/x/t.o",
+      "object_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "object_bytes": 200,
+      "query": ".bench/x/t.query",
+      "query_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+      "query_equals_frozen": false,
+      "emitter_command": [
+        "a",
+        "b"
+      ],
+      "emitter_rc": 0,
+      "emitter_cap_line": "cap.sh: x",
+      "emitter_stdout": "o",
+      "emitter_stderr": "e",
+      "answer": ".bench/x/t.answer",
+      "answer_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+      "answer_bytes": 50,
+      "answer_equals_standard": true,
+      "old_manifest_answer_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+      "answer_matches_old_manifest_answer": true,
+      "metadata": {
+        "xcii542_transferred": true
+      }
+    },
+    {
+      "part": "fresh",
+      "operator": "schedule_reordering",
+      "index": 1,
+      "candidate_index": 11,
+      "seed": 6692,
+      "object": ".bench/x/obj/v_1.o",
+      "object_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "object_bytes": 101,
+      "query": ".bench/x/query/v_1.query",
+      "query_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "query_equals_frozen": false,
+      "emitter_command": null,
+      "emitter_rc": 0,
+      "emitter_cap_line": null,
+      "emitter_stdout": null,
+      "emitter_stderr": null,
+      "answer": ".bench/x/answer/v_1.answer",
+      "answer_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "answer_bytes": 123,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "metadata": {
+        "kind": "synthetic",
+        "operations": []
+      }
+    },
+    {
+      "part": "fresh",
+      "operator": "schedule_reordering",
+      "index": 3,
+      "candidate_index": 13,
+      "seed": 6692,
+      "object": ".bench/x/obj/v_3.o",
+      "object_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "object_bytes": 103,
+      "query": ".bench/x/query/v_3.query",
+      "query_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "query_equals_frozen": false,
+      "emitter_command": null,
+      "emitter_rc": 0,
+      "emitter_cap_line": null,
+      "emitter_stdout": null,
+      "emitter_stderr": null,
+      "answer": ".bench/x/answer/v_3.answer",
+      "answer_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "answer_bytes": 123,
+      "emitter_refusal_class": null,
+      "emitter_refusal_text": null,
+      "metadata": {
+        "kind": "synthetic",
+        "operations": []
+      }
+    }
+  ],
+  "rows": [
+    {
+      "part": "transferred",
+      "index": 7,
+      "kernel_status": "checked",
+      "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=7777777777777777777777777777777777777777777777777777777777777777",
+      "status": "checked",
+      "theorem": "BIGNUM_MADD_CORRECT",
+      "hyp": "0",
+      "frees": "0",
+      "axiom_mask": "1,2,3",
+      "axiom_mask_ok": true,
+      "conclusion_sha256": "c",
+      "verdict_object_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "object_bound": true,
+      "checked": true,
+      "admission_class": "Admitted",
+      "rejection_line": null,
+      "closed": true,
+      "residual_marker": false,
+      "tactic_exception": false,
+      "residual_text": null,
+      "tactic_exception_text": null,
+      "sealed_rc": 0,
+      "kernel_rc": 0,
+      "kernel_cap_line": "cap.sh: g rc=0",
+      "outer_cap_line": null,
+      "elapsed_s": 2.0,
+      "log": null,
+      "workdir": ".bench/x/w7",
+      "note": null
+    },
+    {
+      "part": "fresh",
+      "index": 3,
+      "kernel_status": "not-emitted",
+      "note": "generator refused",
+      "checked": false,
+      "object_bound": false,
+      "sealed_rc": null,
+      "elapsed_s": 0.0,
+      "log": null,
+      "workdir": null
+    }
+  ],
+  "part_a_plan": {
+    "missing": [],
+    "rows_requested": 1,
+    "rows_available": 1,
+    "answer_matches_standard": [
+      1
+    ],
+    "answer_differs_standard": [],
+    "answer_matches_old_manifest": [
+      1
+    ],
+    "answer_differs_old_manifest": [],
+    "source_manifests": {
+      "xcii464_variant_manifest": {
+        "path": "a",
+        "sha256": "b",
+        "schedule_rows": 1
+      }
+    },
+    "variants": []
+  },
+  "stop": "completed all 3 variants",
+  "freeze": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "git_revision": "deadbeef",
+    "checks": [],
+    "match": true
+  },
+  "ledger": {
+    "path": ".bench/xcii669/sessions.jsonl",
+    "records_before": 0,
+    "records_after": 0,
+    "records_added_by_invocation": 0
+  },
+  "part_a_plan_text": "{\"missing\": [], \"rows_requested\": 1, \"rows_available\": 1, \"answer_matches_standard\": [1], \"answer_differs_standard\": [], \"answer_matches_old_manifest\": [1], \"answer_differs_old_manifest\": [], \"source_manifests\": {\"xcii464_variant_manifest\": {\"path\": \"a\", \"sha256\": \"b\", \"schedule_rows\": 1}}, \"variants\": []}"
+}

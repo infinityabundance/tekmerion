@@ -1,0 +1,12 @@
+128762 tests/fixtures/t11_131_7g/xcii672_generator.json
+122035 tests/fixtures/t11_131_7g/xcii669_generator.json
+77312 tests/fixtures/t11_131_7g/xcii666_generator.json
+74052 tests/fixtures/t11_131_7g/xcii664_generator.json
+72695 tests/fixtures/t11_131_7g/xcii655_generator.json
+26243 tests/fixtures/t11_131_7g/xcii684_document.json
+12621 tests/fixtures/t11_131_7g/madd669_write_manifest_manifest.json
+10932 tests/fixtures/t11_131_7g/part_b_rows_expected.json
+8680 tests/fixtures/t11_131_7g/cmadd_write_manifest_manifest.json
+7628 tests/fixtures/t11_131_7g/madd672_write_manifest_manifest.json
+5795 tests/fixtures/t11_131_7g/cmadd_load_plan_expected.json
+5499 tests/fixtures/t11_131_7g/madd669_write_manifest_expected.json

@@ -1,0 +1,37 @@
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_7g-measurements/
+?? research/receipts/t11_131_7g-rust-experiments-batch2.md
+?? src/bin/experiment_xcii655_generate_cmadd_variants.rs
+?? src/bin/experiment_xcii655_run_sweep.rs
+?? src/bin/experiment_xcii664_generate_cmadd_variants.rs
+?? src/bin/experiment_xcii664_run_sweep.rs
+?? src/bin/experiment_xcii666_generate_cmadd_variants.rs
+?? src/bin/experiment_xcii666_run_sweep.rs
+?? src/bin/experiment_xcii669_generate_madd_variants.rs
+?? src/bin/experiment_xcii669_run_sweep.rs
+?? src/bin/experiment_xcii672_generate_madd_variants.rs
+?? src/bin/experiment_xcii672_run_part_b.rs
+?? src/bin/experiment_xcii672_run_sweep.rs
+?? src/bin/experiment_xcii684_recheck_reserve_scope.rs
+?? src/tools/py_diff.rs
+?? src/tools/xcii655_generate.rs
+?? src/tools/xcii655_sweep.rs
+?? src/tools/xcii664_generate.rs
+?? src/tools/xcii664_sweep.rs
+?? src/tools/xcii666_generate.rs
+?? src/tools/xcii666_sweep.rs
+?? src/tools/xcii669_generate.rs
+?? src/tools/xcii669_sweep.rs
+?? src/tools/xcii672_generate.rs
+?? src/tools/xcii672_part_b.rs
+?? src/tools/xcii672_sweep.rs
+?? src/tools/xcii684_recheck.rs
+?? src/tools/xcii6_generator.rs
+?? src/tools/xcii6_sweep.rs
+?? tests/fixtures/t11_131_7g/
+?? tests/t11_131_7g_experiments_batch2.rs
+?? tests/t11_131_7g_support/

@@ -1,0 +1,93 @@
+{
+  "experiment": "XCII.655",
+  "seeds": {
+    "register_permutation": 6551,
+    "schedule_reordering": 6552,
+    "instruction_substitution": 6553
+  },
+  "operators": {
+    "register_permutation": {
+      "variants": [
+        {
+          "index": 2,
+          "candidate_index": 12,
+          "object": ".bench/x/obj/v_2.o",
+          "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "object_bytes": 102,
+          "generated_query": ".bench/x/query/v_2.query",
+          "generated_query_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "generated_query_equals_frozen": true,
+          "derived_code_span": "0x81",
+          "derived_exit_label": "0x7f",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "emitter_rc": 0,
+          "refusal_class": null,
+          "refusal_text": null,
+          "answer": ".bench/x/answer/v_2.answer",
+          "answer_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "answer_bytes": 123,
+          "metadata": {
+            "kind": "synthetic",
+            "operations": []
+          }
+        },
+        {
+          "index": 0,
+          "candidate_index": 10,
+          "object": ".bench/x/obj/v_0.o",
+          "object_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "object_bytes": 100,
+          "generated_query": ".bench/x/query/v_0.query",
+          "generated_query_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "generated_query_equals_frozen": true,
+          "derived_code_span": "0x81",
+          "derived_exit_label": "0x7f",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "emitter_rc": 1,
+          "refusal_class": "refused-other",
+          "refusal_text": "refused: synthetic",
+          "answer": null,
+          "answer_sha256": null,
+          "answer_bytes": null,
+          "metadata": {
+            "kind": "synthetic",
+            "operations": []
+          }
+        }
+      ]
+    },
+    "schedule_reordering": {
+      "variants": [
+        {
+          "index": 1,
+          "candidate_index": 11,
+          "object": ".bench/x/obj/v_1.o",
+          "object_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "object_bytes": 101,
+          "generated_query": ".bench/x/query/v_1.query",
+          "generated_query_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "generated_query_equals_frozen": false,
+          "derived_code_span": "0x81",
+          "derived_exit_label": "0x7f",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "emitter_rc": 0,
+          "refusal_class": null,
+          "refusal_text": null,
+          "answer": ".bench/x/answer/v_1.answer",
+          "answer_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "answer_bytes": 123,
+          "metadata": {
+            "kind": "synthetic",
+            "operations": []
+          }
+        }
+      ]
+    },
+    "instruction_substitution": {
+      "variants": []
+    }
+  }
+}

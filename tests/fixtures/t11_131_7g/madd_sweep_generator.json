@@ -1,0 +1,82 @@
+{
+  "experiment": "XCII.669",
+  "seeds": {
+    "schedule_reordering": 6692,
+    "reorder_window": 3,
+    "fresh_seed_note": "synthetic"
+  },
+  "targets": {
+    "schedule_reordering": 20,
+    "schedule_reordering_candidate_budget": 200
+  },
+  "dedupe": {
+    "prior_manifests": [
+      {
+        "kind": "prior",
+        "path": "x",
+        "sha256": "y",
+        "digests_count": 1
+      }
+    ],
+    "prior_digests_union_count": 1,
+    "all_distinct": true,
+    "prior_overlap_selected": 0,
+    "duplicates_skipped_by_kind": {
+      "original": 0
+    }
+  },
+  "operators": {
+    "schedule_reordering": {
+      "variants": [
+        {
+          "index": 1,
+          "candidate_index": 11,
+          "object": ".bench/x/obj/v_1.o",
+          "object_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "object_bytes": 101,
+          "generated_query": ".bench/x/query/v_1.query",
+          "generated_query_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "generated_query_equals_frozen": false,
+          "derived_code_span": "0x81",
+          "derived_exit_label": "0x7f",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "emitter_rc": 0,
+          "refusal_class": null,
+          "refusal_text": null,
+          "answer": ".bench/x/answer/v_1.answer",
+          "answer_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "answer_bytes": 123,
+          "metadata": {
+            "kind": "synthetic",
+            "operations": []
+          }
+        },
+        {
+          "index": 3,
+          "candidate_index": 13,
+          "object": ".bench/x/obj/v_3.o",
+          "object_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "object_bytes": 103,
+          "generated_query": ".bench/x/query/v_3.query",
+          "generated_query_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "generated_query_equals_frozen": false,
+          "derived_code_span": "0x81",
+          "derived_exit_label": "0x7f",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "emitter_rc": 0,
+          "refusal_class": null,
+          "refusal_text": null,
+          "answer": ".bench/x/answer/v_3.answer",
+          "answer_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "answer_bytes": 123,
+          "metadata": {
+            "kind": "synthetic",
+            "operations": []
+          }
+        }
+      ]
+    }
+  }
+}
