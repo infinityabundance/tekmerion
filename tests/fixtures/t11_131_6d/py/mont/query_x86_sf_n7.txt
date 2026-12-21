@@ -1,0 +1,15 @@
+`!z x a pc.
+        nonoverlapping (word pc,0x257) (z,8 * 7)
+        ==> ensures x86
+             (\s. bytes_loaded s (word pc) (BUTLAST bignum_demont_x86_sf_n7_tmc) /\
+                  read RIP s = word (pc + 0x6) /\
+                  C_ARGUMENTS [z; x] s /\
+                  bignum_from_memory (x,7) s = a)
+             (\s. read RIP s = word (pc + 0x250) /\
+                  (a < p_dev_sfx_n7
+                   ==> bignum_from_memory (z,7) s =
+                       (inverse_mod p_dev_sfx_n7 (2 EXP 448) * a) MOD p_dev_sfx_n7))
+             (MAYCHANGE [RIP; RAX; RBX; RCX; RDX; RSI; RDI; RBP; R8; R9; R10; R11;
+                         R12; R13; R14; R15] ,,
+              MAYCHANGE [memory :> bytes(z,8 * 7)] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`

@@ -1,0 +1,8 @@
+$ clang --version | head -1
+clang version 23.1.7
+$ llvm-objdump --version | head -1
+LLVM (http://llvm.org/):
+$ rustc --version
+rustc 1.98.0 (88d9e12ae 2026-08-18)
+$ cargo --version
+cargo 1.98.0 (797e8a9bc 2026-08-05)

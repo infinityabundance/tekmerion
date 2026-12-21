@@ -57,9 +57,16 @@ pub mod dev_agent_workflow_demo;
 pub mod dev_assurance_lifecycle_demo;
 pub mod dev_assurance_lifecycle_lifecycle;
 
+pub mod dev_corpus_cmul;
+pub mod dev_corpus_cmul_real;
+pub mod dev_corpus_common;
 pub mod dev_corpus_generators;
+pub mod dev_corpus_mod;
+pub mod dev_corpus_mod_text;
 pub mod dev_corpus_mont;
 pub mod dev_corpus_tactics;
+pub mod dev_corpus_tomont;
+pub mod dev_corpus_tomont_real;
 pub mod dev_dsfb_discovery_demo;
 pub mod dev_dsfb_discovery_discovery;
 pub mod dev_e2e_demo_demo;

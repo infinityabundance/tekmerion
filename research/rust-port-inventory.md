@@ -16,8 +16,8 @@ Python was prototyping only. New scripts, tests, hooks and tooling must be Rust;
 - Total bytes: 9163054
 - Total lines: 222794
 - Status counts:
-  - `pending`: 122
-  - `ported`: 200
+  - `pending`: 116
+  - `ported`: 206
   - `blocking`: 0
   - `retired`: 0
 
@@ -313,12 +313,12 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/coverage_lattice.py` | 842 | 30724 | `reference-api` | T11.131.2 | P0 | ported | 14 | `src/tools/coverage_lattice.rs` |
 | `tools/current_evidence.py` | 1520 | 60841 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 97 | `src/bin/current_evidence.rs` |
 | `tools/dependency_closure.py` | 1375 | 53867 | `reference-api` | T11.131.2 | P0 | ported | 34 | `src/tools/dependency_closure.rs` |
-| `tools/dev_corpus_cmul.py` | 797 | 29796 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 8 | `src/bin/dev_corpus_cmul.rs` |
-| `tools/dev_corpus_cmul_real.py` | 681 | 27192 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 2 | `src/bin/dev_corpus_cmul_real.rs` |
-| `tools/dev_corpus_mod.py` | 4346 | 186308 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 9 | `src/bin/dev_corpus_mod.rs` |
-| `tools/dev_corpus_mont.py` | 1894 | 75533 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 24 | `src/bin/dev_corpus_mont.rs` |
-| `tools/dev_corpus_tomont.py` | 826 | 31902 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 3 | `src/bin/dev_corpus_tomont.rs` |
-| `tools/dev_corpus_tomont_real.py` | 1197 | 46841 | `corpus-mutation-sealed` | T11.131.6 | P0 | pending | 5 | `src/bin/dev_corpus_tomont_real.rs` |
+| `tools/dev_corpus_cmul.py` | 797 | 29796 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 10 | `src/bin/dev_corpus_cmul.rs` |
+| `tools/dev_corpus_cmul_real.py` | 681 | 27192 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 4 | `src/bin/dev_corpus_cmul_real.rs` |
+| `tools/dev_corpus_mod.py` | 4346 | 186308 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 11 | `src/bin/dev_corpus_mod.rs` |
+| `tools/dev_corpus_mont.py` | 1894 | 75533 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 25 | `src/bin/dev_corpus_mont.rs` |
+| `tools/dev_corpus_tomont.py` | 826 | 31902 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 5 | `src/bin/dev_corpus_tomont.rs` |
+| `tools/dev_corpus_tomont_real.py` | 1197 | 46841 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 7 | `src/bin/dev_corpus_tomont_real.rs` |
 | `tools/doctrine_progress.py` | 1597 | 76450 | `measurement` | T11.131.3 | P0 | ported | 13 | `src/bin/doctrine_progress.rs` |
 | `tools/emission_census.py` | 399 | 15271 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 66 | `src/bin/emission_census.rs` |
 | `tools/engine_prediction.py` | 1508 | 60912 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 11 | `src/bin/engine_prediction.rs` |

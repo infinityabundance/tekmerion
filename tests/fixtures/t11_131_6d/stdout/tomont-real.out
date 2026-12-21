@@ -1,0 +1,7 @@
+wrote <OUT>/manifest.json (3 routines)
+  arm n=6 bignum_tomont_real_p384 instr=225 exec=224 span=0x384 exit=0x380
+  arm n=9 bignum_tomont_real_p521 instr=168 exec=167 span=0x2a0 exit=0x29c
+  x86 n=6 bignum_tomont_real_x86_p384 instr=354 exec=340 span=0x556 exit=0x54b
+tomont-real arm n=6 symbol=bignum_tomont_real_p384 instructions=225 cases=12 ok=12
+tomont-real arm n=9 symbol=bignum_tomont_real_p521 instructions=168 cases=12 ok=12
+tomont-real x86 n=6 symbol=bignum_tomont_real_x86_p384 instructions=354 cases=12 ok=all

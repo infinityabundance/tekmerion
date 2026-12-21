@@ -1,0 +1,5 @@
+wrote <OUT>/manifest.json (2 routines)
+  x86 n=6 bignum_cmul_real_x86_p384 instr=218 exec=216 span=0x360 exit=0x35f
+  x86 n=9 bignum_cmul_real_x86_p521 instr=211 exec=209 span=0x328 exit=0x327
+cmul-real x86 n=6 symbol=bignum_cmul_real_x86_p384 instructions=218 cases=90 ok=all
+cmul-real x86 n=9 symbol=bignum_cmul_real_x86_p521 instructions=211 cases=80 ok=all

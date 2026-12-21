@@ -1,0 +1,10 @@
+$ tools/cap.sh --timeout 900 8G -- env CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_CODEGEN_UNITS=16 CARGO_PROFILE_DEV_OPT_LEVEL=0 cargo build --offline --bin dev_corpus_cmul --bin dev_corpus_cmul_real --bin dev_corpus_mod --bin dev_corpus_mont --bin dev_corpus_tomont --bin dev_corpus_tomont_real
+   --> src/tools/xcii_widened_sweep.rs:709:4
+    |
+709 | fn count_set(counts: &mut Vec<(String, i64)>, key: &str, value: i64) {
+    |    ^^^^^^^^^
+
+warning: `tekmerion` (lib) generated 158 warnings (run `cargo fix --lib -p tekmerion` to apply 81 suggestions)
+    Finished `dev` profile [unoptimized] target(s) in 0.01s
+cap.sh: group=2885379 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+build_rc=0

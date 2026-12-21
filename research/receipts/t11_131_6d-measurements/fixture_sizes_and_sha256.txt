@@ -1,0 +1,26 @@
+files=194 total_bytes=723391 max_bytes=164265 limit_bytes=8388608 over_limit=0
+largest 20:
+  164265 ace0693902ee4d36e02ad4994b0234dd6f5b0d88ff14c4af698c2677f8a7c08c py/mod/dev_moduli_mod.ml
+   84656 2b8a2221dd03c2c92015b5ae5a8419e5e6fff3a93fce68db24cebfbd510fdcb6 py/mont/manifest.json
+   34200 e8008cd3eb6050dbec2966460bb12f263a5b3824499b927aee9e5a5bacaa78f4 py/mont/bignum_montmul_dev_n9.S
+   27664 29d34b86489957ab2ed7f265749c8e712182b9881140cbe2d7206d040c66bde8 py/mont/bignum_montmul_dev_n8.S
+   21888 58a1e14cf01a2c2e6ffe9cfcb1390030f16dc7109bdff412cdd2ddf232ae15da py/mont/bignum_montmul_dev_n7.S
+   16765 1fb8da2299ee73f6af4c5e0d7908c2fc58fc32daa0d35615e3fdb71f58d0b825 py/mont/bignum_montmul_dev_n6.S
+   12901 44c8511875bedd0e7537270219401c34d9c95d32ce2f588bd1c3d45b0770e985 py/tomont-real/bignum_tomont_real_x86_p384.S
+   12404 555649ffa36fc69631ea7ae7b452a91ccff79b90f5ecb019ee757153a41c8601 py/mont/bignum_montmul_dev_n5.S
+   10086 441da355778a24e8652c921efca19536af179238597f4ccb786fd75d1f5d3c58 py/tomont-real/bignum_tomont_real_p384.S
+    8689 a3f3644b5473fbe51ef0aa99081e059c2491896718f3a4b611ae1304e48f509e py/mont/bignum_montmul_dev_n4.S
+    8317 36ebf4a941bb30e906d9ddb546c6aaf551d3759662a23386310b0e205672f310 py/mod/manifest.json
+    8106 665fae9d3c98d08d59cbdc839667ae35bf6c8705869c045d7a97fc3e377daa76 py/tomont-real/bignum_tomont_real_p521.S
+    7963 10ededb1fee940ecd6092c25c704d5639ee3533f110ebdd84cbd6fc00973f395 py/cmul-real/bignum_cmul_real_x86_p384.S
+    7805 3b6ed6f9214dcf8e5137e255cf6111ae2f28eab72d90d433755a32d441357b00 py/mont/bignum_demont_x86_sf_n9.S
+    7632 cc91c7e9e8849e4b1b90354351a2d8d5cf949f9fb0f330e459be00616a61351c py/cmul-real/bignum_cmul_real_x86_p521.S
+    7580 e262e451b68f1afd4fb88a943220f09510f2e6c00a0d5e6f9ec5efd2886e7e60 py/cmul/manifest.json
+    6725 ecc7e096fa0e1bb64261709a1822b256ed85b694fb3c2b74577b3cf3245a99ea py/mont/bignum_demont_x86_sf_n8.S
+    6709 6b243037a4b67542e69e8b771581a88948a7cbf1b93965236bd43f06d6fa76d3 py/tomont-real/manifest.json
+    5960 aff355a69e64e2e66dadebf80d8f5b493f3265d6e1b39d156ce3141209d9a15d stdout/mont_x86-selfcheck.out
+    5960 5b12eacaebb6973af449837ac72cef966ec5ed1789772083399cea8273067fe8 py/tomont/manifest.json
+per-directory counts:
+  py: 179
+  refusals: 6
+  stdout: 9

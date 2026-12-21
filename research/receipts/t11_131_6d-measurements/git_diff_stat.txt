@@ -1,0 +1,32 @@
+$ git diff --stat
+ research/rust-port-inventory.json           |   70 +-
+ research/rust-port-inventory.md             |   16 +-
+ research/rust-port-inventory.overrides.json |   36 +-
+ src/tools/dev_corpus_mont.rs                | 2454 ++++++++++++++++++++++++++-
+ src/tools/mod.rs                            |    7 +
+ src/tools/port_inventory.rs                 |    4 +
+ 6 files changed, 2517 insertions(+), 70 deletions(-)
+$ git --no-optional-locks status --short
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/dev_corpus_mont.rs
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_6d-measurements/
+?? research/receipts/t11_131_6d-rust-dev-corpus-generators.md
+?? src/bin/dev_corpus_cmul.rs
+?? src/bin/dev_corpus_cmul_real.rs
+?? src/bin/dev_corpus_mod.rs
+?? src/bin/dev_corpus_mont.rs
+?? src/bin/dev_corpus_tomont.rs
+?? src/bin/dev_corpus_tomont_real.rs
+?? src/tools/dev_corpus_cmul.rs
+?? src/tools/dev_corpus_cmul_real.rs
+?? src/tools/dev_corpus_common.rs
+?? src/tools/dev_corpus_mod.rs
+?? src/tools/dev_corpus_mod_text.rs
+?? src/tools/dev_corpus_tomont.rs
+?? src/tools/dev_corpus_tomont_real.rs
+?? tests/fixtures/t11_131_6d/
+?? tests/t11_131_6d_dev_corpus_generators.rs

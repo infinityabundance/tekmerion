@@ -1,0 +1,1 @@
+selfcheck: <OUT>/bignum_demont_dev_n4.o missing; run --assemble first

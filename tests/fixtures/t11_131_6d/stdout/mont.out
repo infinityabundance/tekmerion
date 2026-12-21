@@ -1,0 +1,54 @@
+n  modulus              C            m                  instr  exec  exit  span
+4  p_dev_n4             0x100000009  0x161f9add38e38e39     26    25  0x64  0x68
+5  p_dev_n5             0x10000000b  0xd7cd391fba2e8ba3     32    31  0x7c  0x80
+6  p_dev_n6             0x10000000d  0x535048b5c4ec4ec5     36    35  0x8c  0x90
+7  p_dev_n7             0x10000000f  0x6789abcdeeeeeeef     42    41  0xa4  0xa8
+8  p_dev_n8             0x100000011  0x6a4c2e0ff0f0f0f1     46    45  0xb4  0xb8
+9  p_dev_n9             0x100000013  0x849c02d6286bca1b     52    51  0xcc  0xd0
+5  p_dev_sfs32_n5       0x100000001  0xffffffff00000001     32    31  0x7c  0x80
+6  p_dev_sfs32_n6       0x100000001  0xffffffff00000001     36    35  0x8c  0x90
+7  p_dev_sfs32_n7       0x100000001  0xffffffff00000001     42    41  0xa4  0xa8
+5  p_dev_sfs15_n5       0x100008001  0x5000dfff3fff8001     32    31  0x7c  0x80
+6  p_dev_sfs15_n6       0x100008001  0x5000dfff3fff8001     36    35  0x8c  0x90
+7  p_dev_sfs15_n7       0x100008001  0x5000dfff3fff8001     42    41  0xa4  0xa8
+wrote <OUT>/manifest.json
+x86  style  modulus              C                  m                   instr  exec  exit  span
+4    lg     p_dev_n4             0x100000009        0x161f9add38e38e39     45    41  0x097 0x099
+4    adx    p_dev_n4             0x100000009        0x161f9add38e38e39     47    43  0x0b1 0x0b3
+4    sf     p_dev_sfx_n4         0x100000000ffffffffffffffff00000001 0x0000000100000001     76    72  0x11f 0x121
+5    lg     p_dev_n5             0x10000000b        0xd7cd391fba2e8ba3     57    51  0x0bb 0x0bf
+5    adx    p_dev_n5             0x10000000b        0xd7cd391fba2e8ba3     59    53  0x0db 0x0df
+5    sf     p_dev_sfx_n5         0x100000000ffffffffffffffff00000001 0x0000000100000001     99    95  0x17c 0x17f
+6    lg     p_dev_n6             0x10000000d        0x535048b5c4ec4ec5     69    61  0x0df 0x0e5
+6    adx    p_dev_n6             0x10000000d        0x535048b5c4ec4ec5     71    63  0x105 0x10b
+6    sf     p_dev_sfx_n6         0x100000000ffffffffffffffff00000001 0x0000000100000001    126   120  0x1e2 0x1e7
+7    lg     p_dev_n7             0x10000000f        0x6789abcdeeeeeeef     81    71  0x103 0x10b
+7    adx    p_dev_n7             0x10000000f        0x6789abcdeeeeeeef     83    73  0x12f 0x137
+7    sf     p_dev_sfx_n7         0x100000000ffffffffffffffff00000001 0x0000000100000001    155   147  0x250 0x257
+8    lg     p_dev_n8             0x100000011        0x6a4c2e0ff0f0f0f1     93    81  0x127 0x131
+8    adx    p_dev_n8             0x100000011        0x6a4c2e0ff0f0f0f1     95    83  0x159 0x163
+8    sf     p_dev_sfx_n8         0x100000000ffffffffffffffff00000001 0x0000000100000001    186   176  0x2c6 0x2cf
+9    lg     p_dev_n9             0x100000013        0x849c02d6286bca1b    105    91  0x14a 0x155
+9    adx    p_dev_n9             0x100000013        0x849c02d6286bca1b    107    93  0x182 0x18d
+9    sf     p_dev_sfx_n9         0x100000000ffffffffffffffff00000001 0x0000000100000001    219   207  0x343 0x34d
+n  montmul modulus       C            m                  instr  exec  exit  span
+4  p_dev_n4             0x100000009  0x161f9add38e38e39    257   256  0x400  0x404
+5  p_dev_n5             0x10000000b  0xd7cd391fba2e8ba3    374   373  0x5d4  0x5d8
+6  p_dev_n6             0x10000000d  0x535048b5c4ec4ec5    512   511  0x7fc  0x800
+7  p_dev_n7             0x10000000f  0x6789abcdeeeeeeef    673   672  0xa80  0xa84
+8  p_dev_n8             0x100000011  0x6a4c2e0ff0f0f0f1    855   854  0xd58  0xd5c
+9  p_dev_n9             0x100000013  0x849c02d6286bca1b   1060  1059  0x108c  0x1090
+n  madd    instr  exec  exit  span
+4           181   180  0x2d0  0x2d4
+n=4 instructions=26 trials=1 ok=1
+n=5 instructions=32 trials=1 ok=1
+n=6 instructions=36 trials=1 ok=1
+n=7 instructions=42 trials=1 ok=1
+n=8 instructions=46 trials=1 ok=1
+n=9 instructions=52 trials=1 ok=1
+n=5 instructions=32 trials=1 ok=1
+n=6 instructions=36 trials=1 ok=1
+n=7 instructions=42 trials=1 ok=1
+n=5 instructions=32 trials=1 ok=1
+n=6 instructions=36 trials=1 ok=1
+n=7 instructions=42 trials=1 ok=1

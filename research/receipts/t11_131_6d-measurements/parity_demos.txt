@@ -1,0 +1,330 @@
+=== dev_corpus_cmul
+$ target/debug/dev_corpus_cmul --out .bench/t11_131_6d/demo/cmul --assemble --selfcheck --trials 1 --x86-workdir .bench/t11_131_6d/demo/work_cmul
+rc=0
+--- stdout ---
+wrote .bench/t11_131_6d/demo/cmul/manifest.json (4 routines)
+  arm n=6 bignum_cmul_dev_n6 instr=44 exec=43 span=0xb0 exit=0xac
+  x86 n=6 bignum_cmul_x86_n6 instr=45 exec=43 span=0x94 exit=0x93
+  arm n=9 bignum_cmul_dev_n9 instr=65 exec=64 span=0x104 exit=0x100
+  x86 n=9 bignum_cmul_x86_n9 instr=66 exec=64 span=0xdc exit=0xdb
+cmul arm n=6 instructions=44 cases=63 ok=63
+cmul arm n=9 instructions=65 cases=63 ok=63
+cmul x86 n=6 cases=63 ok=all
+cmul x86 n=9 cases=63 ok=all
+--- stderr ---
+--- files ---
+0cfb7f91a2bda3da5e1a59d1a4a956104ca2c4ad01e3e166d0773fe7151f98bc  cmul/bignum_cmul_dev_n6.o
+7f260140d022aa11e2ec86eed04598f6a000fa4dc72f442febad6bc6f1cbcafd  cmul/bignum_cmul_dev_n6.S
+5c7dc3b6a4a76af4bb0569a6e9443c8f9eb7c200a5af2c123cba91c7648f3a0d  cmul/bignum_cmul_dev_n9.o
+06c53f4ba0d2f88183d240500bfb4f227502255ca6ec2d2d03dda659fa80c3b9  cmul/bignum_cmul_dev_n9.S
+b72cc0797a34c90f86d906bfb45e2878beb3d71f25e43a85f82e8961ef6e3ee6  cmul/bignum_cmul_x86_n6.o
+d29dde6001f386f907a1bf329c9d952cc16b46e9f632279a570679e8d8a428da  cmul/bignum_cmul_x86_n6.S
+1000a87e95d51f3842a90eb0c001b70679bafe3d6c6ccda3acb33a097d8a600f  cmul/bignum_cmul_x86_n9.o
+2b7c82066778b5bf1bd8c044b6a9c9695cb1137f9b926576a8710dc9e1140b97  cmul/bignum_cmul_x86_n9.S
+8f972617e6beed1c8d1ccc5a3d329bb8bae1efbebb7df35c2408ef19491dac57  cmul/dev_moduli_cmul.ml
+52c7d4f4079f8cb7f50f3b15bcd81c31e06cc1f8cec8f822fc5bc003d6e914fc  cmul/manifest.json
+d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11  cmul/query_cmul_dev_n6.txt
+e4357a8f5f585f3761826e963568f75870fc5b855bf3e5a460129fefb9deaffe  cmul/query_cmul_dev_n9.txt
+7c1fe272fd7e82a9b93683804a9d5aba0b525e9e8eddeffd4726fd826d7ff752  cmul/query_x86_cmul_n6.txt
+8a43ade25dbb2836690b2b838aebef8cb3f821b6a2ff591b817cfbcced73c81a  cmul/query_x86_cmul_n9.txt
+067210f871a7a074c56b1bdeba4ac043841bb4488c121a7d964e681f6c5d1cb3  cmul/sealed-manifest.json
+=== dev_corpus_cmul_real
+$ target/debug/dev_corpus_cmul_real --out .bench/t11_131_6d/demo/cmul_real --assemble --selfcheck --trials 1 --x86-workdir .bench/t11_131_6d/demo/work_cmul_real
+rc=0
+--- stdout ---
+wrote .bench/t11_131_6d/demo/cmul_real/manifest.json (2 routines)
+  x86 n=6 bignum_cmul_real_x86_p384 instr=218 exec=216 span=0x360 exit=0x35f
+  x86 n=9 bignum_cmul_real_x86_p521 instr=211 exec=209 span=0x328 exit=0x327
+cmul-real x86 n=6 symbol=bignum_cmul_real_x86_p384 instructions=218 cases=90 ok=all
+cmul-real x86 n=9 symbol=bignum_cmul_real_x86_p521 instructions=211 cases=80 ok=all
+--- stderr ---
+--- files ---
+fba2f67a45bfcd16c596d5216c62ccd76645b8be5ca47158f8068027ca7346d1  cmul_real/bignum_cmul_real_x86_p384.o
+10ededb1fee940ecd6092c25c704d5639ee3533f110ebdd84cbd6fc00973f395  cmul_real/bignum_cmul_real_x86_p384.S
+c5d1a0cdec83f9b5951696d831479a15e018399e17ede50c37f217b21c90c2a8  cmul_real/bignum_cmul_real_x86_p521.o
+cc91c7e9e8849e4b1b90354351a2d8d5cf949f9fb0f330e459be00616a61351c  cmul_real/bignum_cmul_real_x86_p521.S
+fe9b26f10569f50673bd357e59a4b2d06e520ed557dde3d99c79dbfd6d2fc77d  cmul_real/dev_moduli_cmul_real.ml
+1fc9d0c8c0d046945fffbb98774be1a4e16d382fb40d2fde24b4e9023eff5310  cmul_real/manifest.json
+0ab1682f37e880770a254ef7d2f349cb94c708edf7c3c4f3690738c5293c80c2  cmul_real/query_bignum_cmul_real_x86_p384.txt
+99c372e73b929c845d738fb481d2221c977e5dc0869840c929b27030ca34f40f  cmul_real/query_bignum_cmul_real_x86_p521.txt
+7d0b569a45894a2b030e48de38eeb78937779f968a383a9fbff8d2304cbbb9eb  cmul_real/sealed-manifest.json
+=== dev_corpus_tomont
+$ target/debug/dev_corpus_tomont --out .bench/t11_131_6d/demo/tomont --assemble --selfcheck --trials 1 --x86-workdir .bench/t11_131_6d/demo/work_tomont
+rc=0
+--- stdout ---
+wrote .bench/t11_131_6d/demo/tomont/manifest.json (3 routines)
+  arm n=6 bignum_tomont_dev_n6 instr=71 exec=70 span=0x11c exit=0x118
+  x86 n=6 bignum_tomont_x86_n6 instr=125 exec=111 span=0x1b3 exit=0x1a8
+  arm n=9 bignum_tomont_dev_n9 instr=101 exec=100 span=0x194 exit=0x190
+tomont arm n=6 instructions=71 cases=11 ok=11
+tomont arm n=9 instructions=101 cases=11 ok=11
+tomont x86 n=6 cases=11 ok=all
+--- stderr ---
+--- files ---
+04b3571a737780fe0444be83bfad979d9503186c6c91f2c290ccbb6477e42a4e  tomont/bignum_tomont_dev_n6.o
+e531bbcd28ceea7376f4fa6118b104c2f2e2f6f18e58caf662bcdf187d6cc974  tomont/bignum_tomont_dev_n6.S
+56e97e635f5ffd38e963d5210331d1c408347997080e669b7487593a77ef8d70  tomont/bignum_tomont_dev_n9.o
+9e584c6126909fb62cccf091e5e12fc9067360e92228a4337a59116c620c3af4  tomont/bignum_tomont_dev_n9.S
+778f3beec6d2afcbea69ac9e9bf34231fa360b8b5d77f774cadd93b301a266ff  tomont/bignum_tomont_x86_n6.o
+e5dee78a1c9bcb18d0990bfb7edf9056cfb498da115e98da9fbd3411b4a1c8ad  tomont/bignum_tomont_x86_n6.S
+5cae14baf4cd3f1069a82625d3b959e4c12fbdc6130a9b0c3e7e3f6c2a2c755b  tomont/dev_moduli_tomont.ml
+5b12eacaebb6973af449837ac72cef966ec5ed1789772083399cea8273067fe8  tomont/manifest.json
+85347c6fb07396cd8afa878770176c7e9524fe93405677fc55b6cbb35f3e168d  tomont/query_tomont_dev_n6.txt
+000c7e22fa2f04dd052759f1f86e837a0a16f2c43579541f5b1d093963a5246d  tomont/query_tomont_dev_n9.txt
+a718e0f8a09e36ee36ea5c3f2e29613d4f1181412be1bde80aa5004240074668  tomont/query_x86_tomont_n6.txt
+=== dev_corpus_tomont_real
+$ target/debug/dev_corpus_tomont_real --out .bench/t11_131_6d/demo/tomont_real --assemble --selfcheck --trials 1 --x86-workdir .bench/t11_131_6d/demo/work_tomont_real
+rc=0
+--- stdout ---
+wrote .bench/t11_131_6d/demo/tomont_real/manifest.json (3 routines)
+  arm n=6 bignum_tomont_real_p384 instr=225 exec=224 span=0x384 exit=0x380
+  arm n=9 bignum_tomont_real_p521 instr=168 exec=167 span=0x2a0 exit=0x29c
+  x86 n=6 bignum_tomont_real_x86_p384 instr=354 exec=340 span=0x556 exit=0x54b
+tomont-real arm n=6 symbol=bignum_tomont_real_p384 instructions=225 cases=12 ok=12
+tomont-real arm n=9 symbol=bignum_tomont_real_p521 instructions=168 cases=12 ok=12
+tomont-real x86 n=6 symbol=bignum_tomont_real_x86_p384 instructions=354 cases=12 ok=all
+--- stderr ---
+--- files ---
+b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338  tomont_real/bignum_tomont_real_p384.o
+441da355778a24e8652c921efca19536af179238597f4ccb786fd75d1f5d3c58  tomont_real/bignum_tomont_real_p384.S
+cccee769a29654dd10e789d51e2cc2bf4292fb7017ff4fe0834576fcfe95ca10  tomont_real/bignum_tomont_real_p521.o
+665fae9d3c98d08d59cbdc839667ae35bf6c8705869c045d7a97fc3e377daa76  tomont_real/bignum_tomont_real_p521.S
+5e6701920150a407e3cff845523dc16fbf8a634d2d3b2e1a79d2b0d6b1fabd93  tomont_real/bignum_tomont_real_x86_p384.o
+44c8511875bedd0e7537270219401c34d9c95d32ce2f588bd1c3d45b0770e985  tomont_real/bignum_tomont_real_x86_p384.S
+6b243037a4b67542e69e8b771581a88948a7cbf1b93965236bd43f06d6fa76d3  tomont_real/manifest.json
+c417de2a5c04301292e06191c281e4e3014b763555461a1f8126248827c628f0  tomont_real/query_bignum_tomont_real_p384.txt
+5cb09d46681aee6592392b1631c82e844fc93fd165297bf33ac9b272942fe524  tomont_real/query_bignum_tomont_real_p521.txt
+aff04fd85149356bf489ae530f5621bdec0f73a17ee60144e32079ed87519d18  tomont_real/query_bignum_tomont_real_x86_p384.txt
+37fcc3e781dba81c7844f066a281ee152da8167a2e7ace64b8b68df75d907285  tomont_real/sealed-manifest.json
+=== dev_corpus_mod
+$ target/debug/dev_corpus_mod --out .bench/t11_131_6d/demo/mod --selfcheck --trials 2 --workdir .bench/t11_131_6d/demo/work_mod
+rc=0
+--- stdout ---
+L C  modulus              object_sha256                                                     instr exec exit span
+4 1  0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff  5ab06f0bb4adcddcbf8bc08cce33361fb407611d570c888b3cd05a5e664d1d37    89   72 0x109 0x114
+4 3  0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd  f02737feaa709b4e6292660ebe30f78b39babc5bd389d68b87b1ecf9174059e6    94   77 0x11c 0x127
+6 1  0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff  0d1c2d08db4158baf28823e5dece4b2a9ba683909a3f0eeef4c7284838b56407   117  100 0x173 0x17e
+6 3  0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd  a087de5ed76230f5581d8e2113f98dfa5878db2765aa09d1c94a0dfb43d7ca14   122  105 0x186 0x191
+8 1  0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff  9da5c8e79d7992c8732954d64a6c6fabb5d8e5c6d032a0afa4eca5a16fc4e7b1   145  128 0x1d9 0x1e4
+8 3  0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd  4e299d8eb7fa821dbecfa8fc5d069048c39a7c6933150a0f8e80c231b7368a64   150  133 0x1ec 0x1f7
+bignum_mod_varlen_dev_c1_n4 n=4 cases=32 ok=32
+bignum_mod_varlen_dev_c3_n4 n=4 cases=32 ok=32
+bignum_mod_varlen_dev_c1_n6 n=6 cases=32 ok=32
+bignum_mod_varlen_dev_c3_n6 n=6 cases=32 ok=32
+bignum_mod_varlen_dev_c1_n8 n=8 cases=32 ok=32
+bignum_mod_varlen_dev_c3_n8 n=8 cases=32 ok=32
+--- stderr ---
+--- files ---
+5ab06f0bb4adcddcbf8bc08cce33361fb407611d570c888b3cd05a5e664d1d37  mod/bignum_mod_varlen_dev_c1_n4.o
+ba06d862acc3c2a070bdb3c36ed9275b4e0c8b778ac27fbd1b06a6af24c578fe  mod/bignum_mod_varlen_dev_c1_n4.S
+0d1c2d08db4158baf28823e5dece4b2a9ba683909a3f0eeef4c7284838b56407  mod/bignum_mod_varlen_dev_c1_n6.o
+18fa5e75a5edd84c746562a3c6ed3de3f8ad96190662f9b9994332397281ec97  mod/bignum_mod_varlen_dev_c1_n6.S
+9da5c8e79d7992c8732954d64a6c6fabb5d8e5c6d032a0afa4eca5a16fc4e7b1  mod/bignum_mod_varlen_dev_c1_n8.o
+aad54c7f586e789e679c66737fe8a6455b7d25ade72dad61d4cf8ebe41814a6e  mod/bignum_mod_varlen_dev_c1_n8.S
+f02737feaa709b4e6292660ebe30f78b39babc5bd389d68b87b1ecf9174059e6  mod/bignum_mod_varlen_dev_c3_n4.o
+d255a249be2f505cf6b0d411b25aa8e95a28f263cadc4791fab93490eceed8e7  mod/bignum_mod_varlen_dev_c3_n4.S
+a087de5ed76230f5581d8e2113f98dfa5878db2765aa09d1c94a0dfb43d7ca14  mod/bignum_mod_varlen_dev_c3_n6.o
+ece7432a3c14709ec2a80e4b7e1f571536e224ac45fff350b67c09b25d50a90c  mod/bignum_mod_varlen_dev_c3_n6.S
+4e299d8eb7fa821dbecfa8fc5d069048c39a7c6933150a0f8e80c231b7368a64  mod/bignum_mod_varlen_dev_c3_n8.o
+3592aa4059a5448315f60102c68ff3b963025d72474a2a035f654a93364ea0f0  mod/bignum_mod_varlen_dev_c3_n8.S
+ace0693902ee4d36e02ad4994b0234dd6f5b0d88ff14c4af698c2677f8a7c08c  mod/dev_moduli_mod.ml
+36ebf4a941bb30e906d9ddb546c6aaf551d3759662a23386310b0e205672f310  mod/manifest.json
+832e64a86aefa14ddc56cc512a4ee8aa53f9f8436a58a3c8299b64ca94b36a73  mod/query_bignum_mod_varlen_dev_c1_n4.txt
+240cc47b67ba5dc3e71a23b512a04e8f5b2a7d099a23f82ab520911ca330bf54  mod/query_bignum_mod_varlen_dev_c1_n6.txt
+2d806bee4bda3a7f33bf8d1c03155b6eb3fb35cb8f3a7751c18b9f5e04f166fd  mod/query_bignum_mod_varlen_dev_c1_n8.txt
+ac1ed867fd188f5e55fa37e161e5e207d07fc432204cfea9f200344c8df12142  mod/query_bignum_mod_varlen_dev_c3_n4.txt
+4317dc6500991abef8c5bf22a462aa0da1dc982ee396b7d1f3ad1501f15d6097  mod/query_bignum_mod_varlen_dev_c3_n6.txt
+45c29ffb747b4bb2e1bfc459d2a52bcef26e2778e2edd4b572e460e2b5063749  mod/query_bignum_mod_varlen_dev_c3_n8.txt
+=== dev_corpus_mont
+$ target/debug/dev_corpus_mont --out .bench/t11_131_6d/demo/mont --assemble --selfcheck --trials 1 --x86-workdir .bench/t11_131_6d/demo/work_mont
+rc=0
+--- stdout ---
+n  modulus              C            m                  instr  exec  exit  span
+4  p_dev_n4             0x100000009  0x161f9add38e38e39     26    25  0x64  0x68
+5  p_dev_n5             0x10000000b  0xd7cd391fba2e8ba3     32    31  0x7c  0x80
+6  p_dev_n6             0x10000000d  0x535048b5c4ec4ec5     36    35  0x8c  0x90
+7  p_dev_n7             0x10000000f  0x6789abcdeeeeeeef     42    41  0xa4  0xa8
+8  p_dev_n8             0x100000011  0x6a4c2e0ff0f0f0f1     46    45  0xb4  0xb8
+9  p_dev_n9             0x100000013  0x849c02d6286bca1b     52    51  0xcc  0xd0
+5  p_dev_sfs32_n5       0x100000001  0xffffffff00000001     32    31  0x7c  0x80
+6  p_dev_sfs32_n6       0x100000001  0xffffffff00000001     36    35  0x8c  0x90
+7  p_dev_sfs32_n7       0x100000001  0xffffffff00000001     42    41  0xa4  0xa8
+5  p_dev_sfs15_n5       0x100008001  0x5000dfff3fff8001     32    31  0x7c  0x80
+6  p_dev_sfs15_n6       0x100008001  0x5000dfff3fff8001     36    35  0x8c  0x90
+7  p_dev_sfs15_n7       0x100008001  0x5000dfff3fff8001     42    41  0xa4  0xa8
+wrote .bench/t11_131_6d/demo/mont/manifest.json
+x86  style  modulus              C                  m                   instr  exec  exit  span
+4    lg     p_dev_n4             0x100000009        0x161f9add38e38e39     45    41  0x097 0x099
+4    adx    p_dev_n4             0x100000009        0x161f9add38e38e39     47    43  0x0b1 0x0b3
+4    sf     p_dev_sfx_n4         0x100000000ffffffffffffffff00000001 0x0000000100000001     76    72  0x11f 0x121
+5    lg     p_dev_n5             0x10000000b        0xd7cd391fba2e8ba3     57    51  0x0bb 0x0bf
+5    adx    p_dev_n5             0x10000000b        0xd7cd391fba2e8ba3     59    53  0x0db 0x0df
+5    sf     p_dev_sfx_n5         0x100000000ffffffffffffffff00000001 0x0000000100000001     99    95  0x17c 0x17f
+6    lg     p_dev_n6             0x10000000d        0x535048b5c4ec4ec5     69    61  0x0df 0x0e5
+6    adx    p_dev_n6             0x10000000d        0x535048b5c4ec4ec5     71    63  0x105 0x10b
+6    sf     p_dev_sfx_n6         0x100000000ffffffffffffffff00000001 0x0000000100000001    126   120  0x1e2 0x1e7
+7    lg     p_dev_n7             0x10000000f        0x6789abcdeeeeeeef     81    71  0x103 0x10b
+7    adx    p_dev_n7             0x10000000f        0x6789abcdeeeeeeef     83    73  0x12f 0x137
+7    sf     p_dev_sfx_n7         0x100000000ffffffffffffffff00000001 0x0000000100000001    155   147  0x250 0x257
+8    lg     p_dev_n8             0x100000011        0x6a4c2e0ff0f0f0f1     93    81  0x127 0x131
+8    adx    p_dev_n8             0x100000011        0x6a4c2e0ff0f0f0f1     95    83  0x159 0x163
+8    sf     p_dev_sfx_n8         0x100000000ffffffffffffffff00000001 0x0000000100000001    186   176  0x2c6 0x2cf
+9    lg     p_dev_n9             0x100000013        0x849c02d6286bca1b    105    91  0x14a 0x155
+9    adx    p_dev_n9             0x100000013        0x849c02d6286bca1b    107    93  0x182 0x18d
+9    sf     p_dev_sfx_n9         0x100000000ffffffffffffffff00000001 0x0000000100000001    219   207  0x343 0x34d
+n  montmul modulus       C            m                  instr  exec  exit  span
+4  p_dev_n4             0x100000009  0x161f9add38e38e39    257   256  0x400  0x404
+5  p_dev_n5             0x10000000b  0xd7cd391fba2e8ba3    374   373  0x5d4  0x5d8
+6  p_dev_n6             0x10000000d  0x535048b5c4ec4ec5    512   511  0x7fc  0x800
+7  p_dev_n7             0x10000000f  0x6789abcdeeeeeeef    673   672  0xa80  0xa84
+8  p_dev_n8             0x100000011  0x6a4c2e0ff0f0f0f1    855   854  0xd58  0xd5c
+9  p_dev_n9             0x100000013  0x849c02d6286bca1b   1060  1059  0x108c  0x1090
+n  madd    instr  exec  exit  span
+4           181   180  0x2d0  0x2d4
+n=4 instructions=26 trials=1 ok=1
+n=5 instructions=32 trials=1 ok=1
+n=6 instructions=36 trials=1 ok=1
+n=7 instructions=42 trials=1 ok=1
+n=8 instructions=46 trials=1 ok=1
+n=9 instructions=52 trials=1 ok=1
+n=5 instructions=32 trials=1 ok=1
+n=6 instructions=36 trials=1 ok=1
+n=7 instructions=42 trials=1 ok=1
+n=5 instructions=32 trials=1 ok=1
+n=6 instructions=36 trials=1 ok=1
+n=7 instructions=42 trials=1 ok=1
+--- stderr ---
+--- files ---
+cb096323781707c52fa6eecf6bdfd36d031e495a5a73efb42d3aa25fc3baaa6a  mont/bignum_demont_dev_n4.o
+f5537cc139466e857c8fc9f4c5923cd228af211ac2461b4a781066d32a2b6c6b  mont/bignum_demont_dev_n4.S
+b0d39871230ee87177b8c1c097c7d9e13226dec6a7bf1bbf1c8ad7b815d9b596  mont/bignum_demont_dev_n5.o
+ce2bfe1065c0916dea57a3b40a8ea704faf7eb18bf6cb189291704df46b696af  mont/bignum_demont_dev_n5.S
+a3beb44eb433cbb73e66b5d5f237a0a8162e7a59656fd1cd2afc6372a4b4463c  mont/bignum_demont_dev_n6.o
+8070e90f5f4197adb08da5feaaa3a468279afe1e5d22a0aa269ce63439eeeb9e  mont/bignum_demont_dev_n6.S
+ef0c4db6315de7bc20cfb63367247e6e5a197955150828951b9f84e48ddf3463  mont/bignum_demont_dev_n7.o
+e410d607ff4c80924bee855dc60dacf55ede570bc33243ba7add45cc21ab78a8  mont/bignum_demont_dev_n7.S
+b4c704415a15a3e07eed10e064b28ace63f6b3cf4767cd7fd4215194870b84a8  mont/bignum_demont_dev_n8.o
+c4ae061fa21c863efe489afb8614f5570012d190631d2c837594919c649a9e87  mont/bignum_demont_dev_n8.S
+b51271cb5c8de855de67aa56af8040eab2fc58d936867b7470d601ca57056e7d  mont/bignum_demont_dev_n9.o
+f1f71d2edd3dea80d6f9d6d0950cf02317675dc08c43442fb90eb3c0edd5efdc  mont/bignum_demont_dev_n9.S
+99fa79fa0f44290844eade6af56c4f067e47755230693357c55dc61b23da69e1  mont/bignum_demont_sfs15_n5.o
+1cceae1c932260326f24f6794c67fc1c9ab4b7509b70d0b839a8b11cff1d9c65  mont/bignum_demont_sfs15_n5.S
+3644d2d1e40c6a06312d2796f56b5035e5c86365732823ba0ef786ff0f2b3e92  mont/bignum_demont_sfs15_n6.o
+56dfd30d60ac4cf6a14a8b2d3e8c7e39d145c7e1623c776277cdbe9faf9f4f55  mont/bignum_demont_sfs15_n6.S
+089f0c1a353495e0688a8c6f39ab4bcb1ebc24300d4c23d94e3f34813dab8496  mont/bignum_demont_sfs15_n7.o
+68bab2a85dcd77dc4c7ba65c1cbd0a03f805d8fcbc9526909a87590071ea0225  mont/bignum_demont_sfs15_n7.S
+529df3b959239ce77a054946d649af808c39efd8917e56cdc100d311bf62c1cc  mont/bignum_demont_sfs32_n5.o
+3e4a019a2f2e1390654a1af6f22ee98d053da7c8018aad5d3edb8486bbe8843e  mont/bignum_demont_sfs32_n5.S
+3676fd4076c13d49d40b3db17cc154ffa16befd04d2753e2d5a7f35238b25fbd  mont/bignum_demont_sfs32_n6.o
+1a7ec6c9892e39306417dd3d3c5c237189e86d717d10905140484fbe4e0a65ef  mont/bignum_demont_sfs32_n6.S
+949ddba90bab0fa8514ac7fbccac99fc1acbe2d52312a6d558f2d56587556493  mont/bignum_demont_sfs32_n7.o
+3b9454f9368b2a7ccbf7e796a85cb041a74cf33a845131d56c0c75fc5f011194  mont/bignum_demont_sfs32_n7.S
+db42ed9ed5026a996ee140b4f461b2fff7633e20fea092e24bdd703f753e24ac  mont/bignum_demont_x86_adx_n4.o
+2468dd850cf1e9b13596a6bd8479a652bba84596d71821db83f0a4479b763350  mont/bignum_demont_x86_adx_n4.S
+85239869f71b183d4dea693b8b4f36c76747def45c720f2def0a26506fbaaf1a  mont/bignum_demont_x86_adx_n5.o
+c3739af32587740ea14f11852a7a89ae2ec734f07e6774b294605bfa50f2a837  mont/bignum_demont_x86_adx_n5.S
+673e3c250fbb7c4fbc498511bf6581cdfe58b08e0102944f1c5ceb05a64fee60  mont/bignum_demont_x86_adx_n6.o
+350f9268fe3ddd70b6125628fe1422f3ed08bd3b2011d55e78b03e2c613c2471  mont/bignum_demont_x86_adx_n6.S
+6e03906fc8cb34f5340d72a78c9b9c52308902ce1a805a297cff0a9f4fecc2b6  mont/bignum_demont_x86_adx_n7.o
+b6562983b9ad1051ffdf379204057e1511d09c13b5efe21af3aacad65b73befc  mont/bignum_demont_x86_adx_n7.S
+66cf1cdbb197d2f99381d37635f5e9fcbf299fb306b2293ad216b22c001d1ea3  mont/bignum_demont_x86_adx_n8.o
+51d450ab8a98328eebe95c619772c6aacf6b52d27ba241fb32d3b88f03c612a7  mont/bignum_demont_x86_adx_n8.S
+1189a347912c005c683fcf939e5998c604f004541f87cc7c5295ff41b9cabed1  mont/bignum_demont_x86_adx_n9.o
+33368ffc27fb9cd7318c124782eb3f0ad13141fb5f8a667da493e405ad7ad517  mont/bignum_demont_x86_adx_n9.S
+f89c485f7550d4ff98f09b85f5bfcec53502dc349c0a1314029e3d408a68b928  mont/bignum_demont_x86_lg_n4.o
+99a65bb9387227b6b11b599b1814a2e6f235c4337c6f3142a34cd28111f990fb  mont/bignum_demont_x86_lg_n4.S
+bda2538c0c03fcfdf976ebe1b8cae4763992efade4ff090f57ed4a7966450a40  mont/bignum_demont_x86_lg_n5.o
+b6e50233e4ef580d9abedc68479459e0b121c443dccf5a3cac989b002aa006e3  mont/bignum_demont_x86_lg_n5.S
+43d61f7c69cd8962dd2d53eabc1db270ca1fe508060888fd09fff0d457ff871c  mont/bignum_demont_x86_lg_n6.o
+1fa653324848714ea53bc88e25ee7cb3354530bdc962cfc81bdbcb46a07497d7  mont/bignum_demont_x86_lg_n6.S
+9387bb9668c9305c0966973ed385f3d0034a258b69a85e81d87db1c6dc755825  mont/bignum_demont_x86_lg_n7.o
+6667afdf06594dff009d2b04b20f8038de9c11be91be5109bdb29da95a746a74  mont/bignum_demont_x86_lg_n7.S
+db916cec49850b9fdf5c4fa4994d3db0705718cc23d116f578a695023936ed4b  mont/bignum_demont_x86_lg_n8.o
+8ede11a57538694a745a58b92055f6ad264b1f99fa2eb18baa5a0dfecca933f0  mont/bignum_demont_x86_lg_n8.S
+3ef1fba36a62cefd2ff8ce71f1898cd78049b073200cbec4a85884a7bec7a39d  mont/bignum_demont_x86_lg_n9.o
+e68e67e51058172fc653baed752fb27930a40e098ac3b3b8ba9f2cab9746372f  mont/bignum_demont_x86_lg_n9.S
+f0da4fb3b46414a4d938f35926cb7f0dd94844ff4abb5a2c9ada380573c42e23  mont/bignum_demont_x86_sf_n4.o
+eff60b56b0de06ecd91564b493beb5db8d325a6538379b39b1d022f979cdbd13  mont/bignum_demont_x86_sf_n4.S
+ed110576329919e9c847c178d5065a8c4b6809ca9f62397b80eeb93dd8651ea6  mont/bignum_demont_x86_sf_n5.o
+a62b62c2b432c97c4218da16763937b27e4a8289eb28e10744d7866013b0e9d6  mont/bignum_demont_x86_sf_n5.S
+b97b740e24b014bedc41079f3683f73f37d3f0511711ac6fd860bdc234096e6a  mont/bignum_demont_x86_sf_n6.o
+e5a94796949a83d4dd56555df281117666d91803092ca883efeb132fd0ae403b  mont/bignum_demont_x86_sf_n6.S
+ca2a930d1f4416bcb42933903dc750f822445e0208140e220889340c0cf48a02  mont/bignum_demont_x86_sf_n7.o
+cf8577f817ef84dad7ff3769ff224188f366f76c02180c116b15e3f91f67275c  mont/bignum_demont_x86_sf_n7.S
+04678269e257706d315685e3600b1d401cc0f798f69c1b26650d4f7124512a4d  mont/bignum_demont_x86_sf_n8.o
+ecc7e096fa0e1bb64261709a1822b256ed85b694fb3c2b74577b3cf3245a99ea  mont/bignum_demont_x86_sf_n8.S
+74b431cb2ed15f9132fe60e6e9c0493af726a46378da4387e81ffba2fa1abfc4  mont/bignum_demont_x86_sf_n9.o
+3b6ed6f9214dcf8e5137e255cf6111ae2f28eab72d90d433755a32d441357b00  mont/bignum_demont_x86_sf_n9.S
+29c05a9a3d974c917956134d729198054f4aea9d175d745b923b8427e47f64ff  mont/bignum_madd_dev_n4.o
+0810b2beb61c5d3f1a777283f32f2a3ff5a049e6c81435bd1a78ecac59417f8b  mont/bignum_madd_dev_n4.S
+81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b  mont/bignum_montmul_dev_n4.o
+a3f3644b5473fbe51ef0aa99081e059c2491896718f3a4b611ae1304e48f509e  mont/bignum_montmul_dev_n4.S
+5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699  mont/bignum_montmul_dev_n5.o
+555649ffa36fc69631ea7ae7b452a91ccff79b90f5ecb019ee757153a41c8601  mont/bignum_montmul_dev_n5.S
+4337f75c6610a25a76d2fcf4e0c7b80dee9d3ef3375a9cbea567ea1c142bb0f1  mont/bignum_montmul_dev_n6.o
+1fb8da2299ee73f6af4c5e0d7908c2fc58fc32daa0d35615e3fdb71f58d0b825  mont/bignum_montmul_dev_n6.S
+aa46f09e64c9d8bff6d0f83ece08de9ed7da275ab0c6fa1bdc51a0612407a16e  mont/bignum_montmul_dev_n7.o
+58a1e14cf01a2c2e6ffe9cfcb1390030f16dc7109bdff412cdd2ddf232ae15da  mont/bignum_montmul_dev_n7.S
+f00dfb60056f477a9aa4fefb8ffefd719d4ae2d3dc8d998b2a373eae071dc30d  mont/bignum_montmul_dev_n8.o
+29d34b86489957ab2ed7f265749c8e712182b9881140cbe2d7206d040c66bde8  mont/bignum_montmul_dev_n8.S
+393d46756262c058a4628130affc0f7fb9b09e33f86345a78788273838ac20da  mont/bignum_montmul_dev_n9.o
+e8008cd3eb6050dbec2966460bb12f263a5b3824499b927aee9e5a5bacaa78f4  mont/bignum_montmul_dev_n9.S
+e93b534ea78a7df29739e06866f2fc41ef277654c6bec562cbdcd71d0ce135d4  mont/dev_moduli.ml
+2b8a2221dd03c2c92015b5ae5a8419e5e6fff3a93fce68db24cebfbd510fdcb6  mont/manifest.json
+86fa09873487b2ff425233cc0060f265cd3b1a964cb2fd101c1371c0cf87dede  mont/query_dev_n4.txt
+77c987f697a925143a01e1cf8a907060af34a43968967ea2338dd07780015e57  mont/query_dev_n5.txt
+babafbe52575913373b2a4f76d37884dc0001e9166cfc028423dd546905d60e3  mont/query_dev_n6.txt
+bb4818340a62a37d92eef321487985127b8ea70b5c9bab02d0cb825f5e319656  mont/query_dev_n7.txt
+d7a5ff3bdadf208fa9c878d9669e0fcdda9a8908afc4e0d97defc76003800f46  mont/query_dev_n8.txt
+4c055c195c287549751edd243f73a51830005af9767ce481034f42c64577b635  mont/query_dev_n9.txt
+7914ecfd565b69f9b7a2e876931076b9dd65c4a840ecd0bdcc11398976f05ff9  mont/query_madd_n4.txt
+3b2f1d1e179643d3d5158e2e716a525f3f57491db4d0ae6af838446e973e54ab  mont/query_montmul_n4.txt
+ca721845a2b0974d96e5f871c59e6f8fcdbd2a02bbe5f7d4a9ef211bb7bd70be  mont/query_montmul_n5.txt
+de1f357b3f20f3878c58b1f606ea8564a4d50e944f5522ca0bbdf8f82dfab5ef  mont/query_montmul_n6.txt
+df25e98c06ca381d945ccedc637d3788740ad299fcc40c21fe3782d0e062cbcd  mont/query_montmul_n7.txt
+70e1f31e9b03eb11dda4482b2601c6f0ffc99c02d38712279ea2c485168496e7  mont/query_montmul_n8.txt
+69779b14bce4f9e1a93a2d426c0309bcfe826a89925c07c27b0e320aa8876255  mont/query_montmul_n9.txt
+a43c8a88a7b9e3b3a3c5aa752359748b7d144101181eb1b884e1e33a88118a18  mont/query_sfs15_n5.txt
+451d2aecfab1c557e3d62c276e4e1d56336ab20a48d51f83c7390bdc76705bd9  mont/query_sfs15_n6.txt
+f51522af7ab1316d523af022b29b02e148677f9eb012f2a0be3214e95621cbcd  mont/query_sfs15_n7.txt
+93d78503be37437b0b2eff1ebe9f66edb4faa2b980f12cb16320dbf6ff209f1e  mont/query_sfs32_n5.txt
+653e776e48ee7e79f16b7a421405067e92340438ef0d9420da7a375055082b42  mont/query_sfs32_n6.txt
+546f6a3d6508bc2369bb758b9844926c58ccce8525cf2b039ba6c8e15d6d7613  mont/query_sfs32_n7.txt
+19ea20553160d79e7234c0f9b07052d7541bf152b10d3102de641f99696eb79b  mont/query_x86_adx_n4.txt
+4d716b8c01f2e3fbd48cf58c0aebb8d7b357f803237c08467ebe29bff2949f62  mont/query_x86_adx_n5.txt
+10c9305e2530edec4b683f68728e87d9e00d777ac98c37947da21ad0989638c1  mont/query_x86_adx_n6.txt
+e88a359d1da419df61f2275e270d86369346b6c8bd3472f5d9e7960dbfa5e23e  mont/query_x86_adx_n7.txt
+5314fce86b7c9a6285e8b731a4940131b44c2cebc3fd425949c6fd3a8c289a65  mont/query_x86_adx_n8.txt
+b48d7425ffdb51556529d7e0ab21d8e8fd590dea9b1699acfbc06dd8a88d02c8  mont/query_x86_adx_n9.txt
+41e8e49c3e5bb5d38a2c525bd250d53d705a47125409c1c65fa3d41c636ba2cf  mont/query_x86_lg_n4.txt
+a2bef72e33ef6ac8d56bc2f0c04980bb1c053196d020e68f1b75c5cf37a16f9c  mont/query_x86_lg_n5.txt
+9908b5cfdd30293d9626f90e22ee7c7987ba4f5049424471a36ee0185baf7403  mont/query_x86_lg_n6.txt
+e8d67be21ac6623c19968497389a0014e8f5f26ec7479a3ae5f3802ee52d0428  mont/query_x86_lg_n7.txt
+219468e74d9df842c8a3d08f381fbbb4b2fdb0e744b72fea29d5b29543322c7f  mont/query_x86_lg_n8.txt
+db1f0b5eea3cab30d119777a49590c80a05390beb46a7aab1089ab2d683d471a  mont/query_x86_lg_n9.txt
+1c3d98dcb9cc69e6f66101ead67c64728a5e746b0eab7c9b43879d40fcf48623  mont/query_x86_sf_n4.txt
+3aecf15cdcb9015839fa6773fa61ea981bdf911c04a9cf5aa694cb985b1c4696  mont/query_x86_sf_n5.txt
+119f928a427fab9d046d0aa911fe89d0e5344e789dc2dd8b8e1c4ef04ba9d92a  mont/query_x86_sf_n6.txt
+82d10ec89c546806135e094bfdb0865c280f7726779f5d39b8a604a2e69d5b8f  mont/query_x86_sf_n7.txt
+08b95a655443b8471138f7b9e7c5e414859c277709550e20af35d3caab87470f  mont/query_x86_sf_n8.txt
+c5156d994f4fda793df366a13e43453b47aef7e734b4f733e4b590af8d9df5d6  mont/query_x86_sf_n9.txt
+=== dev_corpus_cmul refusal
+$ target/debug/dev_corpus_cmul --out .bench/t11_131_6d/demo/refuse_dev_corpus_cmul
+rc=1
+stderr: x86 cmul generation requires --assemble for layout-derived query offsets
+=== dev_corpus_cmul_real refusal
+$ target/debug/dev_corpus_cmul_real --out .bench/t11_131_6d/demo/refuse_dev_corpus_cmul_real
+rc=1
+stderr: x86 cmul-real generation requires --assemble for layout-derived query offsets
+=== dev_corpus_tomont refusal
+$ target/debug/dev_corpus_tomont --out .bench/t11_131_6d/demo/refuse_dev_corpus_tomont
+rc=1
+stderr: x86 tomont generation requires --assemble for layout-derived query offsets
+=== dev_corpus_tomont_real refusal
+$ target/debug/dev_corpus_tomont_real --out .bench/t11_131_6d/demo/refuse_dev_corpus_tomont_real
+rc=1
+stderr: x86 tomont-real generation requires --assemble for layout-derived query offsets
+=== dev_corpus_mod refusal
+$ target/debug/dev_corpus_mod --out .bench/t11_131_6d/demo/refuse_dev_corpus_mod --no-assemble
+rc=1
+stderr: --no-assemble is not supported: the query needs the object layout

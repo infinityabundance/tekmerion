@@ -1,0 +1,7 @@
+$ tools/cap.sh --timeout 900 8G -- env CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_CODEGEN_UNITS=16 CARGO_PROFILE_DEV_OPT_LEVEL=0 cargo build --offline
+    |    ^^^^^^^^^
+
+warning: `tekmerion` (lib) generated 158 warnings (run `cargo fix --lib -p tekmerion` to apply 81 suggestions)
+    Finished `dev` profile [unoptimized] target(s) in 0.01s
+cap.sh: group=2885426 rc=0 sampled_group_peak_rss_kb=33644 max_process_vmhwm_kb=33644 elapsed_s=0.115
+build_rc=0

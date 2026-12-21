@@ -1,0 +1,43 @@
+$ git --no-optional-locks status --short
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/dev_corpus_mont.rs
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_6d-measurements/
+?? src/bin/dev_corpus_cmul.rs
+?? src/bin/dev_corpus_cmul_real.rs
+?? src/bin/dev_corpus_mod.rs
+?? src/bin/dev_corpus_mont.rs
+?? src/bin/dev_corpus_tomont.rs
+?? src/bin/dev_corpus_tomont_real.rs
+?? src/tools/dev_corpus_cmul.rs
+?? src/tools/dev_corpus_cmul_real.rs
+?? src/tools/dev_corpus_common.rs
+?? src/tools/dev_corpus_mod.rs
+?? src/tools/dev_corpus_mod_text.rs
+?? src/tools/dev_corpus_tomont.rs
+?? src/tools/dev_corpus_tomont_real.rs
+?? tests/fixtures/t11_131_6d/
+?? tests/t11_131_6d_dev_corpus_generators.rs
+
+$ wc -l src/tools/dev_corpus_*.rs src/bin/dev_corpus_cmul.rs src/bin/dev_corpus_cmul_real.rs src/bin/dev_corpus_mod.rs src/bin/dev_corpus_mont.rs src/bin/dev_corpus_tomont.rs src/bin/dev_corpus_tomont_real.rs tests/t11_131_6d_dev_corpus_generators.rs
+  1111 src/tools/dev_corpus_cmul_real.rs
+  1134 src/tools/dev_corpus_cmul.rs
+  1040 src/tools/dev_corpus_common.rs
+  1129 src/tools/dev_corpus_generators.rs
+   770 src/tools/dev_corpus_mod.rs
+  3788 src/tools/dev_corpus_mod_text.rs
+  2610 src/tools/dev_corpus_mont.rs
+   379 src/tools/dev_corpus_tactics.rs
+  1805 src/tools/dev_corpus_tomont_real.rs
+  1218 src/tools/dev_corpus_tomont.rs
+     8 src/bin/dev_corpus_cmul.rs
+     8 src/bin/dev_corpus_cmul_real.rs
+     8 src/bin/dev_corpus_mod.rs
+     8 src/bin/dev_corpus_mont.rs
+     8 src/bin/dev_corpus_tomont.rs
+     8 src/bin/dev_corpus_tomont_real.rs
+   406 tests/t11_131_6d_dev_corpus_generators.rs
+ 15438 total

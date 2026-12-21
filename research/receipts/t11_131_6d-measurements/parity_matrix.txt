@@ -1,0 +1,11 @@
+dev_corpus_cmul: files_generated=15 fixture_files=15 file_set_equal=True byte_exact_mismatches=0 stdout_exact=True manifest_path_normalized=<OUT>
+dev_corpus_cmul_real: files_generated=9 fixture_files=9 file_set_equal=True byte_exact_mismatches=0 stdout_exact=True manifest_path_normalized=<OUT>
+dev_corpus_tomont: files_generated=11 fixture_files=11 file_set_equal=True byte_exact_mismatches=0 stdout_exact=True manifest_path_normalized=<OUT>
+dev_corpus_tomont_real: files_generated=11 fixture_files=11 file_set_equal=True byte_exact_mismatches=0 stdout_exact=True manifest_path_normalized=<OUT>
+dev_corpus_mod: files_generated=20 fixture_files=20 file_set_equal=True byte_exact_mismatches=0 stdout_exact=True manifest_path_normalized=<OUT>
+dev_corpus_mont: files_generated=113 fixture_files=113 file_set_equal=True byte_exact_mismatches=0 stdout_exact=True manifest_path_normalized=<OUT>
+dev_corpus_cmul refusal: exact=True rc=1 stderr='x86 cmul generation requires --assemble for layout-derived query offsets'
+dev_corpus_cmul_real refusal: exact=True rc=1 stderr='x86 cmul-real generation requires --assemble for layout-derived query offsets'
+dev_corpus_tomont refusal: exact=True rc=1 stderr='x86 tomont generation requires --assemble for layout-derived query offsets'
+dev_corpus_tomont_real refusal: exact=True rc=1 stderr='x86 tomont-real generation requires --assemble for layout-derived query offsets'
+dev_corpus_mod refusal: exact=True rc=1 stderr='--no-assemble is not supported: the query needs the object layout'

@@ -324,34 +324,34 @@
       "notes": "T11.131.6b port: src/tools/sealed_reserve3_select.rs + src/bin/sealed_reserve3_select_reserve3.rs. Witness-gated selection, --write-targets/--hash-specs and empty-selection refusal (exit 3) match recorded Python fixtures."
     },
     "tools/dev_corpus_cmul.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 797-line x86/ARM constant-multiply-mod corpus generator with clang assembly, llvm-objdump layout extraction, an interpreter-based x86 layout and --selfcheck execution; no port started beyond shared helpers in src/tools/corpus_util.rs."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6d-rust-dev-corpus-generators.md",
+      "notes": "T11.131.6d port: src/tools/dev_corpus_cmul.rs + src/tools/dev_corpus_common.rs + src/bin/dev_corpus_cmul.rs. Native ARM/x86 constant-multiply-mod generators, renderers, queries, manifest and sealed-manifest, clang/llvm-objdump assembly and layout, ARM interpreter selfcheck and native x86 harness selfcheck; `--assemble` refusal and CLI exit codes match. Recorded Python fixtures match byte-for-byte (path-normalized assembler_command/wrote line only)."
     },
     "tools/dev_corpus_cmul_real.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 681-line real-modulus x86/ARM cmul generator with clang/objdump layout and selfcheck execution; no port started."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6d-rust-dev-corpus-generators.md",
+      "notes": "T11.131.6d port: src/tools/dev_corpus_cmul_real.rs + src/tools/dev_corpus_common.rs + src/bin/dev_corpus_cmul_real.rs. Native p384-like and p521-like full-reduction x86 generators, queries, manifest and sealed-manifest, clang/llvm-objdump layout, vector harness selfcheck; `--assemble` refusal and CLI exit codes match. Recorded Python fixtures match byte-for-byte (path-normalized assembler_command/wrote line only)."
     },
     "tools/dev_corpus_mod.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 4346-line modular arithmetic corpus generator (multiple emitters, assembler/objdump paths, selfcheck interpreter); only shared BigUint/mod_inverse helpers exist in src/tools/corpus_util.rs, generator unported."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6d-rust-dev-corpus-generators.md",
+      "notes": "T11.131.6d port: src/tools/dev_corpus_mod.rs + src/tools/dev_corpus_mod_text.rs + src/tools/dev_corpus_common.rs + src/bin/dev_corpus_mod.rs. Native digit-serial variable-length mod generator (C=1 and C=3, widths 4/6/8), embedded render_moduli HOL text reproduced byte-for-byte from the Python literal, clang/llvm-objdump layout, vector harness selfcheck, manifest and `--no-assemble` refusal. Recorded Python fixtures match byte-for-byte."
     },
     "tools/dev_corpus_mont.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: partial port only \u2014 constants and `build_montmul_instructions` are native in src/tools/dev_corpus_mont.rs and match the Python layout fixture, but the 1894-line CLI (render/emit/assemble/selfcheck/query modes) is not ported; do not treat it as complete."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6d-rust-dev-corpus-generators.md",
+      "notes": "T11.131.6d port: src/tools/dev_corpus_mont.rs + src/tools/dev_corpus_common.rs + src/bin/dev_corpus_mont.rs. Full 1894-line CLI now native: demont base widths 4..9, special-form s32/s15 widths 5..7, x86 lg/adx/sf widths 4..9, montmul widths 4..9, madd width 4, dev_moduli.ml, manifest, table output, clang/llvm-objdump assembly/layout, ARM interpreter selfchecks and native x86/madd/montmul harness selfchecks. Existing shared builder API and layout fixture preserved. Recorded Python fixtures match byte-for-byte."
     },
     "tools/dev_corpus_tomont.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 826-line tomont corpus generator with assembly/query/manifest and selfcheck execution; no port started."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6d-rust-dev-corpus-generators.md",
+      "notes": "T11.131.6d port: src/tools/dev_corpus_tomont.rs + src/tools/dev_corpus_common.rs + src/bin/dev_corpus_tomont.rs. Native ARM widths 6/9 and x86 width 6 forward-Montgomery generators, renderers, queries, dev_moduli, manifest, clang/llvm-objdump layout, ARM interpreter and native x86 harness selfchecks; `--assemble` refusal and CLI exit codes match. Recorded Python fixtures match byte-for-byte."
     },
     "tools/dev_corpus_tomont_real.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 1197-line real-modulus tomont generator with assembly/query/manifest and selfcheck execution; no port started."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6d-rust-dev-corpus-generators.md",
+      "notes": "T11.131.6d port: src/tools/dev_corpus_tomont_real.rs + src/tools/dev_corpus_common.rs + src/bin/dev_corpus_tomont_real.rs. Native ARM p384/p521 and x86 p384 real forward-Montgomery generators, renderers, queries, manifest and sealed-manifest, clang/llvm-objdump layout, ARM interpreter and native x86 harness selfchecks; `--assemble` refusal and CLI exit codes match. Recorded Python fixtures match byte-for-byte."
     },
     "tools/template_provenance.py": {
       "status": "pending",

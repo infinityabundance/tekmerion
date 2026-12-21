@@ -1,0 +1,26 @@
+Literature consulted (retrieved 2026-12-21 via the editor fetch tool):
+
+1. "Montgomery modular multiplication", Wikipedia,
+   https://en.wikipedia.org/wiki/Montgomery_modular_multiplication
+   (oldid=1389929173; fetched content documents REDC and MultiPrecisionREDC:
+   m = ((T mod R) N') mod R, t = (T + m N) / R, followed by one conditional
+   subtraction of N; also notes the final conditional subtraction can be made
+   branch-free. Its reference list cites:
+   Peter L. Montgomery, "Modular Multiplication Without Trial Division",
+   Mathematics of Computation 44(170), April 1985, pp. 519-521,
+   doi:10.1090/S0025-5718-1985-0777282-X.)
+
+2. NIST, "FIPS 186-5: Digital Signature Standard (DSS)",
+   https://csrc.nist.gov/pubs/fips/186-5/final
+   (fetched page: Date Published February 3, 2023; supersedes FIPS 186-4;
+   publication DOI https://doi.org/10.6028/NIST.FIPS.186-5; related NIST
+   publication SP 800-186.)
+
+Local relevance (derived from the generator sources, not from the fetched
+pages): the native Montgomery generators build fixed-width REDC-style fold
+routines over p_n = 2^(64n) - C and sparse p384-shaped moduli, with the
+Montgomery multiplier m = C^-1 mod 2^64 precomputed by Newton/Hensel lifting
+(mod_inverse_u64), in-place n-round word reduction, and one conditional
+subtraction; the p384/p521 full-reduction generators exercise pseudo-Mersenne
+and power-of-two-shift folding. The fetch was documentation-only; no external
+code or data was downloaded or committed.

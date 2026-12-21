@@ -1,0 +1,13 @@
+L C  modulus              object_sha256                                                     instr exec exit span
+4 1  0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff  5ab06f0bb4adcddcbf8bc08cce33361fb407611d570c888b3cd05a5e664d1d37    89   72 0x109 0x114
+4 3  0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd  f02737feaa709b4e6292660ebe30f78b39babc5bd389d68b87b1ecf9174059e6    94   77 0x11c 0x127
+6 1  0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff  0d1c2d08db4158baf28823e5dece4b2a9ba683909a3f0eeef4c7284838b56407   117  100 0x173 0x17e
+6 3  0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd  a087de5ed76230f5581d8e2113f98dfa5878db2765aa09d1c94a0dfb43d7ca14   122  105 0x186 0x191
+8 1  0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff  9da5c8e79d7992c8732954d64a6c6fabb5d8e5c6d032a0afa4eca5a16fc4e7b1   145  128 0x1d9 0x1e4
+8 3  0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd  4e299d8eb7fa821dbecfa8fc5d069048c39a7c6933150a0f8e80c231b7368a64   150  133 0x1ec 0x1f7
+bignum_mod_varlen_dev_c1_n4 n=4 cases=32 ok=32
+bignum_mod_varlen_dev_c3_n4 n=4 cases=32 ok=32
+bignum_mod_varlen_dev_c1_n6 n=6 cases=32 ok=32
+bignum_mod_varlen_dev_c3_n6 n=6 cases=32 ok=32
+bignum_mod_varlen_dev_c1_n8 n=8 cases=32 ok=32
+bignum_mod_varlen_dev_c3_n8 n=8 cases=32 ok=32

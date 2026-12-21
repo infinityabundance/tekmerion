@@ -1,0 +1,29 @@
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ find tests/fixtures/t11_131_6d -name "*.py*" | wc -l
+0
+$ git --no-optional-locks status --short -- TODO.md research/axis-a tools src/tools/bridge.rs
+$ git --no-optional-locks status --short
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/dev_corpus_mont.rs
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_6d-measurements/
+?? research/receipts/t11_131_6d-rust-dev-corpus-generators.md
+?? src/bin/dev_corpus_cmul.rs
+?? src/bin/dev_corpus_cmul_real.rs
+?? src/bin/dev_corpus_mod.rs
+?? src/bin/dev_corpus_mont.rs
+?? src/bin/dev_corpus_tomont.rs
+?? src/bin/dev_corpus_tomont_real.rs
+?? src/tools/dev_corpus_cmul.rs
+?? src/tools/dev_corpus_cmul_real.rs
+?? src/tools/dev_corpus_common.rs
+?? src/tools/dev_corpus_mod.rs
+?? src/tools/dev_corpus_mod_text.rs
+?? src/tools/dev_corpus_tomont.rs
+?? src/tools/dev_corpus_tomont_real.rs
+?? tests/fixtures/t11_131_6d/
+?? tests/t11_131_6d_dev_corpus_generators.rs

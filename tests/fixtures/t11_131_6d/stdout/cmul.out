@@ -1,0 +1,9 @@
+wrote <OUT>/manifest.json (4 routines)
+  arm n=6 bignum_cmul_dev_n6 instr=44 exec=43 span=0xb0 exit=0xac
+  x86 n=6 bignum_cmul_x86_n6 instr=45 exec=43 span=0x94 exit=0x93
+  arm n=9 bignum_cmul_dev_n9 instr=65 exec=64 span=0x104 exit=0x100
+  x86 n=9 bignum_cmul_x86_n9 instr=66 exec=64 span=0xdc exit=0xdb
+cmul arm n=6 instructions=44 cases=63 ok=63
+cmul arm n=9 instructions=65 cases=63 ok=63
+cmul x86 n=6 cases=63 ok=all
+cmul x86 n=9 cases=63 ok=all

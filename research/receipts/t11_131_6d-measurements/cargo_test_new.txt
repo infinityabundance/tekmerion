@@ -1,0 +1,20 @@
+$ tools/cap.sh --timeout 900 8G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --test t11_131_6d_dev_corpus_generators
+    |    ^^^^^^^^^
+
+warning: `tekmerion` (lib) generated 158 warnings (run `cargo fix --lib -p tekmerion` to apply 81 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 0.01s
+     Running tests/t11_131_6d_dev_corpus_generators.rs (target/debug/deps/t11_131_6d_dev_corpus_generators-57ee08047e7a2d58)
+
+running 7 tests
+test cli_unknown_argument_and_help_exit_codes ... ok
+test cmul_real_parity_and_refusals ... ok
+test tomont_parity_and_refusals ... ok
+test tomont_real_parity_and_refusals ... ok
+test cmul_parity_and_refusals ... ok
+test mod_parity_and_refusals ... ok
+test mont_parity_selfchecks_and_refusals ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.00s
+
+cap.sh: group=2885552 rc=0 sampled_group_peak_rss_kb=126504 max_process_vmhwm_kb=48608 elapsed_s=6.030
+test_rc=0
