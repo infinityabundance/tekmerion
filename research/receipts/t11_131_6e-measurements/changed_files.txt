@@ -1,0 +1,16 @@
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/concrete_counterexample.rs
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_6e-measurements/
+?? research/receipts/t11_131_6e-rust-mutation-redteam-reserve-template.md
+?? src/bin/mutation_harness.rs
+?? src/bin/reserve_populations.rs
+?? src/bin/sampled_mutation.rs
+?? src/tools/mutation_harness.rs
+?? src/tools/reserve_populations.rs
+?? src/tools/sampled_mutation.rs
+?? tests/fixtures/t11_131_6e/
+?? tests/t11_131_6e_mutation_redteam_reserve.rs

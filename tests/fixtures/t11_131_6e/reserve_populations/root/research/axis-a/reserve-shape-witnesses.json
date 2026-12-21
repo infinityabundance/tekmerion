@@ -1,0 +1,27 @@
+{
+  "classes": {
+    "shape_alpha": {
+      "reason": "fixture witnesses",
+      "typed_query_shape": "fixture typed query shape shape_alpha",
+      "witnesses": [
+        {
+          "arch": "x86",
+          "routine": "x86.exposed_routine_shape_alpha",
+          "source_class": "exposed",
+          "task": "x86.exposed_routine_shape_alpha.SHAPEALPHAEXPOSED_CORRECT",
+          "theorem": "SHAPEALPHAEXPOSED_CORRECT",
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=SHAPEALPHAEXPOSED_CORRECT conclusion_sha256=1111111111111111111111111111111111111111111111111111111111111111 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=2222222222222222222222222222222222222222222222222222222222222222",
+          "verdict_receipt": "research/receipts/fixture-shapealphaexposed-x86.exposed_routine_shape_alpha.SHAPEALPHAEXPOSED_CORRECT.md",
+          "verdict_receipt_sha256": "ed1254e484a203f2610e8faa56bba231dcb6ac1fce72ae5b88eaeddec1f76d5e"
+        }
+      ]
+    },
+    "shape_beta": {
+      "reason": "fixture class",
+      "typed_query_shape": "fixture typed query shape shape_beta",
+      "witnesses": []
+    }
+  },
+  "schema": "tekmerion.reserve-shape-witnesses/v1"
+}

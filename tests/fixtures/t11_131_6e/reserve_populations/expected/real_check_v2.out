@@ -1,0 +1,2 @@
+schema tekmerion.reserve-populations/v2
+check: OK total=33 assigned_A=3 assigned_B=30 eligible_A=3 eligible_B=0 spendable_total=3 reserve_spent_this_operation=0

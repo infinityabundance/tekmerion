@@ -356,7 +356,7 @@
     "tools/template_provenance.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 3340-line template provenance auditor (multi-source OCaml/HOL proof extraction, provenance graph checks and template classification); no native port or compact parity fixture yet."
+      "notes": "T11.131.6e examined only; exact blocker remains: 3340-line template provenance auditor requires native ports of build_map/build_rows/finalize_map (7-file Rust-source string/template scanner, 81-template constant registry, 279-row route classification, git log --reverse -S introducing-commit extraction, construction-record tag propagation, --apply-tags/--check census freshness) and the committed 200KB/848KB report outputs; no compact parity fixture recorded and no parity claimed."
     },
     "tools/variant_manifest.py": {
       "status": "ported",
@@ -434,9 +434,9 @@
       "notes": "T11.131.6c port: src/tools/clean_provenance_status.rs + src/bin/clean_provenance_status.rs. Compact status derivation, JSON/Markdown renderers, --write/--check and schema refusal paths match recorded Python bytes/stdout/exit codes."
     },
     "tools/mutation_harness.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 2063-line mutation harness (corpus loading, bounded mutation campaigns, kernel/adjudicator subprocess execution and JSON reporting) not ported; mutation campaigns must remain bounded/capped and no native parity fixture exists."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6e-rust-mutation-redteam-reserve-template.md",
+      "notes": "T11.131.6e port: src/tools/mutation_harness.rs + src/tools/concrete_counterexample.rs (generic task/flags support) + src/bin/mutation_harness.rs. Full generate/fast/emission/kernel/statements CLI, mutant operators, statement refusal and capture classification; recorded Python fixtures match (fast timing normalized)."
     },
     "tools/profile_sealed_check.py": {
       "status": "pending",
@@ -446,17 +446,17 @@
     "tools/redteam_corpus.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 1755-line red-team corpus generator (adversarial fixture construction, manifest/query emission and checks) not ported; no compact parity fixture recorded."
+      "notes": "T11.131.6e examined only; exact blocker: the 1755-line 12-category adversarial suite directly invokes/imports tools/sealed_clean_capture.py (pending T11.131.6) plus tools/cap.sh and the committed report bytes embed that tool's refusal output; native Python-free full-suite parity is blocked until the sealed-clean batch (sealed_clean_capture) is ported, and no fake/partial parity report was substituted."
     },
     "tools/redteam_pipeline.py": {
       "status": "pending",
       "receipt": null,
-      "notes": "Pending exact blocker: 2282-line red-team pipeline (corpus/mutation orchestration, verdict capture and reporting) not ported; no bounded native fixture."
+      "notes": "T11.131.6e examined only; exact blocker: the 2282-line 7-category suite invokes/imports multiple pending T11.131.6 sealed-clean tools (sealed_clean_capture.py, sealed_clean_batch.py, sealed_clean_image.py, sealed_preflight.py) and shell guards; full Python-free attack-matrix parity is blocked on those ports, and no partial parity report was substituted."
     },
     "tools/reserve_populations.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 2361-line reserve-populations generator/validator (witness/metadata/eligibility tables across v1-v4, committed fallbacks) depends on unported reserve_v4_metadata/attempt_ledger helpers; not ported."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6e-rust-mutation-redteam-reserve-template.md",
+      "notes": "T11.131.6e port: src/tools/reserve_populations.rs + src/bin/reserve_populations.rs built on existing native reserve_scope. Full v1-v4 build/verify/select/rederive-v4 CLI; fixture write/check/select/refusals and all committed v1-v4 registries plus v4 re-derivation match Python byte-for-byte."
     },
     "tools/reserve_v4_metadata.py": {
       "status": "ported",
@@ -464,9 +464,9 @@
       "notes": "T11.131.6c port: src/tools/reserve_v4_metadata.rs + src/bin/reserve_v4_metadata.rs. Native build_contracts_document/annotate_witnesses_document built on reserve_scope v4 primitives, proof-path read guard, canonical JSON and --write-contracts/--write-witnesses/--check; recorded Python fixture outputs match byte-for-byte."
     },
     "tools/sampled_mutation.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 2172-line sampled mutation driver (deterministic sampling, bounded campaign execution, ledger/report generation) not ported; no bounded parity fixture."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6e-rust-mutation-redteam-reserve-template.md",
+      "notes": "T11.131.6e port: src/tools/sampled_mutation.rs + src/bin/sampled_mutation.rs. Deterministic 246/33 stratified sample, statement/instruction mutation evaluation, binding lookup, aggregation and report JSON/Markdown; sample.json, results.json, report.json and report.md match committed Python evidence byte-for-byte (`run --check`)."
     },
     "tools/sealed_bench.py": {
       "status": "pending",

@@ -332,6 +332,10 @@ const CALLER_SCAN_EXCLUDES: &[&str] = &[
     "research/receipts/t11_131_6d-measurements/",
     "tests/t11_131_6d_dev_corpus_generators.rs",
     "tests/fixtures/t11_131_6d/",
+    "research/receipts/t11_131_6e-rust-mutation-redteam-reserve-template.md",
+    "research/receipts/t11_131_6e-measurements/",
+    "tests/t11_131_6e_mutation_redteam_reserve.rs",
+    "tests/fixtures/t11_131_6e/",
 ];
 
 const CALLER_SCAN_EXTENSIONS: &[&str] = &[

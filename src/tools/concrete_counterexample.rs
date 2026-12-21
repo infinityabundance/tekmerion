@@ -643,6 +643,19 @@ fn write64(mem: &mut BTreeMap<u64, u8>, addr: u64, value: u64) {
     }
 }
 
+/// Public memory helpers for ported concrete tasks.
+pub fn write_memory64(mem: &mut BTreeMap<u64, u8>, addr: u64, value: u64) {
+    write64(mem, addr, value);
+}
+
+pub fn read_memory64(mem: &BTreeMap<u64, u8>, addr: u64) -> u64 {
+    read64(mem, addr)
+}
+
+pub fn limbs_u64(value: &BigInt, n: usize) -> Vec<u64> {
+    limbs_big(value, n)
+}
+
 fn cond_holds(cond: &str, flags: &BTreeMap<String, u8>) -> bool {
     let n = flags.get("N").copied().unwrap_or(0);
     let z = flags.get("Z").copied().unwrap_or(0);
@@ -1090,6 +1103,38 @@ pub struct InputCase {
     pub output_addr: u64,
     pub output_limbs: usize,
     pub input_kind: String,
+    /// Optional initial condition flags (Python `InputCase.flags`).
+    pub flags: Option<BTreeMap<String, u8>>,
+}
+
+/// Generic concrete task interface mirroring the Python duck-typed task objects.
+pub trait ConcreteTask {
+    fn routine(&self) -> &Routine;
+    fn name(&self) -> String;
+    fn family(&self) -> String;
+    fn word_count(&self) -> usize;
+    fn alias_modes(&self) -> Vec<String>;
+    fn build_case(
+        &self,
+        values: &[u64],
+        alias_mode: &str,
+        input_kind: &str,
+    ) -> Result<InputCase, Refusal>;
+    fn observe(&self, execution: &Execution, case: &InputCase) -> Vec<u64>;
+    fn reference(&self, values: &[u64]) -> Result<Vec<u64>, Refusal>;
+    fn describe(&self, values: &[u64]) -> J;
+    fn boundary_cases(&self) -> Vec<(String, Vec<u64>)>;
+    fn carry_cases(&self) -> Vec<(String, Vec<u64>)>;
+    fn random_values(&self, rng: &mut PythonRandom) -> Vec<u64>;
+    fn alias_complexity(&self, mode: &str) -> i64 {
+        match mode {
+            "disjoint" => 0,
+            "exact_a" | "exact_b" => 1,
+            "backward_a" | "backward_b" => 2,
+            "forward_a" | "forward_b" => 3,
+            _ => 9,
+        }
+    }
 }
 
 pub struct AddModMersenneTask {
@@ -1202,6 +1247,7 @@ impl AddModMersenneTask {
             output_addr: z_base,
             output_limbs: self.width,
             input_kind: input_kind.to_string(),
+            flags: None,
         })
     }
 
@@ -1470,6 +1516,81 @@ impl PythonRandom {
         let high = self.next_u32() as u64;
         low | (high << 32)
     }
+
+    /// Python `random.Random.getrandbits(k)` for arbitrary bit widths.
+    pub fn getrandbits(&mut self, bits: u64) -> BigInt {
+        if bits == 0 {
+            return BigInt::zero();
+        }
+        let words = (bits + 31) / 32;
+        let mut result = BigInt::zero();
+        for i in 0..words {
+            let mut r = self.next_u32() as u128;
+            if i + 1 == words {
+                let rem = bits % 32;
+                if rem > 0 {
+                    r >>= 32 - rem;
+                }
+            }
+            result = result.add(&BigInt::from_u128(r).shl(32 * i));
+        }
+        result
+    }
+
+    /// Python `random.Random._randbelow_with_getrandbits(n)`.
+    pub fn randbelow(&mut self, n: &BigInt) -> BigInt {
+        let k = n.bit_length();
+        loop {
+            let r = self.getrandbits(k);
+            if r.cmp(n) == std::cmp::Ordering::Less {
+                return r;
+            }
+        }
+    }
+}
+
+impl ConcreteTask for AddModMersenneTask {
+    fn routine(&self) -> &Routine {
+        &self.routine
+    }
+    fn name(&self) -> String {
+        self.name.clone()
+    }
+    fn family(&self) -> String {
+        "add_mod_mersenne".to_string()
+    }
+    fn word_count(&self) -> usize {
+        self.word_count
+    }
+    fn alias_modes(&self) -> Vec<String> {
+        self.alias_modes.clone()
+    }
+    fn build_case(
+        &self,
+        values: &[u64],
+        alias_mode: &str,
+        input_kind: &str,
+    ) -> Result<InputCase, Refusal> {
+        AddModMersenneTask::build_case(self, values, alias_mode, input_kind)
+    }
+    fn observe(&self, execution: &Execution, case: &InputCase) -> Vec<u64> {
+        AddModMersenneTask::observe(self, execution, case)
+    }
+    fn reference(&self, values: &[u64]) -> Result<Vec<u64>, Refusal> {
+        Ok(AddModMersenneTask::reference(self, values))
+    }
+    fn describe(&self, values: &[u64]) -> J {
+        AddModMersenneTask::describe(self, values)
+    }
+    fn boundary_cases(&self) -> Vec<(String, Vec<u64>)> {
+        AddModMersenneTask::boundary_cases(self)
+    }
+    fn carry_cases(&self) -> Vec<(String, Vec<u64>)> {
+        AddModMersenneTask::carry_cases(self)
+    }
+    fn random_values(&self, rng: &mut PythonRandom) -> Vec<u64> {
+        AddModMersenneTask::random_values(self, rng)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1499,21 +1620,27 @@ impl Default for SearchConfig {
     }
 }
 
-fn invoke(
-    task: &AddModMersenneTask,
+fn invoke<T: ConcreteTask + ?Sized>(
+    task: &T,
     values: &[u64],
     alias_mode: &str,
     input_kind: &str,
 ) -> Result<(InputCase, Vec<u64>, Vec<u64>, Execution), Refusal> {
     let case = task.build_case(values, alias_mode, input_kind)?;
-    let execution = execute(&task.routine, &case.registers, &case.memory, None, None)?;
+    let execution = execute(
+        task.routine(),
+        &case.registers,
+        &case.memory,
+        None,
+        case.flags.as_ref(),
+    )?;
     let observed = task.observe(&execution, &case);
-    let expected = task.reference(values);
+    let expected = task.reference(values)?;
     Ok((case, observed, expected, execution))
 }
 
-fn case_json(
-    task: &AddModMersenneTask,
+fn case_json<T: ConcreteTask + ?Sized>(
+    task: &T,
     values: &[u64],
     alias_mode: &str,
     input_kind: &str,
@@ -1542,25 +1669,15 @@ fn case_json(
     ])
 }
 
-fn alias_complexity(mode: &str) -> i64 {
-    match mode {
-        "disjoint" => 0,
-        "exact_a" | "exact_b" => 1,
-        "backward_a" | "backward_b" => 2,
-        "forward_a" | "forward_b" => 3,
-        _ => 9,
-    }
-}
-
-struct MinState<'a> {
-    task: &'a AddModMersenneTask,
+struct MinState<'a, T: ConcreteTask + ?Sized> {
+    task: &'a T,
     config: &'a SearchConfig,
     trials: i64,
     exhausted: bool,
     cache: HashMap<(Vec<u64>, String), bool>,
 }
 
-impl<'a> MinState<'a> {
+impl<'a, T: ConcreteTask + ?Sized> MinState<'a, T> {
     fn still_fails(&mut self, candidate: &[u64], mode: &str, kind: &str) -> bool {
         let key = (candidate.to_vec(), mode.to_string());
         if let Some(value) = self.cache.get(&key) {
@@ -1580,8 +1697,8 @@ impl<'a> MinState<'a> {
     }
 }
 
-fn minimize_failure(
-    task: &AddModMersenneTask,
+fn minimize_failure<T: ConcreteTask + ?Sized>(
+    task: &T,
     failing_values: &[u64],
     failing_mode: &str,
     failing_kind: &str,
@@ -1596,16 +1713,16 @@ fn minimize_failure(
         exhausted: false,
         cache: HashMap::new(),
     };
-    let modes = task.alias_modes.clone();
+    let modes = task.alias_modes();
     let mode_index = modes.iter().position(|m| m == &mode).unwrap_or(0);
     let mut candidates: Vec<String> = modes
         .iter()
-        .filter(|m| **m != mode && alias_complexity(m) < alias_complexity(&mode))
+        .filter(|m| **m != mode && task.alias_complexity(m) < task.alias_complexity(&mode))
         .cloned()
         .collect();
     candidates.sort_by_key(|m| {
         (
-            alias_complexity(m),
+            task.alias_complexity(m),
             modes.iter().position(|x| x == m).unwrap_or(0),
         )
     });
@@ -1682,6 +1799,13 @@ pub fn search_counterexample(
     task: &AddModMersenneTask,
     config: &SearchConfig,
 ) -> Result<J, Refusal> {
+    search_counterexample_generic(task, config)
+}
+
+pub fn search_counterexample_generic<T: ConcreteTask + ?Sized>(
+    task: &T,
+    config: &SearchConfig,
+) -> Result<J, Refusal> {
     let start = Instant::now();
     if config.random_cases < 0 {
         return Err(malformed_input(
@@ -1697,9 +1821,9 @@ pub fn search_counterexample(
     let alias_modes: Vec<String> = config
         .alias_modes
         .clone()
-        .unwrap_or_else(|| task.alias_modes.clone());
+        .unwrap_or_else(|| task.alias_modes());
     for mode in &alias_modes {
-        task.build_case(&vec![0u64; task.word_count], mode, "constructed")?;
+        task.build_case(&vec![0u64; task.word_count()], mode, "constructed")?;
     }
     let mut rng = PythonRandom::new(config.seed);
     let random_cases: Vec<Vec<u64>> = (0..config.random_cases)
@@ -1803,11 +1927,11 @@ pub fn search_counterexample(
     ];
     let mut result = J::obj(vec![
         ("schema", J::str(SCHEMA)),
-        ("task", J::str(task.name.clone())),
-        ("family", J::str("add_mod_mersenne")),
-        ("arch", J::str(task.routine.arch.clone())),
-        ("routine_sha256", J::str(task.routine.sha256.clone())),
-        ("instruction_count", J::int(task.routine.ops.len() as i64)),
+        ("task", J::str(task.name())),
+        ("family", J::str(task.family())),
+        ("arch", J::str(task.routine().arch.clone())),
+        ("routine_sha256", J::str(task.routine().sha256.clone())),
+        ("instruction_count", J::int(task.routine().ops.len() as i64)),
         ("seed", J::int(config.seed)),
         ("status", J::str("no_counterexample_found")),
         ("rejected", J::Bool(false)),

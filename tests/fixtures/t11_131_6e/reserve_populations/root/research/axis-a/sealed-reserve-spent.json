@@ -1,0 +1,10 @@
+{
+  "active_file_sha256": "2e91200c4b62ff3c9a312c395aaf1e8d28643aa34c6f4f5a23392bd174887cd8",
+  "active_size": 33,
+  "active_task_list_sha256": "92da6e7029bd0cb05f94ba0a35f3d8811ca0ec8ace9e65aa62d08efe9e066b2a",
+  "generated_for": "fixture",
+  "schema": "tekmerion.sealed-reserve-spent/v1",
+  "spent": {
+    "x86.spent_fixture.SPENT_FIXTURE_CORRECT": "fixture spent id (not active)"
+  }
+}

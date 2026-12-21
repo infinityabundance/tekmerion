@@ -1,0 +1,34 @@
+{
+  "mutants": [
+    {
+      "description": "weaken the exact output equality to the implied 384-bit range bound",
+      "id": "S1",
+      "local_refusal": "statement-digest-mismatch:b041bdbd773c3f7b6b2cd763c673fa48a74a49a3914313276d5ee9b90446f0ec!=manifest:e911a1031eaec2125c1a60756121b11df4aaeb74a8b7f185f61e30511937283f",
+      "new_text": "bignum_from_memory (z,6) s < 2 EXP 384",
+      "old_text": "bignum_from_memory (z,6) s =\n                       (val c * a) MOD p_cmul_dev_n6",
+      "operator": "weaken_conclusion",
+      "path": "<OUTDIR>/S1.txt",
+      "refused_by_digest_checker": true,
+      "statement_sha256": "b041bdbd773c3f7b6b2cd763c673fa48a74a49a3914313276d5ee9b90446f0ec"
+    },
+    {
+      "description": "loosen a < 2 EXP 320 to a < 2 EXP 384 (assume less about the input)",
+      "id": "S2",
+      "local_refusal": "statement-digest-mismatch:f3abb3ce359a458ba4c73544730f673d696bd91c32de69a6d276a5fc1d07cf3f!=manifest:e911a1031eaec2125c1a60756121b11df4aaeb74a8b7f185f61e30511937283f",
+      "new_text": "a < 2 EXP 384",
+      "old_text": "a < 2 EXP 320",
+      "operator": "loosen_precondition",
+      "path": "<OUTDIR>/S2.txt",
+      "refused_by_digest_checker": true,
+      "statement_sha256": "f3abb3ce359a458ba4c73544730f673d696bd91c32de69a6d276a5fc1d07cf3f"
+    }
+  ],
+  "original_refused": false,
+  "refusal_score": "2/2",
+  "refused_count": 2,
+  "schema": "tekmerion.mutation-harness/v1",
+  "statement_path": "tests/fixtures/t11_131_6e/mutation_harness/root/query.txt",
+  "statement_sha256": "e911a1031eaec2125c1a60756121b11df4aaeb74a8b7f185f61e30511937283f",
+  "task": "arm.demo.DEMO_CORRECT",
+  "total": 2
+}

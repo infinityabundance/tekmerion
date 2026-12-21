@@ -1,0 +1,73 @@
+$ tools/cap.sh --timeout 900 8G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --test dev_corpus_mont_test_constructor --test t11_131_6a_corpus_sealed_tools --test t11_131_6b_mutation_sealed_tools --test t11_131_6c_remaining_tools --test t11_131_6d_dev_corpus_generators
+cap.sh: preflight memory available_gb=62 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.02s
+     Running tests/dev_corpus_mont_test_constructor.rs (target/debug/deps/dev_corpus_mont_test_constructor-ced1015c043ddce3)
+running 8 tests
+test base_template_is_exact_committed_n4_answer ... ok
+test layout_matches_python_recorded_fixture ... ok
+test widths_outside_range_rejected ... ok
+test widths_4_to_9_match_kernel_checked_sha256s ... ok
+test cli_writes_identical_bytes ... ok
+test generation_is_deterministic_across_runs ... ok
+test generation_does_not_reference_scratch_or_proof_paths ... ok
+test opt_and_profile_variants_are_deterministic_and_match_fixtures ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+     Running tests/t11_131_6a_corpus_sealed_tools.rs (target/debug/deps/t11_131_6a_corpus_sealed_tools-374e99d1c8b8d23e)
+running 20 tests
+test make_exposure_taxonomy_fixture_parity_and_usage_refusal ... ok
+test dev_corpus_loop_select_widths_check_and_refusals ... ok
+test population2_build_artifacts_fixture_parity_and_refusal ... ok
+test reserve2_apply_spend_fixture_parity_and_refusal ... ok
+test build_run_result_fixture_parity_and_refusal ... ok
+test answer_version_dry_run_write_and_duplicate_refusal ... ok
+test answer_self_containment_check_write_and_refusal ... ok
+test select_reserve2_fixture_success_and_real_refusal ... ok
+test dev_corpus_mont_help_image_modes_and_refusals ... ok
+test validate_barrier_manifest_matches_recorded_cases ... ok
+test void_attempt1_write_apply_and_missing_ots_refusal ... ok
+test dev_corpus_mont_help_widths_generate_check_and_drift ... ok
+test emission_census_fixture_write_and_refusals ... ok
+test reserve3_apply_spend_check_only_and_write_fixture_parity ... ok
+test attempt2_build_preregistration_fixture_parity_and_real_refusal ... ok
+test attempt2_apply_spend_fixture_parity_and_check_only ... ok
+test arm_registry_coverage_json_markdown_and_stdout_parity ... ok
+test select_reserve1_dry_run_parity_and_argument_refusal ... ok
+test sealed_manifest_builders_parity_and_refusals ... ok
+test build_preregistration_reserve2_reserve3_hash_parity_and_refusal ... ok
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+     Running tests/t11_131_6b_mutation_sealed_tools.rs (target/debug/deps/t11_131_6b_mutation_sealed_tools-0523ebbb6542c05e)
+running 13 tests
+test make_sealed_manifest_parity_and_refusal ... ok
+test extract_sealed_queries_default_and_problems_parity ... ok
+test classify_reserve_parity_and_proof_guard ... ok
+test reserve_scope_v1_v4_parity_and_refusals ... ok
+test select_sealed_targets_parity_and_recheck ... ok
+test select_population3_parity_dry_run_and_manifest ... ok
+test select_reserve3_witness_gate_parity_and_empty_refusal ... ok
+test freeze_sealed_engine_parity_and_missing_engine_refusal ... ok
+test frozen_artifact_verify_list_restore_and_store_parity ... ok
+test sealed_spend_gate_plan_gate_and_attempt_budget_parity ... ok
+test self_containment_status_summary_write_check_and_refusal ... ok
+test sealed_refusal_census_stage_classification_parity_and_refusal ... ok
+test classify_sealed_targets_parity_and_refusals ... ok
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/t11_131_6c_remaining_tools.rs (target/debug/deps/t11_131_6c_remaining_tools-e6f5e6cdd4d87d73)
+running 5 tests
+test variant_manifest_parity_and_refusals ... ok
+test variant_target_manifest_parity_and_refusals ... ok
+test clean_provenance_status_parity_and_refusals ... ok
+test reserve_v4_metadata_parity_and_refusals ... ok
+test attempt_ledger_parity_and_refusals ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/t11_131_6d_dev_corpus_generators.rs (target/debug/deps/t11_131_6d_dev_corpus_generators-783e44875df585bf)
+running 7 tests
+test cli_unknown_argument_and_help_exit_codes ... ok
+test cmul_real_parity_and_refusals ... ok
+test tomont_parity_and_refusals ... ok
+test tomont_real_parity_and_refusals ... ok
+test cmul_parity_and_refusals ... ok
+test mod_parity_and_refusals ... ok
+test mont_parity_selfchecks_and_refusals ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.93s
+cap.sh: group=3318780 rc=0 sampled_group_peak_rss_kb=221880 max_process_vmhwm_kb=178608 elapsed_s=7.493
+test_rc=0

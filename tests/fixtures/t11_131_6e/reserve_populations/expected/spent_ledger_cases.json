@@ -1,0 +1,129 @@
+[
+  {
+    "input": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "spent",
+          "target": "x86.b.B_CORRECT"
+        }
+      ],
+      "generated_for": "x",
+      "schema": "x",
+      "spent": {
+        "x86.a.A_CORRECT": "spent"
+      }
+    },
+    "output": {
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "spent",
+          "target": "x86.b.B_CORRECT"
+        }
+      ],
+      "attempt_spent_ids_sorted": [
+        "x86.b.B_CORRECT"
+      ],
+      "current_spent_ids_sorted": [
+        "x86.a.A_CORRECT",
+        "x86.b.B_CORRECT"
+      ],
+      "spent_map_ids_sorted": [
+        "x86.a.A_CORRECT"
+      ],
+      "voided_but_restored_ids_sorted": [],
+      "voided_ids_sorted": []
+    }
+  },
+  {
+    "input": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "returned_to_active_reserve": true,
+          "status": "voided",
+          "target": "x86.c.C_CORRECT"
+        }
+      ],
+      "generated_for": "x",
+      "schema": "x",
+      "spent": {},
+      "voids": [
+        {
+          "returned_to_active_reserve": true,
+          "target": "x86.c.C_CORRECT"
+        }
+      ]
+    },
+    "output": {
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "returned_to_active_reserve": true,
+          "status": "voided",
+          "target": "x86.c.C_CORRECT"
+        }
+      ],
+      "attempt_spent_ids_sorted": [],
+      "current_spent_ids_sorted": [],
+      "spent_map_ids_sorted": [],
+      "voided_but_restored_ids_sorted": [
+        "x86.c.C_CORRECT"
+      ],
+      "voided_ids_sorted": [
+        "x86.c.C_CORRECT"
+      ]
+    }
+  },
+  {
+    "input": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "returned_to_active_reserve": true,
+          "status": "voided",
+          "target": "x86.d.D_CORRECT"
+        },
+        {
+          "attempt": 2,
+          "status": "spent",
+          "target": "x86.d.D_CORRECT"
+        }
+      ],
+      "generated_for": "x",
+      "schema": "x",
+      "spent": {
+        "x86.d.D_CORRECT": "spent"
+      }
+    },
+    "output": {
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "returned_to_active_reserve": true,
+          "status": "voided",
+          "target": "x86.d.D_CORRECT"
+        },
+        {
+          "attempt": 2,
+          "status": "spent",
+          "target": "x86.d.D_CORRECT"
+        }
+      ],
+      "attempt_spent_ids_sorted": [
+        "x86.d.D_CORRECT"
+      ],
+      "current_spent_ids_sorted": [
+        "x86.d.D_CORRECT"
+      ],
+      "spent_map_ids_sorted": [
+        "x86.d.D_CORRECT"
+      ],
+      "voided_but_restored_ids_sorted": [],
+      "voided_ids_sorted": [
+        "x86.d.D_CORRECT"
+      ]
+    }
+  }
+]

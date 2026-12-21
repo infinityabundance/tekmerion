@@ -1,0 +1,15 @@
+$ tools/cap.sh --timeout 900 8G -- env CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline --test t11_131_6e_mutation_redteam_reserve
+cap.sh: preflight memory available_gb=62 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+    Finished `test` profile [unoptimized] target(s) in 0.01s
+     Running tests/t11_131_6e_mutation_redteam_reserve.rs (target/debug/deps/t11_131_6e_mutation_redteam_reserve-d23440ed337fd992)
+running 7 tests
+test reserve_populations_spent_ledger_analysis_matches_fixture ... ok
+test mutation_harness_capture_evidence_classification_matches_fixture ... ok
+test mutation_harness_generate_fast_statements_and_refusals_match_fixtures ... ok
+test reserve_populations_fixture_write_check_select_and_refusals ... ok
+test reserve_populations_committed_registries_and_v4_rederivation_match ... ok
+test sampled_mutation_sample_fixture_and_bad_check ... ok
+test sampled_mutation_run_check_matches_committed_evidence ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.64s
+cap.sh: group=3318238 rc=0 sampled_group_peak_rss_kb=67152 max_process_vmhwm_kb=33344 elapsed_s=4.674
+test_rc=0

@@ -1,0 +1,52 @@
+CHECK mh_generate vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CHECK mh_fast vs fixture: rc_match=true stdout_exact=false stderr_exact=true
+NORM mh_fast: timing_normalized_exact=true norm_sha256=977df4e5e68d69f8ab5a5df4fb01e0bbe8c187385a42150793e400b3bd130e69 fixture_norm_sha256=977df4e5e68d69f8ab5a5df4fb01e0bbe8c187385a42150793e400b3bd130e69
+CHECK mh_statements vs fixture: rc_match=true stdout_normalized_exact=true stderr_exact=true
+NORM mh_statements stdout sha256=cc92f9ab399ff42e0fdebde90c5589fd3222218e8de0ed680986f2923119edb8 fixture_sha256=cc92f9ab399ff42e0fdebde90c5589fd3222218e8de0ed680986f2923119edb8 files_present=true,true
+CHECK mh_bad vs fixture: rc_match=true stdout_exact=false stderr_exact=true
+CMP mh_unknown_mutant py_vs_rust: rc_exact=true stdout_exact=true stderr_exact=true
+CMP mh_kernel_unknown_mutant py_vs_rust: rc_exact=true stdout_exact=true stderr_exact=true
+CMP mh_emission py_vs_rust: rc_exact=true stdout_exact=true stderr_exact=true json_normalized_exact=true
+NORM mh_emission normalized_sha256 rust=91517ca74047d664e5100a807e881f08cfb01d87cc003fec0e01e063bad95240 py=91517ca74047d664e5100a807e881f08cfb01d87cc003fec0e01e063bad95240
+EMISSION answer_sha256=c66a4eadc80168289402f17dfee8548b10e5e02dabf594183c0919cd2bca9717 answer_bytes=6 object_sha256=6d5d05b41c7ad2a4e79ce5deec01e9fd2780cfddfb5d64cce9f5f80ae0e3e0f0 emission_rc=0
+CMP sm_sample stdout_vs_fixture_bytes: exact=true fixture_sha256=91f32f66f565585ea64ca2cf744b64d39ed2a69f136b145572e043ac93ccf46d
+CMP sm_sample_out written_vs_fixture: exact=true written_sha256=91f32f66f565585ea64ca2cf744b64d39ed2a69f136b145572e043ac93ccf46d
+sm_sample_out stderr: sampled_mutation: wrote .bench/t11_131_6e/demo_final/sm_sample_out.json rows=48 strata=35
+CMP sm_sample_check py_vs_rust: rc_exact=true stdout_exact=true stderr_exact=true
+sm_sample_check stdout: sampled_mutation: sample check OK rows=48 population=246 strata=35
+CMP sm_bad_check py_vs_rust: rc_exact=true stdout_exact=true stderr_norm_exact=true
+sm_bad_check norm stderr: sampled_mutation: sample check FAILED: content differs: <BAD>
+CMP sm_run_check py_vs_rust: rc_exact=true stdout_exact=true
+sm_run_check stdout: sampled_mutation: run check OK sample=48 instruction=293/309 statement=96/96
+CHECK rp_write vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMP rp_write registry_vs_fixture: exact=true sha256=22407a6cbf0cf3089bb770d71390d9a00b2b2685e1cbddc15a2c5973562d9ca5 fixture_sha256=22407a6cbf0cf3089bb770d71390d9a00b2b2685e1cbddc15a2c5973562d9ca5
+CHECK rp_check vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CHECK rp_select_a vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CHECK rp_select_a_cap2 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CHECK rp_select_a_cap5 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CHECK rp_select_a_neg vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CHECK rp_select_b_no_protocol vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+rp_tamper_check refusal_expected_present=true stderr: reserve_populations: row assigned B missing from partition B: x86.op00.T00_CORRECT
+CHECK rp_real_check_v1 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CHECK rp_real_check_v2 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CHECK rp_real_check_v3 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CHECK rp_real_check_v4 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CHECK rp_real_rederive_v4 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMP rp_v1 py_vs_rust: rc_exact=true stdout_exact=true stderr_exact=true
+CMP rp_v1 registry py_vs_rust: exact=true rust_sha256=22407a6cbf0cf3089bb770d71390d9a00b2b2685e1cbddc15a2c5973562d9ca5 py_sha256=22407a6cbf0cf3089bb770d71390d9a00b2b2685e1cbddc15a2c5973562d9ca5
+CMP rp_v4 py_vs_rust: rc_exact=true stdout_exact=true stderr_exact=true
+CMP rp_v4 registry py_vs_rust: exact=true rust_sha256=5cd10959f9d72f1326a96e0985b5823a645c5ce66c5024dbb1efb40581ec7a73 py_sha256=5cd10959f9d72f1326a96e0985b5823a645c5ce66c5024dbb1efb40581ec7a73
+CLI mh_help: py_rc=0 rust_rc=0 rc_match=true stderr_exact=true
+CLI mh_bogus_cmd: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI mh_unknown_opt: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI mh_missing_val: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI sm_help: py_rc=0 rust_rc=0 rc_match=true stderr_exact=true
+CLI sm_bogus_cmd: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI sm_unknown_opt: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI sm_unknown_opt_val: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI sm_missing_val: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI rp_help: py_rc=0 rust_rc=0 rc_match=true stderr_exact=true
+CLI rp_unknown_opt: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI rp_missing_val: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI rp_bad_choice: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI rp_exclusive: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false

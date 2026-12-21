@@ -1,0 +1,19 @@
+$ jq -c .status_counts research/rust-port-inventory.json
+{"pending":113,"ported":209}
+$ jq -r ".total_files, .total_bytes, .total_lines" research/rust-port-inventory.json
+322
+9163054
+222794
+$ jq -r ".files[] | select(.path|test(\"mutation_harness|sampled_mutation|reserve_populations|redteam_corpus|redteam_pipeline|template_provenance\")) | [.path, .status, (.receipt // \"\")] | @tsv" research/rust-port-inventory.json
+tests/test_mutation_harness.py	pending	
+tests/test_redteam_corpus.py	pending	
+tests/test_redteam_pipeline.py	pending	
+tests/test_reserve_populations.py	pending	
+tests/test_sampled_mutation.py	pending	
+tests/test_template_provenance.py	pending	
+tools/mutation_harness.py	ported	research/receipts/t11_131_6e-rust-mutation-redteam-reserve-template.md
+tools/redteam_corpus.py	pending	
+tools/redteam_pipeline.py	pending	
+tools/reserve_populations.py	ported	research/receipts/t11_131_6e-rust-mutation-redteam-reserve-template.md
+tools/sampled_mutation.py	ported	research/receipts/t11_131_6e-rust-mutation-redteam-reserve-template.md
+tools/template_provenance.py	pending	

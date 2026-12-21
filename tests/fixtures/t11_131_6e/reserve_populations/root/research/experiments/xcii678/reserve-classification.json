@@ -1,0 +1,270 @@
+{
+  "generated_by": "fixture",
+  "rows": [
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op00",
+      "query_sha256": "a4e1b7923ef32d475408ef2abfadd25289517509967e5abe56f0d857f7db8f1d",
+      "query_shape_class": "shape_alpha",
+      "task": "x86.op00.T00_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op01",
+      "query_sha256": "c7dd7339a4c235dcc402ef450d1cad7955e38232698687a737fd462e42d85511",
+      "query_shape_class": "shape_alpha",
+      "task": "x86.op01.T01_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op02",
+      "query_sha256": "5777b4264b7a3208ecbce4eec5ba7205dc70ca7202a0dcab7e6158f3566946ec",
+      "query_shape_class": "shape_alpha",
+      "task": "x86.op02.T02_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op03",
+      "query_sha256": "6f0afd2af705c669f5933e62c155b5e4d5f4b8cdcf417597db80e4f6e9984ea8",
+      "query_shape_class": "shape_alpha",
+      "task": "x86.op03.T03_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op04",
+      "query_sha256": "89a988adbc22f6b10c02e11edddfbf950cbcc9a91c41559185d04abd0bbdadff",
+      "query_shape_class": "shape_alpha",
+      "task": "x86.op04.T04_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op05",
+      "query_sha256": "3b7f49c53be9fef217a7d64a872f4c31d5802b627d04da4f6017853955670b58",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op05.T05_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op06",
+      "query_sha256": "69cc75f2886fbaaf752a7e8e9501ca27d068add0b528117663aeb9b24d53990c",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op06.T06_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op07",
+      "query_sha256": "739ad349d8957ec20fb5860f7c98e75663ea043e1fa96a2241fefe8c35dffaf1",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op07.T07_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op08",
+      "query_sha256": "441be65f0d1e1917689c6d3710a91356d08f30cdfd2e35e8ffd107f94c25b068",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op08.T08_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op09",
+      "query_sha256": "b54441f22d605143d8fdd7c141b4b633ff482984edf37e8738443e01f56fed96",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op09.T09_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op10",
+      "query_sha256": "b18c4c7e2f6a4a935a5abba13723703fb5e7b40027806925371db6f7df595d5e",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op10.T10_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op11",
+      "query_sha256": "d4761737c1e3de4c529a376dca3ba8727cba512ec67bf8abc49b58262e62962e",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op11.T11_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op12",
+      "query_sha256": "bfbfd3170b1456e39d2d822812719208e04340771b5db8643ae61f3c6c7da1ea",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op12.T12_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op13",
+      "query_sha256": "3023197e2fa08736e1f1bbfcae244253b6a322aa831fad743091e48deca6c7e5",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op13.T13_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op14",
+      "query_sha256": "e20f8f948ca7a105659e1cb4bcfebc433f2c109c07b6fbd7fb0f05fb9623a488",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op14.T14_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op15",
+      "query_sha256": "93ed10a21957643bdc9d028c0ddb6e7dfc29546b29641e6f6ed84e25e57cdf41",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op15.T15_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op16",
+      "query_sha256": "574ccd7aee51b8ea51c72df4d77d366c83110dfa905f455d789fc3963a75db36",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op16.T16_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op17",
+      "query_sha256": "7dbaebdb563a8ab01f4e3d6359700eed5d160783bc1d77235cfde16b6980b804",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op17.T17_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op18",
+      "query_sha256": "b6e5186ec5e431d592138788c8e920afd8e718f91583dd242527811f1542c7e9",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op18.T18_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op19",
+      "query_sha256": "6f5c7b13e146daa505dad51fccb0426d9cdbc81c6b8ca0b9cacddd29dbb90ef4",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op19.T19_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op20",
+      "query_sha256": "5a05765ae51f07e6ed89b47af71c15c5d0f524c013e2655a833603d29e79ec8b",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op20.T20_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op21",
+      "query_sha256": "40946365507882d4841508b6091598bbb679f46872b39f4471703f2374bc6177",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op21.T21_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op22",
+      "query_sha256": "f61eec79a12e2001f83d6d0f84f7523132b2eb33e269c4976e416f375df8298d",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op22.T22_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op23",
+      "query_sha256": "281a3c0493ea2804816ad2bad7ccbaa08b770447e38aa2702fc4d965a6526c63",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op23.T23_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op24",
+      "query_sha256": "14fcfe62526e57bebb608fa9ddefce097c854b4abed4cb63da760cd5d3f7b333",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op24.T24_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op25",
+      "query_sha256": "2ff5f3bce84d7e5335c53d0bde37b09826b44562eb204b41edbb59cd7c5933ab",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op25.T25_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op26",
+      "query_sha256": "9eb76bbf877e1bbd83da3cc9881ec1123283720d4edda540da07613866bcad7f",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op26.T26_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op27",
+      "query_sha256": "5ab83ea8ba3064a93d3422e96c480f85b23d27c4e8163c6f3e33f2e9edbe36bd",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op27.T27_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op28",
+      "query_sha256": "f706ba31a405edb385fa7dabfa21b6e15e6eea44d482190a33047ef4db50e213",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op28.T28_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op29",
+      "query_sha256": "9318e92c61b1dbb28748cc0410d01169483faa66743005d9b074641b1a70ea0c",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op29.T29_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op30",
+      "query_sha256": "385a47e190d48f3753e049322d94cd95cbd59f27a8e988f0e895af598be3243e",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op30.T30_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op31",
+      "query_sha256": "6fa202d396640a981934e51c830c4a6e369382f946291afec77a44802994d9d0",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op31.T31_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "op32",
+      "query_sha256": "c6523fcd568db84bb4211ced61a72c06be129c0eda9593ade4a43be48e101644",
+      "query_shape_class": "shape_beta",
+      "task": "x86.op32.T32_CORRECT"
+    }
+  ],
+  "schema": "fixture-classification"
+}

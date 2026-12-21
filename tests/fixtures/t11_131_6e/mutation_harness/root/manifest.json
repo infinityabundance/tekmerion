@@ -1,0 +1,12 @@
+{
+  "tasks": [
+    {
+      "arch": "arm",
+      "object_path": "object.o",
+      "object_sha256": "d6b3c5e312d982078e442a723d335dac8388d56074638dcfa64b3aff328ddaea",
+      "statement_path": "query.txt",
+      "statement_sha256": "e911a1031eaec2125c1a60756121b11df4aaeb74a8b7f185f61e30511937283f",
+      "task": "arm.demo.DEMO_CORRECT"
+    }
+  ]
+}

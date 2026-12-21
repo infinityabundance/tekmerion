@@ -1,0 +1,131 @@
+=== mutation_harness ===
+CMD mh_generate: ./target/debug/mutation_harness generate --manifest tests/fixtures/t11_131_6e/mutation_harness/root/manifest.json --task arm.demo.DEMO_CORRECT --source tests/fixtures/t11_131_6e/mutation_harness/root/source.S --object tests/fixtures/t11_131_6e/mutation_harness/root/object.o --statement tests/fixtures/t11_131_6e/mutation_harness/root/query.txt
+RESULT mh_generate rc=0 stdout_bytes=7210 stdout_sha256=4388755f5d11a0352b00cf1306258f73f321491c02eb44c5762c894aa502518a stderr_sha256=14b93b8ab4a12f131de887186c0eef45770bd1c90d83a7508a654979fc2237b6
+CHECK mh_generate vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMD mh_fast: ./target/debug/mutation_harness fast --random-cases 8 --manifest tests/fixtures/t11_131_6e/mutation_harness/root/manifest.json --task arm.demo.DEMO_CORRECT --source tests/fixtures/t11_131_6e/mutation_harness/root/source.S --object tests/fixtures/t11_131_6e/mutation_harness/root/object.o --statement tests/fixtures/t11_131_6e/mutation_harness/root/query.txt
+RESULT mh_fast rc=0 stdout_bytes=25414 stdout_sha256=be38b7abe2344940b84db99fa23c4f6db631bbd6b4dccd8e94a0ca6581d50854 stderr_sha256=ccb83140922a956945205a029a19046352e820df39619ffa99d24c4361645a58
+CHECK mh_fast vs fixture: rc_match=true stdout_exact=false stderr_exact=true
+NORM mh_fast: timing_normalized_exact=true norm_sha256=977df4e5e68d69f8ab5a5df4fb01e0bbe8c187385a42150793e400b3bd130e69 fixture_norm_sha256=977df4e5e68d69f8ab5a5df4fb01e0bbe8c187385a42150793e400b3bd130e69
+mh_fast stderr: mutation_harness: fast killed=15/15 survivors=0
+CMD mh_statements: ./target/debug/mutation_harness statements --out-dir .bench/t11_131_6e/demo_final/mh_statements_out --binding-script  --manifest tests/fixtures/t11_131_6e/mutation_harness/root/manifest.json --task arm.demo.DEMO_CORRECT --source tests/fixtures/t11_131_6e/mutation_harness/root/source.S --object tests/fixtures/t11_131_6e/mutation_harness/root/object.o --statement tests/fixtures/t11_131_6e/mutation_harness/root/query.txt
+RESULT mh_statements rc=0 stdout_bytes=1718 stdout_sha256=3fb49b08150aef65d5bddabd3eb616f2c115cca6eec45ad5162f07be21d95550 stderr_sha256=a2bfd3905215559a3922583f4f86dca19334fda3e338987acecf9f9e4c1eac55
+CHECK mh_statements vs fixture: rc_match=true stdout_normalized_exact=true stderr_exact=true
+NORM mh_statements stdout sha256=cc92f9ab399ff42e0fdebde90c5589fd3222218e8de0ed680986f2923119edb8 fixture_sha256=cc92f9ab399ff42e0fdebde90c5589fd3222218e8de0ed680986f2923119edb8 files_present=true,true
+CMD mh_bad: ./target/debug/mutation_harness generate --manifest tests/fixtures/t11_131_6e/mutation_harness/root/bad.json --task arm.demo.DEMO_CORRECT --source tests/fixtures/t11_131_6e/mutation_harness/root/source.S --object tests/fixtures/t11_131_6e/mutation_harness/root/object.o --statement tests/fixtures/t11_131_6e/mutation_harness/root/query.txt
+RESULT mh_bad rc=2 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=f6c1873cbcbf37e0cad688d40c8d18b0b80b4487a48aa89c6a65d513ac220aab
+CHECK mh_bad vs fixture: rc_match=true stdout_exact=false stderr_exact=true
+mh_bad stderr: mutation_harness: refused: malformed-manifest: tests/fixtures/t11_131_6e/mutation_harness/root/bad.json: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+CMD mh_unknown_mutant_rust: ./target/debug/mutation_harness emission --manifest tests/fixtures/t11_131_6e/mutation_harness/root/manifest.json --task arm.demo.DEMO_CORRECT --source tests/fixtures/t11_131_6e/mutation_harness/root/source.S --object tests/fixtures/t11_131_6e/mutation_harness/root/object.o --statement tests/fixtures/t11_131_6e/mutation_harness/root/query.txt --mutant-id NOPE --emitter .bench/t11_131_6e/fake_emit.sh --answer-out .bench/t11_131_6e/demo_final/nope_answer.txt --workdir .bench/t11_131_6e/demo_final/nope_work
+RESULT mh_unknown_mutant_rust rc=2 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=03f702ae01c04175b9499dbeb225d29e47a774b80a0da77bbb3aeaeed4d5c010
+CMD mh_unknown_mutant_py: python3 tools/mutation_harness.py emission --manifest tests/fixtures/t11_131_6e/mutation_harness/root/manifest.json --task arm.demo.DEMO_CORRECT --source tests/fixtures/t11_131_6e/mutation_harness/root/source.S --object tests/fixtures/t11_131_6e/mutation_harness/root/object.o --statement tests/fixtures/t11_131_6e/mutation_harness/root/query.txt --mutant-id NOPE --emitter .bench/t11_131_6e/fake_emit.sh --answer-out .bench/t11_131_6e/demo_final/nope_answer.txt --workdir .bench/t11_131_6e/demo_final/nope_work
+RESULT mh_unknown_mutant_py rc=2 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=03f702ae01c04175b9499dbeb225d29e47a774b80a0da77bbb3aeaeed4d5c010
+CMP mh_unknown_mutant py_vs_rust: rc_exact=true stdout_exact=true stderr_exact=true
+mh_unknown_mutant stderr: mutation_harness: refused: unknown-mutant: NOPE
+CMD mh_kernel_unknown_mutant_rust: ./target/debug/mutation_harness kernel --manifest tests/fixtures/t11_131_6e/mutation_harness/root/manifest.json --task arm.demo.DEMO_CORRECT --source tests/fixtures/t11_131_6e/mutation_harness/root/source.S --object tests/fixtures/t11_131_6e/mutation_harness/root/object.o --statement tests/fixtures/t11_131_6e/mutation_harness/root/query.txt --mutant-id NOPE --answer X --library-dir .bench/t11_131_6e/demo_final/lib --workdir .bench/t11_131_6e/demo_final/kwork
+RESULT mh_kernel_unknown_mutant_rust rc=2 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=03f702ae01c04175b9499dbeb225d29e47a774b80a0da77bbb3aeaeed4d5c010
+CMD mh_kernel_unknown_mutant_py: python3 tools/mutation_harness.py kernel --manifest tests/fixtures/t11_131_6e/mutation_harness/root/manifest.json --task arm.demo.DEMO_CORRECT --source tests/fixtures/t11_131_6e/mutation_harness/root/source.S --object tests/fixtures/t11_131_6e/mutation_harness/root/object.o --statement tests/fixtures/t11_131_6e/mutation_harness/root/query.txt --mutant-id NOPE --answer X --library-dir .bench/t11_131_6e/demo_final/lib --workdir .bench/t11_131_6e/demo_final/kwork
+RESULT mh_kernel_unknown_mutant_py rc=2 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=03f702ae01c04175b9499dbeb225d29e47a774b80a0da77bbb3aeaeed4d5c010
+CMP mh_kernel_unknown_mutant py_vs_rust: rc_exact=true stdout_exact=true stderr_exact=true
+mh_kernel_unknown_mutant stderr: mutation_harness: refused: unknown-mutant: NOPE
+CMD mh_emission_rust: ./target/debug/mutation_harness emission --mutant-id M011 --emitter /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/fake_emit.sh --theorem P_CMUL_DEV_N6_CORRECT --query research/dev-corpus/cmul/query_cmul_dev_n6.txt --cap 128M --timeout 30 --answer-out /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/demo_final/em_rust/answer.txt --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/demo_final/em_rust/work --dev-object-root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/demo_final/em_rust
+RESULT mh_emission_rust rc=0 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=9dd00270097f5484a2d1cd99d9e59012d0caebf2405a6d76055ae3e755615fbe
+CMD mh_emission_py: python3 tools/mutation_harness.py emission --mutant-id M011 --emitter /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/fake_emit.sh --theorem P_CMUL_DEV_N6_CORRECT --query research/dev-corpus/cmul/query_cmul_dev_n6.txt --cap 128M --timeout 30 --answer-out /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/demo_final/em_py/answer.txt --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/demo_final/em_py/work --dev-object-root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/demo_final/em_py
+RESULT mh_emission_py rc=0 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=9dd00270097f5484a2d1cd99d9e59012d0caebf2405a6d76055ae3e755615fbe
+CMP mh_emission py_vs_rust: rc_exact=true stdout_exact=true stderr_exact=true json_normalized_exact=true
+NORM mh_emission normalized_sha256 rust=91517ca74047d664e5100a807e881f08cfb01d87cc003fec0e01e063bad95240 py=91517ca74047d664e5100a807e881f08cfb01d87cc003fec0e01e063bad95240
+EMISSION answer_sha256=c66a4eadc80168289402f17dfee8548b10e5e02dabf594183c0919cd2bca9717 answer_bytes=6 object_sha256=6d5d05b41c7ad2a4e79ce5deec01e9fd2780cfddfb5d64cce9f5f80ae0e3e0f0 emission_rc=0
+mh_emission stderr: mutation_harness: mutant=M011 emission_rc=0 answer_sha256=c66a4eadc80168289402f17dfee8548b10e5e02dabf594183c0919cd2bca9717 bytes=6
+=== sampled_mutation ===
+CMD sm_sample: ./target/debug/sampled_mutation sample
+RESULT sm_sample rc=0 stdout_bytes=93572 stdout_sha256=91f32f66f565585ea64ca2cf744b64d39ed2a69f136b145572e043ac93ccf46d stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CMP sm_sample stdout_vs_fixture_bytes: exact=true fixture_sha256=91f32f66f565585ea64ca2cf744b64d39ed2a69f136b145572e043ac93ccf46d
+CMD sm_sample_out: ./target/debug/sampled_mutation sample --out .bench/t11_131_6e/demo_final/sm_sample_out.json
+RESULT sm_sample_out rc=0 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=e9b96457ee296be31075f46e8e690fd99f1dbbdaf4cf5fabb552108a938395ff
+CMP sm_sample_out written_vs_fixture: exact=true written_sha256=91f32f66f565585ea64ca2cf744b64d39ed2a69f136b145572e043ac93ccf46d
+sm_sample_out stderr: sampled_mutation: wrote .bench/t11_131_6e/demo_final/sm_sample_out.json rows=48 strata=35
+CMD sm_sample_check_rust: ./target/debug/sampled_mutation sample --check tests/fixtures/t11_131_6e/sampled_mutation/sample.json
+RESULT sm_sample_check_rust rc=0 stdout_bytes=67 stdout_sha256=2268e7826de5a82f6689bde3489c42158e86cd8312ef475d2cbb857291e1b780 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CMD sm_sample_check_py: python3 tools/sampled_mutation.py sample --check tests/fixtures/t11_131_6e/sampled_mutation/sample.json
+RESULT sm_sample_check_py rc=0 stdout_bytes=67 stdout_sha256=2268e7826de5a82f6689bde3489c42158e86cd8312ef475d2cbb857291e1b780 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CMP sm_sample_check py_vs_rust: rc_exact=true stdout_exact=true stderr_exact=true
+sm_sample_check stdout: sampled_mutation: sample check OK rows=48 population=246 strata=35
+CMD sm_bad_check_rust: ./target/debug/sampled_mutation sample --check .bench/t11_131_6e/demo_final/sm_bad.json
+RESULT sm_bad_check_rust rc=1 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=769bc0d7a3433f5596e9b6f0a064238d282c1df2e27781ce7c573d23433081cf
+CMD sm_bad_check_py: python3 tools/sampled_mutation.py sample --check .bench/t11_131_6e/demo_final/sm_bad.json
+RESULT sm_bad_check_py rc=1 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=769bc0d7a3433f5596e9b6f0a064238d282c1df2e27781ce7c573d23433081cf
+CMP sm_bad_check py_vs_rust: rc_exact=true stdout_exact=true stderr_norm_exact=true
+sm_bad_check norm stderr: sampled_mutation: sample check FAILED: content differs: <BAD>
+CMD sm_run_check_rust: tools/cap.sh --timeout 300 8G -- env TEKMERION_REPO_ROOT=/mnt/1tb_kingston/Tekmerion ./target/debug/sampled_mutation run --check --out-dir research/experiments/xcii772 --work-dir /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/demo_final/sm_work_rust
+RESULT sm_run_check_rust rc=0 stdout_bytes=77 stdout_sha256=55a992e4c41318cd79066b37cd13a4c0d1a9fd8438dd9e9526f81ee2a719b10a stderr_sha256=0db8d9f697b90223235f63f90055d30990347f9bca9897390dfed9c063718f16
+CMD sm_run_check_py: tools/cap.sh --timeout 300 8G -- env TEKMERION_REPO_ROOT=/mnt/1tb_kingston/Tekmerion python3 tools/sampled_mutation.py run --check --out-dir research/experiments/xcii772 --work-dir /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/demo_final/sm_work_py
+RESULT sm_run_check_py rc=0 stdout_bytes=77 stdout_sha256=55a992e4c41318cd79066b37cd13a4c0d1a9fd8438dd9e9526f81ee2a719b10a stderr_sha256=53d470e1ae0664f671216b5bbeaf71353749a88e6af840397308b4e7f234c41b
+CMP sm_run_check py_vs_rust: rc_exact=true stdout_exact=true
+sm_run_check stdout: sampled_mutation: run check OK sample=48 instruction=293/309 statement=96/96
+=== reserve_populations ===
+CMD rp_write: ./target/debug/reserve_populations --root .bench/t11_131_6e/demo_final/rp_root --write
+RESULT rp_write rc=0 stdout_bytes=311 stdout_sha256=300e93d4e18a95b50a8760f279db47d3c52e867b24fcd2ba49c40adbe09cad30 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CHECK rp_write vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMP rp_write registry_vs_fixture: exact=true sha256=22407a6cbf0cf3089bb770d71390d9a00b2b2685e1cbddc15a2c5973562d9ca5 fixture_sha256=22407a6cbf0cf3089bb770d71390d9a00b2b2685e1cbddc15a2c5973562d9ca5
+CMD rp_check: ./target/debug/reserve_populations --root .bench/t11_131_6e/demo_final/rp_root --check
+RESULT rp_check rc=0 stdout_bytes=121 stdout_sha256=4fec8ebc01cb8464940cc8c39658fb32c24597030378be897611a6fb1bd5eb2e stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CHECK rp_check vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMD rp_select_a: ./target/debug/reserve_populations --root .bench/t11_131_6e/demo_final/rp_root --select A
+RESULT rp_select_a rc=0 stdout_bytes=636 stdout_sha256=cb7abe9a105bb5cae0ea7734096b8912bc6566629f12e5d22e41cad146290d04 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CHECK rp_select_a vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMD rp_select_a_cap2: ./target/debug/reserve_populations --root .bench/t11_131_6e/demo_final/rp_root --select A --cap 2
+RESULT rp_select_a_cap2 rc=0 stdout_bytes=594 stdout_sha256=2a8db08f0a6b7f7d052dd193cc0f9aea31bb1c9b1822ef7016201b261ee32337 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CHECK rp_select_a_cap2 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMD rp_select_a_cap5: ./target/debug/reserve_populations --root .bench/t11_131_6e/demo_final/rp_root --select A --cap 5
+RESULT rp_select_a_cap5 rc=2 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=57c345ae42fe272b957b1d591560420ac30aa8e427ea6940e57d64194c6a57be
+CHECK rp_select_a_cap5 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMD rp_select_a_neg: ./target/debug/reserve_populations --root .bench/t11_131_6e/demo_final/rp_root --select A --cap -1
+RESULT rp_select_a_neg rc=2 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=2687896f5976f1fcedeac2f2d6d2a8dfcd74010925badffcb79070e28cb9b9cf
+CHECK rp_select_a_neg vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMD rp_select_b_no_protocol: ./target/debug/reserve_populations --root .bench/t11_131_6e/demo_final/rp_root --select B
+RESULT rp_select_b_no_protocol rc=2 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=ecb769eb4a1b72effb0072a164cb9c34786e1e2a5875b6b7b00f138d09de8509
+CHECK rp_select_b_no_protocol vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMD rp_tamper_check: ./target/debug/reserve_populations --root .bench/t11_131_6e/demo_final/rp_root --check
+RESULT rp_tamper_check rc=1 stdout_bytes=0 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 stderr_sha256=fc84373bd0f8115d0fe9cd8af7cdc1496a52783c8e462d554831f176da5bf4fe
+rp_tamper_check refusal_expected_present=true stderr: reserve_populations: row assigned B missing from partition B: x86.op00.T00_CORRECT
+CMD rp_real_check_v1: env TEKMERION_REPO_ROOT=/mnt/1tb_kingston/Tekmerion ./target/debug/reserve_populations --check
+RESULT rp_real_check_v1 rc=0 stdout_bytes=121 stdout_sha256=e3370e7a837642ab59d12b12082b0c7f86afc27a43c74521f97ade99acfd69c1 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CHECK rp_real_check_v1 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMD rp_real_check_v2: env TEKMERION_REPO_ROOT=/mnt/1tb_kingston/Tekmerion ./target/debug/reserve_populations --check --registry research/sealed/reserve-populations-v2.json
+RESULT rp_real_check_v2 rc=0 stdout_bytes=161 stdout_sha256=c5b69cfd7ecde28b67009ce62bbc5c49b57fb2c52b47ef8afffebe7c6bae0919 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CHECK rp_real_check_v2 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMD rp_real_check_v3: env TEKMERION_REPO_ROOT=/mnt/1tb_kingston/Tekmerion ./target/debug/reserve_populations --check --registry research/sealed/reserve-populations-v3.json
+RESULT rp_real_check_v3 rc=0 stdout_bytes=161 stdout_sha256=cdb7e1e367b63851eaa6b71f97e78f0435e5f3a9e8048fb85bf0cbcc679a11c9 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CHECK rp_real_check_v3 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMD rp_real_check_v4: env TEKMERION_REPO_ROOT=/mnt/1tb_kingston/Tekmerion ./target/debug/reserve_populations --check --registry research/sealed/reserve-populations-v4.json
+RESULT rp_real_check_v4 rc=0 stdout_bytes=161 stdout_sha256=310a2ac031a290167050ed29dda3b1ee666392ac73a644a280acfb52cc2f5e5d stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CHECK rp_real_check_v4 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMD rp_real_rederive_v4: env TEKMERION_REPO_ROOT=/mnt/1tb_kingston/Tekmerion ./target/debug/reserve_populations --rederive-v4-report -
+RESULT rp_real_rederive_v4 rc=0 stdout_bytes=50779 stdout_sha256=db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CHECK rp_real_rederive_v4 vs fixture: rc_match=true stdout_exact=true stderr_exact=true
+CMD rp_v1_py: python3 tools/reserve_populations.py --root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/demo_final/rp_v1_py --schema-version v1 --write
+RESULT rp_v1_py rc=0 stdout_bytes=311 stdout_sha256=300e93d4e18a95b50a8760f279db47d3c52e867b24fcd2ba49c40adbe09cad30 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CMD rp_v1_rust: ./target/debug/reserve_populations --root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/demo_final/rp_v1_rust --schema-version v1 --write
+RESULT rp_v1_rust rc=0 stdout_bytes=311 stdout_sha256=300e93d4e18a95b50a8760f279db47d3c52e867b24fcd2ba49c40adbe09cad30 stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CMP rp_v1 py_vs_rust: rc_exact=true stdout_exact=true stderr_exact=true
+CMP rp_v1 registry py_vs_rust: exact=true rust_sha256=22407a6cbf0cf3089bb770d71390d9a00b2b2685e1cbddc15a2c5973562d9ca5 py_sha256=22407a6cbf0cf3089bb770d71390d9a00b2b2685e1cbddc15a2c5973562d9ca5
+CMD rp_v4_py: python3 tools/reserve_populations.py --root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/demo_final/rp_v4_py --schema-version v4 --write
+RESULT rp_v4_py rc=0 stdout_bytes=314 stdout_sha256=85682e4c6c7e1b821bfe2a8cba490dc9cbe1093e93681da191c3dfcfd60ceede stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CMD rp_v4_rust: ./target/debug/reserve_populations --root /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6e/demo_final/rp_v4_rust --schema-version v4 --write
+RESULT rp_v4_rust rc=0 stdout_bytes=314 stdout_sha256=85682e4c6c7e1b821bfe2a8cba490dc9cbe1093e93681da191c3dfcfd60ceede stderr_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CMP rp_v4 py_vs_rust: rc_exact=true stdout_exact=true stderr_exact=true
+CMP rp_v4 registry py_vs_rust: exact=true rust_sha256=5cd10959f9d72f1326a96e0985b5823a645c5ce66c5024dbb1efb40581ec7a73 py_sha256=5cd10959f9d72f1326a96e0985b5823a645c5ce66c5024dbb1efb40581ec7a73
+=== CLI arg/help exit-code matrix ===
+CLI mh_help: py_rc=0 rust_rc=0 rc_match=true stderr_exact=true
+CLI mh_bogus_cmd: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI mh_unknown_opt: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI mh_missing_val: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI sm_help: py_rc=0 rust_rc=0 rc_match=true stderr_exact=true
+CLI sm_bogus_cmd: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI sm_unknown_opt: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI sm_unknown_opt_val: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI sm_missing_val: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI rp_help: py_rc=0 rust_rc=0 rc_match=true stderr_exact=true
+CLI rp_unknown_opt: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI rp_missing_val: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI rp_bad_choice: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false
+CLI rp_exclusive: py_rc=2 rust_rc=2 rc_match=true stderr_exact=false

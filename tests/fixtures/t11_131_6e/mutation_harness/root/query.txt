@@ -1,0 +1,8 @@
+`!z c x a pc.
+        nonoverlapping (word pc,0x20) (z,8 * 1)
+        ==> ensures arm
+             (\s. C_ARGUMENTS [z; c; x] s /\ bignum_from_memory (x,1) s = a)
+             (\s. (a < 2 EXP 320
+                   ==> bignum_from_memory (z,6) s =
+                       (val c * a) MOD p_cmul_dev_n6))
+             (MAYCHANGE [PC])`

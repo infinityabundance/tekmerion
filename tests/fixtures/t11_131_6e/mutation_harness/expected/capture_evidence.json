@@ -1,0 +1,127 @@
+[
+  {
+    "input": {
+      "cap_fired": false,
+      "rc": 0,
+      "stderr": "",
+      "stdout": "===VERDICT=== status=checked theorem=P_CORRECT conclusion_sha256=aa hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=bb\nsealed: CHECKED: kernel rc=0, adjudicator rc=0\n"
+    },
+    "output": {
+      "adjudicator_rejected": false,
+      "cap_fired": false,
+      "cap_refusal": false,
+      "checked_line": true,
+      "compile_failed": false,
+      "has_verdict_checked": true,
+      "killed": false,
+      "link_failed": false,
+      "pre_kernel_refusal": false,
+      "refused_line": false,
+      "sealed_capture_rc": 0,
+      "status": "accepted_false_mutant_defect",
+      "stderr_tail": "",
+      "stdout_tail": "===VERDICT=== status=checked theorem=P_CORRECT conclusion_sha256=aa hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=bb\nsealed: CHECKED: kernel rc=0, adjudicator rc=0\n",
+      "tactic_exception": false
+    }
+  },
+  {
+    "input": {
+      "cap_fired": false,
+      "rc": 5,
+      "stderr": "Rejection: TacticException\nsealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)\n",
+      "stdout": ""
+    },
+    "output": {
+      "adjudicator_rejected": true,
+      "cap_fired": false,
+      "cap_refusal": false,
+      "checked_line": false,
+      "compile_failed": false,
+      "has_verdict_checked": false,
+      "killed": true,
+      "link_failed": false,
+      "pre_kernel_refusal": false,
+      "refused_line": true,
+      "sealed_capture_rc": 5,
+      "status": "killed_kernel_or_adjudicator",
+      "stderr_tail": "Rejection: TacticException\nsealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)\n",
+      "stdout_tail": "",
+      "tactic_exception": false
+    }
+  },
+  {
+    "input": {
+      "cap_fired": false,
+      "rc": 3,
+      "stderr": "cap.sh: cannot set RLIMIT_AS to 16777216K; refusing to run uncapped\n",
+      "stdout": ""
+    },
+    "output": {
+      "adjudicator_rejected": false,
+      "cap_fired": false,
+      "cap_refusal": true,
+      "checked_line": false,
+      "compile_failed": false,
+      "has_verdict_checked": false,
+      "killed": false,
+      "link_failed": false,
+      "pre_kernel_refusal": false,
+      "refused_line": false,
+      "sealed_capture_rc": 3,
+      "status": "blocked_cap_or_timeout",
+      "stderr_tail": "cap.sh: cannot set RLIMIT_AS to 16777216K; refusing to run uncapped\n",
+      "stdout_tail": "",
+      "tactic_exception": false
+    }
+  },
+  {
+    "input": {
+      "cap_fired": false,
+      "rc": 4,
+      "stderr": "sealed: refused: query sha256 11 does not match the sealed query 22\n",
+      "stdout": ""
+    },
+    "output": {
+      "adjudicator_rejected": false,
+      "cap_fired": false,
+      "cap_refusal": false,
+      "checked_line": false,
+      "compile_failed": false,
+      "has_verdict_checked": false,
+      "killed": false,
+      "link_failed": false,
+      "pre_kernel_refusal": true,
+      "refused_line": false,
+      "sealed_capture_rc": 4,
+      "status": "blocked_pre_kernel_refusal",
+      "stderr_tail": "sealed: refused: query sha256 11 does not match the sealed query 22\n",
+      "stdout_tail": "",
+      "tactic_exception": false
+    }
+  },
+  {
+    "input": {
+      "cap_fired": false,
+      "rc": 1,
+      "stderr": "some unrelated error\n",
+      "stdout": ""
+    },
+    "output": {
+      "adjudicator_rejected": false,
+      "cap_fired": false,
+      "cap_refusal": false,
+      "checked_line": false,
+      "compile_failed": false,
+      "has_verdict_checked": false,
+      "killed": false,
+      "link_failed": false,
+      "pre_kernel_refusal": false,
+      "refused_line": false,
+      "sealed_capture_rc": 1,
+      "status": "blocked_ambiguous",
+      "stderr_tail": "some unrelated error\n",
+      "stdout_tail": "",
+      "tactic_exception": false
+    }
+  }
+]

@@ -1174,7 +1174,7 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   `freeze_sealed_engine.py` and related assurance scripts to Rust; keep sealed
   evidence untouched and parity tests. *Acceptance:* ported modules/tests/
   receipts; pushed/mirrored.
-  **Progress (XCII.802, parts 1–4):** part 1 ported 26 corpus/sealed/template
+  **Progress (XCII.802, parts 1–5):** part 1 ported 26 corpus/sealed/template
   files with 24 binaries, shared modules and 28 parity tests; part 2 ported 13
   more (sealed selectors/classifiers, reserve scope/classifier, sealed/
   frozen/manifest builders, refusal census, spend gate, self-containment
@@ -1193,6 +1193,11 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   `dev_corpus_tomont`, `dev_corpus_tomont_real`) byte-identically with 7
   parity tests; inventory `ported 206`, `pending 116` (`T11.131.6` pending 16).
   Receipt `t11_131_6d-rust-dev-corpus-generators.md`.
+  Part 5 ported `mutation_harness`, `sampled_mutation`, `reserve_populations`
+  and shared counterexample support with 7 parity tests; inventory `ported
+  209`, `pending 113` (`T11.131.6` pending 13). `template_provenance`,
+  `redteam_corpus`, `redteam_pipeline` retain explicit blockers; receipt
+  `t11_131_6e-rust-mutation-redteam-reserve-template.md`.
 
 - [ ] **T11.131.7 (P1) Port remaining arithmetic/proof/experiment Python
   scripts and dev prototypes.** Port `modular_arith.py`, `product_lattice*.py`,

@@ -1,0 +1,1 @@
+mutation_harness: refused: malformed-manifest: tests/fixtures/t11_131_6e/mutation_harness/root/bad.json: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)

@@ -1,0 +1,6 @@
+wrote research/sealed/reserve-populations.json
+registry_sha256 22407a6cbf0cf3089bb770d71390d9a00b2b2685e1cbddc15a2c5973562d9ca5
+counts total=33 assigned_A=5 assigned_B=28 eligible_A=5 eligible_B=0 spendable_total=5 reserve_spent_this_operation=0
+population A count=5
+population B count=28
+spend_permitted false

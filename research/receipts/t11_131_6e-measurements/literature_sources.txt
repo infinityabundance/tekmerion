@@ -1,0 +1,37 @@
+Literature consulted for T11.131.6e (mutation testing, red-team/adversarial methodology, provenance modelling)
+
+Access date: 2026-12-21. Lookups were documentation-only; no external code or data was committed.
+
+1. Wikipedia, "Mutation testing", oldid 1392387244 (last edited 19 December 2026, 14:20 UTC; page rendered with Parsoid).
+   URL: https://en.wikipedia.org/w/index.php?title=Mutation_testing&oldid=1392387244
+   Relevant content actually retrieved: defines a mutant as a small program change, defines killing a mutant
+   (test detects the changed behaviour), mutation score as killed/total, mutation operators (statement
+   deletion, value and decision mutation), equivalent and subsumed mutants, weak vs strong mutation, and
+   cites DeMillo, Lipton and Sayward, "Hints on test data selection: Help for the practicing programmer",
+   IEEE Computer 11(4):34-41, April 1978 and Jia and Harman, "An Analysis and Survey of the Development of
+   Mutation Testing", IEEE Transactions on Software Engineering 37(5):649-678, doi:10.1109/TSE.2010.62.
+   Relevance to this batch: informed the mutation_harness mutant/killing/fast-score terminology and the
+   sampled_mutation stratified sampling/aggregation semantics (documentation only; the implementation
+   itself is a direct port of the repository's Python prototype and fixtures).
+
+2. W3C, "PROV-O: The PROV Ontology", W3C Recommendation 30 April 2013.
+   URL: https://www.w3.org/TR/prov-o/ (this version: http://www.w3.org/TR/2013/REC-prov-o-20130430/)
+   Editors: Timothy Lebo, Satya Sahoo, Deborah McGuinness. Relevant content actually retrieved:
+   PROV-O expresses the PROV Data Model in OWL2; Starting Point terms Entity, Activity and Agent;
+   properties prov:wasGeneratedBy, prov:used, prov:wasDerivedFrom, prov:wasAttributedTo,
+   prov:wasAssociatedWith, prov:qualifiedGeneration and related qualification terms.
+   Relevance to this batch: provenance concepts for the pending template_provenance.py port (construction
+   records/tag propagation) and the receipt/evidence chain; only consulted as background.
+
+3. NIST Special Publication 800-115, "Technical Guide to Information Security Testing and Assessment",
+   September 2008 (SP 800-115, supersedes SP 800-42). Authors: Karen Scarfone, Murugiah Souppaya,
+   Amanda Cody, Angela Orebaugh. DOI: https://doi.org/10.6028/NIST.SP.800-115
+   URL retrieved: https://csrc.nist.gov/pubs/sp/800/115/final
+   Relevant content actually retrieved: guide for planning and conducting technical information security
+   tests and examinations, analyzing findings, and developing mitigation strategies; keywords include
+   penetration testing, security assessment, security testing, vulnerability scanning; publication date
+   September 2008. Relevance to this batch: background framing for the pending red-team suite ports
+   (redteam_corpus.py and redteam_pipeline.py), whose Python sources were inspected only to determine
+   their pending dependencies; no red-team campaign was executed in this batch.
+
+No external source code, datasets, or downloads were incorporated into the repository.
