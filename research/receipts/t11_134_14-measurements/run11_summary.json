@@ -1,0 +1,454 @@
+{
+  "schema": "tekmerion.branch-obstruction-summary/1",
+  "counts": {
+    "atoms": 295,
+    "bad": 16,
+    "bounds": 590,
+    "forced": 120,
+    "provenance": "read-directly-and-derived-counts",
+    "residual_binary_bitval_atoms": 12,
+    "residual_nonbinary_bad_atoms": 4,
+    "residual_select_flag_atoms": 0,
+    "rows": 305,
+    "select_flag_rows": 3,
+    "split": 12
+  },
+  "expectation_check": {
+    "expectation": "one/two 6-limb carry chains plus a select flag",
+    "matches": false,
+    "reason": "residual binary atoms lie in 7 distinct carry components with sizes [9, 9, 6, 9, 9, 6, 9] (expected at most two 6-carry chains); 0 residual binary atom(s) participate in select-flag pairs",
+    "residual_component_count": 7,
+    "residual_component_sizes": [
+      9,
+      9,
+      6,
+      9,
+      9,
+      6,
+      9
+    ],
+    "residual_select_flag_count": 0
+  },
+  "select_flag_rows": [
+    {
+      "row": 275,
+      "atoms": [
+        22,
+        0
+      ]
+    },
+    {
+      "row": 276,
+      "atoms": [
+        147,
+        131
+      ]
+    },
+    {
+      "row": 277,
+      "atoms": [
+        229,
+        213
+      ]
+    }
+  ],
+  "residual_binary_names": [
+    "&(bitval carry_s156)",
+    "&(bitval carry_s125)",
+    "&(bitval carry_s106)",
+    "&(bitval carry_s94)",
+    "&(bitval carry_s63)",
+    "&(bitval carry_s46)",
+    "&(bitval carry_s45)",
+    "&(bitval carry_s42)",
+    "&(bitval carry_s34)",
+    "&(bitval carry_s30)",
+    "&(bitval carry_s33)",
+    "&(bitval carry_s32)"
+  ],
+  "residual_nonbinary_names": [
+    "&(val a_2)",
+    "&(val a_1)",
+    "&(val (word_ushr sum_s23 32))",
+    "&(val a_5)"
+  ],
+  "linear_algebra": {
+    "matrix": {
+      "columns": 12,
+      "left_nullity": 9,
+      "rank": 12,
+      "rows": 21
+    },
+    "basis_dimension": 9,
+    "basis_all_verified_exact": true,
+    "basis_all_cancel_carry_columns": true,
+    "basis_all_cancel_select_flag_columns": true,
+    "basis_combined_rows_distinct_atom_count": 51,
+    "basis_entries": [
+      {
+        "index": 0,
+        "rows": [
+          24,
+          25
+        ],
+        "combined_atom_count": 6,
+        "carry_columns_zero": true,
+        "select_flag_columns_zero": true,
+        "exact_recomputation_verified": true
+      },
+      {
+        "index": 1,
+        "rows": [
+          43,
+          44
+        ],
+        "combined_atom_count": 6,
+        "carry_columns_zero": true,
+        "select_flag_columns_zero": true,
+        "exact_recomputation_verified": true
+      },
+      {
+        "index": 2,
+        "rows": [
+          55,
+          56
+        ],
+        "combined_atom_count": 7,
+        "carry_columns_zero": true,
+        "select_flag_columns_zero": true,
+        "exact_recomputation_verified": true
+      },
+      {
+        "index": 3,
+        "rows": [
+          62,
+          63
+        ],
+        "combined_atom_count": 7,
+        "carry_columns_zero": true,
+        "select_flag_columns_zero": true,
+        "exact_recomputation_verified": true
+      },
+      {
+        "index": 4,
+        "rows": [
+          81,
+          82
+        ],
+        "combined_atom_count": 8,
+        "carry_columns_zero": true,
+        "select_flag_columns_zero": true,
+        "exact_recomputation_verified": true
+      },
+      {
+        "index": 5,
+        "rows": [
+          91,
+          92,
+          93,
+          94
+        ],
+        "combined_atom_count": 13,
+        "carry_columns_zero": true,
+        "select_flag_columns_zero": true,
+        "exact_recomputation_verified": true
+      },
+      {
+        "index": 6,
+        "rows": [
+          98,
+          99,
+          100,
+          101,
+          102
+        ],
+        "combined_atom_count": 13,
+        "carry_columns_zero": true,
+        "select_flag_columns_zero": true,
+        "exact_recomputation_verified": true
+      },
+      {
+        "index": 7,
+        "rows": [
+          24,
+          125
+        ],
+        "combined_atom_count": 2,
+        "carry_columns_zero": true,
+        "select_flag_columns_zero": true,
+        "exact_recomputation_verified": true
+      },
+      {
+        "index": 8,
+        "rows": [
+          24,
+          141
+        ],
+        "combined_atom_count": 4,
+        "carry_columns_zero": true,
+        "select_flag_columns_zero": true,
+        "exact_recomputation_verified": true
+      }
+    ],
+    "proposal": {
+      "available": true,
+      "cancellation_columns": [
+        {
+          "atom": 0,
+          "name": "&(bitval carry_s198)"
+        },
+        {
+          "atom": 22,
+          "name": "&(bitval carry_s187)"
+        },
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 109,
+          "name": "&(bitval carry_s125)"
+        },
+        {
+          "atom": 131,
+          "name": "&(bitval carry_s108)"
+        },
+        {
+          "atom": 136,
+          "name": "&(bitval carry_s106)"
+        },
+        {
+          "atom": 147,
+          "name": "&(bitval carry_s97)"
+        },
+        {
+          "atom": 152,
+          "name": "&(bitval carry_s94)"
+        },
+        {
+          "atom": 196,
+          "name": "&(bitval carry_s63)"
+        },
+        {
+          "atom": 213,
+          "name": "&(bitval carry_s48)"
+        },
+        {
+          "atom": 218,
+          "name": "&(bitval carry_s46)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 223,
+          "name": "&(bitval carry_s42)"
+        },
+        {
+          "atom": 229,
+          "name": "&(bitval carry_s37)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 236,
+          "name": "&(bitval carry_s30)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        },
+        {
+          "atom": 240,
+          "name": "&(bitval carry_s32)"
+        }
+      ],
+      "cancels_all_carry_columns": true,
+      "cancels_all_select_flag_columns": true,
+      "denominator": "4294967296",
+      "in_left_nullspace_of_carry_columns": false,
+      "kind": "affine_row_combination_cancelling_residual_carries_and_select_flags",
+      "matches_computed_left_nullspace_basis": false,
+      "note": "This combination is an affine solution of y^T M = -r_carries for the residual equation, not a homogeneous left-nullspace vector unless the residual carry projection is zero.",
+      "remaining_bad_binary_count": 7,
+      "remaining_bad_count": 27,
+      "remaining_constant_bad_mod_candidate": false,
+      "row_multipliers": [
+        {
+          "multiplier": "-9173994463960286046940606817618134405314682258146517593522219314132195269349603960094215367017918531371008",
+          "row": 24
+        },
+        {
+          "multiplier": "-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088",
+          "row": 43
+        },
+        {
+          "multiplier": "-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088",
+          "row": 55
+        },
+        {
+          "multiplier": "-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088",
+          "row": 62
+        },
+        {
+          "multiplier": "-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088",
+          "row": 81
+        },
+        {
+          "multiplier": "6243497102085661910846717256496461278501730475091444938294287711987625377096256143333283198255126956854192558426180007496631755736575098621001728",
+          "row": 92
+        },
+        {
+          "multiplier": "-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088",
+          "row": 93
+        },
+        {
+          "multiplier": "2124551971761729197589389701150350300167889273884360857866940431471861532334491217127528774353336709516060645027392228586100369746296817104847850059184471673571535364464001646359216128",
+          "row": 98
+        },
+        {
+          "multiplier": "115172193167121443259834979995182346858672640608828758704288264964971341301301481096235782158466641935361392130436507688684495142952927632864845410921506176485031936",
+          "row": 99
+        },
+        {
+          "multiplier": "338460656099411295037821607203008319391781127878501286348237572703417980694734892381173969192078864526864858720065025310982143",
+          "row": 101
+        }
+      ],
+      "verified_exact": true
+    },
+    "residual_cancellation": {
+      "relevant_row_count": 44,
+      "solution_scale_denominator": "4294967296",
+      "row_multipliers": [
+        {
+          "multiplier": "-9173994463960286046940606817618134405314682258146517593522219314132195269349603960094215367017918531371008",
+          "row": 24
+        },
+        {
+          "multiplier": "-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088",
+          "row": 43
+        },
+        {
+          "multiplier": "-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088",
+          "row": 55
+        },
+        {
+          "multiplier": "-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088",
+          "row": 62
+        },
+        {
+          "multiplier": "-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088",
+          "row": 81
+        },
+        {
+          "multiplier": "6243497102085661910846717256496461278501730475091444938294287711987625377096256143333283198255126956854192558426180007496631755736575098621001728",
+          "row": 92
+        },
+        {
+          "multiplier": "-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088",
+          "row": 93
+        },
+        {
+          "multiplier": "2124551971761729197589389701150350300167889273884360857866940431471861532334491217127528774353336709516060645027392228586100369746296817104847850059184471673571535364464001646359216128",
+          "row": 98
+        },
+        {
+          "multiplier": "115172193167121443259834979995182346858672640608828758704288264964971341301301481096235782158466641935361392130436507688684495142952927632864845410921506176485031936",
+          "row": 99
+        },
+        {
+          "multiplier": "338460656099411295037821607203008319391781127878501286348237572703417980694734892381173969192078864526864858720065025310982143",
+          "row": 101
+        }
+      ],
+      "verification": {
+        "all_carry_columns_cancelled": true,
+        "all_select_flag_columns_cancelled": true,
+        "carry_columns_remaining": [],
+        "divisibility": {
+          "all_coefficients_divisible": false,
+          "available": true,
+          "bad_terms": 4,
+          "candidate_modulus": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+          "candidate_source": "gcd of recorded residual coefficients on non-bad atoms",
+          "constant_divisible": true,
+          "nonbad_terms": 34,
+          "nonbad_terms_divisible": 11
+        },
+        "exact_recomputation_identity": true,
+        "integer_rounding": {
+          "coefficient_gcd": "1",
+          "constant_divisible_by_coefficient_gcd": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "method": "exact lcm denominator clearing, coefficient-gcd normalisation, and constant-divisibility check",
+          "primitive_atom_count": 38,
+          "primitive_constant": "3121748550315992230873906245762255381753527186095802992270942163108803762409128385402889027652479188375144115921830654901848714659063671566630912"
+        },
+        "new_residual_atom_count": 38,
+        "new_residual_constant": "3121748550315992230873906245762255381753527186095802992270942163108803762409128385402889027652479188375144115921830654901848714659063671566630912",
+        "remaining_bad_binary_count": 7,
+        "remaining_bad_classification_source": "all nonzero residual coefficients modulo the derivation candidate modulus",
+        "remaining_bad_count": 27,
+        "remaining_bad_nonbinary_count": 20,
+        "remaining_constant_bad_mod_candidate": false,
+        "scaled_residual_plus_combination_equals_new_residual": true,
+        "select_flag_columns_remaining": [],
+        "remaining_original_bad_count": 4
+      }
+    },
+    "basis_application_unit_elim": {
+      "available": true,
+      "remaining_bad_binary_atoms": [
+        {
+          "atom": 34,
+          "name": "&(bitval carry_s182)"
+        },
+        {
+          "atom": 14,
+          "name": "&(bitval carry_s192)"
+        },
+        {
+          "atom": 39,
+          "name": "&(bitval carry_s179)"
+        },
+        {
+          "atom": 18,
+          "name": "&(bitval carry_s190)"
+        },
+        {
+          "atom": 41,
+          "name": "&(bitval carry_s178)"
+        },
+        {
+          "atom": 0,
+          "name": "&(bitval carry_s198)"
+        }
+      ],
+      "remaining_bad_binary_count": 6,
+      "remaining_bad_classification_source": "all nonzero residual coefficients modulo the derivation candidate modulus",
+      "remaining_bad_count": 10,
+      "remaining_constant_bad_mod_candidate": true,
+      "remaining_residual_binary_atoms": [],
+      "remaining_residual_binary_count": 0,
+      "residual_atom_count": 18,
+      "residual_constant": "84162174424773976115855838126082058648805436845113195655402341535402861324405228578256514054556904451027608382021796303084495929355674943887489329631852181021793937708635362846777601448904209649641202338154676224",
+      "rows_added": 9,
+      "rows_remaining": 80,
+      "unit_elim_pivots": 234
+    },
+    "answer": {
+      "answer": "yes: the exact proposed row combination cancels every residual carry column and every detected select-flag column under exact recomputation; the proposal is an affine particular solution distinct from the homogeneous left-nullspace basis because the residual carry projection is nonzero. The resulting residual still has 27 bad atom(s) modulo the candidate modulus (7 binary bitval, constant_bad=false), so this combination alone does not close the branch",
+      "basis_verified_exact": true,
+      "cancels_all_carry_columns": true,
+      "cancels_all_select_flag_columns": true,
+      "homogeneous_basis_cancels_all_carry_columns": true,
+      "homogeneous_basis_cancels_all_select_flag_columns": true,
+      "matches_computed_left_nullspace_basis": false
+    }
+  }
+}

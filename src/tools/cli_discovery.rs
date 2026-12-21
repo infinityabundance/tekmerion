@@ -134,11 +134,12 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
     },
     CommandHelp {
         name: "explain",
-        summary: "Explain a committed failure/obstruction id (exact id or unique prefix) from research/failures as compact tekmerion.obstruction-explanation/1 with five-question diagnostic.",
-        usage: "tekmerion explain <obstruction-id> [--dependencies] [--search <text>] [--format human|json|ndjson]",
-        arguments: &["<obstruction-id>: exact id or unique prefix in research/failures"],
+        summary: "Explain a committed failure/obstruction id (exact id or unique prefix) from research/failures as compact tekmerion.obstruction-explanation/1 with five-question diagnostic, or explain a committed branch dump with exact carry-column linear algebra.",
+        usage: "tekmerion explain <obstruction-id> [--dependencies] [--branch-dump <path>] [--search <text>] [--format human|json|ndjson]",
+        arguments: &["<obstruction-id>: exact id or unique prefix in research/failures (or --branch-dump <path>)"],
         options: &[
             "--dependencies",
+            "--branch-dump <path>",
             "--search <text>",
             "--format <human|json|ndjson>",
             "--json",
@@ -161,12 +162,14 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
         examples: &[
             "tekmerion explain 0180002735f9 --format json",
             "tekmerion explain b893cbf384f --dependencies --json",
+            "tekmerion explain --branch-dump research/receipts/t11_126_11-measurements/run11_dump.txt --format json",
         ],
         notes: &[
             "content-address integrity is checked against the committed failure store; no Python is invoked",
             "unrecorded fields are explicit null/unknown with a reason; established facts and predicted/derived consequences are labelled separately and no optimality is claimed",
             "unknown ids fail closed with not-found (exit 3); ambiguous prefixes fail closed with invalid-input (exit 2)",
             "--dependencies includes committed record dependencies, committed links, matched coverage rows, the target task ledger and frontier capability prerequisites (labelled established vs predicted)",
+            "--branch-dump <path> reads a committed branch dump natively (bounded, deterministic, no Python) and adds structural residual bitval/carry-chain classification plus exact carry-column left-nullspace and row-combination verification; diagnostic only, not on the verdict path",
         ],
     },
     CommandHelp {

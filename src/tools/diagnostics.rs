@@ -666,7 +666,7 @@ fn command_flags(sub: &str) -> Option<(&'static [&'static str], &'static [&'stat
                 "--detach",
             ],
         )),
-        "explain" => Some((&["--search"], &["--dependencies"])),
+        "explain" => Some((&["--search", "--branch-dump"], &["--dependencies"])),
         "diagnostics" => Some((&["--search"], &[])),
         "deps" => Some((&[], &[])),
         "coverage" => Some((

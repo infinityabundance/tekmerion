@@ -1,0 +1,35 @@
+branch obstruction research/receipts/t11_126_11-measurements/run11_dump.txt
+  schema: tekmerion.obstruction-explanation/1  record_class: branch_dump
+  dump: sha256=f1948bcb5d24789f2f6949ec0d39172f5d18d1f69559f6be4ad801d68092e6a0 bytes=44739 tag=split_refuse
+  counts: atoms=295 rows=305 bounds=590 bad=16 split=12 residual_binary=12 residual_nonbinary=4 select_flag_rows=3 residual_select_flags=0
+  expectation_check: matches=false reason=residual binary atoms lie in 7 distinct carry components with sizes [9, 9, 6, 9, 9, 6, 9] (expected at most two 6-carry chains); 0 residual binary atom(s) participate in select-flag pairs
+  select_flags: rows=3
+  residual binary bitval atoms (12):
+    atom 66 &(bitval carry_s156) classification=residual_binary_bitval_carry select_flag=false component=5 distances=2/6 out_links=1 in_links=1
+    atom 109 &(bitval carry_s125) classification=residual_binary_bitval_carry select_flag=false component=9 distances=3/5 out_links=1 in_links=1
+    atom 136 &(bitval carry_s106) classification=residual_binary_bitval_carry select_flag=false component=12 distances=3/4 out_links=1 in_links=1
+    atom 152 &(bitval carry_s94) classification=residual_binary_bitval_carry select_flag=false component=13 distances=4/4 out_links=2 in_links=1
+    atom 196 &(bitval carry_s63) classification=residual_binary_bitval_carry select_flag=false component=17 distances=5/2 out_links=1 in_links=1
+    atom 218 &(bitval carry_s46) classification=residual_binary_bitval_carry select_flag=false component=20 distances=3/4 out_links=1 in_links=1
+    atom 220 &(bitval carry_s45) classification=residual_binary_bitval_carry select_flag=false component=20 distances=4/3 out_links=1 in_links=1
+    atom 223 &(bitval carry_s42) classification=residual_binary_bitval_carry select_flag=false component=20 distances=5/2 out_links=1 in_links=1
+    atom 234 &(bitval carry_s34) classification=residual_binary_bitval_carry select_flag=false component=21 distances=4/4 out_links=2 in_links=1
+    atom 236 &(bitval carry_s30) classification=residual_binary_bitval_carry select_flag=false component=21 distances=5/3 out_links=1 in_links=1
+    atom 237 &(bitval carry_s33) classification=residual_binary_bitval_carry select_flag=false component=21 distances=5/2 out_links=1 in_links=1
+    atom 240 &(bitval carry_s32) classification=residual_binary_bitval_carry select_flag=false component=21 distances=6/1 out_links=0 in_links=1
+  residual nonbinary bad atoms (4):
+    atom 235 &(val a_2) kind=input_limb
+    atom 238 &(val a_1) kind=input_limb
+    atom 243 &(val (word_ushr sum_s23 32)) kind=word_or_mask_operation
+    atom 253 &(val a_5) kind=input_limb
+  linear_algebra: rows=21 columns=12 rank=12 left_nullity=9
+  basis: dimension=9 emitted=9 omitted=0 all_verified_exact=true all_cancel_carry_columns=true all_cancel_select_flag_columns=true
+  proposal: kind=affine_row_combination_cancelling_residual_carries_and_select_flags available=true verified_exact=true cancels_carries=true cancels_select_flags=true matches_basis=false remaining_bad=27 remaining_binary=7
+    row_multipliers: [{"multiplier":"-9173994463960286046940606817618134405314682258146517593522219314132195269349603960094215367017918531371008","row":24},{"multiplier":"-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088","row":43},{"multiplier":"-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088","row":55},{"multiplier":"-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088","row":62},{"multiplier":"-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088","row":81},{"multiplier":"6243497102085661910846717256496461278501730475091444938294287711987625377096256143333283198255126956854192558426180007496631755736575098621001728","row":92},{"multiplier":"-6243497102085661911015947584546166926020641278691881104471720497649152930685857015264119718556513470576888054590823907748388658528576721112793088","row":93},{"multiplier":"2124551971761729197589389701150350300167889273884360857866940431471861532334491217127528774353336709516060645027392228586100369746296817104847850059184471673571535364464001646359216128","row":98},{"multiplier":"115172193167121443259834979995182346858672640608828758704288264964971341301301481096235782158466641935361392130436507688684495142952927632864845410921506176485031936","row":99},{"multiplier":"338460656099411295037821607203008319391781127878501286348237572703417980694734892381173969192078864526864858720065025310982143","row":101}]
+  basis_application_unit_elim: available=true rows_added=9 pivot_count=234 residual_atoms=18 remaining_bad=10 remaining_bad_bitvals=6 remaining_original_residual_bitvals=0 constant_bad=true
+  answer: yes: the exact proposed row combination cancels every residual carry column and every detected select-flag column under exact recomputation; the proposal is an affine particular solution distinct from the homogeneous left-nullspace basis because the residual carry projection is nonzero. The resulting residual still has 27 bad atom(s) modulo the candidate modulus (7 binary bitval, constant_bad=false), so this combination alone does not close the branch
+  diagnostic: code=TKM-O1002 outcome=INCONCLUSIVE
+    what_happened: branch dump research/receipts/t11_126_11-measurements/run11_dump.txt has 12 residual binary bitval atom(s) listed for splitting (tag=split_refuse) and 4 residual non-binary bad atom(s); the bounded linear combination check was computed exactly
+    why: branch-dump.split-refuse
+    what_remains_valid: the committed dump file is read only; its exact rows, bounds, residual and bad sets remain available for replay
+    what_next: inspect the exact carry-column basis and verified row combination; decide offline whether a general linear-elimination step closes the residual before splitting

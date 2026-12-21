@@ -2375,6 +2375,11 @@ pub fn ai_contract_json() -> Json {
             "explain only: include committed dependency/capability links for the obstruction or its matched target (record dependencies, committed links, coverage row, task ledger, frontier capability prerequisites), labelled established vs predicted",
             "explain",
         ),
+        (
+            "--branch-dump <path>",
+            "explain only: read a committed branch dump natively (bounded, deterministic) and add structural residual bitval/carry-chain classification plus exact carry-column left-nullspace and row-combination verification; diagnostic only, not on the verdict path",
+            "explain",
+        ),
     ];
     let flag_items: Vec<Json> = flags
         .iter()
@@ -2452,6 +2457,7 @@ pub fn ai_contract_json() -> Json {
         }
         if command == "explain" {
             flags.push("--dependencies");
+            flags.push("--branch-dump");
         }
         support_matrix.insert(
             command.to_string(),

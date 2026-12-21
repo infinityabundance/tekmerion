@@ -21,6 +21,7 @@ use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::Duration;
 
+use tekmerion::tools::branch_explain;
 use tekmerion::tools::cli_config::{self, ColorChoice, LoadedConfig, ProfileSettings};
 use tekmerion::tools::cli_contract::{self, OutputControl};
 use tekmerion::tools::cli_discovery;
@@ -821,15 +822,18 @@ fn print_help(topic: Option<&str>) {
             }
             "explain" => {
                 println!(
-                    "usage: tekmerion explain <obstruction-id> [--dependencies] [--format human|json|ndjson]\n"
+                    "usage: tekmerion explain <obstruction-id> [--dependencies] [--branch-dump <path>] [--format human|json|ndjson]\n"
                 );
                 println!("Reads committed research/failures records natively (content-address checked) and emits a compact");
                 println!("tekmerion.obstruction-explanation/1 with classification, location, constraints, affected obligations/tasks,");
                 println!("honest unknown fields, counterexample status, preserved-evidence status, recovery strategies and");
                 println!("a five-question diagnostic. --dependencies adds committed dependency/capability links labelled");
                 println!("established vs predicted. Prefix ids are accepted; unknown/ambiguous ids fail closed.");
+                println!("--branch-dump <path> reads a committed branch dump natively and adds structural residual bitval/carry-chain");
+                println!("classification plus exact carry-column left-nullspace and row-combination verification (diagnostic only).");
                 println!("examples: tekmerion explain 0180002735f9 --format json");
                 println!("          tekmerion explain b893cbf384f --dependencies --json");
+                println!("          tekmerion explain --branch-dump research/receipts/t11_126_11-measurements/run11_dump.txt --format json");
             }
             "capabilities" => {
                 println!("usage: tekmerion capabilities [--format json|human]\n");
@@ -2543,10 +2547,31 @@ fn cmd_explain(global: &GlobalArgs, args: &[String]) -> i32 {
     let format = common.format;
     let mut search: Option<String> = None;
     let mut selector: Option<String> = None;
+    let mut branch_dump: Option<String> = None;
     let mut dependencies = false;
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
+            "--branch-dump" => match args.get(index + 1) {
+                Some(value) if !value.starts_with('-') => {
+                    branch_dump = Some(value.clone());
+                    index += 2;
+                }
+                _ => {
+                    return emit_error(
+                        format,
+                        &StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            "--branch-dump requires a dump path",
+                        )
+                        .with_recovery("example: tekmerion explain --branch-dump research/receipts/t11_126_11-measurements/run11_dump.txt")
+                        .with_detail(Json::object([
+                            ("reason_code", Json::Str("missing-option-value".to_string())),
+                            ("flag", Json::Str("--branch-dump".to_string())),
+                        ])),
+                    )
+                }
+            },
             "--search" => match args.get(index + 1) {
                 Some(value) => {
                     search = Some(value.clone());
@@ -2572,7 +2597,7 @@ fn cmd_explain(global: &GlobalArgs, args: &[String]) -> i32 {
                     "explain",
                     other,
                     format,
-                    &["--search", "--dependencies", "--format"],
+                    &["--search", "--dependencies", "--branch-dump", "--format"],
                 );
             }
             other => {
@@ -2592,6 +2617,22 @@ fn cmd_explain(global: &GlobalArgs, args: &[String]) -> i32 {
                 index += 1;
             }
         }
+    }
+    if branch_dump.is_some() && (search.is_some() || selector.is_some() || dependencies) {
+        return emit_error(
+            format,
+            &StructuredError::new(
+                ErrorClass::InvalidInput,
+                "explain --branch-dump accepts no obstruction id, --search or --dependencies",
+            )
+            .with_recovery(
+                "use `tekmerion explain --branch-dump <path> [--format human|json|ndjson]`",
+            )
+            .with_detail(Json::object([(
+                "reason_code",
+                Json::Str("conflicting-branch-dump-options".to_string()),
+            )])),
+        );
     }
     if let Some(query) = search.or_else(|| selector.clone().filter(|s| s.starts_with("search:"))) {
         let query = query.trim_start_matches("search:");
@@ -2649,6 +2690,63 @@ fn cmd_explain(global: &GlobalArgs, args: &[String]) -> i32 {
             "pagination applies only to `explain --search` (a collection); a single obstruction explanation is one document",
             "use --limit/--cursor with --search",
         );
+    }
+    if let Some(path) = branch_dump {
+        return match branch_explain::explain_branch_dump(Path::new(&path)) {
+            Ok(doc) => output_doc(
+                global,
+                "explain",
+                &doc,
+                format,
+                &common.state_dir,
+                false,
+                branch_explain::render_branch_explain_human,
+            ),
+            Err(error) => {
+                let class = match error.class {
+                    "not-found" => ErrorClass::NotFound,
+                    "unsupported" => ErrorClass::Unsupported,
+                    "refused" => ErrorClass::Refused,
+                    "resource-exhausted" => ErrorClass::ResourceExhausted,
+                    "internal" => ErrorClass::Internal,
+                    _ => ErrorClass::InvalidInput,
+                };
+                let mut detail = error.detail.clone();
+                detail.insert(
+                    "reason_code".into(),
+                    Json::Str(error.reason_code.to_string()),
+                );
+                if let Some(file) = &error.file {
+                    detail.insert("file".into(), Json::Str(file.clone()));
+                }
+                let mut structured = StructuredError::new(class, error.message.clone())
+                    .with_recovery(
+                        "pass a committed branch dump path; `tekmerion help explain` documents the format and bounds",
+                    )
+                    .with_recovery_command("tekmerion help explain")
+                    .with_detail(Json::Obj(detail));
+                structured = structured.with_location(diagnostics::location_document(
+                    &[
+                        ("phase", Some("branch-dump-read")),
+                        ("stage", Some("explain --branch-dump")),
+                        ("file", error.file.as_deref()),
+                        ("branch", None),
+                        ("dependency", None),
+                        ("target", None),
+                        ("operation", Some("explain --branch-dump")),
+                    ],
+                    &[
+                        ("branch", "no branch index is recorded in the dump header"),
+                        (
+                            "dependency",
+                            "the dump does not name a dependency obligation",
+                        ),
+                        ("target", "the dump does not name a coverage target"),
+                    ],
+                ));
+                emit_error(format, &structured)
+            }
+        };
     }
     let Some(selector) = selector else {
         return emit_error(

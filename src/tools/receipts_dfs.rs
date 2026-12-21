@@ -9,7 +9,7 @@
 //! Rust code. **Not on the verdict path.** No Python runtime, no writes.
 
 use std::cmp::Ordering;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 use std::time::Instant;
@@ -27,41 +27,41 @@ const DEFAULT_DFS_DUMP: &str = ".bench/t11_126_11/run11_dump.txt";
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Frac {
+pub(crate) struct Frac {
     num: BigInt,
     den: BigInt,
 }
 
 impl Frac {
-    fn zero() -> Frac {
+    pub(crate) fn zero() -> Frac {
         Frac {
             num: BigInt::zero(),
             den: BigInt::one(),
         }
     }
 
-    fn one() -> Frac {
+    pub(crate) fn one() -> Frac {
         Frac {
             num: BigInt::one(),
             den: BigInt::one(),
         }
     }
 
-    fn from_i64(value: i64) -> Frac {
+    pub(crate) fn from_i64(value: i64) -> Frac {
         Frac {
             num: BigInt::from_i64(value),
             den: BigInt::one(),
         }
     }
 
-    fn from_int(value: &BigInt) -> Frac {
+    pub(crate) fn from_int(value: &BigInt) -> Frac {
         Frac {
             num: value.clone(),
             den: BigInt::one(),
         }
     }
 
-    fn new(mut num: BigInt, mut den: BigInt) -> Frac {
+    pub(crate) fn new(mut num: BigInt, mut den: BigInt) -> Frac {
         assert!(!den.is_zero(), "rational with zero denominator");
         if den.sign() < 0 {
             num = num.neg();
@@ -81,23 +81,23 @@ impl Frac {
         Frac { num, den }
     }
 
-    fn numerator(&self) -> &BigInt {
+    pub(crate) fn numerator(&self) -> &BigInt {
         &self.num
     }
 
-    fn denominator(&self) -> &BigInt {
+    pub(crate) fn denominator(&self) -> &BigInt {
         &self.den
     }
 
-    fn is_zero(&self) -> bool {
+    pub(crate) fn is_zero(&self) -> bool {
         self.num.is_zero()
     }
 
-    fn is_negative(&self) -> bool {
+    pub(crate) fn is_negative(&self) -> bool {
         self.num.sign() < 0
     }
 
-    fn neg(&self) -> Frac {
+    pub(crate) fn neg(&self) -> Frac {
         Frac {
             num: self.num.neg(),
             den: self.den.clone(),
@@ -200,15 +200,15 @@ impl Frac {
         }
     }
 
-    fn add(&self, other: &Frac) -> Frac {
+    pub(crate) fn add(&self, other: &Frac) -> Frac {
         self.add_signed(other, false)
     }
 
-    fn sub(&self, other: &Frac) -> Frac {
+    pub(crate) fn sub(&self, other: &Frac) -> Frac {
         self.add_signed(other, true)
     }
 
-    fn mul(&self, other: &Frac) -> Frac {
+    pub(crate) fn mul(&self, other: &Frac) -> Frac {
         if self.num.is_zero() || other.num.is_zero() {
             return Frac::zero();
         }
@@ -281,7 +281,7 @@ impl Frac {
         }
     }
 
-    fn div(&self, other: &Frac) -> Frac {
+    pub(crate) fn div(&self, other: &Frac) -> Frac {
         assert!(!other.num.is_zero(), "division by zero rational");
         if self.num.is_zero() {
             return Frac::zero();
@@ -359,7 +359,7 @@ impl std::fmt::Display for Frac {
     }
 }
 
-type BigRat = Frac;
+pub(crate) type BigRat = Frac;
 
 // ---------------------------------------------------------------------------
 // Rational helpers
@@ -561,27 +561,27 @@ fn parse_py_float_fraction(text: &str) -> Result<BigRat, String> {
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Debug, Default)]
-struct Terms {
-    items: Vec<(i64, BigRat)>,
+pub(crate) struct Terms {
+    pub(crate) items: Vec<(i64, BigRat)>,
 }
 
 impl Terms {
-    fn new() -> Terms {
+    pub(crate) fn new() -> Terms {
         Terms { items: Vec::new() }
     }
 
-    fn from_one(key: i64, value: BigRat) -> Terms {
+    pub(crate) fn from_one(key: i64, value: BigRat) -> Terms {
         Terms {
             items: vec![(key, value)],
         }
     }
 
-    fn get(&self, key: i64) -> Option<&BigRat> {
+    pub(crate) fn get(&self, key: i64) -> Option<&BigRat> {
         self.items.iter().find(|(k, _)| *k == key).map(|(_, v)| v)
     }
 
     /// Python `d[key] = value` (keeps position for existing keys).
-    fn set_raw(&mut self, key: i64, value: BigRat) {
+    pub(crate) fn set_raw(&mut self, key: i64, value: BigRat) {
         if let Some((_, slot)) = self.items.iter_mut().find(|(k, _)| *k == key) {
             *slot = value;
         } else {
@@ -589,7 +589,7 @@ impl Terms {
         }
     }
 
-    fn remove(&mut self, key: i64) -> Option<BigRat> {
+    pub(crate) fn remove(&mut self, key: i64) -> Option<BigRat> {
         if let Some(pos) = self.items.iter().position(|(k, _)| *k == key) {
             Some(self.items.remove(pos).1)
         } else {
@@ -597,19 +597,19 @@ impl Terms {
         }
     }
 
-    fn len(&self) -> usize {
+    pub(crate) fn len(&self) -> usize {
         self.items.len()
     }
 
-    fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.items.is_empty()
     }
 
-    fn iter(&self) -> impl Iterator<Item = &(i64, BigRat)> {
+    pub(crate) fn iter(&self) -> impl Iterator<Item = &(i64, BigRat)> {
         self.items.iter()
     }
 
-    fn eq_content(&self, other: &Terms) -> bool {
+    pub(crate) fn eq_content(&self, other: &Terms) -> bool {
         if self.items.len() != other.items.len() {
             return false;
         }
@@ -619,19 +619,19 @@ impl Terms {
     }
 }
 
-type Row = (Terms, BigRat);
+pub(crate) type Row = (Terms, BigRat);
 
 #[derive(Clone, Debug, Default)]
-struct Bound {
-    lo: Option<BigRat>,
-    hi: Option<BigRat>,
+pub(crate) struct Bound {
+    pub(crate) lo: Option<BigRat>,
+    pub(crate) hi: Option<BigRat>,
 }
 
 #[derive(Clone, Debug, Default)]
-struct BoundsMap {
-    order: Vec<i64>,
+pub(crate) struct BoundsMap {
+    pub(crate) order: Vec<i64>,
     index: HashMap<i64, usize>,
-    data: Vec<Bound>,
+    pub(crate) data: Vec<Bound>,
 }
 
 impl BoundsMap {
@@ -646,7 +646,7 @@ impl BoundsMap {
         idx
     }
 
-    fn get(&self, atom: i64) -> Option<&Bound> {
+    pub(crate) fn get(&self, atom: i64) -> Option<&Bound> {
         self.index.get(&atom).map(|idx| &self.data[*idx])
     }
 
@@ -674,7 +674,7 @@ impl BoundsMap {
         self.data[idx].hi = Some(value);
     }
 
-    fn sorted_keys(&self) -> Vec<i64> {
+    pub(crate) fn sorted_keys(&self) -> Vec<i64> {
         let mut keys = self.order.clone();
         keys.sort_unstable();
         keys
@@ -737,17 +737,20 @@ struct Dump {
     p_mod: BigInt,
 }
 
-struct ParsedDump {
-    atoms: HashMap<i64, String>,
+pub(crate) struct ParsedDump {
+    pub(crate) atoms: HashMap<i64, String>,
     name2: HashMap<String, i64>,
-    rows: Vec<Row>,
-    bounds: BoundsMap,
-    forced0: Vec<(i64, BigRat)>,
-    split0: Vec<i64>,
-    residual: Option<Row>,
+    pub(crate) rows: Vec<Row>,
+    pub(crate) bounds: BoundsMap,
+    pub(crate) forced0: Vec<(i64, BigRat)>,
+    pub(crate) split0: Vec<i64>,
+    pub(crate) residual: Option<Row>,
+    pub(crate) header: BTreeMap<String, String>,
+    pub(crate) bad: Vec<i64>,
+    pub(crate) bound_lines: usize,
 }
 
-fn parse_dump_text(text: &str) -> Result<ParsedDump, String> {
+pub(crate) fn parse_dump_text(text: &str) -> Result<ParsedDump, String> {
     let mut atoms: HashMap<i64, String> = HashMap::new();
     let mut atom_order: Vec<i64> = Vec::new();
     let mut rows: Vec<Row> = Vec::new();
@@ -755,9 +758,18 @@ fn parse_dump_text(text: &str) -> Result<ParsedDump, String> {
     let mut forced0: Vec<(i64, BigRat)> = Vec::new();
     let mut split0: Vec<i64> = Vec::new();
     let mut residual: Option<Row> = None;
+    let mut header: BTreeMap<String, String> = BTreeMap::new();
+    let mut bad: Vec<i64> = Vec::new();
+    let mut bound_lines: usize = 0;
 
     for line in crate::tools::gov_util::splitlines_py(text) {
-        if let Some(rest) = line.strip_prefix("atom ") {
+        if line.starts_with("n_atoms=") {
+            for token in line.split_whitespace() {
+                if let Some((key, value)) = token.split_once('=') {
+                    header.insert(key.to_string(), value.to_string());
+                }
+            }
+        } else if let Some(rest) = line.strip_prefix("atom ") {
             let digits_end = rest
                 .find(|ch: char| !ch.is_ascii_digit())
                 .ok_or_else(|| format!("malformed atom line {line:?}"))?;
@@ -807,6 +819,7 @@ fn parse_dump_text(text: &str) -> Result<ParsedDump, String> {
             }
             rows.push((terms, c));
         } else if let Some(rest) = line.strip_prefix("bound ") {
+            bound_lines += 1;
             let tokens: Vec<&str> = rest.split_whitespace().collect();
             if tokens.len() != 3 {
                 return Err(format!("malformed bound line {line:?}"));
@@ -842,6 +855,15 @@ fn parse_dump_text(text: &str) -> Result<ParsedDump, String> {
                 .parse()
                 .map_err(|_| format!("malformed split atom {line:?}"))?;
             split0.push(atom);
+        } else if let Some(rest) = line.strip_prefix("bad ") {
+            let token = rest
+                .split_whitespace()
+                .next()
+                .ok_or_else(|| format!("malformed bad line {line:?}"))?;
+            let atom: i64 = token
+                .parse()
+                .map_err(|_| format!("malformed bad atom {line:?}"))?;
+            bad.push(atom);
         } else if let Some(rest) = line.strip_prefix("residual ") {
             let rest = rest
                 .strip_prefix("c=")
@@ -887,6 +909,9 @@ fn parse_dump_text(text: &str) -> Result<ParsedDump, String> {
         forced0,
         split0,
         residual,
+        header,
+        bad,
+        bound_lines,
     })
 }
 
@@ -1070,7 +1095,7 @@ fn prop(rows: &[Row], bounds: &BoundsMap, pins: &Pins) -> Option<BoundsMap> {
     Some(bd)
 }
 
-fn unit_elim(target: &Row, rows_in: &[Row], free: &HashSet<i64>) -> (Row, usize, usize) {
+pub(crate) fn unit_elim(target: &Row, rows_in: &[Row], free: &HashSet<i64>) -> (Row, usize, usize) {
     let mut cur = target.clone();
     let mut rs: Vec<Row> = rows_in.to_vec();
     let mut pivots: Vec<i64> = Vec::new();

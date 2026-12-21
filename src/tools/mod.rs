@@ -20,6 +20,7 @@ pub mod bench_common;
 pub mod big_math;
 pub mod bigint_util;
 pub mod bound_observation;
+pub mod branch_explain;
 pub mod bounded_parallel_bench;
 pub mod calculus_metrics_util;
 pub mod carry_mask_replay;

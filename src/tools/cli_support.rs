@@ -78,8 +78,8 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
     ),
     (
         "explain",
-        "Explain a committed failure/obstruction id (exact id or unique prefix) from research/failures; emits tekmerion.obstruction-explanation/1 with classification, honest unknowns and five-question diagnostic.",
-        &["<obstruction-id>", "--dependencies", "--search <text>", "--format", "--json", "--ndjson", "--schema", "--summary", "--fields <a,b>", "--limit <N>", "--cursor <token>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--artifact-ref", "--non-interactive", "--offline", "--reproducible"],
+        "Explain a committed failure/obstruction id (exact id or unique prefix) from research/failures; emits tekmerion.obstruction-explanation/1 with classification, honest unknowns and five-question diagnostic. --branch-dump <path> adds structural residual bitval/carry-chain classification and exact carry-column linear algebra from a committed branch dump.",
+        &["<obstruction-id>", "--dependencies", "--branch-dump <path>", "--search <text>", "--format", "--json", "--ndjson", "--schema", "--summary", "--fields <a,b>", "--limit <N>", "--cursor <token>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--artifact-ref", "--non-interactive", "--offline", "--reproducible"],
     ),
     (
         "inspect",
