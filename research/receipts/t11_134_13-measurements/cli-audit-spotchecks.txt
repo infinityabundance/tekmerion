@@ -1,0 +1,75 @@
+# T11.134.13 CLI audit spot checks (actual commands and outputs)
+date_utc=2026-12-21T21:18:35Z
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125         107          15           1           4          18
+Swap:            125         125           0
+binary=target/debug/tekmerion bytes=21592080
+
+## reused completion report next_actions
+$ target/debug/tekmerion verify tests/fixtures/native/add_comm_8.cert --state-dir <tmp>/state --json --quiet (fresh then reused)
+fresh_run_id=run-1797887915585-9ecff0caf132
+reused outcome_class=REUSED reused_from=run-1797887915585-9ecff0caf132
+$ jq -c '.next_actions' reused.json
+[{"action":"rerun_fresh","command":"tekmerion verify tests/fixtures/native/add_comm_8.cert --recompute --state-dir /tmp/t11-134-13-spot-AXYZmV/state","reason":"reused evidence is not acceptable at admission/sealed/reserve/census boundaries; rerun the target so the independent checker executes"},{"action":"inspect_source_run","command":"tekmerion runs inspect run-1797887915620-8600a20e3a27 --state-dir /tmp/t11-134-13-spot-AXYZmV/state","reason":"inspect the recorded reuse decision and the source run id in reused_from"}]
+$ jq -r '.diagnostic.what_next.command' reused.json
+tekmerion verify tests/fixtures/native/add_comm_8.cert --recompute --state-dir /tmp/t11-134-13-spot-AXYZmV/state
+
+## paused run status/explain commands
+$ target/debug/tekmerion verify tests/fixtures/native/add_comm_8.cert --state-dir <tmp>/paused --pause-after parse --json --quiet
+$ target/debug/tekmerion runs status run-1797887915667-ca6b293a30b0 --state-dir <tmp>/paused --json
+$ target/debug/tekmerion runs explain run-1797887915667-ca6b293a30b0 --state-dir <tmp>/paused --json
+$ jq -c '{resume:.resume.command,poll:.poll.bounded_wait_command}' pstatus.json
+{"resume":"tekmerion runs resume run-1797887915667-ca6b293a30b0 --state-dir /tmp/t11-134-13-spot-AXYZmV/paused","poll":"tekmerion runs wait run-1797887915667-ca6b293a30b0 --timeout 5s --state-dir /tmp/t11-134-13-spot-AXYZmV/paused"}
+$ jq -c '.next_actions' pexplain.json
+[{"action":"resume","command":"tekmerion runs resume run-1797887915667-ca6b293a30b0 --state-dir /tmp/t11-134-13-spot-AXYZmV/paused","reason":"the run is paused at a stage/role boundary; resume restores the recorded run"}]
+
+## runs inspect --since sequence / --no-replay
+$ target/debug/tekmerion runs inspect run-1797887915585-9ecff0caf132 --events --state-dir <tmp>/state --json | jq -r '.events|length'
+14
+$ target/debug/tekmerion runs inspect run-1797887915585-9ecff0caf132 --events --since 5 --state-dir <tmp>/state --json | jq -c '{n:(.events|length),first:.events[0].sequence}'
+{"n":9,"first":5}
+$ target/debug/tekmerion runs inspect run-1797887915585-9ecff0caf132 --events --state-dir <tmp>/state --json | jq -r 'has("replay")'
+true
+$ target/debug/tekmerion runs inspect run-1797887915585-9ecff0caf132 --events --no-replay --state-dir <tmp>/state --json | jq -r 'has("replay")'
+false
+
+## NDJSON row field selection
+$ target/debug/tekmerion runs events run-1797887915585-9ecff0caf132 --ndjson --fields sequence,event --state-dir <tmp>/state | wc -l
+14
+$ target/debug/tekmerion runs events run-1797887915585-9ecff0caf132 --ndjson --fields sequence,event --state-dir <tmp>/state | head -1
+{"event":"run.started","sequence":0}
+$ target/debug/tekmerion runs list --ndjson --fields run_id,status --state-dir <tmp>/state | head -1
+{"run_id":"run-1797887915585-9ecff0caf132","status":"completed"}
+$ target/debug/tekmerion runs events run-1797887915585-9ecff0caf132 --ndjson --fields not_a_field --state-dir <tmp>/state
+rc=2 code=invalid-input reason=unknown-field
+
+## summary reductions
+$ target/debug/tekmerion impact bound_derivation --json | wc -c
+70422
+$ target/debug/tekmerion impact bound_derivation --json --summary | wc -c
+13215
+$ target/debug/tekmerion impact bound_derivation --json --summary | jq -c '{items:(.obstructions.items|length),omitted:.obstructions.omitted}'
+{"items":3,"omitted":55}
+$ target/debug/tekmerion runs events run-1797887915585-9ecff0caf132 --summary --state-dir <tmp>/state --json | jq -c 'keys'
+["event_count","events","journal_sha256","journal_status","last_event_id","next_sequence","returned_count","run_id","schema","since","status","verdict"]
+
+## verify --since non-ndjson refusal
+$ target/debug/tekmerion verify tests/fixtures/native/add_comm_8.cert --state-dir <tmp>/state --json --quiet --recompute --since 5
+rc=2 code=invalid-input reason=since-requires-ndjson
+
+## artifact-ref result reference
+$ target/debug/tekmerion verify tests/fixtures/native/add_comm_8.cert --state-dir <tmp>/state --json --quiet --recompute --artifact-ref | jq -c '[.receipt_hash, (.artifact_refs[]|select(.kind=="result")|{kind,path,sha256,receipt_hash})]'
+["c3a99ce82b88d5f7e532a81ec98071e4e229315557e72e2acfd37dea5e80a1b6",{"kind":"result","path":"/tmp/t11-134-13-spot-AXYZmV/state/runs/run-1797887917084-8ae735624ac3/result.json","sha256":null,"receipt_hash":"c3a99ce82b88d5f7e532a81ec98071e4e229315557e72e2acfd37dea5e80a1b6"}]
+
+## error context next_actions
+$ target/debug/tekmerion explain --json
+rc=2
+$ jq -c '{recovery_command,next_actions}' em.json
+{"recovery_command":"tekmerion diagnostics --search resource_exhaustion","next_actions":[{"action":"fix_input","command":"tekmerion diagnostics --search resource_exhaustion","reason":"correct the target or option combination; no verification was attempted"}]}
+
+## max-output-bytes + artifact ref
+$ target/debug/tekmerion impact bound_derivation --json --max-output-bytes 512 --state-dir <tmp>/state
+bounded_bytes=428
+$ jq -c '{schema,truncated,limit_bytes,original_bytes,artifact_ref}' bounded.json
+{"schema":"tekmerion.truncated-output/1","truncated":true,"limit_bytes":512,"original_bytes":70422,"artifact_ref":"/tmp/t11-134-13-spot-AXYZmV/state/artifacts/output-e7971849bd84f13d.json"}

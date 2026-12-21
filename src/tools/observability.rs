@@ -183,12 +183,16 @@ impl StructuredError {
             .location
             .clone()
             .unwrap_or_else(|| structured_error_location(detail));
-        let next_actions = crate::tools::cli_contract::next_actions_for(outcome, None);
         let validated_command = self.recovery_command.as_ref().and_then(|command| {
             diagnostics::validate_recovery_command(command)
                 .ok()
                 .map(|()| command.clone())
         });
+        let next_actions = crate::tools::cli_contract::next_actions_for_with_command(
+            outcome,
+            None,
+            validated_command.clone(),
+        );
         let no_command_reason = if validated_command.is_some() {
             Json::Null
         } else if self.recovery_command.is_some() {
@@ -306,9 +310,18 @@ impl StructuredError {
                     .collect(),
             ),
         );
+        let validated_command = self.recovery_command.as_ref().and_then(|command| {
+            diagnostics::validate_recovery_command(command)
+                .ok()
+                .map(|()| command.clone())
+        });
         map.insert(
             "next_actions".into(),
-            Json::Arr(crate::tools::cli_contract::next_actions_for(outcome, None)),
+            Json::Arr(crate::tools::cli_contract::next_actions_for_with_command(
+                outcome,
+                None,
+                validated_command,
+            )),
         );
         let obstruction = match &self.detail {
             Some(value) => value.clone(),
@@ -1560,6 +1573,60 @@ impl CompletionReport {
         }
     }
 
+    fn inspect_recovery_command(&self) -> (Option<String>, Option<String>) {
+        if self.run_id.is_empty() || !diagnostics::is_safe_arg(&self.run_id) {
+            return (
+                None,
+                Some(
+                    "no command-safe run id is recorded; inspect the evidence references manually"
+                        .to_string(),
+                ),
+            );
+        }
+        let suffix = match self.state_dir_suffix() {
+            Ok(suffix) => suffix,
+            Err(reason) => return (None, Some(reason)),
+        };
+        let command = format!("tekmerion runs inspect {}{suffix}", self.run_id);
+        match diagnostics::validate_recovery_command(&command) {
+            Ok(()) => (Some(command), None),
+            Err(error) => (
+                None,
+                Some(format!(
+                    "inspect command failed CLI policy validation ({error}) and was withheld"
+                )),
+            ),
+        }
+    }
+
+    /// Context-derived rerun command for a reused report: the reused target
+    /// must be recomputed with `--recompute` so the independent checker runs.
+    fn rerun_recovery_command(&self) -> (Option<String>, Option<String>) {
+        if self.target.is_empty() || !diagnostics::is_safe_arg(&self.target) {
+            return (
+                None,
+                Some(
+                    "target contains characters outside the command-safe set; construct the rerun command manually"
+                        .to_string(),
+                ),
+            );
+        }
+        let suffix = match self.state_dir_suffix() {
+            Ok(suffix) => suffix,
+            Err(reason) => return (None, Some(reason)),
+        };
+        let command = format!("tekmerion verify {} --recompute{suffix}", self.target);
+        match diagnostics::validate_recovery_command(&command) {
+            Ok(()) => (Some(command), None),
+            Err(error) => (
+                None,
+                Some(format!(
+                    "rerun command failed CLI policy validation ({error}) and was withheld"
+                )),
+            ),
+        }
+    }
+
     fn recovery_for_outcome(
         &self,
         outcome: crate::tools::cli_contract::OutcomeClass,
@@ -1595,28 +1662,8 @@ impl CompletionReport {
                     ),
                 }
             }
-            OutcomeClass::Reused | OutcomeClass::Verified => {
-                if self.run_id.is_empty() || !diagnostics::is_safe_arg(&self.run_id) {
-                    return (
-                        None,
-                        Some("no command-safe run id is recorded; inspect the evidence references manually".to_string()),
-                    );
-                }
-                let suffix = match self.state_dir_suffix() {
-                    Ok(suffix) => suffix,
-                    Err(reason) => return (None, Some(reason)),
-                };
-                let command = format!("tekmerion runs inspect {}{suffix}", self.run_id);
-                match diagnostics::validate_recovery_command(&command) {
-                    Ok(()) => (Some(command), None),
-                    Err(error) => (
-                        None,
-                        Some(format!(
-                            "inspect command failed CLI policy validation ({error}) and was withheld"
-                        )),
-                    ),
-                }
-            }
+            OutcomeClass::Reused => self.rerun_recovery_command(),
+            OutcomeClass::Verified => self.inspect_recovery_command(),
             _ => (
                 None,
                 Some(
@@ -1887,10 +1934,12 @@ impl CompletionReport {
             ),
         ]);
         let (command, no_reason) = self.recovery_for_outcome(outcome);
-        let next_actions = crate::tools::cli_contract::next_actions_for_with_command(
+        let inspect_command = self.inspect_recovery_command().0;
+        let next_actions = crate::tools::cli_contract::next_actions_for_with_context(
             outcome,
             Some(&self.run_id),
             command.clone(),
+            inspect_command,
         );
         let recovery_text = if outcome
             == crate::tools::cli_contract::OutcomeClass::ResourceExhausted
@@ -2345,12 +2394,14 @@ impl CompletionReport {
             .and_then(|next| next.get("command"))
             .and_then(Json::as_str)
             .map(str::to_string);
+        let inspect_command = self.inspect_recovery_command().0;
         map.insert(
             "next_actions".into(),
-            Json::Arr(crate::tools::cli_contract::next_actions_for_with_command(
+            Json::Arr(crate::tools::cli_contract::next_actions_for_with_context(
                 outcome,
                 Some(&self.run_id),
                 diagnostic_command,
+                inspect_command,
             )),
         );
         let diagnostic_code = diagnostic
@@ -2406,6 +2457,7 @@ impl CompletionReport {
                 entry.insert("path".into(), Json::Str(path.clone()));
                 entry.insert("sha256".into(), Json::Null);
                 entry.insert("bytes".into(), Json::Null);
+                entry.insert("receipt_hash".into(), Json::Str(self.receipt_hash.clone()));
                 entry.insert(
                     "note".into(),
                     Json::Str(
@@ -2771,7 +2823,8 @@ impl CompletionReport {
         }
         out.push_str(&format!("  receipt_hash: {}\n", self.receipt_hash));
         if detailed {
-            let next_actions = crate::tools::cli_contract::next_actions_for_with_command(
+            let inspect_command = self.inspect_recovery_command().0;
+            let next_actions = crate::tools::cli_contract::next_actions_for_with_context(
                 outcome,
                 Some(&self.run_id),
                 diagnostic
@@ -2779,6 +2832,7 @@ impl CompletionReport {
                     .and_then(|next| next.get("command"))
                     .and_then(Json::as_str)
                     .map(str::to_string),
+                inspect_command,
             );
             out.push_str(&format!(
                 "  next_actions: {}\n",

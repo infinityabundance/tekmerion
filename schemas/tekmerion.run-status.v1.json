@@ -83,6 +83,7 @@
       "properties": {
         "supported": { "type": "boolean" },
         "command": { "type": ["string", "null"] },
+        "no_command_reason": { "type": ["string", "null"] },
         "partial_checkpoint": { "type": "string" }
       }
     },
@@ -91,7 +92,8 @@
       "required": ["suggested_interval_ms", "bounded_wait_command"],
       "properties": {
         "suggested_interval_ms": { "type": "number", "minimum": 0 },
-        "bounded_wait_command": { "type": "string" }
+        "bounded_wait_command": { "type": ["string", "null"] },
+        "no_command_reason": { "type": ["string", "null"] }
       }
     },
     "unavailable": { "type": "object" },

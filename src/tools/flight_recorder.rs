@@ -10,9 +10,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
+use crate::tools::diagnostics;
 use crate::tools::execution_event::{
     Eta, ExecutionEvent, JournalCompleteness, Phase, Progress, Resources, RunMeta, RunPaths,
-    RunStore,
+    RunStore, DEFAULT_STATE_DIR,
 };
 use crate::tools::json::{self, Json};
 use crate::tools::observability::{replay_events, ErrorClass, StructuredError};
@@ -63,6 +64,24 @@ fn ambiguous(selector: &str, candidates: &[String]) -> StructuredError {
 
 fn internal(message: impl Into<String>) -> StructuredError {
     StructuredError::new(ErrorClass::Internal, message)
+}
+
+/// Command-safe ` --state-dir <dir>` suffix for context-derived recovery
+/// commands. The default state dir is omitted; unsafe paths are refused so a
+/// command is withheld rather than printed in an unusable form.
+fn state_dir_recovery_suffix(store: &RunStore) -> Result<String, String> {
+    let root = store.root.to_string_lossy();
+    let trimmed = root.trim();
+    if trimmed.is_empty() || trimmed == DEFAULT_STATE_DIR {
+        return Ok(String::new());
+    }
+    if !diagnostics::is_safe_arg(trimmed) {
+        return Err(
+            "state directory path contains characters outside the command-safe set; construct the command manually"
+                .to_string(),
+        );
+    }
+    Ok(format!(" --state-dir {trimmed}"))
 }
 
 fn sorted_runs(store: &RunStore) -> Result<Vec<(RunMeta, RunPaths)>, StructuredError> {
@@ -639,16 +658,47 @@ pub fn run_status_json(
         reconstruct_summary(&all_events, result.as_ref(), authoritative),
     );
     let can_resume = resolved.meta_status == "ok" && meta.status == "paused";
-    let resume_command = if can_resume {
-        Json::Str(format!("tekmerion runs resume {}", meta.run_id))
+    let (resume_command, resume_reason) = if can_resume {
+        match state_dir_recovery_suffix(store) {
+            Ok(suffix) if diagnostics::is_safe_arg(&meta.run_id) => {
+                let command = format!("tekmerion runs resume {}{suffix}", meta.run_id);
+                match diagnostics::validate_recovery_command(&command) {
+                    Ok(()) => (Json::Str(command), None),
+                    Err(error) => (
+                        Json::Null,
+                        Some(format!(
+                            "resume command failed CLI policy validation ({error}) and was withheld"
+                        )),
+                    ),
+                }
+            }
+            Ok(_) => (
+                Json::Null,
+                Some("run id is not command-safe; resume command withheld".to_string()),
+            ),
+            Err(reason) => (Json::Null, Some(reason)),
+        }
     } else {
-        Json::Null
+        (
+            Json::Null,
+            Some(if resolved.meta_status != "ok" {
+                "run metadata is missing or corrupt; resume is not offered".to_string()
+            } else {
+                "the run is not paused; only paused stage/role-boundary runs can resume".to_string()
+            }),
+        )
     };
     map.insert(
         "resume".into(),
         Json::object([
             ("supported", Json::Bool(can_resume)),
             ("command", resume_command),
+            (
+                "no_command_reason",
+                resume_reason
+                    .map(Json::Str)
+                    .unwrap_or(Json::Null),
+            ),
             (
                 "partial_checkpoint",
                 Json::Str(
@@ -658,13 +708,33 @@ pub fn run_status_json(
             ),
         ]),
     );
+    let (bounded_wait_command, poll_reason) = match state_dir_recovery_suffix(store) {
+        Ok(suffix) if diagnostics::is_safe_arg(&meta.run_id) => {
+            let command = format!("tekmerion runs wait {} --timeout 5s{suffix}", meta.run_id);
+            match diagnostics::validate_recovery_command(&command) {
+                Ok(()) => (Json::Str(command), None),
+                Err(error) => (
+                    Json::Null,
+                    Some(format!(
+                        "bounded wait command failed CLI policy validation ({error}) and was withheld"
+                    )),
+                ),
+            }
+        }
+        Ok(_) => (
+            Json::Null,
+            Some("run id is not command-safe; bounded wait command withheld".to_string()),
+        ),
+        Err(reason) => (Json::Null, Some(reason)),
+    };
     map.insert(
         "poll".into(),
         Json::object([
             ("suggested_interval_ms", Json::Num(100.0)),
+            ("bounded_wait_command", bounded_wait_command),
             (
-                "bounded_wait_command",
-                Json::Str(format!("tekmerion runs wait {} --timeout 5s", meta.run_id)),
+                "no_command_reason",
+                poll_reason.map(Json::Str).unwrap_or(Json::Null),
             ),
         ]),
     );
@@ -1792,11 +1862,86 @@ pub fn run_explain_json(
             "no obstruction/diagnostic/stall event was recorded in this journal".to_string(),
         );
     }
-    let next_actions = effective_result
+    let mut next_actions = effective_result
         .and_then(|r| r.get("next_actions"))
         .and_then(Json::as_array)
         .map(|items| items.to_vec())
         .unwrap_or_default();
+    if next_actions.is_empty()
+        && resolved.meta_status == "ok"
+        && matches!(meta.status.as_str(), "paused" | "running")
+    {
+        let (action, command, reason) = match meta.status.as_str() {
+            "paused" => {
+                let (command, reason) = match state_dir_recovery_suffix(store) {
+                    Ok(suffix) if diagnostics::is_safe_arg(&meta.run_id) => {
+                        let command = format!("tekmerion runs resume {}{suffix}", meta.run_id);
+                        match diagnostics::validate_recovery_command(&command) {
+                            Ok(()) => (Some(command), None),
+                            Err(error) => (
+                                None,
+                                Some(format!(
+                                    "resume command failed CLI policy validation ({error}) and was withheld"
+                                )),
+                            ),
+                        }
+                    }
+                    Ok(_) => (
+                        None,
+                        Some("run id is not command-safe; resume command withheld".to_string()),
+                    ),
+                    Err(reason) => (None, Some(reason)),
+                };
+                (
+                    "resume",
+                    command,
+                    reason.unwrap_or_else(|| {
+                        "the run is paused at a stage/role boundary; resume restores the recorded run"
+                            .to_string()
+                    }),
+                )
+            }
+            "running" => {
+                let (command, reason) = match state_dir_recovery_suffix(store) {
+                    Ok(suffix) if diagnostics::is_safe_arg(&meta.run_id) => {
+                        let command =
+                            format!("tekmerion runs wait {} --timeout 5s{suffix}", meta.run_id);
+                        match diagnostics::validate_recovery_command(&command) {
+                            Ok(()) => (Some(command), None),
+                            Err(error) => (
+                                None,
+                                Some(format!(
+                                    "bounded wait command failed CLI policy validation ({error}) and was withheld"
+                                )),
+                            ),
+                        }
+                    }
+                    Ok(_) => (
+                        None,
+                        Some(
+                            "run id is not command-safe; bounded wait command withheld".to_string(),
+                        ),
+                    ),
+                    Err(reason) => (None, Some(reason)),
+                };
+                (
+                    "wait_for_completion",
+                    command,
+                    reason.unwrap_or_else(|| {
+                        "the run is still running; poll its bounded status with `runs wait`"
+                            .to_string()
+                    }),
+                )
+            }
+            _ => unreachable!(),
+        };
+        next_actions.push(Json::object([
+            ("action", Json::Str(action.to_string())),
+            ("command", command.map(Json::Str).unwrap_or(Json::Null)),
+            ("reason", Json::Str(reason)),
+        ]));
+        unavailable.remove("next_actions");
+    }
     if next_actions.is_empty() && effective_result.is_some() {
         unavailable.insert(
             "next_actions".to_string(),

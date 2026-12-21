@@ -402,6 +402,19 @@ pub fn next_actions_for_with_command(
     run_id: Option<&str>,
     context_command: Option<String>,
 ) -> Vec<Json> {
+    next_actions_for_with_context(outcome, run_id, context_command, None)
+}
+
+/// Same as [`next_actions_for_with_command`], with an optional separate
+/// context-derived inspect command (for reports where the primary recovery
+/// command is a rerun/resume while the journal is still inspectable). Both
+/// commands are validated before exposure; invalid commands become null.
+pub fn next_actions_for_with_context(
+    outcome: OutcomeClass,
+    run_id: Option<&str>,
+    context_command: Option<String>,
+    inspect_command: Option<String>,
+) -> Vec<Json> {
     let mut actions = Vec::new();
     let mut push = |action: &str, command: Option<String>, reason: &str| {
         let mut map = BTreeMap::new();
@@ -413,9 +426,19 @@ pub fn next_actions_for_with_command(
         map.insert("reason".into(), Json::Str(reason.to_string()));
         actions.push(Json::Obj(map));
     };
-    let inspect_cmd = run_id.map(|id| format!("tekmerion runs inspect {id}"));
-    let context_command = context_command
-        .filter(|command| crate::tools::diagnostics::validate_recovery_command(command).is_ok());
+    let valid_command = |command: String| {
+        crate::tools::diagnostics::validate_recovery_command(&command)
+            .ok()
+            .map(|()| command)
+    };
+    let fallback_inspect_cmd = run_id
+        .filter(|id| crate::tools::diagnostics::is_safe_arg(id))
+        .map(|id| format!("tekmerion runs inspect {id}"))
+        .and_then(|command| valid_command(command));
+    let inspect_cmd = inspect_command
+        .and_then(|command| valid_command(command))
+        .or(fallback_inspect_cmd);
+    let context_command = context_command.and_then(|command| valid_command(command));
     match outcome {
         OutcomeClass::Verified => {
             push(
@@ -455,13 +478,15 @@ pub fn next_actions_for_with_command(
             );
             push(
                 "inspect_diagnostics",
-                Some("tekmerion diagnostics --search resource_exhaustion".to_string()),
+                context_command.or(Some(
+                    "tekmerion diagnostics --search resource_exhaustion".to_string(),
+                )),
                 "search committed failure and coverage diagnostics",
             );
         }
         OutcomeClass::Unsupported => push(
             "check_capabilities",
-            Some("tekmerion capabilities --format json".to_string()),
+            context_command.or(Some("tekmerion capabilities --format json".to_string())),
             "confirm which native verification kinds and capabilities are available",
         ),
         OutcomeClass::ResourceExhausted => {
@@ -478,7 +503,10 @@ pub fn next_actions_for_with_command(
         }
         OutcomeClass::Interrupted => push(
             "retry_or_resume",
-            context_command.or(run_id.map(|id| format!("tekmerion runs resume {id}"))),
+            context_command.or(run_id
+                .filter(|id| crate::tools::diagnostics::is_safe_arg(id))
+                .map(|id| format!("tekmerion runs resume {id}"))
+                .and_then(&valid_command)),
             "resume the recorded run or retry the verification",
         ),
         OutcomeClass::InvalidEvidence => {
@@ -495,7 +523,7 @@ pub fn next_actions_for_with_command(
         }
         OutcomeClass::InvalidInput => push(
             "fix_input",
-            Some("tekmerion help verify".to_string()),
+            context_command.or(Some("tekmerion help verify".to_string())),
             "correct the target or option combination; no verification was attempted",
         ),
         OutcomeClass::InternalError => {
@@ -995,6 +1023,37 @@ fn slim_array(items: &[Json], cap: usize) -> Json {
     Json::Obj(map)
 }
 
+/// Reduce `items` arrays inside an evidence-impact section object to a cap,
+/// preserving the object/array shape and updating `omitted` so summary output
+/// stays schema-compatible and bounded. Nested section objects (for example
+/// `dependents.*`) are reduced the same way; item payloads are not recursed.
+fn slim_section_items(value: &Json, item_cap: usize) -> Json {
+    let Json::Obj(map) = value else {
+        return value.clone();
+    };
+    let mut out = map.clone();
+    if let Some(Json::Arr(items)) = map.get("items") {
+        let removed = items.len().saturating_sub(item_cap);
+        out.insert(
+            "items".into(),
+            Json::Arr(items.iter().take(item_cap).cloned().collect()),
+        );
+        if removed > 0 {
+            let prior = map.get("omitted").and_then(Json::as_u64).unwrap_or(0);
+            out.insert("omitted".into(), Json::Num((prior + removed as u64) as f64));
+        }
+    }
+    for (key, child) in map {
+        if key == "items" {
+            continue;
+        }
+        if matches!(child, Json::Obj(_)) {
+            out.insert(key.clone(), slim_section_items(child, item_cap));
+        }
+    }
+    Json::Obj(out)
+}
+
 fn summarize_generic(doc: &Json, array_cap: usize) -> Json {
     let mut map = BTreeMap::new();
     if let Some(Json::Obj(members)) = Some(doc) {
@@ -1121,25 +1180,47 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
                 "new_assumptions",
             ],
         ),
-        "tekmerion.evidence-impact/1" => pick_keys(
-            doc,
-            &[
-                "schema",
-                "artifact",
-                "read_only",
-                "optimality_claimed",
-                "established_dependencies",
-                "predicted_consequences",
-                "dependents",
-                "invalid_if_changed",
-                "obstructions",
-                "additional_relationships",
-                "reusable_evidence",
-                "recheck_required",
-                "assumptions",
-                "unavailable",
-            ],
-        ),
+        "tekmerion.evidence-impact/1" => {
+            let mut summary = pick_keys(
+                doc,
+                &[
+                    "schema",
+                    "artifact",
+                    "read_only",
+                    "label_legend",
+                    "optimality_claimed",
+                    "authority",
+                    "established_dependencies",
+                    "predicted_consequences",
+                    "dependents",
+                    "invalid_if_changed",
+                    "obstructions",
+                    "additional_relationships",
+                    "reusable_evidence",
+                    "recheck_required",
+                    "assumptions",
+                    "unavailable",
+                ],
+            );
+            if let Some(map) = summary.as_obj_mut() {
+                for key in [
+                    "established_dependencies",
+                    "predicted_consequences",
+                    "dependents",
+                    "invalid_if_changed",
+                    "obstructions",
+                    "additional_relationships",
+                    "reusable_evidence",
+                    "recheck_required",
+                    "assumptions",
+                ] {
+                    if let Some(value) = map.get(key).cloned() {
+                        map.insert(key.to_string(), slim_section_items(&value, 3));
+                    }
+                }
+            }
+            summary
+        }
         "tekmerion.evidence-portable/1" => {
             let mut summary = pick_keys(
                 doc,
@@ -1328,6 +1409,10 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
                     "verdict",
                     "event_count",
                     "returned_count",
+                    "next_sequence",
+                    "last_event_id",
+                    "journal_status",
+                    "journal_sha256",
                     "since",
                     "pagination",
                     "artifact_refs",
@@ -2107,12 +2192,18 @@ pub fn emit_ndjson_rows(
             "--fields requires at least one field name",
         ));
     }
-    let transformed = transform_doc(command, doc, control, state_dir)?;
     if control.summary {
+        let transformed = transform_doc(command, doc, control, state_dir)?;
         let mut payload = json::encode(&transformed).into_bytes();
         payload.push(b'\n');
         return emit_payload(payload, OutputFormat::Ndjson, control, state_dir);
     }
+    // `--fields` on an NDJSON row stream selects fields on each emitted row;
+    // the document envelope is transformed without top-level field selection
+    // so row-only fields (e.g. run_id/status or event sequence/event) work.
+    let mut document_control = control.clone();
+    document_control.fields = None;
+    let transformed = transform_doc(command, doc, &document_control, state_dir)?;
     let rows = transformed
         .get(array_key)
         .and_then(Json::as_array)
@@ -2131,7 +2222,11 @@ pub fn emit_ndjson_rows(
             out
         }
         _ => {
-            let mut out = json::encode(&transformed).into_bytes();
+            let selected = match &control.fields {
+                Some(fields) => select_fields(&transformed, fields)?,
+                None => transformed,
+            };
+            let mut out = json::encode(&selected).into_bytes();
             out.push(b'\n');
             out
         }
@@ -2334,18 +2429,18 @@ pub fn ai_contract_json() -> Json {
         ),
         (
             "--summary",
-            "essential findings only (deterministic per-command reduction)",
-            "verify, check, runs, search, coverage, explain, diagnostics, inspect, status",
+            "essential findings only (deterministic per-command reduction; evidence-impact sections cap nested item lists while preserving counts/omitted)",
+            "verify, check, runs, search, coverage, explain, diagnostics, inspect, status, diff, impact, evidence",
         ),
         (
             "--fields <comma-list>",
-            "selects top-level response fields on JSON/NDJSON output; unknown fields fail closed with invalid-input (exit 2)",
-            "verify, check, runs, search, coverage, explain, diagnostics, inspect, status",
+            "selects top-level response fields on JSON output and row fields on NDJSON row streams; unknown fields fail closed with invalid-input (exit 2)",
+            "verify, check, runs, search, coverage, explain, diagnostics, inspect, status, diff, impact, evidence",
         ),
         (
             "--detail <compact|full>",
-            "compact is the default; full enables full diagnostics/verbose field notes in human presentation",
-            "structured commands",
+            "compact is the default; full enables full diagnostics/verbose field notes in human presentation (verify/check presentation; other structured commands already emit their complete document)",
+            "structured commands (presentation effect: verify/check)",
         ),
         (
             "--presentation <compact|detailed|interactive>",
@@ -2370,7 +2465,7 @@ pub fn ai_contract_json() -> Json {
         (
             "--artifact-ref",
             "emits stable content-addressed references for large artifacts instead of embedding them (completion report evidence refs; coverage rows; run event streams; explain failure record; full response digest) in the local artifact store",
-            "verify, check, runs, search, coverage, explain, diagnostics, inspect, status",
+            "verify, check, runs, search, coverage, explain, diagnostics, inspect, status, diff, impact, evidence",
         ),
         (
             "--dependencies",
@@ -2411,6 +2506,8 @@ pub fn ai_contract_json() -> Json {
         "stats",
         "deps",
         "diff",
+        "impact",
+        "evidence",
         "bench",
         "help",
         "completion",

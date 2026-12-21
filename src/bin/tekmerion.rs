@@ -1208,6 +1208,20 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
     {
         return emit_error(format, &error);
     }
+    if global.contract.since.is_some() && format != OutputFormat::Ndjson {
+        return emit_error(
+            format,
+            &StructuredError::new(
+                ErrorClass::InvalidInput,
+                "--since filters the NDJSON execution-event stream and requires --ndjson/--format ndjson",
+            )
+            .with_recovery("use --ndjson with --since, or remove --since")
+            .with_detail(Json::object([(
+                "reason_code",
+                Json::Str("since-requires-ndjson".to_string()),
+            )])),
+        );
+    }
     if let Err(error) = cli_contract::validate_verify_fields(&global.contract) {
         return emit_error(format, &error);
     }
@@ -1630,7 +1644,13 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                 .with_recovery("usage: tekmerion runs list|inspect|status|wait|events|explain|resume|replay|compare|stop [run-id|latest|previous] [options]"),
         );
     };
-    if !matches!(sub, "events" | "status" | "explain" | "wait") {
+    if sub == "inspect" {
+        if let Some(value) = global.contract.since.as_deref() {
+            if let Err(error) = flight_recorder::parse_run_event_since(value) {
+                return emit_error(format, &error);
+            }
+        }
+    } else if !matches!(sub, "events" | "status" | "explain" | "wait") {
         if let Err(error) =
             cli_contract::validate_since_value("runs", global.contract.since.as_deref())
         {
@@ -2237,7 +2257,7 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
         "inspect" | "replay" | "resume" | "stop" => {
             let mut selector: Option<String> = None;
             let mut include_events = common.verbose;
-            let mut replay = sub == "replay";
+            let mut replay = sub == "replay" || sub == "inspect";
             let mut html: Option<String> = None;
             let mut critical_path = false;
             let mut index = 1;
@@ -2387,11 +2407,20 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                         "remove --limit/--cursor or use `runs list`",
                     );
                 }
+                if global.contract.since.is_some() && !include_events {
+                    return contract_refusal(
+                        format,
+                        "runs inspect",
+                        "--since",
+                        "--since filters the recorded event list and requires --events",
+                        "add --events or remove --since",
+                    );
+                }
                 match verify::inspect_run_json(
                     &store,
                     &selector,
                     include_events,
-                    replay || true,
+                    replay,
                     &common.repo_root,
                     critical_path,
                 ) {
@@ -2406,8 +2435,19 @@ fn cmd_runs(global: &GlobalArgs, args: &[String]) -> i32 {
                             }
                         }
                         let doc = if let Some(since) = global.contract.since.as_deref() {
-                            match cli_contract::parse_since_for("runs", since) {
-                                Ok(filter) => cli_contract::filter_events_doc(&doc, filter),
+                            match flight_recorder::parse_run_event_since(since) {
+                                Ok(flight_recorder::RunEventSince::Sequence(min)) => {
+                                    cli_contract::filter_events_doc(
+                                        &doc,
+                                        cli_contract::SinceFilter::Sequence(min),
+                                    )
+                                }
+                                Ok(flight_recorder::RunEventSince::ElapsedMs(min)) => {
+                                    cli_contract::filter_events_doc(
+                                        &doc,
+                                        cli_contract::SinceFilter::ElapsedMs(min),
+                                    )
+                                }
                                 Err(error) => return emit_error(format, &error),
                             }
                         } else {
@@ -4143,6 +4183,15 @@ fn cmd_inspect(global: &GlobalArgs, args: &[String]) -> i32 {
         cli_contract::validate_since_value("inspect", global.contract.since.as_deref())
     {
         return emit_error(format, &error);
+    }
+    if global.contract.since.is_some() && !include_events {
+        return contract_refusal(
+            format,
+            "inspect",
+            "--since",
+            "--since filters a recorded run event list and requires --events",
+            "add --events or remove --since",
+        );
     }
     match cli_discovery::inspect_target(
         &common.repo_root,

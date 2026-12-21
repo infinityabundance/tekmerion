@@ -664,6 +664,8 @@ fn command_flags(sub: &str) -> Option<(&'static [&'static str], &'static [&'stat
                 "--cache-explain",
                 "--notify",
                 "--detach",
+                "--recompute",
+                "--force",
             ],
         )),
         "explain" => Some((&["--search", "--branch-dump"], &["--dependencies"])),
@@ -775,7 +777,12 @@ pub fn validate_recovery_command(command: &str) -> Result<(), String> {
         let Some(action) = tokens.get(index).copied() else {
             return Err("`runs` requires a subcommand".to_string());
         };
-        if !["list", "inspect", "resume", "replay", "compare", "stop"].contains(&action) {
+        if ![
+            "list", "inspect", "status", "wait", "events", "explain", "resume", "replay",
+            "compare", "stop", "prune",
+        ]
+        .contains(&action)
+        {
             return Err(format!("unknown runs subcommand {action}"));
         }
         let mut positionals = 0usize;
@@ -801,7 +808,38 @@ pub fn validate_recovery_command(command: &str) -> Result<(), String> {
                 j += 1;
                 continue;
             }
+            if token == "--critical-path" {
+                if !["inspect", "status", "wait", "explain"].contains(&action) {
+                    return Err(format!("unsupported flag {token} for `runs {action}`"));
+                }
+                j += 1;
+                continue;
+            }
+            if token == "--timeout" {
+                if action != "wait" {
+                    return Err(format!("unsupported flag {token} for `runs {action}`"));
+                }
+                j = take_value(&tokens, j, token)?;
+                continue;
+            }
+            if matches!(token, "--retain" | "--max-bytes") {
+                if action != "prune" {
+                    return Err(format!("unsupported flag {token} for `runs {action}`"));
+                }
+                j = take_value(&tokens, j, token)?;
+                continue;
+            }
+            if token == "--dry-run" {
+                if action != "prune" {
+                    return Err(format!("unsupported flag {token} for `runs {action}`"));
+                }
+                j += 1;
+                continue;
+            }
             if token == "--html" {
+                if !["inspect", "replay", "resume", "stop"].contains(&action) {
+                    return Err(format!("unsupported flag {token} for `runs {action}`"));
+                }
                 j = take_value(&tokens, j, token)?;
                 continue;
             }
@@ -812,14 +850,16 @@ pub fn validate_recovery_command(command: &str) -> Result<(), String> {
             j += 1;
         }
         match action {
-            "resume" if positionals != 1 => {
-                return Err("`runs resume` requires exactly one run id".to_string());
+            "list" | "prune" if positionals != 0 => {
+                return Err(format!("`runs {action}` takes no positional arguments"));
             }
             "compare" if positionals != 2 => {
                 return Err("`runs compare` requires exactly two run ids".to_string());
             }
-            "list" if positionals != 0 => {
-                return Err("`runs list` takes no positional arguments".to_string());
+            "inspect" | "status" | "wait" | "events" | "explain" | "resume" | "replay" | "stop"
+                if positionals != 1 =>
+            {
+                return Err(format!("`runs {action}` requires exactly one run id"));
             }
             _ => {}
         }
@@ -974,6 +1014,27 @@ mod tests {
         );
         assert!(validate_recovery_command("tekmerion runs resume run-123").is_ok());
         assert!(
+            validate_recovery_command("tekmerion runs resume run-123 --state-dir /tmp/x").is_ok()
+        );
+        assert!(validate_recovery_command(
+            "tekmerion runs wait run-123 --timeout 5s --state-dir /tmp/x"
+        )
+        .is_ok());
+        assert!(validate_recovery_command("tekmerion runs status run-123 --critical-path").is_ok());
+        assert!(validate_recovery_command("tekmerion runs events run-123 --since 4").is_ok());
+        assert!(
+            validate_recovery_command("tekmerion runs explain run-123 --critical-path").is_ok()
+        );
+        assert!(validate_recovery_command("tekmerion runs prune --retain 4 --dry-run").is_ok());
+        assert!(validate_recovery_command(
+            "tekmerion verify tests/fixtures/native/add_comm_8.cert --recompute --state-dir /tmp/x"
+        )
+        .is_ok());
+        assert!(validate_recovery_command(
+            "tekmerion check tests/fixtures/native/add_comm_8.cert --force"
+        )
+        .is_ok());
+        assert!(
             validate_recovery_command("tekmerion deps x86.bignum_madd.BIGNUM_MADD_CORRECT").is_ok()
         );
         assert!(validate_recovery_command(
@@ -985,6 +1046,12 @@ mod tests {
         assert!(
             validate_recovery_command("tekmerion runs resume run-123 --memory-limit 2G").is_err()
         );
+        assert!(validate_recovery_command("tekmerion runs status run-123 --timeout 5s").is_err());
+        assert!(
+            validate_recovery_command("tekmerion runs resume run-123 --critical-path").is_err()
+        );
+        assert!(validate_recovery_command("tekmerion runs list extra").is_err());
+        assert!(validate_recovery_command("tekmerion runs wait").is_err());
         assert!(validate_recovery_command("tekmerion frobnicate --magic").is_err());
         assert!(validate_recovery_command("rm -rf /").is_err());
         assert!(validate_recovery_command("tekmerion verify x; rm y").is_err());

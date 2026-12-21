@@ -1,0 +1,11 @@
+ M schemas/tekmerion.run-status.v1.json
+ M src/bin/tekmerion.rs
+ M src/tools/cli_contract.rs
+ M src/tools/diagnostics.rs
+ M src/tools/flight_recorder.rs
+ M src/tools/observability.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/decisions/0031-defer-interactive-tui-inspector.md
+?? research/receipts/t11_134_13-cli-acceptance-audit.md
+?? research/receipts/t11_134_13-measurements/
+?? tests/t11_134_13_cli_acceptance_audit.rs
