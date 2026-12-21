@@ -1,0 +1,8 @@
+{"kind":"addmulvvw","n":2,"x":["ffffffffffffffff","2"],"y":"3","z":["1","fffffffffffffffe"]}
+{"kind":"addmulvvw","n":1,"x":["ff"],"y":"ff","z":["ff"]}
+{"kind":"addvv","n":4,"x":["ffffffffffffffff","ffffffffffffffff","ffffffffffffffff","ffffffffffffffff"],"y":["ffffffffffffffff","ffffffffffffffff","ffffffffffffffff","ffffffffffffffff"]}
+{"kind":"addvv","n":2,"x":["1","2"],"y":["3","4"]}
+{"kind":"muladdvww","n":4,"x":["ffffffffffffffff","ffffffffffffffff","ffffffffffffffff","ffffffffffffffff"],"y":"ffffffffffffffff","r":"ffffffffffffffff"}
+{"kind":"muladdvww","n":2,"x":["ff","1"],"y":"3","r":"1"}
+{"kind":"addmulvvww","n":4,"x":["ffffffffffffffff","ffffffffffffffff","ffffffffffffffff","ffffffffffffffff"],"m":"ffffffffffffffff","y":["ffffffffffffffff","ffffffffffffffff","ffffffffffffffff","ffffffffffffffff"],"a":"ffffffffffffffff"}
+{"kind":"addmulvvww","n":2,"x":["1","2"],"m":"3","y":["4","5"],"a":"6"}

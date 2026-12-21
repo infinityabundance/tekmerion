@@ -1,0 +1,1 @@
+usage: compare.py CASES RESULTS

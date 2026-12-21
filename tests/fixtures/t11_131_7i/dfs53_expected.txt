@@ -1,0 +1,22 @@
+ia 265 limbs [19, 15, 11, 8, 5, 1] ['&(val sum_s190)', '&(val sum_s192)', '&(val sum_s195)', '&(val sum_s196)', '&(val sum_s197)', '&(val sum_s198)']
+ia rows 1
+free_set 6 [(231, '&(val a_4)'), (233, '&(val a_3)'), (235, '&(val a_2)'), (238, '&(val a_1)'), (241, '&(val a_0)'), (253, '&(val a_5)')]
+reconstructed residual vs dump: True True terms 27
+bit 66 &(bitval carry_s156) pin0 ok pin1 ok
+bit 218 &(bitval carry_s46) pin0 ok pin1 ok
+bit 220 &(bitval carry_s45) pin0 ok pin1 ok
+bit 234 &(bitval carry_s34) pin0 ok pin1 ok
+bit 236 &(bitval carry_s30) pin0 ok pin1 ok
+bit 237 &(bitval carry_s33) pin0 ok pin1 ok
+bit 109 &(bitval carry_s125) pin0 ok pin1 ok
+bit 136 &(bitval carry_s106) pin0 ok pin1 ok
+bit 152 &(bitval carry_s94) pin0 ok pin1 ok
+bit 196 &(bitval carry_s63) pin0 ok pin1 ok
+bit 223 &(bitval carry_s42) pin0 ok pin1 ok
+bit 240 &(bitval carry_s32) pin0 ok pin1 ok
+result ((((('contra',), ('closed',)), ('contra',)), ('closed',)), (((('contra',), ('constbad',)), ('contra',)), ('constbad',))) nodes 15 maxdepth 4 leaves 4 time 0.95
+Counter({'closed': 2, 'constbad': 2})
+closed 4 {66: 0, 218: 0, 220: 0, 234: 1}
+closed 2 {66: 0, 218: 1}
+constbad 4 {66: 1, 218: 0, 220: 0, 234: 1}
+constbad 2 {66: 1, 218: 1}

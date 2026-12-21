@@ -1,0 +1,147 @@
+=== free -g ===
+               total        used        free      shared  buff/cache   available
+Mem:             125          62          56           0           7          62
+Swap:            125         125           0
+
+$ target/debug/spec_go_addmulvvw_oracle --trials 3
+rc=0
+--- stdout ---
+random_trials_ok 84
+V_small_B=2^64 N=2
+  X = ['0xffffffffffffffff', '0x2']
+  y = 0x3
+  Z = ['0x1', '0xfffffffffffffffe']
+  Z' = ['0xfffffffffffffffe', '0x6']
+  c = 0x1
+V_1024_structured N=16
+  X = ['0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff']
+  y = 0xffffffffffffffff
+  Z = ['0x123456789abcdef', '0x2468acf13579bde', '0x369d0369d0369cd', '0x48d159e26af37bc', '0x5b05b05b05b05ab', '0x6d3a06d3a06d39a', '0x7f6e5d4c3b2a189', '0x91a2b3c4d5e6f78', '0xa3d70a3d70a3d67', '0xb60b60b60b60b56', '0xc83fb72ea61d945', '0xda740da740da734', '0xeca8641fdb97523', '0xfedcba987654312', '0x1111111111111101', '0x123456789abcdef0']
+  Z' = ['0x123456789abcdf0', '0x2468acf13579bdd', '0x369d0369d0369cd', '0x48d159e26af37bc', '0x5b05b05b05b05ab', '0x6d3a06d3a06d39a', '0x7f6e5d4c3b2a189', '0x91a2b3c4d5e6f78', '0xa3d70a3d70a3d67', '0xb60b60b60b60b56', '0xc83fb72ea61d945', '0xda740da740da734', '0xeca8641fdb97523', '0xfedcba987654312', '0x1111111111111101', '0x123456789abcdef0']
+  c = 0xffffffffffffffff
+  Z+X*y = 0xffffffffffffffff123456789abcdef011111111111111010fedcba9876543120eca8641fdb975230da740da740da7340c83fb72ea61d9450b60b60b60b60b560a3d70a3d70a3d67091a2b3c4d5e6f7807f6e5d4c3b2a18906d3a06d3a06d39a05b05b05b05b05ab048d159e26af37bc0369d0369d0369cd02468acf13579bdd0123456789abcdf0
+V_1024_random N=16 seed=20261208
+  X = ['0xd2dcac96a5677473', '0xe9437b4b40649526', '0x3ff0c48ba8cf6ed4', '0x7da45ac761640e52', '0x4bc82496ccbc7f25', '0x6c37f39c8c46d6c1', '0x6ceab29d5b91cc1c', '0xa1d9d06cba37ab68', '0xb3483d16f39e0094', '0x97e03c97d9d93128', '0xbeaba21271a33e46', '0xf637238a0c7b7a26', '0x9fbc7f858fa895f', '0x965ec3a4f296ca3', '0xd09e5d9509ad56ec', '0xbbe17e3994677a01']
+  y = 0x58ab9cc97531107b
+  Z = ['0xffdffa1b15ca7b9c', '0xe86410ef32e5ea74', '0x71ef068de313d65', '0xac5db12fa208c8a1', '0x8fed76fb70c800e5', '0xd84a25dffb3024b9', '0x554e2881ee785e82', '0x607df7f73f8fbc91', '0x9a39ce7585fb575d', '0x2f0149d3bf4019d0', '0xe359caf07286e431', '0x2e92c7137602d8e8', '0x78e13875b02049e', '0x74afe095dd828488', '0xfc43d52ab341d9c5', '0xdfeee15af52a17ca']
+  Z' = ['0x371fc423dec99edd', '0x4a1c63dd144939d', '0x69c6fd30f4a98952', '0x16e2fab23a18923c', '0xd685e76909e9d25c', '0xb72007c7fed38f24', '0x4a3e1267b3593883', '0xdd71a35eab7e2501', '0x7ad072afe504dcca', '0x6475d6e67b6c9689', '0x3de49e32ff14102b', '0xc7392e9d286f688b', '0x9f62f7950751285f', '0x36d2f92501fdc9dc', '0x921d949f0595df46', '0x6987835df4727b5d']
+  c = 0x411376145e72f5a6
+EDGE all_zero c = 0x0 bound c<=y: True
+EDGE x_max_y_max_z_max c = 0xffffffffffffffff bound c<=y: True
+EDGE x_max_y_max_z_zero c = 0xfffffffffffffffe bound c<=y: True
+EDGE y_zero c = 0x0 bound c<=y: True
+EDGE y_one_z_max c = 0x1 bound c<=y: True
+addVV_random_trials_ok 84
+V_addVV_max N=4
+  Z' = ['0xfffffffffffffffe', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff']
+  c = 0x1
+mulAddVWW_random_trials_ok 84
+V_mulAddVWW_max N=4
+  Z' = ['0x0', '0x0', '0x0', '0x0']
+  c = 0xffffffffffffffff
+addMulVVWW_random_trials_ok 84
+V_addMulVVWW_max N=4
+  Z' = ['0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff']
+  c = 0xffffffffffffffff
+exhaustive_trials_ok addmulvvw 38632
+exhaustive_trials_ok addvv 4772
+exhaustive_trials_ok muladdvww 9080
+exhaustive_trials_ok addmulvvww 336464
+exhaustive_trials_ok_total 388948
+boundary_trials_ok addmulvvw 576
+boundary_trials_ok addvv 144
+boundary_trials_ok muladdvww 288
+boundary_trials_ok addmulvvww 1728
+boundary_trials_ok_total 2736
+AWW_bound_witnesses B=2^64 N=4
+  m = 0x0 c = 0x1 c_max = min(m+1,B-1) = 0x1 attains m+1: True
+  m = 0x1 c = 0x2 c_max = min(m+1,B-1) = 0x2 attains m+1: True
+  m = 0xfffffffffffffffe c = 0xffffffffffffffff c_max = min(m+1,B-1) = 0xffffffffffffffff attains m+1: True
+  m = 0xffffffffffffffff c = 0xffffffffffffffff c_max = min(m+1,B-1) = 0xffffffffffffffff attains m+1: False
+aggregate_trials_ok 392020
+OK
+
+$ sha256sum .bench/t11_131_7i/demo_outputs/oracle_t3.out tests/fixtures/t11_131_7i/oracle_trials3.txt
+9c40540ad42d771781c72f91320781dd8905e0d6cb858948c9f494bc1a83cc50  .bench/t11_131_7i/demo_outputs/oracle_t3.out
+9c40540ad42d771781c72f91320781dd8905e0d6cb858948c9f494bc1a83cc50  tests/fixtures/t11_131_7i/oracle_trials3.txt
+
+$ target/debug/spec_godiff_compare tests/fixtures/t11_131_7i/godiff/cases.jsonl tests/fixtures/t11_131_7i/godiff/results_ok.jsonl
+rc=0
+--- stdout ---
+differential_cases 8 mismatches 0
+
+$ target/debug/spec_godiff_compare tests/fixtures/t11_131_7i/godiff/cases.jsonl tests/fixtures/t11_131_7i/godiff/results_bad.jsonl
+rc=1
+--- stdout ---
+MISMATCH addmulvvw {'kind': 'addmulvvw', 'n': 1, 'x': ['ff'], 'y': 'ff', 'z': ['ff']} {'z': ['ff01'], 'c': '0'}
+MISMATCH muladdvww {'kind': 'muladdvww', 'n': 4, 'x': ['ffffffffffffffff', 'ffffffffffffffff', 'ffffffffffffffff', 'ffffffffffffffff'], 'y': 'ffffffffffffffff', 'r': 'ffffffffffffffff'} {'z': ['0', '0', '0', '0'], 'c': '0'}
+differential_cases 8 mismatches 2
+
+$ target/debug/spec_godiff_compare
+rc=1
+--- stdout ---
+--- stderr ---
+usage: compare.py CASES RESULTS
+
+$ target/debug/receipts_check53leaves tests/fixtures/t11_131_7i/run7_dump.txt
+rc=0
+--- stdout ---
+ia 265 limbs [19, 15, 11, 8, 5, 1] ['&(val sum_s190)', '&(val sum_s192)', '&(val sum_s195)', '&(val sum_s196)', '&(val sum_s197)', '&(val sum_s198)']
+ia rows 1
+free_set 6 [(231, '&(val a_4)'), (233, '&(val a_3)'), (235, '&(val a_2)'), (238, '&(val a_1)'), (241, '&(val a_0)'), (253, '&(val a_5)')]
+reconstructed residual vs dump: True True terms 23
+('leaf-constbad', {66: 1, 175: 0, 191: 1}) vars 295 rows 394 nf 24 cons 590 feasible? False cert? True
+('leaf-constbad', {66: 1, 175: 1}) vars 295 rows 394 nf 24 cons 590 feasible? False cert? True
+leaves [('contra', {66: 0, 175: 0, 191: 0}, 3), ('closed', {66: 0, 175: 0, 191: 1}, 3), ('closed', {66: 0, 175: 1}, 2), ('contra', {66: 1, 175: 0, 191: 0}, 3), ('constbad', {66: 1, 175: 0, 191: 1}, 3), ('constbad', {66: 1, 175: 1}, 2)]
+
+$ sha256sum .bench/t11_131_7i/demo_outputs/check53.out tests/fixtures/t11_131_7i/check53_expected.txt
+aa943dfe5a124db7185a8e54b4a07da46c8b23a600ac148a23513b0ecdb18fc1  .bench/t11_131_7i/demo_outputs/check53.out
+aa943dfe5a124db7185a8e54b4a07da46c8b23a600ac148a23513b0ecdb18fc1  tests/fixtures/t11_131_7i/check53_expected.txt
+
+$ target/debug/receipts_dfs53 tests/fixtures/t11_131_7i/run11_dump.txt
+rc=0
+--- stdout ---
+ia 265 limbs [19, 15, 11, 8, 5, 1] ['&(val sum_s190)', '&(val sum_s192)', '&(val sum_s195)', '&(val sum_s196)', '&(val sum_s197)', '&(val sum_s198)']
+ia rows 1
+free_set 6 [(231, '&(val a_4)'), (233, '&(val a_3)'), (235, '&(val a_2)'), (238, '&(val a_1)'), (241, '&(val a_0)'), (253, '&(val a_5)')]
+reconstructed residual vs dump: True True terms 27
+bit 66 &(bitval carry_s156) pin0 ok pin1 ok
+bit 218 &(bitval carry_s46) pin0 ok pin1 ok
+bit 220 &(bitval carry_s45) pin0 ok pin1 ok
+bit 234 &(bitval carry_s34) pin0 ok pin1 ok
+bit 236 &(bitval carry_s30) pin0 ok pin1 ok
+bit 237 &(bitval carry_s33) pin0 ok pin1 ok
+bit 109 &(bitval carry_s125) pin0 ok pin1 ok
+bit 136 &(bitval carry_s106) pin0 ok pin1 ok
+bit 152 &(bitval carry_s94) pin0 ok pin1 ok
+bit 196 &(bitval carry_s63) pin0 ok pin1 ok
+bit 223 &(bitval carry_s42) pin0 ok pin1 ok
+bit 240 &(bitval carry_s32) pin0 ok pin1 ok
+result ((((('contra',), ('closed',)), ('contra',)), ('closed',)), (((('contra',), ('constbad',)), ('contra',)), ('constbad',))) nodes 15 maxdepth 4 leaves 4 time 1.26
+Counter({'closed': 2, 'constbad': 2})
+closed 4 {66: 0, 218: 0, 220: 0, 234: 1}
+closed 2 {66: 0, 218: 1}
+constbad 4 {66: 1, 218: 0, 220: 0, 234: 1}
+constbad 2 {66: 1, 218: 1}
+
+$ diff -u .bench/t11_131_7i/demo_outputs/dfs53.expected.norm .bench/t11_131_7i/demo_outputs/dfs53.norm
+normalized_diff_rc=0
+
+$ env TEKMERION_REPO_ROOT=.bench/t11_131_7i/demo_discovery/repo target/debug/discovery_build_manifest
+rc=0
+manifest: wrote manifest.json (7 artefacts, sealed subgoals=5, snapshot=333333333333)
+inputs: object=8513d39d49fa query=45b71e7f43dc
+$ sha256sum .bench/t11_131_7i/demo_discovery/repo/tekmerion-discovery-001/inputs/inputs.json .bench/t11_131_7i/demo_discovery/repo/tekmerion-discovery-001/manifest.json
+762d2b775ab28b4bcacf203fa88f24dce41ec6daa91e3b4735e61996958d9902  .bench/t11_131_7i/demo_discovery/repo/tekmerion-discovery-001/inputs/inputs.json
+ba9a95cf864b18bef07bff8c1983c115fa396b11d4dc5de5aafdb54b76d9f1eb  .bench/t11_131_7i/demo_discovery/repo/tekmerion-discovery-001/manifest.json
+
+$ env TEKMERION_REPO_ROOT=.bench/t11_131_7i/demo_discovery/repo target/debug/discovery_build_manifest --verify
+rc=0
+sealed artefact OK: .bench/xcii185/final/emitted.tactic cf0a04ff8d377918fe1bb5c5ce4779acd5c5229ce8529a4bb571a7ce54d1d79f 23
+snapshot recorded: 3333333333333333333333333333333333333333333333333333333333333333 25975 (no standalone file)
+manifest verify: OK (7 artefacts)
+
+$ env TEKMERION_REPO_ROOT=.bench/t11_131_7i/demo_discovery_refuse/repo target/debug/discovery_build_manifest
+rc=1
+--- stderr ---
+build_manifest: cannot find CAPTURE_OUTCOME in .bench/xcii185/final/capture.log or research/receipts/xcii185-inner-premises.md

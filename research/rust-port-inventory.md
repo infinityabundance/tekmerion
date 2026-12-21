@@ -16,8 +16,8 @@ Python was prototyping only. New scripts, tests, hooks and tooling must be Rust;
 - Total bytes: 9163054
 - Total lines: 222794
 - Status counts:
-  - `pending`: 127
-  - `ported`: 195
+  - `pending`: 122
+  - `ported`: 200
   - `blocking`: 0
   - `retired`: 0
 
@@ -184,8 +184,8 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `research/experiments/xcii712/test_classifier.py` | 331 | 14041 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 5 | `tests/experiment_xcii712_test_classifier.rs` |
 | `research/experiments/xcii713/report.py` | 206 | 8179 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 71 | `src/bin/experiment_xcii713_report.rs` |
 | `research/experiments/xcii713/test_report.py` | 95 | 3692 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 5 | `tests/experiment_xcii713_test_report.rs` |
-| `research/receipts/t11_126_11-measurements/check53leaves.py` | 122 | 4607 | `research-artifacts` | T11.131.7 | P1 | pending | 4 | `src/bin/receipts_check53leaves.rs` |
-| `research/receipts/t11_126_11-measurements/dfs53.py` | 65 | 3223 | `research-artifacts` | T11.131.7 | P1 | pending | 4 | `src/bin/receipts_dfs53.rs` |
+| `research/receipts/t11_126_11-measurements/check53leaves.py` | 122 | 4607 | `research-artifacts` | T11.131.7 | P1 | ported | 6 | `src/bin/receipts_check53leaves.rs` |
+| `research/receipts/t11_126_11-measurements/dfs53.py` | 65 | 3223 | `research-artifacts` | T11.131.7 | P1 | ported | 6 | `src/bin/receipts_dfs53.rs` |
 | `research/sealed/population2/build_artifacts.py` | 97 | 3183 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 11 | `src/bin/sealed_population2_build_artifacts.rs` |
 | `research/sealed/population3/make_exposure_taxonomy.py` | 248 | 11391 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 5 | `src/bin/sealed_population3_make_exposure_taxonomy.rs` |
 | `research/sealed/population3/select_population3.py` | 315 | 12236 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 6 | `src/bin/sealed_population3_select_population3.rs` |
@@ -203,9 +203,9 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `research/sealed/reserve3/build_preregistration.py` | 440 | 20879 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 16 | `src/bin/sealed_reserve3_build_preregistration.rs` |
 | `research/sealed/reserve3/build_targets.py` | 115 | 4383 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 3 | `src/bin/sealed_reserve3_build_targets.rs` |
 | `research/sealed/reserve3/select_reserve3.py` | 249 | 9947 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 12 | `src/bin/sealed_reserve3_select_reserve3.rs` |
-| `research/specs/go_addmulvvw_oracle.py` | 499 | 17667 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 9 | `src/bin/spec_go_addmulvvw_oracle.rs` |
-| `research/specs/godiff/compare.py` | 63 | 2234 | `arithmetic-proof-experiments` | T11.131.7 | P1 | pending | 2 | `src/bin/spec_godiff_compare.rs` |
-| `tekmerion-discovery-001/build_manifest.py` | 254 | 8564 | `discovery` | T11.131.7 | P1 | pending | 4 | `src/bin/discovery_build_manifest.rs` |
+| `research/specs/go_addmulvvw_oracle.py` | 499 | 17667 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 11 | `src/bin/spec_go_addmulvvw_oracle.rs` |
+| `research/specs/godiff/compare.py` | 63 | 2234 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 4 | `src/bin/spec_godiff_compare.rs` |
+| `tekmerion-discovery-001/build_manifest.py` | 254 | 8564 | `discovery` | T11.131.7 | P1 | ported | 6 | `src/bin/discovery_build_manifest.rs` |
 | `tests/bound_observation_fixture.py` | 354 | 12222 | `tests` | T11.131.8 | P0 | pending | 4 | `tests/bound_observation_fixture.rs` |
 | `tests/fixtures/sealed/synthetic_compiler.py` | 74 | 2721 | `tests` | T11.131.8 | P0 | pending | 3 | `tests/fixtures/fixtures_sealed_synthetic_compiler.rs` |
 | `tests/test_acceleration_policy.py` | 656 | 31040 | `tests` | T11.131.8 | P0 | pending | 6 | `tests/test_acceleration_policy.rs` |

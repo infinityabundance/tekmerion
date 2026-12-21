@@ -1,0 +1,18 @@
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_7i-measurements/
+?? research/receipts/t11_131_7i-rust-specs-receipts-discovery-tools.md
+?? src/bin/discovery_build_manifest.rs
+?? src/bin/receipts_check53leaves.rs
+?? src/bin/receipts_dfs53.rs
+?? src/bin/spec_go_addmulvvw_oracle.rs
+?? src/bin/spec_godiff_compare.rs
+?? src/tools/discovery_build_manifest.rs
+?? src/tools/go_addmulvvw_oracle.rs
+?? src/tools/godiff_compare.rs
+?? src/tools/receipts_dfs.rs
+?? tests/fixtures/t11_131_7i/
+?? tests/t11_131_7i_specs_receipts_discovery_tools.rs

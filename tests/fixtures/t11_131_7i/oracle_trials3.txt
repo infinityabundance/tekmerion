@@ -1,0 +1,54 @@
+random_trials_ok 84
+V_small_B=2^64 N=2
+  X = ['0xffffffffffffffff', '0x2']
+  y = 0x3
+  Z = ['0x1', '0xfffffffffffffffe']
+  Z' = ['0xfffffffffffffffe', '0x6']
+  c = 0x1
+V_1024_structured N=16
+  X = ['0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff']
+  y = 0xffffffffffffffff
+  Z = ['0x123456789abcdef', '0x2468acf13579bde', '0x369d0369d0369cd', '0x48d159e26af37bc', '0x5b05b05b05b05ab', '0x6d3a06d3a06d39a', '0x7f6e5d4c3b2a189', '0x91a2b3c4d5e6f78', '0xa3d70a3d70a3d67', '0xb60b60b60b60b56', '0xc83fb72ea61d945', '0xda740da740da734', '0xeca8641fdb97523', '0xfedcba987654312', '0x1111111111111101', '0x123456789abcdef0']
+  Z' = ['0x123456789abcdf0', '0x2468acf13579bdd', '0x369d0369d0369cd', '0x48d159e26af37bc', '0x5b05b05b05b05ab', '0x6d3a06d3a06d39a', '0x7f6e5d4c3b2a189', '0x91a2b3c4d5e6f78', '0xa3d70a3d70a3d67', '0xb60b60b60b60b56', '0xc83fb72ea61d945', '0xda740da740da734', '0xeca8641fdb97523', '0xfedcba987654312', '0x1111111111111101', '0x123456789abcdef0']
+  c = 0xffffffffffffffff
+  Z+X*y = 0xffffffffffffffff123456789abcdef011111111111111010fedcba9876543120eca8641fdb975230da740da740da7340c83fb72ea61d9450b60b60b60b60b560a3d70a3d70a3d67091a2b3c4d5e6f7807f6e5d4c3b2a18906d3a06d3a06d39a05b05b05b05b05ab048d159e26af37bc0369d0369d0369cd02468acf13579bdd0123456789abcdf0
+V_1024_random N=16 seed=20261208
+  X = ['0xd2dcac96a5677473', '0xe9437b4b40649526', '0x3ff0c48ba8cf6ed4', '0x7da45ac761640e52', '0x4bc82496ccbc7f25', '0x6c37f39c8c46d6c1', '0x6ceab29d5b91cc1c', '0xa1d9d06cba37ab68', '0xb3483d16f39e0094', '0x97e03c97d9d93128', '0xbeaba21271a33e46', '0xf637238a0c7b7a26', '0x9fbc7f858fa895f', '0x965ec3a4f296ca3', '0xd09e5d9509ad56ec', '0xbbe17e3994677a01']
+  y = 0x58ab9cc97531107b
+  Z = ['0xffdffa1b15ca7b9c', '0xe86410ef32e5ea74', '0x71ef068de313d65', '0xac5db12fa208c8a1', '0x8fed76fb70c800e5', '0xd84a25dffb3024b9', '0x554e2881ee785e82', '0x607df7f73f8fbc91', '0x9a39ce7585fb575d', '0x2f0149d3bf4019d0', '0xe359caf07286e431', '0x2e92c7137602d8e8', '0x78e13875b02049e', '0x74afe095dd828488', '0xfc43d52ab341d9c5', '0xdfeee15af52a17ca']
+  Z' = ['0x371fc423dec99edd', '0x4a1c63dd144939d', '0x69c6fd30f4a98952', '0x16e2fab23a18923c', '0xd685e76909e9d25c', '0xb72007c7fed38f24', '0x4a3e1267b3593883', '0xdd71a35eab7e2501', '0x7ad072afe504dcca', '0x6475d6e67b6c9689', '0x3de49e32ff14102b', '0xc7392e9d286f688b', '0x9f62f7950751285f', '0x36d2f92501fdc9dc', '0x921d949f0595df46', '0x6987835df4727b5d']
+  c = 0x411376145e72f5a6
+EDGE all_zero c = 0x0 bound c<=y: True
+EDGE x_max_y_max_z_max c = 0xffffffffffffffff bound c<=y: True
+EDGE x_max_y_max_z_zero c = 0xfffffffffffffffe bound c<=y: True
+EDGE y_zero c = 0x0 bound c<=y: True
+EDGE y_one_z_max c = 0x1 bound c<=y: True
+addVV_random_trials_ok 84
+V_addVV_max N=4
+  Z' = ['0xfffffffffffffffe', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff']
+  c = 0x1
+mulAddVWW_random_trials_ok 84
+V_mulAddVWW_max N=4
+  Z' = ['0x0', '0x0', '0x0', '0x0']
+  c = 0xffffffffffffffff
+addMulVVWW_random_trials_ok 84
+V_addMulVVWW_max N=4
+  Z' = ['0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff']
+  c = 0xffffffffffffffff
+exhaustive_trials_ok addmulvvw 38632
+exhaustive_trials_ok addvv 4772
+exhaustive_trials_ok muladdvww 9080
+exhaustive_trials_ok addmulvvww 336464
+exhaustive_trials_ok_total 388948
+boundary_trials_ok addmulvvw 576
+boundary_trials_ok addvv 144
+boundary_trials_ok muladdvww 288
+boundary_trials_ok addmulvvww 1728
+boundary_trials_ok_total 2736
+AWW_bound_witnesses B=2^64 N=4
+  m = 0x0 c = 0x1 c_max = min(m+1,B-1) = 0x1 attains m+1: True
+  m = 0x1 c = 0x2 c_max = min(m+1,B-1) = 0x2 attains m+1: True
+  m = 0xfffffffffffffffe c = 0xffffffffffffffff c_max = min(m+1,B-1) = 0xffffffffffffffff attains m+1: True
+  m = 0xffffffffffffffff c = 0xffffffffffffffff c_max = min(m+1,B-1) = 0xffffffffffffffff attains m+1: False
+aggregate_trials_ok 392020
+OK

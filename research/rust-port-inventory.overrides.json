@@ -1094,6 +1094,31 @@
       "status": "ported",
       "receipt": "research/receipts/t11_131_7h-rust-experiments-batch3.md",
       "notes": "T11.131.7h: assertions ported into tests/t11_131_7h_experiments_batch3.rs + fixtures/t11_131_7h/xcii713.json (deterministic document/markdown, source digests, captured demo binding/digest, tampered refusal, README/report reproduce commands). No Python runtime."
+    },
+    "research/receipts/t11_126_11-measurements/check53leaves.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7i-rust-specs-receipts-discovery-tools.md",
+      "notes": "T11.131.7i native port: src/tools/receipts_dfs.rs + src/bin/receipts_check53leaves.rs. Reproduces the exact-rational dump model, prop/unit_elim/rref_sparse/lp_feasible and leaf DFS; recorded Python output on run7_dump.txt matches byte-for-byte. Optional positional dump path (default .bench/t11_126_11/run7_dump.txt); no Python runtime or writes."
+    },
+    "research/receipts/t11_126_11-measurements/dfs53.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7i-rust-specs-receipts-discovery-tools.md",
+      "notes": "T11.131.7i native port: src/tools/receipts_dfs.rs + src/bin/receipts_dfs53.rs. Includes sim51 top-level split-bit output and bounded DFS; recorded Python output on run11_dump.txt matches after normalizing the volatile elapsed-time field. Optional positional dump path (default .bench/t11_126_11/run11_dump.txt); no Python runtime or writes."
+    },
+    "research/specs/go_addmulvvw_oracle.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7i-rust-specs-receipts-discovery-tools.md",
+      "notes": "T11.131.7i native port: src/tools/go_addmulvvw_oracle.rs + src/bin/spec_go_addmulvvw_oracle.rs. Exact BigInt model of all four recurrences, Python-compatible MT19937 for seeded random sweeps, exhaustive and boundary corpora, witnesses; recorded --trials 3 and --trials 2 --seed 7 outputs match byte-for-byte and argparse exit 2 refusals preserved. No Python runtime."
+    },
+    "research/specs/godiff/compare.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7i-rust-specs-receipts-discovery-tools.md",
+      "notes": "T11.131.7i native port: src/tools/godiff_compare.rs + src/bin/spec_godiff_compare.rs. Recomputes cases with the native oracle, matches Python stdout/exit codes for ok/mismatch/length/unknown-kind/usage fixtures; forbidden proof/ml paths refused before opening. No Python runtime."
+    },
+    "tekmerion-discovery-001/build_manifest.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7i-rust-specs-receipts-discovery-tools.md",
+      "notes": "T11.131.7i native port: src/tools/discovery_build_manifest.rs + src/bin/discovery_build_manifest.rs. Recorded Python build/verify parity on a temp fixture repo for present/absent tactic, receipt fallback, malformed/missing capture, mismatched/missing artefacts and inputs, absent inputs and sealed mismatches; manifest bytes match after normalizing only generated_utc; escaping artefact paths refused. No Python runtime; real discovery files untouched."
     }
   }
 }

@@ -1204,7 +1204,7 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   `todo_tracker`, `research_scheduler`, `invariant_placement`,
   `dsfb_discovery`, `e2e_demo`, `failure_store`, demos). *Acceptance:* ported
   modules/tests/parity + receipt; pushed/mirrored.
-  **Progress (XCII.803, parts 1–8):** part 1 ported 11 tools natively
+  **Progress (XCII.803, parts 1–9):** part 1 ported 11 tools natively
   (`carry_mask_replay`, `n25519_reduce_replay`, `proof_dag_build`,
   `go_addmulvvw_freeze_gate`, `go_addmulvvw_dims_check`,
   `conservation_digests`, `scalar_calculus_metrics`,
@@ -1246,6 +1246,11 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   passes; inventory `ported 195`, `pending 127`. Stale-artifact findings and
   scratch restoration documented in receipt
   `t11_131_7h-rust-experiments-batch3.md`.
+  Part 9 ported the final 5 non-test T11.131.7 files (`check53leaves`, `dfs53`,
+  Go oracle/diff, discovery manifest) with 5 parity tests; inventory now
+  `ported 200`, `pending 122` (22 T11.131.6 files + 100 T11.131.8 tests).
+  Receipt `t11_131_7i-rust-specs-receipts-discovery-tools.md`; keep open only
+  for the 100 test-file rows in T11.131.8.
 
 - [ ] **T11.131.8 (P0) Port Python tests and remove Python runtime/tooling.**
   Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or

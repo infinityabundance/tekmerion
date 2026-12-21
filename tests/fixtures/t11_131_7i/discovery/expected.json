@@ -1,0 +1,79 @@
+{
+  "build_absent_input_verify": {
+    "manifest_normalized": "{\n  \"schema\": \"tekmerion-discovery-001/manifest@1\",\n  \"root\": \"tekmerion-discovery-001\",\n  \"generated_utc\": \"<TS>\",\n  \"inputs\": \"inputs/inputs.json\",\n  \"sealed_capture\": {\n    \"outcome\": \"Residual\",\n    \"subgoals\": 5,\n    \"verified_close\": false,\n    \"problem_id\": \"1111111111111111111111111111111111111111111111111111111111111111\",\n    \"attempt_id\": \"2222222222222222222222222222222222222222222222222222222222222222\",\n    \"emitted_tactic\": {\n      \"path\": \".bench/xcii185/final/emitted.tactic\",\n      \"sha256\": \"cf0a04ff8d377918fe1bb5c5ce4779acd5c5229ce8529a4bb571a7ce54d1d79f\",\n      \"bytes\": 23,\n      \"present_at_generation\": true\n    },\n    \"snapshot\": {\n      \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\",\n      \"bytes\": 25975,\n      \"path\": null,\n      \"note\": \"No standalone snapshot file in the work directory; the hash and length are the capture's CAPTURE_OUTCOME fields.\"\n    },\n    \"source\": \"../.bench/xcii185/final/capture.log\",\n    \"receipt\": \"research/receipts/xcii185-inner-premises.md\"\n  },\n  \"artefacts\": [\n    {\n      \"path\": \"CLAIMS.md\",\n      \"sha256\": \"e0dbe968334784f3fc8ccf466400dc0024c7180acb60c270157a9356ccf03cbc\",\n      \"bytes\": 56\n    },\n    {\n      \"path\": \"PROTOCOL.md\",\n      \"sha256\": \"c14696047a21bb10e0778eaca566a927c4f1762b7e7a8df3d9da86583ebfb9db\",\n      \"bytes\": 18\n    },\n    {\n      \"path\": \"README.md\",\n      \"sha256\": \"98e0e7cfc3f289f1042295194fca3e54a851b1a0c556e605123650232b039e17\",\n      \"bytes\": 44\n    },\n    {\n      \"path\": \"discovery/final-proof.md\",\n      \"sha256\": \"6bceb37cc947cff82ddcfe72ccb746dd803d5e6f8a7f0710a2de8851ae913ef2\",\n      \"bytes\": 33\n    },\n    {\n      \"path\": \"inputs/inputs.json\",\n      \"sha256\": \"5d3797bf5bdc3f9e97f4bc8b52ddac308ac476e3dcfc93fdce7a6d3a6dcc0a44\",\n      \"bytes\": 506\n    },\n    {\n      \"path\": \"notes/a.txt\",\n      \"sha256\": \"f5f29be7ac7fae0cc200e2afecf778f249c012a45ac152f5d13dc39be96f3be1\",\n      \"bytes\": 11\n    },\n    {\n      \"path\": \"semantic-certificates/README.md\",\n      \"sha256\": \"a4e1c1cfe55ea9dc90b8894ab25d593ee75f8f4334b6f00c1e6870420fc5ccde\",\n      \"bytes\": 14\n    }\n  ]\n}\n",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "INPUT ABSENT object (recorded as absent)\nsealed artefact OK: .bench/xcii185/final/emitted.tactic cf0a04ff8d377918fe1bb5c5ce4779acd5c5229ce8529a4bb571a7ce54d1d79f 23\nsnapshot recorded: 3333333333333333333333333333333333333333333333333333333333333333 25975 (no standalone file)\nmanifest verify: OK (7 artefacts)\n"
+  },
+  "build_absent_tactic": {
+    "inputs_json": "{\n  \"task_id\": \"arm.bignum_madd.BIGNUM_MADD_CORRECT\",\n  \"arch\": \"arm\",\n  \"note\": \"Binary inputs are referenced by path and SHA-256, not copied.\",\n  \"object\": {\n    \"path\": \".bench/s2n-bignum/arm/generic/bignum_madd.o\",\n    \"sha256\": \"8513d39d49fa8ce1b759cdd68191c8a68a260b5d3d7db5a4cd4a11b47c3f0fdc\",\n    \"bytes\": 20,\n    \"present\": true\n  },\n  \"query\": {\n    \"path\": \".bench/xcii162/madd/wd/arm.bignum_madd.BIGNUM_MADD_CORRECT/query.txt\",\n    \"sha256\": \"45b71e7f43dc238bd6a76d8ba07f2619b32ab45e2da0d5d58c54d325b1dffeb2\",\n    \"bytes\": 14,\n    \"present\": true\n  }\n}\n",
+    "manifest_normalized": "{\n  \"schema\": \"tekmerion-discovery-001/manifest@1\",\n  \"root\": \"tekmerion-discovery-001\",\n  \"generated_utc\": \"<TS>\",\n  \"inputs\": \"inputs/inputs.json\",\n  \"sealed_capture\": {\n    \"outcome\": \"Residual\",\n    \"subgoals\": 5,\n    \"verified_close\": false,\n    \"problem_id\": \"1111111111111111111111111111111111111111111111111111111111111111\",\n    \"attempt_id\": \"2222222222222222222222222222222222222222222222222222222222222222\",\n    \"emitted_tactic\": {\n      \"path\": \".bench/xcii185/final/emitted.tactic\",\n      \"sha256\": \"4545454545454545454545454545454545454545454545454545454545454545\",\n      \"bytes\": 24,\n      \"present_at_generation\": false\n    },\n    \"snapshot\": {\n      \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\",\n      \"bytes\": 25975,\n      \"path\": null,\n      \"note\": \"No standalone snapshot file in the work directory; the hash and length are the capture's CAPTURE_OUTCOME fields.\"\n    },\n    \"source\": \"../.bench/xcii185/final/capture.log\",\n    \"receipt\": \"research/receipts/xcii185-inner-premises.md\"\n  },\n  \"artefacts\": [\n    {\n      \"path\": \"CLAIMS.md\",\n      \"sha256\": \"e0dbe968334784f3fc8ccf466400dc0024c7180acb60c270157a9356ccf03cbc\",\n      \"bytes\": 56\n    },\n    {\n      \"path\": \"PROTOCOL.md\",\n      \"sha256\": \"c14696047a21bb10e0778eaca566a927c4f1762b7e7a8df3d9da86583ebfb9db\",\n      \"bytes\": 18\n    },\n    {\n      \"path\": \"README.md\",\n      \"sha256\": \"98e0e7cfc3f289f1042295194fca3e54a851b1a0c556e605123650232b039e17\",\n      \"bytes\": 44\n    },\n    {\n      \"path\": \"discovery/final-proof.md\",\n      \"sha256\": \"6bceb37cc947cff82ddcfe72ccb746dd803d5e6f8a7f0710a2de8851ae913ef2\",\n      \"bytes\": 33\n    },\n    {\n      \"path\": \"inputs/inputs.json\",\n      \"sha256\": \"762d2b775ab28b4bcacf203fa88f24dce41ec6daa91e3b4735e61996958d9902\",\n      \"bytes\": 565\n    },\n    {\n      \"path\": \"notes/a.txt\",\n      \"sha256\": \"f5f29be7ac7fae0cc200e2afecf778f249c012a45ac152f5d13dc39be96f3be1\",\n      \"bytes\": 11\n    },\n    {\n      \"path\": \"semantic-certificates/README.md\",\n      \"sha256\": \"a4e1c1cfe55ea9dc90b8894ab25d593ee75f8f4334b6f00c1e6870420fc5ccde\",\n      \"bytes\": 14\n    }\n  ]\n}\n",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "manifest: wrote manifest.json (7 artefacts, sealed subgoals=5, snapshot=333333333333)\ninputs: object=8513d39d49fa query=45b71e7f43dc\n"
+  },
+  "build_present": {
+    "inputs_json": "{\n  \"task_id\": \"arm.bignum_madd.BIGNUM_MADD_CORRECT\",\n  \"arch\": \"arm\",\n  \"note\": \"Binary inputs are referenced by path and SHA-256, not copied.\",\n  \"object\": {\n    \"path\": \".bench/s2n-bignum/arm/generic/bignum_madd.o\",\n    \"sha256\": \"8513d39d49fa8ce1b759cdd68191c8a68a260b5d3d7db5a4cd4a11b47c3f0fdc\",\n    \"bytes\": 20,\n    \"present\": true\n  },\n  \"query\": {\n    \"path\": \".bench/xcii162/madd/wd/arm.bignum_madd.BIGNUM_MADD_CORRECT/query.txt\",\n    \"sha256\": \"45b71e7f43dc238bd6a76d8ba07f2619b32ab45e2da0d5d58c54d325b1dffeb2\",\n    \"bytes\": 14,\n    \"present\": true\n  }\n}\n",
+    "manifest_normalized": "{\n  \"schema\": \"tekmerion-discovery-001/manifest@1\",\n  \"root\": \"tekmerion-discovery-001\",\n  \"generated_utc\": \"<TS>\",\n  \"inputs\": \"inputs/inputs.json\",\n  \"sealed_capture\": {\n    \"outcome\": \"Residual\",\n    \"subgoals\": 5,\n    \"verified_close\": false,\n    \"problem_id\": \"1111111111111111111111111111111111111111111111111111111111111111\",\n    \"attempt_id\": \"2222222222222222222222222222222222222222222222222222222222222222\",\n    \"emitted_tactic\": {\n      \"path\": \".bench/xcii185/final/emitted.tactic\",\n      \"sha256\": \"cf0a04ff8d377918fe1bb5c5ce4779acd5c5229ce8529a4bb571a7ce54d1d79f\",\n      \"bytes\": 23,\n      \"present_at_generation\": true\n    },\n    \"snapshot\": {\n      \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\",\n      \"bytes\": 25975,\n      \"path\": null,\n      \"note\": \"No standalone snapshot file in the work directory; the hash and length are the capture's CAPTURE_OUTCOME fields.\"\n    },\n    \"source\": \"../.bench/xcii185/final/capture.log\",\n    \"receipt\": \"research/receipts/xcii185-inner-premises.md\"\n  },\n  \"artefacts\": [\n    {\n      \"path\": \"CLAIMS.md\",\n      \"sha256\": \"e0dbe968334784f3fc8ccf466400dc0024c7180acb60c270157a9356ccf03cbc\",\n      \"bytes\": 56\n    },\n    {\n      \"path\": \"PROTOCOL.md\",\n      \"sha256\": \"c14696047a21bb10e0778eaca566a927c4f1762b7e7a8df3d9da86583ebfb9db\",\n      \"bytes\": 18\n    },\n    {\n      \"path\": \"README.md\",\n      \"sha256\": \"98e0e7cfc3f289f1042295194fca3e54a851b1a0c556e605123650232b039e17\",\n      \"bytes\": 44\n    },\n    {\n      \"path\": \"discovery/final-proof.md\",\n      \"sha256\": \"6bceb37cc947cff82ddcfe72ccb746dd803d5e6f8a7f0710a2de8851ae913ef2\",\n      \"bytes\": 33\n    },\n    {\n      \"path\": \"inputs/inputs.json\",\n      \"sha256\": \"762d2b775ab28b4bcacf203fa88f24dce41ec6daa91e3b4735e61996958d9902\",\n      \"bytes\": 565\n    },\n    {\n      \"path\": \"notes/a.txt\",\n      \"sha256\": \"f5f29be7ac7fae0cc200e2afecf778f249c012a45ac152f5d13dc39be96f3be1\",\n      \"bytes\": 11\n    },\n    {\n      \"path\": \"semantic-certificates/README.md\",\n      \"sha256\": \"a4e1c1cfe55ea9dc90b8894ab25d593ee75f8f4334b6f00c1e6870420fc5ccde\",\n      \"bytes\": 14\n    }\n  ]\n}\n",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "manifest: wrote manifest.json (7 artefacts, sealed subgoals=5, snapshot=333333333333)\ninputs: object=8513d39d49fa query=45b71e7f43dc\n"
+  },
+  "build_receipt_fallback": {
+    "inputs_json": "{\n  \"task_id\": \"arm.bignum_madd.BIGNUM_MADD_CORRECT\",\n  \"arch\": \"arm\",\n  \"note\": \"Binary inputs are referenced by path and SHA-256, not copied.\",\n  \"object\": {\n    \"path\": \".bench/s2n-bignum/arm/generic/bignum_madd.o\",\n    \"sha256\": \"8513d39d49fa8ce1b759cdd68191c8a68a260b5d3d7db5a4cd4a11b47c3f0fdc\",\n    \"bytes\": 20,\n    \"present\": true\n  },\n  \"query\": {\n    \"path\": \".bench/xcii162/madd/wd/arm.bignum_madd.BIGNUM_MADD_CORRECT/query.txt\",\n    \"sha256\": \"45b71e7f43dc238bd6a76d8ba07f2619b32ab45e2da0d5d58c54d325b1dffeb2\",\n    \"bytes\": 14,\n    \"present\": true\n  }\n}\n",
+    "manifest_normalized": "{\n  \"schema\": \"tekmerion-discovery-001/manifest@1\",\n  \"root\": \"tekmerion-discovery-001\",\n  \"generated_utc\": \"<TS>\",\n  \"inputs\": \"inputs/inputs.json\",\n  \"sealed_capture\": {\n    \"outcome\": \"Residual\",\n    \"subgoals\": 5,\n    \"verified_close\": false,\n    \"problem_id\": \"1111111111111111111111111111111111111111111111111111111111111111\",\n    \"attempt_id\": \"2222222222222222222222222222222222222222222222222222222222222222\",\n    \"emitted_tactic\": {\n      \"path\": \".bench/xcii185/final/emitted.tactic\",\n      \"sha256\": \"cf0a04ff8d377918fe1bb5c5ce4779acd5c5229ce8529a4bb571a7ce54d1d79f\",\n      \"bytes\": 23,\n      \"present_at_generation\": true\n    },\n    \"snapshot\": {\n      \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\",\n      \"bytes\": 25975,\n      \"path\": null,\n      \"note\": \"No standalone snapshot file in the work directory; the hash and length are the capture's CAPTURE_OUTCOME fields.\"\n    },\n    \"source\": \"../research/receipts/xcii185-inner-premises.md\",\n    \"receipt\": \"research/receipts/xcii185-inner-premises.md\"\n  },\n  \"artefacts\": [\n    {\n      \"path\": \"CLAIMS.md\",\n      \"sha256\": \"e0dbe968334784f3fc8ccf466400dc0024c7180acb60c270157a9356ccf03cbc\",\n      \"bytes\": 56\n    },\n    {\n      \"path\": \"PROTOCOL.md\",\n      \"sha256\": \"c14696047a21bb10e0778eaca566a927c4f1762b7e7a8df3d9da86583ebfb9db\",\n      \"bytes\": 18\n    },\n    {\n      \"path\": \"README.md\",\n      \"sha256\": \"98e0e7cfc3f289f1042295194fca3e54a851b1a0c556e605123650232b039e17\",\n      \"bytes\": 44\n    },\n    {\n      \"path\": \"discovery/final-proof.md\",\n      \"sha256\": \"6bceb37cc947cff82ddcfe72ccb746dd803d5e6f8a7f0710a2de8851ae913ef2\",\n      \"bytes\": 33\n    },\n    {\n      \"path\": \"inputs/inputs.json\",\n      \"sha256\": \"762d2b775ab28b4bcacf203fa88f24dce41ec6daa91e3b4735e61996958d9902\",\n      \"bytes\": 565\n    },\n    {\n      \"path\": \"notes/a.txt\",\n      \"sha256\": \"f5f29be7ac7fae0cc200e2afecf778f249c012a45ac152f5d13dc39be96f3be1\",\n      \"bytes\": 11\n    },\n    {\n      \"path\": \"semantic-certificates/README.md\",\n      \"sha256\": \"a4e1c1cfe55ea9dc90b8894ab25d593ee75f8f4334b6f00c1e6870420fc5ccde\",\n      \"bytes\": 14\n    }\n  ]\n}\n",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "manifest: wrote manifest.json (7 artefacts, sealed subgoals=5, snapshot=333333333333)\ninputs: object=8513d39d49fa query=45b71e7f43dc\n"
+  },
+  "refuse_bad_capture_json": {
+    "rc": 1,
+    "stderr": "build_manifest: CAPTURE_OUTCOME JSON not parsable\n",
+    "stdout": ""
+  },
+  "refuse_missing_capture": {
+    "rc": 1,
+    "stderr": "build_manifest: cannot find CAPTURE_OUTCOME in .bench/xcii185/final/capture.log or research/receipts/xcii185-inner-premises.md\n",
+    "stdout": ""
+  },
+  "verify_absent_tactic": {
+    "rc": 0,
+    "stderr": "",
+    "stdout": "sealed artefact absent (recorded hash not recomputed): .bench/xcii185/final/emitted.tactic\nsnapshot recorded: 3333333333333333333333333333333333333333333333333333333333333333 25975 (no standalone file)\nmanifest verify: OK (7 artefacts)\n"
+  },
+  "verify_input_mismatch": {
+    "rc": 1,
+    "stderr": "",
+    "stdout": "INPUT MISMATCH object: expected 8513d39d49fa8ce1b759cdd68191c8a68a260b5d3d7db5a4cd4a11b47c3f0fdc/20 got 9d6f965ac832e40a5df6c06afe983e3b449c07b843ff51ce76204de05c690d11/9\nsealed artefact OK: .bench/xcii185/final/emitted.tactic cf0a04ff8d377918fe1bb5c5ce4779acd5c5229ce8529a4bb571a7ce54d1d79f 23\nsnapshot recorded: 3333333333333333333333333333333333333333333333333333333333333333 25975 (no standalone file)\nmanifest verify: FAILED\n"
+  },
+  "verify_mismatch": {
+    "rc": 1,
+    "stderr": "",
+    "stdout": "MISMATCH README.md: expected 98e0e7cfc3f289f1042295194fca3e54a851b1a0c556e605123650232b039e17/44 got 0c6701e3d462829d6a3d2ba3d1bd3a0d028a2c7e9e0611e6da592867c9051e5d/10\nsealed artefact OK: .bench/xcii185/final/emitted.tactic cf0a04ff8d377918fe1bb5c5ce4779acd5c5229ce8529a4bb571a7ce54d1d79f 23\nsnapshot recorded: 3333333333333333333333333333333333333333333333333333333333333333 25975 (no standalone file)\nmanifest verify: FAILED\n"
+  },
+  "verify_missing": {
+    "rc": 1,
+    "stderr": "",
+    "stdout": "MISSING  notes/a.txt\nsealed artefact OK: .bench/xcii185/final/emitted.tactic cf0a04ff8d377918fe1bb5c5ce4779acd5c5229ce8529a4bb571a7ce54d1d79f 23\nsnapshot recorded: 3333333333333333333333333333333333333333333333333333333333333333 25975 (no standalone file)\nmanifest verify: FAILED\n"
+  },
+  "verify_present": {
+    "rc": 0,
+    "stderr": "",
+    "stdout": "sealed artefact OK: .bench/xcii185/final/emitted.tactic cf0a04ff8d377918fe1bb5c5ce4779acd5c5229ce8529a4bb571a7ce54d1d79f 23\nsnapshot recorded: 3333333333333333333333333333333333333333333333333333333333333333 25975 (no standalone file)\nmanifest verify: OK (7 artefacts)\n"
+  },
+  "verify_sealed_absent_after_build": {
+    "rc": 0,
+    "stderr": "",
+    "stdout": "sealed artefact absent (recorded hash not recomputed): .bench/xcii185/final/emitted.tactic\nsnapshot recorded: 3333333333333333333333333333333333333333333333333333333333333333 25975 (no standalone file)\nmanifest verify: OK (7 artefacts)\n"
+  },
+  "verify_sealed_mismatch": {
+    "rc": 1,
+    "stderr": "",
+    "stdout": "SEALED MISMATCH .bench/xcii185/final/emitted.tactic: expected cf0a04ff8d377918fe1bb5c5ce4779acd5c5229ce8529a4bb571a7ce54d1d79f/23 got 593ca9b454840aaf0399dc73124c717390b029ef4f9a91c5e92cc0c81180b469/15\nsnapshot recorded: 3333333333333333333333333333333333333333333333333333333333333333 25975 (no standalone file)\nmanifest verify: FAILED\n"
+  },
+  "verify_v": {
+    "rc": 0,
+    "stderr": "",
+    "stdout": "sealed artefact OK: .bench/xcii185/final/emitted.tactic cf0a04ff8d377918fe1bb5c5ce4779acd5c5229ce8529a4bb571a7ce54d1d79f 23\nsnapshot recorded: 3333333333333333333333333333333333333333333333333333333333333333 25975 (no standalone file)\nmanifest verify: OK (7 artefacts)\n"
+  }
+}

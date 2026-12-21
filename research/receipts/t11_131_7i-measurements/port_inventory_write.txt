@@ -1,0 +1,158 @@
+cap.sh: preflight memory available_gb=62 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+src/tools/coverage_frontier.rs:12:46: warning: unused import: `RegexOptions`
+src/tools/coverage_frontier_metamorphic.rs:8:24: warning: unused import: `BTreeMap`
+src/tools/dev_dsfb_discovery_demo.rs:4:22: warning: unused import: `Failure`
+src/tools/dev_todo_tracker_review.rs:7:5: warning: unused import: `crate::tools::dev_todo_tracker_parser as census_parser`
+src/tools/failed_construction_benchmark.rs:12:17: warning: unused import: `Instant`
+src/tools/failed_construction_benchmark.rs:15:59: warning: unused import: `py_round`
+src/tools/frozen_artifact.rs:5:24: warning: unused import: `BTreeMap`
+src/tools/lemma_cache.rs:4:44: warning: unused import: `HashMap`
+src/tools/marginal_cost.rs:7:5: warning: unused import: `std::fs`
+src/tools/proof_access.rs:14:25: warning: unused import: `FileTypeExt`
+src/tools/reserve_scope.rs:13:5: warning: unused import: `crate::tools::sha256`
+src/tools/sealed_manifest_build.rs:4:23: warning: unused import: `PathBuf`
+src/tools/sealed_manifests.rs:13:23: warning: unused import: `PathBuf`
+src/tools/sealed_manifests.rs:16:5: warning: unused import: `crate::tools::evidence_util as eu`
+src/tools/sealed_prereg.rs:10:23: warning: unused import: `PathBuf`
+src/tools/self_containment_status.rs:7:23: warning: unused import: `PathBuf`
+src/tools/self_containment_status.rs:13:5: warning: unused import: `crate::tools::sha256`
+src/tools/tiered_exact_arith_bench.rs:11:57: warning: unused imports: `parse_peak_rss` and `py_bool_j`
+src/tools/tiered_exact_arith_bench.rs:15:29: warning: unused import: `self`
+src/tools/xcii669_sweep.rs:10:23: warning: unused import: `PathBuf`
+src/tools/xcii672_part_b.rs:16:5: warning: unused import: `count_ledger_lines`
+src/tools/xcii672_sweep.rs:9:5: warning: unused import: `crate::tools::sha256`
+src/tools/xcii672_sweep.rs:13:77: warning: unused import: `get_truthy`
+src/tools/xcii695_reports.rs:16:46: warning: unused import: `RegexOptions`
+src/tools/xcii695_reports.rs:18:29: warning: unused import: `self`
+src/tools/xcii708_report.rs:5:5: warning: unused import: `std::collections::BTreeMap`
+src/tools/xcii708_report.rs:7:23: warning: unused import: `PathBuf`
+src/tools/xcii_widened_generator.rs:6:5: warning: unused import: `std::io::Write`
+src/tools/xcii_widened_generator.rs:9:29: warning: unused import: `Stdio`
+src/tools/xcii_widened_generator.rs:239:20: warning: unnecessary parentheses around `if` condition
+src/tools/answer_self_containment.rs:807:23: warning: unused variable: `code`: help: if this is intentional, prefix it with an underscore: `_code`
+src/tools/coverage_frontier.rs:2183:9: warning: variable does not need to be mutable
+src/tools/current_evidence.rs:1946:17: warning: unused variable: `out_path`: help: if this is intentional, prefix it with an underscore: `_out_path`
+src/tools/dev_assurance_lifecycle_lifecycle.rs:1360:13: warning: unused variable: `other`: help: if this is intentional, prefix it with an underscore: `_other`
+src/tools/dev_research_scheduler_schedule.rs:4132:13: warning: variable does not need to be mutable
+src/tools/dev_todo_tracker_tracker.rs:685:9: warning: variable does not need to be mutable
+src/tools/dev_todo_tracker_tracker.rs:3648:9: warning: variable does not need to be mutable
+src/tools/dev_todo_tracker_tracker.rs:3664:13: warning: variable does not need to be mutable
+src/tools/evidence_bound.rs:521:9: warning: variable does not need to be mutable
+src/tools/evidence_dimensions.rs:474:24: warning: unused variable: `ctx`: help: if this is intentional, prefix it with an underscore: `_ctx`
+src/tools/evidence_policy.rs:158:5: warning: unused variable: `ctx`: help: if this is intentional, prefix it with an underscore: `_ctx`
+src/tools/evidence_recompute.rs:544:5: warning: unused variable: `ctx`: help: if this is intentional, prefix it with an underscore: `_ctx`
+src/tools/evidence_recompute.rs:854:9: warning: variable does not need to be mutable
+src/tools/evidence_store.rs:4136:9: warning: variable does not need to be mutable
+src/tools/failed_construction_benchmark.rs:2021:13: warning: variable does not need to be mutable
+src/tools/failure_memory.rs:1449:9: warning: variable does not need to be mutable
+src/tools/lemma_cache.rs:1755:17: warning: value assigned to `cache_misses` is never read
+src/tools/math_state_snapshot.rs:4787:9: warning: unused variable: `right_branch`: help: if this is intentional, prefix it with an underscore: `_right_branch`
+src/tools/measurement_regex.rs:747:21: warning: unused variable: `ok`: help: if this is intentional, prefix it with an underscore: `_ok`
+src/tools/memory_ledger.rs:1841:9: warning: unused variable: `retained_growth`: help: if this is intentional, prefix it with an underscore: `_retained_growth`
+src/tools/memory_ledger.rs:1845:9: warning: unused variable: `released_sum`: help: if this is intentional, prefix it with an underscore: `_released_sum`
+src/tools/memory_ledger.rs:6032:13: warning: variable does not need to be mutable
+src/tools/montmul_classify.rs:492:22: warning: value assigned to `status` is never read: this value is reassigned later and never used
+src/tools/n25519_reduce_replay.rs:24:15: warning: unused variable: `rdx`: help: if this is intentional, prefix it with an underscore: `_rdx`
+src/tools/n25519_reduce_replay.rs:25:9: warning: unused variable: `carry`: help: if this is intentional, prefix it with an underscore: `_carry`
+src/tools/performance_ambitions_report.rs:1041:9: warning: unused variable: `x735_samples_opt`: help: if this is intentional, prefix it with an underscore: `_x735_samples_opt`
+src/tools/performance_ambitions_report.rs:1049:9: warning: unused variable: `x735_samples_base`: help: if this is intentional, prefix it with an underscore: `_x735_samples_base`
+src/tools/proof_access.rs:333:31: warning: unreachable pattern: no value can reach this
+src/tools/sealed_engine_freeze.rs:83:9: warning: variable does not need to be mutable
+src/tools/sealed_population3_select.rs:160:17: warning: value assigned to `pos` is never read
+src/tools/sealed_prereg.rs:644:10: warning: unused variable: `frozen_map`: help: if this is intentional, prefix it with an underscore: `_frozen_map`
+src/tools/sealed_select.rs:433:9: warning: unused variable: `here`: help: if this is intentional, prefix it with an underscore: `_here`
+src/tools/sealed_spend.rs:172:9: warning: unused variable: `spent_raw`: help: if this is intentional, prefix it with an underscore: `_spent_raw`
+src/tools/session_budget.rs:100:13: warning: variable does not need to be mutable
+src/tools/variant_target_manifest.rs:452:9: warning: unused variable: `field`: help: if this is intentional, prefix it with an underscore: `_field`
+src/tools/variant_target_manifest.rs:801:17: warning: variable does not need to be mutable
+src/tools/variant_target_manifest.rs:802:17: warning: variable does not need to be mutable
+src/tools/variant_target_manifest.rs:803:17: warning: variable does not need to be mutable
+src/tools/xcii669_sweep.rs:1101:13: warning: variable does not need to be mutable
+src/tools/xcii672_part_b.rs:564:13: warning: variable does not need to be mutable
+src/tools/xcii672_sweep.rs:584:13: warning: variable does not need to be mutable
+src/tools/xcii695_reports.rs:556:20: warning: unused variable: `root`: help: if this is intentional, prefix it with an underscore: `_root`
+src/tools/xcii6_generator.rs:1632:18: warning: unused variable: `base_labels`: help: if this is intentional, prefix it with an underscore: `_base_labels`
+src/tools/xcii6_generator.rs:1632:31: warning: unused variable: `base_targets`: help: if this is intentional, prefix it with an underscore: `_base_targets`
+src/tools/xcii6_generator.rs:2023:13: warning: variable does not need to be mutable
+src/tools/xcii6_sweep.rs:1075:13: warning: variable does not need to be mutable
+src/tools/xcii710_reports.rs:283:13: warning: variable does not need to be mutable
+src/tools/xcii710_reports.rs:584:13: warning: variable does not need to be mutable
+src/tools/xcii_widened_generator.rs:2808:13: warning: unused variable: `staged_obj`: help: if this is intentional, prefix it with an underscore: `_staged_obj`
+src/tools/xcii_widened_generator.rs:3223:13: warning: variable does not need to be mutable
+src/tools/xcii_widened_generator.rs:3563:5: warning: value assigned to `global_seen` is never read
+src/tools/xcii_widened_sweep.rs:1492:13: warning: variable does not need to be mutable
+src/tools/rate_stats.rs:731:5: warning: type `rate_stats::Checkpoint` is more private than the item `NormalizedRule::checkpoints`: field `NormalizedRule::checkpoints` is reachable at visibility `pub`
+src/tools/answer_self_containment.rs:149:4: warning: function `word_boundary_before` is never used
+src/tools/answer_self_containment.rs:158:4: warning: function `word_boundary_after` is never used
+src/tools/attempt_budget.rs:88:4: warning: function `py_str_j` is never used
+src/tools/coverage_frontier.rs:270:4: warning: function `q6_dec` is never used
+src/tools/coverage_frontier.rs:276:4: warning: function `frac_from_pv_num` is never used
+src/tools/coverage_frontier.rs:957:5: warning: fields `label` and `max_session` are never read
+src/tools/dev_assurance_lifecycle_lifecycle.rs:221:4: warning: function `get_obj_members` is never used
+src/tools/dev_assurance_lifecycle_lifecycle.rs:225:4: warning: function `j_null_or_str` is never used
+src/tools/dev_corpus_generators.rs:778:4: warning: function `is_ident_start_c` is never used
+src/tools/dev_corpus_generators.rs:781:4: warning: function `is_ident_char_c` is never used
+src/tools/dev_research_scheduler_schedule.rs:124:4: warning: function `get_obj_keys` is never used
+src/tools/dev_research_scheduler_schedule.rs:135:4: warning: function `is_string_list` is never used
+src/tools/dev_todo_tracker_parser.rs:1077:18: warning: field `0` is never read
+src/tools/dev_todo_tracker_parser.rs:1078:18: warning: field `0` is never read
+src/tools/dev_todo_tracker_parser.rs:1079:15: warning: field `0` is never read
+src/tools/dev_todo_tracker_review.rs:133:4: warning: function `starts_word_ci` is never used
+src/tools/dev_todo_tracker_tracker.rs:909:4: warning: function `get_or` is never used
+src/tools/dev_todo_tracker_tracker.rs:1198:4: warning: function `item_to_row` is never used
+src/tools/evidence_bound.rs:251:4: warning: function `hex_option` is never used
+src/tools/evidence_bound.rs:275:4: warning: function `option_string_eq_opt_str` is never used
+src/tools/evidence_bound.rs:283:4: warning: function `option_string_repr` is never used
+src/tools/evidence_dimensions.rs:441:4: warning: function `read_csv_map_json` is never used
+src/tools/evidence_selftest.rs:98:4: warning: function `component_reasons_ok` is never used
+src/tools/evidence_store.rs:437:5: warning: field `avg_bits` is never read
+src/tools/evidence_store.rs:513:4: warning: function `iter_file_chunks` is never used
+src/tools/evidence_store.rs:2846:6: warning: type alias `BlockProvider` is never used
+src/tools/evidence_store.rs:3874:10: warning: field `0` is never read
+src/tools/evidence_store.rs:3876:9: warning: field `0` is never read
+src/tools/go_addmulvvw_dims_check.rs:14:7: warning: constant `BITS_PER_LIMB` is never used
+src/tools/lifecycle_perf_receipt.rs:128:4: warning: function `require` is never used
+src/tools/lifecycle_perf_receipt.rs:318:4: warning: function `file_entry` is never used
+src/tools/linear_bound_cert.rs:588:8: warning: method `vars_set` is never used
+src/tools/marginal_cost.rs:330:4: warning: function `count_of` is never used
+src/tools/math_state_snapshot.rs:233:4: warning: function `get_key` is never used
+src/tools/math_state_snapshot.rs:241:4: warning: function `get_str` is never used
+src/tools/memory_ledger.rs:411:8: warning: method `to_i_pv` is never used
+src/tools/memory_ledger.rs:460:4: warning: function `get_num_default` is never used
+src/tools/modular_arith.rs:71:4: warning: function `ref_js_v` is never used
+src/tools/modular_arith.rs:583:5: warning: field `max_terms` is never read
+src/tools/modular_arith.rs:658:5: warning: fields `p` and `base` are never read
+src/tools/modular_arith.rs:774:5: warning: fields `p` and `radix_bits` are never read
+src/tools/pending_repair_ledger.rs:257:4: warning: function `str_field` is never used
+src/tools/pending_repair_ledger.rs:261:4: warning: function `str_array` is never used
+src/tools/pending_repair_ledger.rs:268:4: warning: function `field_string` is never used
+src/tools/performance_ambitions_report.rs:445:4: warning: function `bool_lower` is never used
+src/tools/performance_ambitions_report.rs:478:8: warning: struct `DocData` is never constructed
+src/tools/product_lattice.rs:114:5: warning: fields `arch`, `mnemonic`, and `raw` are never read
+src/tools/product_lattice.rs:152:5: warning: field `source` is never read
+src/tools/product_lattice.rs:828:5: warning: field `order` is never read
+src/tools/product_lattice.rs:839:5: warning: field `family` is never read
+src/tools/research_dashboard.rs:116:4: warning: function `count_map` is never used
+src/tools/sealed_prereg.rs:20:4: warning: function `require_file` is never used
+src/tools/sealed_report.rs:193:8: warning: associated function `from_i64` is never used
+src/tools/sealed_report.rs:328:5: warning: fields `total_dur` and `mean_dur` are never read
+src/tools/sealed_report.rs:1674:4: warning: function `get_obj` is never used
+src/tools/session_budget.rs:124:8: warning: method `mul_pow10` is never used
+src/tools/variant_manifest.rs:66:5: warning: field `theorem` is never read
+src/tools/variant_manifest.rs:718:8: warning: struct `Digest` is never constructed
+src/tools/variant_target_manifest.rs:34:5: warning: field `name` is never read
+src/tools/variant_target_manifest.rs:129:4: warning: function `truthy` is never used
+src/tools/variant_target_manifest.rs:1801:8: warning: method `with_record_id` is never used
+src/tools/xcii695_reports.rs:108:4: warning: function `py_bool_str` is never used
+src/tools/xcii695_reports.rs:149:4: warning: function `parse_u64_field` is never used
+src/tools/xcii695_reports.rs:296:5: warning: fields `cap_line` and `verdict_line` are never read
+src/tools/xcii695_reports.rs:386:5: warning: field `path` is never read
+src/tools/xcii695_reports.rs:1117:5: warning: field `n` is never read
+src/tools/xcii708_report.rs:95:4: warning: function `py_float_str` is never used
+src/tools/xcii710_reports.rs:29:4: warning: function `get_i64` is never used
+src/tools/xcii_widened_generator.rs:198:4: warning: function `get_bool` is never used
+src/tools/xcii_widened_sweep.rs:709:4: warning: function `count_set` is never used
+PORT_INVENTORY_WRITE_OK files=322 bytes=9163054 lines=222794 json_bytes=453823 markdown_bytes=50872
+wrote ./research/rust-port-inventory.json and ./research/rust-port-inventory.md
+cap.sh: group=2573292 rc=0 sampled_group_peak_rss_kb=7160 max_process_vmhwm_kb=8412 elapsed_s=2.433
+rc=0

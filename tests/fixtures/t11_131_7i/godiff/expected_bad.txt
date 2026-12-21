@@ -1,0 +1,3 @@
+MISMATCH addmulvvw {'kind': 'addmulvvw', 'n': 1, 'x': ['ff'], 'y': 'ff', 'z': ['ff']} {'z': ['ff01'], 'c': '0'}
+MISMATCH muladdvww {'kind': 'muladdvww', 'n': 4, 'x': ['ffffffffffffffff', 'ffffffffffffffff', 'ffffffffffffffff', 'ffffffffffffffff'], 'y': 'ffffffffffffffff', 'r': 'ffffffffffffffff'} {'z': ['0', '0', '0', '0'], 'c': '0'}
+differential_cases 8 mismatches 2
