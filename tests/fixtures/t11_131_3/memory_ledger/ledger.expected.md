@@ -12,7 +12,7 @@
 | `tests/fixtures/t11_131_3/memory_ledger/measurement_a.json` | `44636e2474a5616210a546ce151c0b913782f5def8e8aa3d74f9c2120aaf9815` | 12083 | raw_measurement |
 | `tests/fixtures/t11_131_3/memory_ledger/measurement_b.json` | `ba47f0971644351aaa1f3acdab2b51511d69efd9d505a314e09c41738302c692` | 9279 | raw_measurement |
 
-Lifecycle performance infrastructure: `research/axis-a/lifecycle-perf-receipt.json` schema=tekmerion.lifecycle-perf-receipt/v1 sha256=`1062e8974c84e9d871c2bbc9839e5b682b865fb4794dc4bb1a6f3564d2111159` (read-only reference)
+Lifecycle performance infrastructure: `research/axis-a/lifecycle-perf-receipt.json` schema=tekmerion.lifecycle-perf-receipt/v1 sha256=`6398e0dd5a551b9f03261882256abfd8682892da327fa3fa23715a383006ef07` (read-only reference)
 
 ## Workload peaks
 

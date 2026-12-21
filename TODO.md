@@ -1185,6 +1185,12 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   inventory `252 ported / 70 pending`; remaining: 70 Python tests, 11 Rust
   tests still spawning `python3`, 16 inline-Python exceptions, deletion
   ledger and final `.py` removal.
+  *Progress (8c, receipt `research/receipts/t11_131_8c-python-test-batch.md`):*
+  third batch of 15 Python test files ported to 135 native Rust tests in
+  `tests/t11_131_8c_python_test_batch.rs`; inventory `267 ported / 55
+  pending`; remaining: 55 Python tests, 11 Rust tests still spawning
+  `python3`, 16 inline-Python exceptions, deletion ledger and final `.py`
+  removal.
 
 - [ ] **T11.131.9 (P0) Port verification and regression gates.** For each
   ported subsystem compare Rust vs Python outputs byte-for-byte on fixtures

@@ -1299,6 +1299,96 @@
       "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "target_owner": "tests/t11_131_8b_python_test_batch.rs",
       "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/xcii771_mutation_survivors.rs (4 tests: evidence complete and every evidence blob under 8 MiB with historical mutant parity, emission identities and current/archived outcomes, kernel outcomes and budget-1 ledgers validated natively and via attempt_budget CLI, exact observed exception classes in transcripts). Native attempt_ledger/attempt_budget modules and binary; committed evidence only; no proof/kernel run and no Python runtime."
+    },
+    "tools/test_variant_manifest.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/variant_manifest.rs (10 tests: standard-answer digest is not checked, no answer is not emitted, full verdict binds object and is checked, non-full records not checked, matching transcript found, wrong-object transcript refused, absent transcript null, match preferred over stale wrong-object, and CLI manifest round-trips). Native variant_manifest CLI/library on bounded synthetic roots; no Python runtime."
+    },
+    "tools/test_hf_mirror_map.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/hf_mirror_map.rs (8 tests: synthetic git-repo map generation, deterministic write/check, stale mirror-state refusal, missing/odd input refusals, CLI/help behaviour, committed-map boundedness). Live clone state is not a stable fixture; bounded synthetic repos replace it; native hf_mirror_map binary/library; no Python runtime."
+    },
+    "dev/invariant_placement/test_placement.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/invariant_placement.rs (16 tests: placement candidates, invariant/guard classification, deterministic ordering, refusal and boundary cases). Native invariant_placement module and bounded temp fixtures; no Python runtime."
+    },
+    "dev/e2e_demo/test_demo.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/e2e_demo.rs (10 tests: bounded end-to-end workspace and native CLI flow, optional kernel recheck skipped by default, refusal/drift paths, deterministic outputs). Native e2e demo/evidence modules; no Python runtime and no kernel/proof run."
+    },
+    "tests/test_cargo_guard.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/cargo_guard.rs (7 tests: cargo argument translation, cap/timeout/memory injection, refusal of dangerous shapes, CLI contracts). Native cargo_guard tool on bounded temp invocations; no Python runtime."
+    },
+    "tests/test_self_containment_admission.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/self_containment_admission.rs (7 tests: strict admission status and scanner verdicts, metadata report plus bounded synthetic answer/query files instead of reading real prototype answer text, deterministic rendering/check, refusal paths). Native self_containment_status/evidence modules; no Python runtime and no real answer text read."
+    },
+    "tests/test_doctrine_progress.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/doctrine_progress.rs (5 tests: report render/validation against the real repository, deterministic output, drift detection, refusal on malformed inputs, committed report freshness). Native doctrine_progress library/binary; bounded temp fixtures; no Python runtime."
+    },
+    "tests/test_redteam_pipeline.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/redteam_pipeline.rs (6 tests: full attack corpus suite, category coverage and refusal tokens, committed report structure/order-insensitive counts, deterministic rendering, CLI refusal paths). Committed reports were generated by the retired prototype and record pre-existing provenance drift; tests assert structure/canonical counts rather than byte equality; native redteam_pipeline module; no Python runtime."
+    },
+    "tests/test_native_arith_check.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/native_arith_check.rs (10 tests: exact arithmetic certificate check/emit, malformed and mismatched refusal classes, deterministic output, CLI self-test/check contracts, bounded widths). Native native_arith_check module/binary; no Python runtime."
+    },
+    "tests/test_performance_ambitions_report.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/performance_ambitions_report.rs (13 tests: report render/check/drift, target mapping from TODO.md, honesty/status fields, provenance, CLI failure modes). Native performance_ambitions_report library/binary; bounded temp fixtures; no Python runtime."
+    },
+    "tests/test_redteam_corpus.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/redteam_corpus.rs (10 tests: corpus attack inventory and categories, refusal outcome/token assertions, committed report structure with order-insensitive canonical counts, determinism, CLI checks). Pre-existing prototype/report provenance drift is acknowledged with canonical comparison; native redteam_corpus module/binary; no Python runtime."
+    },
+    "tests/test_sealed_report.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/sealed_report.rs (11 tests: legacy proved alias, deterministic report, emitted-without-answer data error, totals reconcile with input CSVs, published report freshness, population status determinism/counts, population-3 exclusions/selection-rule/refusals). Native sealed_report module/binary on committed sealed inputs and bounded temps; no Python runtime."
+    },
+    "tests/test_failure_memory.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/failure_memory.rs (6 tests: committed export/prompt structure, query filters, leakage filtering over bounded synthetic records, redaction/refusal paths, determinism). Native failure_memory module/binary; no answer text read and no Python runtime."
+    },
+    "tests/test_self_containment_status.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/self_containment_status.rs (8 tests: exact counts/headline, row eligibility, fixture status derivation, forged-row refusals, write/check drift, CLI contracts). The prototype's live answer read is replaced by bounded synthetic unbound input; native self_containment_status module/binary; no Python runtime and no real answer text read."
+    },
+    "tests/test_proof_access.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
+      "target_owner": "tests/t11_131_8c_python_test_batch.rs",
+      "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/proof_access.rs (8 tests: default-deny lock status, unlock denial, mode/tamper detection, exposure-log accounting, CLI status contracts over bounded temp roots). Native proof_access module/binary; no protected proof content read and no Python runtime."
     }
   }
 }
