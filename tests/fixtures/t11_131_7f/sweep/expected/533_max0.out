@@ -1,0 +1,6 @@
+sweep: freeze ok emitter=8fb6994172e6… pass_close=ebee0d3b0f1f… rev=dfde32340f37
+sweep: 3 variants, 0 already recorded, deadline in <T>s
+counts: {"register_permutation": {"total": 1, "checked": 0, "refused": 0, "crashed": 0, "not_run": 1}, "schedule_reordering": {"total": 1, "checked": 0, "refused": 0, "crashed": 0, "not_run": 1}, "instruction_substitution": {"total": 1, "checked": 0, "refused": 0, "crashed": 0, "not_run": 1}}
+stop: --max 0 reached
+manifest: .bench/manifest_533_max0.json
+freeze: unchanged after run

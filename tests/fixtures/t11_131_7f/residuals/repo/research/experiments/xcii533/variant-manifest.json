@@ -1,0 +1,69 @@
+{
+  "manifest": "research/experiments/xcii533/variant-manifest.json",
+  "experiment": "XCII.533",
+  "seeds": {
+    "schedule_reordering": 5332
+  },
+  "counts": {
+    "schedule_reordering": {
+      "total": 5,
+      "checked": 2,
+      "failed": 3
+    }
+  },
+  "operators_order": [
+    "register_permutation",
+    "schedule_reordering",
+    "instruction_substitution"
+  ],
+  "variants": [
+    {
+      "operator": "schedule_reordering",
+      "index": 0,
+      "kernel_status": "checked",
+      "object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "answer_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "workdir": "work/ok0"
+    },
+    {
+      "operator": "register_permutation",
+      "index": 0,
+      "kernel_status": "checked",
+      "object_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "answer_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+      "workdir": "work/ok0"
+    },
+    {
+      "operator": "schedule_reordering",
+      "index": 1,
+      "kernel_status": "checked",
+      "object_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "answer_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "workdir": "work/ok1"
+    },
+    {
+      "operator": "schedule_reordering",
+      "index": 2,
+      "kernel_status": "tactic-failed",
+      "object_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "answer_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "workdir": "work/fail2"
+    },
+    {
+      "operator": "schedule_reordering",
+      "index": 3,
+      "kernel_status": "tactic-failed",
+      "object_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "answer_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "workdir": "work/fail3"
+    },
+    {
+      "operator": "schedule_reordering",
+      "index": 4,
+      "kernel_status": "tactic-failed",
+      "object_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "answer_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "workdir": "work/fail4"
+    }
+  ]
+}

@@ -1,0 +1,1651 @@
+{
+  "default_selected": {
+    "register_permutation": [
+      {
+        "index": 0,
+        "source_sha256": "e51923ea36ff1761815ce1e4cef53b8c8bbeb06e7a51f038f96c0e00bbc5eda7",
+        "metadata": {
+          "operator": "register_permutation",
+          "canonical_perm_index": 20238,
+          "role_map": {
+            "c": "r12",
+            "h": "rbx",
+            "l": "rbp",
+            "x": "r14",
+            "y": "r11",
+            "i": "r10",
+            "k": "r13",
+            "m": "r15"
+          }
+        },
+        "role_map": {
+          "c": "r12",
+          "h": "rbx",
+          "l": "rbp",
+          "x": "r14",
+          "y": "r11",
+          "i": "r10",
+          "k": "r13",
+          "m": "r15"
+        }
+      },
+      {
+        "index": 1,
+        "source_sha256": "676cfe184bca2939ad657328bef82b80fdebf5510283557c12a7477876432fcc",
+        "metadata": {
+          "operator": "register_permutation",
+          "canonical_perm_index": 23000,
+          "role_map": {
+            "c": "r12",
+            "h": "r11",
+            "l": "r15",
+            "x": "r13",
+            "y": "rbp",
+            "i": "r10",
+            "k": "rbx",
+            "m": "r14"
+          }
+        },
+        "role_map": {
+          "c": "r12",
+          "h": "r11",
+          "l": "r15",
+          "x": "r13",
+          "y": "rbp",
+          "i": "r10",
+          "k": "rbx",
+          "m": "r14"
+        }
+      },
+      {
+        "index": 2,
+        "source_sha256": "d737ec9300c2b4bd0f5dc41599e69e28564ecc816b35b9fee20360e8fe9c3935",
+        "metadata": {
+          "operator": "register_permutation",
+          "canonical_perm_index": 8999,
+          "role_map": {
+            "c": "rbp",
+            "h": "r14",
+            "l": "r11",
+            "x": "r15",
+            "y": "r13",
+            "i": "r12",
+            "k": "r10",
+            "m": "rbx"
+          }
+        },
+        "role_map": {
+          "c": "rbp",
+          "h": "r14",
+          "l": "r11",
+          "x": "r15",
+          "y": "r13",
+          "i": "r12",
+          "k": "r10",
+          "m": "rbx"
+        }
+      },
+      {
+        "index": 3,
+        "source_sha256": "4c3bf327311ff2f8172547bf1e12e94215a2c5f91b35047374821252aa4cf27f",
+        "metadata": {
+          "operator": "register_permutation",
+          "canonical_perm_index": 8873,
+          "role_map": {
+            "c": "rbp",
+            "h": "r14",
+            "l": "r10",
+            "x": "r15",
+            "y": "r12",
+            "i": "r13",
+            "k": "r11",
+            "m": "rbx"
+          }
+        },
+        "role_map": {
+          "c": "rbp",
+          "h": "r14",
+          "l": "r10",
+          "x": "r15",
+          "y": "r12",
+          "i": "r13",
+          "k": "r11",
+          "m": "rbx"
+        }
+      },
+      {
+        "index": 4,
+        "source_sha256": "65ef2cfe3521319c8938aa4c2d772737c138a47d2cb0a53d2d02fef50bfd48e5",
+        "metadata": {
+          "operator": "register_permutation",
+          "canonical_perm_index": 15911,
+          "role_map": {
+            "c": "r11",
+            "h": "rbp",
+            "l": "rbx",
+            "x": "r13",
+            "y": "r15",
+            "i": "r14",
+            "k": "r12",
+            "m": "r10"
+          }
+        },
+        "role_map": {
+          "c": "r11",
+          "h": "rbp",
+          "l": "rbx",
+          "x": "r13",
+          "y": "r15",
+          "i": "r14",
+          "k": "r12",
+          "m": "r10"
+        }
+      },
+      {
+        "index": 47,
+        "source_sha256": "fb153b913544d11bb295cbe6ca90cb54ef6c680f9f7c882651dd1a23b0861b14",
+        "metadata": {
+          "operator": "register_permutation",
+          "canonical_perm_index": 25708,
+          "role_map": {
+            "c": "r13",
+            "h": "rbx",
+            "l": "r14",
+            "x": "r10",
+            "y": "rbp",
+            "i": "r15",
+            "k": "r11",
+            "m": "r12"
+          }
+        },
+        "role_map": {
+          "c": "r13",
+          "h": "rbx",
+          "l": "r14",
+          "x": "r10",
+          "y": "rbp",
+          "i": "r15",
+          "k": "r11",
+          "m": "r12"
+        }
+      },
+      {
+        "index": 48,
+        "source_sha256": "083f2f5ab34dfa724fddc684555ca04a17bfbf59a919d98bd0f5d9b2ec852679",
+        "metadata": {
+          "operator": "register_permutation",
+          "canonical_perm_index": 24496,
+          "role_map": {
+            "c": "r12",
+            "h": "r15",
+            "l": "rbx",
+            "x": "rbp",
+            "y": "r13",
+            "i": "r14",
+            "k": "r10",
+            "m": "r11"
+          }
+        },
+        "role_map": {
+          "c": "r12",
+          "h": "r15",
+          "l": "rbx",
+          "x": "rbp",
+          "y": "r13",
+          "i": "r14",
+          "k": "r10",
+          "m": "r11"
+        }
+      },
+      {
+        "index": 49,
+        "source_sha256": "bc1e58e51a2f02a550b45b0bc926901527b6e361c87b8f90aab8b82771c4b771",
+        "metadata": {
+          "operator": "register_permutation",
+          "canonical_perm_index": 17530,
+          "role_map": {
+            "c": "r11",
+            "h": "r12",
+            "l": "r10",
+            "x": "rbx",
+            "y": "r13",
+            "i": "r15",
+            "k": "rbp",
+            "m": "r14"
+          }
+        },
+        "role_map": {
+          "c": "r11",
+          "h": "r12",
+          "l": "r10",
+          "x": "rbx",
+          "y": "r13",
+          "i": "r15",
+          "k": "rbp",
+          "m": "r14"
+        }
+      }
+    ],
+    "schedule_reordering": [
+      {
+        "index": 0,
+        "source_sha256": "c0937e8136fb0350778179d73e9f368cb20a5d6d3d19255c29d54bcb55c51fff",
+        "metadata": {
+          "kind": "single",
+          "operations": [
+            {
+              "run_start": 46,
+              "from": 4,
+              "to": 6,
+              "instruction": "mov r14, r15"
+            }
+          ],
+          "operator": "schedule_reordering"
+        },
+        "role_map": null
+      },
+      {
+        "index": 1,
+        "source_sha256": "d07500688b2defaf037a8f2818a3be6ab1044c9de1a8ecfd54a27d308ad304f8",
+        "metadata": {
+          "kind": "single",
+          "operations": [
+            {
+              "run_start": 22,
+              "from": 8,
+              "to": 5,
+              "instruction": "mov rdx, r10"
+            }
+          ],
+          "operator": "schedule_reordering"
+        },
+        "role_map": null
+      },
+      {
+        "index": 2,
+        "source_sha256": "ec6230da860ffa48194a91a22f6565b016494c9213f93fa830daf8f606cc0fca",
+        "metadata": {
+          "kind": "single",
+          "operations": [
+            {
+              "run_start": 46,
+              "from": 2,
+              "to": 3,
+              "instruction": "adc r15, 0"
+            }
+          ],
+          "operator": "schedule_reordering"
+        },
+        "role_map": null
+      },
+      {
+        "index": 3,
+        "source_sha256": "cb0c296cb5ed40ffce00f054c00d74a800815f59da8152fef3e959e04081502d",
+        "metadata": {
+          "kind": "single",
+          "operations": [
+            {
+              "run_start": 22,
+              "from": 8,
+              "to": 6,
+              "instruction": "mov rdx, r10"
+            }
+          ],
+          "operator": "schedule_reordering"
+        },
+        "role_map": null
+      },
+      {
+        "index": 4,
+        "source_sha256": "ae0cec87af98209719ea0853e0111160bdbf778adc2cdc2329361f154c96bed6",
+        "metadata": {
+          "kind": "single",
+          "operations": [
+            {
+              "run_start": 22,
+              "from": 5,
+              "to": 2,
+              "instruction": "mov rbx, rbp"
+            }
+          ],
+          "operator": "schedule_reordering"
+        },
+        "role_map": null
+      },
+      {
+        "index": 47,
+        "source_sha256": "d9020bf7fbb184bf2b40dca0b86208d7e7668d95929e617135517e809b15b355",
+        "metadata": {
+          "kind": "walk",
+          "operations": [
+            {
+              "run_start": 22,
+              "from": 7,
+              "to": 8,
+              "instruction": "cmovc rbx, r10"
+            },
+            {
+              "run_start": 22,
+              "from": 8,
+              "to": 7,
+              "instruction": "cmovc rbx, r10"
+            },
+            {
+              "run_start": 22,
+              "from": 8,
+              "to": 6,
+              "instruction": "mov rdx, r10"
+            },
+            {
+              "run_start": 34,
+              "from": 1,
+              "to": 0,
+              "instruction": "lea r11,[r9+8*rdx-8]"
+            },
+            {
+              "run_start": 46,
+              "from": 4,
+              "to": 5,
+              "instruction": "mov r14, r15"
+            },
+            {
+              "run_start": 22,
+              "from": 5,
+              "to": 4,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 46,
+              "from": 4,
+              "to": 3,
+              "instruction": "add rsi, 8"
+            },
+            {
+              "run_start": 46,
+              "from": 4,
+              "to": 2,
+              "instruction": "mov r13, r14"
+            },
+            {
+              "run_start": 34,
+              "from": 1,
+              "to": 0,
+              "instruction": "lea r12,[rcx+8*rax]"
+            },
+            {
+              "run_start": 46,
+              "from": 2,
+              "to": 3,
+              "instruction": "mov r13, r14"
+            },
+            {
+              "run_start": 46,
+              "from": 3,
+              "to": 2,
+              "instruction": "mov r13, r14"
+            },
+            {
+              "run_start": 22,
+              "from": 6,
+              "to": 7,
+              "instruction": "mov rdx, r10"
+            },
+            {
+              "run_start": 14,
+              "from": 0,
+              "to": 2,
+              "instruction": "mov rbp, rdx"
+            },
+            {
+              "run_start": 22,
+              "from": 7,
+              "to": 4,
+              "instruction": "mov rdx, r10"
+            },
+            {
+              "run_start": 14,
+              "from": 1,
+              "to": 2,
+              "instruction": "test rdi, rdi"
+            },
+            {
+              "run_start": 22,
+              "from": 6,
+              "to": 4,
+              "instruction": "cmovc rax, r15"
+            },
+            {
+              "run_start": 22,
+              "from": 7,
+              "to": 6,
+              "instruction": "cmp r10, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 7,
+              "to": 6,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 46,
+              "from": 6,
+              "to": 5,
+              "instruction": "cmp r10, rdi"
+            },
+            {
+              "run_start": 22,
+              "from": 6,
+              "to": 5,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 5,
+              "to": 2,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 34,
+              "from": 1,
+              "to": 0,
+              "instruction": "lea r11,[r9+8*rdx-8]"
+            },
+            {
+              "run_start": 14,
+              "from": 1,
+              "to": 0,
+              "instruction": "mov rbp, rdx"
+            },
+            {
+              "run_start": 22,
+              "from": 1,
+              "to": 2,
+              "instruction": "inc r10"
+            },
+            {
+              "run_start": 46,
+              "from": 2,
+              "to": 5,
+              "instruction": "mov r13, r14"
+            },
+            {
+              "run_start": 46,
+              "from": 4,
+              "to": 6,
+              "instruction": "cmp r10, rdi"
+            },
+            {
+              "run_start": 22,
+              "from": 1,
+              "to": 3,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 3,
+              "to": 0,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 0,
+              "to": 2,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 14,
+              "from": 1,
+              "to": 0,
+              "instruction": "xor rax, rax"
+            },
+            {
+              "run_start": 22,
+              "from": 2,
+              "to": 4,
+              "instruction": "mov rbx, rbp"
+            }
+          ],
+          "operator": "schedule_reordering"
+        },
+        "role_map": null
+      },
+      {
+        "index": 48,
+        "source_sha256": "b5c7f402c4d707ddf33ea519a9f1921c37be9b63806072be8cb65c0ae1cbfbdf",
+        "metadata": {
+          "kind": "walk",
+          "operations": [
+            {
+              "run_start": 22,
+              "from": 7,
+              "to": 8,
+              "instruction": "cmovc rbx, r10"
+            },
+            {
+              "run_start": 22,
+              "from": 8,
+              "to": 7,
+              "instruction": "cmovc rbx, r10"
+            },
+            {
+              "run_start": 22,
+              "from": 8,
+              "to": 6,
+              "instruction": "mov rdx, r10"
+            },
+            {
+              "run_start": 34,
+              "from": 1,
+              "to": 0,
+              "instruction": "lea r11,[r9+8*rdx-8]"
+            },
+            {
+              "run_start": 46,
+              "from": 4,
+              "to": 5,
+              "instruction": "mov r14, r15"
+            },
+            {
+              "run_start": 22,
+              "from": 5,
+              "to": 4,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 46,
+              "from": 4,
+              "to": 3,
+              "instruction": "add rsi, 8"
+            },
+            {
+              "run_start": 46,
+              "from": 4,
+              "to": 2,
+              "instruction": "mov r13, r14"
+            },
+            {
+              "run_start": 34,
+              "from": 1,
+              "to": 0,
+              "instruction": "lea r12,[rcx+8*rax]"
+            },
+            {
+              "run_start": 46,
+              "from": 2,
+              "to": 3,
+              "instruction": "mov r13, r14"
+            },
+            {
+              "run_start": 46,
+              "from": 3,
+              "to": 2,
+              "instruction": "mov r13, r14"
+            },
+            {
+              "run_start": 22,
+              "from": 6,
+              "to": 7,
+              "instruction": "mov rdx, r10"
+            },
+            {
+              "run_start": 14,
+              "from": 0,
+              "to": 2,
+              "instruction": "mov rbp, rdx"
+            },
+            {
+              "run_start": 22,
+              "from": 7,
+              "to": 4,
+              "instruction": "mov rdx, r10"
+            },
+            {
+              "run_start": 14,
+              "from": 1,
+              "to": 2,
+              "instruction": "test rdi, rdi"
+            },
+            {
+              "run_start": 22,
+              "from": 6,
+              "to": 4,
+              "instruction": "cmovc rax, r15"
+            },
+            {
+              "run_start": 22,
+              "from": 7,
+              "to": 6,
+              "instruction": "cmp r10, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 7,
+              "to": 6,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 46,
+              "from": 6,
+              "to": 5,
+              "instruction": "cmp r10, rdi"
+            },
+            {
+              "run_start": 22,
+              "from": 6,
+              "to": 5,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 5,
+              "to": 2,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 34,
+              "from": 1,
+              "to": 0,
+              "instruction": "lea r11,[r9+8*rdx-8]"
+            },
+            {
+              "run_start": 14,
+              "from": 1,
+              "to": 0,
+              "instruction": "mov rbp, rdx"
+            },
+            {
+              "run_start": 22,
+              "from": 1,
+              "to": 2,
+              "instruction": "inc r10"
+            },
+            {
+              "run_start": 46,
+              "from": 2,
+              "to": 5,
+              "instruction": "mov r13, r14"
+            },
+            {
+              "run_start": 46,
+              "from": 4,
+              "to": 6,
+              "instruction": "cmp r10, rdi"
+            },
+            {
+              "run_start": 22,
+              "from": 1,
+              "to": 3,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 3,
+              "to": 0,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 0,
+              "to": 2,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 14,
+              "from": 1,
+              "to": 0,
+              "instruction": "xor rax, rax"
+            },
+            {
+              "run_start": 22,
+              "from": 2,
+              "to": 4,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 6,
+              "to": 3,
+              "instruction": "mov rdx, r10"
+            }
+          ],
+          "operator": "schedule_reordering"
+        },
+        "role_map": null
+      },
+      {
+        "index": 49,
+        "source_sha256": "1ef3f6295faca63314bf0949674beb4e78efc0ce0fb7b6b2a91dbda398eee9f9",
+        "metadata": {
+          "kind": "walk",
+          "operations": [
+            {
+              "run_start": 22,
+              "from": 7,
+              "to": 8,
+              "instruction": "cmovc rbx, r10"
+            },
+            {
+              "run_start": 22,
+              "from": 8,
+              "to": 7,
+              "instruction": "cmovc rbx, r10"
+            },
+            {
+              "run_start": 22,
+              "from": 8,
+              "to": 6,
+              "instruction": "mov rdx, r10"
+            },
+            {
+              "run_start": 34,
+              "from": 1,
+              "to": 0,
+              "instruction": "lea r11,[r9+8*rdx-8]"
+            },
+            {
+              "run_start": 46,
+              "from": 4,
+              "to": 5,
+              "instruction": "mov r14, r15"
+            },
+            {
+              "run_start": 22,
+              "from": 5,
+              "to": 4,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 46,
+              "from": 4,
+              "to": 3,
+              "instruction": "add rsi, 8"
+            },
+            {
+              "run_start": 46,
+              "from": 4,
+              "to": 2,
+              "instruction": "mov r13, r14"
+            },
+            {
+              "run_start": 34,
+              "from": 1,
+              "to": 0,
+              "instruction": "lea r12,[rcx+8*rax]"
+            },
+            {
+              "run_start": 46,
+              "from": 2,
+              "to": 3,
+              "instruction": "mov r13, r14"
+            },
+            {
+              "run_start": 46,
+              "from": 3,
+              "to": 2,
+              "instruction": "mov r13, r14"
+            },
+            {
+              "run_start": 22,
+              "from": 6,
+              "to": 7,
+              "instruction": "mov rdx, r10"
+            },
+            {
+              "run_start": 14,
+              "from": 0,
+              "to": 2,
+              "instruction": "mov rbp, rdx"
+            },
+            {
+              "run_start": 22,
+              "from": 7,
+              "to": 4,
+              "instruction": "mov rdx, r10"
+            },
+            {
+              "run_start": 14,
+              "from": 1,
+              "to": 2,
+              "instruction": "test rdi, rdi"
+            },
+            {
+              "run_start": 22,
+              "from": 6,
+              "to": 4,
+              "instruction": "cmovc rax, r15"
+            },
+            {
+              "run_start": 22,
+              "from": 7,
+              "to": 6,
+              "instruction": "cmp r10, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 7,
+              "to": 6,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 46,
+              "from": 6,
+              "to": 5,
+              "instruction": "cmp r10, rdi"
+            },
+            {
+              "run_start": 22,
+              "from": 6,
+              "to": 5,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 5,
+              "to": 2,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 34,
+              "from": 1,
+              "to": 0,
+              "instruction": "lea r11,[r9+8*rdx-8]"
+            },
+            {
+              "run_start": 14,
+              "from": 1,
+              "to": 0,
+              "instruction": "mov rbp, rdx"
+            },
+            {
+              "run_start": 22,
+              "from": 1,
+              "to": 2,
+              "instruction": "inc r10"
+            },
+            {
+              "run_start": 46,
+              "from": 2,
+              "to": 5,
+              "instruction": "mov r13, r14"
+            },
+            {
+              "run_start": 46,
+              "from": 4,
+              "to": 6,
+              "instruction": "cmp r10, rdi"
+            },
+            {
+              "run_start": 22,
+              "from": 1,
+              "to": 3,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 3,
+              "to": 0,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 0,
+              "to": 2,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 14,
+              "from": 1,
+              "to": 0,
+              "instruction": "xor rax, rax"
+            },
+            {
+              "run_start": 22,
+              "from": 2,
+              "to": 4,
+              "instruction": "mov rbx, rbp"
+            },
+            {
+              "run_start": 22,
+              "from": 6,
+              "to": 3,
+              "instruction": "mov rdx, r10"
+            },
+            {
+              "run_start": 46,
+              "from": 3,
+              "to": 4,
+              "instruction": "add rsi, 8"
+            }
+          ],
+          "operator": "schedule_reordering"
+        },
+        "role_map": null
+      }
+    ],
+    "instruction_substitution": [
+      {
+        "index": 0,
+        "source_sha256": "28d0f316f65aa2dca93f393f6da9a828de9b80ae5e346bb970cbd82158891974",
+        "metadata": {
+          "kind": "substitution",
+          "mask": 110,
+          "sites": [
+            {
+              "id": "xor_to_mov:18",
+              "kind": "xor_to_mov",
+              "index": 18,
+              "original": "xor r14,r14",
+              "replacement": [
+                "mov r14, 0"
+              ],
+              "reg": "r14"
+            },
+            {
+              "id": "xor_to_mov:19",
+              "kind": "xor_to_mov",
+              "index": 19,
+              "original": "xor r13,r13",
+              "replacement": [
+                "mov r13, 0"
+              ],
+              "reg": "r13"
+            },
+            {
+              "id": "xor_to_mov:20",
+              "kind": "xor_to_mov",
+              "index": 20,
+              "original": "xor r10, r10",
+              "replacement": [
+                "mov r10, 0"
+              ],
+              "reg": "r10"
+            },
+            {
+              "id": "lea_to_movadd:34",
+              "kind": "lea_to_movadd",
+              "index": 34,
+              "original": "lea r12,[rcx+8*rax]",
+              "replacement": [
+                "mov r12, rax",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, rcx"
+              ],
+              "dest": "r12",
+              "base": "rcx",
+              "index_reg": "rax",
+              "scale": 8,
+              "disp": 0
+            },
+            {
+              "id": "lea_to_movadd:35",
+              "kind": "lea_to_movadd",
+              "index": 35,
+              "original": "lea r11,[r9+8*rdx-8]",
+              "replacement": [
+                "mov r11, rdx",
+                "add r11, r11",
+                "add r11, r11",
+                "add r11, r11",
+                "add r11, r9",
+                "add r11, -8"
+              ],
+              "dest": "r11",
+              "base": "r9",
+              "index_reg": "rdx",
+              "scale": 8,
+              "disp": -8
+            }
+          ],
+          "kinds": [
+            "xor_to_mov",
+            "xor_to_mov",
+            "xor_to_mov",
+            "lea_to_movadd",
+            "lea_to_movadd"
+          ],
+          "operator": "instruction_substitution"
+        },
+        "role_map": null
+      },
+      {
+        "index": 1,
+        "source_sha256": "705b0bb4ee9d332996331c3cc25fca8280c0eb10a0daaed90d807d57e35deb5e",
+        "metadata": {
+          "kind": "substitution",
+          "mask": 109,
+          "sites": [
+            {
+              "id": "xor_to_mov:15",
+              "kind": "xor_to_mov",
+              "index": 15,
+              "original": "xor rax, rax",
+              "replacement": [
+                "mov rax, 0"
+              ],
+              "reg": "rax"
+            },
+            {
+              "id": "xor_to_mov:19",
+              "kind": "xor_to_mov",
+              "index": 19,
+              "original": "xor r13,r13",
+              "replacement": [
+                "mov r13, 0"
+              ],
+              "reg": "r13"
+            },
+            {
+              "id": "xor_to_mov:20",
+              "kind": "xor_to_mov",
+              "index": 20,
+              "original": "xor r10, r10",
+              "replacement": [
+                "mov r10, 0"
+              ],
+              "reg": "r10"
+            },
+            {
+              "id": "lea_to_movadd:34",
+              "kind": "lea_to_movadd",
+              "index": 34,
+              "original": "lea r12,[rcx+8*rax]",
+              "replacement": [
+                "mov r12, rax",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, rcx"
+              ],
+              "dest": "r12",
+              "base": "rcx",
+              "index_reg": "rax",
+              "scale": 8,
+              "disp": 0
+            },
+            {
+              "id": "lea_to_movadd:35",
+              "kind": "lea_to_movadd",
+              "index": 35,
+              "original": "lea r11,[r9+8*rdx-8]",
+              "replacement": [
+                "mov r11, rdx",
+                "add r11, r11",
+                "add r11, r11",
+                "add r11, r11",
+                "add r11, r9",
+                "add r11, -8"
+              ],
+              "dest": "r11",
+              "base": "r9",
+              "index_reg": "rdx",
+              "scale": 8,
+              "disp": -8
+            }
+          ],
+          "kinds": [
+            "xor_to_mov",
+            "xor_to_mov",
+            "xor_to_mov",
+            "lea_to_movadd",
+            "lea_to_movadd"
+          ],
+          "operator": "instruction_substitution"
+        },
+        "role_map": null
+      },
+      {
+        "index": 2,
+        "source_sha256": "ff5383135077aa0b58ffa1d3ef995ab5976e3b9107babe7ed6bd3513c60be58f",
+        "metadata": {
+          "kind": "substitution",
+          "mask": 116,
+          "sites": [
+            {
+              "id": "xor_to_mov:19",
+              "kind": "xor_to_mov",
+              "index": 19,
+              "original": "xor r13,r13",
+              "replacement": [
+                "mov r13, 0"
+              ],
+              "reg": "r13"
+            },
+            {
+              "id": "xor_to_mov:22",
+              "kind": "xor_to_mov",
+              "index": 22,
+              "original": "xor r15, r15",
+              "replacement": [
+                "mov r15, 0"
+              ],
+              "reg": "r15"
+            },
+            {
+              "id": "lea_to_movadd:34",
+              "kind": "lea_to_movadd",
+              "index": 34,
+              "original": "lea r12,[rcx+8*rax]",
+              "replacement": [
+                "mov r12, rax",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, rcx"
+              ],
+              "dest": "r12",
+              "base": "rcx",
+              "index_reg": "rax",
+              "scale": 8,
+              "disp": 0
+            },
+            {
+              "id": "lea_to_movadd:35",
+              "kind": "lea_to_movadd",
+              "index": 35,
+              "original": "lea r11,[r9+8*rdx-8]",
+              "replacement": [
+                "mov r11, rdx",
+                "add r11, r11",
+                "add r11, r11",
+                "add r11, r11",
+                "add r11, r9",
+                "add r11, -8"
+              ],
+              "dest": "r11",
+              "base": "r9",
+              "index_reg": "rdx",
+              "scale": 8,
+              "disp": -8
+            }
+          ],
+          "kinds": [
+            "xor_to_mov",
+            "xor_to_mov",
+            "lea_to_movadd",
+            "lea_to_movadd"
+          ],
+          "operator": "instruction_substitution"
+        },
+        "role_map": null
+      },
+      {
+        "index": 3,
+        "source_sha256": "06e666bbfc15010afa573b1fa2c1fac2b40b6bb7efd45c3caa0560b1e07a6317",
+        "metadata": {
+          "kind": "substitution",
+          "mask": 66,
+          "sites": [
+            {
+              "id": "xor_to_mov:18",
+              "kind": "xor_to_mov",
+              "index": 18,
+              "original": "xor r14,r14",
+              "replacement": [
+                "mov r14, 0"
+              ],
+              "reg": "r14"
+            },
+            {
+              "id": "lea_to_movadd:35",
+              "kind": "lea_to_movadd",
+              "index": 35,
+              "original": "lea r11,[r9+8*rdx-8]",
+              "replacement": [
+                "mov r11, rdx",
+                "add r11, r11",
+                "add r11, r11",
+                "add r11, r11",
+                "add r11, r9",
+                "add r11, -8"
+              ],
+              "dest": "r11",
+              "base": "r9",
+              "index_reg": "rdx",
+              "scale": 8,
+              "disp": -8
+            }
+          ],
+          "kinds": [
+            "xor_to_mov",
+            "lea_to_movadd"
+          ],
+          "operator": "instruction_substitution"
+        },
+        "role_map": null
+      },
+      {
+        "index": 4,
+        "source_sha256": "ac58699395e38c62dfdc08871342fdeba108b03de82ebe70a678edb9ed8c7aaa",
+        "metadata": {
+          "kind": "substitution",
+          "mask": 32,
+          "sites": [
+            {
+              "id": "lea_to_movadd:34",
+              "kind": "lea_to_movadd",
+              "index": 34,
+              "original": "lea r12,[rcx+8*rax]",
+              "replacement": [
+                "mov r12, rax",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, rcx"
+              ],
+              "dest": "r12",
+              "base": "rcx",
+              "index_reg": "rax",
+              "scale": 8,
+              "disp": 0
+            }
+          ],
+          "kinds": [
+            "lea_to_movadd"
+          ],
+          "operator": "instruction_substitution"
+        },
+        "role_map": null
+      },
+      {
+        "index": 47,
+        "source_sha256": "61fe21b5cdec539ea18b13042d1808b01466e732cbb1f04a3bf623f24d1b897e",
+        "metadata": {
+          "kind": "substitution",
+          "mask": 42,
+          "sites": [
+            {
+              "id": "xor_to_mov:18",
+              "kind": "xor_to_mov",
+              "index": 18,
+              "original": "xor r14,r14",
+              "replacement": [
+                "mov r14, 0"
+              ],
+              "reg": "r14"
+            },
+            {
+              "id": "xor_to_mov:20",
+              "kind": "xor_to_mov",
+              "index": 20,
+              "original": "xor r10, r10",
+              "replacement": [
+                "mov r10, 0"
+              ],
+              "reg": "r10"
+            },
+            {
+              "id": "lea_to_movadd:34",
+              "kind": "lea_to_movadd",
+              "index": 34,
+              "original": "lea r12,[rcx+8*rax]",
+              "replacement": [
+                "mov r12, rax",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, rcx"
+              ],
+              "dest": "r12",
+              "base": "rcx",
+              "index_reg": "rax",
+              "scale": 8,
+              "disp": 0
+            }
+          ],
+          "kinds": [
+            "xor_to_mov",
+            "xor_to_mov",
+            "lea_to_movadd"
+          ],
+          "operator": "instruction_substitution"
+        },
+        "role_map": null
+      },
+      {
+        "index": 48,
+        "source_sha256": "7975aeb79c5d4e472b938ad47b43d972a08af4c1e2275220d7d0936e504c0096",
+        "metadata": {
+          "kind": "substitution",
+          "mask": 50,
+          "sites": [
+            {
+              "id": "xor_to_mov:18",
+              "kind": "xor_to_mov",
+              "index": 18,
+              "original": "xor r14,r14",
+              "replacement": [
+                "mov r14, 0"
+              ],
+              "reg": "r14"
+            },
+            {
+              "id": "xor_to_mov:22",
+              "kind": "xor_to_mov",
+              "index": 22,
+              "original": "xor r15, r15",
+              "replacement": [
+                "mov r15, 0"
+              ],
+              "reg": "r15"
+            },
+            {
+              "id": "lea_to_movadd:34",
+              "kind": "lea_to_movadd",
+              "index": 34,
+              "original": "lea r12,[rcx+8*rax]",
+              "replacement": [
+                "mov r12, rax",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, rcx"
+              ],
+              "dest": "r12",
+              "base": "rcx",
+              "index_reg": "rax",
+              "scale": 8,
+              "disp": 0
+            }
+          ],
+          "kinds": [
+            "xor_to_mov",
+            "xor_to_mov",
+            "lea_to_movadd"
+          ],
+          "operator": "instruction_substitution"
+        },
+        "role_map": null
+      },
+      {
+        "index": 49,
+        "source_sha256": "65c3258c08b99bb43bf2e19aaca064de18ee1d534f5a688cd3892f0180af5481",
+        "metadata": {
+          "kind": "substitution",
+          "mask": 105,
+          "sites": [
+            {
+              "id": "xor_to_mov:15",
+              "kind": "xor_to_mov",
+              "index": 15,
+              "original": "xor rax, rax",
+              "replacement": [
+                "mov rax, 0"
+              ],
+              "reg": "rax"
+            },
+            {
+              "id": "xor_to_mov:20",
+              "kind": "xor_to_mov",
+              "index": 20,
+              "original": "xor r10, r10",
+              "replacement": [
+                "mov r10, 0"
+              ],
+              "reg": "r10"
+            },
+            {
+              "id": "lea_to_movadd:34",
+              "kind": "lea_to_movadd",
+              "index": 34,
+              "original": "lea r12,[rcx+8*rax]",
+              "replacement": [
+                "mov r12, rax",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, r12",
+                "add r12, rcx"
+              ],
+              "dest": "r12",
+              "base": "rcx",
+              "index_reg": "rax",
+              "scale": 8,
+              "disp": 0
+            },
+            {
+              "id": "lea_to_movadd:35",
+              "kind": "lea_to_movadd",
+              "index": 35,
+              "original": "lea r11,[r9+8*rdx-8]",
+              "replacement": [
+                "mov r11, rdx",
+                "add r11, r11",
+                "add r11, r11",
+                "add r11, r11",
+                "add r11, r9",
+                "add r11, -8"
+              ],
+              "dest": "r11",
+              "base": "r9",
+              "index_reg": "rdx",
+              "scale": 8,
+              "disp": -8
+            }
+          ],
+          "kinds": [
+            "xor_to_mov",
+            "xor_to_mov",
+            "lea_to_movadd",
+            "lea_to_movadd"
+          ],
+          "operator": "instruction_substitution"
+        },
+        "role_map": null
+      }
+    ]
+  },
+  "held_out_first": {
+    "register_5331": {
+      "source_sha256": "e5259f1ca0cb7f4d7a93a600000eec21b8947bc80adfeb3289f09e17fed80375",
+      "meta": {
+        "operator": "register_permutation",
+        "canonical_perm_index": 31006,
+        "role_map": {
+          "c": "r14",
+          "h": "rbp",
+          "l": "rbx",
+          "x": "r11",
+          "y": "r15",
+          "i": "r13",
+          "k": "r10",
+          "m": "r12"
+        }
+      }
+    },
+    "register_5334": {
+      "source_sha256": "9bd6afff124737458329aa2893efa716dda82b799ba2df2ba8f6f900313b82e2",
+      "meta": {
+        "operator": "register_permutation",
+        "canonical_perm_index": 17858,
+        "role_map": {
+          "c": "r11",
+          "h": "r12",
+          "l": "r14",
+          "x": "r15",
+          "y": "rbx",
+          "i": "r10",
+          "k": "rbp",
+          "m": "r13"
+        }
+      }
+    },
+    "schedule_5332": {
+      "source_sha256": "9780a71fb9215e81120250cb7212234b423a4050d829bbbc686e4194f98d967e",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 22,
+            "from": 5,
+            "to": 3,
+            "instruction": "mov rbx, rbp"
+          }
+        ],
+        "operator": "schedule_reordering"
+      }
+    },
+    "schedule_5335": {
+      "source_sha256": "0fa6aab3ab72cedcb786cd6cb403890d220e1c2ad2e33374093b1dd5b16b3d59",
+      "meta": {
+        "kind": "single",
+        "operations": [
+          {
+            "run_start": 34,
+            "from": 0,
+            "to": 1,
+            "instruction": "lea r12,[rcx+8*rax]"
+          }
+        ],
+        "operator": "schedule_reordering"
+      }
+    },
+    "substitution_5333": {
+      "source_sha256": "0495bd4536580b9e5f2c09f94cf768860c4c717c489e1657a978ce04b7515ba9",
+      "meta": {
+        "kind": "substitution",
+        "mask": 58,
+        "sites": [
+          {
+            "id": "xor_to_mov:18",
+            "kind": "xor_to_mov",
+            "index": 18,
+            "original": "xor r14,r14",
+            "replacement": [
+              "mov r14, 0"
+            ],
+            "reg": "r14"
+          },
+          {
+            "id": "xor_to_mov:20",
+            "kind": "xor_to_mov",
+            "index": 20,
+            "original": "xor r10, r10",
+            "replacement": [
+              "mov r10, 0"
+            ],
+            "reg": "r10"
+          },
+          {
+            "id": "xor_to_mov:22",
+            "kind": "xor_to_mov",
+            "index": 22,
+            "original": "xor r15, r15",
+            "replacement": [
+              "mov r15, 0"
+            ],
+            "reg": "r15"
+          },
+          {
+            "id": "lea_to_movadd:34",
+            "kind": "lea_to_movadd",
+            "index": 34,
+            "original": "lea r12,[rcx+8*rax]",
+            "replacement": [
+              "mov r12, rax",
+              "add r12, r12",
+              "add r12, r12",
+              "add r12, r12",
+              "add r12, rcx"
+            ],
+            "dest": "r12",
+            "base": "rcx",
+            "index_reg": "rax",
+            "scale": 8,
+            "disp": 0
+          }
+        ],
+        "kinds": [
+          "xor_to_mov",
+          "xor_to_mov",
+          "xor_to_mov",
+          "lea_to_movadd"
+        ],
+        "operator": "instruction_substitution"
+      }
+    },
+    "substitution_5336": {
+      "source_sha256": "6f55f6b6c678f985212c1959384ba6d95d91a02ac572cdbc3072abe2ebd2ed58",
+      "meta": {
+        "kind": "substitution",
+        "mask": 10,
+        "sites": [
+          {
+            "id": "xor_to_mov:18",
+            "kind": "xor_to_mov",
+            "index": 18,
+            "original": "xor r14,r14",
+            "replacement": [
+              "mov r14, 0"
+            ],
+            "reg": "r14"
+          },
+          {
+            "id": "xor_to_mov:20",
+            "kind": "xor_to_mov",
+            "index": 20,
+            "original": "xor r10, r10",
+            "replacement": [
+              "mov r10, 0"
+            ],
+            "reg": "r10"
+          }
+        ],
+        "kinds": [
+          "xor_to_mov",
+          "xor_to_mov"
+        ],
+        "operator": "instruction_substitution"
+      }
+    }
+  },
+  "defaults": {
+    "seed_register": 464,
+    "seed_reorder": 4641,
+    "seed_substitution": 4661,
+    "out_root": null,
+    "manifest": null,
+    "tag": null,
+    "experiment": "XCII.464",
+    "constants": {
+      "SEED": 464,
+      "SEED_REORDER": 4641,
+      "SEED_SUBST": 4661,
+      "N_WANTED": 50,
+      "ENDBR64_BYTES": 4,
+      "REORDER_WINDOW": 3,
+      "DEFAULT_TAG": "xcii464",
+      "DEFAULT_EXPERIMENT": "XCII.464",
+      "ROLES": [
+        "c",
+        "h",
+        "l",
+        "x",
+        "y",
+        "i",
+        "k",
+        "m"
+      ],
+      "REGISTERS": [
+        "rbx",
+        "rbp",
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15"
+      ],
+      "ORIGINAL_ROLE_MAP": {
+        "c": "r15",
+        "h": "r14",
+        "l": "r13",
+        "x": "r12",
+        "y": "r11",
+        "i": "rbx",
+        "k": "r10",
+        "m": "rbp"
+      }
+    }
+  }
+}

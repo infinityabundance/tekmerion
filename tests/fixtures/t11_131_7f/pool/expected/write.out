@@ -1,0 +1,1 @@
+{"dominant_failure_tag": "within-exit", "pooled": {"checked": 5, "failed": 2, "other": 0, "rate": 0.714285714286, "total": 7, "wilson95": [0.358934451833, 0.917781075996]}, "tags": {"exit-unchanged": 2, "mixed": 1, "moved-into-exit": 1, "moved-out-of-exit": 1, "undecodable": 1, "within-exit": 1}, "unique_objects": 7}

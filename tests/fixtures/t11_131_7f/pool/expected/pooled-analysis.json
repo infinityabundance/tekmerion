@@ -1,0 +1,565 @@
+{
+  "dedup": {
+    "duplicate_objects": [],
+    "duplicates_removed": 0,
+    "key": "object_sha256",
+    "per_seed": {
+      "5332": {
+        "duplicates_removed": 0,
+        "rows": 2,
+        "unique_objects": 2
+      },
+      "5334": {
+        "duplicates_removed": 0,
+        "rows": 2,
+        "unique_objects": 2
+      },
+      "5335": {
+        "duplicates_removed": 0,
+        "rows": 3,
+        "unique_objects": 3
+      }
+    },
+    "rows": 7,
+    "status_conflicts": [],
+    "unique_objects": 7
+  },
+  "exit_boundary": {
+    "decoded_window": [
+      {
+        "addr": 8,
+        "text": "cmp rax, rdx"
+      },
+      {
+        "addr": 12,
+        "text": "jne <loop>"
+      },
+      {
+        "addr": 16,
+        "text": "pop rbx"
+      },
+      {
+        "addr": 20,
+        "text": "ret"
+      }
+    ],
+    "function_end_address": 20,
+    "instruction_count": 6,
+    "principal_loop_back_edge": "jne <loop>",
+    "test_instruction_address": 8,
+    "test_instruction_index": 2
+  },
+  "experiment": "XCII.557",
+  "inputs": {
+    "baseline_object": {
+      "path": ".bench/s2n-bignum/x86/generic/bignum_madd.o",
+      "sha256": "31e67fffbbf0fe00133f4b3a250991113b75c46985a1108bf8099f04fb51e73c"
+    },
+    "disassembler": "objdump -d --no-show-raw-insn",
+    "manifests": {
+      "research/experiments/xcii533/variant-manifest.json": "f39d13531a51e1ac2cf12251e469a7951f70068678628c434723a10e1a417ae5",
+      "research/experiments/xcii534/variant-manifest.json": "facd4ef21caeea9dfdbfb4d4f5337982b02ce985e5cc456a5192a4aa484af59b",
+      "research/experiments/xcii548/variant-manifest.json": "c2d8c47b3ccc82f55d4af284bf117d567869b48698af7c583a07e4cf3a3aa639"
+    }
+  },
+  "objects": [
+    {
+      "decode_error": null,
+      "engine": "5332-phase1",
+      "engine_id": "554fd911a12cadcb2e4e9aa5ae26d2e6ed0cdec9377d885d0572fe6706841c62",
+      "exit_sequence_equals_baseline": true,
+      "kernel_status": "checked",
+      "moved_into": [],
+      "moved_out": [],
+      "object_sha256": "1cc81ccd5a0d245a0ee675731edb5945658b5f429d4687255d75e7e8c1a34ba2",
+      "row_index": 0,
+      "seed": 5332,
+      "straddling_instructions": [],
+      "tag": "exit-unchanged",
+      "within_exit": false
+    },
+    {
+      "decode_error": null,
+      "engine": "5332-phase2",
+      "engine_id": "b9b4fb15f7e375bcd13882e7cdb76679bbafdb1d474c7d2153291dadcc3fc20f",
+      "exit_sequence_equals_baseline": false,
+      "kernel_status": "tactic-failed",
+      "moved_into": [],
+      "moved_out": [],
+      "object_sha256": "f534bdd3bd5ca2d13302b47b0fe356b4058d6f15c2d07c82b7574aacdf5ab96e",
+      "row_index": 1,
+      "seed": 5332,
+      "straddling_instructions": [],
+      "tag": "within-exit",
+      "within_exit": true
+    },
+    {
+      "decode_error": null,
+      "engine": "5334",
+      "engine_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6",
+      "exit_sequence_equals_baseline": false,
+      "kernel_status": "tactic-failed",
+      "moved_into": [
+        "add rax, rbx x1"
+      ],
+      "moved_out": [],
+      "object_sha256": "58e8b456edc8ef2b8fb518512211f3108bfa639e74628db36f1ca3509cbe0278",
+      "row_index": 0,
+      "seed": 5334,
+      "straddling_instructions": [],
+      "tag": "moved-into-exit",
+      "within_exit": false
+    },
+    {
+      "decode_error": null,
+      "engine": "5334",
+      "engine_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6",
+      "exit_sequence_equals_baseline": false,
+      "kernel_status": "checked",
+      "moved_into": [],
+      "moved_out": [
+        "pop rbx x1"
+      ],
+      "object_sha256": "09cd19ba51f0703e5829d646634337713ac1977525dfb3bd75bc969f937f9093",
+      "row_index": 1,
+      "seed": 5334,
+      "straddling_instructions": [],
+      "tag": "moved-out-of-exit",
+      "within_exit": false
+    },
+    {
+      "decode_error": null,
+      "engine": "5335",
+      "engine_id": "03ce66dc32bc6921e68e44591a9c9022c03ebba3f40b8fb5a9cf69a0063166a1",
+      "exit_sequence_equals_baseline": false,
+      "kernel_status": "checked",
+      "moved_into": [
+        "add rax, rbx x1"
+      ],
+      "moved_out": [
+        "pop rbx x1"
+      ],
+      "object_sha256": "66b69121dc710e054252a590ead03d5c5050298bdfd5f4d164833403dc2434de",
+      "row_index": 0,
+      "seed": 5335,
+      "straddling_instructions": [],
+      "tag": "mixed",
+      "within_exit": false
+    },
+    {
+      "decode_error": "instruction multiset is not a permutation of baseline",
+      "engine": "5335",
+      "engine_id": "03ce66dc32bc6921e68e44591a9c9022c03ebba3f40b8fb5a9cf69a0063166a1",
+      "exit_sequence_equals_baseline": null,
+      "kernel_status": "checked",
+      "moved_into": [],
+      "moved_out": [],
+      "object_sha256": "90c95e07c5bbcf06e5804d329191aae63e57019dd171a76ec89a9cdfe339d7d2",
+      "row_index": 1,
+      "seed": 5335,
+      "straddling_instructions": [],
+      "tag": "undecodable",
+      "within_exit": false
+    },
+    {
+      "decode_error": null,
+      "engine": "5335",
+      "engine_id": "03ce66dc32bc6921e68e44591a9c9022c03ebba3f40b8fb5a9cf69a0063166a1",
+      "exit_sequence_equals_baseline": true,
+      "kernel_status": "checked",
+      "moved_into": [],
+      "moved_out": [],
+      "object_sha256": "8aaa41ca794c66e7f453699aace0ffb0299032ec0131ea034fdcbda3d57b8f4b",
+      "row_index": 2,
+      "seed": 5335,
+      "straddling_instructions": [
+        {
+          "addr": 4,
+          "text": "add rax, rbx"
+        }
+      ],
+      "tag": "exit-unchanged",
+      "within_exit": false
+    }
+  ],
+  "population": {
+    "operator": "schedule_reordering",
+    "per_seed_expectations": {
+      "5332": {
+        "checked": 1,
+        "failed": 1,
+        "frozen_rows": 2,
+        "raw_schedule_rows": 2,
+        "total": 2
+      },
+      "5334": {
+        "checked": 1,
+        "failed": 1,
+        "frozen_rows": 2,
+        "raw_schedule_rows": 2,
+        "total": 2
+      },
+      "5335": {
+        "checked": 3,
+        "failed": 0,
+        "frozen_rows": 3,
+        "raw_schedule_rows": 4,
+        "total": 3
+      }
+    },
+    "pre_drift_only_seeds": [
+      5335
+    ],
+    "status_mapping": {
+      "checked": "pass (kernel closed the proof)",
+      "tactic-failed": "fail"
+    }
+  },
+  "prediction": {
+    "concentration_statement": "Failures are not concentrated in one tag (largest share 50.0% in `within-exit`).",
+    "crossing_tag_statement": "Some variants fall in a crossing-only tag.",
+    "dominant_failure_tag": "within-exit",
+    "dominant_tag_share_of_population": 0.142857142857,
+    "explanation_statement": "But `within-exit` is also 14.3% of the population and has the lower pass rate (0.0%); `exit-unchanged` 2 objects, 100.0% pass; `moved-into-exit` 1 objects, 0.0% pass; `moved-out-of-exit` 1 objects, 100.0% pass; `mixed` 1 objects, 100.0% pass; `undecodable` 1 objects, 100.0% pass. The failures are therefore not produced by a reordering that crosses the decoded exit boundary: they occur predominantly where the exit instructions are byte-identical to the baseline. The tag does not explain the failures as an exit-crossing event.",
+    "failures_by_tag": {
+      "exit-unchanged": 0,
+      "mixed": 0,
+      "moved-into-exit": 1,
+      "moved-out-of-exit": 0,
+      "undecodable": 0,
+      "within-exit": 1
+    },
+    "failures_in_crossing_only_tags": 2,
+    "fraction_of_failures_in_dominant_tag": 0.5,
+    "pass_rate_by_tag": {
+      "exit-unchanged": 1.0,
+      "mixed": 1.0,
+      "moved-into-exit": 0.0,
+      "moved-out-of-exit": 1.0,
+      "undecodable": 1.0,
+      "within-exit": 0.0
+    },
+    "tags_with_zero_variants": [],
+    "total_failures": 2
+  },
+  "rates": {
+    "all_seeds_pooled": {
+      "checked": 5,
+      "failed": 2,
+      "other": 0,
+      "rate": 0.714285714286,
+      "total": 7,
+      "wilson95": [
+        0.358934451833,
+        0.917781075996
+      ]
+    },
+    "by_engine": {
+      "5332-phase1": {
+        "checked": 1,
+        "description": "seed 5332 phase 1 (pre-freeze, old emitter, reconstructed identity)",
+        "failed": 0,
+        "other": 0,
+        "rate": 1.0,
+        "seeds": [
+          5332
+        ],
+        "total": 1,
+        "wilson95": [
+          0.206549314377,
+          1.0
+        ]
+      },
+      "5332-phase2": {
+        "checked": 0,
+        "description": "seed 5332 phase 2 (frozen)",
+        "failed": 1,
+        "other": 0,
+        "rate": 0.0,
+        "seeds": [
+          5332
+        ],
+        "total": 1,
+        "wilson95": [
+          0.0,
+          0.793450685623
+        ]
+      },
+      "5334": {
+        "checked": 1,
+        "description": "seed 5334 (deduplicated, frozen)",
+        "failed": 1,
+        "other": 0,
+        "rate": 0.5,
+        "seeds": [
+          5334
+        ],
+        "total": 2,
+        "wilson95": [
+          0.094531205734,
+          0.905468794266
+        ]
+      },
+      "5335": {
+        "checked": 3,
+        "description": "seed 5335 (single engine, frozen pre-drift rows)",
+        "failed": 0,
+        "other": 0,
+        "rate": 1.0,
+        "seeds": [
+          5335
+        ],
+        "total": 3,
+        "wilson95": [
+          0.438502968245,
+          1.0
+        ]
+      }
+    },
+    "by_seed": {
+      "5332": {
+        "checked": 1,
+        "failed": 1,
+        "other": 0,
+        "rate": 0.5,
+        "total": 2,
+        "wilson95": [
+          0.094531205734,
+          0.905468794266
+        ]
+      },
+      "5334": {
+        "checked": 1,
+        "failed": 1,
+        "other": 0,
+        "rate": 0.5,
+        "total": 2,
+        "wilson95": [
+          0.094531205734,
+          0.905468794266
+        ]
+      },
+      "5335": {
+        "checked": 3,
+        "failed": 0,
+        "other": 0,
+        "rate": 1.0,
+        "total": 3,
+        "wilson95": [
+          0.438502968245,
+          1.0
+        ]
+      }
+    }
+  },
+  "reconciled": {
+    "5332": {
+      "checked": 1,
+      "failed": 1,
+      "rows": 2
+    },
+    "5334": {
+      "checked": 1,
+      "failed": 1,
+      "rows": 2
+    },
+    "5335": {
+      "checked": 3,
+      "failed": 0,
+      "rows": 3
+    }
+  },
+  "schema": "tekmerion-pooled-reordering/1",
+  "tags": {
+    "by_seed": {
+      "5332": {
+        "exit-unchanged": {
+          "checked": 1,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 1.0,
+          "total": 1
+        },
+        "mixed": {
+          "checked": 0,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 0.0,
+          "total": 0
+        },
+        "moved-into-exit": {
+          "checked": 0,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 0.0,
+          "total": 0
+        },
+        "moved-out-of-exit": {
+          "checked": 0,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 0.0,
+          "total": 0
+        },
+        "undecodable": {
+          "checked": 0,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 0.0,
+          "total": 0
+        },
+        "within-exit": {
+          "checked": 0,
+          "failed": 1,
+          "other": 0,
+          "pass_rate": 0.0,
+          "total": 1
+        }
+      },
+      "5334": {
+        "exit-unchanged": {
+          "checked": 0,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 0.0,
+          "total": 0
+        },
+        "mixed": {
+          "checked": 0,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 0.0,
+          "total": 0
+        },
+        "moved-into-exit": {
+          "checked": 0,
+          "failed": 1,
+          "other": 0,
+          "pass_rate": 0.0,
+          "total": 1
+        },
+        "moved-out-of-exit": {
+          "checked": 1,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 1.0,
+          "total": 1
+        },
+        "undecodable": {
+          "checked": 0,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 0.0,
+          "total": 0
+        },
+        "within-exit": {
+          "checked": 0,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 0.0,
+          "total": 0
+        }
+      },
+      "5335": {
+        "exit-unchanged": {
+          "checked": 1,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 1.0,
+          "total": 1
+        },
+        "mixed": {
+          "checked": 1,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 1.0,
+          "total": 1
+        },
+        "moved-into-exit": {
+          "checked": 0,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 0.0,
+          "total": 0
+        },
+        "moved-out-of-exit": {
+          "checked": 0,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 0.0,
+          "total": 0
+        },
+        "undecodable": {
+          "checked": 1,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 1.0,
+          "total": 1
+        },
+        "within-exit": {
+          "checked": 0,
+          "failed": 0,
+          "other": 0,
+          "pass_rate": 0.0,
+          "total": 0
+        }
+      }
+    },
+    "definitions": {
+      "exit-unchanged": "exit-region instruction sequence identical to baseline",
+      "mixed": "more than one of the above crossing/within conditions",
+      "moved-into-exit": "a baseline body instruction now occupies the exit region",
+      "moved-out-of-exit": "a baseline exit-region instruction now occupies the body",
+      "undecodable": "object could not be decoded; retained in all denominators",
+      "within-exit": "exit-region instructions reordered, none crossing the boundary"
+    },
+    "pooled": {
+      "exit-unchanged": {
+        "checked": 2,
+        "failed": 0,
+        "other": 0,
+        "pass_rate": 1.0,
+        "total": 2
+      },
+      "mixed": {
+        "checked": 1,
+        "failed": 0,
+        "other": 0,
+        "pass_rate": 1.0,
+        "total": 1
+      },
+      "moved-into-exit": {
+        "checked": 0,
+        "failed": 1,
+        "other": 0,
+        "pass_rate": 0.0,
+        "total": 1
+      },
+      "moved-out-of-exit": {
+        "checked": 1,
+        "failed": 0,
+        "other": 0,
+        "pass_rate": 1.0,
+        "total": 1
+      },
+      "undecodable": {
+        "checked": 1,
+        "failed": 0,
+        "other": 0,
+        "pass_rate": 1.0,
+        "total": 1
+      },
+      "within-exit": {
+        "checked": 0,
+        "failed": 1,
+        "other": 0,
+        "pass_rate": 0.0,
+        "total": 1
+      }
+    }
+  },
+  "tasks": [
+    "T11.95.8",
+    "T11.95.9"
+  ]
+}

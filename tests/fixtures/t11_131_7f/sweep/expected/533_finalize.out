@@ -1,0 +1,2 @@
+counts: {"instruction_substitution": {"checked": 0, "crashed": 0, "not_run": 1, "refused": 0, "total": 1}, "register_permutation": {"checked": 1, "crashed": 0, "not_run": 0, "refused": 0, "total": 1}, "schedule_reordering": {"checked": 0, "crashed": 0, "not_run": 0, "refused": 1, "total": 1}}
+stop: custom stop 533

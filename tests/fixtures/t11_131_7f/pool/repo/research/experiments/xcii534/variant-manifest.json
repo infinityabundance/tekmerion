@@ -1,0 +1,28 @@
+{
+  "counts": {
+    "schedule_reordering": {
+      "total": 2,
+      "checked": 1,
+      "failed": 1,
+      "refused": 0
+    }
+  },
+  "variants": [
+    {
+      "operator": "schedule_reordering",
+      "index": 0,
+      "kernel_status": "tactic-failed",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6",
+      "object_path": ".bench/objects/v2.o",
+      "object_sha256": "58e8b456edc8ef2b8fb518512211f3108bfa639e74628db36f1ca3509cbe0278"
+    },
+    {
+      "operator": "schedule_reordering",
+      "index": 1,
+      "kernel_status": "checked",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6",
+      "object_path": ".bench/objects/v3.o",
+      "object_sha256": "09cd19ba51f0703e5829d646634337713ac1977525dfb3bd75bc969f937f9093"
+    }
+  ]
+}

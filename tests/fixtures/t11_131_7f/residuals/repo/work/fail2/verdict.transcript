@@ -1,0 +1,8 @@
+Extra title
+NESTED_PRODUCT_BRIDGE
+Stepping to state s5
+===TACTIC EXCEPTION===
+Failure("dest_eq")
+===RESIDUAL===
+bignum_from_memory (z,val p) s = lowdigits (a * b + c) (val p) /\ (2 EXP (64 * val p) * val (C_RETURN s) + bignum_from_memory (z,val p) s = a * b + c) pc + 12 pc + 4
+===END===

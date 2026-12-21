@@ -1,0 +1,253 @@
+{
+  "boundary": "These rows are development inputs extracted from the recorded seed 5332 transcripts.  Seed 5332 is now a development seed.  The next honest measurement must come from a fresh seed (5334).",
+  "failures": [
+    {
+      "answer_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "evidence": {
+        "classification_basis": "first-unreached canonical completion marker is TT_START (the exit-close arithmetic tactic); the transcript reached every earlier marker and the exception payload is an exit-close function",
+        "first_unreached_success_marker": "TT_START",
+        "last_marker_before_exception": "NESTED_PRODUCT_BRIDGE",
+        "markers_reached": 1,
+        "pc_offsets_in_residual": [
+          4,
+          12
+        ],
+        "residual_goal_bytes": 165,
+        "residual_goal_sha256": "0663043561bf3f2ca201976f82a67d3c6039a24ea8b300b9eed8b94378b8e357",
+        "trailing_step_sequence": [
+          5
+        ]
+      },
+      "exception": "Failure(\"dest_eq\")",
+      "expected_relation": "lowdigits (a * b + c) (val p) /\\ 2 EXP (64 * val p) * val (C_RETURN s) + bignum_from_memory (z,val p) s = a * b + c",
+      "failing_tactic": "dest_eq",
+      "index": 2,
+      "object_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "obligation": "Exit",
+      "observed_relation": "unresolved: the residual goal is the full correctness statement; no postcondition instance was produced",
+      "pair": {
+        "answer_digest_match": true,
+        "divergence_context": [
+          "Extra title",
+          "Searching with limit 0",
+          "NESTED_PRODUCT_BRIDGE",
+          "TT_START",
+          "TT_FOUND"
+        ],
+        "divergence_noncpu_line_fail": 1,
+        "divergence_noncpu_line_fail_segment": [],
+        "divergence_noncpu_line_ok": 1,
+        "divergence_noncpu_line_ok_segment": [
+          "Searching with limit 0"
+        ],
+        "divergence_tag": "insert",
+        "earliest_divergent_obligation": "Unclassified",
+        "first_divergent_success_marker": "NESTED_PRODUCT_BRIDGE",
+        "pair_basis": "identical answer digest; nearest successful row by index",
+        "success_answer_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "success_index": 0,
+        "success_object_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "pc": null,
+      "raw_line": "Failure(\"dest_eq\")",
+      "step_pc": "s5",
+      "transcript_path": "work/fail2/verdict.transcript",
+      "transcript_sha256": "de87fc633a694bb0888672687af8fc85f97dbc16fc50aa0ff53bedaf3d2ee382"
+    },
+    {
+      "answer_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "evidence": {
+        "classification_basis": "first-unreached canonical completion marker is TT_START (the exit-close arithmetic tactic); the transcript reached every earlier marker and the exception payload is an exit-close function",
+        "first_unreached_success_marker": "TT_FOUND",
+        "last_marker_before_exception": "TT_START",
+        "markers_reached": 2,
+        "pc_offsets_in_residual": [],
+        "residual_goal_bytes": 19,
+        "residual_goal_sha256": "25075e5426fdc2c7b07054e79b81549537f34f715352d063e61fa908c55220c0",
+        "trailing_step_sequence": [
+          6
+        ]
+      },
+      "exception": "Failure(\"hd\")",
+      "expected_relation": null,
+      "failing_tactic": "hd",
+      "index": 3,
+      "object_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "obligation": "Exit",
+      "observed_relation": "unresolved (no exit postcondition parsed from the residual)",
+      "pair": {
+        "answer_digest_match": false,
+        "divergence_context": [
+          "Extra title",
+          "Searching with limit 0",
+          "NESTED_PRODUCT_BRIDGE",
+          "TT_START",
+          "TT_FOUND"
+        ],
+        "divergence_noncpu_line_fail": 1,
+        "divergence_noncpu_line_fail_segment": [],
+        "divergence_noncpu_line_ok": 1,
+        "divergence_noncpu_line_ok_segment": [
+          "Searching with limit 0"
+        ],
+        "divergence_tag": "insert",
+        "earliest_divergent_obligation": "Unclassified",
+        "first_divergent_success_marker": "NESTED_PRODUCT_BRIDGE",
+        "pair_basis": "no identical answer digest; nearest successful schedule row in the same operator family",
+        "success_answer_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "success_index": 1,
+        "success_object_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "pc": null,
+      "raw_line": "Failure(\"hd\")",
+      "step_pc": "s6",
+      "transcript_path": "work/fail3/verdict.transcript",
+      "transcript_sha256": "0ef4e882f5f6ccf22465baa4d56fe7d13bf0626077c44ad4be16ebad08658c65"
+    },
+    {
+      "answer_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "evidence": {
+        "classification_basis": "insufficient transcript evidence: first-unreached marker 'NESTED_PRODUCT_BRIDGE', exception 'mystery_exception'",
+        "first_unreached_success_marker": "NESTED_PRODUCT_BRIDGE",
+        "last_marker_before_exception": "UNKNOWN_STAGE_MARKER",
+        "markers_reached": 0,
+        "pc_offsets_in_residual": [],
+        "residual_goal_bytes": 19,
+        "residual_goal_sha256": "25075e5426fdc2c7b07054e79b81549537f34f715352d063e61fa908c55220c0",
+        "trailing_step_sequence": [
+          1
+        ]
+      },
+      "exception": "Failure(\"mystery_exception\")",
+      "expected_relation": null,
+      "failing_tactic": "mystery_exception",
+      "index": 4,
+      "object_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "obligation": "Unclassified",
+      "observed_relation": "unresolved (no exit postcondition parsed from the residual)",
+      "pair": {
+        "answer_digest_match": false,
+        "divergence_context": [
+          "Extra title",
+          "Searching with limit 0",
+          "NESTED_PRODUCT_BRIDGE",
+          "TT_START",
+          "TT_FOUND",
+          "NCONV",
+          "Stepping to state s7"
+        ],
+        "divergence_noncpu_line_fail": 0,
+        "divergence_noncpu_line_fail_segment": [
+          "Unknown stage",
+          "UNKNOWN_STAGE_MARKER",
+          "Stepping to state s1",
+          "===TACTIC EXCEPTION===",
+          "Failure(\"mystery_exception\")",
+          "===RESIDUAL==="
+        ],
+        "divergence_noncpu_line_ok": 0,
+        "divergence_noncpu_line_ok_segment": [
+          "Extra title",
+          "Searching with limit 0",
+          "NESTED_PRODUCT_BRIDGE",
+          "TT_START",
+          "TT_FOUND",
+          "NCONV"
+        ],
+        "divergence_tag": "replace",
+        "earliest_divergent_obligation": "Unclassified",
+        "first_divergent_success_marker": "NESTED_PRODUCT_BRIDGE",
+        "pair_basis": "no identical answer digest; nearest successful schedule row in the same operator family",
+        "success_answer_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "success_index": 1,
+        "success_object_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "pc": null,
+      "raw_line": "Failure(\"mystery_exception\")",
+      "step_pc": "s1",
+      "transcript_path": "work/fail4/verdict.transcript",
+      "transcript_sha256": "33f41864f4508114d35dc5dbca22e684bba4ed3a2d7e4b1d4b60433759186feb"
+    }
+  ],
+  "schema": "xcii533-structured-residuals-v1",
+  "source": {
+    "canonical_success_indices": [
+      0,
+      1
+    ],
+    "canonical_success_markers": [
+      "NESTED_PRODUCT_BRIDGE",
+      "TT_START",
+      "TT_FOUND",
+      "NCONV"
+    ],
+    "checked_rows": 2,
+    "exit_close_exceptions": [
+      "dest_eq",
+      "hd"
+    ],
+    "exit_close_markers": [
+      "ANSWER_EXCEPTION",
+      "BOUND_EXN",
+      "CG_FAILED",
+      "CS6_FAILED",
+      "EXIT_CONSERVATION_UNCLOSED",
+      "FEQ0:",
+      "FEQ:",
+      "FINAL_FAILED",
+      "HYP_NOT_FOUND",
+      "NCONV",
+      "PEQ1",
+      "PEQ2",
+      "PEQ3",
+      "PEQ4",
+      "PEQ5",
+      "PEQ6",
+      "PEQ7",
+      "PEQ8",
+      "PEQ9",
+      "PI_DONE",
+      "PI_HA",
+      "PI_HF",
+      "PI_HSET",
+      "PI_PRODUCT",
+      "PI_SPLIT",
+      "PI_START",
+      "SPLIT:",
+      "SPLIT_LEMMA_EXN",
+      "SPLIT_LEMMA_UNAVAILABLE",
+      "SPLIT_STEP_FAILED",
+      "TOTAL_TAC_EXN",
+      "TOTAL_TAC_FAILED",
+      "TT_EXTRACT",
+      "TT_FOUND",
+      "TT_START",
+      "YMARK1",
+      "YMARK3"
+    ],
+    "failed_rows": 3,
+    "manifest": "research/experiments/xcii533/variant-manifest.json",
+    "manifest_sha256": "5b9a4f5c1fe8473e0505abc3e88ac9e4799f672742d134b0424a71611fbfae05",
+    "operator": "schedule_reordering",
+    "seed": 5332,
+    "total_rows": 5
+  },
+  "summary": {
+    "by_failing_tactic": {
+      "dest_eq": 1,
+      "hd": 1,
+      "mystery_exception": 1
+    },
+    "by_obligation": {
+      "Exit": 2,
+      "Unclassified": 1
+    },
+    "by_obligation_and_tactic": {
+      "Exit/dest_eq": 1,
+      "Exit/hd": 1,
+      "Unclassified/mystery_exception": 1
+    },
+    "unclassified_without_raw_line": 0
+  },
+  "task": "T11.92.6"
+}

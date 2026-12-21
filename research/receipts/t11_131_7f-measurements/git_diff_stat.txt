@@ -1,0 +1,6 @@
+ research/rust-port-inventory.json           | 361 ++++++++++++++++------------
+ research/rust-port-inventory.md             |  80 +++---
+ research/rust-port-inventory.overrides.json | 149 +++++++++++-
+ src/tools/mod.rs                            |  22 ++
+ src/tools/port_inventory.rs                 |  11 +
+ 5 files changed, 428 insertions(+), 195 deletions(-)

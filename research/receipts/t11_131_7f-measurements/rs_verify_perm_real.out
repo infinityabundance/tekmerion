@@ -1,0 +1,4 @@
+OK instructions=37 mismatches=0
+OK first=: ldp	x5, x6, [x1]
+OK last=: ret
+OK argument_roles=x0,x1 intact; ret intact

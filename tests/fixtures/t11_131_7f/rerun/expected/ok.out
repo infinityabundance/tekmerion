@@ -1,0 +1,3 @@
+GENERATOR CONTENT OK: 150 variants; sources, objects, layout and generated queries identical
+ANSWER ROWS DRIFT (emitter-version-bound, not a parameterisation failure): {"instruction_substitution/frozen_query": 1, "instruction_substitution/generated_query": 1, "register_permutation/frozen_query": 1, "register_permutation/generated_query": 1, "schedule_reordering/frozen_query": 1, "schedule_reordering/generated_query": 1}
+emitter mtime: <ROOT>/target/debug/emit_x86

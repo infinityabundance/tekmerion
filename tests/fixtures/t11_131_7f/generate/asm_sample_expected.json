@@ -1,0 +1,412 @@
+[
+  {
+    "line": "  mov rax, [rbx+rcx*4+8]",
+    "kind": "instr",
+    "mnem": "mov",
+    "operands": [
+      "rax",
+      "[rbx+rcx*4+8]"
+    ],
+    "reads": [
+      "rbx",
+      "rcx"
+    ],
+    "writes": [
+      "rax"
+    ],
+    "reads_flags": [],
+    "writes_flags": [],
+    "mem_read": true,
+    "mem_write": false,
+    "control": false
+  },
+  {
+    "line": "add eax, 1",
+    "kind": "instr",
+    "mnem": "add",
+    "operands": [
+      "eax",
+      "1"
+    ],
+    "reads": [
+      "rax"
+    ],
+    "writes": [
+      "rax"
+    ],
+    "reads_flags": [],
+    "writes_flags": [
+      "AF",
+      "CF",
+      "OF",
+      "PF",
+      "SF",
+      "ZF"
+    ],
+    "mem_read": false,
+    "mem_write": false,
+    "control": false
+  },
+  {
+    "line": "lea r12,[rcx+8*rax]",
+    "kind": "instr",
+    "mnem": "lea",
+    "operands": [
+      "r12",
+      "[rcx+8*rax]"
+    ],
+    "reads": [
+      "rax",
+      "rcx"
+    ],
+    "writes": [
+      "r12"
+    ],
+    "reads_flags": [],
+    "writes_flags": [],
+    "mem_read": false,
+    "mem_write": false,
+    "control": false
+  },
+  {
+    "line": "lea r11,[r9+8*rdx-8]",
+    "kind": "instr",
+    "mnem": "lea",
+    "operands": [
+      "r11",
+      "[r9+8*rdx-8]"
+    ],
+    "reads": [
+      "r9",
+      "rdx"
+    ],
+    "writes": [
+      "r11"
+    ],
+    "reads_flags": [],
+    "writes_flags": [],
+    "mem_read": false,
+    "mem_write": false,
+    "control": false
+  },
+  {
+    "line": "xor r14,r14",
+    "kind": "instr",
+    "mnem": "xor",
+    "operands": [
+      "r14",
+      "r14"
+    ],
+    "reads": [
+      "r14"
+    ],
+    "writes": [
+      "r14"
+    ],
+    "reads_flags": [],
+    "writes_flags": [
+      "AF",
+      "CF",
+      "OF",
+      "PF",
+      "SF",
+      "ZF"
+    ],
+    "mem_read": false,
+    "mem_write": false,
+    "control": false
+  },
+  {
+    "line": "mov r13, 0x0",
+    "kind": "instr",
+    "mnem": "mov",
+    "operands": [
+      "r13",
+      "0x0"
+    ],
+    "reads": [],
+    "writes": [
+      "r13"
+    ],
+    "reads_flags": [],
+    "writes_flags": [],
+    "mem_read": false,
+    "mem_write": false,
+    "control": false
+  },
+  {
+    "line": "cmp rax, rbx",
+    "kind": "instr",
+    "mnem": "cmp",
+    "operands": [
+      "rax",
+      "rbx"
+    ],
+    "reads": [
+      "rax",
+      "rbx"
+    ],
+    "writes": [],
+    "reads_flags": [],
+    "writes_flags": [
+      "AF",
+      "CF",
+      "OF",
+      "PF",
+      "SF",
+      "ZF"
+    ],
+    "mem_read": false,
+    "mem_write": false,
+    "control": false
+  },
+  {
+    "line": "jne 123 <foo>",
+    "kind": "instr",
+    "mnem": "jne",
+    "operands": [
+      "123 <foo>"
+    ],
+    "reads": [
+      "rsp"
+    ],
+    "writes": [
+      "rsp"
+    ],
+    "reads_flags": [
+      "ZF"
+    ],
+    "writes_flags": [],
+    "mem_read": false,
+    "mem_write": false,
+    "control": true
+  },
+  {
+    "line": "cmovne rdx, [rsi]",
+    "kind": "instr",
+    "mnem": "cmovne",
+    "operands": [
+      "rdx",
+      "[rsi]"
+    ],
+    "reads": [
+      "rdx",
+      "rsi"
+    ],
+    "writes": [
+      "rdx"
+    ],
+    "reads_flags": [
+      "ZF"
+    ],
+    "writes_flags": [],
+    "mem_read": true,
+    "mem_write": false,
+    "control": false
+  },
+  {
+    "line": "push rbx",
+    "kind": "instr",
+    "mnem": "push",
+    "operands": [
+      "rbx"
+    ],
+    "reads": [
+      "rbx",
+      "rsp"
+    ],
+    "writes": [
+      "rsp"
+    ],
+    "reads_flags": [],
+    "writes_flags": [],
+    "mem_read": false,
+    "mem_write": true,
+    "control": false
+  },
+  {
+    "line": "pop r12",
+    "kind": "instr",
+    "mnem": "pop",
+    "operands": [
+      "r12"
+    ],
+    "reads": [
+      "rsp"
+    ],
+    "writes": [
+      "r12",
+      "rsp"
+    ],
+    "reads_flags": [],
+    "writes_flags": [],
+    "mem_read": true,
+    "mem_write": false,
+    "control": false
+  },
+  {
+    "line": "imul rax, rbx",
+    "kind": "instr",
+    "mnem": "imul",
+    "operands": [
+      "rax",
+      "rbx"
+    ],
+    "reads": [
+      "rax",
+      "rbx"
+    ],
+    "writes": [
+      "rax",
+      "rdx"
+    ],
+    "reads_flags": [],
+    "writes_flags": [
+      "AF",
+      "CF",
+      "OF",
+      "PF",
+      "SF",
+      "ZF"
+    ],
+    "mem_read": false,
+    "mem_write": false,
+    "control": false
+  },
+  {
+    "line": "shl rdx, 3",
+    "kind": "instr",
+    "mnem": "shl",
+    "operands": [
+      "rdx",
+      "3"
+    ],
+    "reads": [
+      "rdx"
+    ],
+    "writes": [
+      "rdx"
+    ],
+    "reads_flags": [],
+    "writes_flags": [
+      "AF",
+      "CF",
+      "OF",
+      "PF",
+      "SF",
+      "ZF"
+    ],
+    "mem_read": false,
+    "mem_write": false,
+    "control": false
+  },
+  {
+    "line": "ret",
+    "kind": "instr",
+    "mnem": "ret",
+    "operands": [],
+    "reads": [
+      "rsp"
+    ],
+    "writes": [
+      "rsp"
+    ],
+    "reads_flags": [],
+    "writes_flags": [],
+    "mem_read": true,
+    "mem_write": false,
+    "control": true
+  },
+  {
+    "line": ".text",
+    "kind": "fixed",
+    "text": ".text"
+  },
+  {
+    "line": "label:",
+    "kind": "fixed",
+    "text": "label:"
+  },
+  {
+    "line": "foo: bar",
+    "kind": "instr",
+    "mnem": "foo:",
+    "operands": [
+      "bar"
+    ],
+    "reads": [],
+    "writes": [],
+    "reads_flags": [],
+    "writes_flags": [],
+    "mem_read": false,
+    "mem_write": false,
+    "control": true
+  },
+  {
+    "line": "call foo",
+    "kind": "instr",
+    "mnem": "call",
+    "operands": [
+      "foo"
+    ],
+    "reads": [
+      "rsp"
+    ],
+    "writes": [
+      "rsp"
+    ],
+    "reads_flags": [],
+    "writes_flags": [],
+    "mem_read": false,
+    "mem_write": true,
+    "control": true
+  },
+  {
+    "line": "mov rax, rbx ; .cfi_adjust_cfa_offset 8",
+    "kind": "fixed",
+    "text": "mov rax, rbx ; .cfi_adjust_cfa_offset 8"
+  },
+  {
+    "line": "mov rax, -16",
+    "kind": "instr",
+    "mnem": "mov",
+    "operands": [
+      "rax",
+      "-16"
+    ],
+    "reads": [],
+    "writes": [
+      "rax"
+    ],
+    "reads_flags": [],
+    "writes_flags": [],
+    "mem_read": false,
+    "mem_write": false,
+    "control": false
+  },
+  {
+    "line": "test eax, eax",
+    "kind": "instr",
+    "mnem": "test",
+    "operands": [
+      "eax",
+      "eax"
+    ],
+    "reads": [
+      "rax"
+    ],
+    "writes": [],
+    "reads_flags": [],
+    "writes_flags": [
+      "AF",
+      "CF",
+      "OF",
+      "PF",
+      "SF",
+      "ZF"
+    ],
+    "mem_read": false,
+    "mem_write": false,
+    "control": false
+  }
+]

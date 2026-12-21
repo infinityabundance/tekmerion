@@ -1,0 +1,6 @@
+  0:	mov rbx, 1
+  4:	add rax, rbx
+  8:	jne 4 <loop>
+  c:	cmp rax, rdx
+ 10:	pop rbx
+ 14:	ret

@@ -1,0 +1,9 @@
+baseline.o: file format elf64-x86-64
+Disassembly of section .text:
+
+  0:	mov rbx, 1
+  4:	add rax, rbx
+  8:	cmp rax, rdx
+  c:	jne 4 <loop>
+ 10:	pop rbx
+ 14:	ret

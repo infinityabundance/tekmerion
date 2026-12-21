@@ -1,0 +1,3 @@
+counts: {"schedule_reordering": {"checked": 1, "crashed": 0, "not_run": 1, "refused": 0, "total": 2}}
+stop: custom stop 534
+missing transcript digests: [0]

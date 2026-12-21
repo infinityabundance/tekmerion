@@ -1,0 +1,59 @@
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+?? research/receipts/t11_131_7f-measurements/
+?? research/receipts/t11_131_7f-rust-experiments-batch.md
+?? src/bin/experiment_xcii464_generate_variants.rs
+?? src/bin/experiment_xcii533_append_receipt.rs
+?? src/bin/experiment_xcii533_append_receipt_s9.rs
+?? src/bin/experiment_xcii533_finalize_sweep.rs
+?? src/bin/experiment_xcii533_freeze_run.rs
+?? src/bin/experiment_xcii533_residuals.rs
+?? src/bin/experiment_xcii533_run_sweep.rs
+?? src/bin/experiment_xcii533_verify_rerun.rs
+?? src/bin/experiment_xcii533_write_receipt.rs
+?? src/bin/experiment_xcii534_finalize_manifest.rs
+?? src/bin/experiment_xcii534_freeze_run.rs
+?? src/bin/experiment_xcii534_run_generation.rs
+?? src/bin/experiment_xcii534_run_sweep.rs
+?? src/bin/experiment_xcii548_freeze_run.rs
+?? src/bin/experiment_xcii548_run_generation.rs
+?? src/bin/experiment_xcii548_run_sweep.rs
+?? src/bin/experiment_xcii548_validate_manifest.rs
+?? src/bin/experiment_xcii555_evidence_verify_perm.rs
+?? src/bin/experiment_xcii555_freeze_run.rs
+?? src/bin/experiment_xcii555_make_permuted.rs
+?? src/bin/experiment_xcii557_pool.rs
+?? src/tools/asm_mutations.rs
+?? src/tools/experiment_freeze.rs
+?? src/tools/experiment_identity.rs
+?? src/tools/experiment_sweep.rs
+?? src/tools/generate_variants.rs
+?? src/tools/xcii533_append_receipt.rs
+?? src/tools/xcii533_append_receipt_s9.rs
+?? src/tools/xcii533_finalize_sweep.rs
+?? src/tools/xcii533_freeze.rs
+?? src/tools/xcii533_residuals.rs
+?? src/tools/xcii533_verify_rerun.rs
+?? src/tools/xcii533_write_receipt.rs
+?? src/tools/xcii534_finalize_manifest.rs
+?? src/tools/xcii534_freeze.rs
+?? src/tools/xcii534_run_generation.rs
+?? src/tools/xcii548_freeze.rs
+?? src/tools/xcii548_run_generation.rs
+?? src/tools/xcii548_validate_manifest.rs
+?? src/tools/xcii555_freeze.rs
+?? src/tools/xcii555_make_permuted.rs
+?? src/tools/xcii555_verify_perm.rs
+?? src/tools/xcii557_pool.rs
+?? tests/experiment_test_experiment_identity.rs
+?? tests/experiment_xcii533_test_freeze_refusal.rs
+?? tests/experiment_xcii533_test_generator_defaults.rs
+?? tests/experiment_xcii533_test_residuals.rs
+?? tests/experiment_xcii534_test_freeze_refusal.rs
+?? tests/experiment_xcii557_test_pooled_analysis.rs
+?? tests/fixtures/t11_131_7f/
+?? tests/t11_131_7f_experiments_batch.rs
+?? tests/t11_131_7f_support/

@@ -1,0 +1,35 @@
+{
+  "counts": {
+    "schedule_reordering": {
+      "total": 2,
+      "checked": 1,
+      "failed": 1
+    }
+  },
+  "variants": [
+    {
+      "operator": "schedule_reordering",
+      "index": 0,
+      "kernel_status": "checked",
+      "experiment_id": "554fd911a12cadcb2e4e9aa5ae26d2e6ed0cdec9377d885d0572fe6706841c62",
+      "object_path": ".bench/objects/v0.o",
+      "object_sha256": "1cc81ccd5a0d245a0ee675731edb5945658b5f429d4687255d75e7e8c1a34ba2"
+    },
+    {
+      "operator": "schedule_reordering",
+      "index": 1,
+      "kernel_status": "tactic-failed",
+      "experiment_id": "b9b4fb15f7e375bcd13882e7cdb76679bbafdb1d474c7d2153291dadcc3fc20f",
+      "object_path": ".bench/objects/v1.o",
+      "object_sha256": "f534bdd3bd5ca2d13302b47b0fe356b4058d6f15c2d07c82b7574aacdf5ab96e"
+    },
+    {
+      "operator": "register_permutation",
+      "index": 0,
+      "kernel_status": "checked",
+      "experiment_id": "554fd911a12cadcb2e4e9aa5ae26d2e6ed0cdec9377d885d0572fe6706841c62",
+      "object_path": ".bench/objects/v0.o",
+      "object_sha256": "1cc81ccd5a0d245a0ee675731edb5945658b5f429d4687255d75e7e8c1a34ba2"
+    }
+  ]
+}

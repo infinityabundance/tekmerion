@@ -1,0 +1,9 @@
+Extra title
+NESTED_PRODUCT_BRIDGE
+TT_START
+Stepping to state s6
+===TACTIC EXCEPTION===
+Failure("hd")
+===RESIDUAL===
+1 subgoal (1 total)
+===END===

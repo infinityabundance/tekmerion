@@ -1,0 +1,73 @@
+{
+  "schema": "tekmerion-sweep-freeze/2",
+  "deliverable": "T11.95.4",
+  "experiment": "XCII.555",
+  "emitter_path": "target/release/emit",
+  "pass_close_path": "src/tools/arith_derive/pass_close.rs",
+  "generator_path": "research/experiments/xcii555/make_permuted.py",
+  "population_manifest_path": "research/experiments/xcii555/population.json",
+  "manifest_path": "research/experiments/xcii555/variant-manifest.json",
+  "emitter_sha256": "824811e7d1ecb806d2c2b84433833415082078f0e71bd4a8a979f3e84f7cae90",
+  "pass_close_sha256": "ebee0d3b0f1f9716cbe4365ede2f0ee4bb8b6b52f968d2d135a4697ed2548e0f",
+  "git_revision": "dfde32340f37b6454a8054007dd978d1cb30d5fd",
+  "src_tree_sha256": "e79a5e56c03692d269d89582e8bd96350646b106",
+  "src_clean": true,
+  "seeds": {},
+  "population_manifest_sha256": "994f9a058fa5f2bea1c4e87a51b492349e942c428290f459137a480dab647b34",
+  "identity": {
+    "emitter_sha256": "824811e7d1ecb806d2c2b84433833415082078f0e71bd4a8a979f3e84f7cae90",
+    "pass_close_sha256": "ebee0d3b0f1f9716cbe4365ede2f0ee4bb8b6b52f968d2d135a4697ed2548e0f",
+    "git_revision": "dfde32340f37b6454a8054007dd978d1cb30d5fd",
+    "src_tree_sha256": "e79a5e56c03692d269d89582e8bd96350646b106",
+    "src_clean": true,
+    "generator_sha256": "08d795efc162baf6ac3919d6b1c7e28005bb81474371b5d9e59ab834ca2513bd",
+    "population_manifest_sha256": "994f9a058fa5f2bea1c4e87a51b492349e942c428290f459137a480dab647b34",
+    "seeds": {},
+    "kernel": {
+      "hol_entry": {
+        ".bench/hol-light-stamp3/hol.sh": "20d30ce6e65a59055a00ca406cb5cd70f9afaa4ed98b0a4ae5a4329fcbc89291",
+        ".bench/hol-light-stamp3/hol_lib.cmxa": "4472547bff53fafa760d87037eeef8cb639be7b28787fdb6d6e8f7d06106de11"
+      },
+      "library_digests": {
+        ".bench/xcii34/gen/x25_prelude_arm.cmx": "f5224e351bd1d222cb3f0df99f222a60bd137de2e8443ba8551858b4dd38ce9d",
+        ".bench/xcii34/gen/x25_prelude_arm.ml": "a65897ef56428f75a9949c63408d6cb32ee97d6358d54e5035b7d05da391f43e",
+        ".bench/xcii34/gen/x25_defs.cmx": "518a943d65fd0388bd471b28e356ae78cadb014d12f67c0d90f0af6fb126d226",
+        ".bench/xcii34/gen/x25_defs.ml": "5658b5074859d4428002799eed4d9fb49236401166af1fe35db76b706e1f27e7",
+        ".bench/xcii34/gen/x25_prelude_x86.cmx": "d5466221610800e92d856afd8c87ff995550b845c284982c3a26e2824fac6fdd",
+        ".bench/xcii34/gen/x25_prelude_x86.ml": "57402ac400ca0e134c8a902a64d540ef74642fc646613fc9314a768f52b205fd"
+      }
+    },
+    "configuration": {
+      "TEKMERION_ALG_CLOSE": null,
+      "TEKMERION_BREAK_ACC": null,
+      "TEKMERION_BREAK_CERT": null,
+      "TEKMERION_BREAK_P3": null,
+      "TEKMERION_BREAK_ZT": null,
+      "TEKMERION_DEPENDENCY_ASSEMBLY": null,
+      "TEKMERION_DEPENDENCY_NONEMPTY": null,
+      "TEKMERION_DSFB_BASELINE": null,
+      "TEKMERION_EMPTY_LEMMA_INDEX": null,
+      "TEKMERION_FAULT": null,
+      "TEKMERION_LIVENESS": null,
+      "TEKMERION_LOOP_CONJUNCTS": null,
+      "TEKMERION_MADD_PROLOGUE_UNGUARDED": null,
+      "TEKMERION_MULADD_ANSWER": null,
+      "TEKMERION_PARTIAL": null,
+      "TEKMERION_PARTIAL_TERMS": null,
+      "TEKMERION_PROBLEMS": null,
+      "TEKMERION_RECORD_ANSWERS": null,
+      "TEKMERION_SIM_BACKEND": null,
+      "TEKMERION_SLICE_CONTROL": null,
+      "TEKMERION_SLICE_DEBUG": null,
+      "TEKMERION_STRICT_ACC": null,
+      "TEKMERION_STRICT_CERT": null,
+      "TEKMERION_STRICT_P3": null,
+      "TEKMERION_STRICT_ZT": null
+    },
+    "budgets": {
+      "cap": "3G",
+      "timeout": "600"
+    }
+  },
+  "experiment_id": "94de15d884ad6e388dc3913ecae8e3afba92d116808e670579252dee0b629b91"
+}

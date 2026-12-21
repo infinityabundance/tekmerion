@@ -1,0 +1,11 @@
+{
+  "emitter_sha256": "8fb6994172e6d7a423482d655eccc0458b401911ad3fc9a099762a831440fe38",
+  "pass_close_sha256": "ebee0d3b0f1f9716cbe4365ede2f0ee4bb8b6b52f968d2d135a4697ed2548e0f",
+  "git_revision": "dfde32340f37b6454a8054007dd978d1cb30d5fd",
+  "seeds": {
+    "register_permutation": 5334,
+    "schedule_reordering": 5335,
+    "instruction_substitution": 5336
+  },
+  "population_manifest_sha256": "43f9a19fdf0a8f5ab12f0627deef30640f8366b7d481a58e61dcefd9bd81c268"
+}

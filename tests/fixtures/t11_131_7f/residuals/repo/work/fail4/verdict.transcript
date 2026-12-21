@@ -1,0 +1,8 @@
+Unknown stage
+UNKNOWN_STAGE_MARKER
+Stepping to state s1
+===TACTIC EXCEPTION===
+Failure("mystery_exception")
+===RESIDUAL===
+1 subgoal (1 total)
+===END===

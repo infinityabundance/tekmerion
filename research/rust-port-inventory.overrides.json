@@ -741,7 +741,154 @@
     "dev/todo_tracker/tracker.py": {
       "status": "ported",
       "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-      "notes": "T11.131.7e port: src/tools/dev_todo_tracker_tracker.rs + src/bin/todo_tracker.rs. Scan/lint/audit/status/next/list/inspect/reconcile/resume/report/restore commands, exports, cursor logic, lint checks and argument errors are native; synthetic-fixture parity covers scan/status/next/lists/inspect/lint/audit/report/resume/restore and error exits (volatile history timestamp normalised). No Python runtime."
+      "notes": "T11.131.7e port: src/tools/dev_todo_tracker_tracker.rs + src/bin/todo_tracker.rs. Scan/lint/audit/status/next/list/inspect/reconcile/resume/report/restore commands, exports, cursor logic, lint checks and argument errors are native; synthetic-fixture parity covers scan/status/next/lists/inspect/lint/audit/report/restore and error exits (volatile history timestamp normalised). No Python runtime."
+    },
+    "research/experiments/experiment_identity.py": {
+      "status": "ported",
+      "target_owner": "src/tools/experiment_identity.rs",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port (library interface; Python module has no CLI): src/tools/experiment_identity.rs. Canonical JSON, experiment identity hashing, live git/src-tree/emitter/pass-close freeze fields and declared environment handling are native. Recorded freeze identity ids and the Python-recorded DECLARED_ENV tuple match fixtures; note the prototype fixture records 25 names while current src/tools/config.rs lists 34 (documented divergence). No Python runtime."
+    },
+    "research/experiments/test_experiment_identity.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: tests/experiment_test_experiment_identity.rs (5 tests). Covers the recorded declared-env tuple, freeze experiment_id hashing, live identity src-tree binding, dirty-src refusal and changed identity dimensions. No Python runtime."
+    },
+    "research/experiments/xcii464/asm_mutations.py": {
+      "status": "ported",
+      "target_owner": "src/tools/asm_mutations.rs",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port (library module; Python module has no CLI): src/tools/asm_mutations.rs. Assembly parser, register/schedule/instruction mutation generators and Python-compatible MT19937 are native; recorded asm/spec/refusal/summarise fixtures match. No Python runtime."
+    },
+    "research/experiments/xcii464/generate_variants.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/generate_variants.rs + src/bin/experiment_xcii464_generate_variants.rs. Default paths/args, register/schedule/substitution spec generation, asm analysis, refusal summarisation and missing-input refusal (rc=2) match recorded Python fixtures; full assembler/emitter emission modes were not run in bounded tests."
+    },
+    "research/experiments/xcii533/append_receipt.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii533_append_receipt.rs + src/bin/experiment_xcii533_append_receipt.rs. Appended receipt section and stdout match recorded Python fixtures byte-for-byte; existing-section refusal covered. No Python runtime."
+    },
+    "research/experiments/xcii533/append_receipt_s9.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii533_append_receipt_s9.rs + src/bin/experiment_xcii533_append_receipt_s9.rs. Section 9 rendering, counts, git-status block and duplicate refusal (rc=5) match fixtures. Honest note: the Python prototype references undefined freeze_run.DIGEST_KEYS; the Rust port uses the three documented DIGEST_LABEL keys (emitter_sha256, pass_close_sha256, git_revision), and the recorded fixture was produced with that tuple injected in scratch."
+    },
+    "research/experiments/xcii533/finalize_sweep.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii533_finalize_sweep.rs + src/bin/experiment_xcii533_finalize_sweep.rs. Manifest finalisation stdout/stderr and written manifest match recorded Python fixtures; sweep stop/count handling native. No Python runtime."
+    },
+    "research/experiments/xcii533/freeze_run.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii533_freeze.rs + src/bin/experiment_xcii533_freeze_run.rs. --write/--check, blended-phase freeze records, digest/git/tamper/missing refusals and shared freeze semantics match recorded Python fixtures. No Python runtime."
+    },
+    "research/experiments/xcii533/residuals.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii533_residuals.rs + src/bin/experiment_xcii533_residuals.rs. Transcript/manifest residual extraction, JSON/Markdown output and --check stale handling match synthetic Python fixtures byte-for-byte and agree with Python on the committed artefacts (both rc=1 stale). No Python runtime."
+    },
+    "research/experiments/xcii533/run_sweep.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/experiment_sweep.rs + src/bin/experiment_xcii533_run_sweep.rs. Missing/blended freeze refusals (rc=2), max=0 manifest/stdout with deadline normalisation and generator-manifest handling match recorded Python fixtures; no real sweep/HOL run."
+    },
+    "research/experiments/xcii533/verify_rerun.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii533_verify_rerun.rs + src/bin/experiment_xcii533_verify_rerun.rs. Committed-vs-rerun manifest comparison outputs and mismatch exit (rc=1) match recorded Python fixtures (temp-root path normalised). No Python runtime."
+    },
+    "research/experiments/xcii533/write_receipt.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii533_write_receipt.rs + src/bin/experiment_xcii533_write_receipt.rs. Written receipt and stdout match recorded Python fixtures byte-for-byte. No Python runtime."
+    },
+    "research/experiments/xcii533/test_freeze_refusal.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: tests/experiment_xcii533_test_freeze_refusal.rs (4 tests). Native coverage of write/check/blended records, mismatch refusals and end-to-end sweep refusal. No Python runtime."
+    },
+    "research/experiments/xcii533/test_generator_defaults.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: tests/experiment_xcii533_test_generator_defaults.rs (6 tests). Historical defaults, generator seed specs, asm analysis and refusal summary/selection match recorded Python fixtures. No Python runtime."
+    },
+    "research/experiments/xcii533/test_residuals.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: tests/experiment_xcii533_test_residuals.rs (4 tests). Write/check determinism, failed-row vocabulary, unclassified lines and residual parsing match recorded Python fixtures. No Python runtime."
+    },
+    "research/experiments/xcii534/finalize_manifest.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii534_finalize_manifest.rs + src/bin/experiment_xcii534_finalize_manifest.rs. Finalised manifest, stdout/stderr and refusal paths match recorded Python fixtures. No Python runtime."
+    },
+    "research/experiments/xcii534/freeze_run.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii534_freeze.rs + src/bin/experiment_xcii534_freeze_run.rs. Freeze write/check, stamp manifest and tampered/missing refusals match recorded Python fixtures. No Python runtime."
+    },
+    "research/experiments/xcii534/run_generation.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii534_run_generation.rs + src/bin/experiment_xcii534_run_generation.rs. Native generator orchestration on shared generate_variants/asm_mutations; missing-input refusal output/rc=2 matches a recorded Python fixture. Honest gap: full end-to-end emission/sweep was not exercised in bounded tests (requires assembler/emitter chain); next step T11.131.8."
+    },
+    "research/experiments/xcii534/run_sweep.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/experiment_sweep.rs + src/bin/experiment_xcii534_run_sweep.rs. Max=0 manifest/stdout (deadline normalised) and missing-freeze refusal match recorded Python fixtures; no real sweep/HOL run. No Python runtime."
+    },
+    "research/experiments/xcii534/test_freeze_refusal.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: tests/experiment_xcii534_test_freeze_refusal.rs (3 tests). Freeze write/check/migrate/stamp parity and tampered/missing/sweep refusals covered natively. No Python runtime."
+    },
+    "research/experiments/xcii548/freeze_run.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii548_freeze.rs + src/bin/experiment_xcii548_freeze_run.rs. Write/check, legacy --migrate and refusal paths match recorded Python fixtures. No Python runtime."
+    },
+    "research/experiments/xcii548/run_generation.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii548_run_generation.rs + src/bin/experiment_xcii548_run_generation.rs. Native combined generator orchestration on shared generate_variants/asm_mutations; missing-input refusal output/rc=2 matches a recorded Python fixture. Honest gap: full end-to-end emission/sweep was not exercised in bounded tests (requires assembler/emitter chain); next step T11.131.8."
+    },
+    "research/experiments/xcii548/run_sweep.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/experiment_sweep.rs + src/bin/experiment_xcii548_run_sweep.rs. Max=0 manifest/stdout (deadline normalised) and missing-freeze refusal match recorded Python fixtures; no real sweep/HOL run. No Python runtime."
+    },
+    "research/experiments/xcii548/validate_manifest.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii548_validate_manifest.rs + src/bin/experiment_xcii548_validate_manifest.rs. Reconciliation/refusal checks match recorded fixtures and the binary output agrees with Python on the committed XCII.548 manifest. No Python runtime."
+    },
+    "research/experiments/xcii555/evidence/verify_perm.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii555_verify_perm.rs + src/bin/experiment_xcii555_evidence_verify_perm.rs. Disassembly comparison and recorded/failure outputs match Python fixtures and agree on the committed .bench/xcii555 evidence with a fake llvm-objdump; no real toolchain run."
+    },
+    "research/experiments/xcii555/freeze_run.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii555_freeze.rs + src/bin/experiment_xcii555_freeze_run.rs. Freeze write/check and tamper/missing refusals match recorded Python fixtures. No Python runtime."
+    },
+    "research/experiments/xcii555/make_permuted.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii555_make_permuted.rs + src/bin/experiment_xcii555_make_permuted.rs. Permuted source generation --stdout/write and bad-source refusal match recorded Python fixtures byte-for-byte. No Python runtime."
+    },
+    "research/experiments/xcii557/pool.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: src/tools/xcii557_pool.rs + src/bin/experiment_xcii557_pool.rs. Synthetic fixture JSON/Markdown/stdout/--check outputs match Python byte-for-byte and real-repo --check agrees; tests use temp fixtures and never rewrite committed artefacts. No Python runtime."
+    },
+    "research/experiments/xcii557/test_pooled_analysis.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_7f-rust-experiments-batch.md",
+      "notes": "T11.131.7f port: tests/experiment_xcii557_test_pooled_analysis.rs (5 tests). Pool write/check/determinism, row reconciliation, dropped-row failure, dedup/rates/prediction/boundary and stale detection covered natively. No Python runtime."
     }
   }
 }

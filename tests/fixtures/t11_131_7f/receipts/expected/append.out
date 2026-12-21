@@ -1,0 +1,2 @@
+appended to research/receipts/xcii533-heldout-seed.md
+{"instruction_substitution": {"checked": 37, "crashed": 2, "not_run": 7, "refused": 4, "total": 50}, "register_permutation": {"checked": 48, "crashed": 1, "not_run": 0, "refused": 1, "total": 50}, "schedule_reordering": {"checked": 40, "crashed": 3, "not_run": 2, "refused": 5, "total": 50}}

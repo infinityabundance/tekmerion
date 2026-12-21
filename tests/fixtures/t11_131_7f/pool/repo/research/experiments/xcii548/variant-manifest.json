@@ -1,0 +1,56 @@
+{
+  "counts": {
+    "schedule_reordering": {
+      "total": 4,
+      "checked": 4,
+      "failed": 0
+    }
+  },
+  "pre_drift_counts": {
+    "schedule_reordering": {
+      "total": 3,
+      "checked": 3,
+      "failed": 0,
+      "not_run": 0,
+      "crashed": 0
+    }
+  },
+  "variants": [
+    {
+      "operator": "schedule_reordering",
+      "index": 0,
+      "kernel_status": "checked",
+      "experiment_id": "03ce66dc32bc6921e68e44591a9c9022c03ebba3f40b8fb5a9cf69a0063166a1",
+      "object_path": ".bench/objects/v4.o",
+      "object_sha256": "66b69121dc710e054252a590ead03d5c5050298bdfd5f4d164833403dc2434de",
+      "phase": "pre-drift"
+    },
+    {
+      "operator": "schedule_reordering",
+      "index": 1,
+      "kernel_status": "checked",
+      "experiment_id": "03ce66dc32bc6921e68e44591a9c9022c03ebba3f40b8fb5a9cf69a0063166a1",
+      "object_path": ".bench/objects/v5.o",
+      "object_sha256": "90c95e07c5bbcf06e5804d329191aae63e57019dd171a76ec89a9cdfe339d7d2",
+      "phase": "pre-drift"
+    },
+    {
+      "operator": "schedule_reordering",
+      "index": 2,
+      "kernel_status": "checked",
+      "experiment_id": "03ce66dc32bc6921e68e44591a9c9022c03ebba3f40b8fb5a9cf69a0063166a1",
+      "object_path": ".bench/objects/v6.o",
+      "object_sha256": "8aaa41ca794c66e7f453699aace0ffb0299032ec0131ea034fdcbda3d57b8f4b",
+      "phase": "pre-drift"
+    },
+    {
+      "operator": "schedule_reordering",
+      "index": 3,
+      "kernel_status": "checked",
+      "experiment_id": "03ce66dc32bc6921e68e44591a9c9022c03ebba3f40b8fb5a9cf69a0063166a1",
+      "object_path": ".bench/objects/v0.o",
+      "object_sha256": "1cc81ccd5a0d245a0ee675731edb5945658b5f429d4687255d75e7e8c1a34ba2",
+      "phase": "post-drift"
+    }
+  ]
+}

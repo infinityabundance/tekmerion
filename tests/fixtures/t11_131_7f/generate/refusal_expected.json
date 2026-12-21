@@ -1,0 +1,11 @@
+{
+  "": "none",
+  "x is not an instruction boundary": "exit-offset-mismatch",
+  "short-exit-mismatch": "exit-offset-mismatch",
+  "outer contract refuses": "outer-composition-refused",
+  "EXIT_CONSERVATION_UNCLOSED": "exit-conservation-unclosed",
+  "REFUSED at close": "refused-at-close",
+  "REFUSED by structure": "refused-by-structure",
+  "REFUSED": "refused-other",
+  "other boom": "other-error"
+}

@@ -1,0 +1,2 @@
+FAIL instr 1: renamed-baseline='ldp\tx5, x6, [x1]' permuted='ldp\tx6, x5, [x1]'
+FAIL mismatches=1

@@ -1,0 +1,163 @@
+{
+  "seeds": {
+    "register_permutation": 464,
+    "schedule_reordering": 4641,
+    "instruction_substitution": 4661,
+    "reorder_window": 3
+  },
+  "role_order": [
+    "c",
+    "h"
+  ],
+  "registers": [
+    "rbx"
+  ],
+  "original_role_map": {
+    "c": "r15"
+  },
+  "fixed_abi": {
+    "p": "rdi"
+  },
+  "layout_derivation": {
+    "x": "y"
+  },
+  "baseline_original": {
+    "rc": 0
+  },
+  "operators_order": [
+    "register_permutation",
+    "schedule_reordering",
+    "instruction_substitution"
+  ],
+  "operators": {
+    "register_permutation": {
+      "assembled": 1,
+      "variants": [
+        {
+          "index": 0,
+          "source_sha256": "same",
+          "object_sha256": "a",
+          "object_bytes": 1,
+          "text_size": "0x10",
+          "ret_full_offset": "0x90",
+          "ret_stripped_offset": "0x8e",
+          "generated_query_sha256": "b",
+          "metadata": {
+            "k": "v"
+          },
+          "layout_changed": false,
+          "generated_query_equals_frozen": true,
+          "role_map": {
+            "c": "r15"
+          }
+        }
+      ],
+      "arms": {
+        "frozen_query": {
+          "results": [
+            {
+              "emitter_rc": 0,
+              "answer_sha256": "c",
+              "answer_bytes": 2
+            }
+          ]
+        },
+        "generated_query": {
+          "results": [
+            {
+              "emitter_rc": 0,
+              "answer_sha256": "c",
+              "answer_bytes": 2
+            }
+          ]
+        }
+      }
+    },
+    "schedule_reordering": {
+      "assembled": 1,
+      "variants": [
+        {
+          "index": 0,
+          "source_sha256": "same",
+          "object_sha256": "a",
+          "object_bytes": 1,
+          "text_size": "0x10",
+          "ret_full_offset": "0x90",
+          "ret_stripped_offset": "0x8e",
+          "generated_query_sha256": "b",
+          "metadata": {
+            "k": "v"
+          },
+          "layout_changed": false,
+          "generated_query_equals_frozen": true,
+          "role_map": {
+            "c": "r15"
+          }
+        }
+      ],
+      "arms": {
+        "frozen_query": {
+          "results": [
+            {
+              "emitter_rc": 0,
+              "answer_sha256": "c",
+              "answer_bytes": 2
+            }
+          ]
+        },
+        "generated_query": {
+          "results": [
+            {
+              "emitter_rc": 0,
+              "answer_sha256": "c",
+              "answer_bytes": 2
+            }
+          ]
+        }
+      }
+    },
+    "instruction_substitution": {
+      "assembled": 1,
+      "variants": [
+        {
+          "index": 0,
+          "source_sha256": "same",
+          "object_sha256": "a",
+          "object_bytes": 1,
+          "text_size": "0x10",
+          "ret_full_offset": "0x90",
+          "ret_stripped_offset": "0x8e",
+          "generated_query_sha256": "b",
+          "metadata": {
+            "k": "v"
+          },
+          "layout_changed": false,
+          "generated_query_equals_frozen": true,
+          "role_map": {
+            "c": "r15"
+          }
+        }
+      ],
+      "arms": {
+        "frozen_query": {
+          "results": [
+            {
+              "emitter_rc": 0,
+              "answer_sha256": "c",
+              "answer_bytes": 2
+            }
+          ]
+        },
+        "generated_query": {
+          "results": [
+            {
+              "emitter_rc": 0,
+              "answer_sha256": "c",
+              "answer_bytes": 2
+            }
+          ]
+        }
+      }
+    }
+  }
+}

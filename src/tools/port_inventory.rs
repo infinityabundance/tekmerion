@@ -303,6 +303,17 @@ const CALLER_SCAN_EXCLUDES: &[&str] = &[
     "research/receipts/t11_131_7e-measurements/",
     "tests/t11_131_7e_boundary_access_dev_prototypes.rs",
     "tests/fixtures/t11_131_7e/",
+    "research/receipts/t11_131_7f-rust-experiments-batch.md",
+    "research/receipts/t11_131_7f-measurements/",
+    "tests/t11_131_7f_experiments_batch.rs",
+    "tests/t11_131_7f_support/",
+    "tests/fixtures/t11_131_7f/",
+    "tests/experiment_test_experiment_identity.rs",
+    "tests/experiment_xcii533_test_freeze_refusal.rs",
+    "tests/experiment_xcii533_test_generator_defaults.rs",
+    "tests/experiment_xcii533_test_residuals.rs",
+    "tests/experiment_xcii534_test_freeze_refusal.rs",
+    "tests/experiment_xcii557_test_pooled_analysis.rs",
 ];
 
 const CALLER_SCAN_EXTENSIONS: &[&str] = &[

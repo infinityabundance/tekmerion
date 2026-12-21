@@ -1,0 +1,90 @@
+{
+  "variants": [
+    {
+      "operator": "schedule_reordering",
+      "index": 0,
+      "experiment_id": "13670ee6cc0b39ea4a3c7508ac94478d81e0aae00ffb8da726b86c31becd61ac"
+    },
+    {
+      "operator": "schedule_reordering",
+      "index": 1,
+      "experiment_id": "13670ee6cc0b39ea4a3c7508ac94478d81e0aae00ffb8da726b86c31becd61ac"
+    }
+  ],
+  "experiment_id": "13670ee6cc0b39ea4a3c7508ac94478d81e0aae00ffb8da726b86c31becd61ac",
+  "freeze": {
+    "schema": "tekmerion-sweep-freeze/2",
+    "deliverable": "T11.93.2",
+    "experiment": "XCII.534",
+    "emitter_path": "target/debug/emit_x86",
+    "pass_close_path": "src/tools/arith_derive/pass_close.rs",
+    "generator_path": "research/experiments/xcii464/generate_variants.py",
+    "population_manifest_path": "research/experiments/xcii534/generator-manifest.json",
+    "manifest_path": "research/experiments/xcii534/variant-manifest.json",
+    "emitter_sha256": "8fb6994172e6d7a423482d655eccc0458b401911ad3fc9a099762a831440fe38",
+    "pass_close_sha256": "ebee0d3b0f1f9716cbe4365ede2f0ee4bb8b6b52f968d2d135a4697ed2548e0f",
+    "git_revision": "dfde32340f37b6454a8054007dd978d1cb30d5fd",
+    "src_tree_sha256": "e79a5e56c03692d269d89582e8bd96350646b106",
+    "src_clean": true,
+    "seeds": {
+      "schedule_reordering": 5334
+    },
+    "population_manifest_sha256": "00fedd4399aadbefd7e42ca4434213e66f393b00030da33ca301e71d23c00c62",
+    "identity": {
+      "emitter_sha256": "8fb6994172e6d7a423482d655eccc0458b401911ad3fc9a099762a831440fe38",
+      "pass_close_sha256": "ebee0d3b0f1f9716cbe4365ede2f0ee4bb8b6b52f968d2d135a4697ed2548e0f",
+      "git_revision": "dfde32340f37b6454a8054007dd978d1cb30d5fd",
+      "src_tree_sha256": "e79a5e56c03692d269d89582e8bd96350646b106",
+      "src_clean": true,
+      "generator_sha256": "932e46cc7a68437ad6cb5eba1c8609a78d800806d8a082771807c124b2bdb6bc",
+      "population_manifest_sha256": "00fedd4399aadbefd7e42ca4434213e66f393b00030da33ca301e71d23c00c62",
+      "seeds": {
+        "schedule_reordering": 5334
+      },
+      "kernel": {
+        "hol_entry": {
+          ".bench/hol-light-stamp3/hol.sh": "20d30ce6e65a59055a00ca406cb5cd70f9afaa4ed98b0a4ae5a4329fcbc89291",
+          ".bench/hol-light-stamp3/hol_lib.cmxa": "4472547bff53fafa760d87037eeef8cb639be7b28787fdb6d6e8f7d06106de11"
+        },
+        "library_digests": {
+          ".bench/xcii34/gen/x25_prelude_x86.cmx": "d5466221610800e92d856afd8c87ff995550b845c284982c3a26e2824fac6fdd",
+          ".bench/xcii34/gen/x25_prelude_x86.ml": "57402ac400ca0e134c8a902a64d540ef74642fc646613fc9314a768f52b205fd",
+          ".bench/xcii34/gen/x25_defs.cmx": "518a943d65fd0388bd471b28e356ae78cadb014d12f67c0d90f0af6fb126d226",
+          ".bench/xcii34/gen/x25_defs.ml": "5658b5074859d4428002799eed4d9fb49236401166af1fe35db76b706e1f27e7"
+        }
+      },
+      "configuration": {
+        "TEKMERION_ALG_CLOSE": null,
+        "TEKMERION_BREAK_ACC": null,
+        "TEKMERION_BREAK_CERT": null,
+        "TEKMERION_BREAK_P3": null,
+        "TEKMERION_BREAK_ZT": null,
+        "TEKMERION_DEPENDENCY_ASSEMBLY": null,
+        "TEKMERION_DEPENDENCY_NONEMPTY": null,
+        "TEKMERION_DSFB_BASELINE": null,
+        "TEKMERION_EMPTY_LEMMA_INDEX": null,
+        "TEKMERION_FAULT": null,
+        "TEKMERION_LIVENESS": null,
+        "TEKMERION_LOOP_CONJUNCTS": null,
+        "TEKMERION_MADD_PROLOGUE_UNGUARDED": null,
+        "TEKMERION_MULADD_ANSWER": null,
+        "TEKMERION_PARTIAL": null,
+        "TEKMERION_PARTIAL_TERMS": null,
+        "TEKMERION_PROBLEMS": null,
+        "TEKMERION_RECORD_ANSWERS": null,
+        "TEKMERION_SIM_BACKEND": null,
+        "TEKMERION_SLICE_CONTROL": null,
+        "TEKMERION_SLICE_DEBUG": null,
+        "TEKMERION_STRICT_ACC": null,
+        "TEKMERION_STRICT_CERT": null,
+        "TEKMERION_STRICT_P3": null,
+        "TEKMERION_STRICT_ZT": null
+      },
+      "budgets": {
+        "cap": "3G",
+        "timeout": "900"
+      }
+    },
+    "experiment_id": "13670ee6cc0b39ea4a3c7508ac94478d81e0aae00ffb8da726b86c31becd61ac"
+  }
+}

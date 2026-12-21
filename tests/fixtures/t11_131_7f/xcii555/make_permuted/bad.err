@@ -1,0 +1,1 @@
+make_permuted: expected exactly one define block in <ROOT>/.bench/s2n-bignum/arm/p256/bignum_demont_p256.S, found 0
