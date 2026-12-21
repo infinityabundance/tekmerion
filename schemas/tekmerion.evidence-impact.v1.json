@@ -1,0 +1,57 @@
+{
+  "$id": "tekmerion.evidence-impact/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion evidence impact (v1)",
+  "description": "Read-only impact/counterfactual query. Established dependencies are recorded committed facts; predicted consequences are derived from declared heuristic mappings. Unavailable data is explicit with a reason and optimality is never claimed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "artifact",
+    "read_only",
+    "label_legend",
+    "optimality_claimed",
+    "established_dependencies",
+    "predicted_consequences",
+    "dependents",
+    "invalid_if_changed",
+    "obstructions",
+    "additional_relationships",
+    "reusable_evidence",
+    "recheck_required",
+    "assumptions",
+    "unavailable",
+    "authority"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.evidence-impact/1" },
+    "artifact": {
+      "type": "object",
+      "required": ["input", "kind", "id", "path", "available", "reason", "note"],
+      "properties": {
+        "input": { "type": "string" },
+        "kind": { "type": "string", "minLength": 1 },
+        "id": { "type": "string", "minLength": 1 },
+        "path": { "type": ["string", "null"] },
+        "available": { "type": "boolean" },
+        "reason": { "type": ["string", "null"] },
+        "note": { "type": ["string", "null"] }
+      }
+    },
+    "read_only": { "type": "boolean" },
+    "label_legend": { "type": "object" },
+    "optimality_claimed": { "const": false },
+    "established_dependencies": { "type": "object" },
+    "predicted_consequences": { "type": "object" },
+    "dependents": { "type": "object" },
+    "invalid_if_changed": { "type": "object" },
+    "obstructions": { "type": "object" },
+    "additional_relationships": { "type": "object" },
+    "reusable_evidence": { "type": "object" },
+    "recheck_required": { "type": "object" },
+    "assumptions": { "type": "object" },
+    "unavailable": { "type": "array", "items": { "type": "string" } },
+    "authority": { "type": "object" },
+    "artifact_refs": { "type": ["array", "null"] }
+  }
+}

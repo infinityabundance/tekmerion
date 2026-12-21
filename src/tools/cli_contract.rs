@@ -546,6 +546,9 @@ const SUMMARY_COMMANDS: &[&str] = &[
     "diagnostics",
     "inspect",
     "status",
+    "diff",
+    "impact",
+    "evidence",
 ];
 const PAGINATION_COMMANDS: &[&str] = &["runs", "search", "coverage", "explain", "diagnostics"];
 const SINCE_COMMANDS: &[&str] = &["verify", "check", "runs", "inspect"];
@@ -1059,10 +1062,127 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
                 "by_status",
                 "top_ops",
                 "top_families",
+                "group_by",
+                "grouping",
+                "groups",
+                "opportunities",
                 "pagination",
                 "artifact_refs",
             ],
         ),
+        "tekmerion.evidence-diff/1" => pick_keys(
+            doc,
+            &[
+                "schema",
+                "against",
+                "resolved_ref",
+                "mode",
+                "read_only",
+                "no_changes",
+                "changed_paths",
+                "unaffected",
+                "invalidated_certificates",
+                "invalidated_evidence",
+                "new_obligations",
+                "recheck_required",
+                "estimated_reverification",
+                "certificate_size_regressions",
+                "memory_regressions",
+                "proof_construction_changes",
+                "dependency_changes",
+                "new_assumptions",
+            ],
+        ),
+        "tekmerion.evidence-impact/1" => pick_keys(
+            doc,
+            &[
+                "schema",
+                "artifact",
+                "read_only",
+                "optimality_claimed",
+                "established_dependencies",
+                "predicted_consequences",
+                "dependents",
+                "invalid_if_changed",
+                "obstructions",
+                "additional_relationships",
+                "reusable_evidence",
+                "recheck_required",
+                "assumptions",
+                "unavailable",
+            ],
+        ),
+        "tekmerion.evidence-portable/1" => {
+            let mut summary = pick_keys(
+                doc,
+                &[
+                    "schema",
+                    "kind",
+                    "target",
+                    "path",
+                    "bytes",
+                    "sha256",
+                    "schema_version",
+                    "integrity",
+                    "requirements",
+                    "assumptions",
+                    "provenance",
+                    "dependencies",
+                    "recheck",
+                    "verdict_issued",
+                    "optimality_claimed",
+                    "authority",
+                ],
+            );
+            if let Some(map) = summary.as_obj_mut() {
+                map.insert(
+                    "payload".into(),
+                    Json::object([
+                        (
+                            "included",
+                            Json::Bool(
+                                doc.get("payload")
+                                    .and_then(|p| p.get("included"))
+                                    .and_then(Json::as_bool)
+                                    .unwrap_or(false),
+                            ),
+                        ),
+                        ("encoding", Json::Null),
+                        ("data", Json::Null),
+                        (
+                            "sha256",
+                            doc.get("payload")
+                                .and_then(|p| p.get("sha256"))
+                                .cloned()
+                                .unwrap_or(Json::Null),
+                        ),
+                        (
+                            "bytes",
+                            doc.get("payload")
+                                .and_then(|p| p.get("bytes"))
+                                .cloned()
+                                .unwrap_or_else(|| {
+                                    doc.get("bytes").cloned().unwrap_or(Json::Num(0.0))
+                                }),
+                        ),
+                        (
+                            "stable_reference",
+                            doc.get("payload")
+                                .and_then(|p| p.get("stable_reference"))
+                                .cloned()
+                                .unwrap_or(Json::Null),
+                        ),
+                        (
+                            "note",
+                            Json::Str(
+                                "inline payload omitted by --summary; stable reference retained".to_string(),
+                            ),
+                        ),
+                    ]),
+                );
+            }
+            summary
+        }
         "tekmerion.runs-list/1" => {
             let mut summary = pick_keys(doc, &["schema", "state_dir", "pagination"]);
             let runs = doc
@@ -2039,9 +2159,19 @@ pub fn schema_reference(command: &str) -> Json {
             "compact obstruction explanation with five-question diagnostic, honest unknowns and optional --dependencies links",
         ),
         "diff" => (
-            "tekmerion.run-compare/1",
-            None,
-            "inline run comparison response",
+            "tekmerion.evidence-diff/1 | tekmerion.run-compare/1",
+            Some("schemas/tekmerion.evidence-diff.v1.json"),
+            "`diff --against <ref>` emits tekmerion.evidence-diff/1; two run ids emit tekmerion.run-compare/1",
+        ),
+        "impact" => (
+            "tekmerion.evidence-impact/1",
+            Some("schemas/tekmerion.evidence-impact.v1.json"),
+            "read-only dependency/counterfactual impact response labelled established vs predicted",
+        ),
+        "evidence" => (
+            "tekmerion.evidence-portable/1",
+            Some("schemas/tekmerion.evidence-portable.v1.json"),
+            "portable evidence inspect/export document (integrity, requirements, assumptions, provenance, dependencies, recheck)",
         ),
         "help" => ("tekmerion.help/1", None, "machine-readable help document"),
         "stats" => ("tekmerion.stats/1 (inline)", None, "local run statistics"),

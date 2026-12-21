@@ -1,0 +1,15 @@
+ M schemas/tekmerion.coverage-dashboard.v1.json
+ M src/bin/tekmerion.rs
+ M src/tools/cli_contract.rs
+ M src/tools/cli_discovery.rs
+ M src/tools/cli_support.rs
+ M src/tools/coverage.rs
+ M src/tools/mod.rs
+?? research/receipts/t11_133_9-measurements/
+?? research/receipts/t11_133_9_evidence_intelligence.md
+?? schemas/tekmerion.evidence-diff.v1.json
+?? schemas/tekmerion.evidence-impact.v1.json
+?? schemas/tekmerion.evidence-portable.v1.json
+?? src/tools/coverage_intelligence.rs
+?? src/tools/evidence_intelligence.rs
+?? tests/t11_133_9_evidence_intelligence.rs

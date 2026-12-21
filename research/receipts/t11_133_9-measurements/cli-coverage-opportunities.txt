@@ -1,0 +1,32 @@
+coverage: 279/898 official_accepted (31.07%); unsupported 619
+matched rows: 898
+filters: none
+by_status: official_accepted=279 unsupported=619
+by_arch: arm=463 x86=435
+by_solver: (unassigned)=619 solver-assisted=69 solver-free=210
+by_provenance: (unassigned)=619 mixed=72 ported=78 structural=129
+by_construction: (unassigned)=619 generated:research/receipts/xcii1-official-eval-48.md=48 generated:research/receipts/xcii14-karatsuba-3limb.md=2 generated:research/receipts/xcii15-x86-karatsuba.md=6 generated:research/receipts/xcii2-official-eval-dualc.md=4 generated:research/receipts/xcii2-official-eval-half.md=6 generated:research/receipts/xcii2-official-eval-heldout.md=8 generated:research/receipts/xcii2-official-eval-triple.md=4 generated:research/receipts/xcii245-zero-trip.md=1 generated:research/receipts/xcii31-verification.md=4 generated:research/receipts/xcii32-x86-mod-condsub.md=4 generated:research/receipts/xcii321-muladd-route.md=1 generated:research/receipts/xcii33-byte-order.md=28 generated:research/receipts/xcii35-word-functional.md=12 generated:research/receipts/xcii36-fixed-width-select.md=8 generated:research/receipts/xcii4-sqr48alt-schoolbook-close.md=1 generated:research/receipts/xcii403-madd-closure.md=1 generated:research/receipts/xcii41-loop-invariants.md=8 generated:research/receipts/xcii42-loop-extensions.md=6 generated:research/receipts/xcii43-copy-compare.md=2 generated:research/receipts/xcii46-comparison-fix.md=14 generated:research/receipts/xcii48-variable-arithmetic.md=2 generated:research/receipts/xcii5-armschoolbook-family.md=5 generated:research/receipts/xcii50-borrow-invariants.md=4 generated:research/receipts/xcii52-scan-family.md=2 generated:research/receipts/xcii55-scan-witnesses.md=12 generated:research/receipts/xcii558-montgomery-family.md=2 generated:research/receipts/xcii561-p521-montgomery.md=1 generated:research/receipts/xcii570-x86-montgomery.md=1 generated:research/receipts/xcii583-benchmark-folds.md=1 generated:research/receipts/xcii591-disclosed-dev.md=11 generated:research/receipts/xcii635-cmadd-emitter.md=1 generated:research/receipts/xcii649-demont-p256-coverage.md=1 generated:research/receipts/xcii65-shift-close.md=2 generated:research/receipts/xcii668-p384-admission.md=2 generated:research/receipts/xcii67-shr-add-sub.md=2 generated:research/receipts/xcii682-deamont-admission.md=3 generated:research/receipts/xcii7-x86-schoolbook.md=6 generated:research/receipts/xcii85-add-close.md=1 generated:research/receipts/xcii88-arm-sub-close.md=1 generated:research/receipts/xcii9-x86-p521-triple-close.md=3 generated:research/receipts/xcii95-x86-arith-close.md=1 generated:research/receipts/xcii97-x86-sub-close.md=1 generated:research/receipts/xcii99-windows-regions.md=2 transplanted:research/receipts/xcii13-karatsuba-product.md=1 transplanted:research/receipts/xcii14-karatsuba-3limb.md=1 transplanted:research/receipts/xcii16-compositional-modp.md=4 transplanted:research/receipts/xcii17-montgomery.md=6 transplanted:research/receipts/xcii18-montgomery-nonalt.md=2 transplanted:research/receipts/xcii19-x86-montgomery.md=6 transplanted:research/receipts/xcii20-x86-amontmul.md=8 transplanted:research/receipts/xcii35-word-functional.md=2 transplanted:research/receipts/xcii36-fixed-width-select.md=6 transplanted:research/receipts/xcii53-modular-loops.md=8
+top_ops: mod=65 edwards25519=54 montmul=49 montsqr=49 p521=48 mul=32 sqr=32 inv=30
+top_families: (unassigned)=122 p256=57 p384=57 p521=52 sm2=45 p25519=34 p256k1=33 jscalarmul_alt=17
+opportunities (ranked leverage, heuristic; 9 total):
+  #1 bound_derivation score=47.238889 direct_blocked=614 cost=3
+  #2 relationship_discovery score=30.3875 direct_blocked=535 cost=4
+  #3 modular_reduction score=26.754167 direct_blocked=497 cost=4
+  #4 arithmetic_recognition score=21.643333 direct_blocked=478 cost=5
+  #5 certificate_construction score=14.466667 direct_blocked=268 cost=4
+  #6 semantic_decoding score=12.983333 direct_blocked=99 cost=2
+  #7 invariant_synthesis score=11.333333 direct_blocked=265 cost=5
+  #8 evidence_admission score=0 direct_blocked=0 cost=2
+  #9 kernel_closure score=0 direct_blocked=0 cost=2
+  caveats: may_overlap=true does_not_guarantee_proof_closure=true optimality_claimed=false
+top leverage (heuristic, see coverage-frontier labels):
+  #1 bound_derivation score=47.238889 direct_blocked=614 cost=3 [heuristic_not_measured]
+  #2 relationship_discovery score=30.3875 direct_blocked=535 cost=4 [heuristic_not_measured]
+  #3 modular_reduction score=26.754167 direct_blocked=497 cost=4 [heuristic_not_measured]
+  #4 arithmetic_recognition score=21.643333 direct_blocked=478 cost=5 [heuristic_not_measured]
+  #5 certificate_construction score=14.466667 direct_blocked=268 cost=4 [heuristic_not_measured]
+capability portfolio (largest budget): selected=["arithmetic_recognition","relationship_discovery","modular_reduction","certificate_construction","weighted_limb_bounds","nonlinear_product_envelopes","carry_chain_invariants","quotient_error_bounds"] unlocked=126 cost=23.958 basis=max_unlocked_then_min_cost_then_lexicographic_item_order
+facets unavailable:
+  obstruction_class: not present in research/axis-a/coverage.csv or coverage-summary.json; obstruction analysis lives in tools/tekmerion_api.py / dev/failure_store (port pending T11.131)
+  proof_method: not present in coverage.csv columns (task,arch,op,family,status,solver,provenance,construction); construction/provenance are reported instead
+  certificate_status: not present in coverage.csv; certificate rows are in evidence-dimensions.csv / evidence bundles (port pending T11.131)

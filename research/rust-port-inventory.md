@@ -390,7 +390,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/sparse_linear_bench.py` | 451 | 16070 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 3 | `src/bin/sparse_linear_bench.rs` |
 | `tools/strict_endpoint.py` | 265 | 10269 | `governance` | T11.131.5 | P0 | ported | 17 | `src/bin/strict_endpoint.rs` |
 | `tools/supersession.py` | 399 | 14496 | `reference-api` | T11.131.2 | P0 | ported | 8 | `src/tools/supersession.rs` |
-| `tools/tekmerion_api.py` | 3724 | 133156 | `reference-api` | T11.131.2 | P0 | ported | 27 | `src/bin/tekmerion_api.rs (+ src/tools/reference_api.rs)` |
+| `tools/tekmerion_api.py` | 3724 | 133156 | `reference-api` | T11.131.2 | P0 | ported | 31 | `src/bin/tekmerion_api.rs (+ src/tools/reference_api.rs)` |
 | `tools/template_provenance.py` | 3340 | 149640 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 12 | `src/bin/template_provenance.rs` |
 | `tools/test_hf_mirror_map.py` | 206 | 7334 | `tests` | T11.131.8 | P0 | ported | 8 | `tests/t11_131_8c_python_test_batch.rs` |
 | `tools/test_research_dashboard.py` | 366 | 16666 | `tests` | T11.131.8 | P0 | pending | 20 | `tests/test_research_dashboard.rs` |

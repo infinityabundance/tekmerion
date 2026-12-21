@@ -28,6 +28,7 @@ use tekmerion::tools::cli_support;
 use tekmerion::tools::coverage::{self, CoverageFilters};
 use tekmerion::tools::diagnostics;
 use tekmerion::tools::doctor;
+use tekmerion::tools::evidence_intelligence;
 use tekmerion::tools::execution_event::{now_unix_ms, validate_run_id, RunStore};
 use tekmerion::tools::failure_explain;
 use tekmerion::tools::flight_recorder;
@@ -667,6 +668,8 @@ fn run(raw: Vec<String>) -> i32 {
         "search" => cmd_search(&global, &command_args),
         "schema" => cmd_schema(&global, &command_args),
         "diff" => cmd_diff(&global, &command_args),
+        "impact" => cmd_impact(&global, &command_args),
+        "evidence" => cmd_evidence(&global, &command_args),
         "config" => cmd_config(&global, &command_args),
         "stats" => cmd_stats(&global, &command_args),
         "diagnostics" => cmd_diagnostics(&global, &command_args),
@@ -766,7 +769,9 @@ fn print_help(topic: Option<&str>) {
                 println!("usage: tekmerion coverage [filters] [--format human|json|ndjson] [--watch] [--html <path>]\n");
                 println!("Reads the real committed coverage ledger (279/898 official_accepted) and capability leverage/portfolio.");
                 println!("filters: --arch --family --op --status --solver --provenance --construction --search");
-                println!("options: --rows --no-leverage --deps <capability> --html <path> --watch --watch-interval-ms <ms> --watch-iterations <n>");
+                println!("options: --rows --no-leverage --deps <capability> --group-by obstruction|arithmetic-family --opportunities --html <path> --watch --watch-interval-ms <ms> --watch-iterations <n>");
+                println!("grouping: arithmetic-family maps coverage.csv op via documented VERBS to families.csv metadata; obstruction uses committed failure/refusal classifications only and reports (ungrouped) with a reason otherwise.");
+                println!("opportunities: deterministic ranked frontier leverage view with real counts; opportunities may overlap and do not guarantee proof closure.");
                 println!("output: --json --ndjson --schema --summary --fields <a,b> --detail <compact|full> --max-output-bytes <N> --output <path> --limit <N> --cursor <token> --artifact-ref --non-interactive --offline --reproducible");
                 println!("unavailable facets (explicitly refused if requested): --obstruction-class --method --cert-status");
                 println!("examples:");
@@ -862,12 +867,30 @@ fn print_help(topic: Option<&str>) {
             }
             "diff" => {
                 println!(
-                    "usage: tekmerion diff <run-id-a> <run-id-b> [--format human|json] [--json]\n"
+                    "usage: tekmerion diff --against <ref> [options] | tekmerion diff <run-id-a> <run-id-b> [options]\n"
                 );
-                println!("Minimal real run-to-run comparison (exact alias of `runs compare`; schema tekmerion.run-compare/1).");
-                println!(
-                    "Certificate/artifact diff and impact analysis are deferred to T11.133.9."
-                );
+                println!("`--against <ref>` performs a real read-only comparison of workspace evidence/certificate state against the resolved git commit (git plumbing, --no-optional-locks).");
+                println!("Reports unaffected certificates/evidence, invalidated certificates/evidence, recheck-required items, new coverage obligations,");
+                println!("certificate-size regressions, recorded memory regressions, proof/construction changes, dependency changes, newly introduced assumptions,");
+                println!("and an estimated re-verification range only when derived from real local profile history (otherwise explicit unavailable).");
+                println!("Non-git directories fail closed (refused, exit 5); unknown refs fail closed (not-found, exit 3).");
+                println!("With two run ids the command remains an exact alias of `runs compare` (schema tekmerion.run-compare/1).");
+                println!("options: --against <ref> --format human|json --summary --fields <a,b> --max-output-bytes <N> --artifact-ref --repo <dir>");
+            }
+            "impact" => {
+                println!("usage: tekmerion impact <artifact> [--format human|json] [--json]\n");
+                println!("Read-only impact/counterfactual query for a capability, lemma, assumption, evidence bundle/certificate or claim.");
+                println!("Answers dependents, invalid-if-changed, obstructions affecting unsupported routines, additional relationships that may help,");
+                println!("reusable evidence and recheck-required items, separating established committed facts from predicted consequences.");
+                println!("Unknown/unavailable data is explicit; coverage task ids are refused (exit 4) — use `tekmerion deps <task>` instead.");
+                println!("options: --format human|json --summary --fields <a,b> --max-output-bytes <N> --artifact-ref --repo <dir>");
+            }
+            "evidence" => {
+                println!("usage: tekmerion evidence <inspect|export> <certificate-id-or-path> [options]\n");
+                println!("Portable evidence inspection/export for native certificates, claims and evidence bundles.");
+                println!("Reports verification requirements, assumptions (or explicit unknown), provenance, dependencies, integrity/digests, schema/version,");
+                println!("offline recheck availability and the payload or a stable content-addressed reference. Never manufactures a verdict.");
+                println!("options: --format human|json --summary --fields <a,b> --max-output-bytes <N> --output <path> --artifact-ref --repo <dir>");
             }
             "completions" => {
                 println!("usage: tekmerion completions <bash|zsh|fish>\n");
@@ -2495,6 +2518,8 @@ fn cmd_coverage(global: &GlobalArgs, args: &[String]) -> i32 {
     let mut include_leverage = true;
     let mut deps: Option<String> = None;
     let mut html: Option<String> = None;
+    let mut group_by: Option<String> = None;
+    let mut include_opportunities = false;
     let mut watch = false;
     let mut watch_interval_ms: u64 = 1000;
     let mut watch_iterations: Option<u64> = std::env::var("TEKMERION_WATCH_ITERATIONS")
@@ -2589,6 +2614,32 @@ fn cmd_coverage(global: &GlobalArgs, args: &[String]) -> i32 {
                 }
                 Err(e) => return emit_error(format, &e),
             },
+            "--group-by" => match value_flag(args, index, arg) {
+                Ok(v) => {
+                    let normalized = v.trim().to_ascii_lowercase();
+                    if normalized != "obstruction" && normalized != "arithmetic-family" {
+                        return emit_error(
+                            format,
+                            &StructuredError::new(
+                                ErrorClass::InvalidInput,
+                                format!(
+                                    "unknown --group-by {v:?}; expected obstruction|arithmetic-family"
+                                ),
+                            )
+                            .with_recovery(
+                                "pass --group-by obstruction or --group-by arithmetic-family",
+                            ),
+                        );
+                    }
+                    group_by = Some(normalized);
+                    index += 2;
+                }
+                Err(e) => return emit_error(format, &e),
+            },
+            "--opportunities" => {
+                include_opportunities = true;
+                index += 1;
+            }
             "--html" => match value_flag(args, index, arg) {
                 Ok(v) => {
                     html = Some(v);
@@ -2664,6 +2715,8 @@ fn cmd_coverage(global: &GlobalArgs, args: &[String]) -> i32 {
                         "--leverage",
                         "--no-leverage",
                         "--deps",
+                        "--group-by",
+                        "--opportunities",
                         "--html",
                         "--watch",
                         "--watch-interval-ms",
@@ -2702,17 +2755,25 @@ fn cmd_coverage(global: &GlobalArgs, args: &[String]) -> i32 {
             filter_parts.push(format!("{name}={value}"));
         }
     }
+    if let Some(value) = &group_by {
+        filter_parts.push(format!("group_by={value}"));
+    }
+    if include_opportunities {
+        filter_parts.push("opportunities=true".to_string());
+    }
     let filter_refs: Vec<&str> = filter_parts.iter().map(String::as_str).collect();
     let context = cli_contract::pagination_context("coverage", &filter_refs);
     let iterations = if watch { watch_iterations } else { Some(1) };
     let mut iteration = 0u64;
     loop {
-        let dashboard = match coverage::build_dashboard(
+        let dashboard = match coverage::build_dashboard_ext(
             &common.repo_root,
             &filters,
             include_rows_effective,
             include_leverage,
             deps.as_deref(),
+            group_by.as_deref(),
+            include_opportunities,
         ) {
             Ok(doc) => doc,
             Err(error) => {
@@ -3754,24 +3815,91 @@ fn cmd_diff(global: &GlobalArgs, args: &[String]) -> i32 {
     };
     let mut format = common.format;
     let mut json_alias = false;
+    let mut against: Option<String> = None;
     let mut selectors: Vec<String> = Vec::new();
-    for arg in args {
-        match arg.as_str() {
-            "--json" => json_alias = true,
-            other if other.starts_with('-') => {
-                return unknown_option("diff", other, format, &["--json"]);
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--json" => {
+                json_alias = true;
+                index += 1;
             }
-            other => selectors.push(other.to_string()),
+            "--against" => {
+                let Some(value) = args.get(index + 1) else {
+                    return emit_error(
+                        format,
+                        &StructuredError::new(
+                            ErrorClass::InvalidInput,
+                            "--against requires a git ref",
+                        )
+                        .with_recovery("example: tekmerion diff --against HEAD --format json"),
+                    );
+                };
+                against = Some(value.clone());
+                index += 2;
+            }
+            other if other.starts_with('-') => {
+                return unknown_option(
+                    "diff",
+                    other,
+                    format,
+                    &[
+                        "--against",
+                        "--json",
+                        "--summary",
+                        "--fields",
+                        "--max-output-bytes",
+                        "--artifact-ref",
+                    ],
+                );
+            }
+            other => {
+                selectors.push(other.to_string());
+                index += 1;
+            }
         }
     }
     if json_alias {
         format = OutputFormat::Json;
     }
+    if let Some(reference) = against {
+        if !selectors.is_empty() {
+            return emit_error(
+                format,
+                &StructuredError::new(
+                    ErrorClass::InvalidInput,
+                    "diff --against accepts no run ids",
+                )
+                .with_recovery("usage: tekmerion diff --against <git-ref>"),
+            );
+        }
+        return match evidence_intelligence::diff_command(
+            &common.repo_root,
+            &common.state_dir,
+            &reference,
+        ) {
+            Ok(doc) => output_doc(
+                global,
+                "diff",
+                &doc,
+                format,
+                &common.state_dir,
+                false,
+                evidence_intelligence::render_diff_human,
+            ),
+            Err(error) => emit_error(format, &error),
+        };
+    }
     if selectors.len() != 2 {
         return emit_error(
             format,
-            &StructuredError::new(ErrorClass::InvalidInput, "diff requires two run ids")
-                .with_recovery("usage: tekmerion diff <run-id-a> <run-id-b>"),
+            &StructuredError::new(
+                ErrorClass::InvalidInput,
+                "diff requires --against <ref> or two run ids",
+            )
+            .with_recovery(
+                "usage: tekmerion diff --against HEAD | tekmerion diff <run-id-a> <run-id-b>",
+            ),
         );
     }
     let store = RunStore::new(&common.state_dir);
@@ -3784,6 +3912,137 @@ fn cmd_diff(global: &GlobalArgs, args: &[String]) -> i32 {
             &common.state_dir,
             false,
             verify::render_compare_human,
+        ),
+        Err(error) => emit_error(format, &error),
+    }
+}
+
+fn cmd_impact(global: &GlobalArgs, args: &[String]) -> i32 {
+    let common = match resolve_common(global, false) {
+        Ok(common) => common,
+        Err(error) => return emit_error(scraped_format(args), &error),
+    };
+    let format = common.format;
+    let mut artifact: Option<String> = None;
+    for arg in args {
+        if arg.starts_with('-') {
+            return unknown_option(
+                "impact",
+                arg,
+                format,
+                &[
+                    "--format",
+                    "--json",
+                    "--ndjson",
+                    "--summary",
+                    "--fields",
+                    "--max-output-bytes",
+                    "--artifact-ref",
+                    "--output",
+                    "--offline",
+                    "--reproducible",
+                ],
+            );
+        }
+        if artifact.replace(arg.clone()).is_some() {
+            return emit_error(
+                format,
+                &StructuredError::new(
+                    ErrorClass::InvalidInput,
+                    "impact accepts exactly one artifact",
+                )
+                .with_recovery("usage: tekmerion impact <artifact>"),
+            );
+        }
+    }
+    let Some(artifact) = artifact else {
+        return emit_error(
+            format,
+            &StructuredError::new(ErrorClass::InvalidInput, "impact requires an artifact")
+                .with_recovery("example: tekmerion impact bound_derivation --format json"),
+        );
+    };
+    match evidence_intelligence::impact_command(&common.repo_root, &common.state_dir, &artifact) {
+        Ok(doc) => output_doc(
+            global,
+            "impact",
+            &doc,
+            format,
+            &common.state_dir,
+            false,
+            evidence_intelligence::render_impact_human,
+        ),
+        Err(error) => emit_error(format, &error),
+    }
+}
+
+fn cmd_evidence(global: &GlobalArgs, args: &[String]) -> i32 {
+    let common = match resolve_common(global, false) {
+        Ok(common) => common,
+        Err(error) => return emit_error(scraped_format(args), &error),
+    };
+    let format = common.format;
+    let mut positionals: Vec<String> = Vec::new();
+    for arg in args {
+        if arg.starts_with('-') {
+            return unknown_option(
+                "evidence",
+                arg,
+                format,
+                &[
+                    "inspect",
+                    "export",
+                    "--format",
+                    "--json",
+                    "--ndjson",
+                    "--summary",
+                    "--fields",
+                    "--max-output-bytes",
+                    "--output",
+                    "--artifact-ref",
+                    "--offline",
+                    "--reproducible",
+                ],
+            );
+        }
+        positionals.push(arg.clone());
+    }
+    if positionals.len() != 2 {
+        return emit_error(
+            format,
+            &StructuredError::new(
+                ErrorClass::InvalidInput,
+                "evidence requires a subcommand and a target",
+            )
+            .with_recovery("usage: tekmerion evidence inspect|export <certificate-id-or-path>"),
+        );
+    }
+    let subcommand = positionals[0].trim().to_ascii_lowercase();
+    if subcommand != "inspect" && subcommand != "export" {
+        return emit_error(
+            format,
+            &StructuredError::new(
+                ErrorClass::InvalidInput,
+                format!("unknown evidence subcommand {subcommand:?}; expected inspect|export"),
+            )
+            .with_recovery("usage: tekmerion evidence inspect|export <certificate-id-or-path>"),
+        );
+    }
+    let include_payload =
+        subcommand == "export" && !global.contract.summary && !global.contract.artifact_ref;
+    match evidence_intelligence::evidence_command(
+        &common.repo_root,
+        &positionals[1],
+        include_payload,
+    ) {
+        Ok(doc) => output_doc(
+            global,
+            "evidence",
+            &doc,
+            format,
+            &common.state_dir,
+            false,
+            evidence_intelligence::render_evidence_human,
         ),
         Err(error) => emit_error(format, &error),
     }

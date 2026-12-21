@@ -1,0 +1,15 @@
+evidence diff against HEAD (032d4db87f34ae8180c40e5bd63f3145f1d54c9e, read-only)
+  no_changes=true changed_paths=0
+  unaffected: available=true count=83
+  invalidated certificates: available=true count=0
+  invalidated evidence: available=true count=0
+  new obligations: available=true count=0
+  recheck required: available=true count=0
+  certificate-size regressions: available=true count=0
+  memory regressions: available=false count=0
+    reason: no changed committed JSON record carries a recorded memory metric (fields: peak_memory_bytes, memory_bytes, estimated_peak_memory_bytes, max_memory_bytes, required_memory_bytes)
+  proof/construction changes: available=true count=0
+  dependency changes: available=true count=0
+  new assumptions: available=true count=0
+  estimated re-verification: available=false count=0
+    reason: no certificate requires recheck in this diff; no re-verification estimate applies

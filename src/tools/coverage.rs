@@ -232,6 +232,26 @@ pub fn build_dashboard(
     include_leverage: bool,
     capability_deps: Option<&str>,
 ) -> Result<Json, String> {
+    build_dashboard_ext(
+        repo,
+        filters,
+        include_rows,
+        include_leverage,
+        capability_deps,
+        None,
+        false,
+    )
+}
+
+pub fn build_dashboard_ext(
+    repo: &Path,
+    filters: &CoverageFilters,
+    include_rows: bool,
+    include_leverage: bool,
+    capability_deps: Option<&str>,
+    group_by: Option<&str>,
+    include_opportunities: bool,
+) -> Result<Json, String> {
     let rows = load_rows(repo)?;
     let summary_path = repo.join(COVERAGE_SUMMARY);
     let summary_bytes = fs::read(&summary_path)
@@ -476,6 +496,17 @@ pub fn build_dashboard(
             .map_err(|error| format!("coverage-frontier invalid JSON: {error}"))?;
         let deps = dependency_exploration(&frontier, capability);
         map.insert("dependency_exploration".into(), deps);
+    }
+
+    if let Some(group_by) = group_by {
+        crate::tools::coverage_intelligence::attach_grouping(repo, &matched, group_by, &mut map);
+    }
+
+    if include_opportunities {
+        map.insert(
+            "opportunities".into(),
+            crate::tools::coverage_intelligence::build_opportunities(repo),
+        );
     }
 
     if include_rows {
@@ -729,6 +760,16 @@ pub fn render_dashboard_human(dashboard: &Json, verbose: bool) -> String {
                 .collect();
             out.push_str(&format!("{key}: {}\n", parts.join(" ")));
         }
+    }
+    if dashboard.get("grouping").is_some() {
+        out.push_str(&crate::tools::coverage_intelligence::render_groups_human(
+            dashboard,
+        ));
+    }
+    if let Some(opportunities) = dashboard.get("opportunities") {
+        out.push_str(
+            &crate::tools::coverage_intelligence::render_opportunities_human(opportunities),
+        );
     }
     if let Some(leverage) = dashboard.get("leverage").and_then(Json::as_obj) {
         if let Some(Json::Arr(entries)) = leverage.get("entries") {

@@ -237,12 +237,13 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
     },
     CommandHelp {
         name: "coverage",
-        summary: "Coverage dashboard over the real 279/898 Axis A ledger with filters, top leverage and HTML export.",
-        usage: "tekmerion coverage [filters] [--format human|json|ndjson] [--watch] [--html <path>]",
+        summary: "Coverage dashboard over the real 279/898 Axis A ledger with filters, arithmetic-family/obstruction grouping, ranked opportunities and HTML export.",
+        usage: "tekmerion coverage [filters] [--group-by obstruction|arithmetic-family] [--opportunities] [--format human|json|ndjson] [--watch] [--html <path>]",
         arguments: &[],
         options: &[
             "--arch", "--family", "--op", "--status", "--solver", "--provenance", "--construction",
             "--search", "--rows", "--leverage", "--no-leverage", "--deps <capability>",
+            "--group-by <obstruction|arithmetic-family>", "--opportunities",
             "--html <file>", "--watch", "--watch-interval-ms", "--watch-iterations",
             "--limit <N>", "--cursor <token>", "--summary", "--fields <a,b>",
             "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>",
@@ -250,10 +251,70 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
             "--non-interactive", "--offline", "--reproducible",
             "--format <human|json|ndjson>", "--verbose",
         ],
-        related: &["search", "status", "deps", "inspect"],
+        related: &["search", "status", "deps", "impact", "inspect"],
         alias_of: None,
-        examples: &["tekmerion coverage --arch x86 --status official_accepted --format json"],
-        notes: &["unavailable facets (obstruction-class/method/cert-status) are refused with unsupported (exit 5)"],
+        examples: &[
+            "tekmerion coverage --arch x86 --status official_accepted --format json",
+            "tekmerion coverage --group-by arithmetic-family --json",
+            "tekmerion coverage --opportunities --json",
+        ],
+        notes: &[
+            "unavailable facets (obstruction-class/method/cert-status filters) are refused with unsupported (exit 5)",
+            "--group-by arithmetic-family maps coverage.csv op values through the documented VERBS mapping in src/bin/axis_a_families.rs and joins families.csv metadata where present; counts are computed over the matched rows",
+            "--group-by obstruction uses committed failure/refusal classifications only; rows without a committed classification are reported as (ungrouped) with a reason (never fabricated)",
+            "--opportunities ranks committed frontier leverage entries and explicitly states that opportunities may overlap and do not guarantee proof closure; optimality is never claimed",
+        ],
+    },
+    CommandHelp {
+        name: "impact",
+        summary: "Read-only impact/counterfactual query for a capability, lemma, assumption, evidence bundle/certificate or claim, labelling established facts vs predicted consequences.",
+        usage: "tekmerion impact <artifact> [--format human|json|ndjson] [--json]",
+        arguments: &["<artifact>: capability id, lemma name, assumption id, evidence bundle/certificate/claim path or claim id"],
+        options: &[
+            "--format <human|json|ndjson>", "--json", "--ndjson", "--schema",
+            "--summary", "--fields <a,b>", "--detail <compact|full>",
+            "--max-output-bytes <N>", "--output <path>", "--artifact-ref",
+            "--non-interactive", "--offline", "--reproducible", "--repo <dir>",
+        ],
+        related: &["deps", "explain", "coverage", "evidence", "inspect"],
+        alias_of: None,
+        examples: &[
+            "tekmerion impact bound_derivation --json",
+            "tekmerion impact research/evidence/x86.bignum_madd/MANIFEST.json --json",
+            "tekmerion impact A1 --json",
+        ],
+        notes: &[
+            "read-only: reuses committed dependency/evidence/coverage records; no checker is re-executed and no verdict or optimality is claimed",
+            "established_dependencies are recorded facts in committed records; predicted_consequences are structural consequences of declared heuristic mappings and may overlap",
+            "unavailable sections carry available=false and an explicit reason; nothing is fabricated",
+            "coverage task ids are refused with unknown-operation (exit 4); use `tekmerion deps <task>` for task dependency exploration",
+            "unknown artifacts fail closed with not-found (exit 3); ambiguous identifiers fail closed with invalid-input (exit 2)",
+        ],
+    },
+    CommandHelp {
+        name: "evidence",
+        summary: "Portable evidence inspect/export: integrity, requirements, assumptions (or explicit unknown), provenance, dependencies, offline recheck status and payload or stable reference.",
+        usage: "tekmerion evidence <inspect|export> <certificate-id-or-path> [options]",
+        arguments: &["<certificate-id-or-path>: certificate path/stem, evidence-bundle manifest/directory/task id, or claim path/id"],
+        options: &[
+            "inspect", "export", "--format <human|json|ndjson>", "--json", "--ndjson", "--schema",
+            "--summary", "--fields <a,b>", "--detail <compact|full>",
+            "--max-output-bytes <N>", "--output <path>", "--artifact-ref",
+            "--non-interactive", "--offline", "--reproducible", "--repo <dir>",
+        ],
+        related: &["check", "verify", "inspect", "impact"],
+        alias_of: None,
+        examples: &[
+            "tekmerion evidence inspect tests/fixtures/native/add_comm_8.cert --json",
+            "tekmerion evidence export tests/fixtures/native/add_comm_8.cert --json",
+            "tekmerion check tests/fixtures/native/add_comm_8.cert --offline --format json",
+        ],
+        notes: &[
+            "export embeds the payload (certificate text, manifest or claim JSON) below a 65,536-byte inline cap; larger payloads retain a content-addressed stable reference and are omitted by default",
+            "never manufactures a verdict: verdict_issued is false and the document reports integrity plus whether the artifact can be rechecked offline with `tekmerion check <path> --offline`",
+            "assumptions are reported explicitly as unknown when the artifact kind carries no assumption ledger",
+            "unknown ids fail closed with not-found (exit 3); ambiguous ids fail closed with invalid-input (exit 2); unsupported artifact kinds are refused with unsupported (exit 5)",
+        ],
     },
     CommandHelp {
         name: "runs",
@@ -286,27 +347,37 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
     },
     CommandHelp {
         name: "diff",
-        summary: "Minimal real run-to-run comparison (exact alias of `runs compare`); deeper artifact/target diff belongs to T11.133.9.",
-        usage: "tekmerion diff <run-id-a> <run-id-b> [--format human|json]",
-        arguments: &["<run-id-a>", "<run-id-b>"],
+        summary: "Read-only comparison: `diff --against <ref>` compares workspace evidence/certificate state against a git ref; `diff <run-id-a> <run-id-b>` is an exact alias of `runs compare`.",
+        usage: "tekmerion diff --against <ref> [options] | tekmerion diff <run-id-a> <run-id-b> [options]",
+        arguments: &["--against <ref> (diff mode) or <run-id-a> <run-id-b> (run-compare mode)"],
         options: &[
-            "--format <human|json>",
+            "--against <ref>",
+            "--format <human|json|ndjson>",
             "--json",
             "--ndjson",
             "--schema",
+            "--summary",
+            "--fields <a,b>",
             "--max-output-bytes <N>",
             "--output <path>",
+            "--artifact-ref",
             "--non-interactive",
             "--offline",
             "--reproducible",
             "--state-dir <dir>",
+            "--repo <dir>",
         ],
-        related: &["runs", "inspect", "status"],
-        alias_of: Some("runs compare"),
-        examples: &["tekmerion diff <run-id-a> <run-id-b> --format json"],
+        related: &["runs", "inspect", "status", "impact"],
+        alias_of: None,
+        examples: &[
+            "tekmerion diff --against HEAD --format json",
+            "tekmerion diff <run-id-a> <run-id-b> --format json",
+        ],
         notes: &[
-            "scope: compares two recorded local runs using verify::compare_runs_json (schema tekmerion.run-compare/1)",
-            "certificate/artifact-level diff and impact analysis are deferred to T11.133.9",
+            "`--against <ref>` is a real read-only comparison of workspace evidence/certificate state against the resolved git commit using git plumbing with --no-optional-locks; non-git directories fail closed (refused) and unknown refs fail closed (not-found)",
+            "reports unaffected certificates/evidence, invalidated certificates/evidence, recheck-required items, new coverage obligations, certificate-size regressions, recorded memory regressions, proof/construction changes, dependency changes and newly introduced assumptions",
+            "estimated re-verification range/time is reported only when derived from real local profile history (ProfileStore); otherwise available=false with a reason",
+            "two run ids keep the existing run-compare behaviour and schema tekmerion.run-compare/1",
         ],
     },
     CommandHelp {
@@ -3957,19 +4028,22 @@ _tekmerion_complete() {{\n\
     config) COMPREPLY=( $(compgen -W \"show\" -- \"$cur\") ); return 0 ;;\n\
     schema) cands=( $( tekmerion __complete schema \"$cur\" 2>/dev/null ) ); COMPREPLY=( $(compgen -W \"${{cands[*]}}\" -- \"$cur\") ); return 0 ;;\n\
     runs) COMPREPLY=( $(compgen -W \"list inspect status wait events explain resume replay compare stop\" -- \"$cur\") ); return 0 ;;\n\
+    evidence) COMPREPLY=( $(compgen -W \"inspect export\" -- \"$cur\") ); return 0 ;;\n\
+    coverage) COMPREPLY=( $(compgen -W \"--group-by obstruction arithmetic-family --opportunities --format\" -- \"$cur\") ); return 0 ;;\n\
+    diff) COMPREPLY=( $(compgen -W \"--against HEAD --format --json --summary --fields\" -- \"$cur\") ); return 0 ;;\n\
   esac\n\
   if [[ ${{COMP_CWORD}} -eq 1 ]]; then\n\
     COMPREPLY=( $(compgen -W \"$commands\" -- \"$cur\") )\n\
     return 0\n\
   fi\n\
   case \"$cmd\" in\n\
-    verify|check|inspect|search|deps|explain)\n\
+    verify|check|inspect|search|deps|explain|impact|evidence)\n\
       cands=( $( tekmerion __complete target \"$cur\" 2>/dev/null ) )\n\
       COMPREPLY=( $(compgen -W \"${{cands[*]}}\" -- \"$cur\") )\n\
       return 0 ;;\n\
     coverage)\n\
       cands=( $( tekmerion __complete family \"$cur\" 2>/dev/null ) )\n\
-      COMPREPLY=( $(compgen -W \"${{cands[*]}} --arch --family --op --status --solver --provenance --construction --search --rows --format\" -- \"$cur\") )\n\
+      COMPREPLY=( $(compgen -W \"${{cands[*]}} --arch --family --op --status --solver --provenance --construction --search --rows --group-by obstruction arithmetic-family --opportunities --format\" -- \"$cur\") )\n\
       return 0 ;;\n\
     runs)\n\
       if [[ \"${{COMP_WORDS[2]}}\" == inspect || \"${{COMP_WORDS[2]}}\" == resume || \"${{COMP_WORDS[2]}}\" == replay || \"${{COMP_WORDS[2]}}\" == stop || \"${{COMP_WORDS[2]}}\" == compare ]]; then\n\
@@ -3978,7 +4052,13 @@ _tekmerion_complete() {{\n\
         return 0\n\
       fi ;;\n\
     diff)\n\
+      if [[ \"$prev\" == --against ]]; then COMPREPLY=( $(compgen -W \"HEAD\" -- \"$cur\") ); return 0; fi\n\
       cands=( $( tekmerion __complete run \"$cur\" 2>/dev/null ) )\n\
+      COMPREPLY=( $(compgen -W \"${{cands[*]}}\" -- \"$cur\") )\n\
+      return 0 ;;\n\
+    evidence)\n\
+      if [[ ${{COMP_CWORD}} -eq 2 ]]; then COMPREPLY=( $(compgen -W \"inspect export\" -- \"$cur\") ); return 0; fi\n\
+      cands=( $( tekmerion __complete certificate \"$cur\" 2>/dev/null ) )\n\
       COMPREPLY=( $(compgen -W \"${{cands[*]}}\" -- \"$cur\") )\n\
       return 0 ;;\n\
     schema)\n\
@@ -4015,14 +4095,20 @@ _tekmerion() {{\n\
     --op) _tekmerion_dynamic op \"${{words[CURRENT]}}\"; return ;;\n\
   esac\n\
   case \"$cmd\" in\n\
-    verify|check|inspect|search|deps|explain) _tekmerion_dynamic target \"${{words[CURRENT]}}\"; return ;;\n\
+    verify|check|inspect|search|deps|explain|impact|evidence) _tekmerion_dynamic target \"${{words[CURRENT]}}\"; return ;;\n\
     completion|completions) _values 'shell' bash zsh fish; return ;;\n\
     config) _values 'subcommand' show; return ;;\n\
     schema) _tekmerion_dynamic schema \"${{words[CURRENT]}}\"; return ;;\n\
-    diff) _tekmerion_dynamic run \"${{words[CURRENT]}}\"; return ;;\n\
+    diff) _values 'option' --against HEAD --format --json --summary --fields; return ;;\n\
+    evidence)\n\
+      case \"${{words[3]}}\" in\n\
+        inspect|export) _tekmerion_dynamic certificate \"${{words[CURRENT]}}\"; return ;;\n\
+        *) _values 'subcommand' inspect export; return ;;\n\
+      esac ;;\n\
+    coverage) _values 'option' --group-by --opportunities --arch --family --op --status --solver --provenance --construction --search --rows; return ;;\n\
     runs)\n\
       case \"${{words[3]}}\" in\n\
-        inspect|status|wait|events|explain|resume|replay|compare|stop) _tekmerion_dynamic run \"${{words[CURRENT]}}\"; return ;;
+        inspect|status|wait|events|explain|resume|replay|compare|stop) _tekmerion_dynamic run \"${{words[CURRENT]}}\"; return ;;\n\
         *) _values 'subcommand' list inspect status wait events explain resume replay compare stop; return ;;\n\
       esac ;;\n\
   esac\n\
@@ -4051,13 +4137,15 @@ complete -c tekmerion -f -n '__fish_use_subcommand' -a '{commands}'\n\
 complete -c tekmerion -f -n '__fish_seen_subcommand_from completion completions' -a 'bash zsh fish'\n\
 complete -c tekmerion -f -n '__fish_seen_subcommand_from config' -a 'show'\n\
 complete -c tekmerion -f -n '__fish_seen_subcommand_from schema' -a '(__tekmerion_dynamic schema (commandline -ct))'\n\
-complete -c tekmerion -f -n '__fish_seen_subcommand_from verify check inspect search deps explain' -a '(__tekmerion_dynamic target (commandline -ct))'\n\
-complete -c tekmerion -f -n '__fish_seen_subcommand_from diff' -a '(__tekmerion_dynamic run (commandline -ct))'\n\
+complete -c tekmerion -f -n '__fish_seen_subcommand_from verify check inspect search deps explain impact' -a '(__tekmerion_dynamic target (commandline -ct))'\n\
+complete -c tekmerion -f -n '__fish_seen_subcommand_from evidence' -a 'inspect export (__tekmerion_dynamic certificate (commandline -ct))'\n\
+complete -c tekmerion -f -n '__fish_seen_subcommand_from diff' -a '--against HEAD'\n\
 complete -c tekmerion -f -n '__fish_seen_subcommand_from runs' -a 'list inspect status wait events explain resume replay compare stop (__tekmerion_dynamic run (commandline -ct))'\n\
-complete -c tekmerion -f -n '__fish_seen_subcommand_from coverage' -a '(__tekmerion_dynamic family (commandline -ct))'\n\
+complete -c tekmerion -f -n '__fish_seen_subcommand_from coverage' -a '(__tekmerion_dynamic family (commandline -ct)) --group-by obstruction arithmetic-family --opportunities'\n\
 complete -c tekmerion -l arch -r -a '(__tekmerion_dynamic arch (commandline -ct))'\n\
 complete -c tekmerion -l family -r -a '(__tekmerion_dynamic family (commandline -ct))'\n\
 complete -c tekmerion -l op -r -a '(__tekmerion_dynamic op (commandline -ct))'\n\
+complete -c tekmerion -l group-by -xa 'obstruction arithmetic-family'\n\
 complete -c tekmerion -l format -xa 'human json ndjson'\n\
 complete -c tekmerion -l kind -xa 'auto certificate claim task evidence-bundle run'\n\
 complete -c tekmerion -l color -xa 'auto always never'\n",

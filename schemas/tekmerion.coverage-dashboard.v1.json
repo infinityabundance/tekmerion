@@ -56,6 +56,10 @@
     "capability_portfolio": { "type": "object" },
     "capability_portfolio_file": { "type": "object" },
     "dependency_exploration": { "type": "object" },
+    "group_by": { "type": ["string", "null"], "enum": ["obstruction", "arithmetic-family", null] },
+    "groups": { "type": "array" },
+    "grouping": { "type": "object" },
+    "opportunities": { "type": "object" },
     "rows": { "type": "array" },
     "pagination": { "type": "object" },
     "artifact_refs": { "type": ["array", "null"] }
