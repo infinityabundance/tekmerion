@@ -18,7 +18,16 @@
     "calibration_factor",
     "calibration_observations",
     "basis",
-    "note"
+    "note",
+    "history_samples",
+    "successes",
+    "failures",
+    "interrupted",
+    "resource_exhausted",
+    "resource_exhausted_rate",
+    "peak_memory_bytes",
+    "peak_memory_confidence",
+    "peak_memory_basis"
   ],
   "properties": {
     "schema": { "const": "tekmerion.runtime-estimate/1" },
@@ -36,6 +45,18 @@
     "calibration_factor": { "type": "number", "minimum": 0.25, "maximum": 4 },
     "calibration_observations": { "type": "integer", "minimum": 0 },
     "basis": { "type": "string" },
-    "note": { "type": ["string", "null"] }
+    "note": { "type": ["string", "null"] },
+    "history_samples": { "type": "integer", "minimum": 0 },
+    "successes": { "type": "integer", "minimum": 0 },
+    "failures": { "type": "integer", "minimum": 0 },
+    "interrupted": { "type": "integer", "minimum": 0 },
+    "resource_exhausted": { "type": "integer", "minimum": 0 },
+    "resource_exhausted_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "peak_memory_bytes": { "type": ["integer", "null"], "minimum": 0 },
+    "peak_memory_confidence": {
+      "type": "string",
+      "enum": ["learning", "low", "moderate", "high", "indeterminate", "unavailable"]
+    },
+    "peak_memory_basis": { "type": "string" }
   }
 }

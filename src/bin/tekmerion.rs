@@ -1091,6 +1091,7 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
         "--cpu-limit",
         "--timeout",
         "--dry-run",
+        "--plan",
         "--cache-explain",
         "--pause-after",
         "--stall-ms",
@@ -1105,6 +1106,7 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
     let mut stall_ms: Option<u64> = common.settings.stall_ms;
     let mut notify: bool = common.settings.notify.unwrap_or(false);
     let mut dry_run = false;
+    let mut plan = false;
     let mut cache_explain = false;
     let mut detach = false;
     let mut pause_after: Option<String> = None;
@@ -1193,6 +1195,10 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
                 dry_run = true;
                 index += 1;
             }
+            "--plan" => {
+                plan = true;
+                index += 1;
+            }
             "--cache-explain" => {
                 cache_explain = true;
                 index += 1;
@@ -1230,10 +1236,28 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
                 .with_recovery("example: tekmerion verify tests/fixtures/native/add_comm_8.cert"),
         );
     };
+    if plan {
+        if let Some(flag) = [
+            (detach, "--detach"),
+            (pause_after.is_some(), "--pause-after"),
+            (notify, "--notify"),
+        ]
+        .into_iter()
+        .find_map(|(present, flag)| present.then_some(flag))
+        {
+            return contract_refusal(
+                format,
+                "verify",
+                flag,
+                "--plan is a read-only pre-execution plan and cannot start a detached, paused or notifying run",
+                "remove --plan or remove the execution-control flag",
+            );
+        }
+    }
     let injected_delay_ms = std::env::var("TEKMERION_TEST_PHASE_DELAY_MS")
         .ok()
         .and_then(|v| v.trim().parse::<u64>().ok());
-    let opts = VerifyOptions {
+    let mut opts = VerifyOptions {
         repo_root: common.repo_root.clone(),
         state_dir: common.state_dir.clone(),
         kind,
@@ -1248,6 +1272,7 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
         cpu_limit_ms,
         pause_after,
         dry_run,
+        plan,
         cache_explain,
         detach,
         notify,
@@ -1257,6 +1282,9 @@ fn cmd_verify(global: &GlobalArgs, args: &[String]) -> i32 {
         resume_run: None,
         contract: global.contract.clone(),
     };
+    if plan && !opts.contract.artifact_ref {
+        opts.contract.suppress_artifact_writes = true;
+    }
     if detach {
         return spawn_detached(&opts, &target, format);
     }

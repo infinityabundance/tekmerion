@@ -45,7 +45,14 @@
                 "success": { "type": "boolean" },
                 "error_code": { "type": ["string", "null"] },
                 "recorded_unix_ms": { "type": "integer", "minimum": 0 },
-                "predicted_ms": { "type": ["number", "null"], "minimum": 0 }
+                "predicted_ms": { "type": ["number", "null"], "minimum": 0 },
+                "peak_memory_bytes": { "type": ["integer", "null"], "minimum": 0 },
+                "phase_durations_ms": {
+                  "type": "object",
+                  "additionalProperties": { "type": "number", "minimum": 0 }
+                },
+                "cache_hits": { "type": ["integer", "null"], "minimum": 0 },
+                "cache_misses": { "type": ["integer", "null"], "minimum": 0 }
               }
             }
           },

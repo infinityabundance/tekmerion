@@ -1,0 +1,41 @@
+196357 src/tools/verify.rs
+160585 src/tools/cli_discovery.rs
+134359 src/bin/tekmerion.rs
+ 93369 src/tools/observability.rs
+ 87336 src/tools/cli_contract.rs
+ 86902 src/tools/estimator.rs
+ 49819 research/receipts/t11_133_6-measurements/cargo-test.txt
+ 49444 research/receipts/t11_133_6-measurements/cargo-test-t11_130.txt
+ 49126 research/receipts/t11_133_6-measurements/unit-estimator.txt
+ 48568 research/receipts/t11_133_6-measurements/unit-execution-plan.txt
+ 47884 research/receipts/t11_133_6-measurements/cargo-build.txt
+ 37617 tests/t11_133_6_plan_estimator.rs
+ 36622 src/tools/cli_support.rs
+ 18385 research/receipts/t11_133_6_plan_estimator.md
+ 13103 src/tools/execution_plan.rs
+ 11400 research/receipts/t11_133_6-measurements/cli-plan-cert-warm.json
+ 10965 research/receipts/t11_133_6-measurements/cli-dry-run-cert.json
+ 10956 research/receipts/t11_133_6-measurements/cli-plan-cert-cold.json
+ 10558 research/receipts/t11_133_6-measurements/cli-plan-summary.json
+  9674 schemas/tekmerion.completion-report.v1.json
+  9141 research/receipts/t11_133_6-measurements/cli-resource-exhausted-timeout.json
+  7777 src/tools/mod.rs
+  7644 schemas/tekmerion.execution-plan.v1.json
+  7393 research/receipts/t11_133_6-measurements/cli-resource-exhausted-memory.json
+  3918 schemas/tekmerion.verification-plan.v1.json
+  2923 schemas/tekmerion.run-profile.v1.json
+  2565 research/receipts/t11_133_6-measurements/cli-plan-fields.json
+  2452 research/receipts/t11_133_6-measurements/python-runtime-gate.txt
+  2313 schemas/tekmerion.runtime-estimate.v1.json
+  1428 research/receipts/t11_133_6-measurements/cli-stats-calibration-synthetic.json
+  1333 research/receipts/t11_133_6-measurements/cli-stats-calibration.json
+  1316 research/receipts/t11_133_6-measurements/cli-refuse-plan-detach.json
+   992 research/receipts/t11_133_6-measurements/cli-refuse-plan-jobs2.json
+   733 research/receipts/t11_133_6-measurements/cli-refuse-search-plan.json
+   657 research/receipts/t11_133_6-measurements/tool-receipt-lint.txt
+   657 research/receipts/t11_133_6-measurements/tool-receipt-lint-pre.txt
+   597 research/receipts/t11_133_6-measurements/git-status.txt
+   207 research/receipts/t11_133_6-measurements/free-g.txt
+   204 research/receipts/t11_133_6-measurements/cli-plan-bounded.json
+   100 research/receipts/t11_133_6-measurements/port-inventory-check.txt
+    44 research/receipts/t11_133_6-measurements/proof-consultations-lines.txt

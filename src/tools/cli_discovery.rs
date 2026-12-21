@@ -79,6 +79,7 @@ const VERIFY_OPTIONS: &[&str] = &[
     "--state-dir <dir>",
     "--repo <dir>",
     "--dry-run",
+    "--plan",
     "--cache-explain",
     "--pause-after <stage|role|phase>",
     "--stall-ms <ms>",
@@ -103,10 +104,13 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
         examples: &[
             "tekmerion verify tests/fixtures/native/add_comm_8.cert --format json",
             "tekmerion verify arm.bignum_add.BIGNUM_ADD_CORRECT --format json",
+            "tekmerion verify tests/fixtures/native/add_comm_8.cert --plan --json",
         ],
         notes: &[
             "run id: the authoritative checker path is crate::native::check / crate::native::lrat::check via refcheck::diagnose_with_control; telemetry and renderers never change the verdict",
             "check is an exact alias of verify (same execution path, verdict and exit codes)",
+            "--plan emits the read-only pre-execution plan (tekmerion.execution-plan/1) without executing verification or creating a run journal; --dry-run keeps its existing tekmerion.verification-plan/1 contract",
+            "--plan/--dry-run refuse execution-control combinations (--detach, --pause-after, --notify)",
         ],
     },
     CommandHelp {

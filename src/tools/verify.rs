@@ -31,11 +31,12 @@ use crate::tools::claim::{
     assemble_assessment, load_claim, validate_claim_role, Claim, ClaimValidationError, RoleResult,
 };
 use crate::tools::coverage;
-use crate::tools::estimator::{Estimate, ProfileStore, Sample};
+use crate::tools::estimator::{evaluate_heldout, Estimate, ProfileStore, Sample};
 use crate::tools::execution_event::{
     derive_run_id, now_unix_ms, BoundedEventQueue, Eta, ExecutionEvent, Phase, Progress, RunMeta,
     RunPaths, RunStore, EVENT_QUEUE_CAPACITY,
 };
+use crate::tools::execution_plan;
 use crate::tools::json::{self, Json};
 use crate::tools::observability::{
     make_renderer_with_writers, replay_events, CacheReuse, CertificateIntegrity, CheckerReport,
@@ -47,7 +48,7 @@ use crate::tools::refcheck::{self, Outcome, Report as RefcheckReport, Stage};
 use crate::tools::sha256;
 
 pub const TOOL_VERSION: &str = env!("CARGO_PKG_VERSION");
-pub const PLAN_SCHEMA: &str = "tekmerion.verification-plan/1";
+pub const PLAN_SCHEMA: &str = execution_plan::VERIFICATION_PLAN_SCHEMA;
 pub const PAUSE_SCHEMA: &str = "tekmerion.run-pause/1";
 pub const RUN_META_SCHEMA: &str = "tekmerion.run-meta/1";
 
@@ -100,6 +101,7 @@ pub struct VerifyOptions {
     pub cpu_limit_ms: Option<u64>,
     pub pause_after: Option<String>,
     pub dry_run: bool,
+    pub plan: bool,
     pub cache_explain: bool,
     pub detach: bool,
     pub notify: bool,
@@ -127,6 +129,7 @@ impl VerifyOptions {
             cpu_limit_ms: None,
             pause_after: None,
             dry_run: false,
+            plan: false,
             cache_explain: false,
             detach: false,
             notify: false,
@@ -223,6 +226,7 @@ enum WorkerMsg {
         total: usize,
         result: RoleResult,
         from_cache: bool,
+        elapsed_ms: f64,
     },
     PhaseNote {
         phase: Phase,
@@ -656,10 +660,9 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
     let digest = sha256::hex(json::encode(&spec).as_bytes());
     let store = RunStore::new(&opts.state_dir);
     let profiles = ProfileStore::load(&store.profiles_path()).unwrap_or_default();
-    let estimate = profiles.estimate("verify", target.kind.target_class(), target.input_bytes);
-    let profile_present = profiles
-        .profile("verify", target.kind.target_class())
-        .is_some();
+    let target_class = target.kind.target_class();
+    let profile_present = profiles.profile("verify", target_class).is_some();
+
     let mut phases = Vec::new();
     match target.kind {
         TargetKind::Certificate => {
@@ -715,10 +718,506 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
             phases.push(Json::Obj(item));
         }
     }
+
+    let mut expected_phases: Vec<String> = Vec::new();
+    for phase in &phases {
+        if let Some(name) = phase.get("phase").and_then(Json::as_str) {
+            if !expected_phases.iter().any(|existing| existing == name) {
+                expected_phases.push(name.to_string());
+            }
+        }
+    }
+    let phase_refs: Vec<&str> = expected_phases.iter().map(String::as_str).collect();
+    let prediction = profiles.predict_plan(
+        "verify",
+        target_class,
+        target.input_bytes,
+        &phase_refs,
+        opts.timeout_ms,
+        opts.memory_limit_bytes,
+        opts.cpu_limit_ms,
+    );
+    let estimate = prediction.estimate.clone();
+
+    // Dependency summary: real counts over the detected dependency list; a
+    // dependency is reusable only when present and its digest matches when an
+    // expected digest is recorded.
+    let mut dependency_items = Vec::new();
+    let mut available_count = 0u64;
+    let mut missing_count = 0u64;
+    let mut stale_count = 0u64;
+    let mut remaining_count = 0u64;
+    let mut most_expensive_remaining: Option<(u64, Json)> = None;
+    let mut largest_overall: Option<(u64, String, String)> = None;
+    for dep in &target.dependencies {
+        let digest_matches = match (&dep.expected_sha256, &dep.actual_sha256) {
+            (Some(expected), Some(actual)) => expected == actual,
+            _ => true,
+        };
+        let reusable = dep.exists && digest_matches;
+        if reusable {
+            available_count += 1;
+        }
+        if !dep.exists {
+            missing_count += 1;
+        } else if !digest_matches {
+            stale_count += 1;
+        }
+        if let Some(bytes) = dep.bytes {
+            if largest_overall
+                .as_ref()
+                .is_none_or(|(best, _, _)| bytes > *best)
+            {
+                largest_overall = Some((bytes, dep.path.clone(), dep.role.clone()));
+            }
+        }
+        if !reusable {
+            remaining_count += 1;
+            let bytes = dep.bytes.unwrap_or(0);
+            let candidate = Json::object([
+                ("path", Json::Str(dep.path.clone())),
+                ("role", Json::Str(dep.role.clone())),
+                ("exists", Json::Bool(dep.exists)),
+                (
+                    "bytes",
+                    dep.bytes.map(|n| Json::Num(n as f64)).unwrap_or(Json::Null),
+                ),
+                (
+                    "expected_sha256",
+                    dep.expected_sha256
+                        .clone()
+                        .map(Json::Str)
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "actual_sha256",
+                    dep.actual_sha256
+                        .clone()
+                        .map(Json::Str)
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "reason",
+                    Json::Str(if !dep.exists {
+                        "dependency is missing".to_string()
+                    } else {
+                        "dependency digest does not match its expected digest".to_string()
+                    }),
+                ),
+            ]);
+            if most_expensive_remaining
+                .as_ref()
+                .is_none_or(|(best, _)| bytes > *best)
+            {
+                most_expensive_remaining = Some((bytes, candidate));
+            }
+        }
+        dependency_items.push(dep.to_json());
+    }
+
+    let task_row = if target.kind == TargetKind::Task {
+        coverage::load_rows(&opts.repo_root)
+            .ok()
+            .and_then(|rows| rows.into_iter().find(|row| row.task == target.target))
+    } else {
+        None
+    };
+    let new_constructions: u64 = match target.kind {
+        TargetKind::Certificate | TargetKind::EvidenceBundle => 0,
+        TargetKind::Claim => target
+            .dependencies
+            .iter()
+            .filter(|dep| dep.role != "target")
+            .filter(|dep| {
+                !dep.exists
+                    || matches!(
+                        (&dep.expected_sha256, &dep.actual_sha256),
+                        (Some(expected), Some(actual)) if expected != actual
+                    )
+            })
+            .count() as u64,
+        TargetKind::Task => match &task_row {
+            Some(row) if row.status == "official_accepted" => 0,
+            Some(_) => 1,
+            None => 0,
+        },
+    };
+    let existing_evidence_available = match target.kind {
+        TargetKind::Certificate | TargetKind::EvidenceBundle => target
+            .dependencies
+            .iter()
+            .any(|dep| dep.role == "target" && dep.exists),
+        TargetKind::Claim => {
+            target
+                .claim
+                .as_ref()
+                .is_some_and(|claim| !claim.required.is_empty())
+                && target
+                    .dependencies
+                    .iter()
+                    .filter(|dep| dep.role != "target")
+                    .all(|dep| {
+                        dep.exists
+                            && match (&dep.expected_sha256, &dep.actual_sha256) {
+                                (Some(expected), Some(actual)) => expected == actual,
+                                _ => true,
+                            }
+                    })
+        }
+        TargetKind::Task => target
+            .dependencies
+            .iter()
+            .any(|dep| dep.path == "research/axis-a/coverage.csv" && dep.exists),
+    };
+    let independent_checker_available = true;
+    let checker_note = match target.kind {
+        TargetKind::Certificate => {
+            "native independent checker crate::native::check / crate::native::lrat::check via refcheck"
+        }
+        TargetKind::Claim => "native claim assessment (crate::tools::claim; all seven role kinds native)",
+        TargetKind::Task => {
+            "task summary reads the committed coverage ledger; it does not re-execute the certificate checker"
+        }
+        TargetKind::EvidenceBundle => "native evidence-bundle integrity checker (crate::tools::verify)",
+    };
+    let construction_method = execution_plan::construction_method_json(
+        &opts.repo_root,
+        target.kind.as_str(),
+        &target.target,
+    );
+
+    let estimator_json = estimate.to_json();
+    let duration_json = Json::object([
+        ("available", Json::Bool(estimate.point_ms.is_some())),
+        (
+            "total",
+            estimate.point_ms.map(Json::Num).unwrap_or(Json::Null),
+        ),
+        (
+            "remaining",
+            prediction.remaining_ms.map(Json::Num).unwrap_or(Json::Null),
+        ),
+        (
+            "total_ms",
+            estimate.point_ms.map(Json::Num).unwrap_or(Json::Null),
+        ),
+        (
+            "remaining_ms",
+            prediction.remaining_ms.map(Json::Num).unwrap_or(Json::Null),
+        ),
+        (
+            "lower_ms",
+            estimate.lower_ms.map(Json::Num).unwrap_or(Json::Null),
+        ),
+        (
+            "upper_ms",
+            estimate.upper_ms.map(Json::Num).unwrap_or(Json::Null),
+        ),
+        (
+            "confidence",
+            Json::Str(estimate.confidence.as_str().to_string()),
+        ),
+        ("basis", Json::Str(estimate.basis.clone())),
+        (
+            "note",
+            estimate.note.clone().map(Json::Str).unwrap_or(Json::Null),
+        ),
+        ("sample_count", Json::Num(estimate.sample_count as f64)),
+        (
+            "history_samples",
+            Json::Num(estimate.history_samples as f64),
+        ),
+        ("successes", Json::Num(estimate.successes as f64)),
+        ("failures", Json::Num(estimate.failures as f64)),
+        ("interrupted", Json::Num(estimate.interrupted as f64)),
+        (
+            "resource_exhausted",
+            Json::Num(estimate.resource_exhausted as f64),
+        ),
+        (
+            "resource_exhausted_rate",
+            estimate
+                .resource_exhausted_rate
+                .map(Json::Num)
+                .unwrap_or(Json::Null),
+        ),
+        (
+            "remaining_basis",
+            Json::Str(
+                "pre-execution plan: 0 phases completed, so remaining equals the predicted total"
+                    .to_string(),
+            ),
+        ),
+    ]);
+
+    let mut budget_likelihood = prediction.budget_exceed.to_json();
+    if let Json::Obj(map) = &mut budget_likelihood {
+        map.insert(
+            "configured_budgets".to_string(),
+            Json::object([
+                (
+                    "timeout_ms",
+                    opts.timeout_ms
+                        .map(|n| Json::Num(n as f64))
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "memory_limit_bytes",
+                    opts.memory_limit_bytes
+                        .map(|n| Json::Num(n as f64))
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "cpu_limit_ms",
+                    opts.cpu_limit_ms
+                        .map(|n| Json::Num(n as f64))
+                        .unwrap_or(Json::Null),
+                ),
+            ]),
+        );
+    }
+
+    let phase_cost_items: Vec<Json> = prediction
+        .phase_costs
+        .iter()
+        .map(|cost| cost.to_json())
+        .collect();
+    let any_phase_cost = prediction.phase_costs.iter().any(|cost| cost.available);
+    let per_phase_cost = Json::object([
+        ("available", Json::Bool(any_phase_cost)),
+        ("phases", Json::Arr(phase_cost_items)),
+        (
+            "basis",
+            Json::Str(if any_phase_cost {
+                "median elapsed_ms per phase from recorded profile samples; share = phase median / sum of available phase medians"
+                    .to_string()
+            } else {
+                "no historical per-phase timing is recorded; per-phase values are withheld"
+                    .to_string()
+            }),
+        ),
+        (
+            "reason",
+            if any_phase_cost {
+                Json::Null
+            } else {
+                Json::Str(
+                    "profile history has no phase_durations_ms measurements for this operation/target class"
+                        .to_string(),
+                )
+            },
+        ),
+    ]);
+
+    let signals = Json::object([
+        (
+            "dependency_graph",
+            Json::object([
+                ("available", Json::Bool(!target.dependencies.is_empty())),
+                ("nodes", Json::Num(target.dependencies.len() as f64)),
+                (
+                    "edges",
+                    Json::Num(
+                        target
+                            .claim
+                            .as_ref()
+                            .map(|claim| claim.chain.len().saturating_sub(1) as f64)
+                            .unwrap_or(0.0),
+                    ),
+                ),
+                ("critical_path_durations_available", Json::Bool(false)),
+                (
+                    "reason",
+                    Json::Str(
+                        "dependency entries and claim chain length are real; per-dependency duration history is not recorded in profiles, so critical-path timing is unavailable"
+                            .to_string(),
+                    ),
+                ),
+            ]),
+        ),
+        (
+            "construction_throughput",
+            Json::object([
+                ("available", Json::Bool(false)),
+                ("value", Json::Null),
+                (
+                    "reason",
+                    Json::Str(
+                        "no committed per-target construction-throughput measurements are present in run profiles"
+                            .to_string(),
+                    ),
+                ),
+            ]),
+        ),
+        (
+            "cache_availability",
+            Json::object([
+                ("available", Json::Bool(true)),
+                ("existing_evidence_available", Json::Bool(existing_evidence_available)),
+                (
+                    "expected_hit_rate",
+                    prediction
+                        .cache_benefit
+                        .expected_hit_rate
+                        .map(Json::Num)
+                        .unwrap_or(Json::Null),
+                ),
+                ("basis", Json::Str(prediction.cache_benefit.basis.clone())),
+            ]),
+        ),
+        (
+            "resource_contention",
+            Json::object([
+                ("available", Json::Bool(false)),
+                ("value", Json::Null),
+                (
+                    "reason",
+                    Json::Str(
+                        "not sampled: the pre-execution plan is deterministic given inputs and profiles, so live host contention is not an input"
+                            .to_string(),
+                    ),
+                ),
+            ]),
+        ),
+        (
+            "search_space_evolution",
+            Json::object([
+                ("available", Json::Bool(false)),
+                ("value", Json::Null),
+                (
+                    "reason",
+                    Json::Str(
+                        "the native certificate checker exposes no search-space state (consistent with the execution-event telemetry)"
+                            .to_string(),
+                    ),
+                ),
+            ]),
+        ),
+        (
+            "prior_obstruction_pattern",
+            profiles.profile_outcomes_json("verify", target_class),
+        ),
+        (
+            "new_constructions",
+            Json::object([
+                ("available", Json::Bool(true)),
+                ("count", Json::Num(new_constructions as f64)),
+                (
+                    "basis",
+                    Json::Str(match target.kind {
+                        TargetKind::Certificate | TargetKind::EvidenceBundle => {
+                            "verification only; no new proof construction is performed".to_string()
+                        }
+                        TargetKind::Claim => {
+                            "count of required claim roles that are missing or digest-mismatched and would need new/regenerated evidence"
+                                .to_string()
+                        }
+                        TargetKind::Task => match &task_row {
+                            Some(row) if row.status == "official_accepted" => {
+                                format!("coverage ledger status {} requires no new construction", row.status)
+                            }
+                            Some(row) => format!(
+                                "coverage ledger status {} is not official_accepted; one construction is needed to reach acceptance",
+                                row.status
+                            ),
+                            None => "task row absent from coverage ledger".to_string(),
+                        },
+                    }),
+                ),
+            ]),
+        ),
+        (
+            "existing_evidence",
+            Json::object([
+                ("available", Json::Bool(existing_evidence_available)),
+                (
+                    "role_target_exists",
+                    Json::Bool(
+                        target
+                            .dependencies
+                            .iter()
+                            .any(|dep| dep.role == "target" && dep.exists),
+                    ),
+                ),
+                ("missing_dependencies", Json::Num(missing_count as f64)),
+                ("stale_dependencies", Json::Num(stale_count as f64)),
+                (
+                    "basis",
+                    Json::Str(
+                        "detected target/dependency existence and recorded digest comparison; no evidence is assumed"
+                            .to_string(),
+                    ),
+                ),
+            ]),
+        ),
+        (
+            "independent_checker",
+            Json::object([
+                ("available", Json::Bool(independent_checker_available)),
+                ("name", Json::Str(target.kind.as_str().to_string())),
+                ("basis", Json::Str(checker_note.to_string())),
+            ]),
+        ),
+        (
+            "largest_dependency_overall",
+            match largest_overall {
+                Some((bytes, path, role)) => Json::object([
+                    ("path", Json::Str(path)),
+                    ("role", Json::Str(role)),
+                    ("bytes", Json::Num(bytes as f64)),
+                ]),
+                None => Json::Null,
+            },
+        ),
+        ("construction_method", construction_method),
+    ]);
+
+    let calibration = Json::object([
+        ("available", Json::Bool(profile_present)),
+        ("factor", Json::Num(estimate.calibration_factor)),
+        (
+            "observations",
+            Json::Num(estimate.calibration_observations as f64),
+        ),
+        (
+            "mean_abs_relative_error",
+            profiles
+                .profile("verify", target_class)
+                .and_then(|profile| profile.calibration.mean_abs_relative_error)
+                .map(Json::Num)
+                .unwrap_or(Json::Null),
+        ),
+        (
+            "outcome_counts",
+            profiles.profile_outcomes_json("verify", target_class),
+        ),
+        ("heldout_evaluation", evaluate_heldout(&profiles)),
+    ]);
+
+    let resource_contract = execution_plan::resource_contract_json(
+        opts.timeout_ms,
+        opts.memory_limit_bytes,
+        opts.cpu_limit_ms,
+        opts.contract.jobs,
+        opts.contract.max_attempts,
+    );
+
+    let schema = if opts.plan {
+        execution_plan::EXECUTION_PLAN_SCHEMA
+    } else {
+        PLAN_SCHEMA
+    };
     let mut plan = BTreeMap::new();
-    plan.insert("schema".into(), Json::Str(PLAN_SCHEMA.to_string()));
+    plan.insert("schema".into(), Json::Str(schema.to_string()));
+    plan.insert("protocol_version".into(), Json::Num(1.0));
     plan.insert("operation".into(), Json::Str("verify".to_string()));
+    plan.insert(
+        "mode".into(),
+        Json::Str(if opts.plan { "plan" } else { "dry-run" }.to_string()),
+    );
     plan.insert("dry_run".into(), Json::Bool(true));
+    plan.insert("read_only".into(), Json::Bool(true));
+    plan.insert("executed".into(), Json::Bool(false));
     plan.insert("target".into(), Json::Str(target.target.clone()));
     plan.insert(
         "target_kind".into(),
@@ -733,15 +1232,53 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
     plan.insert("phases".into(), Json::Arr(phases));
     plan.insert(
         "dependencies".into(),
-        Json::Arr(
-            target
-                .dependencies
-                .iter()
-                .map(Dependency::to_json)
-                .collect(),
-        ),
+        Json::object([
+            ("available", Json::Bool(true)),
+            ("total", Json::Num(target.dependencies.len() as f64)),
+            ("available_count", Json::Num(available_count as f64)),
+            ("missing", Json::Num(missing_count as f64)),
+            ("stale", Json::Num(stale_count as f64)),
+            ("expensive_remaining", Json::Num(remaining_count as f64)),
+            ("items", Json::Arr(dependency_items)),
+            (
+                "definition",
+                Json::Str(
+                    "available_count = present with recorded digest match; expensive_remaining = dependencies still missing or digest-mismatched"
+                        .to_string(),
+                ),
+            ),
+        ]),
     );
-    plan.insert("estimator".into(), estimate.to_json());
+    plan.insert("estimated_duration".into(), duration_json);
+    plan.insert(
+        "expected_peak_memory".into(),
+        prediction.peak_memory.to_json(),
+    );
+    plan.insert("budget_exceed_likelihood".into(), budget_likelihood);
+    plan.insert("cache_benefit".into(), prediction.cache_benefit.to_json());
+    plan.insert(
+        "most_expensive_remaining_dependency".into(),
+        most_expensive_remaining
+            .map(|(_, value)| value)
+            .unwrap_or(Json::Null),
+    );
+    plan.insert(
+        "new_constructions".into(),
+        Json::Num(new_constructions as f64),
+    );
+    plan.insert(
+        "existing_evidence_available".into(),
+        Json::Bool(existing_evidence_available),
+    );
+    plan.insert(
+        "independent_checker_available".into(),
+        Json::Bool(independent_checker_available),
+    );
+    plan.insert("per_phase_cost".into(), per_phase_cost);
+    plan.insert("resource_contract".into(), resource_contract);
+    plan.insert("signals".into(), signals);
+    plan.insert("calibration".into(), calibration);
+    plan.insert("estimator".into(), estimator_json);
     let mut budgets = BTreeMap::new();
     budgets.insert(
         "timeout_ms".into(),
@@ -760,6 +1297,14 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
         opts.cpu_limit_ms
             .map(|n| Json::Num(n as f64))
             .unwrap_or(Json::Null),
+    );
+    budgets.insert(
+        "jobs".into(),
+        Json::Num(opts.contract.jobs.unwrap_or(1) as f64),
+    );
+    budgets.insert(
+        "max_attempts".into(),
+        Json::Num(opts.contract.max_attempts.unwrap_or(1) as f64),
     );
     budgets.insert(
         "mechanism".into(),
@@ -787,7 +1332,7 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
             format!(
                 "{} historical sample(s) for verify/{}; calibration factor {:.3} ({} observation(s))",
                 estimate.sample_count,
-                target.kind.target_class(),
+                target_class,
                 estimate.calibration_factor,
                 estimate.calibration_observations
             )
@@ -799,10 +1344,11 @@ pub fn build_plan(opts: &VerifyOptions, input: &str) -> Result<Json, StructuredE
     plan.insert("cache".into(), Json::Obj(cache));
     plan.insert(
         "note".into(),
-        Json::Str(
-            "dry-run: no verification stage was executed and no run journal was created"
-                .to_string(),
-        ),
+        Json::Str(if opts.plan {
+            "plan: no verification stage was executed and no run journal was created".to_string()
+        } else {
+            "dry-run: no verification stage was executed and no run journal was created".to_string()
+        }),
     );
     Ok(Json::Obj(plan))
 }
@@ -831,6 +1377,8 @@ struct Session {
     journal_file: Option<File>,
     resource_sampler: crate::tools::proc::ResourceSampler,
     stall_announced: bool,
+    attribution_phases: BTreeMap<String, Vec<Json>>,
+    attribution_source: Option<String>,
 }
 
 impl Session {
@@ -871,7 +1419,31 @@ impl Session {
             journal_file,
             resource_sampler: crate::tools::proc::ResourceSampler::new(),
             stall_announced: false,
+            attribution_phases: BTreeMap::new(),
+            attribution_source: None,
         }
+    }
+
+    fn attribution_phase_durations(&self) -> BTreeMap<String, f64> {
+        let mut durations = BTreeMap::new();
+        for (phase, entries) in &self.attribution_phases {
+            let total: f64 = entries
+                .iter()
+                .filter_map(|entry| entry.get("elapsed_ms").and_then(Json::as_f64))
+                .sum();
+            if total > 0.0 {
+                durations.insert(phase.clone(), round3(total));
+            }
+        }
+        durations
+    }
+
+    fn record_attribution_entry(&mut self, phase: Phase, entry: Json, source: &str) {
+        self.attribution_phases
+            .entry(phase.as_str().to_string())
+            .or_default()
+            .push(entry);
+        self.attribution_source = Some(source.to_string());
     }
 
     fn elapsed_ms(&self) -> f64 {
@@ -1173,6 +1745,7 @@ fn run_claim_worker(
             break;
         }
         let mut from_cache = false;
+        let started = Instant::now();
         let result = if let Some(cached) = resume_cache.get(&role.role) {
             if cached_role_still_valid(role, &opts.repo_root, cached) {
                 from_cache = true;
@@ -1183,11 +1756,13 @@ fn run_claim_worker(
         } else {
             validate_claim_role(&claim, role, &opts.repo_root)
         };
+        let role_elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
         let _ = tx.send(WorkerMsg::ClaimRole {
             index,
             total,
             result: result.clone(),
             from_cache,
+            elapsed_ms: role_elapsed_ms,
         });
         results.push(result);
         if delay_ms > 0 {
@@ -1233,13 +1808,19 @@ fn run_task_worker(
     ];
     let total = phases.len() as u64;
     let mut completed = 0u64;
+    let mut last_mark = Instant::now();
     // The summary function performs the real reads; phase notes are emitted
-    // around each actual data-source step inside task_summary.
+    // around each actual data-source step inside task_summary. Elapsed time is
+    // measured between real step callbacks.
     let summary = task_summary_with_observer(
         &opts.repo_root,
         &target.target,
-        &mut |step_index, detail, extra| {
+        &mut |step_index, detail, mut extra| {
             completed = step_index as u64;
+            let now = Instant::now();
+            let elapsed_ms = now.duration_since(last_mark).as_secs_f64() * 1000.0;
+            last_mark = now;
+            extra.insert("elapsed_ms".to_string(), Json::Num(round3(elapsed_ms)));
             let _ = tx.send(WorkerMsg::PhaseNote {
                 phase: if step_index <= 1 {
                     Phase::LoadSemantics
@@ -1279,7 +1860,9 @@ fn run_bundle_worker(
         let _ = tx.send(WorkerMsg::Failed("bundle target has no path".to_string()));
         return;
     };
+    let started = Instant::now();
     let check = check_evidence_bundle(opts.repo_root.as_path(), path);
+    let bundle_elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
     let _ = tx.send(WorkerMsg::PhaseNote {
         phase: Phase::ResolveDependencies,
         event: "phase.completed".to_string(),
@@ -1293,6 +1876,10 @@ fn run_bundle_worker(
         extra_metrics: {
             let mut metrics = BTreeMap::new();
             metrics.insert("bundle_check".to_string(), check.clone());
+            metrics.insert(
+                "elapsed_ms".to_string(),
+                Json::Num(round3(bundle_elapsed_ms)),
+            );
             metrics
         },
     });
@@ -1772,7 +2359,7 @@ fn build_verify_renderer(renderer_opts: RenderOptions, opts: &VerifyOptions) -> 
 
 pub fn verify_cli(opts: VerifyOptions, input: &str) -> i32 {
     let renderer_opts = opts.render_options();
-    if opts.dry_run {
+    if opts.dry_run || opts.plan {
         let mut renderer = build_verify_renderer(renderer_opts, &opts);
         match build_plan(&opts, input) {
             Ok(plan) => {
@@ -2190,6 +2777,26 @@ pub fn execute_verification(
                         format!("{:.3}", stage_result.millis()),
                         stage_result.stage.measurement()
                     );
+                    let mut attribution_entry = BTreeMap::new();
+                    attribution_entry.insert(
+                        "stage".into(),
+                        Json::Str(stage_result.stage.name().to_string()),
+                    );
+                    attribution_entry.insert(
+                        "elapsed_ms".into(),
+                        Json::Num(round3(stage_result.millis())),
+                    );
+                    attribution_entry
+                        .insert("outcome".into(), Json::Str(outcome_label.to_string()));
+                    attribution_entry.insert(
+                        "measure".into(),
+                        Json::Str(stage_result.stage.measurement().to_string()),
+                    );
+                    session.record_attribution_entry(
+                        phase,
+                        Json::Obj(attribution_entry),
+                        "refcheck::diagnose_with_control stage elapsed_ms",
+                    );
                     let mut extra = BTreeMap::new();
                     extra.insert(
                         "stage".into(),
@@ -2251,6 +2858,7 @@ pub fn execute_verification(
                     total,
                     result,
                     from_cache,
+                    elapsed_ms,
                 }) => {
                     claim_total = total as u64;
                     claim_processed += 1;
@@ -2260,6 +2868,23 @@ pub fn execute_verification(
                         cache_misses += 1;
                     }
                     let state = result.state.clone();
+                    let role_phase = if index == 0 && claim_total > 1 {
+                        Phase::ResolveDependencies
+                    } else {
+                        Phase::DischargeObligations
+                    };
+                    session.record_attribution_entry(
+                        role_phase,
+                        Json::object([
+                            ("stage", Json::Str(result.role.clone())),
+                            ("kind", Json::Str(result.kind.clone())),
+                            ("elapsed_ms", Json::Num(round3(elapsed_ms))),
+                            ("state", Json::Str(state.clone())),
+                            ("from_cache", Json::Bool(from_cache)),
+                            ("measure", Json::Str("claim-role-validator".to_string())),
+                        ]),
+                        "claim role validation wall time",
+                    );
                     let detail = format!(
                         "role {} kind={} state={} {}",
                         result.role,
@@ -2276,6 +2901,7 @@ pub fn execute_verification(
                     extra.insert("role".into(), Json::Str(result.role.clone()));
                     extra.insert("role_state".into(), Json::Str(state.clone()));
                     extra.insert("from_cache".into(), Json::Bool(from_cache));
+                    extra.insert("role_elapsed_ms".into(), Json::Num(round3(elapsed_ms)));
                     let progress = Progress::measured(
                         claim_processed.min(claim_total),
                         claim_total,
@@ -2288,11 +2914,7 @@ pub fn execute_verification(
                     } else {
                         "obligation.checked"
                     };
-                    let phase = if index == 0 && claim_total > 1 {
-                        Phase::ResolveDependencies
-                    } else {
-                        Phase::DischargeObligations
-                    };
+                    let phase = role_phase;
                     session.emit(
                         event_kind,
                         phase,
@@ -2325,6 +2947,24 @@ pub fn execute_verification(
                     progress,
                     extra_metrics,
                 }) => {
+                    if let Some(Json::Num(elapsed_ms)) = extra_metrics.get("elapsed_ms") {
+                        session.record_attribution_entry(
+                            phase,
+                            Json::object([
+                                (
+                                    "stage",
+                                    Json::Str(
+                                        obligation_id
+                                            .clone()
+                                            .unwrap_or_else(|| "phase-step".to_string()),
+                                    ),
+                                ),
+                                ("elapsed_ms", Json::Num(round3(*elapsed_ms))),
+                                ("detail", Json::Str(detail.clone())),
+                            ]),
+                            "worker observed phase-step wall time",
+                        );
+                    }
                     task_steps_done = task_steps_done.max(progress.completed.unwrap_or(0));
                     let eta = session.live_eta(&progress);
                     session.emit(
@@ -2505,6 +3145,7 @@ pub fn execute_verification(
         let _ = session.store.update_meta(&session.paths, &session.meta);
         let _ = session.store.write_result(&session.paths, &pause_doc);
         session.renderer.on_pause(&pause_doc);
+        let phase_durations = session.attribution_phase_durations();
         record_profile(
             &mut profiles,
             &profiles_path,
@@ -2513,6 +3154,10 @@ pub fn execute_verification(
             false,
             Some("paused"),
             initial_estimate.point_ms,
+            peak_memory_bytes,
+            phase_durations,
+            Some(cache_hits),
+            Some(cache_misses),
         );
         return Ok(RunOutcome::Paused(pause_doc));
     }
@@ -2556,6 +3201,18 @@ pub fn execute_verification(
             .renderer
             .on_diagnostic("error", &format!("renderer degraded: {error}"));
     }
+    let construction_method = execution_plan::construction_method_json(
+        &opts.repo_root,
+        target.kind.as_str(),
+        &target.target,
+    );
+    let resource_attribution = execution_plan::attribution_json(
+        &session.attribution_phases,
+        session.attribution_source.as_deref(),
+        construction_method,
+        peak_memory_bytes,
+    );
+    report.resource_attribution = resource_attribution.clone();
 
     // Emit the final verdict event, then close and hash the journal. The
     // event's top-level metrics carry the telemetry snapshot; replay uses it
@@ -2614,6 +3271,7 @@ pub fn execute_verification(
         Json::Obj(obligations)
     });
     verdict_metrics.insert("verdict".into(), Json::Obj(verdict_summary));
+    verdict_metrics.insert("resource_attribution".into(), resource_attribution);
     let final_progress = Progress::measured(
         match target.kind {
             TargetKind::Certificate => cert_stage_index.min(cert_total),
@@ -2792,10 +3450,15 @@ pub fn execute_verification(
         success,
         error_code.as_deref(),
         initial_estimate.point_ms,
+        report.peak_memory_bytes,
+        session.attribution_phase_durations(),
+        Some(report.cache_reuse.hits),
+        Some(report.cache_reuse.misses),
     );
     Ok(RunOutcome::Completed(report))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn record_profile(
     profiles: &mut ProfileStore,
     path: &Path,
@@ -2804,6 +3467,10 @@ fn record_profile(
     success: bool,
     error_code: Option<&str>,
     predicted_ms: Option<f64>,
+    peak_memory_bytes: Option<u64>,
+    phase_durations_ms: BTreeMap<String, f64>,
+    cache_hits: Option<u64>,
+    cache_misses: Option<u64>,
 ) {
     profiles.record_outcome(
         "verify",
@@ -2815,6 +3482,10 @@ fn record_profile(
             error_code: error_code.map(str::to_string),
             recorded_unix_ms: now_unix_ms(),
             predicted_ms,
+            peak_memory_bytes,
+            phase_durations_ms,
+            cache_hits,
+            cache_misses,
         },
     );
     let _ = profiles.save(path);

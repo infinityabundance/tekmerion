@@ -277,6 +277,7 @@
       }
     },
     "explanation": { "type": ["object", "null"] },
-    "artifact_refs": { "type": ["array", "null"] }
+    "artifact_refs": { "type": ["array", "null"] },
+    "resource_attribution": { "type": ["object", "null"] }
   }
 }

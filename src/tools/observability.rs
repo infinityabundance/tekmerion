@@ -616,6 +616,9 @@ pub struct CompletionReport {
     pub dependencies: Option<Vec<Json>>,
     pub include_explanation: bool,
     pub include_artifact_refs: bool,
+    /// Real per-phase/construction-method/resource-scope attribution when
+    /// measurements exist; explicit null/unavailable otherwise.
+    pub resource_attribution: Json,
 }
 
 impl CompletionReport {
@@ -702,6 +705,7 @@ impl CompletionReport {
             dependencies: None,
             include_explanation: false,
             include_artifact_refs: false,
+            resource_attribution: Json::Null,
         }
     }
 
@@ -1219,6 +1223,10 @@ impl CompletionReport {
             notes.insert(key.clone(), Json::Str(value.clone()));
         }
         map.insert("field_notes".into(), Json::Obj(notes));
+        map.insert(
+            "resource_attribution".into(),
+            self.resource_attribution.clone(),
+        );
         Json::Obj(map)
     }
 
@@ -1861,16 +1869,61 @@ impl Renderer for HumanRenderer {
     fn on_json_document(&mut self, document: &Json) -> Result<(), String> {
         let schema = document.get("schema").and_then(Json::as_str).unwrap_or("");
         match schema {
-            "tekmerion.verification-plan/1" => {
+            "tekmerion.verification-plan/1" | "tekmerion.execution-plan/1" => {
                 let mut out = String::new();
+                let plan_mode = document
+                    .get("mode")
+                    .and_then(Json::as_str)
+                    .unwrap_or("dry-run");
                 out.push_str(&format!(
-                    "verification plan (dry-run): target {} ({})\n",
+                    "verification plan ({}): target {} ({})\n",
+                    plan_mode,
                     document.get("target").and_then(Json::as_str).unwrap_or("?"),
                     document
                         .get("target_kind")
                         .and_then(Json::as_str)
                         .unwrap_or("?")
                 ));
+                if let Some(duration) = document.get("estimated_duration") {
+                    out.push_str(&format!(
+                    "  estimated_duration: available={} total_ms={} remaining_ms={} confidence={}\n",
+                    duration
+                        .get("available")
+                        .and_then(Json::as_bool)
+                        .map(|b| b.to_string())
+                        .unwrap_or_else(|| "?".to_string()),
+                    json::encode(duration.get("total").unwrap_or(&Json::Null)),
+                    json::encode(duration.get("remaining").unwrap_or(&Json::Null)),
+                    duration
+                        .get("confidence")
+                        .and_then(Json::as_str)
+                        .unwrap_or("?")
+                ));
+                }
+                if let Some(memory) = document.get("expected_peak_memory") {
+                    out.push_str(&format!(
+                        "  expected_peak_memory: available={} bytes={} confidence={}\n",
+                        memory
+                            .get("available")
+                            .and_then(Json::as_bool)
+                            .map(|b| b.to_string())
+                            .unwrap_or_else(|| "?".to_string()),
+                        json::encode(memory.get("bytes").unwrap_or(&Json::Null)),
+                        memory
+                            .get("confidence")
+                            .and_then(Json::as_str)
+                            .unwrap_or("?")
+                    ));
+                }
+                if let Some(contract) = document.get("resource_contract") {
+                    out.push_str(&format!(
+                    "  resource_contract: timeout_ms={} memory_limit_bytes={} jobs={} max_attempts={}\n",
+                    json::encode(contract.get("timeout_ms").unwrap_or(&Json::Null)),
+                    json::encode(contract.get("memory_limit_bytes").unwrap_or(&Json::Null)),
+                    json::encode(contract.get("jobs").unwrap_or(&Json::Null)),
+                    json::encode(contract.get("max_attempts").unwrap_or(&Json::Null))
+                ));
+                }
                 out.push_str(&format!(
                     "  input_digest: {}\n  spec_digest: {}\n",
                     document
@@ -2086,6 +2139,12 @@ impl Renderer for JsonRenderer {
         self.stdout.flush().map_err(|e| e.to_string())?;
         Ok(())
     }
+
+    fn on_json_document(&mut self, document: &Json) -> Result<(), String> {
+        writeln!(self.stdout, "{}", json::encode(document)).map_err(|e| e.to_string())?;
+        self.stdout.flush().map_err(|e| e.to_string())?;
+        Ok(())
+    }
 }
 
 /// NDJSON presentation: every execution event is one JSON line on stdout,
@@ -2143,6 +2202,12 @@ impl Renderer for NdjsonRenderer {
 
     fn on_pause(&mut self, pause: &Json) -> Result<(), String> {
         writeln!(self.stdout, "{}", json::encode(pause)).map_err(|e| e.to_string())?;
+        self.stdout.flush().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    fn on_json_document(&mut self, document: &Json) -> Result<(), String> {
+        writeln!(self.stdout, "{}", json::encode(document)).map_err(|e| e.to_string())?;
         self.stdout.flush().map_err(|e| e.to_string())?;
         Ok(())
     }

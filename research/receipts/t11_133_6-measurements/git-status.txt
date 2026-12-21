@@ -1,0 +1,17 @@
+ M schemas/tekmerion.completion-report.v1.json
+ M schemas/tekmerion.run-profile.v1.json
+ M schemas/tekmerion.runtime-estimate.v1.json
+ M src/bin/tekmerion.rs
+ M src/tools/cli_contract.rs
+ M src/tools/cli_discovery.rs
+ M src/tools/cli_support.rs
+ M src/tools/estimator.rs
+ M src/tools/mod.rs
+ M src/tools/observability.rs
+ M src/tools/verify.rs
+?? research/receipts/t11_133_6-measurements/
+?? research/receipts/t11_133_6_plan_estimator.md
+?? schemas/tekmerion.execution-plan.v1.json
+?? schemas/tekmerion.verification-plan.v1.json
+?? src/tools/execution_plan.rs
+?? tests/t11_133_6_plan_estimator.rs

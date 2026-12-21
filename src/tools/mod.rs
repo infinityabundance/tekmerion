@@ -104,6 +104,7 @@ pub mod evidence_store;
 pub mod evidence_util;
 pub mod evidence_withholding;
 pub mod execution_event;
+pub mod execution_plan;
 pub mod exit;
 pub mod experiment_freeze;
 pub mod experiment_identity;

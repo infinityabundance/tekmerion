@@ -489,6 +489,10 @@ pub struct OutputControl {
     pub explain: bool,
     pub jobs: Option<u64>,
     pub max_attempts: Option<u64>,
+    /// Internal: pre-execution plans are read-only unless --artifact-ref is
+    /// given, so truncation markers must not materialise artifacts in the state
+    /// directory.
+    pub suppress_artifact_writes: bool,
 }
 
 impl OutputControl {
@@ -1198,7 +1202,25 @@ const COMPLETION_REPORT_FIELDS: &[&str] = &[
     "next_actions",
     "explanation",
     "artifact_refs",
-    // dry-run plan fields accepted for verify --dry-run
+    "resource_attribution",
+    // pre-execution plan fields accepted for verify --plan/--dry-run
+    "schema_version",
+    "mode",
+    "read_only",
+    "executed",
+    "estimated_duration",
+    "expected_peak_memory",
+    "budget_exceed_likelihood",
+    "cache_benefit",
+    "most_expensive_remaining_dependency",
+    "new_constructions",
+    "existing_evidence_available",
+    "independent_checker_available",
+    "per_phase_cost",
+    "resource_contract",
+    "signals",
+    "calibration",
+    "protocol_version",
     "input_digest",
     "spec_digest",
     "phases",
@@ -1603,6 +1625,16 @@ pub fn bound_payload(
     limit: Option<usize>,
     state_dir: &Path,
 ) -> Vec<u8> {
+    bound_payload_with(payload, format, limit, state_dir, true)
+}
+
+pub fn bound_payload_with(
+    payload: Vec<u8>,
+    format: OutputFormat,
+    limit: Option<usize>,
+    state_dir: &Path,
+    allow_artifact: bool,
+) -> Vec<u8> {
     let Some(limit) = limit else {
         return payload;
     };
@@ -1615,7 +1647,11 @@ pub fn bound_payload(
         OutputFormat::Json => "json",
         OutputFormat::Ndjson => "ndjson",
     };
-    let (path, _sha, _bytes) = write_artifact(state_dir, "output", extension, &payload);
+    let (path, _sha, _bytes) = if allow_artifact {
+        write_artifact(state_dir, "output", extension, &payload)
+    } else {
+        (None, digest.clone(), payload.len() as u64)
+    };
     marker_bytes(format, limit, payload.len(), &digest, path.as_deref())
 }
 
@@ -1625,7 +1661,13 @@ pub fn emit_payload(
     control: &OutputControl,
     state_dir: &Path,
 ) -> Result<(), StructuredError> {
-    let bounded = bound_payload(payload, format, control.max_output_bytes, state_dir);
+    let bounded = bound_payload_with(
+        payload,
+        format,
+        control.max_output_bytes,
+        state_dir,
+        !control.suppress_artifact_writes,
+    );
     if let Some(output) = &control.output {
         let path = PathBuf::from(output);
         if let Some(parent) = path.parent() {
@@ -1875,6 +1917,11 @@ pub fn ai_contract_json() -> Json {
             "verify, check",
         ),
         (
+            "--plan",
+            "verify/check only: emit the read-only pre-execution execution plan (tekmerion.execution-plan/1) with calibrated predictions, signals and resource contract; never executes verification or writes run state",
+            "verify, check",
+        ),
+        (
             "--timeout",
             "verify/check only: cooperative time budget (ms/s); other commands refuse it as unknown option (invalid-input)",
             "verify, check (inherited by runs resume)",
@@ -2016,6 +2063,7 @@ pub fn ai_contract_json() -> Json {
         }
         if command == "verify" || command == "check" {
             flags.push("--dry-run");
+            flags.push("--plan");
             flags.push("--timeout");
             flags.push("--memory-limit");
         }
@@ -2175,11 +2223,12 @@ impl ContractRenderer {
         if !raw_stderr.is_empty() {
             let stderr_payload = if let Some(limit) = self.control.max_output_bytes {
                 if raw_stderr.len() > limit {
-                    bound_payload(
+                    bound_payload_with(
                         raw_stderr,
                         OutputFormat::Human,
                         Some(limit),
                         &self.state_dir,
+                        !self.control.suppress_artifact_writes,
                     )
                 } else {
                     raw_stderr

@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use crate::tools::cli_discovery;
 use crate::tools::coverage;
-use crate::tools::estimator::ProfileStore;
+use crate::tools::estimator::{evaluate_heldout, ProfileStore};
 use crate::tools::execution_event::{
     derive_run_id, now_unix_ms, Confidence, ExecutionEvent, Phase, Progress, Resources, RunStore,
     DEFAULT_STATE_DIR, EVENT_QUEUE_CAPACITY, EXECUTION_EVENT_SCHEMA,
@@ -55,6 +55,7 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
             "--state-dir <dir>",
             "--repo <dir>",
             "--dry-run",
+            "--plan",
             "--cache-explain",
             "--pause-after <stage|role|phase>",
             "--stall-ms <ms>",
@@ -70,7 +71,7 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
     (
         "check",
         "Authoritative evidence/certificate/claim checking entry point; exact alias of `verify` (same execution path, verdict and exit codes).",
-        &["<target>", "--format <human|json|ndjson>", "--json", "--ndjson", "--summary", "--fields <a,b>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--since <seq|nms|ns>", "--artifact-ref", "--explain", "--schema", "--non-interactive", "--offline", "--reproducible", "--jobs <1>", "--max-attempts <1>", "--kind <auto|certificate|claim|task|evidence-bundle>", "--state-dir <dir>"],
+        &["<target>", "--format <human|json|ndjson>", "--json", "--ndjson", "--summary", "--fields <a,b>", "--detail <compact|full>", "--max-output-bytes <N>", "--output <path>", "--since <seq|nms|ns>", "--artifact-ref", "--explain", "--schema", "--non-interactive", "--offline", "--reproducible", "--jobs <1>", "--max-attempts <1>", "--kind <auto|certificate|claim|task|evidence-bundle>", "--state-dir <dir>", "--dry-run", "--plan"],
     ),
     (
         "explain",
@@ -231,6 +232,16 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
             "tekmerion.runtime-estimate/1",
             "schemas/tekmerion.runtime-estimate.v1.json",
             "internal",
+        ),
+        (
+            "tekmerion.execution-plan/1",
+            "schemas/tekmerion.execution-plan.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.verification-plan/1",
+            "schemas/tekmerion.verification-plan.v1.json",
+            "output",
         ),
         (
             "tekmerion.run-profile/1",
@@ -475,7 +486,7 @@ pub fn render_capabilities_human() -> String {
     out.push_str("exit codes: verified/ok=0 disproved=1 invalid=2 not-found=3 unknown-command=4 unsupported/refused=5 inconclusive=6 interrupted=7 resource-exhausted=8 internal=70\n");
     out.push_str("ai-native flags: --json --ndjson --schema --summary --fields <a,b> --detail <compact|full> --max-output-bytes <N> --output <path> --limit <N> --cursor <token> --since <seq|time> --artifact-ref --non-interactive --offline --reproducible --jobs <1> --max-attempts <1> --explain\n");
     out.push_str("outcome classes: VERIFIED, CONDITIONAL (reserved, producible=false), DISPROVED, INCONCLUSIVE, UNSUPPORTED, RESOURCE_EXHAUSTED, INTERRUPTED, INVALID_EVIDENCE, INVALID_INPUT, INTERNAL_ERROR (schema tekmerion.outcome-taxonomy/1)\n");
-    out.push_str("schemas: schemas/tekmerion.execution-event.v1.json, completion-report, runtime-estimate, run-profile, config, coverage-dashboard, doctor, capabilities-cli, api-request, api-response, outcome-taxonomy\n");
+    out.push_str("schemas: schemas/tekmerion.execution-event.v1.json, completion-report, runtime-estimate, execution-plan, verification-plan, run-profile, config, coverage-dashboard, doctor, capabilities-cli, api-request, api-response, outcome-taxonomy\n");
     out
 }
 
@@ -554,6 +565,7 @@ pub fn stats_json(store: &RunStore) -> Result<Json, String> {
     map.insert("runs".into(), Json::Obj(run_stats));
     map.insert("profiles".into(), Json::Arr(profile_items));
     map.insert("profile_samples".into(), Json::Num(total_samples as f64));
+    map.insert("calibration_evaluation".into(), evaluate_heldout(&profiles));
     Ok(Json::Obj(map))
 }
 
