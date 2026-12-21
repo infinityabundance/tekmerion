@@ -1,0 +1,29 @@
+src/bin/cegis.rs:28:    Term::var(width, name).expect("canonical variable name")
+src/bin/cegis.rs:32:    Term::add(left, right).expect("equal widths")
+src/bin/cegis.rs:36:    Term::eq(left, right).expect("equal widths")
+src/bin/provenance_tokens.rs:33:        .unwrap_or_else(|| panic!("missing {name}"));
+src/bin/provenance_tokens.rs:36:        .unwrap_or_else(|| panic!("missing value for {name}"))
+src/bin/provenance_tokens.rs:60:    fs::create_dir_all(&emit_dir).expect("create emit dir");
+src/bin/provenance_tokens.rs:62:    let audit_bytes = fs::read(&audit_path).expect("read audit");
+src/bin/provenance_tokens.rs:63:    let audit = json::parse(&audit_bytes).expect("parse audit");
+src/bin/provenance_tokens.rs:69:        .expect("audit tasks")
+src/bin/provenance_tokens.rs:71:        let task = entry.get("task").and_then(Json::as_str).expect("task");
+src/bin/provenance_tokens.rs:75:            .expect("own_upstream");
+src/bin/provenance_tokens.rs:79:            .expect("answer_sha256");
+src/bin/provenance_tokens.rs:86:        .expect("read coverage")
+src/bin/provenance_tokens.rs:99:    for line in fs::read_to_string(&extra_path).expect("read extra").lines() {
+src/bin/provenance_tokens.rs:127:        let status = command.status().expect("run emitter");
+src/bin/provenance_tokens.rs:129:            panic!("emit failed for {task}");
+src/bin/provenance_tokens.rs:131:        let bytes = fs::read(&out).expect("read emitted answer");
+src/bin/provenance_tokens.rs:135:        let (up_arch, up_name) = up_rel.split_once('/').expect("own_upstream arch/name");
+src/bin/provenance_tokens.rs:138:            .unwrap_or_else(|e| panic!("{}: {e}", up_path.display()));
+src/bin/provenance_tokens.rs:161:    fs::write(&out_path, csv).expect("write csv");
+src/bin/tekmerion.rs:1547:                .unwrap_or_else(|_| fs::File::create(&log_path).unwrap()),
+src/bin/holes.rs:33:    Term::var(width, name).expect("canonical variable name")
+src/bin/holes.rs:37:    Term::eq(left, right).expect("equal widths")
+src/bin/holes.rs:41:    Term::add(left, right).expect("equal widths")
+src/bin/holes.rs:45:    Term::sub(left, right).expect("equal widths")
+src/bin/holes.rs:120:        .expect("the fixture names its theorem step")
+src/bin/holes.rs:125:        .expect("the fixture names its theorem step")
+src/bin/holes.rs:138:    let largest = *BUDGETS.last().expect("at least one budget");
+src/bin/holes.rs:187:        .expect("the channel goal is in the pilot list");

@@ -1,0 +1,37 @@
+tests/xcii175_remainder.rs:267:    let emit_source = include_str!("../src/tools/emit.rs");
+tests/native.rs:854:        ("native/mod.rs", include_str!("../src/native/mod.rs")),
+tests/native.rs:855:        ("native/logic.rs", include_str!("../src/native/logic.rs")),
+tests/native.rs:858:            include_str!("../src/native/bitblast.rs"),
+tests/native.rs:860:        ("native/lrat.rs", include_str!("../src/native/lrat.rs")),
+tests/native.rs:861:        ("native/cert.rs", include_str!("../src/native/cert.rs")),
+tests/native.rs:862:        ("native/check.rs", include_str!("../src/native/check.rs")),
+tests/xcii217_ablation_deconfounded.rs:220:    let source = include_str!("../src/tools/arith_derive/ablation.rs");
+tests/xcii217_ablation_deconfounded.rs:342:    let source = include_str!("../src/tools/arith_derive/ablation.rs");
+tests/xcii199_inner_witness.rs:143:    let source = include_str!("../src/tools/emit.rs");
+tests/xcii219_solver_claim.rs:78:    let source = include_str!("../src/tools/arith_derive/solve.rs");
+tests/checker_independence.rs:18:const CHECK: &str = include_str!("../src/tools/arith_derive/check.rs");
+tests/checker_independence.rs:19:const MOD: &str = include_str!("../src/tools/arith_derive/mod.rs");
+tests/checker_independence.rs:20:const EXACT_INT: &str = include_str!("../src/tools/arith_derive/exact_int.rs");
+tests/checker_independence.rs:21:const EXPR: &str = include_str!("../src/tools/arith_derive/expr.rs");
+tests/checker_independence.rs:22:const CERTIFICATION: &str = include_str!("../src/tools/arith_derive/certification.rs");
+tests/checker_independence.rs:23:const LIFT: &str = include_str!("../src/tools/arith_derive/lift.rs");
+tests/checker_independence.rs:24:const ELIMINATE: &str = include_str!("../src/tools/arith_derive/eliminate.rs");
+tests/checker_independence.rs:25:const SUM: &str = include_str!("../src/tools/arith_derive/sum.rs");
+tests/checker_independence.rs:26:const DEFECT: &str = include_str!("../src/tools/arith_derive/defect.rs");
+tests/xcii214_body_stepper.rs:340:    let source = include_str!("../src/tools/emit.rs");
+tests/xcii213_body_conjuncts.rs:359:    let source = include_str!("../src/tools/emit.rs");
+tests/xcii176_symbolic_weights.rs:391:    let emit_source = include_str!("../src/tools/emit.rs");
+tests/native_semantics.rs:1069:        ("native/check.rs", include_str!("../src/native/check.rs")),
+tests/native_semantics.rs:1070:        ("native/cert.rs", include_str!("../src/native/cert.rs")),
+tests/native_semantics.rs:1071:        ("native/lrat.rs", include_str!("../src/native/lrat.rs")),
+tests/native_semantics.rs:1074:            include_str!("../src/native/bitblast.rs"),
+tests/native_semantics.rs:1076:        ("native/logic.rs", include_str!("../src/native/logic.rs")),
+tests/native_semantics.rs:1092:    let mod_src = include_str!("../src/native/mod.rs");
+tests/native_semantics.rs:1106:    let check_src = include_str!("../src/native/check.rs");
+tests/tools_arith_derive.rs:4869:    let source = include_str!("../src/tools/emit.rs");
+tests/xcii200_stability.rs:17:    let source = include_str!("../src/tools/emit.rs");
+tests/xcii200_stability.rs:34:    let source = include_str!("../src/tools/emit.rs");
+tests/t11_131_7h_experiments_batch3.rs:1169:    let source = include_str!("../src/tools/classify_reserve.rs");
+tests/xcii212_wiring.rs:217:    let source = include_str!("../src/tools/emit.rs");
+tests/xcii178_apply_decomposition.rs:149:    let emit_source = include_str!("../src/tools/emit.rs");
+tests/xcii178_apply_decomposition.rs:234:    let emit_source = include_str!("../src/tools/emit.rs");

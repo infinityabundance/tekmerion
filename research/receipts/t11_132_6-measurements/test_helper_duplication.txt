@@ -1,0 +1,115 @@
+tests/t11_131_6f_template_provenance_sealed_reports.rs:25:fn repo_root() -> PathBuf {
+tests/t11_131_6f_template_provenance_sealed_reports.rs:33:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_6f_template_provenance_sealed_reports.rs:44:fn copy_dir(source: &Path, destination: &Path) {
+tests/t11_132_5_python_independence.rs:20:fn repo_root() -> PathBuf {
+tests/dev_corpus_mont_test_constructor.rs:21:fn repo_root() -> PathBuf {
+tests/dev_corpus_mont_test_constructor.rs:29:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_7h_support/mod.rs:13:pub fn repo_root() -> PathBuf {
+tests/t11_131_7h_support/mod.rs:34:pub fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_7h_support/mod.rs:83:pub fn run_bin(name: &str, args: &[&str], cwd: &Path, envs: &[(&str, &str)]) -> Output {
+tests/t11_131_8b_support/mod.rs:17:pub fn repo_root() -> PathBuf {
+tests/t11_131_8b_support/mod.rs:102:pub fn run_bin(name: &str, args: &[String]) -> Run {
+tests/t11_131_8b_support/mod.rs:106:pub fn run_bin_in(name: &str, args: &[String], cwd: &Path, envs: &[(&str, &str)]) -> Run {
+tests/t11_133_6_plan_estimator.rs:18:fn repo_root() -> PathBuf {
+tests/t11_133_6_plan_estimator.rs:26:fn temp_dir(label: &str) -> PathBuf {
+tests/xcii230_selector_invariance.rs:48:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_132_6_rust_quality.rs:45:fn repo_root() -> PathBuf {
+tests/t11_131_7a_arithmetic_experiment_tools.rs:19:fn repo_root() -> PathBuf {
+tests/t11_131_7a_arithmetic_experiment_tools.rs:27:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_7a_arithmetic_experiment_tools.rs:38:fn copy_dir(source: &Path, destination: &Path) {
+tests/t11_131_7a_arithmetic_experiment_tools.rs:73:fn run_bin(bin: &str, args: &[&str], cwd: &Path, env_root: Option<&Path>) -> Output {
+tests/t11_131_8c_batch/native_arith_check.rs:84:fn run_binary(args: &[&str]) -> Run {
+tests/t11_131_7e_boundary_access_dev_prototypes.rs:22:fn repo_root() -> PathBuf {
+tests/t11_131_7e_boundary_access_dev_prototypes.rs:30:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_7e_boundary_access_dev_prototypes.rs:56:fn run_bin_with(name: &str, args: &[&str], cwd: &Path, env: &[(&str, &str)]) -> Output {
+tests/t11_131_7e_boundary_access_dev_prototypes.rs:68:fn run_bin(name: &str, args: &[&str], cwd: &Path) -> Output {
+tests/t11_131_7e_boundary_access_dev_prototypes.rs:92:fn copy_dir(src: &Path, dst: &Path) {
+tests/xcii232_lint_gate.rs:99:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_132_4_port_acceptance.rs:22:fn repo_root() -> PathBuf {
+tests/t11_131_8a_support/mod.rs:17:pub fn repo_root() -> PathBuf {
+tests/t11_131_8a_support/mod.rs:97:pub fn run_bin(name: &str, args: &[String]) -> Run {
+tests/t11_131_8a_support/mod.rs:101:pub fn run_bin_in(name: &str, args: &[String], cwd: &Path, envs: &[(&str, &str)]) -> Run {
+tests/t11_131_8a_support/mod.rs:144:pub fn copy_dir(source: &Path, destination: &Path) {
+tests/xcii218_sealed_targets.rs:131:fn temp_dir(tag: &str) -> PathBuf {
+tests/xcii227_strata.rs:88:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_7f_support/mod.rs:16:pub fn repo_root() -> PathBuf {
+tests/t11_131_7f_support/mod.rs:24:pub fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_7f_support/mod.rs:121:pub fn run_bin(name: &str, args: &[&str], cwd: &Path, envs: &[(&str, &str)]) -> Output {
+tests/t11_131_7f_support/mod.rs:125:pub fn run_bin_with_path(
+tests/t11_133_1_cli_discovery.rs:17:fn repo_root() -> PathBuf {
+tests/t11_133_1_cli_discovery.rs:25:fn temp_dir(label: &str) -> PathBuf {
+tests/t11_131_8c_support/mod.rs:24:pub fn repo_root() -> PathBuf {
+tests/t11_131_8c_support/mod.rs:95:pub fn run_bin(name: &str, args: &[String]) -> Run {
+tests/t11_131_8c_support/mod.rs:99:pub fn run_bin_in(name: &str, args: &[String], cwd: &Path, envs: &[(&str, &str)]) -> Run {
+tests/t11_131_8c_support/mod.rs:160:pub fn copy_dir(source: &Path, destination: &Path) {
+tests/t11_131_7c_arithmetic_lattice_policy_tools.rs:18:fn repo_root() -> PathBuf {
+tests/t11_131_7c_arithmetic_lattice_policy_tools.rs:26:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_7c_arithmetic_lattice_policy_tools.rs:37:fn copy_dir(source: &Path, destination: &Path) {
+tests/t11_131_7c_arithmetic_lattice_policy_tools.rs:84:fn run_bin_clean(bin: &str, args: &[&str], cwd: &Path, envs: &[(&str, String)]) -> Output {
+tests/trust_cutset.rs:40:fn run_binary(path: &Path) -> (i32, String) {
+tests/t11_131_7b_report_benchmark_tools.rs:16:fn repo_root() -> PathBuf {
+tests/t11_131_7b_report_benchmark_tools.rs:24:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_7b_report_benchmark_tools.rs:35:fn copy_dir(source: &Path, destination: &Path) {
+tests/t11_131_7b_report_benchmark_tools.rs:70:fn run_bin(bin: &str, args: &[&str], cwd: &Path, envs: &[(&str, String)]) -> Output {
+tests/t11_131_7b_report_benchmark_tools.rs:81:fn run_bin_clean_env(bin: &str, args: &[&str], cwd: &Path, root: Option<&Path>) -> Output {
+tests/t11_130_observability.rs:20:fn repo_root() -> PathBuf {
+tests/t11_130_observability.rs:28:fn temp_dir(label: &str) -> PathBuf {
+tests/obligations.rs:92:fn temp_dir(label: &str) -> PathBuf {
+tests/t11_131_7i_specs_receipts_discovery_tools.rs:20:fn repo_root() -> PathBuf {
+tests/t11_131_7i_specs_receipts_discovery_tools.rs:37:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_7i_specs_receipts_discovery_tools.rs:48:fn copy_dir(source: &Path, destination: &Path) {
+tests/t11_131_7i_specs_receipts_discovery_tools.rs:63:fn run_bin(bin: &str, args: &[&str], cwd: &Path, envs: &[(&str, &str)]) -> Output {
+tests/t11_131_6a_corpus_sealed_tools.rs:18:fn repo_root() -> PathBuf {
+tests/t11_131_6a_corpus_sealed_tools.rs:26:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_6a_corpus_sealed_tools.rs:37:fn copy_dir(source: &Path, destination: &Path) {
+tests/t11_131_6a_corpus_sealed_tools.rs:60:fn run_bin(bin: &str, args: &[&str], env_root: Option<&Path>) -> Output {
+tests/t11_131_2b_evidence_dimensions.rs:30:fn repo_root() -> PathBuf {
+tests/t11_131_2b_evidence_dimensions.rs:63:fn run_bin(name: &str, args: &[&str]) -> RunResult {
+tests/t11_131_2b_evidence_dimensions.rs:149:fn copy_dir(src: &Path, dst: &Path) {
+tests/t11_131_6g_sealed_clean_redteam.rs:19:fn repo_root() -> PathBuf {
+tests/t11_131_6g_sealed_clean_redteam.rs:154:fn copy_dir(source: &Path, target: &Path) {
+tests/t11_132_1_oracle_parity.rs:23:fn repo_root() -> PathBuf {
+tests/t11_131_4_evidence_benchmark_tools.rs:43:fn repo_root() -> PathBuf {
+tests/t11_131_4_evidence_benchmark_tools.rs:55:fn run_bin(bin: &str, args: &[String], cwd: &Path) -> Output {
+tests/t11_133_8_flight_recorder.rs:18:fn repo_root() -> PathBuf {
+tests/t11_133_8_flight_recorder.rs:26:fn temp_dir(label: &str) -> PathBuf {
+tests/t11_133_4_ai_contract.rs:17:fn repo_root() -> PathBuf {
+tests/t11_133_4_ai_contract.rs:25:fn temp_dir(label: &str) -> PathBuf {
+tests/t11_131_6e_mutation_redteam_reserve.rs:24:fn repo_root() -> PathBuf {
+tests/t11_131_6e_mutation_redteam_reserve.rs:32:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_6e_mutation_redteam_reserve.rs:43:fn copy_dir(source: &Path, destination: &Path) {
+tests/t11_133_10_cli_quality.rs:21:fn repo_root() -> PathBuf {
+tests/t11_133_7_obstruction_intelligence.rs:17:fn repo_root() -> PathBuf {
+tests/t11_133_7_obstruction_intelligence.rs:25:fn temp_dir(label: &str) -> PathBuf {
+tests/t11_131_6d_dev_corpus_generators.rs:19:fn repo_root() -> PathBuf {
+tests/t11_131_6d_dev_corpus_generators.rs:27:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_6d_dev_corpus_generators.rs:46:fn run_bin(bin: &str, args: &[String], cwd: &Path) -> Output {
+tests/t11_131_3_measurement_tools.rs:36:fn repo_root() -> PathBuf {
+tests/t11_131_3_measurement_tools.rs:44:fn run_bin(bin: &str, args: &[String], cwd: &Path) -> Output {
+tests/t11_131_3_measurement_tools.rs:104:fn copy_dir_files(src: &Path, dst: &Path) {
+tests/t11_131_6b_mutation_sealed_tools.rs:19:fn repo_root() -> PathBuf {
+tests/t11_131_6b_mutation_sealed_tools.rs:27:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_6b_mutation_sealed_tools.rs:38:fn copy_dir(source: &Path, destination: &Path) {
+tests/t11_131_6b_mutation_sealed_tools.rs:67:fn run_bin_in(bin: &str, args: &[&str], root: &Path, cwd: &Path) -> Output {
+tests/t11_131_6b_mutation_sealed_tools.rs:78:fn run_bin_root(bin: &str, args: &[&str], root: &Path) -> Output {
+tests/t11_133_9_evidence_intelligence.rs:18:fn repo_root() -> PathBuf {
+tests/t11_133_9_evidence_intelligence.rs:26:fn temp_dir(label: &str) -> PathBuf {
+tests/evidence_lifecycle.rs:147:fn temp_dir(name: &str) -> PathBuf {
+tests/t11_131_5_governance_tools.rs:39:fn copy_dir(source: &Path, destination: &Path) {
+tests/t11_131_5_governance_tools.rs:52:fn run_bin(name: &str, args: &[&str], cwd: &Path) -> Output {
+tests/xcii228_sealed_freeze.rs:98:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs:24:fn repo_root() -> PathBuf {
+tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs:32:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs:57:fn run_bin(name: &str, args: &[&str], cwd: &Path) -> Output {
+tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs:128:fn copy_dir(source: &Path, destination: &Path) {
+tests/sealed_bench.rs:62:fn copy_dir(from: &Path, to: &Path) {
+tests/t11_133_3_presentation_progress.rs:29:fn repo_root() -> PathBuf {
+tests/t11_133_3_presentation_progress.rs:37:fn temp_dir(label: &str) -> PathBuf {
+tests/t11_131_2a_reference_api_core.rs:23:fn repo_root() -> PathBuf {
+tests/t11_131_2a_reference_api_core.rs:47:fn run_bin(name: &str, args: &[&str]) -> RunResult {
+tests/t11_131_6c_remaining_tools.rs:20:fn repo_root() -> PathBuf {
+tests/t11_131_6c_remaining_tools.rs:28:fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_6c_remaining_tools.rs:39:fn copy_dir(source: &Path, destination: &Path) {
+tests/t11_131_7g_support/mod.rs:11:pub fn repo_root() -> PathBuf {
+tests/t11_131_7g_support/mod.rs:28:pub fn temp_dir(tag: &str) -> PathBuf {
+tests/t11_131_7g_support/mod.rs:69:pub fn run_bin(name: &str, args: &[&str], cwd: &Path, envs: &[(&str, &str)]) -> Output {

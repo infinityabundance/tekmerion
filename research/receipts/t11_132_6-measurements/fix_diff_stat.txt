@@ -1,0 +1,7 @@
+ research/rust-port-inventory.json |  6 ++--
+ research/rust-port-inventory.md   |  2 +-
+ src/bin/tekmerion.rs              | 21 ++++++++---
+ src/tools/postcond.rs             |  4 ++-
+ src/tools/redteam_common.rs       | 20 +++++++++--
+ src/tools/sealed_clean_image.rs   | 75 +++++++++++++++++++++++++++++----------
+ 6 files changed, 97 insertions(+), 31 deletions(-)

@@ -1,0 +1,5 @@
+clippy_version=clippy 0.1.98 (88d9e12ae1 2026-08-18)
+clippy_summary_error=1
+clippy_error_lints=7
+clippy_summary_warnings=generated 1007 warnings
+cargo_test_lib_warnings=`tekmerion` (lib) generated 213 warnings

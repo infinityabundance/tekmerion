@@ -6,15 +6,17 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use crate::tools::library_trust_guard;
 use crate::tools::py_json::{self, ParseOptions, J};
 use crate::tools::sealed_common;
 use crate::tools::sha256;
+use crate::tools::subprocess::{self, SubprocessOptions};
 
 pub const PROTOCOL: &str = "tekmerion-sealed-clean-image";
 pub const MANIFEST_PROTOCOL: &str = "tekmerion-sealed-clean-image-manifest";
+pub const OCAML_TOOL_TIMEOUT_MS: u64 = 30_000;
+pub const OCAML_OBJINFO_MAX_OUTPUT_BYTES: usize = 64 * 1024 * 1024;
 
 pub const PROBE_SOURCE: &str = "(* generated deterministic sealed-clean probe module; do not edit *)\nlet module_init_end = Unix.gettimeofday ()\nlet () = Printf.eprintf \"SEALED_CLEAN_MODULE_INIT_END %.6f\\n%!\" module_init_end\n";
 
@@ -239,17 +241,47 @@ pub fn parse_ocamlobjinfo(text: &str, file_name: &str) -> J {
 }
 
 pub fn ocamlobjinfo(h_dir: &Path, obj: &Path) -> Result<J, String> {
+    ocamlobjinfo_with_timeout(h_dir, obj, OCAML_TOOL_TIMEOUT_MS)
+}
+
+/// Run `ocamlobjinfo` under a bounded timeout and process-group cleanup.
+/// Non-zero exits, timeouts and truncated output are reported as errors rather
+/// than parsed as an incomplete module description.
+pub fn ocamlobjinfo_with_timeout(h_dir: &Path, obj: &Path, timeout_ms: u64) -> Result<J, String> {
     let mut tool = h_dir.join("_opam/bin/ocamlobjinfo");
     if !tool.is_file() {
         tool = h_dir.join("_opam/bin/ocamlobjinfo.opt");
     }
-    let output = Command::new(&tool).arg(obj).output().map_err(|error| {
+    let argv = vec![
+        tool.to_string_lossy().into_owned(),
+        obj.to_string_lossy().into_owned(),
+    ];
+    let options = SubprocessOptions {
+        timeout_ms: Some(timeout_ms),
+        max_output_bytes: OCAML_OBJINFO_MAX_OUTPUT_BYTES,
+        ..SubprocessOptions::default()
+    };
+    let output = subprocess::run(&argv, &options).map_err(|error| {
         format!(
-            "sealed_clean_image: ocamlobjinfo failed for {}: {error}",
-            obj.display()
+            "sealed_clean_image: ocamlobjinfo failed for {}: {}",
+            obj.display(),
+            error.message
         )
     })?;
-    if !output.status.success() {
+    if output.timed_out {
+        return Err(format!(
+            "sealed_clean_image: ocamlobjinfo timed out after {timeout_ms}ms for {}",
+            obj.display()
+        ));
+    }
+    if output.stdout_truncated || output.stderr_truncated {
+        return Err(format!(
+            "sealed_clean_image: ocamlobjinfo output exceeded {} bytes for {}",
+            OCAML_OBJINFO_MAX_OUTPUT_BYTES,
+            obj.display()
+        ));
+    }
+    if !output.success {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(format!(
             "sealed_clean_image: ocamlobjinfo failed for {}: {stderr}",
@@ -504,8 +536,14 @@ pub fn build_image(
     let tool = h_dir.join("_opam/bin/ocamlc");
     let mut ocaml_version = J::Null;
     if tool.is_file() {
-        if let Ok(output) = Command::new(&tool).arg("-version").output() {
-            if output.status.success() {
+        let argv = vec![tool.to_string_lossy().into_owned(), "-version".to_string()];
+        let options = SubprocessOptions {
+            timeout_ms: Some(OCAML_TOOL_TIMEOUT_MS),
+            max_output_bytes: 1024 * 1024,
+            ..SubprocessOptions::default()
+        };
+        if let Ok(output) = subprocess::run(&argv, &options) {
+            if output.success && !output.stdout_truncated {
                 ocaml_version = J::str(String::from_utf8_lossy(&output.stdout).trim().to_string());
             }
         }
@@ -514,10 +552,18 @@ pub fn build_image(
     let mut sorted_inputs: Vec<J> = external_inputs.clone();
     sorted_inputs.sort_by(|a, b| obj_str(a, "path").cmp(obj_str(b, "path")));
 
-    let mut closure_doc: Vec<(String, J)> = Vec::new();
-    for (key, value) in &closure {
-        closure_doc.push((key.clone(), value.clone()));
+    let mut closure_units: Vec<(String, J)> = Vec::new();
+    for (key, info) in &closure {
+        let units = info
+            .get("units")
+            .and_then(J::as_arr)
+            .map(|u| u.len())
+            .unwrap_or(0);
+        closure_units.push((key.clone(), J::int(units as i64)));
     }
+    // Move the closure values into the manifest instead of deep-cloning every
+    // parsed `ocamlobjinfo` document.
+    let closure_doc: Vec<(String, J)> = closure.into_iter().collect();
 
     let mut manifest = J::obj([
         ("protocol", J::str(MANIFEST_PROTOCOL)),
@@ -640,15 +686,6 @@ pub fn build_image(
     fs::write(&meta_out, meta_lines.join("\n"))
         .map_err(|e| format!("{}: {e}", meta_out.display()))?;
 
-    let mut closure_units: Vec<(String, J)> = Vec::new();
-    for (key, info) in &closure {
-        let units = info
-            .get("units")
-            .and_then(J::as_arr)
-            .map(|u| u.len())
-            .unwrap_or(0);
-        closure_units.push((key.clone(), J::int(units as i64)));
-    }
     let summary = J::obj([
         ("arch", J::str(arch.to_string())),
         ("image", J::str(image.to_string_lossy().to_string())),

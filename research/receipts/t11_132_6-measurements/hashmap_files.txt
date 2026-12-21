@@ -1,0 +1,17 @@
+src/tools/answer_self_containment.rs
+src/tools/asm_mutations.rs
+src/tools/concrete_counterexample.rs
+src/tools/emit.rs
+src/tools/engine_prediction.rs
+src/tools/evidence_store.rs
+src/tools/generate_variants.rs
+src/tools/instruction_sim_cache.rs
+src/tools/json.rs
+src/tools/lemma_cache.rs
+src/tools/lrat_trim.rs
+src/tools/mathematical_transaction.rs
+src/tools/math_state_snapshot.rs
+src/tools/postcond.rs
+src/tools/proof_dag.rs
+src/tools/proof_object.rs
+src/tools/receipts_dfs.rs

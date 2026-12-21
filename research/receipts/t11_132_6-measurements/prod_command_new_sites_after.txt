@@ -1,0 +1,142 @@
+src/tools/disasm.rs:200:    let output = Command::new(&argv[0])
+src/tools/disasm.rs:318:    let version = match Command::new(&path).arg("--version").output() {
+src/tools/disasm.rs:585:    let mut command = Command::new(&cmd[0]);
+src/tools/xcii6_generator.rs:474:    let output = Command::new("git")
+src/tools/xcii6_generator.rs:956:    let output = Command::new(&cmd[0])
+src/tools/xcii6_generator.rs:980:    let output = Command::new(&cmd[0])
+src/tools/xcii6_generator.rs:1393:    let output = Command::new(OBJDUMP)
+src/tools/xcii6_generator.rs:1447:    let output = Command::new(GCC)
+src/tools/xcii6_generator.rs:2258:    let pre = Command::new(GCC)
+src/tools/xcii557_pool.rs:150:    let output = Command::new("objdump")
+src/tools/go_addmulvvw_freeze_gate.rs:79:    let status = Command::new(&cmd[0]).args(&cmd[1..]).status();
+src/tools/xcii_widened_generator.rs:440:    let rev = Command::new("git")
+src/tools/xcii_widened_generator.rs:477:    let output = Command::new(OBJDUMP)
+src/tools/xcii_widened_generator.rs:1031:    let output = Command::new(OBJDUMP)
+src/tools/xcii_widened_generator.rs:2325:    let output = Command::new(OBJDUMP)
+src/tools/xcii_widened_generator.rs:2374:    let output = Command::new(GCC)
+src/tools/xcii_widened_generator.rs:2450:    match Command::new(&cmd[0])
+src/tools/xcii_widened_generator.rs:3408:    let pre = Command::new(GCC)
+src/tools/sealed_clean_capture.rs:588:    let mut cmd = Command::new(cap_sh);
+src/tools/sealed_clean_capture.rs:869:    if let Ok(output) = Command::new("free").arg("-g").output() {
+src/tools/sealed_clean_capture.rs:1264:    let mut cmd = Command::new(&argv[0]);
+src/tools/sealed_clean_capture.rs:2179:            let mut cmd = Command::new(&argv[0]);
+src/tools/sealed_clean_capture.rs:2658:    let adj = match Command::new(&adj_cmd[0]).args(&adj_cmd[1..]).output() {
+src/tools/sealed_bench.rs:905:    let mut command = Command::new(&argv[0]);
+src/tools/xcii669_sweep.rs:577:    let mut cmd = Command::new(&command[0]);
+src/tools/evidence_store.rs:306:    let mut child = Command::new(program)
+src/tools/tomont_memory_diagnosis.rs:1263:    let mut command = Command::new(&argv[0]);
+src/tools/fcdist.rs:342:    match Command::new("git")
+src/tools/generate_variants.rs:501:    let output = Command::new(OBJDUMP)
+src/tools/generate_variants.rs:596:    let pre = match Command::new(GCC)
+src/tools/generate_variants.rs:608:    let mut child = match Command::new(AS)
+src/tools/generate_variants.rs:641:    let output = Command::new(&paths.emit)
+src/tools/generate_variants.rs:888:    let rename = Command::new(OBJCOPY)
+src/tools/generate_variants.rs:917:    let link = Command::new(GCC)
+src/tools/generate_variants.rs:949:    let run = Command::new(&exe).output();
+src/tools/generate_variants.rs:1536:    let pre = Command::new(GCC)
+src/tools/sealed_preflight.rs:66:    let mut cmd = Command::new("git");
+src/tools/sealed_preflight.rs:1061:    let mut cmd = Command::new(&command[0]);
+src/tools/mutate.rs:120:    let mut cmd = Command::new(program);
+src/tools/cegis.rs:149:        match Command::new(candidate).arg("--version").output() {
+src/tools/cegis.rs:255:    let out = Command::new(&cadical)
+src/tools/cegis.rs:314:    let out = Command::new(&cadical)
+src/tools/sealed_clean_batch.rs:410:    let mut cmd = Command::new(&capture_bin);
+src/tools/sealed_clean_batch.rs:545:    let output = Command::new(adj)
+src/tools/redteam_common.rs:325:        let mut cmd = Command::new(&argv[0]);
+src/tools/redteam_common.rs:515:    let mut child = Command::new("xz")
+src/tools/xcii555_verify_perm.rs:74:    let output = Command::new("llvm-objdump")
+src/tools/cli_quality.rs:296:    let mut command = Command::new(bin);
+src/tools/cli_quality.rs:663:        let status = Command::new(bin)
+src/tools/cli_quality.rs:682:        let status = Command::new(bin)
+src/tools/cli_quality.rs:770:        let mut command = Command::new(bin);
+src/tools/cli_quality.rs:1293:    let mut command = Command::new(bin);
+src/tools/cli_quality.rs:3269:    let mut command = Command::new(bin);
+src/tools/cli_quality.rs:3875:    let mut command = Command::new(bin);
+src/tools/cli_quality.rs:3915:        let mut command = Command::new(bin);
+src/tools/sealed_clean_fork_selftest.rs:132:        let mut cmd = Command::new(&cap_sh);
+src/tools/sealed_clean_fork_selftest.rs:680:        match Command::new(&image_tool)
+src/tools/sealed_clean_fork_selftest.rs:740:        Command::new(&image_tool)
+src/tools/sealed_clean_fork_selftest.rs:766:        Command::new(&image_tool)
+src/tools/sealed_clean_fork_selftest.rs:829:            let output = Command::new(&guard_bin)
+src/tools/sealed_clean_fork_selftest.rs:934:            match Command::new(&capture_bin)
+src/tools/sealed_clean_fork_selftest.rs:989:    let sc = Command::new("bash")
+src/tools/sealed_clean_fork_selftest.rs:1045:        let p1 = Command::new(&server_bin)
+src/tools/sealed_clean_fork_selftest.rs:1084:        let p2 = Command::new(&server_bin)
+src/tools/xcii703.rs:125:    let rev = Command::new("git")
+src/tools/xcii703.rs:297:        let output = Command::new(&cmd[0])
+src/tools/xcii703.rs:469:    let guard = Command::new("tools/mem_guard.sh")
+src/tools/xcii703.rs:474:    let free = Command::new("free").arg("-g").current_dir(root).output();
+src/tools/xcii703.rs:663:        let output = Command::new(&command[0])
+src/tools/sealed_court.rs:298:    let du = Command::new("du")
+src/tools/sealed_perf_gate.rs:91:    r"\bCommand::new\b",
+src/tools/sealed_perf_gate.rs:299:    let mut cmd = Command::new(&argv[0]);
+src/tools/sealed_perf_gate.rs:427:    let output = Command::new("git")
+src/tools/sealed_perf_gate.rs:1322:        r"\bCommand::new\b" => text.contains("Command::new"),
+src/tools/re_adjudicate.rs:899:    if let Ok(mut child) = Command::new("gzip")
+src/tools/re_adjudicate.rs:1402:    let status = Command::new(&command[0])
+src/tools/re_adjudicate.rs:2598:            Command::new(&capture_command[0])
+src/tools/proof_access.rs:658:    let output = Command::new("git")
+src/tools/proof_access.rs:831:        match Command::new(&command[0]).args(&command[1..]).status() {
+src/tools/xcii_widened_sweep.rs:427:    let mut cmd = Command::new(&command[0]);
+src/tools/xcii_widened_sweep.rs:598:    let output = Command::new(&command[0])
+src/tools/xcii_widened_sweep.rs:909:    let guard = Command::new(mem_guard_path)
+src/tools/xcii_widened_sweep.rs:914:    let free = Command::new("free").arg("-g").current_dir(root).output();
+src/tools/commit_attribution.rs:87:    let mut command = Command::new("git");
+src/tools/freeze.rs:466:    let out = Command::new(program)
+src/tools/freeze.rs:481:    let out = Command::new("git")
+src/tools/freeze.rs:1101:    Command::new("git")
+src/tools/self_containment_replay.rs:260:    let output = Command::new("free").arg("-g").output();
+src/tools/self_containment_replay.rs:1501:    let mut command = Command::new(&argv[0]);
+src/tools/calculus_metrics_util.rs:18:    let output = Command::new("git")
+src/tools/calculus_metrics_util.rs:35:    let output = Command::new("git")
+src/tools/mutate_native.rs:139:    let out = Command::new("cargo")
+src/tools/evidence_intelligence.rs:169:    let output = Command::new("git")
+src/tools/guard.rs:870:    let output = Command::new("git")
+src/tools/xcii533_append_receipt_s9.rs:252:    let git_status = Command::new("git")
+src/tools/montmul_classify.rs:483:    let mut child = Command::new(&cmd[0])
+src/tools/failed_construction_benchmark.rs:1700:    let status = Command::new(&command[0])
+src/tools/experiment_sweep.rs:512:    let output = Command::new("tools/cap.sh")
+src/tools/mutate_guard.rs:231:    let out = Command::new("cargo")
+src/tools/dev_e2e_demo_demo.rs:1183:        let mut command = std::process::Command::new(&cap_tool);
+src/tools/hf_direct_sync.rs:38:        let mut command = Command::new(&args[0]);
+src/tools/xcii672_part_b.rs:128:    let output = Command::new(&cmd[0])
+src/tools/xcii672_part_b.rs:287:    let mut cmd = Command::new(&command[0]);
+src/tools/consolidated_bench.rs:283:    let mut command = Command::new(root.join("tools/cap.sh"));
+src/tools/consolidated_bench.rs:653:    Command::new(program)
+src/tools/xcii6_sweep.rs:711:    let mut cmd = Command::new(&command[0]);
+src/tools/script_gate.rs:194:    let pp = Command::new(hol.join("hol.sh"))
+src/tools/script_gate.rs:202:    let out = Command::new("ocamlc")
+src/tools/dropin.rs:258:        let status = match Command::new(tool)
+src/tools/dropin.rs:598:    let mut cmd = Command::new("make");
+src/tools/dropin.rs:1439:    let mut cmd = Command::new("timeout");
+src/tools/dropin.rs:1738:    let out = Command::new("git")
+src/tools/profile_sealed_check.rs:211:        let output = Command::new(&command[0])
+src/tools/profile_sealed_check.rs:329:    let mut child = Command::new(&command[0])
+src/tools/experiment_identity.rs:239:    let output = Command::new("git")
+src/tools/experiment_identity.rs:333:    let output = Command::new("git")
+src/tools/frozen_artifact.rs:149:    let mut child = Command::new("xz")
+src/tools/subprocess.rs:90:    let mut command = Command::new(&argv[0]);
+src/tools/sealed_clean_parallel_selftest.rs:924:        Command::new(&cli_bin)
+src/tools/sealed_clean_parallel_selftest.rs:1004:        let mut cmd = Command::new(&image_tool);
+src/tools/sealed_clean_parallel_selftest.rs:1064:        match Command::new(&capture_bin)
+src/tools/sealed_clean_parallel_selftest.rs:1110:        match Command::new(&guard_bin)
+src/tools/sampled_mutation.rs:2140:    let output = Command::new("cpp")
+src/tools/dev_native_child.rs:90:    let mut command = Command::new(&path);
+src/tools/redteam_corpus.rs:1025:        let output = Command::new(&argv[0])
+src/tools/challenge.rs:125:    match Command::new("git")
+src/tools/dev_todo_tracker_tracker.rs:609:    let output = Command::new("git")
+src/tools/dev_todo_tracker_tracker.rs:792:    if let Ok(output) = Command::new("git")
+src/tools/evidence_util.rs:392:    let mut child = Command::new("gzip")
+src/tools/evidence_util.rs:430:    let mut child = Command::new("gzip")
+src/tools/evidence_util.rs:456:    let mut child = Command::new("xz")
+src/tools/mutation_harness.rs:1920:    let output = Command::new("bash")
+src/tools/mutation_harness.rs:1976:    let output = Command::new(adjudicator)
+src/tools/mutation_harness.rs:2187:    let output = Command::new(clang)
+src/tools/mutation_harness.rs:2407:    let output = Command::new(&cmd[0])
+src/tools/mutation_harness.rs:2578:    let output = Command::new(&cmd[0])
+src/bin/provenance_tokens.rs:121:        let mut command = Command::new(bin);
+src/bin/tekmerion.rs:1505:    let mut command = Command::new(exe);
+src/bin/residual_loop.rs:262:        let mut command = Command::new(&self.cfg.emit);
+src/bin/residual_loop.rs:285:        let capture = Command::new("bash")
+src/bin/residual_loop.rs:748:        let out = Command::new(&cfg.emit)
+src/bin/residual_loop.rs:783:        let emit = Command::new(&cfg.emit)

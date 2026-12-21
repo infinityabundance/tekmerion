@@ -1,0 +1,50 @@
+# Audit scan commands (run from repository root /mnt/1tb_kingston/Tekmerion)
+
+find src/tools src/bin -name '*.rs' | wc -l
+find src/tools src/bin -name '*.rs' -print0 | xargs -0 wc -l | tail -1
+find src/tools src/bin -name '*.rs' -print0 | xargs -0 wc -l | sort -n | tail -25
+
+rg -c '\.clone\(\)' src/tools src/bin | sort -t: -k2 -nr
+rg -o '\.clone\(\)' src/tools src/bin | wc -l
+find src/tools src/bin -name '*.rs' -print0 | xargs -0 awk 'FNR==1 {in_test=0} /#\[cfg\(test\)\]/ {in_test=1} in_test==0 && /\.clone\(\)/ {count[FILENAME]++} END {for (f in count) print f":"count[f]}' | sort -t: -k2 -nr
+
+rg -o 'serde_json::Value' src/tools src/bin | wc -l
+rg -o '\bPValue\b' src/tools src/bin | wc -l
+rg -o '\bJson\b' src/tools src/bin | wc -l
+rg -o '\bJ::' src/tools src/bin | wc -l
+rg -n 'serde_json' src/tools src/bin
+
+rg -n 'match .*\.as_str\(\)' src/tools src/bin | wc -l
+rg -n 'match .*\.as_str\(\)' src/tools src/bin | head -40
+
+rg -n 'Command::new' src/tools src/bin | wc -l
+find src/tools src/bin -name '*.rs' -print0 | xargs -0 awk 'FNR==1 {in_test=0} /#\[cfg\(test\)\]/ {in_test=1} in_test==0 && /Command::new/ {print FILENAME":"FNR":"$0}'
+rg -n 'subprocess::run|SubprocessOptions' src/tools src/bin | wc -l
+rg -l 'subprocess::run|SubprocessOptions' src/tools src/bin | sort
+
+find src/tools src/bin -name '*.rs' -print0 | xargs -0 awk 'FNR==1 {in_test=0} /#\[cfg\(test\)\]/ {in_test=1} in_test==0 && /\.unwrap\(\)/ {u[FILENAME]++} END {for (f in u) print f":"u[f]}' | sort -t: -k2 -nr
+find src/tools src/bin -name '*.rs' -print0 | xargs -0 awk 'FNR==1 {in_test=0} /#\[cfg\(test\)\]/ {in_test=1} in_test==0 && /\.expect\(/ {e[FILENAME]++} END {for (f in e) print f":"e[f]}' | sort -t: -k2 -nr
+find src/tools src/bin -name '*.rs' -print0 | xargs -0 awk 'FNR==1 {in_test=0} /#\[cfg\(test\)\]/ {in_test=1} in_test==0 && /panic!|unreachable!|todo!|unimplemented!/ {p[FILENAME]++} END {for (f in p) print f":"p[f]}' | sort -t: -k2 -nr
+find src/bin -name '*.rs' -print0 | xargs -0 awk 'FNR==1 {in_test=0} /#\[cfg\(test\)\]/ {in_test=1} in_test==0 && /\.unwrap\(\)|\.expect\(|panic!|unreachable!/ {print FILENAME":"FNR":"$0}'
+
+rg -l 'HashMap|HashSet' src/tools src/bin | sort
+rg -n 'HashMap|HashSet' src/tools src/bin | wc -l
+
+rg -c '#\[test\]' tests | awk -F: '{s+=$2} END{print s}'
+find tests -name '*.rs' | wc -l
+rg -c '#\[test\]' src/tools/mod.rs src/tools/*.rs src/bin/*.rs | awk -F: '{s+=$2} END{print s}'
+rg -l 'fn temp_dir' tests | wc -l
+rg -l 'fn copy_dir' tests | wc -l
+rg -l 'fn run_bin' tests | wc -l
+rg -l 'fn repo_root' tests | wc -l
+
+rg -n 'include_str!' tests src/tools src/bin | wc -l
+rg -l 'include_str!' tests | wc -l
+rg -n 'include_str!\("\.\./src/' tests | wc -l
+rg -n 'read_to_string\(.*src/tools|read_to_string\(.*src/bin' tests | wc -l
+find tests/fixtures -type f | wc -l
+find tests/fixtures -type f -printf '%s\n' | sort -n | tail -1
+
+grep -c '^\[\[package\]\]' Cargo.lock
+cargo tree --offline
+cargo tree --offline --prefix none

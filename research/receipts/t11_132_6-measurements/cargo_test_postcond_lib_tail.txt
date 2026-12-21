@@ -1,0 +1,15 @@
+test tools::postcond::tests::shared_variables_preserve_commutativity ... ok
+test tools::postcond::tests::val_of_word_is_nat ... ok
+test tools::postcond::tests::val_requires_a_word_operand ... ok
+test tools::postcond::tests::word_addition_is_rejected ... ok
+test tools::postcond::tests::word_arithmetic_with_val_is_word ... ok
+test tools::postcond::tests::word_of_integer_is_rejected ... ok
+test tools::postcond::tests::word_of_nat_is_unspecified_width ... ok
+test tools::postcond::tests::word_of_negation_is_rejected ... ok
+test tools::postcond::tests::word_of_word_is_rejected ... ok
+test tools::postcond::tests::word_wraps_expression ... ok
+test tools::postcond::tests::shape_key_distinguishes_val_from_bare_var ... ok
+
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 1274 filtered out; finished in 0.00s
+
+cap.sh: group=3459944 rc=0 sampled_group_peak_rss_kb=5358156 max_process_vmhwm_kb=5425956 elapsed_s=25.376

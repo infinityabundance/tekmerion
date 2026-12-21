@@ -1,0 +1,15 @@
+src/tools/emit.rs:392
+src/tools/proof_object.rs:235
+src/tools/verify.rs:232
+src/tools/arith_derive/fold.rs:162
+src/tools/dev_research_scheduler_schedule.rs:151
+src/tools/mathematical_transaction.rs:135
+src/tools/performance_ambitions_report.rs:132
+src/tools/dev_todo_tracker_tracker.rs:131
+src/tools/math_state_snapshot.rs:124
+src/tools/arith_derive/eliminate.rs:119
+src/tools/evidence_intelligence.rs:115
+src/tools/evidence_selftest.rs:111
+src/tools/dev_assurance_lifecycle_lifecycle.rs:109
+src/tools/arith_derive/positional.rs:108
+src/tools/observability.rs:105

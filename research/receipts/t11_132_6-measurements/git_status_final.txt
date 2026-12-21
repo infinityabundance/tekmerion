@@ -1,0 +1,9 @@
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M src/bin/tekmerion.rs
+ M src/tools/postcond.rs
+ M src/tools/redteam_common.rs
+ M src/tools/sealed_clean_image.rs
+?? research/receipts/t11_132_6-measurements/
+?? research/receipts/t11_132_6_rust_quality_audit.md
+?? tests/t11_132_6_rust_quality.rs

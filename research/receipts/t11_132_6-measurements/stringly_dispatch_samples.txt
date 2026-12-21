@@ -1,0 +1,40 @@
+src/bin/todo_triage.rs:328:        match argument.as_str() {
+src/bin/residual_loop.rs:88:            match key.as_str() {
+src/bin/port_inventory.rs:49:        match argument.as_str() {
+src/bin/todo_inventory.rs:74:        match argument.as_str() {
+src/tools/mutation_harness.rs:605:    let replaced: Option<(&str, Vec<String>)> = match mnemonic.as_str() {
+src/tools/mutation_harness.rs:2730:        match key.as_str() {
+src/tools/mutation_harness.rs:2836:        match key.as_str() {
+src/tools/mutation_harness.rs:2929:        match key.as_str() {
+src/tools/mutation_harness.rs:3042:        match key.as_str() {
+src/tools/mutation_harness.rs:3227:        match key.as_str() {
+src/tools/mutation_harness.rs:3368:        match key.as_str() {
+src/bin/tekmerion.rs:318:                match value.trim().to_ascii_lowercase().as_str() {
+src/bin/tekmerion.rs:725:    match command.as_str() {
+src/bin/tekmerion.rs:1628:                match args[index].as_str() {
+src/bin/tekmerion.rs:1713:                match args[index].as_str() {
+src/bin/tekmerion.rs:1877:                match args[index].as_str() {
+src/bin/tekmerion.rs:1981:                match args[index].as_str() {
+src/bin/tekmerion.rs:2114:                match args[index].as_str() {
+src/bin/tekmerion.rs:2389:        match args[index].as_str() {
+src/bin/tekmerion.rs:2587:        match arg.as_str() {
+src/bin/tekmerion.rs:3172:        match args[index].as_str() {
+src/bin/tekmerion.rs:3388:        match args[index].as_str() {
+src/bin/tekmerion.rs:3534:        match args[index].as_str() {
+src/bin/tekmerion.rs:3650:        match args[index].as_str() {
+src/bin/tekmerion.rs:3687:        match positionals[0].as_str() {
+src/bin/tekmerion.rs:3778:        match arg.as_str() {
+src/bin/tekmerion.rs:3823:        match args[index].as_str() {
+src/bin/tekmerion.rs:3931:        match args[index].as_str() {
+src/tools/todo_split.rs:431:        match args[i].as_str() {
+src/bin/proof_object.rs:110:    match args[1].as_str() {
+src/bin/proof_object.rs:121:                match args[i].as_str() {
+src/bin/proof_object.rs:219:                match args[i].as_str() {
+src/bin/proof_object.rs:282:                match args[i].as_str() {
+src/bin/proof_object.rs:316:                match args[i].as_str() {
+src/bin/proof_object.rs:332:                        replay = match arg_value(&args, &mut i, "--replay").as_str() {
+src/tools/dev_todo_tracker_tracker.rs:2779:    let list_label = match args.command.as_str() {
+src/tools/dev_todo_tracker_tracker.rs:2791:            match args.command.as_str() {
+src/tools/dev_todo_tracker_tracker.rs:2806:        let fields: Vec<&str> = match args.command.as_str() {
+src/tools/dev_todo_tracker_tracker.rs:3671:        match key.as_str() {
+src/tools/dev_todo_tracker_tracker.rs:3715:    match command.as_str() {

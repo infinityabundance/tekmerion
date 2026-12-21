@@ -1,0 +1,40 @@
+src/bin/todo_triage.rs:473:                .unwrap_or_else(|| panic!("no box for {id}"))
+src/bin/residual_loop.rs:1111:                panic!("unparsable input must not yield observed terms")
+src/bin/residual_loop.rs:1113:            CapturedResidual::Closed => panic!("unparsable input must not be reported as closed"),
+src/bin/provenance_tokens.rs:33:        .unwrap_or_else(|| panic!("missing {name}"));
+src/bin/provenance_tokens.rs:36:        .unwrap_or_else(|| panic!("missing value for {name}"))
+src/bin/provenance_tokens.rs:129:            panic!("emit failed for {task}");
+src/bin/provenance_tokens.rs:138:            .unwrap_or_else(|e| panic!("{}: {e}", up_path.display()));
+src/tools/arith_derive/fold.rs:3724:            Err(other) => panic!("expected MissingBoundary, got {other:?}"),
+src/tools/arith_derive/fold.rs:3725:            Ok(composed) => panic!(
+src/tools/arith_derive/fold.rs:4285:            other => panic!("expected the cross-weighting refusal, got {other:?}"),
+src/tools/arith_derive/fold.rs:4513:            other => panic!("expected ClobberedInside, got {other:?}"),
+src/tools/arith_derive/fold.rs:4580:            other => panic!("expected IndexClobberedBeforeAccess, got {other:?}"),
+src/tools/arith_derive/fold.rs:4663:            other => panic!("one equation must not eliminate both exits: {other:?}"),
+src/tools/arith_derive/fold.rs:4857:            other => panic!("expected the unclosed inner exit boundary, got {other:?}"),
+src/tools/arith_derive/linear_certificate.rs:2820:            other => panic!("expected MaxAtoms budget refusal, got {other:?}"),
+src/tools/arith_derive/linear_certificate.rs:2835:            other => panic!("expected MaxEliminations budget refusal, got {other:?}"),
+src/tools/arith_derive/weighted_sum.rs:1093:            other => panic!("the ghost's sum is a WeightedPartialSum, got {other:?}"),
+src/tools/arith_derive/lift.rs:317:///     evidence: todo!(),
+src/tools/arith_derive/lift.rs:318:///     boundary: todo!(),
+src/tools/arith_derive/lift.rs:319:///     state: todo!(),
+src/tools/arith_derive/lift.rs:485:///     evidence: todo!(),
+src/tools/arith_derive/lift.rs:486:///     boundary: todo!(),
+src/tools/arith_derive/lift.rs:487:///     state: todo!(),
+src/tools/arith_derive/certification.rs:1601:            other => panic!("expected a relation mismatch, got {other:?}"),
+src/tools/arith_derive/certification.rs:1734:            other => panic!("expected a context mismatch, got {other:?}"),
+src/tools/arith_derive/certification.rs:1756:            other => panic!("expected a certificate mismatch, got {other:?}"),
+src/tools/arith_derive/certification.rs:2115:            other => panic!("expected a kernel digest mismatch, got {other:?}"),
+src/tools/arith_derive/certification.rs:2139:            other => panic!("expected a kernel relation mismatch, got {other:?}"),
+src/tools/arith_derive/branch.rs:1149:            other => panic!("expected a split, got {other:?}"),
+src/tools/arith_derive/branch.rs:1184:            other => panic!("expected an unreachable-edge refusal, got {other:?}"),
+src/tools/arith_derive/structured_answer.rs:404:            panic!("the committed span must not generate a span-specific phrase")
+src/tools/arith_derive/mont_unguarded_primitives.rs:2391:                .unwrap_or_else(|| panic!("missing digest for {}", primitive.name()));
+src/bin/capture_outcome.rs:1586:            other => panic!("expected Residual, got {other:?}"),
+src/bin/capture_outcome.rs:1619:            other => panic!("expected Residual(1), got {other:?}"),
+src/bin/capture_outcome.rs:1631:            other => panic!("expected Unobservable, got {other:?}"),
+src/bin/capture_outcome.rs:1642:            other => panic!("expected Unobservable, got {other:?}"),
+src/bin/capture_outcome.rs:1756:            other => panic!("an extraction failure must be Unobservable, got {other:?}"),
+src/tools/arith_derive/montgomery.rs:141:            panic!("a decoded Montgomery product split is a valid local relation: {error}")
+src/tools/arith_derive/montgomery.rs:2172:            other => panic!("REFUSED: expected a counterexample for the old target, got {other:?}"),
+src/tools/arith_derive/montgomery.rs:2290:            other => panic!("expected a named unassigned-quantity refusal, got {other:?}"),

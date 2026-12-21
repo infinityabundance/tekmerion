@@ -1,0 +1,6 @@
+3	3	research/rust-port-inventory.json
+1	1	research/rust-port-inventory.md
+16	5	src/bin/tekmerion.rs
+3	1	src/tools/postcond.rs
+18	2	src/tools/redteam_common.rs
+56	19	src/tools/sealed_clean_image.rs

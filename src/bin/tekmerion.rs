@@ -1539,13 +1539,24 @@ fn spawn_detached(opts: &VerifyOptions, target: &str, format: OutputFormat) -> i
     if opts.recompute {
         command.arg("--recompute");
     }
+    let log_stdout = match log_file.try_clone() {
+        Ok(clone) => clone,
+        Err(error) => {
+            return emit_error(
+                format,
+                &StructuredError::new(
+                    ErrorClass::Internal,
+                    format!(
+                        "cannot duplicate detach log {}: {error}",
+                        log_path.display()
+                    ),
+                ),
+            )
+        }
+    };
     command
         .stdin(Stdio::null())
-        .stdout(Stdio::from(
-            log_file
-                .try_clone()
-                .unwrap_or_else(|_| fs::File::create(&log_path).unwrap()),
-        ))
+        .stdout(Stdio::from(log_stdout))
         .stderr(Stdio::from(log_file));
     use std::os::unix::process::CommandExt;
     command.process_group(0);

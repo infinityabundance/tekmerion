@@ -308,7 +308,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/commit_subject_check.py` | 1771 | 58378 | `governance` | T11.131.5 | P0 | ported | 18 | `src/bin/commit_subject_check.rs` |
 | `tools/concrete_counterexample.py` | 1399 | 54519 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 16 | `src/bin/concrete_counterexample.rs` |
 | `tools/conservation_digests.py` | 209 | 8399 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 7 | `src/bin/conservation_digests.rs` |
-| `tools/coverage_frontier.py` | 3254 | 153360 | `measurement` | T11.131.3 | P0 | ported | 31 | `src/bin/coverage_frontier.rs` |
+| `tools/coverage_frontier.py` | 3254 | 153360 | `measurement` | T11.131.3 | P0 | ported | 32 | `src/bin/coverage_frontier.rs` |
 | `tools/coverage_frontier_metamorphic.py` | 416 | 19964 | `measurement` | T11.131.3 | P0 | ported | 11 | `src/bin/coverage_frontier_metamorphic.rs` |
 | `tools/coverage_lattice.py` | 842 | 30724 | `reference-api` | T11.131.2 | P0 | ported | 16 | `src/tools/coverage_lattice.rs` |
 | `tools/current_evidence.py` | 1520 | 60841 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 96 | `src/bin/current_evidence.rs` |

@@ -1,0 +1,12 @@
+test selftest_missing_server_refusals_parity ... ok
+test sealed_clean_batch_plan_and_functions_parity ... ok
+test capture_binding_cli_parity ... ok
+test sealed_perf_gate_candidate_refusals_and_functions_parity ... ok
+test sealed_clean_capture_refusal_and_plugin_source_parity ... ok
+test sealed_clean_image_audit_and_build_parity ... ok
+test sealed_preflight_parity ... ok
+test redteam_corpus_and_pipeline_parity ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.72s
+
+cap.sh: group=3458572 rc=0 sampled_group_peak_rss_kb=58020 max_process_vmhwm_kb=33708 elapsed_s=3.055

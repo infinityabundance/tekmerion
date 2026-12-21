@@ -1,0 +1,1106 @@
+src/tools/verify.rs:287:        let mut guard = self.reason.lock().unwrap();
+src/tools/verify.rs:301:            .then(|| self.reason.lock().unwrap().clone())
+src/tools/verify.rs:2088:        .expect("spawn worker thread")
+src/tools/verify.rs:4884:        let report = report.as_ref().unwrap();
+src/tools/verify.rs:5887:        && json::encode(result_telemetry.unwrap()) == json::encode(replay_telemetry.unwrap());
+src/tools/evidence_construction.rs:576:    let states = states.unwrap();
+src/tools/xcii557_pool.rs:268:        .unwrap();
+src/tools/xcii557_pool.rs:286:    let function_end = instrs.last().unwrap().addr;
+src/tools/xcii557_pool.rs:344:    let last = v_instrs.last().unwrap();
+src/tools/variant_manifest.rs:59:    .expect("verdict regex")
+src/tools/xcii_widened_generator.rs:586:    let re = crate::tools::measurement_regex::Regex::new(r"\(word pc,(0x[0-9a-f]+)\)").unwrap();
+src/tools/xcii_widened_generator.rs:600:    .unwrap();
+src/tools/xcii_widened_generator.rs:2031:            if in_r != *live_in_r.get(i).unwrap() || in_f != *live_in_f.get(i).unwrap() {
+src/tools/xcii_widened_generator.rs:2066:    let last_index = *tagged.last().unwrap();
+src/tools/xcii_widened_generator.rs:2239:        primaries.push(chosen.unwrap());
+src/tools/xcii_widened_generator.rs:3551:            subst_specs.as_ref().unwrap(),
+src/tools/sealed_clean_capture.rs:1097:        return Ok(records.into_iter().next().unwrap());
+src/tools/sealed_clean_capture.rs:1104:    let mut rec = records.into_iter().next().unwrap();
+src/tools/sealed_clean_capture.rs:2233:            let log = server_log.as_ref().unwrap();
+src/tools/dev_research_scheduler_schedule.rs:1638:            let rule = rule.as_ref().unwrap();
+src/tools/dev_research_scheduler_schedule.rs:1655:                    let op = operation.clone().unwrap();
+src/tools/dev_research_scheduler_schedule.rs:1753:                get(leverage.get(&name).unwrap(), "shared_leverage_tasks").clone(),
+src/tools/dev_invariant_placement_placement.rs:350:                    .expect("instr present");
+src/tools/sealed_bench.rs:991:    let status = status.unwrap();
+src/tools/xcii669_sweep.rs:846:            rate_table(&counts.iter().find(|(n, _)| n == "transferred").unwrap().1),
+src/tools/xcii669_sweep.rs:850:            rate_table(&counts.iter().find(|(n, _)| n == "fresh").unwrap().1),
+src/tools/xcii669_sweep.rs:854:            rate_table(&counts.iter().find(|(n, _)| n == "overall").unwrap().1),
+src/tools/xcii669_sweep.rs:862:                    .unwrap()
+src/tools/xcii669_sweep.rs:872:                    .unwrap()
+src/tools/xcii669_sweep.rs:882:                    .unwrap()
+src/tools/evidence_store.rs:1679:    let (manifest, _raw) = load_manifest(store, true)?.expect("required manifest");
+src/tools/evidence_store.rs:1815:    let (manifest, raw_manifest) = load_manifest(store, true)?.expect("required manifest");
+src/tools/evidence_store.rs:2011:    let (manifest, raw_manifest) = load_manifest(store, true)?.expect("required manifest");
+src/tools/evidence_store.rs:2482:    let (manifest, raw_manifest) = load_manifest(store, true)?.expect("required manifest");
+src/tools/evidence_store.rs:3321:        let stat = self.numeric_fields.get_mut(path).unwrap();
+src/tools/evidence_store.rs:3556:        let top = self.stack.last_mut().unwrap();
+src/tools/evidence_store.rs:3587:        let frame = self.stack.pop().unwrap();
+src/tools/evidence_store.rs:3593:        let frame = self.stack.pop().unwrap();
+src/tools/evidence_store.rs:3713:        let top_kind = self.stack.last().unwrap().kind;
+src/tools/evidence_store.rs:3714:        let state = self.stack.last().unwrap().state;
+src/tools/evidence_store.rs:3733:                    let top = self.stack.last_mut().unwrap();
+src/tools/evidence_store.rs:3741:                        self.stack.last_mut().unwrap().state = FrameState::Value;
+src/tools/evidence_store.rs:3768:                            let top = self.stack.last().unwrap();
+src/tools/evidence_store.rs:3777:                        self.stack.last_mut().unwrap().state = FrameState::Key;
+src/tools/evidence_store.rs:3814:                        let path = Self::elem_path(self.stack.last().unwrap());
+src/tools/evidence_store.rs:3820:                        self.stack.last_mut().unwrap().state = FrameState::Value;
+src/tools/evidence_store.rs:4310:        let store_path = store.unwrap();
+src/tools/evidence_store.rs:4311:        let (manifest, _raw) = load_manifest(store_path, true)?.expect("required manifest");
+src/tools/evidence_store.rs:4344:        let (store_path, manifest, entry) = store_loaded.unwrap();
+src/tools/ots_status.rs:1142:                let (name, value) = other.split_once('=').unwrap();
+src/tools/ots_status.rs:1232:            let summary = status.get("summary").unwrap();
+src/tools/tomont_memory_diagnosis.rs:491:            let (_, lold, lnew) = legacy.iter().find(|(name, _, _)| *name == what).unwrap();
+src/tools/tomont_memory_diagnosis.rs:931:        Some(PValue::Arr(_)) | Some(PValue::Obj(_)) => value.unwrap().dumps_compact(false, true),
+src/tools/tomont_memory_diagnosis.rs:2071:    let parsed = report.get("parsed").unwrap();
+src/tools/hf_mirror_map.rs:221:    if canonical_staging != canonical.last().unwrap().hash
+src/tools/hf_mirror_map.rs:222:        || hf_staging != mirror.last().unwrap().hash
+src/tools/gov_util.rs:18:        let ch = text[i..].chars().next().unwrap();
+src/tools/gov_util.rs:55:        let ch = text[i..].chars().next().unwrap();
+src/tools/evidence_selftest.rs:32:        fs::create_dir_all(&path).expect("create temp dir");
+src/tools/evidence_selftest.rs:50:    fs::write(path, data).expect("write fixture");
+src/tools/evidence_selftest.rs:62:    fs::write(path, text).expect("write fixture");
+src/tools/evidence_selftest.rs:76:        .expect("open capture file");
+src/tools/evidence_selftest.rs:172:        .expect("frozen identities");
+src/tools/evidence_selftest.rs:709:        let gz = eu::gzip_compress9(transcript_raw).expect("gzip");
+src/tools/evidence_selftest.rs:933:            &eu::gzip_compress9(raw_transcript).expect("gzip transcript"),
+src/tools/evidence_selftest.rs:947:            &eu::gzip_compress9(capture_text.as_bytes()).expect("gzip capture"),
+src/tools/evidence_selftest.rs:1166:        fs::create_dir_all(&observation_dir).expect("obs dir");
+src/tools/evidence_selftest.rs:1465:        fs::create_dir_all(&bad_dir).expect("bad dir");
+src/tools/evidence_selftest.rs:1506:        fs::create_dir_all(&store).expect("store");
+src/tools/evidence_selftest.rs:1578:            fs::create_dir_all(&directory).expect("state dir");
+src/tools/generate_variants.rs:356:        .map(|(role, reg)| (role.chars().next().unwrap(), *reg))
+src/tools/todo_index.rs:99:        let ch = text[i..].chars().next().unwrap();
+src/tools/todo_index.rs:121:    let next = text[2..].chars().next().unwrap();
+src/tools/todo_index.rs:307:                let ch = text[i..].chars().next().unwrap();
+src/tools/todo_index.rs:337:        let ch = text[j..].chars().next().unwrap();
+src/tools/todo_index.rs:778:    let counts = doc.get("counts").unwrap();
+src/tools/sealed_preflight.rs:409:                .map(|t| t.as_str().unwrap().to_string())
+src/tools/sealed_preflight.rs:1140:    let recorded = recorded.unwrap();
+src/tools/sealed_preflight.rs:1486:        let result = checks.iter().find(|(n, _)| n == name).unwrap();
+src/tools/instruction_sim_cache.rs:1272:        let material = material.unwrap();
+src/tools/sealed_report.rs:1208:                *stage_totals.get_mut(*stage).unwrap() += value;
+src/tools/sealed_report.rs:1591:        let rows_ref = rows_by_results.get(*results_rel).unwrap();
+src/tools/sealed_clean_image.rs:210:                        current.as_mut().unwrap().iter_mut().find(|(k, _)| k == key)
+src/tools/sealed_clean_image.rs:222:                    .unwrap()
+src/tools/sealed_clean_image.rs:404:            g_dir.join(Path::new(&rel).file_name().unwrap())
+src/tools/sealed_clean_image.rs:406:            h_dir.join(Path::new(&rel).file_name().unwrap())
+src/tools/sealed_clean_image.rs:411:        let name = Path::new(&rel).file_name().unwrap().to_string_lossy();
+src/tools/argv.rs:293:                let short = token.chars().nth(1).unwrap();
+src/tools/dev_corpus_generators.rs:441:            .unwrap();
+src/tools/dev_corpus_generators.rs:673:        let mut expr = parts.last().unwrap().clone();
+src/tools/proof_dag.rs:841:        self.chunks.last_mut().expect("chunk").push(t);
+src/tools/sealed_clean_batch.rs:1061:        if batch_index != idx.to_string() || id != descriptors[idx].get("id").unwrap().as_str() {
+src/tools/sealed_clean_batch.rs:1093:                .unwrap_or(desc.get("arch").unwrap().as_str())
+src/tools/sealed_clean_batch.rs:1185:                    desc.get("id").unwrap()
+src/tools/sealed_clean_batch.rs:1193:                    desc.get("id").unwrap(),
+src/tools/sealed_clean_batch.rs:1235:            desc.get("id").unwrap(),
+src/tools/sealed_clean_batch.rs:1287:            desc.get("id").unwrap(),
+src/tools/redteam_common.rs:151:            let key_end = text[i..].find('=').unwrap() + i;
+src/tools/redteam_common.rs:174:        let ch = text[i..].chars().next().unwrap();
+src/tools/redteam_common.rs:320:            let mut stdout_pipe = child.stdout.take().unwrap();
+src/tools/redteam_common.rs:321:            let mut stderr_pipe = child.stderr.take().unwrap();
+src/tools/reserve_populations.rs:815:            let contracts = contracts_doc.as_ref().unwrap();
+src/tools/reserve_populations.rs:2088:                    contracts_doc.as_ref().unwrap(),
+src/tools/reserve_populations.rs:2232:                contracts_doc.as_ref().unwrap(),
+src/tools/reserve_populations.rs:3107:                            py_repr(other.map(|_| existing.get("schema").unwrap()))
+src/tools/coverage_frontier.rs:510:    while limbs.len() > 1 && *limbs.last().unwrap() == 0 { limbs.pop(); }
+src/tools/coverage_frontier.rs:511:    let top = *limbs.last().unwrap();
+src/tools/coverage_frontier.rs:533:        let decimal_val = entry.get("decimal").unwrap();
+src/tools/coverage_frontier.rs:1229:        let mut caps: BTreeSet<String> = legacy_set.iter().map(|c| map.iter().find(|(k, _)| *k == c.as_str()).unwrap().1.to_string()).collect();
+src/tools/coverage_frontier.rs:1238:            observations_by_cap.get_mut(&cap).unwrap().push(Obs {
+src/tools/coverage_frontier.rs:1254:        let spec = cap_spec(cap).unwrap();
+src/tools/coverage_frontier.rs:1290:            let min_el = elapsed_values.iter().copied().min_by(|a, b| a.cmp_frac(*b)).unwrap();
+src/tools/coverage_frontier.rs:1291:            let max_el = elapsed_values.iter().copied().max_by(|a, b| a.cmp_frac(*b)).unwrap();
+src/tools/coverage_frontier.rs:1303:            let min_s = *sessions_sorted.first().unwrap();
+src/tools/coverage_frontier.rs:1304:            let max_s = *sessions_sorted.last().unwrap();
+src/tools/coverage_frontier.rs:1327:            let min_scaled = elapsed_values.iter().copied().min_by(|a, b| a.cmp_frac(*b)).unwrap().div(Frac::int(600));
+src/tools/coverage_frontier.rs:1328:            let max_scaled = elapsed_values.iter().copied().max_by(|a, b| a.cmp_frac(*b)).unwrap().div(Frac::int(600));
+src/tools/coverage_frontier.rs:1357:        let spec = primitive_spec(prim).unwrap();
+src/tools/coverage_frontier.rs:1384:            let min_d = durations.iter().copied().min_by(|a, b| a.cmp_frac(*b)).unwrap();
+src/tools/coverage_frontier.rs:1385:            let max_d = durations.iter().copied().max_by(|a, b| a.cmp_frac(*b)).unwrap();
+src/tools/coverage_frontier.rs:1451:        let spec = primitive_spec(p).unwrap();
+src/tools/coverage_frontier.rs:1574:            let ka = if cap_index(a).is_some() { (0, cap_index(a).unwrap()) } else { (1, primitive_index(a).unwrap_or(usize::MAX)) };
+src/tools/coverage_frontier.rs:1575:            let kb = if cap_index(b).is_some() { (0, cap_index(b).unwrap()) } else { (1, primitive_index(b).unwrap_or(usize::MAX)) };
+src/tools/coverage_frontier.rs:2048:                PValue::Int(spent.as_obj().unwrap().len() as i64)
+src/tools/coverage_frontier.rs:2115:            let spent_count = if spent.as_obj().is_some() { PValue::Int(spent.as_obj().unwrap().len() as i64) } else { PValue::Null };
+src/tools/coverage_frontier.rs:2227:    for cap in capability_order() { values.push((cap.to_string(), PValue::Int(cap_spec(cap).unwrap().cost))); }
+src/tools/coverage_frontier.rs:2341:        let mut derived: Vec<String> = legacy_caps.iter().map(|c| map.iter().find(|(k, _)| *k == c.as_str()).unwrap().1.to_string()).collect::<BTreeSet<_>>().into_iter().collect();
+src/tools/coverage_frontier.rs:2392:                    ("source", signature.as_ref().unwrap().source.clone()),
+src/tools/coverage_frontier.rs:2434:                primitive_tasks.get_mut(prim).unwrap().push(task.clone());
+src/tools/coverage_frontier.rs:2435:                *primitive_by_arch.get_mut(prim).unwrap().entry(arch.clone()).or_insert(0) += 1;
+src/tools/coverage_frontier.rs:2436:                *primitive_by_family.get_mut(prim).unwrap().entry(family_key.clone()).or_insert(0) += 1;
+src/tools/coverage_frontier.rs:2437:                *primitive_by_op.get_mut(prim).unwrap().entry(op.clone()).or_insert(0) += 1;
+src/tools/coverage_frontier.rs:2444:            capability_tasks.get_mut(cap).unwrap().push(task.clone());
+src/tools/coverage_frontier.rs:2445:            *capability_by_arch.get_mut(cap).unwrap().entry(arch.clone()).or_insert(0) += 1;
+src/tools/coverage_frontier.rs:2446:            *capability_by_family.get_mut(cap).unwrap().entry(family_key.clone()).or_insert(0) += 1;
+src/tools/coverage_frontier.rs:2447:            *capability_by_op.get_mut(cap).unwrap().entry(op.clone()).or_insert(0) += 1;
+src/tools/coverage_frontier.rs:2563:            transitive_dependents.get_mut(*prereq).unwrap().insert((*dependent).to_string());
+src/tools/coverage_frontier.rs:2597:        let spec = cap_spec(cap).unwrap();
+src/tools/coverage_frontier.rs:2714:        let spec = cap_spec(cap).unwrap();
+src/tools/coverage_frontier.rs:2771:        let spec = primitive_spec(prim).unwrap();
+src/tools/coverage_frontier.rs:2803:        let spec = primitive_spec(prim).unwrap();
+src/tools/coverage_frontier.rs:2913:        let spec = cap_spec(cap).unwrap();
+src/tools/coverage_frontier.rs:2927:        let spec = primitive_spec(prim).unwrap();
+src/tools/math_state_snapshot.rs:147:        return Ok(value.unwrap().as_str().unwrap().to_string());
+src/tools/math_state_snapshot.rs:474:        let content = content.unwrap();
+src/tools/math_state_snapshot.rs:910:    let active_guard = active.lock().unwrap();
+src/tools/math_state_snapshot.rs:912:        let owners_guard = owners.lock().unwrap();
+src/tools/math_state_snapshot.rs:972:    active.lock().unwrap().insert(resolved.clone());
+src/tools/math_state_snapshot.rs:975:        .unwrap()
+src/tools/math_state_snapshot.rs:988:    active.lock().unwrap().remove(&resolved);
+src/tools/math_state_snapshot.rs:1097:        let accel_rel = accel_rel.unwrap();
+src/tools/math_state_snapshot.rs:1158:        let tiers = tiers.unwrap();
+src/tools/math_state_snapshot.rs:1193:        let path = self.repo_root.join(rel.unwrap());
+src/tools/math_state_snapshot.rs:1280:            .unwrap()
+src/tools/math_state_snapshot.rs:1285:            .unwrap()
+src/tools/math_state_snapshot.rs:1406:        let requires = requires.unwrap();
+src/tools/math_state_snapshot.rs:1574:        let tier_spec = tier_policy.get(&tier_name).unwrap();
+src/tools/math_state_snapshot.rs:1662:        let arch = arch.unwrap();
+src/tools/math_state_snapshot.rs:1714:        let build_inputs = witness.get("build_inputs").unwrap();
+src/tools/math_state_snapshot.rs:1876:        let layers = layers.unwrap();
+src/tools/math_state_snapshot.rs:2017:        let object_layer = object_layer.unwrap();
+src/tools/math_state_snapshot.rs:2101:        let kind = kind.unwrap();
+src/tools/math_state_snapshot.rs:2121:        let inputs = inputs.unwrap();
+src/tools/math_state_snapshot.rs:2166:                let replaced = replaced.unwrap();
+src/tools/math_state_snapshot.rs:2347:            py_eq(&foundational_fp.unwrap(), &fingerprint),
+src/tools/math_state_snapshot.rs:2381:            let digest = layer_digests.get(name).unwrap().clone();
+src/tools/math_state_snapshot.rs:2382:            let raw = layer_raws.get(name).unwrap();
+src/tools/math_state_snapshot.rs:2731:            for source in [base.unwrap(), left.unwrap(), right.unwrap()] {
+src/tools/math_state_snapshot.rs:3048:            py_eq(&foundational_fp.unwrap(), &stored_fp),
+src/tools/math_state_snapshot.rs:3819:                        active.lock().unwrap().insert(resolved.clone());
+src/tools/math_state_snapshot.rs:3822:                            .unwrap()
+src/tools/math_state_snapshot.rs:4506:            assumptions_owned = defaults.as_ref().unwrap().0.clone();
+src/tools/math_state_snapshot.rs:4514:            dependencies_owned = defaults.as_ref().unwrap().1.clone();
+src/tools/lifecycle_perf_receipt.rs:158:    .unwrap();
+src/tools/lifecycle_perf_receipt.rs:1292:    let stages_value = document.get("lifecycle_stages").unwrap();
+src/tools/lifecycle_perf_receipt.rs:1308:        .unwrap()
+src/tools/cli_quality.rs:551:        self.0.lock().unwrap().extend_from_slice(buf);
+src/tools/cli_quality.rs:578:    let stdout = String::from_utf8_lossy(&out.lock().unwrap()).into_owned();
+src/tools/cli_quality.rs:579:    let stderr = String::from_utf8_lossy(&err.lock().unwrap()).into_owned();
+src/tools/xcii713_report.rs:74:        .expect("marker exists");
+src/tools/marginal_cost.rs:525:            .map(|k| self.entries.get(k).unwrap().clone())
+src/tools/marginal_cost.rs:2029:        let recorded = parsed_receipts.get(path).unwrap();
+src/tools/marginal_cost.rs:2030:        let (raw, _text) = receipt_texts.get(path).unwrap();
+src/tools/marginal_cost.rs:2087:            val(correction.unwrap(), "correction_receipt").clone()
+src/tools/marginal_cost.rs:2288:                .map(|path| measured_receipts.get(path).unwrap())
+src/tools/sealed_clean_fork_selftest.rs:332:                .unwrap()
+src/tools/sealed_clean_fork_selftest.rs:411:        let (plugin, mut sha) = plugins.get(plugin_name).cloned().unwrap();
+src/tools/emit.rs:5024:    .expect("the decoded unguarded reduction contract selects a proof recipe");
+src/tools/emit.rs:5062:                mont_quotient_witness_close(plan, plan.witness_words.as_deref().unwrap())
+src/tools/emit.rs:11496:        .expect("zero-test plan has an accumulator");
+src/tools/emit.rs:13234:                vreg.as_deref().unwrap(),
+src/tools/emit.rs:13245:                vreg.as_deref().unwrap(),
+src/tools/emit.rs:13256:                vreg.as_deref().unwrap(),
+src/tools/emit.rs:13267:                vreg.as_deref().unwrap(),
+src/tools/emit.rs:13282:                vreg.as_deref().unwrap(),
+src/tools/emit.rs:13291:                vreg.as_deref().unwrap(),
+src/tools/emit.rs:13303:                vreg.as_deref().unwrap(),
+src/tools/emit.rs:13312:                vreg.as_deref().unwrap(),
+src/tools/dev_todo_tracker_parser.rs:314:    let first = trimmed.chars().next().unwrap();
+src/tools/dev_todo_tracker_parser.rs:383:        if !token.is_empty() && token.chars().next().unwrap().is_ascii_alphabetic() {
+src/tools/dev_todo_tracker_parser.rs:832:            let line_end = gathered.last().unwrap().0;
+src/tools/dev_todo_tracker_parser.rs:879:                let line_end = prose.last().unwrap().0;
+src/tools/dev_todo_tracker_parser.rs:903:                block.line_end = block.lines.last().unwrap().0;
+src/tools/dev_todo_tracker_parser.rs:962:            if current.is_none() || indent <= current.as_ref().unwrap().indent {
+src/tools/classify_reserve.rs:77:                        words.unwrap(),
+src/tools/classify_reserve.rs:78:                        expected.unwrap()
+src/tools/classify_reserve.rs:199:            self.expect(b'"')?;
+src/tools/classify_reserve.rs:243:                        self.expect(b':')?;
+src/tools/classify_reserve.rs:322:            self.expect(b'{')?;
+src/tools/classify_reserve.rs:331:                self.expect(b':')?;
+src/tools/classify_reserve.rs:346:                                self.expect(b':')?;
+src/tools/dev_corpus_common.rs:91:        let d = r.to_u64().expect("hex digit fits") as u8;
+src/tools/dev_corpus_common.rs:97:    String::from_utf8(digits).expect("hex is ASCII")
+src/tools/dev_corpus_common.rs:145:        out.push(r.to_u64().expect("limb fits"));
+src/tools/dev_corpus_common.rs:163:        .expect("low word fits")
+src/tools/dev_corpus_common.rs:571:    let last = decoded.last().expect("nonempty");
+src/tools/classify_sealed_targets.rs:250:    let instruction_re = Regex::new(r"^\s*([0-9a-f]+):\s+([a-z][a-z0-9._]*)\s*(.*)$").unwrap();
+src/tools/classify_sealed_targets.rs:251:    let symbol_re = Regex::new(r"^([0-9a-f]+)\s+<([^>]+)>:\s*$").unwrap();
+src/tools/classify_sealed_targets.rs:497:        return Some((written.into_iter().next().unwrap(), previous));
+src/tools/classify_sealed_targets.rs:642:    let re = Regex::new(r"<([^>]+)>").unwrap();
+src/tools/engine_prediction.rs:1130:                let prob = probability.unwrap();
+src/tools/engine_prediction.rs:1506:    let actual_sha = actual_sha.unwrap();
+src/tools/engine_prediction.rs:1517:    let data = data.unwrap();
+src/tools/engine_prediction.rs:1518:    let rel = rel.unwrap();
+src/tools/session_budget.rs:518:                let (key, value) = token.split_once('=').unwrap();
+src/tools/session_budget.rs:591:    let start = text.find(START_MARKER).unwrap();
+src/tools/session_budget.rs:592:    let end = text.find(END_MARKER).unwrap();
+src/tools/bounded_parallel_bench.rs:53:    let text = fs::read_to_string(&source).expect("read montmul fixture");
+src/tools/bounded_parallel_bench.rs:73:            let (atom, value) = token.split_once('=').expect("target token");
+src/tools/bounded_parallel_bench.rs:81:            let space = line.find(' ').expect("fact space");
+src/tools/bounded_parallel_bench.rs:90:                let (atom, value) = token.split_once('=').expect("fact token");
+src/tools/bounded_parallel_bench.rs:629:            let scaling = item.get("scaling").unwrap();
+src/tools/shape.rs:2658:    let flag = steps[*chain.last().unwrap()].index;
+src/tools/shape.rs:2723:    if last <= *restore.last().unwrap() || last > steps.len() {
+src/tools/shape.rs:2952:        flag: steps[*chain.last().unwrap()].index,
+src/tools/shape.rs:7433:        .expect("non-empty carried set");
+src/tools/xcii695_reports.rs:276:                        path.file_name().unwrap().to_string_lossy()
+src/tools/xcii695_reports.rs:1153:            path.file_name().unwrap().to_string_lossy()
+src/tools/xcii695_reports.rs:1237:                r637.file_name().unwrap().to_string_lossy()
+src/tools/sealed_perf_gate.rs:212:    field("pass", "", J::Null, "", evidence).unwrap()
+src/tools/sealed_perf_gate.rs:216:    field("fail", reason, J::Null, "", evidence).unwrap()
+src/tools/sealed_perf_gate.rs:230:    .unwrap()
+src/tools/sealed_perf_gate.rs:311:            let stdout_pipe = child.stdout.take().unwrap();
+src/tools/sealed_perf_gate.rs:312:            let stderr_pipe = child.stderr.take().unwrap();
+src/tools/sealed_perf_gate.rs:562:    let opt = data.get("optimization").unwrap();
+src/tools/sealed_perf_gate.rs:593:        opt.get("optimized_mode").unwrap(),
+src/tools/sealed_perf_gate.rs:594:        opt.get("baseline_mode").unwrap(),
+src/tools/sealed_perf_gate.rs:1110:            if sha256_bytes(&base_data.unwrap()) != current_sha {
+src/tools/sealed_perf_gate.rs:2933:    let opt = candidate.get("optimization").unwrap();
+src/tools/sealed_perf_gate.rs:3029:            .unwrap()
+src/tools/sealed_perf_gate.rs:3035:            .unwrap()
+src/tools/sealed_perf_gate.rs:3041:            .unwrap()
+src/tools/sealed_perf_gate.rs:4039:    let opt = candidate.get("optimization").unwrap();
+src/tools/dev_corpus_mont.rs:2167:        let general = base_spec(n).expect("base spec");
+src/tools/dev_corpus_mont.rs:2196:            .expect("x86 special");
+src/tools/dev_corpus_mont.rs:2218:        let spec = base_spec(n).expect("base spec");
+src/tools/sealed_prereg.rs:39:        let value = map.iter().find(|(k, _)| *k == key).map(|(_, v)| v).unwrap();
+src/tools/receipt_lint.rs:148:            let ch = plain[i..].chars().next().unwrap();
+src/tools/receipt_lint.rs:161:                    let ch = plain[i..].chars().next().unwrap();
+src/tools/receipt_lint.rs:185:                    let ch = plain[i..].chars().next().unwrap();
+src/tools/receipt_lint.rs:219:                let ch = plain[i..].chars().next().unwrap();
+src/tools/receipt_lint.rs:286:                let ch = lower[i..].chars().next().unwrap();
+src/tools/receipt_lint.rs:323:        let ch = line[i..].chars().next().unwrap();
+src/tools/receipt_lint.rs:544:        let ch = text[i..].chars().next().unwrap();
+src/tools/receipt_lint.rs:574:            let ch = text[i..].chars().next().unwrap();
+src/tools/receipt_lint.rs:616:        let first = body[j..].chars().next().unwrap();
+src/tools/receipt_lint.rs:622:            let ch = body[j..].chars().next().unwrap();
+src/tools/receipt_lint.rs:681:        let ch = text[i..].chars().next().unwrap();
+src/tools/receipt_lint.rs:694:        let ch = rest[i..].chars().next().unwrap();
+src/tools/receipt_lint.rs:741:    let first = part[i..].chars().next().unwrap();
+src/tools/receipt_lint.rs:747:        let ch = part[i..].chars().next().unwrap();
+src/tools/receipt_lint.rs:767:            let ch = trimmed[i..].chars().next().unwrap();
+src/tools/receipt_lint.rs:852:            let total = total.unwrap();
+src/tools/receipt_lint.rs:853:            let max_value = *values.iter().max().unwrap();
+src/tools/cli_contract.rs:2477:        self.0.lock().unwrap().extend_from_slice(buf);
+src/tools/cli_contract.rs:2552:        let raw_stdout = stdout_buf.lock().unwrap().clone();
+src/tools/cli_contract.rs:2553:        let raw_stderr = stderr_buf.lock().unwrap().clone();
+src/tools/current_evidence.rs:761:                        let task_value = task.clone().unwrap();
+src/tools/current_evidence.rs:883:    let task_idx = header.iter().position(|h| h == "task").unwrap();
+src/tools/current_evidence.rs:884:    let status_idx = header.iter().position(|h| h == "status").unwrap();
+src/tools/current_evidence.rs:1115:    json::parse_exact(text.as_bytes()).expect("embedded self-test JSON")
+src/tools/current_evidence.rs:1121:        .expect("object")
+src/tools/current_evidence.rs:1128:        .expect("object")
+src/tools/current_evidence.rs:1130:        .expect("key")
+src/tools/current_evidence.rs:1132:        .expect("array")
+src/tools/current_evidence.rs:1136:    value.as_obj_mut().expect("object").remove(key);
+src/tools/current_evidence.rs:1142:        fs::create_dir_all(parent).unwrap();
+src/tools/current_evidence.rs:1144:    fs::write(&path, data).unwrap();
+src/tools/current_evidence.rs:1163:    fs::create_dir_all(&path).unwrap();
+src/tools/current_evidence.rs:1210:    arr_mut(stale.get_mut("ext1").unwrap(), "rows")[0]
+src/tools/current_evidence.rs:1212:        .unwrap()
+src/tools/current_evidence.rs:1225:        &mut arr_mut(no_prev.get_mut("ext1").unwrap(), "rows")[0],
+src/tools/current_evidence.rs:1236:        &mut arr_mut(bad_evidence.get_mut("ext1").unwrap(), "rows")[0],
+src/tools/current_evidence.rs:1289:        &mut arr_mut(unknown.get_mut("ext1").unwrap(), "rows")[0],
+src/tools/current_evidence.rs:1297:                .unwrap()
+src/tools/current_evidence.rs:1299:                .unwrap(),
+src/tools/current_evidence.rs:1313:        let rows = arr_mut(dup.get_mut("ext1").unwrap(), "rows");
+src/tools/current_evidence.rs:1325:        &mut arr_mut(bad.get_mut("ext1").unwrap(), "rows")[0],
+src/tools/current_evidence.rs:1340:                .unwrap()
+src/tools/current_evidence.rs:1342:                .unwrap(),
+src/tools/current_evidence.rs:1376:    let ids = frozen_identities_from_doc(&frozen, None, false, true).unwrap();
+src/tools/current_evidence.rs:1464:    fs::write(tmp.join("capture.log"), b"captured execution record").unwrap();
+src/tools/current_evidence.rs:1680:    fs::write(&good_descriptor, json::encode(&frozen)).unwrap();
+src/tools/current_evidence.rs:1694:    fs::write(&no_manifest, r#"{"schema": "sealed-engine-freeze/v1"}"#).unwrap();
+src/tools/current_evidence.rs:1775:    fs::write(&no_target, r#"{"schema": "sealed-engine-freeze/v1"}"#).unwrap();
+src/tools/xcii_widened_sweep.rs:1116:                        .unwrap()
+src/tools/xcii_widened_sweep.rs:1372:                        .unwrap()
+src/tools/variant_target_manifest.rs:185:    .expect("verdict regex")
+src/tools/variant_target_manifest.rs:529:    if conclusion.is_some() && !conclusion.unwrap().is_null() {
+src/tools/variant_target_manifest.rs:917:                let re = Regex::new(r"\btheorem=([A-Za-z_][A-Za-z0-9_]*)").unwrap();
+src/tools/variant_target_manifest.rs:935:                let re = Regex::new(r"\b(?:theorem|task)=([A-Za-z_][A-Za-z0-9_]*)").unwrap();
+src/tools/variant_target_manifest.rs:1333:            if auth_conclusion_val.is_some() && !auth_conclusion_val.unwrap().is_null() {
+src/tools/variant_target_manifest.rs:2008:                let cfg = config(name).unwrap();
+src/tools/variant_target_manifest.rs:2028:        let cfg = config(name).unwrap();
+src/tools/xcii533_residuals.rs:406:    let (sequence, indices) = sequences.into_iter().next().unwrap();
+src/tools/xcii533_residuals.rs:428:                    .unwrap();
+src/tools/freeze.rs:1515:                        .expect("a configuration-less closure has a warning")
+src/tools/select_sealed_targets.rs:176:    let alnum_re = Regex::new(r"[A-Za-z0-9]+").unwrap();
+src/tools/select_sealed_targets.rs:177:    let ident_re = Regex::new(r"[A-Za-z0-9_]+").unwrap();
+src/tools/select_sealed_targets.rs:178:    let task_re = Regex::new(r"(?:arm|x86)\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+").unwrap();
+src/tools/asm_mutations.rs:662:            let index_reg = mem.index.clone().unwrap();
+src/tools/self_containment_replay.rs:99:    a.unwrap() == b.unwrap()
+src/tools/self_containment_replay.rs:1039:            sha256_file(object_path.as_ref().unwrap())?
+src/tools/self_containment_replay.rs:1586:    let status = status.unwrap();
+src/tools/self_containment_replay.rs:1670:    let (rc, log_text, blocker) = if available.is_none() || available.unwrap() < 3 * cap_gb_value {
+src/tools/self_containment_replay.rs:2148:            let replay = replay.unwrap();
+src/tools/self_containment_replay.rs:2450:            let replay = replay.unwrap();
+src/tools/sparse_linear_bench.rs:485:                name: path.file_stem().unwrap().to_string_lossy().to_string(),
+src/tools/todo_lint.rs:45:            let ch = lower[i..].chars().next().unwrap();
+src/tools/diagnostics.rs:371:    by_code(code).expect("static outcome diagnostic code")
+src/tools/diagnostics.rs:387:    by_code(code).expect("static error diagnostic code")
+src/tools/diagnostics.rs:462:        return by_code("TKM-O1099").expect("static unknown obstruction code");
+src/tools/diagnostics.rs:476:    by_code(code).expect("static obstruction diagnostic code")
+src/tools/lemma_cache.rs:1142:        let material = material.unwrap();
+src/tools/lemma_cache.rs:1583:                let count = indegree.get_mut(child).unwrap();
+src/tools/lemma_cache.rs:2485:                let text = fs::read_to_string(graph_path.as_ref().unwrap())
+src/tools/lemma_cache.rs:2496:                    Path::new(workdir.as_ref().unwrap()),
+src/tools/preserve_binaries.rs:696:    fs::write(&preserved, blob).unwrap();
+src/tools/preserve_binaries.rs:713:    fs::write(&preserved, b"changed").unwrap();
+src/tools/preserve_binaries.rs:730:    fs::write(&manifest, "role,arch\n").unwrap();
+src/tools/evidence_metrics.rs:471:    let row = row.unwrap();
+src/tools/evidence_metrics.rs:623:        .unwrap()
+src/tools/receipts_dfs.rs:1125:            found = Some((ri, pick.unwrap()));
+src/tools/receipts_dfs.rs:1254:            let (bd, bc) = basis.get(pivot_col).unwrap().clone();
+src/tools/receipts_dfs.rs:1718:        let bound = bounds.get(*atom).unwrap();
+src/tools/evidence_intelligence.rs:2016:        return Ok(distinct.pop().expect("length checked"));
+src/tools/evidence_intelligence.rs:5515:        1 => Ok((distinct.pop().expect("length checked"), None)),
+src/tools/reference_api.rs:783:                    let ms = parse_float(cells.last().unwrap());
+src/tools/guard.rs:375:        s.push(char::from_digit((b >> 4) as u32, 16).unwrap());
+src/tools/guard.rs:376:        s.push(char::from_digit((b & 0xf) as u32, 16).unwrap());
+src/tools/guard.rs:952:                        .expect("a configuration-less closure has a warning")
+src/tools/guard.rs:2330:            let path = verify.expect("--verify-attestation has a path");
+src/tools/emission_census.rs:269:    let document = problems_cache.as_ref().unwrap();
+src/tools/template_provenance.rs:503:            let decoded = decoded.unwrap();
+src/tools/template_provenance.rs:2886:                let key = (token.clone().unwrap(), introducing_paths.clone());
+src/tools/corpus_util.rs:89:        let mut out = self.limbs.last().unwrap().to_string();
+src/tools/corpus_util.rs:106:    value.sub_assign(&sub).expect("2^exp >= c");
+src/tools/dev_assurance_lifecycle_lifecycle.rs:749:                self.admitted_seq.get(rid).copied().unwrap_or(-1) > invalid_seq.unwrap()
+src/tools/dev_assurance_lifecycle_lifecycle.rs:1080:                    identity_problem(records.get(&rid).unwrap(), &identity)
+src/tools/dev_assurance_lifecycle_lifecycle.rs:1087:                let record = records.get(&rid).unwrap();
+src/tools/dev_assurance_lifecycle_lifecycle.rs:1138:                let record = records.get(&rid).unwrap().clone();
+src/tools/dev_assurance_lifecycle_lifecycle.rs:1262:                let replacement_record = records.get(replacement).unwrap();
+src/tools/dev_assurance_lifecycle_lifecycle.rs:1314:                            get_str(records.get(&rid).unwrap(), "statement_digest").unwrap_or(""),
+src/tools/dev_corpus_cmul_real.rs:101:    let c_limbs = spec.c_limbs.as_ref().unwrap();
+src/tools/dev_corpus_cmul_real.rs:746:                .map(|x| format!("{}ULL", x.to_u64().expect("u64")))
+src/tools/failed_construction_benchmark.rs:179:    let a = text.find(&begin).unwrap() + begin.len();
+src/tools/failed_construction_benchmark.rs:180:    let b = text.find(&end).unwrap();
+src/tools/failed_construction_benchmark.rs:622:                vals.into_iter().max().unwrap()
+src/tools/dev_corpus_tomont.rs:598:                    .expect("residue fits"),
+src/tools/dev_corpus_tomont.rs:742:                    .expect("residue fits"),
+src/tools/memory_ledger.rs:334:        .expect("taxonomy field spec")
+src/tools/memory_ledger.rs:892:                        value_int.unwrap(),
+src/tools/memory_ledger.rs:902:                        value_int.unwrap(),
+src/tools/memory_ledger.rs:1258:    let raw = meta.get("compile_memory_policy").unwrap();
+src/tools/memory_ledger.rs:1594:            let prev_rec = prev.as_ref().unwrap();
+src/tools/memory_ledger.rs:3546:        let (pf_rec, pf_loc_s) = pf.as_ref().unwrap();
+src/tools/memory_ledger.rs:3613:        let (pf_rec, pf_loc_s) = pf.as_ref().unwrap();
+src/tools/memory_ledger.rs:4501:        let group = scaling_groups.get_mut(&key).unwrap();
+src/tools/memory_ledger.rs:4797:                py_str(policy_b_sig.as_ref().unwrap()),
+src/tools/memory_ledger.rs:4798:                py_str(policy_c_sig.as_ref().unwrap())
+src/tools/memory_ledger.rs:5425:                    if num(Some(rec_full)).as_i64() != *full_vals.iter().max().unwrap() {
+src/tools/memory_ledger.rs:5832:            if !meas.as_obj().unwrap().is_empty() {
+src/tools/memory_ledger.rs:6512:            let baseline_path = baseline_path.unwrap();
+src/tools/product_lattice.rs:377:            let sign = rest.chars().next().unwrap();
+src/tools/product_lattice.rs:475:        let mem = mem_op.mem().unwrap().clone();
+src/tools/product_lattice.rs:495:        let m = mem_op.mem().unwrap().clone();
+src/tools/product_lattice.rs:715:        let dst_name = dst.name().unwrap().to_string();
+src/tools/product_lattice.rs:911:            self.pure_by_pos.insert(sym.position.unwrap(), sym.clone());
+src/tools/product_lattice.rs:956:            return Ok(sym.origin.unwrap());
+src/tools/product_lattice.rs:1009:        let fa = fa.unwrap();
+src/tools/product_lattice.rs:1010:        let fb = fb.unwrap();
+src/tools/product_lattice.rs:1075:        let a = self.operand_sym(op.a.as_ref().unwrap())?;
+src/tools/product_lattice.rs:1076:        let b = self.operand_sym(op.b.as_ref().unwrap())?;
+src/tools/product_lattice.rs:1167:        self.regs.insert(op.dst.clone().unwrap(), out);
+src/tools/product_lattice.rs:1183:                let mem = op.mem.as_ref().unwrap();
+src/tools/product_lattice.rs:1207:                self.regs.insert(op.dst.clone().unwrap(), sym);
+src/tools/product_lattice.rs:1210:                let mem = op.mem.as_ref().unwrap();
+src/tools/product_lattice.rs:1222:                let sym = self.operand_sym(op.src.as_ref().unwrap())?;
+src/tools/product_lattice.rs:1235:                let src = self.operand_sym(op.src.as_ref().unwrap())?;
+src/tools/product_lattice.rs:1252:                self.regs.insert(op.dst.clone().unwrap(), sym);
+src/tools/product_lattice.rs:1260:                self.regs.insert(op.dst.clone().unwrap(), sym);
+src/tools/product_lattice.rs:1265:                    .get(op.dst.as_ref().unwrap())
+src/tools/product_lattice.rs:1274:                self.regs.insert(op.dst.clone().unwrap(), sym);
+src/tools/product_lattice.rs:1277:                let sa = self.operand_sym(op.a.as_ref().unwrap())?;
+src/tools/product_lattice.rs:1278:                let sb = self.operand_sym(op.b.as_ref().unwrap())?;
+src/tools/product_lattice.rs:1280:                self.attach_product(&sa, &sb, op, part, op.dst.as_ref().unwrap());
+src/tools/product_lattice.rs:1283:                let sa = self.operand_sym(op.a.as_ref().unwrap())?;
+src/tools/product_lattice.rs:1284:                let sb = self.operand_sym(op.b.as_ref().unwrap())?;
+src/tools/product_lattice.rs:1285:                self.attach_product(&sa, &sb, op, "lo", op.dst.as_ref().unwrap());
+src/tools/product_lattice.rs:1286:                self.attach_product(&sa, &sb, op, "hi", op.dst2.as_ref().unwrap());
+src/tools/product_lattice.rs:1290:                let sa = self.operand_sym(op.a.as_ref().unwrap())?;
+src/tools/product_lattice.rs:1291:                let sb = self.operand_sym(op.b.as_ref().unwrap())?;
+src/tools/product_lattice.rs:1298:                self.regs.insert(op.dst.clone().unwrap(), sym);
+src/tools/product_lattice.rs:1435:            if keys.is_empty() || *keys.last().unwrap() != key {
+src/tools/product_lattice.rs:1439:            runs.last_mut().unwrap().push(seq_idx);
+src/tools/product_lattice.rs:1475:            if sums.is_empty() || *sums.last().unwrap() != s {
+src/tools/product_lattice.rs:1479:            runs.last_mut().unwrap().push(seq_idx);
+src/tools/product_lattice.rs:1529:                .unwrap()
+src/tools/product_lattice.rs:1533:                .unwrap();
+src/tools/product_lattice.rs:2422:        cases.push(certify_karatsuba(width, n, split, 16, 0x742).unwrap());
+src/tools/product_lattice.rs:2504:        let exc = guard_path(path).err().unwrap();
+src/tools/product_lattice.rs:2734:        let s = report.get("summary").unwrap();
+src/tools/product_lattice.rs:2737:            s.get("fixtures_total").and_then(J::as_i64).unwrap(),
+src/tools/product_lattice.rs:2738:            s.get("recognized").and_then(J::as_i64).unwrap(),
+src/tools/product_lattice.rs:2739:            s.get("refused").and_then(J::as_i64).unwrap(),
+src/tools/product_lattice.rs:2740:            s.get("schedules").unwrap().py_repr(),
+src/tools/product_lattice.rs:2741:            s.get("architectures").unwrap().py_repr(),
+src/tools/product_lattice.rs:2742:            s.get("lattice_kinds").unwrap().py_repr(),
+src/tools/dependency_closure.rs:1749:        .expect("object inserted")
+src/tools/dependency_closure.rs:1762:        .expect("object inserted")
+src/tools/refcheck.rs:265:            .expect("diagnose records every stage")
+src/tools/refcheck.rs:336:            let result = self.stages.last().expect("just pushed");
+src/tools/refcheck.rs:399:        let raw = bytes.as_deref().expect("the read stage accepted");
+src/tools/refcheck.rs:489:        let source = text.expect("read and UTF-8 decoding succeeded");
+src/tools/refcheck.rs:544:        let certificate = parsed.as_ref().expect("the parse stage accepted");
+src/tools/refcheck.rs:637:                let step = certificate.step(step_id).expect("the bitblast step exists");
+src/tools/refcheck.rs:827:        let certificate = parsed.as_ref().expect("the accept stage ran");
+src/tools/lrat_trim.rs:265:    let root = *additions.last().expect("non-empty");
+src/tools/commit_subject_check.rs:342:                    let ch = text[j..].chars().next().unwrap();
+src/tools/commit_subject_check.rs:432:            let ch = text[i..].chars().next().unwrap();
+src/tools/commit_subject_check.rs:446:                let ch = text[j..].chars().next().unwrap();
+src/tools/commit_subject_check.rs:456:                    let ch = text[j..].chars().next().unwrap();
+src/tools/commit_subject_check.rs:487:            let ch = text[j..].chars().next().unwrap();
+src/tools/commit_subject_check.rs:658:                        let ch = text[j..].chars().next().unwrap();
+src/tools/commit_subject_check.rs:668:                            let ch = text[j..].chars().next().unwrap();
+src/tools/commit_subject_check.rs:677:                            let ch = text[j..].chars().next().unwrap();
+src/tools/commit_subject_check.rs:819:                let ch = cleaned[j..].chars().next().unwrap();
+src/tools/attempt_ledger.rs:116:    .expect("structural regex")
+src/tools/attempt_ledger.rs:127:    .expect("tactic regex")
+src/tools/attempt_ledger.rs:138:    .expect("process regex")
+src/tools/attempt_ledger.rs:149:    .expect("adjudicator regex")
+src/tools/attempt_ledger.rs:160:    .expect("failure line regex")
+src/tools/attempt_ledger.rs:443:    let kind = kind.unwrap();
+src/tools/attempt_ledger.rs:1020:    let expected_default = default_constructor_for(&arch).unwrap();
+src/tools/attempt_ledger.rs:1343:        if failure_info.is_some() && !failure_info.unwrap().is_null() {
+src/tools/pending_repair_ledger.rs:936:        let index = indexes.get(&origin.source).unwrap();
+src/tools/pending_repair_ledger.rs:952:                let index = indexes.get(&origin.source).unwrap();
+src/tools/pending_repair_ledger.rs:986:    let chosen = top.into_iter().next().unwrap();
+src/tools/pending_repair_ledger.rs:1357:        let row = scanner_by_task.get(task).unwrap();
+src/tools/pending_repair_ledger.rs:1590:        let refusal = refusals_by_task.get(&task).unwrap();
+src/tools/pending_repair_ledger.rs:1591:        let coverage_row = accepted_by_task.get(&task).unwrap();
+src/tools/pending_repair_ledger.rs:1691:            .map(|task| refusals_by_task.get(task).unwrap())
+src/tools/pending_repair_ledger.rs:1704:                .map(|task| refusals_by_task.get(task).unwrap())
+src/tools/pending_repair_ledger.rs:1722:                        .map(|task| refusals_by_task.get(task).unwrap())
+src/tools/pending_repair_ledger.rs:1837:            let provenance = provenance_by_name.get(&name).unwrap();
+src/tools/pending_repair_ledger.rs:1838:            let origins = origins_by_name.get(&name).unwrap();
+src/tools/pending_repair_ledger.rs:1840:            let strategy = provenance.get("repair_strategy").unwrap();
+src/tools/pending_repair_ledger.rs:1966:        let provenance = provenance_by_name.get(name).unwrap();
+src/tools/pending_repair_ledger.rs:1974:        let origins = origins_by_name.get(name).unwrap();
+src/tools/pending_repair_ledger.rs:2073:        let group = name_groups.get(name).unwrap();
+src/tools/pending_repair_ledger.rs:2094:    let emit_sha = indexes.get(EMIT_RS_REL).unwrap().sha256.clone();
+src/tools/pending_repair_ledger.rs:2095:    let shift_sha = indexes.get(SHIFT_IR_REL).unwrap().sha256.clone();
+src/tools/pending_repair_ledger.rs:2220:        let group = name_groups.get(name).unwrap();
+src/tools/pending_repair_ledger.rs:2339:    let source_hashes = source_hashes.unwrap();
+src/tools/pending_repair_ledger.rs:2340:    let rows = rows.unwrap().as_arr().unwrap_or(&[]);
+src/tools/pending_repair_ledger.rs:2380:        let answer_rel = answer_rel_str.unwrap().to_string();
+src/tools/pending_repair_ledger.rs:2381:        let expected_sha = expected_sha.unwrap().as_str().unwrap_or("").to_string();
+src/tools/bigint_util.rs:128:        let mut out = chunks.last().unwrap().to_string();
+src/tools/sealed_spend_gate.rs:704:            values.push((key.to_string(), resolved.unwrap()));
+src/tools/sealed_spend_gate.rs:750:        candidates.push((source.to_string(), resolved.unwrap()));
+src/tools/evidence_bundle.rs:503:    let shape = shape.unwrap();
+src/tools/evidence_bundle.rs:654:    let manifest_shape = manifest_shape.unwrap();
+src/tools/evidence_bundle.rs:662:    let block_shape = block_shape.unwrap();
+src/tools/mem_policy.rs:228:        let effective = *finite.iter().min().unwrap();
+src/tools/mem_policy.rs:565:            available_kb.unwrap() * KIB
+src/tools/failure_store.rs:1630:            let event = events.get(&event_id).unwrap();
+src/tools/instruction_effect.rs:622:        1 => incoming.pop().expect("one incoming edge").definition,
+src/tools/instruction_effect.rs:690:        1 => OperandOutcome::Single(*versions.iter().next().expect("one version")),
+src/tools/instruction_effect.rs:797:                let index = *distinct.iter().next().expect("one distinct index");
+src/tools/xcii672_part_b.rs:224:    fs::create_dir_all(answer_path.parent().unwrap())?;
+src/tools/xcii672_part_b.rs:225:    fs::create_dir_all(emit_out.parent().unwrap())?;
+src/tools/linear_bound_cert.rs:271:    let num = BigInt::from_decimal(num_text).unwrap();
+src/tools/linear_bound_cert.rs:272:    let den = BigInt::from_decimal(den_text).unwrap();
+src/tools/linear_bound_cert.rs:297:        J::Str(text) if is_canonical_uint(text) => Ok(BigInt::from_decimal(text).unwrap()),
+src/tools/linear_bound_cert.rs:563:    let (left, right) = rest.split_once(separator).unwrap();
+src/tools/linear_bound_cert.rs:659:    let m = m_big.to_u64().unwrap() as usize;
+src/tools/linear_bound_cert.rs:707:    let k = k_big.to_u64().unwrap() as usize;
+src/tools/linear_bound_cert.rs:753:    let (left, right) = rest.split_once(" <= ").unwrap();
+src/tools/linear_bound_cert.rs:1355:                .map(|var| format!("{var}={}", frac_token(witness.get(var).unwrap())))
+src/tools/linear_bound_cert.rs:1528:    let m = m_big.to_u64().unwrap() as usize;
+src/tools/linear_bound_cert.rs:1576:    let k = k_big.to_u64().unwrap() as usize;
+src/tools/linear_bound_cert.rs:1622:    let (left, right) = rest.split_once(" <= ").unwrap();
+src/tools/linear_bound_cert.rs:1736:                    J::str(frac_token(parsed.witness.get(var).unwrap())),
+src/tools/linear_bound_cert.rs:1779:        primal_stats.get("primal").unwrap().clone(),
+src/tools/linear_bound_cert.rs:2069:            obj(vec![("schema", doc.get("schema").unwrap().clone())]),
+src/tools/linear_bound_cert.rs:2133:        let expect = case.get("expect").unwrap();
+src/tools/linear_bound_cert.rs:2154:                Some(exp.get("refusal").and_then(J::as_str).unwrap().to_string()),
+src/tools/linear_bound_cert.rs:2238:                ("certificate", outcome.get("certificate").unwrap().clone()),
+src/tools/linear_bound_cert.rs:2239:                ("verified", outcome.get("verified").unwrap().clone()),
+src/tools/linear_bound_cert.rs:2240:                ("ops", outcome.get("ops").unwrap().clone()),
+src/tools/linear_bound_cert.rs:2433:            let refusal_doc = entry.get("refusal").unwrap();
+src/tools/linear_bound_cert.rs:2475:            obj(vec![("schema", report.get("schema").unwrap().clone())]),
+src/tools/linear_bound_cert.rs:2489:        report.get("fixture").unwrap(),
+src/tools/linear_bound_cert.rs:2561:        report.get("summary").unwrap(),
+src/tools/linear_bound_cert.rs:2611:        let v = value.get("verified").unwrap();
+src/tools/linear_bound_cert.rs:2658:            .unwrap()
+src/tools/linear_bound_cert.rs:2776:            let s = fresh.get("summary").unwrap();
+src/tools/linear_bound_cert.rs:2779:                s.get("cases").and_then(J::as_i64).unwrap(),
+src/tools/linear_bound_cert.rs:2780:                s.get("certified").and_then(J::as_i64).unwrap(),
+src/tools/linear_bound_cert.rs:2781:                s.get("refused").and_then(J::as_i64).unwrap(),
+src/tools/linear_bound_cert.rs:2806:            let s = report.get("summary").unwrap();
+src/tools/linear_bound_cert.rs:2810:                s.get("cases").and_then(J::as_i64).unwrap(),
+src/tools/linear_bound_cert.rs:2811:                s.get("certified").and_then(J::as_i64).unwrap(),
+src/tools/linear_bound_cert.rs:2812:                s.get("refused").and_then(J::as_i64).unwrap(),
+src/tools/linear_bound_cert.rs:2842:                            .unwrap()
+src/tools/linear_bound_cert.rs:2864:                        for (key, item) in outcome.as_obj().unwrap() {
+src/tools/linear_bound_cert.rs:2887:                for (key, item) in verified.as_obj().unwrap() {
+src/tools/linear_bound_cert.rs:2966:                    let s = report.get("summary").unwrap();
+src/tools/linear_bound_cert.rs:2969:                        s.get("cases").and_then(J::as_i64).unwrap(),
+src/tools/linear_bound_cert.rs:2970:                        s.get("certified").and_then(J::as_i64).unwrap(),
+src/tools/linear_bound_cert.rs:2971:                        s.get("refused").and_then(J::as_i64).unwrap(),
+src/tools/linear_bound_cert.rs:2990:                let s = doc.get("summary").unwrap();
+src/tools/linear_bound_cert.rs:2993:                    s.get("cases").and_then(J::as_i64).unwrap(),
+src/tools/linear_bound_cert.rs:2994:                    s.get("certified").and_then(J::as_i64).unwrap(),
+src/tools/linear_bound_cert.rs:2995:                    s.get("refused").and_then(J::as_i64).unwrap(),
+src/tools/proof_object.rs:784:        s.push(char::from_digit((b >> 4) as u32, 16).unwrap());
+src/tools/proof_object.rs:785:        s.push(char::from_digit((b & 0xf) as u32, 16).unwrap());
+src/tools/evidence_bound.rs:162:    let path = path.unwrap();
+src/tools/evidence_bound.rs:574:        let full = full.unwrap();
+src/tools/evidence_bound.rs:723:    } else if recorded_engine != *engine_sha.as_ref().unwrap() {
+src/tools/evidence_bound.rs:726:            engine_sha.as_ref().unwrap()
+src/tools/evidence_bound.rs:778:    } else if recorded_kernel != *kernel_sha.as_ref().unwrap() {
+src/tools/evidence_bound.rs:781:            kernel_sha.as_ref().unwrap()
+src/tools/evidence_bound.rs:807:        if !recorded.is_empty() && recorded != *configuration_sha.as_ref().unwrap() {
+src/tools/evidence_bound.rs:810:                configuration_sha.as_ref().unwrap()
+src/tools/evidence_bound.rs:834:        let path = path.unwrap();
+src/tools/evidence_bound.rs:893:            let line = line.unwrap();
+src/tools/evidence_bound.rs:1056:            let path = adjudication_path.unwrap();
+src/tools/rss_sampler.rs:227:        let value = record.get(key).unwrap();
+src/tools/rss_sampler.rs:241:    let current = match record.get("memory_current_bytes").unwrap() {
+src/tools/rss_sampler.rs:496:                cgroup_dir: PathBuf::from(take_last(&options, "--cgroup-dir").unwrap()),
+src/tools/rss_sampler.rs:497:                output: PathBuf::from(take_last(&options, "--output").unwrap()),
+src/tools/rss_sampler.rs:499:                ready_file: PathBuf::from(take_last(&options, "--ready-file").unwrap()),
+src/tools/rss_sampler.rs:500:                stop_file: PathBuf::from(take_last(&options, "--stop-file").unwrap()),
+src/tools/attempt_budget.rs:270:            value.unwrap().py_str()
+src/tools/attempt_budget.rs:285:        let budget = budget.unwrap();
+src/tools/attempt_budget.rs:353:        let failure = failure.unwrap();
+src/tools/attempt_budget.rs:418:        let reporting = reporting.unwrap();
+src/tools/attempt_budget.rs:555:                    task.unwrap().py_str()
+src/tools/attempt_budget.rs:698:    let resolved_budget = j_int(budget_check.get("value")).unwrap();
+src/tools/attempt_budget.rs:724:            value.unwrap().py_str()
+src/tools/attempt_budget.rs:837:                    info.get("failure_class").unwrap().py_str()
+src/tools/attempt_budget.rs:1020:            value.unwrap().py_str()
+src/tools/attempt_budget.rs:1032:            value.unwrap().py_str()
+src/tools/attempt_budget.rs:1066:            .unwrap()
+src/tools/attempt_budget.rs:1082:                    value.unwrap().py_str()
+src/tools/attempt_budget.rs:1199:    let ctor_start = chars.peek().unwrap().0 + "ctor=".len();
+src/tools/attempt_budget.rs:1242:            value.unwrap().py_str()
+src/tools/attempt_budget.rs:1253:            doc.get("status").unwrap().py_str()
+src/tools/attempt_budget.rs:1255:            kernel.get("status").unwrap().py_str()
+src/tools/attempt_budget.rs:1278:            value.unwrap().py_str()
+src/tools/attempt_budget.rs:1318:                    &format!("\"status\": \"{}\"", kernel_status_text.unwrap().py_str()),
+src/tools/attempt_budget.rs:1386:                        ledger_rel.as_ref().unwrap(),
+src/tools/attempt_budget.rs:1483:    let budget = *budget_values.iter().next().unwrap();
+src/tools/attempt_budget.rs:1809:    let totals = doc.get("totals").unwrap();
+src/tools/attempt_budget.rs:2146:                    let prereg_budget = j_int(result.get("budget")).unwrap();
+src/tools/attempt_budget.rs:2281:            let totals = doc.get("totals").unwrap();
+src/tools/todo_inventory.rs:238:        *counts.get_mut(kind).expect("every kind is pre-initialised") += 1;
+src/tools/dropin.rs:1035:                        parse_i64(id).unwrap(),
+src/tools/dropin.rs:3022:            .expect("identity-bound comparison carries a statement digest")
+src/tools/dropin.rs:3030:            .expect("identity-bound comparison carries an executable identity")
+src/tools/dropin.rs:3039:            .expect("identity-bound comparison carries object/code/semantics digests")
+src/tools/dropin.rs:5026:    let h = h.unwrap();
+src/tools/dropin.rs:5027:    let g = g.unwrap();
+src/tools/hand_choices.rs:93:    py_str(value.unwrap()).trim().to_string()
+src/tools/hand_choices.rs:490:            let counts = item_counts.unwrap();
+src/tools/hand_choices.rs:547:            .map(|row| row.item_counts.unwrap()[0])
+src/tools/hand_choices.rs:551:            .map(|row| row.item_counts.unwrap()[1])
+src/tools/hand_choices.rs:648:    let choices = record.get_mut("hand_choices").unwrap();
+src/tools/mathematical_transaction.rs:358:    let left = node.left.as_ref().expect("left child");
+src/tools/mathematical_transaction.rs:376:    let right = node.right.as_ref().expect("right child");
+src/tools/trust_cutset.rs:320:                .expect("validated edge source");
+src/tools/trust_cutset.rs:323:                .expect("validated edge destination");
+src/tools/trust_cutset.rs:330:            .map(|id| *node_index.get(id.as_str()).expect("validated source"))
+src/tools/trust_cutset.rs:332:        let sink = *node_index.get(graph.sink.as_str()).expect("validated sink");
+src/tools/trust_cutset.rs:336:            .map(|id| *node_index.get(id.as_str()).expect("validated candidate"))
+src/tools/tiered_exact_arith_bench.rs:126:        ("name", J::str(path.file_stem().unwrap().to_string_lossy())),
+src/tools/tiered_exact_arith_bench.rs:805:            let bench = item.get("bench").unwrap();
+src/tools/redteam_pipeline.rs:2240:                    d.insert("out".to_string(), base.get("out").unwrap().clone());
+src/tools/redteam_pipeline.rs:2252:                        format!("{}/child", base.get("workdir").unwrap()),
+src/tools/redteam_pipeline.rs:2475:            let pos = j1b.iter().position(|(k, _)| k == "out").unwrap();
+src/tools/redteam_pipeline.rs:2496:            let pos = j1b.iter().position(|(k, _)| k == "workdir").unwrap();
+src/tools/redteam_pipeline.rs:2519:                .unwrap();
+src/tools/profile_sealed_check.rs:662:        let elapsed: f64 = elapsed_text.parse().unwrap();
+src/tools/profile_sealed_check.rs:932:            Some(kernel_start.unwrap() - build_end.unwrap()),
+src/tools/dev_corpus_cmul.rs:845:    v.to_u64().expect("u64 constant")
+src/tools/research_dashboard.rs:126:    let re = Regex::new(r"\b(T\d+(?:\.\d+)+)((?:/\d+)*)").unwrap();
+src/tools/research_dashboard.rs:140:    let re2 = Regex::new(r"\b((?:RV|XC|POLY|LXXXVII|TELOS)\.\d+[A-Za-z0-9.]*)\b").unwrap();
+src/tools/research_dashboard.rs:195:    let re_first = Regex::new(r"^- \[([ ~!xX])\]\s+(.*)$").unwrap();
+src/tools/research_dashboard.rs:206:    let re_id = Regex::new(r"^\*{0,2}([A-Za-z0-9]+(?:\.[A-Za-z0-9]+)+|[A-Za-z]+\d+)\b").unwrap();
+src/tools/research_dashboard.rs:212:    let re_prio1 = Regex::new(r"\((P[01])\b").unwrap();
+src/tools/research_dashboard.rs:213:    let re_prio2 = Regex::new(r"\b(P[01])\b").unwrap();
+src/tools/research_dashboard.rs:223:    let re_anchor = Regex::new(r"^- \[[ ~!xX]\]\s*").unwrap();
+src/tools/research_dashboard.rs:225:    let re_stars = Regex::new(r"^\*+").unwrap();
+src/tools/research_dashboard.rs:229:        Regex::new(&format!(r"^{escaped_id}\b\s*")).unwrap_or_else(|_| Regex::new(r"^$").unwrap());
+src/tools/research_dashboard.rs:231:    let re_paren = Regex::new(r"^\([^)]*\)\s*").unwrap();
+src/tools/research_dashboard.rs:236:    .unwrap();
+src/tools/research_dashboard.rs:242:    let re_ws = Regex::new(r"\s+").unwrap();
+src/tools/research_dashboard.rs:251:    .unwrap();
+src/tools/research_dashboard.rs:260:        Regex::new(r"(?i)^\*{0,2}(Progress|Done|Status|Blocked|Mechanism|Note)\b(.*)$").unwrap();
+src/tools/research_dashboard.rs:571:            .unwrap();
+src/tools/research_dashboard.rs:578:    let re_rank = Regex::new(r"^(\d+)\s+(.*)$").unwrap();
+src/tools/research_dashboard.rs:579:    let re_parallel = Regex::new(r"(?i)^parallel\s+").unwrap();
+src/tools/research_dashboard.rs:580:    let re_trailing = Regex::new(r"\s*\([^)]*\)\s*$").unwrap();
+src/tools/research_dashboard.rs:626:    let re_acc_tail = Regex::new(r"\s*\*Acceptance:.*$").unwrap();
+src/tools/research_dashboard.rs:810:    let strict_rows = strict_rows_val.as_arr().unwrap();
+src/tools/research_dashboard.rs:949:    let clean_included = clean_included_val.as_arr().unwrap();
+src/tools/research_dashboard.rs:950:    let clean_excluded = clean_excluded_val.as_arr().unwrap();
+src/tools/holes.rs:790:                    .expect("a bitblast application always names its premise");
+src/tools/holes.rs:1185:    chosen.expect("the candidate list is non-empty").clone()
+src/tools/holes.rs:1195:        node = child(node, index).expect("the path names a child");
+src/tools/answer_version.rs:410:        task: task.unwrap(),
+src/tools/answer_version.rs:411:        old_digest: old_digest.unwrap(),
+src/tools/answer_version.rs:412:        old_certificate: old_certificate.unwrap(),
+src/tools/answer_version.rs:413:        new_answer: new_answer.unwrap(),
+src/tools/answer_version.rs:414:        expected_object: expected_object.unwrap(),
+src/tools/answer_version.rs:415:        experiment_id: experiment_id.unwrap(),
+src/tools/answer_version.rs:418:        variants: variants.unwrap(),
+src/tools/answer_version.rs:567:        let path = args.transcript.as_ref().unwrap();
+src/tools/modular_arith.rs:258:            let out = BigInt::from_decimal(&v.to_string()).unwrap();
+src/tools/modular_arith.rs:263:            let out = BigInt::from_decimal(text).unwrap();
+src/tools/modular_arith.rs:286:            let out = BigInt::from_decimal(text).unwrap();
+src/tools/modular_arith.rs:312:    Ok(out.to_u64().unwrap())
+src/tools/modular_arith.rs:329:        J::UInt(v) => Ok(BigInt::from_decimal(&v.to_string()).unwrap()),
+src/tools/modular_arith.rs:330:        J::BigInt(text) => Ok(BigInt::from_decimal(text).unwrap()),
+src/tools/modular_arith.rs:344:            let out = BigInt::from_decimal(text).unwrap();
+src/tools/modular_arith.rs:361:            let out = BigInt::from_decimal(text).unwrap();
+src/tools/modular_arith.rs:452:        let rem4 = n.floor_mod(&bi(4)).to_u64().unwrap();
+src/tools/modular_arith.rs:1466:                .unwrap(),
+src/tools/modular_arith.rs:1473:                .unwrap(),
+src/tools/modular_arith.rs:1504:                .unwrap(),
+src/tools/modular_arith.rs:1507:        .unwrap();
+src/tools/modular_arith.rs:1969:    let max_steps = bound.get("max_steps").and_then(J::as_i64).unwrap();
+src/tools/modular_arith.rs:2033:        let r2 = BigInt::from_decimal(step.get("r2").and_then(J::as_str).unwrap()).unwrap();
+src/tools/modular_arith.rs:2034:        let r1v = BigInt::from_decimal(step.get("r1").and_then(J::as_str).unwrap()).unwrap();
+src/tools/modular_arith.rs:2066:            .unwrap()
+src/tools/modular_arith.rs:2069:        let u = parse_uint_str(inv.get("u").unwrap(), "result.inverse.u")?;
+src/tools/modular_arith.rs:2070:        let v = parse_int_str(inv.get("v").unwrap(), "result.inverse.v")?;
+src/tools/modular_arith.rs:2217:            let pk = bi(parity_k.unwrap());
+src/tools/modular_arith.rs:2233:            let pk = bi(parity_k.unwrap());
+src/tools/modular_arith.rs:2362:        let after = parse_claim_int(step.get("potential_after").unwrap(), "p").unwrap();
+src/tools/modular_arith.rs:2363:        let before = parse_claim_int(step.get("potential_before").unwrap(), "p").unwrap();
+src/tools/modular_arith.rs:2513:    let p = parse_uint(req.get("modulus").unwrap(), "modulus")?;
+src/tools/modular_arith.rs:2577:            identify_modulus(&dec.p, dec.base.as_ref().unwrap(), dec.radix_bits.unwrap())
+src/tools/modular_arith.rs:2580:            reduce_pseudo_mersenne(dec.x.as_ref().unwrap(), &dec.p, dec.width)
+src/tools/modular_arith.rs:2583:            dec.x.as_ref().unwrap(),
+src/tools/modular_arith.rs:2589:            dec.x.as_ref().unwrap(),
+src/tools/modular_arith.rs:2591:            dec.base.as_ref().unwrap(),
+src/tools/modular_arith.rs:2595:            dec.x.as_ref().unwrap(),
+src/tools/modular_arith.rs:2597:            dec.base.as_ref().unwrap(),
+src/tools/modular_arith.rs:2601:            reduce_montgomery(dec.x.as_ref().unwrap(), &dec.p, dec.radix_bits.unwrap())
+src/tools/modular_arith.rs:2603:        "reduce_generic" => reduce_generic(dec.x.as_ref().unwrap(), &dec.p),
+src/tools/modular_arith.rs:2604:        "reduce_generic_binary" => reduce_generic_binary(dec.x.as_ref().unwrap(), &dec.p),
+src/tools/modular_arith.rs:2605:        "invert_extended_euclid" => invert_extended(dec.x.as_ref().unwrap(), &dec.p),
+src/tools/modular_arith.rs:2606:        "invert_binary_gcd" => invert_binary(dec.x.as_ref().unwrap(), &dec.p),
+src/tools/modular_arith.rs:2607:        "bezout_extended" => bezout_extended(dec.x.as_ref().unwrap(), &dec.p),
+src/tools/modular_arith.rs:2698:        let claimed_value = claimed.get(key).unwrap();
+src/tools/modular_arith.rs:2699:        let computed_value = computed.get(key).unwrap();
+src/tools/modular_arith.rs:2728:    let x = dec.x.as_ref().unwrap();
+src/tools/modular_arith.rs:2730:        cert.get("identity").unwrap(),
+src/tools/modular_arith.rs:2735:    let k = parse_small_int(ident.get("k").unwrap(), "identity.k", 1, MAX_BITS)?.max(1);
+src/tools/modular_arith.rs:2736:    let d = parse_uint_str(ident.get("d").unwrap(), "identity.d")?;
+src/tools/modular_arith.rs:2737:    let two_k = parse_uint_str(ident.get("two_k").unwrap(), "identity.two_k")?;
+src/tools/modular_arith.rs:2739:        parse_uint_str(ident.get("p").unwrap(), "identity.p")? == *p,
+src/tools/modular_arith.rs:2775:        cert.get("input").unwrap(),
+src/tools/modular_arith.rs:2781:        parse_uint_str(inp.get("x").unwrap(), "input.x")? == *x,
+src/tools/modular_arith.rs:2788:        parse_small_int(inp.get("width").unwrap(), "input.width", 1, MAX_BITS)? == eff_width,
+src/tools/modular_arith.rs:2800:    let folds_claimed = cert.get("folds").unwrap().as_arr().ok_or_else(|| {
+src/tools/modular_arith.rs:2815:        let hi = parse_uint_str(fold.get("hi").unwrap(), &format!("folds[{index}].hi"))?;
+src/tools/modular_arith.rs:2816:        let lo = parse_uint_str(fold.get("lo").unwrap(), &format!("folds[{index}].lo"))?;
+src/tools/modular_arith.rs:2818:            fold.get("folded").unwrap(),
+src/tools/modular_arith.rs:2822:            parse_claim_int(fold.get("i").unwrap(), &format!("folds[{index}].i"))?
+src/tools/modular_arith.rs:2870:        parse_claim_int(cert.get("fold_count").unwrap(), "fold_count")?
+src/tools/modular_arith.rs:2877:        cert.get("final").unwrap(),
+src/tools/modular_arith.rs:2887:    let cond_j = final_obj.get("conditional_subtractions").unwrap();
+src/tools/modular_arith.rs:2899:            final_obj.get("pre_conditional").unwrap(),
+src/tools/modular_arith.rs:2913:    let rem = parse_uint_str(final_obj.get("remainder").unwrap(), "final.remainder")?;
+src/tools/modular_arith.rs:2931:        parse_uint_str(final_obj.get("quotient").unwrap(), "final.quotient")? == q_total,
+src/tools/modular_arith.rs:2943:        cert.get("bound").unwrap(),
+src/tools/modular_arith.rs:2961:        parse_claim_int(bound.get("input_width").unwrap(), "bound.input_width")?
+src/tools/modular_arith.rs:2969:        parse_claim_int(bound.get("fold_bound").unwrap(), "bound.fold_bound")?
+src/tools/modular_arith.rs:2977:            bound.get("bound_after_folds").unwrap(),
+src/tools/modular_arith.rs:2986:            bound.get("max_conditional_subtractions").unwrap(),
+src/tools/modular_arith.rs:3034:    let x = dec.x.as_ref().unwrap();
+src/tools/modular_arith.rs:3037:        cert.get("identity").unwrap(),
+src/tools/modular_arith.rs:3051:    let k = parse_small_int(ident.get("k").unwrap(), "identity.k", 1, MAX_BITS)?;
+src/tools/modular_arith.rs:3052:    let c = parse_uint_str(ident.get("C").unwrap(), "identity.C")?;
+src/tools/modular_arith.rs:3054:        parse_uint_str(ident.get("p").unwrap(), "identity.p")? == *p,
+src/tools/modular_arith.rs:3066:    let terms_claimed = ident.get("terms").unwrap().as_arr().ok_or_else(|| {
+src/tools/modular_arith.rs:3080:        let coeff = term.get("coefficient").unwrap();
+src/tools/modular_arith.rs:3081:        let shift = term.get("shift").unwrap();
+src/tools/modular_arith.rs:3132:        parse_claim_int(ident.get("sparsity").unwrap(), "identity.sparsity")?
+src/tools/modular_arith.rs:3139:        parse_claim_int(ident.get("max_terms").unwrap(), "identity.max_terms")?
+src/tools/modular_arith.rs:3159:        cert.get("input").unwrap(),
+src/tools/modular_arith.rs:3165:        parse_uint_str(inp.get("x").unwrap(), "input.x")? == *x,
+src/tools/modular_arith.rs:3184:    let folds_claimed = cert.get("folds").unwrap().as_arr().ok_or_else(|| {
+src/tools/modular_arith.rs:3199:        let hi = parse_uint_str(fold.get("hi").unwrap(), &format!("folds[{idx}].hi"))?;
+src/tools/modular_arith.rs:3200:        let lo = parse_uint_str(fold.get("lo").unwrap(), &format!("folds[{idx}].lo"))?;
+src/tools/modular_arith.rs:3201:        let folded = parse_uint_str(fold.get("folded").unwrap(), &format!("folds[{idx}].folded"))?;
+src/tools/modular_arith.rs:3203:            parse_claim_int(fold.get("i").unwrap(), &format!("folds[{idx}].i"))?
+src/tools/modular_arith.rs:3224:            .unwrap()
+src/tools/modular_arith.rs:3300:        parse_claim_int(cert.get("fold_count").unwrap(), "fold_count")?
+src/tools/modular_arith.rs:3307:        cert.get("final").unwrap(),
+src/tools/modular_arith.rs:3317:    let cond = match final_obj.get("conditional_subtractions").unwrap() {
+src/tools/modular_arith.rs:3328:            final_obj.get("pre_conditional").unwrap(),
+src/tools/modular_arith.rs:3342:    let rem = parse_uint_str(final_obj.get("remainder").unwrap(), "final.remainder")?;
+src/tools/modular_arith.rs:3360:        parse_uint_str(final_obj.get("quotient").unwrap(), "final.quotient")? == q_total,
+src/tools/modular_arith.rs:3372:        cert.get("bound").unwrap(),
+src/tools/modular_arith.rs:3390:        parse_claim_int(bound.get("input_width").unwrap(), "bound.input_width")?
+src/tools/modular_arith.rs:3398:        parse_claim_int(bound.get("fold_bound").unwrap(), "bound.fold_bound")?
+src/tools/modular_arith.rs:3406:            bound.get("bound_after_folds").unwrap(),
+src/tools/modular_arith.rs:3415:            bound.get("max_conditional_subtractions").unwrap(),
+src/tools/modular_arith.rs:3474:        cert.get("identity").unwrap(),
+src/tools/modular_arith.rs:3480:        parse_uint_str(ident.get("p").unwrap(), "identity.p")? == *expected_p,
+src/tools/modular_arith.rs:3486:        parse_claim_int(ident.get("base").unwrap(), "identity.base")? == *expected_base,
+src/tools/modular_arith.rs:3492:        parse_claim_int(ident.get("n").unwrap(), "identity.n")? == bi(expected_n as i64),
+src/tools/modular_arith.rs:3498:    let mu = parse_uint_str(ident.get("mu").unwrap(), "identity.mu")?;
+src/tools/modular_arith.rs:3499:    let rem_mu = parse_uint_str(ident.get("rem_mu").unwrap(), "identity.rem_mu")?;
+src/tools/modular_arith.rs:3507:    let derivation = cert.get("bound_derivation").unwrap();
+src/tools/modular_arith.rs:3514:    let exp_der = params.derivation.as_obj().unwrap();
+src/tools/modular_arith.rs:3526:        let exp_val = params.derivation.get(key).unwrap();
+src/tools/modular_arith.rs:3529:                derivation.get(key).unwrap(),
+src/tools/modular_arith.rs:3548:                    json_eq(derivation.get(key).unwrap(), &J::Bool(*flag)),
+src/tools/modular_arith.rs:3555:                        derivation.get(key).unwrap(),
+src/tools/modular_arith.rs:3563:                    json_eq(derivation.get(key).unwrap(), exp_val),
+src/tools/modular_arith.rs:3571:    let inp = expect_keys(cert.get("input").unwrap(), &["x"], &[], "input")?;
+src/tools/modular_arith.rs:3573:        parse_uint_str(inp.get("x").unwrap(), "input.x")? == *expected_x,
+src/tools/modular_arith.rs:3585:        cert.get("approx").unwrap(),
+src/tools/modular_arith.rs:3591:        cert.get("reduction").unwrap(),
+src/tools/modular_arith.rs:3601:    let x1 = parse_uint_str(approx.get("x1").unwrap(), "approx.x1")?;
+src/tools/modular_arith.rs:3602:    let x0 = parse_uint_str(approx.get("x0").unwrap(), "approx.x0")?;
+src/tools/modular_arith.rs:3603:    let q_hat = parse_uint_str(approx.get("q_hat").unwrap(), "approx.q_hat")?;
+src/tools/modular_arith.rs:3604:    let q = parse_uint_str(approx.get("true_quotient").unwrap(), "approx.true_quotient")?;
+src/tools/modular_arith.rs:3606:        approx.get("quotient_error").unwrap(),
+src/tools/modular_arith.rs:3616:    let error = match approx.get("quotient_error").unwrap() {
+src/tools/modular_arith.rs:3625:    let r0 = parse_uint_str(red.get("r0").unwrap(), "reduction.r0")?;
+src/tools/modular_arith.rs:3626:    let cond = match red.get("conditional_subtractions").unwrap() {
+src/tools/modular_arith.rs:3639:        red.get("final_remainder").unwrap(),
+src/tools/modular_arith.rs:3642:    let q_red = parse_uint_str(red.get("quotient").unwrap(), "reduction.quotient")?;
+src/tools/modular_arith.rs:3769:    let base = dec.base.as_ref().unwrap();
+src/tools/modular_arith.rs:3774:    verify_barrett_fields(cert, p, base, n, dec.x.as_ref().unwrap())
+src/tools/modular_arith.rs:3785:    let base = dec.base.as_ref().unwrap();
+src/tools/modular_arith.rs:3792:        cert.get("identity").unwrap(),
+src/tools/modular_arith.rs:3798:        parse_uint_str(ident.get("p").unwrap(), "identity.p")? == *p,
+src/tools/modular_arith.rs:3804:        parse_claim_int(ident.get("base").unwrap(), "identity.base")? == *base
+src/tools/modular_arith.rs:3805:            && parse_claim_int(ident.get("n").unwrap(), "identity.n")? == bi(n as i64),
+src/tools/modular_arith.rs:3812:        parse_uint_str(ident.get("chunk_base").unwrap(), "identity.chunk_base")? == chunk_base,
+src/tools/modular_arith.rs:3817:    let inp = expect_keys(cert.get("input").unwrap(), &["x"], &[], "input")?;
+src/tools/modular_arith.rs:3818:    let x = parse_uint_str(inp.get("x").unwrap(), "input.x")?;
+src/tools/modular_arith.rs:3820:        x == *dec.x.as_ref().unwrap(),
+src/tools/modular_arith.rs:3838:    let stages = cert.get("stages").unwrap().as_arr().ok_or_else(|| {
+src/tools/modular_arith.rs:3860:            parse_claim_int(stage.get("index").unwrap(), &format!("stages[{idx}].index"))?
+src/tools/modular_arith.rs:3866:        let chunk = parse_uint_str(stage.get("chunk").unwrap(), &format!("stages[{idx}].chunk"))?;
+src/tools/modular_arith.rs:3875:                stage.get("acc_before").unwrap(),
+src/tools/modular_arith.rs:3882:        let t = parse_uint_str(stage.get("t").unwrap(), &format!("stages[{idx}].t"))?;
+src/tools/modular_arith.rs:3896:        verify_barrett_fields(stage.get("barrett").unwrap(), p, base, n, &t)?;
+src/tools/modular_arith.rs:3897:        let barrett = stage.get("barrett").unwrap();
+src/tools/modular_arith.rs:3899:            barrett.get("reduction").unwrap().get("quotient").unwrap(),
+src/tools/modular_arith.rs:3905:                .unwrap()
+src/tools/modular_arith.rs:3907:                .unwrap(),
+src/tools/modular_arith.rs:3914:        cert.get("composition").unwrap(),
+src/tools/modular_arith.rs:3925:        parse_claim_int(comp.get("chunk_count").unwrap(), "composition.chunk_count")?
+src/tools/modular_arith.rs:3932:        parse_uint_str(comp.get("quotient").unwrap(), "composition.quotient")? == q_total,
+src/tools/modular_arith.rs:3939:            comp.get("final_remainder").unwrap(),
+src/tools/modular_arith.rs:3948:            comp.get("max_conditional_subtractions_per_stage").unwrap(),
+src/tools/modular_arith.rs:3971:                .unwrap()
+src/tools/modular_arith.rs:3973:                .unwrap()
+src/tools/modular_arith.rs:3975:                .unwrap(),
+src/tools/modular_arith.rs:3978:        .unwrap();
+src/tools/modular_arith.rs:4004:    let w = dec.radix_bits.unwrap();
+src/tools/modular_arith.rs:4008:        cert.get("identity").unwrap(),
+src/tools/modular_arith.rs:4014:        parse_uint_str(ident_c.get("p").unwrap(), "identity.p")? == *p,
+src/tools/modular_arith.rs:4020:        parse_claim_int(ident_c.get("radix_bits").unwrap(), "identity.radix_bits")? == bi(w as i64),
+src/tools/modular_arith.rs:4026:        parse_uint_str(ident_c.get("R").unwrap(), "identity.R")? == *r,
+src/tools/modular_arith.rs:4031:    let p_inv = parse_uint_str(ident_c.get("p_inv").unwrap(), "identity.p_inv")?;
+src/tools/modular_arith.rs:4032:    let p_prime = parse_uint_str(ident_c.get("p_prime").unwrap(), "identity.p_prime")?;
+src/tools/modular_arith.rs:4033:    let k_val = parse_uint_str(ident_c.get("k").unwrap(), "identity.k")?;
+src/tools/modular_arith.rs:4071:    let inp = expect_keys(cert.get("input").unwrap(), &["T"], &[], "input")?;
+src/tools/modular_arith.rs:4072:    let t_value = parse_uint_str(inp.get("T").unwrap(), "input.T")?;
+src/tools/modular_arith.rs:4074:        t_value == *dec.x.as_ref().unwrap(),
+src/tools/modular_arith.rs:4086:        cert.get("bound").unwrap(),
+src/tools/modular_arith.rs:4096:        parse_uint_str(bound.get("T_upper_exclusive").unwrap(), "bound.T_upper")? == p.mul(r),
+src/tools/modular_arith.rs:4102:        parse_uint_str(bound.get("U_upper_exclusive").unwrap(), "bound.U_upper")? == p.mul(&bi(2)),
+src/tools/modular_arith.rs:4109:            bound.get("max_conditional_subtractions").unwrap(),
+src/tools/modular_arith.rs:4117:        cert.get("reduction").unwrap(),
+src/tools/modular_arith.rs:4129:    let t_mod = parse_uint_str(red.get("T_mod_R").unwrap(), "reduction.T_mod_R")?;
+src/tools/modular_arith.rs:4130:    let m = parse_uint_str(red.get("m").unwrap(), "reduction.m")?;
+src/tools/modular_arith.rs:4131:    let total = parse_uint_str(red.get("T_plus_m_p").unwrap(), "reduction.T_plus_m_p")?;
+src/tools/modular_arith.rs:4132:    let u = parse_uint_str(red.get("U").unwrap(), "reduction.U")?;
+src/tools/modular_arith.rs:4133:    let cond = match red.get("conditional_subtractions").unwrap() {
+src/tools/modular_arith.rs:4146:        red.get("final_remainder").unwrap(),
+src/tools/modular_arith.rs:4255:    let x = dec.x.as_ref().unwrap();
+src/tools/modular_arith.rs:4256:    let ident = expect_keys(cert.get("identity").unwrap(), &["p"], &[], "identity")?;
+src/tools/modular_arith.rs:4258:        parse_uint_str(ident.get("p").unwrap(), "identity.p")? == *p,
+src/tools/modular_arith.rs:4263:    let inp = expect_keys(cert.get("input").unwrap(), &["x"], &[], "input")?;
+src/tools/modular_arith.rs:4265:        parse_uint_str(inp.get("x").unwrap(), "input.x")? == *x,
+src/tools/modular_arith.rs:4271:        cert.get("reduction").unwrap(),
+src/tools/modular_arith.rs:4276:    let q = parse_uint_str(red.get("quotient").unwrap(), "reduction.quotient")?;
+src/tools/modular_arith.rs:4277:    let r = parse_uint_str(red.get("remainder").unwrap(), "reduction.remainder")?;
+src/tools/modular_arith.rs:4305:    let x = dec.x.as_ref().unwrap();
+src/tools/modular_arith.rs:4306:    let ident = expect_keys(cert.get("identity").unwrap(), &["p"], &[], "identity")?;
+src/tools/modular_arith.rs:4308:        parse_uint_str(ident.get("p").unwrap(), "identity.p")? == *p,
+src/tools/modular_arith.rs:4313:    let inp = expect_keys(cert.get("input").unwrap(), &["x"], &[], "input")?;
+src/tools/modular_arith.rs:4315:        parse_uint_str(inp.get("x").unwrap(), "input.x")? == *x,
+src/tools/modular_arith.rs:4321:        cert.get("bound").unwrap(),
+src/tools/modular_arith.rs:4346:        bound.get("iterations").unwrap(),
+src/tools/modular_arith.rs:4352:        bound.get("subtractions").unwrap(),
+src/tools/modular_arith.rs:4358:        bound.get("fixed_iteration_bound").unwrap(),
+src/tools/modular_arith.rs:4426:        cert.get("reduction").unwrap(),
+src/tools/modular_arith.rs:4432:        parse_uint_str(red.get("quotient").unwrap(), "reduction.quotient")? == q,
+src/tools/modular_arith.rs:4438:        parse_uint_str(red.get("remainder").unwrap(), "reduction.remainder")? == r,
+src/tools/modular_arith.rs:4481:    let a = dec.x.as_ref().unwrap();
+src/tools/modular_arith.rs:4491:        cert.get("identity").unwrap(),
+src/tools/modular_arith.rs:4497:        parse_uint_str(ident.get("p").unwrap(), "identity.p")? == *p,
+src/tools/modular_arith.rs:4503:        parse_uint_str(ident.get("a").unwrap(), "identity.a")? == *a,
+src/tools/modular_arith.rs:4514:    let steps_claimed = cert.get("steps").unwrap().as_arr().ok_or_else(|| {
+src/tools/modular_arith.rs:4538:            parse_claim_int(step.get("i").unwrap(), &format!("steps[{idx}].i"))?
+src/tools/modular_arith.rs:4544:        let q = parse_uint_str(step.get("q").unwrap(), &format!("steps[{idx}].q"))?;
+src/tools/modular_arith.rs:4545:        let sr0 = parse_uint_str(step.get("r0").unwrap(), &format!("steps[{idx}].r0"))?;
+src/tools/modular_arith.rs:4546:        let sr1 = parse_uint_str(step.get("r1").unwrap(), &format!("steps[{idx}].r1"))?;
+src/tools/modular_arith.rs:4547:        let sr2 = parse_uint_str(step.get("r2").unwrap(), &format!("steps[{idx}].r2"))?;
+src/tools/modular_arith.rs:4548:        let scp0 = parse_int_str(step.get("cp0").unwrap(), &format!("steps[{idx}].cp0"))?;
+src/tools/modular_arith.rs:4549:        let sca0 = parse_int_str(step.get("ca0").unwrap(), &format!("steps[{idx}].ca0"))?;
+src/tools/modular_arith.rs:4550:        let scp1 = parse_int_str(step.get("cp1").unwrap(), &format!("steps[{idx}].cp1"))?;
+src/tools/modular_arith.rs:4551:        let sca1 = parse_int_str(step.get("ca1").unwrap(), &format!("steps[{idx}].ca1"))?;
+src/tools/modular_arith.rs:4608:        parse_claim_int(cert.get("step_count").unwrap(), "step_count")?
+src/tools/modular_arith.rs:4615:        cert.get("ranking").unwrap(),
+src/tools/modular_arith.rs:4633:        parse_uint_str(ranking.get("final_r1").unwrap(), "ranking.final_r1")? == r1,
+src/tools/modular_arith.rs:4676:        cert.get("matrix_summary").unwrap(),
+src/tools/modular_arith.rs:4681:    let m_claimed = ms.get("M").unwrap();
+src/tools/modular_arith.rs:4703:                &m_rows[i].as_arr().unwrap()[j],
+src/tools/modular_arith.rs:4714:    let mpa = ms.get("M_times_p_a").unwrap();
+src/tools/modular_arith.rs:4737:        parse_int_str(ms.get("determinant").unwrap(), "matrix_summary.determinant")? == det,
+src/tools/modular_arith.rs:4744:        cert.get("bound").unwrap(),
+src/tools/modular_arith.rs:4764:        parse_uint_str(bound_claimed.get("p").unwrap(), "bound.p")? == *p,
+src/tools/modular_arith.rs:4771:            bound_claimed.get("lower_F_N_plus_2").unwrap(),
+src/tools/modular_arith.rs:4773:        )? == parse_uint_str(fib.get("lower_F_N_plus_2").unwrap(), "fib.lower")?,
+src/tools/modular_arith.rs:4780:            bound_claimed.get("upper_F_N_plus_3").unwrap(),
+src/tools/modular_arith.rs:4782:        )? == parse_uint_str(fib.get("upper_F_N_plus_3").unwrap(), "fib.upper")?,
+src/tools/modular_arith.rs:4794:    let max_steps = fib.get("max_steps").and_then(J::as_i64).unwrap();
+src/tools/modular_arith.rs:4796:        parse_claim_int(bound_claimed.get("max_steps").unwrap(), "bound.max_steps")?
+src/tools/modular_arith.rs:4828:    let result_obj = expect_keys(cert.get("result").unwrap(), result_required, &[], "result")?;
+src/tools/modular_arith.rs:4830:        parse_uint_str(result_obj.get("gcd").unwrap(), "result.gcd")? == g,
+src/tools/modular_arith.rs:4836:        parse_int_str(result_obj.get("bezout_cp").unwrap(), "result.bezout_cp")? == cp0,
+src/tools/modular_arith.rs:4842:        parse_int_str(result_obj.get("bezout_ca").unwrap(), "result.bezout_ca")? == ca0,
+src/tools/modular_arith.rs:4870:            result_obj.get("inverse").unwrap(),
+src/tools/modular_arith.rs:4875:        u_val = parse_uint_str(inv.get("u").unwrap(), "result.inverse.u")?;
+src/tools/modular_arith.rs:4876:        v_val = parse_int_str(inv.get("v").unwrap(), "result.inverse.v")?;
+src/tools/modular_arith.rs:4900:        let sr2 = parse_uint_str(s.get("r2").unwrap(), "r2").unwrap();
+src/tools/modular_arith.rs:4901:        let sr1 = parse_uint_str(s.get("r1").unwrap(), "r1").unwrap();
+src/tools/modular_arith.rs:4972:    let a = dec.x.as_ref().unwrap();
+src/tools/modular_arith.rs:4980:        cert.get("identity").unwrap(),
+src/tools/modular_arith.rs:4986:        parse_uint_str(ident.get("p").unwrap(), "identity.p")? == *p,
+src/tools/modular_arith.rs:4992:        parse_uint_str(ident.get("a").unwrap(), "identity.a")? == *a,
+src/tools/modular_arith.rs:5003:    let steps_claimed = cert.get("steps").unwrap().as_arr().ok_or_else(|| {
+src/tools/modular_arith.rs:5048:            parse_claim_int(step.get("i").unwrap(), &format!("steps[{idx}].i"))?
+src/tools/modular_arith.rs:5055:            step.get("u_before").unwrap(),
+src/tools/modular_arith.rs:5059:            step.get("v_before").unwrap(),
+src/tools/modular_arith.rs:5063:            step.get("xu_before").unwrap(),
+src/tools/modular_arith.rs:5067:            step.get("yu_before").unwrap(),
+src/tools/modular_arith.rs:5071:            step.get("xv_before").unwrap(),
+src/tools/modular_arith.rs:5075:            step.get("yv_before").unwrap(),
+src/tools/modular_arith.rs:5079:            step.get("u_after").unwrap(),
+src/tools/modular_arith.rs:5083:            step.get("v_after").unwrap(),
+src/tools/modular_arith.rs:5087:            step.get("xu_after").unwrap(),
+src/tools/modular_arith.rs:5091:            step.get("yu_after").unwrap(),
+src/tools/modular_arith.rs:5095:            step.get("xv_after").unwrap(),
+src/tools/modular_arith.rs:5099:            step.get("yv_after").unwrap(),
+src/tools/modular_arith.rs:5116:                step.get("potential_before").unwrap(),
+src/tools/modular_arith.rs:5124:        let pk_value = step.get("parity_k").unwrap();
+src/tools/modular_arith.rs:5289:                step.get("potential_after").unwrap(),
+src/tools/modular_arith.rs:5304:        parse_claim_int(cert.get("step_count").unwrap(), "step_count")?
+src/tools/modular_arith.rs:5317:        cert.get("final_state").unwrap(),
+src/tools/modular_arith.rs:5333:        parse_uint_str(fs.get("u").unwrap(), "final_state.u")? == u,
+src/tools/modular_arith.rs:5339:        parse_int_str(fs.get("xu").unwrap(), "final_state.xu")? == xu,
+src/tools/modular_arith.rs:5345:        parse_int_str(fs.get("yu").unwrap(), "final_state.yu")? == yu,
+src/tools/modular_arith.rs:5351:        parse_uint_str(fs.get("v").unwrap(), "final_state.v")? == v,
+src/tools/modular_arith.rs:5357:        parse_int_str(fs.get("xv").unwrap(), "final_state.xv")? == xv,
+src/tools/modular_arith.rs:5363:        parse_int_str(fs.get("yv").unwrap(), "final_state.yv")? == yv,
+src/tools/modular_arith.rs:5380:        parse_int_str(fs.get("bezout_x").unwrap(), "final_state.bezout_x")? == bx,
+src/tools/modular_arith.rs:5386:        parse_int_str(fs.get("bezout_y").unwrap(), "final_state.bezout_y")? == by,
+src/tools/modular_arith.rs:5406:        cert.get("result").unwrap(),
+src/tools/modular_arith.rs:5424:        parse_uint_str(result_obj.get("inverse_u").unwrap(), "result.inverse_u")? == inv,
+src/tools/modular_arith.rs:5430:        parse_int_str(result_obj.get("inverse_v").unwrap(), "result.inverse_v")? == v_norm,
+src/tools/modular_arith.rs:5449:        cert.get("ranking").unwrap(),
+src/tools/modular_arith.rs:5479:            ranking.get("initial_potential").unwrap(),
+src/tools/modular_arith.rs:5488:            ranking.get("final_potential").unwrap(),
+src/tools/modular_arith.rs:5497:            ranking.get("fixed_iteration_bound").unwrap(),
+src/tools/modular_arith.rs:5506:            ranking.get("uniform_bound_independent_of_a").unwrap(),
+src/tools/modular_arith.rs:5530:        let after = parse_claim_int(s.get("potential_after").unwrap(), "p").unwrap();
+src/tools/modular_arith.rs:5531:        let before = parse_claim_int(s.get("potential_before").unwrap(), "p").unwrap();
+src/tools/modular_arith.rs:5574:    let base = dec.base.as_ref().unwrap();
+src/tools/modular_arith.rs:5575:    let radix_bits = dec.radix_bits.unwrap();
+src/tools/modular_arith.rs:5577:        cert.get("identity").unwrap(),
+src/tools/modular_arith.rs:5583:        parse_uint_str(ident.get("p").unwrap(), "identity.p")? == *p,
+src/tools/modular_arith.rs:5589:        parse_claim_int(ident.get("base").unwrap(), "identity.base")? == *base
+src/tools/modular_arith.rs:5590:            && parse_claim_int(ident.get("radix_bits").unwrap(), "identity.radix_bits")?
+src/tools/modular_arith.rs:5596:    let classes = cert.get("classes").unwrap();
+src/tools/modular_arith.rs:5618:    if !json_eq(classes, exp.get("classes").unwrap()) {
+src/tools/modular_arith.rs:5660:        let schema = doc.get("schema").unwrap().clone();
+src/tools/modular_arith.rs:5730:        let expect_val = case.get("expect").unwrap().clone();
+src/tools/modular_arith.rs:5761:        case.insert("modulus", J::str(resolved.get(&mod_ref).unwrap()));
+src/tools/modular_arith.rs:5910:    for case in parsed.get("cases").and_then(J::as_arr).unwrap() {
+src/tools/modular_arith.rs:5911:        let dec = decode_request(case.get("request").unwrap())?;
+src/tools/modular_arith.rs:5913:            case.get("id").and_then(J::as_str).unwrap(),
+src/tools/modular_arith.rs:5915:            case.get("expect").unwrap(),
+src/tools/modular_arith.rs:5928:                ("description", parsed.get("description").unwrap().clone()),
+src/tools/modular_arith.rs:5987:    let dec = decode_request(entry.get("request").unwrap())?;
+src/tools/modular_arith.rs:5996:            verify_certificate(&dec, entry.get("certificate").unwrap())?;
+src/tools/modular_arith.rs:6005:            let refusal = entry.get("refusal").unwrap();
+src/tools/modular_arith.rs:6053:        let schema = report.get("schema").unwrap().clone();
+src/tools/modular_arith.rs:6065:        report.get("fixture").unwrap(),
+src/tools/modular_arith.rs:6141:        report.get("summary").unwrap(),
+src/tools/modular_arith.rs:6282:            let s = built.get("summary").unwrap();
+src/tools/modular_arith.rs:6283:            let cases = s.get("cases").and_then(J::as_i64).unwrap();
+src/tools/modular_arith.rs:6284:            let ok = s.get("ok").and_then(J::as_i64).unwrap();
+src/tools/modular_arith.rs:6285:            let refused = s.get("refused").and_then(J::as_i64).unwrap();
+src/tools/modular_arith.rs:6286:            let ops = s.get("ops").and_then(J::as_obj).unwrap().len();
+src/tools/modular_arith.rs:6290:                .unwrap()
+src/tools/modular_arith.rs:6336:                for case in parsed.get("cases").and_then(J::as_arr).unwrap() {
+src/tools/modular_arith.rs:6337:                    let dec = decode_request(case.get("request").unwrap())?;
+src/tools/modular_arith.rs:6339:                        case.get("id").and_then(J::as_str).unwrap(),
+src/tools/modular_arith.rs:6341:                        case.get("expect").unwrap(),
+src/tools/modular_arith.rs:6366:                            ("description", parsed.get("description").unwrap().clone()),
+src/tools/modular_arith.rs:6407:                let s = doc.get("summary").unwrap();
+src/tools/modular_arith.rs:6410:                    s.get("cases").and_then(J::as_i64).unwrap(),
+src/tools/modular_arith.rs:6411:                    s.get("ok").and_then(J::as_i64).unwrap(),
+src/tools/modular_arith.rs:6412:                    s.get("refused").and_then(J::as_i64).unwrap(),
+src/tools/frozen_artifact.rs:281:        let digest = digest_opt.unwrap();
+src/tools/frozen_artifact.rs:442:        let digest = entry_digest(entry).unwrap();
+src/tools/frozen_artifact.rs:655:    let digest = digest.unwrap();
+src/tools/frozen_artifact.rs:750:    fs::create_dir_all(&tmp).unwrap();
+src/tools/frozen_artifact.rs:773:    fs::write(&manifest_path, json_indent2_sorted(&manifest)).unwrap();
+src/tools/reserve_scope.rs:780:            let bits = guard_bound_bits.unwrap();
+src/tools/reserve_scope.rs:953:            let pre = pre.unwrap();
+src/tools/reserve_scope.rs:966:            let modulus = modulus.unwrap();
+src/tools/sealed_clean_parallel_selftest.rs:108:        let (plugin, plugin_sha) = plugins.get(*plugin_name).cloned().unwrap();
+src/tools/sealed_clean_parallel_selftest.rs:401:            desc.get("id").unwrap(),
+src/tools/sealed_clean_parallel_selftest.rs:406:            desc.get("plugin_sha256").unwrap(),
+src/tools/sealed_clean_parallel_selftest.rs:421:                return fs::read_to_string(d.get("out").unwrap()).unwrap_or_default();
+src/tools/sealed_clean_parallel_selftest.rs:470:                || jstr(res, "id") != desc.get("id").unwrap().as_str()
+src/tools/sealed_clean_parallel_selftest.rs:477:                desc.get("id").unwrap(),
+src/tools/sealed_clean_parallel_selftest.rs:482:                desc.get("plugin_sha256").unwrap(),
+src/tools/sealed_clean_parallel_selftest.rs:511:                    .map(|d| d.get("id").unwrap().clone())
+src/tools/sealed_clean_parallel_selftest.rs:549:        let wd = Path::new(d.get("workdir").unwrap());
+src/tools/sealed_clean_parallel_selftest.rs:557:        let wd = Path::new(d.get("workdir").unwrap());
+src/tools/sealed_clean_parallel_selftest.rs:567:            d.get("id").unwrap().clone(),
+src/tools/sealed_clean_parallel_selftest.rs:593:            && check_field("isolation_job_id") == desc.get("id").unwrap()
+src/tools/sealed_clean_parallel_selftest.rs:596:            && check_field("isolation_plugin_sha256") == desc.get("plugin_sha256").unwrap();
+src/tools/sealed_clean_parallel_selftest.rs:598:            ("id", J::str(desc.get("id").unwrap().clone())),
+src/tools/sealed_clean_parallel_selftest.rs:688:                desc.get("id").unwrap(),
+src/tools/sealed_clean_parallel_selftest.rs:693:                desc.get("plugin_sha256").unwrap(),
+src/tools/sealed_clean_parallel_selftest.rs:768:            && !Path::new(fresh[0].get("out").unwrap()).exists()
+src/tools/sealed_clean_parallel_selftest.rs:769:            && !Path::new(fresh[1].get("out").unwrap()).exists(),
+src/tools/sealed_clean_parallel_selftest.rs:811:    let first_id = fresh[0].get("id").unwrap().clone();
+src/tools/sealed_clean_parallel_selftest.rs:828:    let first_out = fresh[0].get("out").unwrap().clone();
+src/tools/sealed_clean_parallel_selftest.rs:902:    let (plugin, plugin_sha) = plugins.get("decode").cloned().unwrap();
+src/tools/sampled_mutation.rs:473:        *allocation.get_mut(&chosen).unwrap() -= 1;
+src/tools/sampled_mutation.rs:497:        *allocation.get_mut(&chosen).unwrap() += 1;
+src/tools/sampled_mutation.rs:1869:                let m = self.spec.modulus.as_ref().unwrap();
+src/tools/sampled_mutation.rs:1877:                let m = self.spec.modulus.as_ref().unwrap();
+src/tools/sampled_mutation.rs:1881:                let m = self.spec.modulus.as_ref().unwrap();
+src/tools/sampled_mutation.rs:1892:                let m = self.spec.modulus.as_ref().unwrap();
+src/tools/sampled_mutation.rs:1919:                let m = self.spec.modulus.as_ref().unwrap();
+src/tools/claim_assessment.rs:76:        Some(Json::Arr(_)) | Some(Json::Obj(_)) => json::encode(value.unwrap()),
+src/tools/claim_assessment.rs:123:                    first.unwrap()
+src/tools/claim_assessment.rs:127:                        theorem.unwrap()
+src/tools/claim_assessment.rs:1532:    let result = assess_claim(&validate_claim_schema(&established).unwrap(), &tmp);
+src/tools/claim_assessment.rs:1547:    let result = assess_claim(&validate_claim_schema(&mismatched).unwrap(), &tmp);
+src/tools/claim_assessment.rs:1553:                .unwrap()
+src/tools/claim_assessment.rs:1559:    let result = assess_claim(&validate_claim_schema(&prose_only).unwrap(), &tmp);
+src/tools/claim_assessment.rs:1576:    let result = assess_claim(&validate_claim_schema(&capability).unwrap(), &tmp);
+src/tools/claim_assessment.rs:1581:            .unwrap()
+src/tools/claim_assessment.rs:1584:        &render_json(result.get("residual").unwrap()),
+src/tools/sealed_refusal_census.rs:213:    let close_re = Regex::new(r"^REFUSED at close\b").unwrap();
+src/tools/sealed_refusal_census.rs:215:        Regex::new(r"^REFUSED by (?:structure|representation|branch selection)\b").unwrap();
+src/tools/sealed_refusal_census.rs:216:    let placeholder_re = Regex::new(r"^REFUSED:").unwrap();
+src/tools/sealed_refusal_census.rs:219:            .unwrap();
+src/tools/sealed_refusal_census.rs:223:    .unwrap();
+src/tools/dev_corpus_tomont_real.rs:165:    let carry_reg = cur_cw.clone().unwrap();
+src/tools/dev_corpus_tomont_real.rs:482:    let carry_reg = cur_cw.clone().unwrap();
+src/tools/dev_corpus_tomont_real.rs:674:    let c_limbs = spec.c_limbs.as_ref().unwrap();
+src/tools/arm_registry_coverage.rs:412:    let s = report.get("summary").unwrap();
+src/tools/arm_registry_coverage.rs:413:    let reg = report.get("registry").unwrap();
+src/tools/arm_registry_coverage.rs:436:    let missing_tokens = s.get("missing_op_tokens").unwrap();
+src/tools/arm_registry_coverage.rs:447:            .unwrap()
+src/tools/arm_registry_coverage.rs:632:    let s = report.get("summary").unwrap();
+src/tools/arm_registry_coverage.rs:641:            .unwrap()
+src/tools/arm_registry_coverage.rs:648:            .unwrap()
+src/tools/acceleration_policy.rs:1288:    let provenance = entry.get("provenance").unwrap();
+src/tools/acceleration_policy.rs:1329:    let capability = entry.get("capability").and_then(J::as_str).unwrap();
+src/tools/acceleration_policy.rs:1343:    let cap_spec = capabilities.get(capability).unwrap();
+src/tools/acceleration_policy.rs:1416:    let scope = entry.get("scope").unwrap();
+src/tools/acceleration_policy.rs:1761:        let inherited_arr = inherited.as_arr().unwrap();
+src/tools/acceleration_policy.rs:1776:        let fds: Vec<i64> = open_items.iter().map(|v| v.as_i64().unwrap()).collect();
+src/tools/acceleration_policy.rs:2294:                let summary = report.get("summary").unwrap();
+src/tools/measurement_regex.rs:176:                        self.expect(')')?;
+src/tools/measurement_regex.rs:184:                        self.expect(')')?;
+src/tools/measurement_regex.rs:216:                self.expect(')')?;
+src/tools/measurement_regex.rs:362:        self.expect('[')?;
+src/tools/measurement_regex.rs:463:            let ch = text[pos..].chars().next().unwrap();
+src/tools/measurement_regex.rs:547:                let ch = text[found.end..].chars().next().unwrap();
+src/tools/measurement_regex.rs:572:                let ch = text[found.end..].chars().next().unwrap();
+src/tools/cli_discovery.rs:888:        let (kind, id) = distinct.into_iter().next().expect("length checked");
+src/tools/cli_discovery.rs:2108:        1 => Ok(matches.into_iter().next().expect("length checked").1),
+src/tools/arith_derive/state_transition.rs:1392:        flat.pop().expect("a one-element add has an element")
+src/tools/arith_derive/ghost.rs:574:                .expect("a degree-2 monomial has a non-ghost factor");
+src/tools/arith_derive/returned.rs:117:        .expect("the return move was just located");
+src/tools/arith_derive/defect.rs:1313:            .expect("the provider contains the quantity");
+src/tools/arith_derive/defect.rs:1462:                .expect("a parameter-free weight has Z[B] coefficients")
+src/tools/arith_derive/defect.rs:1482:        let top = *degrees.last().expect("a nonempty window");
+src/tools/arith_derive/cmadd.rs:1289:            let replacement = replace_assume(line)?.unwrap();
+src/tools/arith_derive/sum.rs:2059:            .expect("a discharge is minted only from a checked theorem")
+src/tools/arith_derive/literal_word.rs:169:            .expect("index is a char boundary");
+src/tools/arith_derive/eliminate.rs:1959:    let last = *copies.last().expect("non-empty");
+src/tools/arith_derive/eliminate.rs:2782:    let last = *copies.last().expect("non-empty");
+src/tools/arith_derive/eliminate.rs:3729:                        .wrapping_add(immediate.expect("checked above") as i64);
+src/tools/arith_derive/eliminate.rs:4376:                    .expect("the zero version");
+src/tools/arith_derive/eliminate.rs:4381:                    .expect("the one version");
+src/tools/arith_derive/induction.rs:264:        1 => Ok(matches.pop().expect("one match")),
+src/tools/arith_derive/schedule.rs:405:        .map(|step| classify(arch, step).expect("the fail-closed pre-scan classified every step"))
+src/tools/arith_derive/schedule.rs:437:            .expect("the target permutation contains every step exactly once");
+src/tools/arith_derive/montgomery.rs:128:        .expect("a decoded Montgomery relation is a valid relational-IR value")
+src/tools/arith_derive/montgomery.rs:144:        .expect("the product split lowers to the product accumulator")
+src/tools/arith_derive/montgomery.rs:175:    .expect("the low word is a valid carry recurrence")
+src/tools/arith_derive/montgomery.rs:189:    .expect("the accumulator split is a valid limb split")
+src/tools/arith_derive/montgomery.rs:191:    .expect("the accumulator split lowers to the carry recurrence")
+src/tools/arith_derive/montgomery.rs:205:    .expect("the modulus split is a valid limb split")
+src/tools/arith_derive/montgomery.rs:207:    .expect("the modulus split lowers to the carry recurrence")
+src/tools/arith_derive/montgomery.rs:1550:                .expect("the factor was checked above");
+src/tools/arith_derive/carry_graph.rs:1884:            relation: relations.last().expect("relation pushed").clone(),
+src/tools/arith_derive/relationship_discovery.rs:1207:                    let best_dot = best.dot.as_ref().expect("certified candidate has a dot");
+src/tools/arith_derive/relationship_discovery.rs:1225:                    .expect("chosen candidate is certified");
+src/tools/arith_derive/relationship_discovery.rs:1250:                        .expect("non-certified evaluation carries a refusal"),
+src/tools/arith_derive/positional.rs:247:            .expect("a validated positional sum renders")
+src/tools/arith_derive/positional.rs:255:        let (_, degree) = monomial(&self.coefficient).expect("validated at construction");
+src/tools/arith_derive/positional.rs:395:                let (_, degree) = monomial(coefficient).expect("validated at construction");
+src/tools/arith_derive/positional.rs:446:                let (_, degree) = monomial(coefficient).expect("validated at construction");
+src/tools/arith_derive/positional.rs:473:                let (_, degree) = monomial(coefficient).expect("validated at construction");
+src/tools/arith_derive/positional.rs:2936:                                let base = build.base.clone().expect("checked above");
+src/tools/arith_derive/positional.rs:2937:                                let value = build.source.as_ref().expect("checked above").1.clone();
+src/tools/arith_derive/range_engine.rs:596:            usize::try_from(limbs).expect("a limb count fits usize"),
+src/tools/arith_derive/range_engine.rs:1750:        .expect("the three digit bounds are concrete");
+src/tools/arith_derive/inverse.rs:871:            .expect("the reported provider contains the monomial");
+src/tools/arith_derive/certification.rs:907:            .expect("promotion already refused an unbound candidate");
+src/tools/arith_derive/range.rs:762:            .expect("the carried-window premises are concrete")
+src/tools/arith_derive/lift.rs:629:            .expect("sum() is the per-limb recurrence and needs a carry input");
+src/tools/arith_derive/lift.rs:1316:            let dest_index = destination_index.expect("checked above");
+src/tools/arith_derive/lift.rs:2536:                    let dest_operand = step.operands.first().expect("checked above");
+src/tools/arith_derive/lift.rs:2908:                info.form.expect("checked above"),
+src/tools/arith_derive/weighted_sum.rs:295:            .expect("a decoded weighted-sum ghost has a valid limb width");
+src/tools/arith_derive/weighted_sum.rs:305:        .expect("a decoded weighted-sum ghost is a valid positional limb sum")
+src/tools/arith_derive/weighted_sum.rs:317:            .expect("a decoded weighted-sum ghost is a valid weighted limb sum")
+src/tools/arith_derive/expr.rs:624:        .expect("a fresh binder exists")
+src/tools/arith_derive/expr.rs:1227:                let (monomial, coeffs) = self.terms.iter().next().expect("one term");
+src/tools/arith_derive/expr.rs:1533:            let (monomial, b_degree, coefficient) = nonzero.pop().expect("one entry");
+src/tools/arith_derive/linear_certificate.rs:176:        Fraction::new(num, den).expect("nonzero denominator")
+src/tools/arith_derive/linear_certificate.rs:185:            .expect("nonzero denominator")
+src/tools/arith_derive/linear_certificate.rs:455:    let reduced = a.div_exact(&gcd).expect("gcd divides");
+src/tools/arith_derive/linear_certificate.rs:493:        let last = powers.last().expect("at least one power");
+src/tools/arith_derive/linear_certificate.rs:643:        let result = self.div(other).expect("nonzero divisor");
+src/tools/arith_derive/linear_certificate.rs:696:        let index = *atom_index.get(name).expect("atom is indexed");
+src/tools/arith_derive/linear_certificate.rs:724:        let pivot_value = a[rank].get(&col).cloned().expect("pivot is nonzero");
+src/tools/arith_derive/linear_certificate.rs:733:                .expect("nonzero pivot");
+src/tools/arith_derive/linear_certificate.rs:799:        let pivot_value = mat[rank].get(&col).cloned().expect("pivot is nonzero");
+src/tools/arith_derive/linear_certificate.rs:808:                .expect("nonzero pivot");
+src/tools/arith_derive/linear_certificate.rs:816:            .expect("nonzero pivot");
+src/tools/arith_derive/fold.rs:400:    let store = stores.into_values().next().expect("one store");
+src/tools/arith_derive/fold.rs:401:    let reload = reloads.into_values().next().expect("one reload");
+src/tools/arith_derive/scalar_calculus.rs:846:        let last = self.steps.last().expect("validated non-empty telescope");
+src/tools/go_addmulvvw_oracle.rs:597:            let pi = LIMB_PATTERNS.iter().position(|p| *p == px).unwrap();
+src/tools/go_addmulvvw_oracle.rs:601:                    let zi = LIMB_PATTERNS.iter().position(|p| *p == pz).unwrap();
+src/tools/go_addmulvvw_oracle.rs:607:                let yi = LIMB_PATTERNS.iter().position(|p| *p == py).unwrap();
+src/tools/go_addmulvvw_oracle.rs:619:                    let yi = LIMB_PATTERNS.iter().position(|p| *p == py).unwrap();
+src/tools/go_addmulvvw_oracle.rs:764:    let seed = parse_seed(&seed_text).expect("validated seed");
+src/tools/dev_todo_tracker_tracker.rs:922:        Some(J::Arr(_)) => old.get(key).cloned().unwrap(),
+src/tools/dev_todo_tracker_tracker.rs:1300:                let old = old.as_ref().unwrap();
+src/tools/evidence_util.rs:493:        let ch = text[i..].chars().next().unwrap();
+src/tools/todo_split.rs:45:            let c = text[..i].chars().next_back().unwrap();
+src/tools/todo_split.rs:55:        i += text[i..].chars().next().unwrap().len_utf8();
+src/tools/todo_split.rs:317:                *counts.get_mut("archive").unwrap() += 1;
+src/tools/todo_split.rs:320:                *counts.get_mut("active").unwrap() += 1;
+src/tools/todo_split.rs:329:                *counts.get_mut("open_backlog").unwrap() += 1;
+src/tools/mutation_harness.rs:2111:            let answer = answer.unwrap();
+src/tools/mutation_harness.rs:2112:            let transcript = transcript.unwrap();
+src/tools/mutation_harness.rs:2119:                object_sha256.unwrap(),

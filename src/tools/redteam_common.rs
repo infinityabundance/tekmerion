@@ -279,6 +279,7 @@ impl Suite {
         );
         let norm_outcome = self.norm_text(actual_outcome);
         let norm_command = self.norm_text(command);
+        let evidence_sha256 = sha256_bytes(excerpt.as_bytes());
         self.results.push(J::obj([
             ("id", J::str(attack_id.to_string())),
             ("category", J::str(category.to_string())),
@@ -289,8 +290,8 @@ impl Suite {
             ("actual_rc", actual_rc.map(J::int).unwrap_or(J::Null)),
             ("actual_outcome", J::str(norm_outcome)),
             ("refused", J::Bool(refused)),
-            ("evidence_excerpt", J::str(excerpt.clone())),
-            ("evidence_sha256", J::str(sha256_bytes(excerpt.as_bytes()))),
+            ("evidence_excerpt", J::str(excerpt)),
+            ("evidence_sha256", J::str(evidence_sha256)),
         ]));
     }
 
@@ -306,6 +307,21 @@ impl Suite {
         token: &str,
         opts: CliOptions<'_>,
     ) {
+        if argv.is_empty() {
+            self.add_record(
+                attack_id,
+                category,
+                target,
+                attack,
+                expected_refusal,
+                None,
+                "empty argv",
+                false,
+                "empty argv",
+                "",
+            );
+            return;
+        }
         let mut cmd = Command::new(&argv[0]);
         cmd.args(&argv[1..])
             .current_dir(opts.cwd.unwrap_or(&self.repo))

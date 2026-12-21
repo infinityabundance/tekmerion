@@ -1,0 +1,6 @@
+lock_packages=11
+cargo_tree_unique_packages=11
+direct_dependencies=sha2 0.10 (lock 0.10.9), libc 0.2 (lock 0.2.191)
+transitive_packages=block-buffer, cfg-if, cpufeatures, crypto-common, digest, generic-array, typenum, version_check
+Cargo.toml_changed=no
+Cargo.lock_changed=no

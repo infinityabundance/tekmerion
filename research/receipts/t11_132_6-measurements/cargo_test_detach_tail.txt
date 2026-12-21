@@ -1,0 +1,18 @@
+warning: `tekmerion` (lib) generated 213 warnings (run `cargo fix --lib -p tekmerion` to apply 111 suggestions)
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+    Finished `test` profile [unoptimized] target(s) in 0.35s
+     Running tests/t11_130_observability.rs (target/debug/deps/t11_130_observability-ec8efa950c72031c)
+
+running 1 test
+test t11_130_6_budgets_stall_signal_and_detach ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.96s
+
+     Running tests/t11_133_8_flight_recorder.rs (target/debug/deps/t11_133_8_flight_recorder-7272631af99a544b)
+
+running 1 test
+test t11_133_8_wait_timeout_interrupted_and_detach_reconnect_are_bounded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.32s
+
+cap.sh: group=3463585 rc=0 sampled_group_peak_rss_kb=51016 max_process_vmhwm_kb=35120 elapsed_s=1.654

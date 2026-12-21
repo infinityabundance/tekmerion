@@ -6883,6 +6883,7 @@
         "research/doctrine-progress.json",
         "research/doctrine-progress.md",
         "research/receipts/t11_126_8-architectural-doctrine.md",
+        "research/receipts/t11_132_6-measurements/clippy_lib.txt",
         "research/receipts/xcii740-coverage-frontier.md",
         "research/receipts/xcii741-scalar-calculus.md",
         "research/receipts/xcii742-product-lattice.md",
@@ -6893,10 +6894,9 @@
         "research/receipts/xcii751-spent-void-eligibility-exclusion.md",
         "research/receipts/xcii752-kernel-attempt-ledger.md",
         "research/receipts/xcii756-linear-bound-cert.md",
-        "research/receipts/xcii760-coverage-frontier-levels-2-4.md",
-        "research/receipts/xcii763-release-0.5.7-prep.md"
+        "research/receipts/xcii760-coverage-frontier-levels-2-4.md"
       ],
-      "callers_total": 31,
+      "callers_total": 32,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",

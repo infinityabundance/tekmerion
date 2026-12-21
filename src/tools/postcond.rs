@@ -1809,8 +1809,10 @@ impl ArithmeticExpr {
             }
         }
 
+        let mut sorted_bindings: Vec<(&String, &SemanticRole)> = bindings.iter().collect();
+        sorted_bindings.sort_by(|a, b| a.0.cmp(b.0));
         let mut owner: HashMap<&str, &str> = HashMap::new();
-        for (name, binding) in bindings {
+        for (name, binding) in sorted_bindings {
             if binding.role.is_empty() {
                 return Err(TypeError::new(format!("empty semantic role for `{name}`")));
             }

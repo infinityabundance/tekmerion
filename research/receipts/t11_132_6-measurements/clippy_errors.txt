@@ -1,0 +1,7 @@
+1562:error: equal expressions as operands to `==`
+3417:error: this comparison involving the minimum or maximum element for this type contains a case that is always true or always false
+6606:error: this comparison involving the minimum or maximum element for this type contains a case that is always true or always false
+8870:error: this loop never actually loops
+9071:error: this loop never actually loops
+9349:error: this loop never actually loops
+10999:error: could not compile `tekmerion` (lib) due to 6 previous errors; 1007 warnings emitted
