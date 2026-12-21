@@ -4219,6 +4219,9 @@
     {
       "bytes": 19604,
       "callers": [
+        "TODO.md",
+        "research/DASHBOARD.md",
+        "research/dashboard.json",
         "research/receipts/t11_123_9-fwd-linear-certificate.md",
         "research/receipts/t11_124_1-fwd-rounding-decide.md",
         "research/receipts/t11_124_2_3-holder-rss-comparability.md",
@@ -4230,7 +4233,7 @@
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md"
       ],
-      "callers_total": 10,
+      "callers_total": 13,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",

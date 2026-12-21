@@ -1261,7 +1261,7 @@ implementation first.
   no new subsystem unless genuinely required. *Acceptance:* audit matrix +
   targeted fixes/receipt; pushed/mirrored.
 
-- [ ] **T11.134.14 (P0) Run the tomont_p384 branch-53 experiment with the
+- [~] **T11.134.14 (P0) Run the tomont_p384 branch-53 experiment with the
   obstruction explainer first.** Point `tekmerion explain`/obstruction
   diagnostics at branch 53's committed dump (`branch19_dump.txt`/
   `run11_dump.txt` or the current branch-53 artefact), classify the 12 residual
@@ -1276,6 +1276,25 @@ implementation first.
   verdict or exact blocker. *Acceptance:* explainer evidence + offline basis/
   rows + general implementation/tests + dev verdict or exact blocker +
   measurement/receipt; pushed/mirrored.
+  *Progress (stages A/B):* native `tekmerion explain --branch-dump <path>`
+  classifies the 12 residual branch-53 `bitval` atoms, carry components,
+  select-flag rows and exact carry-column left-nullspace combinations
+  (`research/receipts/t11_134_14-branch53-obstruction-explainer.md`). Exact
+  iterative row elimination reduces branch-53 residual binary bad bitvals
+  `12 -> 6 -> 0` (criterion met; branch still has one non-binary bad atom).
+  Generic bounded binary-row elimination with kernel certificate replay was
+  wired into the existing over-limit refusal path (no new axiom, no target/
+  modulus/literal/atom-name special case, `fwd_split_limit = 4` and
+  fail-closed refusal unchanged); add/sub chain fixtures lengths 2-9 with and
+  without select pass (`BRIDGE_FWD_CERT_OK checks=270 failures=0`). The
+  development `tomont_p384` run now passes branch 53 and reaches 59 branch
+  entries / 58 completions with zero exceptions before the documented 2800 s
+  inner timeout; no kernel verdict yet. Private witness `dev_real_p384` remains
+  kernel-checked. Remaining: `FWD_WC_TEL_2`/`FWD_WC_TEL_3` removal is blocked by
+  the pending Python structural test `tests/test_bridge_fwd_cert.py` (T11.131.8;
+  no `.py` edits permitted here), and a longer bounded run or further
+  generalisation is needed for a `tomont_p384` verdict. Receipt:
+  `research/receipts/t11_134_14-branch53-bridge-experiment.md`.
 
 ## T11.130 — CLI observability follow-ups (2026-12-20)
 

@@ -82,7 +82,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20) | 9 | 7 | 2 | 0 | 0 | 9 |
 | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 2 | 2 | 0 | 1 | 0 | 1 |
 | T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21) | 1 | 0 | 1 | 1 | 0 | 0 |
-| T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21) | 4 | 1 | 3 | 0 | 0 | 4 |
+| T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21) | 4 | 1 | 3 | 1 | 0 | 3 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -155,10 +155,10 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** audit matrix + targeted fixes/receipt; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
 
-- **T11.134.14 (P0; [ ] todo)** Run the tomont_p384 branch-53 experiment with the obstruction explainer first. Point `tekmerion explain`/obstruction diagnostics at branch 53's committed dump (`branch19_dump.txt`/ `run11_dump.txt` or the current branch-53 artefact), classify the 12 residual `bitval` atoms and carry chain, compute exact linear combinations cancelling carry columns, and check whether the explainer proposes the row combination that cancels the carries and select flag. Then execute the T11.127.1 experiment offline before first outer split, wire general binary-atom elimination before splitting if successful, remove `FWD_WC_TEL_2`/`FWD_WC_TEL_3` chain code, validate add/sub fixture chains of length 2-9 plus private witness family, and run development `tomont_p384` under `tools/cap.sh` with one proof build at a time; report actual kernel verdict or exact blocker
-  - **Acceptance:** explainer evidence + offline basis/ rows + general implementation/tests + dev verdict or exact blocker + measurement/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.127.1` (open)
+- **T11.134.14 (P0; [~] in-progress)** Run the tomont_p384 branch-53 experiment with the obstruction explainer first. Point `tekmerion explain`/obstruction diagnostics at branch 53's committed dump (`branch19_dump.txt`/ `run11_dump.txt` or the current branch-53 artefact), classify the 12 residual `bitval` atoms and carry chain, compute exact linear combinations cancelling carry columns, and check whether the explainer proposes the row combination that cancels the carries and select flag. Then execute the T11.127.1 experiment offline before first outer split, wire general binary-atom elimination before splitting if successful, remove `FWD_WC_TEL_2`/`FWD_WC_TEL_3` chain code, validate add/sub fixture chains of length 2-9 plus private witness family, and run development `tomont_p384` under `tools/cap.sh` with one proof build at a time; report actual kernel verdict or exact blocker
+  - **Acceptance:** explainer evidence + offline basis/ rows + general implementation/tests + dev verdict or exact blocker + measurement/receipt; pushed/mirrored. *Progress (stages A/B):* native `tekmerion explain --branch-dump <path>` classifies the 12 residual branch-53 `bitval` atoms, carry components, select-flag rows and exact carry-column left-nullspace combinations (`research/receipts/t11_134_14-branch53-obstruction-explainer.md`). Exact iterative row elimination reduces branch-53 residual binary bad bitvals `12 -> 6 -> 0` (criterion met; branch still has one non-binary bad atom). Generic bounded binary-row elimination with kernel certificate replay was wired into the existing over-limit refusal path (no new axiom, no target/ modulus/literal/atom-name special case, `fwd_split_limit = 4` and fail-closed refusal unchanged); add/sub chain fixtures lengths 2-9 with and without select pass (`BRIDGE_FWD_CERT_OK checks=270 failures=0`). The development `tomont_p384` run now passes branch 53 and reaches 59 branch entries / 58 completions with zero exceptions before the documented 2800 s inner timeout; no kernel verdict yet. Private witness `dev_real_p384` remains kernel-checked. Remaining: `FWD_WC_TEL_2`/`FWD_WC_TEL_3` removal is blocked by the pending Python structural test `tests/test_bridge_fwd_cert.py` (T11.131.8; no `.py` edits permitted here), and a longer bounded run or further generalisation is needed for a `tomont_p384` verdict. Receipt: `research/receipts/t11_134_14-branch53-bridge-experiment.md`.
+  - **Latest progress:** *Progress (stages A/B):* native `tekmerion explain --branch-dump <path>` classifies the 12 residual branch-53 `bitval` atoms, carry components, select-flag rows and exact carry-column left-nullspace combinations (`research/receipts/t11_134_14-branch53-obstruction-explainer.md`). Exact iterative row elimination reduces branch-53 residual binary bad bitvals `12 -> 6 -> 0` (criterion met; branch still has one non-binary bad atom). Generic bounded binary-row elimination with kernel certificate replay was wired into the existing over-limit refusal path (no new axiom, no target/ modulus/literal/atom-name special case, `fwd_split_limit = 4` and fail-closed refusal unchanged); add/sub chain fixtures lengths 2-9 with and without select pass (`BRIDGE_FWD_CERT_OK checks=270 failures=0`). The development `tomont_p384` run now passes branch 53 and reaches 59 branch entries / 58 completions with ze...
+  - **References:** `T11.127.1` (open), `T11.131.8` (open)
 
 ## Dependency relationships
 
@@ -177,6 +177,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | `T11.132.9` | `T11.132` | not found |
 | `T11.132.9` | `T11.132.1` | done |
 | `T11.134.14` | `T11.127.1` | open |
+| `T11.134.14` | `T11.131.8` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 

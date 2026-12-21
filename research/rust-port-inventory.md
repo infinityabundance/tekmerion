@@ -215,7 +215,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tests/test_attempt_budget.py` | 879 | 36833 | `tests` | T11.131.8 | P0 | pending | 7 | `tests/test_attempt_budget.rs` |
 | `tests/test_bounded_parallel.py` | 609 | 24014 | `tests` | T11.131.8 | P0 | pending | 3 | `tests/test_bounded_parallel.rs` |
 | `tests/test_bridge_cache_retention.py` | 190 | 7707 | `tests` | T11.131.8 | P0 | ported | 6 | `tests/t11_131_8b_python_test_batch.rs` |
-| `tests/test_bridge_fwd_cert.py` | 472 | 19604 | `tests` | T11.131.8 | P0 | pending | 10 | `tests/test_bridge_fwd_cert.rs` |
+| `tests/test_bridge_fwd_cert.py` | 472 | 19604 | `tests` | T11.131.8 | P0 | pending | 13 | `tests/test_bridge_fwd_cert.rs` |
 | `tests/test_cap_rss.py` | 735 | 29244 | `tests` | T11.131.8 | P0 | pending | 15 | `tests/test_cap_rss.rs` |
 | `tests/test_cargo_guard.py` | 240 | 9021 | `tests` | T11.131.8 | P0 | ported | 9 | `tests/t11_131_8c_python_test_batch.rs` |
 | `tests/test_clean_provenance_status.py` | 256 | 11085 | `tests` | T11.131.8 | P0 | ported | 3 | `tests/t11_131_8a_python_test_batch.rs` |
