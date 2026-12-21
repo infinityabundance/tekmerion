@@ -1,0 +1,5 @@
+$ git --no-pager log --oneline -4 -- tools/cap.sh tools/cap_rss.sh tools/rss_sampler.py
+1ef1eb19 T11.131.8a: migrate Python callers to native tools and port first test batch
+8f9115ac T11.124.2-3: reclaim failed-proof heap and fix RSS sampler
+3312449c T11.122.1: add reserve memory policy and exclusive-host mode
+4c06064f T11.121.1-2: cgroup-only enforcement, outcome label and continuation preregistration

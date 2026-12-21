@@ -1,0 +1,15 @@
+arith_boundary: emit.rs lines=45068 bytes=2056921 raw_string_blocks=213 raw_string_bytes=447199 proof_string_blocks=82 proof_string_bytes=385893 macro_rules=0 foreign_proof_includes=0
+arith_boundary: dedicated_modules count=8/8 lines=13780 bytes=543668 proof_string_blocks=6 proof_string_bytes=10047
+arith_boundary: module=src/tools/arith_derive/mont_unguarded_primitives.rs lines=2537 bytes=117021 raw_string_blocks=74 proof_string_blocks=2 proof_string_bytes=2394 pub_const_str=76 macro_rules=74
+arith_boundary: module=src/tools/arith_derive/carry_graph.rs lines=2729 bytes=99844 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=0 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/compact_certificate.rs lines=2061 bytes=77327 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=1 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/cmadd_primitives.rs lines=683 bytes=28876 raw_string_blocks=23 proof_string_blocks=1 proof_string_bytes=1249 pub_const_str=22 macro_rules=23
+arith_boundary: module=src/tools/arith_derive/state_transition.rs lines=1794 bytes=65942 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=0 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/pass_close_primitives.rs lines=583 bytes=24932 raw_string_blocks=14 proof_string_blocks=3 proof_string_bytes=6404 pub_const_str=14 macro_rules=14
+arith_boundary: module=src/tools/arith_derive/linear_certificate.rs lines=2945 bytes=111619 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=0 macro_rules=0
+arith_boundary: module=src/tools/arith_derive/check.rs lines=448 bytes=18107 raw_string_blocks=0 proof_string_blocks=0 proof_string_bytes=0 pub_const_str=0 macro_rules=0
+arith_boundary: arith_derive_all files=61 lines=84601 bytes=3338769 proof_string_blocks=8 proof_string_bytes=29005
+arith_boundary: baseline proof_string_blocks=82 proof_string_bytes=385893 emit_lines=44357 emit_bytes=2017370 delta_lines=711 delta_bytes=39551
+arith_boundary: refusals=0
+arith_boundary: check=ok
+rc=0

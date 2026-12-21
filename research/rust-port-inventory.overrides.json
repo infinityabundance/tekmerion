@@ -1209,6 +1209,96 @@
       "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "target_owner": "tests/t11_131_8a_python_test_batch.rs",
       "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/measurement_reports.rs (14 tests: JSONL/TSV/key-value/empty/rounding/malformed/negative/missing parsing, receipt prose preservation/idempotence/marker replacement/missing-end/duplicate-marker refusal/round-trip/CLI update+check). Exercised through the native session_budget binary and bounded temp ledgers/receipts; no Python runtime."
+    },
+    "tests/test_bridge_cache_retention.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/bridge_cache_retention.rs (9 tests: cache limit bounds, hook clears all three refs, bounded cache insertion, aggregate-context consume/clear order, attempt-wrapper entry/exit clear, six algebraic entry wrappers, reuse guard preserved, fwd wrapper clear anchors, selftest assets). Structural reads of committed bridge.ml/bridge_fwd_mont.ml and selftest assets; no Python runtime."
+    },
+    "tests/test_arith_boundary.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/arith_boundary.rs (6 tests: clean fixture deterministic JSON/check, new opaque proof block refused, edited opaque block refused, macro_rules/foreign proof include refused, unregistered/missing typed modules refused, repository --check passes). Fixed the native find_mod_decls bug exposed by the repository check (it rejected valid restricted visibility `pub(crate) mod exact_int;`); bounded temp trees plus repository check; no Python runtime."
+    },
+    "tests/test_rate_confidence_report.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/rate_confidence_report.rs (6 tests: --check passes, committed JSON canonical byte-stable, every rate Wilson interval matches native rate_stats and source paths/lines exist, 15 named k/n rates, scope kinds/not-converted entries, markdown coverage). Native rate_confidence_report binary and rate_stats module; no Python runtime."
+    },
+    "tests/test_xcii710_event_trace.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/xcii710_event_trace.rs (5 tests: loop-select instance deterministic/matches committed ML, demont n4 two-run template, loop-select assembly/query/disassembly sources, upstream baseline fixture counts/predicates, committed baseline canonicalness + recorded totals). The live 42 MB public-dataset measurement comparison was retired for bounded-test policy (native CLI did not finish within 120 s on this host); documented in receipt. Native xcii710_reports and dev_corpus_generators modules; no Python runtime."
+    },
+    "tests/test_generic_width_instantiation.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/generic_width_instantiation.rs (4 tests: generic lemmas symbolic for widths 4..9, N4/N5..N9 pure instantiations with 40 per-width prove helpers, generator deterministic and matches committed widths with sha256, refusal harness/runner presence). Native dev_corpus_mont_gen_mont_help_widths binary and render_mont_help_widths module; no Python runtime."
+    },
+    "tests/test_t111120_final_prereg.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/prereg_invariants.rs (5 tests: decision 0025 authorization/hash, frozen 23G cap/swap=0/command/prereg fields, prereg anchored to preflight/decision and OTS file digest via native offline ots_status::parse_ots, honest no-verdict run-result and cgroup fields, referenced evidence paths exist under 8 MiB and no answer.fed copy). No external OTS client or Python runtime."
+    },
+    "tests/test_evidence_source_identity.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/evidence_source_identity.rs (7 tests: well-formed source identity, source edit moves identity, unchanged-source rebuild keeps identity, matching source identity yes across binary cache variants, stale source unknown with both identities, legacy row keeps binary-digest fallback, emission census column order). Native evidence_metrics and emission_census modules; bounded temp trees; no Python runtime."
+    },
+    "tests/test_dev_jail.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/dev_jail.rs (3 tests: isolation backend check, POSIX-shell probe sees proof roots unreadable and target open blocked while host modes stay 0000 and exposure log unchanged, native select_sealed_targets inside jail reproduces frozen manifest digest). No Python probe/selector; shell probe and native binary only; no protected proof content read."
+    },
+    "tests/test_current_evidence_certificate_join.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/current_evidence_certificate_join.rs (5 tests: valid bundle supplies certificate without touching replay identity, equal certificate marked matching, tampered answer refused naming answer.answer, files entry must bind manifest digest naming files[answer.answer], real x86.bignum_madd audit names both identities and current-emission census stays honest). Native current_evidence module; bounded temp bundles; no Python runtime."
+    },
+    "tests/test_t111121_outcome_labels.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/prereg_invariants.rs (5 tests: canonical no_verdict_resource class and erratum preserving original hash, decision 0026 200G authorization lines/hash, continuation prereg frozen fields and historical identity paths, continuation OTS anchor via native offline parse_ots, XCII.775 receipt exists under 8 MiB). Pre-existing drift: three historical tool_pins changed after the OTS-anchored continuation prereg (tools/cap.sh and tools/cap_rss.sh in T11.131.8a; tools/rss_sampler.py in T11.124.2-3); the test verifies every non-drifted pin and allows only those three recorded drifted pins rather than asserting false current parity. No Python runtime."
+    },
+    "tests/test_t11_118_6_spent_eligibility.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/spent_eligibility.rs (8 tests: live spent ledger excludes target and retains void/attempt history, void-restored snapshot active until later spend, attempt-spent target current without spent-map entry, live v4 rederivation counts/states, deterministic rederivation matches committed v2 report and anchored report hash, historical void-restored snapshot, historical post-attempt1 snapshot, selection never selects spent id from v3 registry). Native reserve_populations module; committed snapshots only; no Python runtime."
+    },
+    "tests/test_select_sealed_targets.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/select_sealed_targets.rs (4 tests: default run reproduces frozen manifest sha256 with locked proof_access status and no exposure change, recheck passes, parameterised fresh selection excludes exposed tasks/ops and is deterministic with fixed bounded receipt fixture, second count 17+17 deterministic/bounded). Native select_sealed_targets and proof_access binaries; no Python runtime."
+    },
+    "tests/test_concrete_counterexample.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/concrete_counterexample.rs (8 tests: correct routine bounded coverage, missing_carry mutant rejected and reproduced from recorded minimised values, interleaved alias mutant rejected with correct routine agreeing on same case, false no_reduction lemma rejected, malformed/unsupported refusal classes, deterministic searches and max_cases budget never accepts, width 2 and 3 parameterisation, CLI demo/search/benchmark/refusal exit codes 0/1/2). Native concrete_counterexample library and binary; bounded width-2/3 cases; no Python runtime."
+    },
+    "tests/test_sealed_clean_batch.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/sealed_clean.rs (6 tests: bounded worker plan and refusals, deterministic job record/results digest/isolation across timing/pids, reply line parsing and refusing newline request values, descriptor validation/path overlap, plan-only batch CLI worker plan and insufficient-memory rc=3, server/image source policy and image manifest paths without mont_help). Native sealed_clean_capture/sealed_clean_batch modules and binary; bounded temp plan fixture; no fork server, no HOL, no Python runtime."
+    },
+    "tests/test_xcii771_mutation_survivors.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
+      "target_owner": "tests/t11_131_8b_python_test_batch.rs",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/xcii771_mutation_survivors.rs (4 tests: evidence complete and every evidence blob under 8 MiB with historical mutant parity, emission identities and current/archived outcomes, kernel outcomes and budget-1 ledgers validated natively and via attempt_budget CLI, exact observed exception classes in transcripts). Native attempt_ledger/attempt_budget modules and binary; committed evidence only; no proof/kernel run and no Python runtime."
     }
   }
 }

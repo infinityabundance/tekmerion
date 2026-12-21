@@ -371,7 +371,15 @@ fn find_mod_decls(text: &str) -> BTreeSet<String> {
     for line in text.lines() {
         let mut rest = line.trim_start();
         if let Some(after) = rest.strip_prefix("pub") {
-            if after.starts_with(|c: char| c.is_whitespace()) {
+            if let Some(inner) = after.strip_prefix('(') {
+                // Restricted visibility (`pub(crate) mod foo;`) is a valid
+                // Rust module declaration and must count as registered.
+                if let Some(close) = inner.find(')') {
+                    rest = inner[close + 1..].trim_start();
+                } else {
+                    continue;
+                }
+            } else if after.starts_with(|c: char| c.is_whitespace()) {
                 rest = after.trim_start();
             } else {
                 continue;

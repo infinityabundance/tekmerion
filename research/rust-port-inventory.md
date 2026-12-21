@@ -16,8 +16,8 @@ Python was prototyping only. New scripts, tests, hooks and tooling must be Rust;
 - Total bytes: 9163054
 - Total lines: 222794
 - Status counts:
-  - `pending`: 85
-  - `ported`: 237
+  - `pending`: 70
+  - `ported`: 252
   - `blocking`: 0
   - `retired`: 0
 
@@ -177,12 +177,12 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `research/experiments/xcii704/generate_cmadd_variants.py` | 1927 | 81698 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 33 | `src/bin/experiment_xcii704_generate_cmadd_variants.rs` |
 | `research/experiments/xcii704/run_sweep.py` | 698 | 27644 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 78 | `src/bin/experiment_xcii704_run_sweep.rs` |
 | `research/experiments/xcii704/test_generator.py` | 341 | 16164 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 20 | `tests/experiment_xcii704_test_generator.rs` |
-| `research/experiments/xcii708/report.py` | 535 | 21311 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 68 | `src/bin/experiment_xcii708_report.rs` |
+| `research/experiments/xcii708/report.py` | 535 | 21311 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 70 | `src/bin/experiment_xcii708_report.rs` |
 | `research/experiments/xcii710/gen_event_trace.py` | 195 | 9829 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 9 | `src/bin/experiment_xcii710_gen_event_trace.rs` |
 | `research/experiments/xcii710/upstream_baseline.py` | 154 | 6854 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 6 | `src/bin/experiment_xcii710_upstream_baseline.rs` |
 | `research/experiments/xcii712/classify_montmul_rows.py` | 1179 | 47912 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 10 | `src/bin/experiment_xcii712_classify_montmul_rows.rs` |
 | `research/experiments/xcii712/test_classifier.py` | 331 | 14041 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 5 | `tests/experiment_xcii712_test_classifier.rs` |
-| `research/experiments/xcii713/report.py` | 206 | 8179 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 68 | `src/bin/experiment_xcii713_report.rs` |
+| `research/experiments/xcii713/report.py` | 206 | 8179 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 70 | `src/bin/experiment_xcii713_report.rs` |
 | `research/experiments/xcii713/test_report.py` | 95 | 3692 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 5 | `tests/experiment_xcii713_test_report.rs` |
 | `research/receipts/t11_126_11-measurements/check53leaves.py` | 122 | 4607 | `research-artifacts` | T11.131.7 | P1 | ported | 6 | `src/bin/receipts_check53leaves.rs` |
 | `research/receipts/t11_126_11-measurements/dfs53.py` | 65 | 3223 | `research-artifacts` | T11.131.7 | P1 | ported | 6 | `src/bin/receipts_dfs53.rs` |
@@ -211,29 +211,29 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tests/test_acceleration_policy.py` | 656 | 31040 | `tests` | T11.131.8 | P0 | pending | 6 | `tests/test_acceleration_policy.rs` |
 | `tests/test_answer_self_containment.py` | 188 | 7097 | `tests` | T11.131.8 | P0 | ported | 2 | `tests/t11_131_8a_python_test_batch.rs` |
 | `tests/test_answer_version.py` | 332 | 12928 | `tests` | T11.131.8 | P0 | pending | 7 | `tests/test_answer_version.rs` |
-| `tests/test_arith_boundary.py` | 171 | 6710 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_arith_boundary.rs` |
+| `tests/test_arith_boundary.py` | 171 | 6710 | `tests` | T11.131.8 | P0 | ported | 4 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_attempt_budget.py` | 879 | 36833 | `tests` | T11.131.8 | P0 | pending | 5 | `tests/test_attempt_budget.rs` |
 | `tests/test_bounded_parallel.py` | 609 | 24014 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/test_bounded_parallel.rs` |
-| `tests/test_bridge_cache_retention.py` | 190 | 7707 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_bridge_cache_retention.rs` |
+| `tests/test_bridge_cache_retention.py` | 190 | 7707 | `tests` | T11.131.8 | P0 | ported | 4 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_bridge_fwd_cert.py` | 472 | 19604 | `tests` | T11.131.8 | P0 | pending | 7 | `tests/test_bridge_fwd_cert.rs` |
 | `tests/test_cap_rss.py` | 735 | 29244 | `tests` | T11.131.8 | P0 | pending | 13 | `tests/test_cap_rss.rs` |
 | `tests/test_cargo_guard.py` | 240 | 9021 | `tests` | T11.131.8 | P0 | pending | 5 | `tests/test_cargo_guard.rs` |
 | `tests/test_clean_provenance_status.py` | 256 | 11085 | `tests` | T11.131.8 | P0 | ported | 1 | `tests/t11_131_8a_python_test_batch.rs` |
 | `tests/test_commit_attribution.py` | 184 | 7004 | `tests` | T11.131.8 | P0 | ported | 0 | `tests/t11_131_8a_python_test_batch.rs` |
-| `tests/test_concrete_counterexample.py` | 217 | 11112 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/test_concrete_counterexample.rs` |
+| `tests/test_concrete_counterexample.py` | 217 | 11112 | `tests` | T11.131.8 | P0 | ported | 3 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_coverage_frontier.py` | 710 | 37805 | `tests` | T11.131.8 | P0 | pending | 5 | `tests/test_coverage_frontier.rs` |
-| `tests/test_current_evidence_certificate_join.py` | 181 | 6957 | `tests` | T11.131.8 | P0 | pending | 3 | `tests/test_current_evidence_certificate_join.rs` |
+| `tests/test_current_evidence_certificate_join.py` | 181 | 6957 | `tests` | T11.131.8 | P0 | ported | 5 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_dependency_closure.py` | 512 | 21410 | `tests` | T11.131.8 | P0 | pending | 21 | `tests/test_dependency_closure.rs` |
-| `tests/test_dev_jail.py` | 169 | 5759 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_dev_jail.rs` |
+| `tests/test_dev_jail.py` | 169 | 5759 | `tests` | T11.131.8 | P0 | ported | 4 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_doctrine_progress.py` | 278 | 11900 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/test_doctrine_progress.rs` |
 | `tests/test_dsfb_discovery.py` | 602 | 25717 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/test_dsfb_discovery.rs` |
 | `tests/test_engine_prediction.py` | 783 | 35132 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_engine_prediction.rs` |
-| `tests/test_evidence_source_identity.py` | 165 | 6353 | `tests` | T11.131.8 | P0 | pending | 3 | `tests/test_evidence_source_identity.rs` |
+| `tests/test_evidence_source_identity.py` | 165 | 6353 | `tests` | T11.131.8 | P0 | ported | 5 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_evidence_store.py` | 695 | 29657 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_evidence_store.rs` |
 | `tests/test_extract_sealed_queries.py` | 114 | 4243 | `tests` | T11.131.8 | P0 | ported | 1 | `tests/t11_131_8a_python_test_batch.rs` |
 | `tests/test_failed_construction_benchmark.py` | 517 | 21620 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_failed_construction_benchmark.rs` |
 | `tests/test_failure_memory.py` | 305 | 13320 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/test_failure_memory.rs` |
-| `tests/test_generic_width_instantiation.py` | 155 | 6355 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_generic_width_instantiation.rs` |
+| `tests/test_generic_width_instantiation.py` | 155 | 6355 | `tests` | T11.131.8 | P0 | ported | 4 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_hf_direct_sync.py` | 336 | 14188 | `tests` | T11.131.8 | P0 | pending | 3 | `tests/test_hf_direct_sync.rs` |
 | `tests/test_incremental_dsfb.py` | 735 | 29466 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_incremental_dsfb.rs` |
 | `tests/test_instruction_sim_cache.py` | 554 | 22621 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/test_instruction_sim_cache.rs` |
@@ -253,7 +253,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tests/test_performance_ambitions_report.py` | 302 | 14116 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_performance_ambitions_report.rs` |
 | `tests/test_product_lattice.py` | 383 | 16331 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/test_product_lattice.rs` |
 | `tests/test_proof_access.py` | 322 | 12829 | `tests` | T11.131.8 | P0 | pending | 5 | `tests/test_proof_access.rs` |
-| `tests/test_rate_confidence_report.py` | 134 | 5860 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_rate_confidence_report.rs` |
+| `tests/test_rate_confidence_report.py` | 134 | 5860 | `tests` | T11.131.8 | P0 | ported | 4 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_rate_stats.py` | 666 | 28004 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_rate_stats.rs` |
 | `tests/test_redteam_corpus.py` | 304 | 13831 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_redteam_corpus.rs` |
 | `tests/test_redteam_pipeline.py` | 282 | 11812 | `tests` | T11.131.8 | P0 | pending | 4 | `tests/test_redteam_pipeline.rs` |
@@ -262,7 +262,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tests/test_rss_sampler.py` | 325 | 12370 | `tests` | T11.131.8 | P0 | pending | 7 | `tests/test_rss_sampler.rs` |
 | `tests/test_sampled_mutation.py` | 370 | 16430 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_sampled_mutation.rs` |
 | `tests/test_sealed_bench_schema.py` | 70 | 2553 | `tests` | T11.131.8 | P0 | ported | 1 | `tests/t11_131_8a_python_test_batch.rs` |
-| `tests/test_sealed_clean_batch.py` | 222 | 10537 | `tests` | T11.131.8 | P0 | pending | 3 | `tests/test_sealed_clean_batch.rs` |
+| `tests/test_sealed_clean_batch.py` | 222 | 10537 | `tests` | T11.131.8 | P0 | ported | 5 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_sealed_clean_image.py` | 356 | 17093 | `tests` | T11.131.8 | P0 | pending | 3 | `tests/test_sealed_clean_image.rs` |
 | `tests/test_sealed_clean_tomont.py` | 347 | 15419 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/test_sealed_clean_tomont.rs` |
 | `tests/test_sealed_perf_gate.py` | 470 | 20087 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_sealed_perf_gate.rs` |
@@ -270,15 +270,15 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tests/test_sealed_report.py` | 304 | 13772 | `tests` | T11.131.8 | P0 | pending | 5 | `tests/test_sealed_report.rs` |
 | `tests/test_sealed_spend_gate.py` | 357 | 15218 | `tests` | T11.131.8 | P0 | pending | 3 | `tests/test_sealed_spend_gate.rs` |
 | `tests/test_sealed_verdict_wording.py` | 124 | 4512 | `tests` | T11.131.8 | P0 | ported | 3 | `tests/t11_131_8a_python_test_batch.rs` |
-| `tests/test_select_sealed_targets.py` | 212 | 8503 | `tests` | T11.131.8 | P0 | pending | 3 | `tests/test_select_sealed_targets.rs` |
+| `tests/test_select_sealed_targets.py` | 212 | 8503 | `tests` | T11.131.8 | P0 | ported | 5 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_self_containment_admission.py` | 242 | 10618 | `tests` | T11.131.8 | P0 | pending | 3 | `tests/test_self_containment_admission.rs` |
 | `tests/test_self_containment_status.py` | 317 | 14034 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/test_self_containment_status.rs` |
 | `tests/test_sparse_linear_cert.py` | 543 | 24545 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_sparse_linear_cert.rs` |
 | `tests/test_supersession.py` | 283 | 10543 | `tests` | T11.131.8 | P0 | ported | 1 | `tests/t11_131_8a_python_test_batch.rs` |
-| `tests/test_t111120_final_prereg.py` | 165 | 7969 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/test_t111120_final_prereg.rs` |
-| `tests/test_t111121_outcome_labels.py` | 187 | 9833 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/test_t111121_outcome_labels.rs` |
+| `tests/test_t111120_final_prereg.py` | 165 | 7969 | `tests` | T11.131.8 | P0 | ported | 3 | `tests/t11_131_8b_python_test_batch.rs` |
+| `tests/test_t111121_outcome_labels.py` | 187 | 9833 | `tests` | T11.131.8 | P0 | ported | 3 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_t11_118_5_void_attempt2.py` | 382 | 20276 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_t11_118_5_void_attempt2.rs` |
-| `tests/test_t11_118_6_spent_eligibility.py` | 202 | 9535 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/test_t11_118_6_spent_eligibility.rs` |
+| `tests/test_t11_118_6_spent_eligibility.py` | 202 | 9535 | `tests` | T11.131.8 | P0 | ported | 3 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_t11_118_7_attempt_ledger.py` | 417 | 18358 | `tests` | T11.131.8 | P0 | pending | 3 | `tests/test_t11_118_7_attempt_ledger.rs` |
 | `tests/test_t11_118_8_ots_status.py` | 287 | 13959 | `tests` | T11.131.8 | P0 | ported | 3 | `tests/t11_131_8a_python_test_batch.rs` |
 | `tests/test_tekmerion_api_extensions.py` | 1028 | 42436 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_tekmerion_api_extensions.rs` |
@@ -287,13 +287,13 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tests/test_todo_lint.py` | 105 | 4234 | `tests` | T11.131.8 | P0 | ported | 1 | `tests/t11_131_8a_python_test_batch.rs` |
 | `tests/test_tomont_memory_diagnosis.py` | 164 | 8107 | `tests` | T11.131.8 | P0 | ported | 2 | `tests/t11_131_8a_python_test_batch.rs` |
 | `tests/test_xcii708_report.py` | 115 | 4853 | `tests` | T11.131.8 | P0 | ported | 2 | `tests/t11_131_8a_python_test_batch.rs` |
-| `tests/test_xcii710_event_trace.py` | 134 | 5527 | `tests` | T11.131.8 | P0 | pending | 2 | `tests/test_xcii710_event_trace.rs` |
+| `tests/test_xcii710_event_trace.py` | 134 | 5527 | `tests` | T11.131.8 | P0 | ported | 4 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tests/test_xcii713_report.py` | 52 | 1771 | `tests` | T11.131.8 | P0 | ported | 1 | `tests/t11_131_8a_python_test_batch.rs` |
-| `tests/test_xcii771_mutation_survivors.py` | 236 | 11012 | `tests` | T11.131.8 | P0 | pending | 1 | `tests/test_xcii771_mutation_survivors.rs` |
+| `tests/test_xcii771_mutation_survivors.py` | 236 | 11012 | `tests` | T11.131.8 | P0 | ported | 3 | `tests/t11_131_8b_python_test_batch.rs` |
 | `tools/acceleration_policy.py` | 1080 | 50648 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 27 | `src/bin/acceleration_policy.rs` |
 | `tools/answer_self_containment.py` | 776 | 27544 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 25 | `src/bin/answer_self_containment.rs` |
 | `tools/answer_version.py` | 385 | 15943 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 18 | `src/bin/answer_version.rs` |
-| `tools/arith_boundary.py` | 595 | 22168 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 28 | `src/bin/arith_boundary.rs` |
+| `tools/arith_boundary.py` | 595 | 22168 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 30 | `src/bin/arith_boundary.rs` |
 | `tools/arm_registry_coverage.py` | 332 | 12429 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 7 | `src/bin/arm_registry_coverage.rs` |
 | `tools/attempt_budget.py` | 1277 | 51030 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 22 | `src/bin/attempt_budget.rs` |
 | `tools/attempt_ledger.py` | 1205 | 49863 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 18 | `src/bin/attempt_ledger.rs` |
@@ -306,7 +306,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/clean_provenance_status.py` | 640 | 28595 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 7 | `src/bin/clean_provenance_status.rs` |
 | `tools/commit_attribution.py` | 278 | 10446 | `governance` | T11.131.5 | P0 | ported | 4 | `src/bin/commit_attribution.rs` |
 | `tools/commit_subject_check.py` | 1771 | 58378 | `governance` | T11.131.5 | P0 | ported | 17 | `src/bin/commit_subject_check.rs` |
-| `tools/concrete_counterexample.py` | 1399 | 54519 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 12 | `src/bin/concrete_counterexample.rs` |
+| `tools/concrete_counterexample.py` | 1399 | 54519 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 14 | `src/bin/concrete_counterexample.rs` |
 | `tools/conservation_digests.py` | 209 | 8399 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 5 | `src/bin/conservation_digests.rs` |
 | `tools/coverage_frontier.py` | 3254 | 153360 | `measurement` | T11.131.3 | P0 | ported | 29 | `src/bin/coverage_frontier.rs` |
 | `tools/coverage_frontier_metamorphic.py` | 416 | 19964 | `measurement` | T11.131.3 | P0 | ported | 9 | `src/bin/coverage_frontier_metamorphic.rs` |
@@ -359,7 +359,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/profile_sealed_check.py` | 735 | 30915 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 10 | `src/bin/profile_sealed_check.rs` |
 | `tools/proof_access.py` | 702 | 25093 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 85 | `src/bin/proof_access.rs` |
 | `tools/proof_dag_build.py` | 81 | 2847 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 3 | `src/bin/proof_dag_build.rs` |
-| `tools/rate_confidence_report.py` | 932 | 41959 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 10 | `src/bin/rate_confidence_report.rs` |
+| `tools/rate_confidence_report.py` | 932 | 41959 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 12 | `src/bin/rate_confidence_report.rs` |
 | `tools/rate_stats.py` | 979 | 40383 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 15 | `src/bin/rate_stats.rs` |
 | `tools/re_adjudicate.py` | 1234 | 48982 | `governance` | T11.131.5 | P0 | ported | 32 | `src/bin/re_adjudicate.rs` |
 | `tools/receipt_lint.py` | 662 | 23490 | `governance` | T11.131.5 | P0 | ported | 134 | `src/bin/receipt_lint.rs` |
@@ -369,21 +369,21 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/reserve_populations.py` | 2361 | 106384 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 21 | `src/bin/reserve_populations.rs` |
 | `tools/reserve_scope.py` | 981 | 38344 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 35 | `src/bin/reserve_scope.rs` |
 | `tools/reserve_v4_metadata.py` | 436 | 18035 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 8 | `src/bin/reserve_v4_metadata.rs` |
-| `tools/rss_sampler.py` | 264 | 10048 | `measurement` | T11.131.3 | P0 | ported | 28 | `src/bin/rss_sampler.rs` |
+| `tools/rss_sampler.py` | 264 | 10048 | `measurement` | T11.131.3 | P0 | ported | 31 | `src/bin/rss_sampler.rs` |
 | `tools/sampled_mutation.py` | 2172 | 91038 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 5 | `src/bin/sampled_mutation.rs` |
 | `tools/scalar_calculus_metrics.py` | 216 | 6855 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 3 | `src/bin/scalar_calculus_metrics.rs` |
 | `tools/sealed_bench.py` | 959 | 37751 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 58 | `src/bin/sealed_bench.rs` |
-| `tools/sealed_clean_batch.py` | 765 | 30094 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 16 | `src/bin/sealed_clean_batch.rs` |
+| `tools/sealed_clean_batch.py` | 765 | 30094 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 18 | `src/bin/sealed_clean_batch.rs` |
 | `tools/sealed_clean_capture.py` | 1702 | 64815 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 61 | `src/bin/sealed_clean_capture.rs` |
 | `tools/sealed_clean_fork_selftest.py` | 528 | 23406 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 13 | `src/bin/sealed_clean_fork_selftest.rs` |
-| `tools/sealed_clean_image.py` | 567 | 22371 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 22 | `src/bin/sealed_clean_image.rs` |
+| `tools/sealed_clean_image.py` | 567 | 22371 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 24 | `src/bin/sealed_clean_image.rs` |
 | `tools/sealed_clean_parallel_selftest.py` | 714 | 31895 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 12 | `src/bin/sealed_clean_parallel_selftest.rs` |
 | `tools/sealed_perf_gate.py` | 2020 | 78420 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 8 | `src/bin/sealed_perf_gate.rs` |
 | `tools/sealed_preflight.py` | 832 | 31840 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 37 | `src/bin/sealed_preflight.rs` |
 | `tools/sealed_refusal_census.py` | 527 | 19939 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 30 | `src/bin/sealed_refusal_census.rs` |
 | `tools/sealed_report.py` | 1137 | 47195 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 16 | `src/bin/sealed_report.rs` |
 | `tools/sealed_spend_gate.py` | 497 | 19948 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 18 | `src/bin/sealed_spend_gate.rs` |
-| `tools/select_sealed_targets.py` | 865 | 33681 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 26 | `src/bin/select_sealed_targets.rs` |
+| `tools/select_sealed_targets.py` | 865 | 33681 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 28 | `src/bin/select_sealed_targets.rs` |
 | `tools/self_containment_replay.py` | 1253 | 50089 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 7 | `src/bin/self_containment_replay.rs` |
 | `tools/self_containment_status.py` | 545 | 22461 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 9 | `src/bin/self_containment_status.rs` |
 | `tools/session_budget.py` | 303 | 10304 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 52 | `src/bin/session_budget.rs` |

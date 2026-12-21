@@ -1,0 +1,9 @@
+$ sort -nr research/receipts/t11_131_8b-measurements/new_blob_sizes.txt | head -6
+478215 research/rust-port-inventory.json
+135650 research/rust-port-inventory.overrides.json
+55793 research/receipts/t11_131_8b-measurements/cargo_test_8b.txt
+50917 research/rust-port-inventory.md
+47779 research/receipts/t11_131_8b-measurements/cargo_test_7e_arith.txt
+39856 src/tools/arith_boundary.rs
+$ awk '$1 >= 8388608' research/receipts/t11_131_8b-measurements/new_blob_sizes.txt | wc -l
+0

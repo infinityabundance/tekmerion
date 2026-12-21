@@ -1,0 +1,26 @@
+$ git status --short
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/arith_boundary.rs
+?? research/receipts/t11_131_8b-measurements/
+?? research/receipts/t11_131_8b-python-test-batch.md
+?? tests/t11_131_8b_batch/
+?? tests/t11_131_8b_python_test_batch.rs
+?? tests/t11_131_8b_support/
+
+$ grep -rn "python3" tests/t11_131_8b_python_test_batch.rs tests/t11_131_8b_support tests/t11_131_8b_batch
+python3_matches=none
+
+$ grep -rn "Command::new" tests/t11_131_8b_python_test_batch.rs tests/t11_131_8b_support tests/t11_131_8b_batch
+tests/t11_131_8b_support/mod.rs:107:    let mut command = Command::new(bin_path(name));
+tests/t11_131_8b_support/mod.rs:120:    let mut command = Command::new(&args[0]);
+
+$ git status --short | grep "\.py$"
+py_status=none
+
+$ git diff --name-only -- "*.py"
+py_diff_count=0
+
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl

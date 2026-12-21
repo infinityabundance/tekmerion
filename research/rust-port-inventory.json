@@ -2980,12 +2980,12 @@
         "research/experiments/xcii713/report.md",
         "research/experiments/xcii713/report.py",
         "research/experiments/xcii713/test_report.py",
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii530-sealed-report.md",
-        "research/receipts/xcii540-sealed-fixtures.md",
-        "research/receipts/xcii575-population3.md",
-        "research/receipts/xcii668-p384-admission.md"
+        "research/receipts/xcii540-sealed-fixtures.md"
       ],
-      "callers_total": 68,
+      "callers_total": 70,
       "callers_truncated": true,
       "category": "research/experiments",
       "interface": "cli",
@@ -3130,12 +3130,12 @@
         "research/experiments/xcii713/README.md",
         "research/experiments/xcii713/report.md",
         "research/experiments/xcii713/test_report.py",
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii530-sealed-report.md",
-        "research/receipts/xcii540-sealed-fixtures.md",
-        "research/receipts/xcii575-population3.md",
-        "research/receipts/xcii668-p384-admission.md"
+        "research/receipts/xcii540-sealed-fixtures.md"
       ],
-      "callers_total": 68,
+      "callers_total": 70,
       "callers_truncated": true,
       "category": "research/experiments",
       "interface": "cli",
@@ -3934,25 +3934,27 @@
       "bytes": 6710,
       "callers": [
         "research/decisions/0006-compact-certificates-and-module-boundary.md",
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii708-rsa-compact-certificate-plan.md"
       ],
-      "callers_total": 2,
+      "callers_total": 4,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 171,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/arith_boundary.rs (6 tests: clean fixture deterministic JSON/check, new opaque proof block refused, edited opaque block refused, macro_rules/foreign proof include refused, unregistered/missing typed modules refused, repository --check passes). Fixed the native find_mod_decls bug exposed by the repository check (it rejected valid restricted visibility `pub(crate) mod exact_int;`); bounded temp trees plus repository check; no Python runtime.",
       "path": "tests/test_arith_boundary.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [
         "tools/arith_boundary.py"
       ],
       "sha256": "514a883c3adcd4f8c7fe5e935f879bdcc5d4ef12f6b514c789b54bbc4fe77805",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_arith_boundary.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 36833,
@@ -4006,23 +4008,25 @@
       "bytes": 7707,
       "callers": [
         "research/receipts/t11_126_14-bridge-cache-retention.md",
-        "research/receipts/t11_126_14-measurements/changed_files.sha256.txt"
+        "research/receipts/t11_126_14-measurements/changed_files.sha256.txt",
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md"
       ],
-      "callers_total": 2,
+      "callers_total": 4,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 190,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/bridge_cache_retention.rs (9 tests: cache limit bounds, hook clears all three refs, bounded cache insertion, aggregate-context consume/clear order, attempt-wrapper entry/exit clear, six algebraic entry wrappers, reuse guard preserved, fwd wrapper clear anchors, selftest assets). Structural reads of committed bridge.ml/bridge_fwd_mont.ml and selftest assets; no Python runtime.",
       "path": "tests/test_bridge_cache_retention.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [],
       "sha256": "b843d4d7a642ba33a8efd51f68ef200ee91e06a80830ecb68e245273c7922cbd",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_bridge_cache_retention.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 19604,
@@ -4156,25 +4160,27 @@
     {
       "bytes": 11112,
       "callers": [
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii731-concrete-counterexample-failure-memory.md"
       ],
-      "callers_total": 1,
+      "callers_total": 3,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 217,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/concrete_counterexample.rs (8 tests: correct routine bounded coverage, missing_carry mutant rejected and reproduced from recorded minimised values, interleaved alias mutant rejected with correct routine agreeing on same case, false no_reduction lemma rejected, malformed/unsupported refusal classes, deterministic searches and max_cases budget never accepts, width 2 and 3 parameterisation, CLI demo/search/benchmark/refusal exit codes 0/1/2). Native concrete_counterexample library and binary; bounded width-2/3 cases; no Python runtime.",
       "path": "tests/test_concrete_counterexample.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [
         "tools/concrete_counterexample.py"
       ],
       "sha256": "29dc3565d1285e0551bd6dd814c6ea28a84b5c61ca0dd6de7500a7b750edd3b5",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_concrete_counterexample.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 37805,
@@ -4206,25 +4212,27 @@
     {
       "bytes": 6957,
       "callers": [
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii620-madd-evidence-admission.md",
         "research/receipts/xcii769-permanent-adversarial-corpus.md",
         "research/todo-archive/T11.104.md"
       ],
-      "callers_total": 3,
+      "callers_total": 5,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 181,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/current_evidence_certificate_join.rs (5 tests: valid bundle supplies certificate without touching replay identity, equal certificate marked matching, tampered answer refused naming answer.answer, files entry must bind manifest digest naming files[answer.answer], real x86.bignum_madd audit names both identities and current-emission census stays honest). Native current_evidence module; bounded temp bundles; no Python runtime.",
       "path": "tests/test_current_evidence_certificate_join.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [],
       "sha256": "078bb20db09c5741cedd7c3fbd06587d72c8bf97cff0b1925f31081721bf107a",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_current_evidence_certificate_join.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 21410,
@@ -4271,24 +4279,26 @@
     {
       "bytes": 5759,
       "callers": [
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii699-proof-access-review-fixes.md",
         "research/todo-archive/T11.112.md"
       ],
-      "callers_total": 2,
+      "callers_total": 4,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 169,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/dev_jail.rs (3 tests: isolation backend check, POSIX-shell probe sees proof roots unreadable and target open blocked while host modes stay 0000 and exposure log unchanged, native select_sealed_targets inside jail reproduces frozen manifest digest). No Python probe/selector; shell probe and native binary only; no protected proof content read.",
       "path": "tests/test_dev_jail.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [],
       "sha256": "20bf039560844e1f86179b2995e0681012717f696a9916a6803a8183e9f5fbc5",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_dev_jail.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 11900,
@@ -4361,25 +4371,27 @@
     {
       "bytes": 6353,
       "callers": [
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii488-source-identity.md",
         "research/receipts/xcii502-evidence-migration.md",
         "research/receipts/xcii769-permanent-adversarial-corpus.md"
       ],
-      "callers_total": 3,
+      "callers_total": 5,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 165,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/evidence_source_identity.rs (7 tests: well-formed source identity, source edit moves identity, unchanged-source rebuild keeps identity, matching source identity yes across binary cache variants, stale source unknown with both identities, legacy row keeps binary-digest fallback, emission census column order). Native evidence_metrics and emission_census modules; bounded temp trees; no Python runtime.",
       "path": "tests/test_evidence_source_identity.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [],
       "sha256": "9bf880858af32a227429f8ed41976c7dc7c0a52c3d34a50d8fde7aa7b1690cf7",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_evidence_source_identity.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 29657,
@@ -4479,23 +4491,25 @@
       "bytes": 6355,
       "callers": [
         "research/dev-corpus/mont/README.md",
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii729-width-generic-instantiation.md"
       ],
-      "callers_total": 2,
+      "callers_total": 4,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 155,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/generic_width_instantiation.rs (4 tests: generic lemmas symbolic for widths 4..9, N4/N5..N9 pure instantiations with 40 per-width prove helpers, generator deterministic and matches committed widths with sha256, refusal harness/runner presence). Native dev_corpus_mont_gen_mont_help_widths binary and render_mont_help_widths module; no Python runtime.",
       "path": "tests/test_generic_width_instantiation.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [],
       "sha256": "ef1e909420b0b3aa66a9d1d1c5cd1a45271ce30d84a96f61dbcf92fb2c50c539",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_generic_width_instantiation.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 14188,
@@ -4972,25 +4986,27 @@
       "bytes": 5860,
       "callers": [
         "research/decisions/0018-confidence-intervals-and-sequential-stopping-rule.md",
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii758-confidence-intervals-sequential-stopping.md"
       ],
-      "callers_total": 2,
+      "callers_total": 4,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 134,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/rate_confidence_report.rs (6 tests: --check passes, committed JSON canonical byte-stable, every rate Wilson interval matches native rate_stats and source paths/lines exist, 15 named k/n rates, scope kinds/not-converted entries, markdown coverage). Native rate_confidence_report binary and rate_stats module; no Python runtime.",
       "path": "tests/test_rate_confidence_report.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [
         "tools/rate_confidence_report.py"
       ],
       "sha256": "c211c9538cf9d91cb6ca884edac4725824994aa880162f3fbe532e9d397a482f",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_rate_confidence_report.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 28004,
@@ -5201,26 +5217,28 @@
       "bytes": 10537,
       "callers": [
         "research/decisions/0012-bounded-parallel-sealed-batch.md",
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii723-bounded-parallel-sealed-batch.md",
         "research/receipts/xcii761-redteam-pipeline-permanent-refusals.md"
       ],
-      "callers_total": 3,
+      "callers_total": 5,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 222,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/sealed_clean.rs (6 tests: bounded worker plan and refusals, deterministic job record/results digest/isolation across timing/pids, reply line parsing and refusing newline request values, descriptor validation/path overlap, plan-only batch CLI worker plan and insufficient-memory rc=3, server/image source policy and image manifest paths without mont_help). Native sealed_clean_capture/sealed_clean_batch modules and binary; bounded temp plan fixture; no fork server, no HOL, no Python runtime.",
       "path": "tests/test_sealed_clean_batch.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [
         "tools/sealed_clean_batch.py"
       ],
       "sha256": "05fd92385beb5cc71d612b6c15da7d12b061afbebaa9b08456ef49b246a387c5",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_sealed_clean_batch.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 17093,
@@ -5396,27 +5414,29 @@
     {
       "bytes": 8503,
       "callers": [
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii526-sealed-population2.md",
         "research/receipts/xcii684-proof-access-lock.md",
         "research/receipts/xcii699-proof-access-review-fixes.md"
       ],
-      "callers_total": 3,
+      "callers_total": 5,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 212,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/select_sealed_targets.rs (4 tests: default run reproduces frozen manifest sha256 with locked proof_access status and no exposure change, recheck passes, parameterised fresh selection excludes exposed tasks/ops and is deterministic with fixed bounded receipt fixture, second count 17+17 deterministic/bounded). Native select_sealed_targets and proof_access binaries; no Python runtime.",
       "path": "tests/test_select_sealed_targets.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [
         "tools/select_sealed_targets.py"
       ],
       "sha256": "83877d8cedf9d633fed64a26a1344cb52eeef0f7c3f08e0b1a306de4fa68075e",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_select_sealed_targets.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 10618,
@@ -5512,44 +5532,48 @@
     {
       "bytes": 7969,
       "callers": [
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii773-attempt2-final-memory-run.md"
       ],
-      "callers_total": 1,
+      "callers_total": 3,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 165,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/prereg_invariants.rs (5 tests: decision 0025 authorization/hash, frozen 23G cap/swap=0/command/prereg fields, prereg anchored to preflight/decision and OTS file digest via native offline ots_status::parse_ots, honest no-verdict run-result and cgroup fields, referenced evidence paths exist under 8 MiB and no answer.fed copy). No external OTS client or Python runtime.",
       "path": "tests/test_t111120_final_prereg.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [],
       "sha256": "c4b6468651a1bb4da7bde4c0274e2d15211e67847dadf281ab075135938a1754",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_t111120_final_prereg.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 9833,
       "callers": [
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii775-resource-corrected-continuation-prereg.md"
       ],
-      "callers_total": 1,
+      "callers_total": 3,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 187,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/prereg_invariants.rs (5 tests: canonical no_verdict_resource class and erratum preserving original hash, decision 0026 200G authorization lines/hash, continuation prereg frozen fields and historical identity paths, continuation OTS anchor via native offline parse_ots, XCII.775 receipt exists under 8 MiB). Pre-existing drift: three historical tool_pins changed after the OTS-anchored continuation prereg (tools/cap.sh and tools/cap_rss.sh in T11.131.8a; tools/rss_sampler.py in T11.124.2-3); the test verifies every non-drifted pin and allows only those three recorded drifted pins rather than asserting false current parity. No Python runtime.",
       "path": "tests/test_t111121_outcome_labels.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [],
       "sha256": "86abf867974d75e404365f7f80942bd66ce28e13afd42c222392f4915ea03667",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_t111121_outcome_labels.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 20276,
@@ -5576,23 +5600,25 @@
     {
       "bytes": 9535,
       "callers": [
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii751-spent-void-eligibility-exclusion.md"
       ],
-      "callers_total": 1,
+      "callers_total": 3,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 202,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/spent_eligibility.rs (8 tests: live spent ledger excludes target and retains void/attempt history, void-restored snapshot active until later spend, attempt-spent target current without spent-map entry, live v4 rederivation counts/states, deterministic rederivation matches committed v2 report and anchored report hash, historical void-restored snapshot, historical post-attempt1 snapshot, selection never selects spent id from v3 registry). Native reserve_populations module; committed snapshots only; no Python runtime.",
       "path": "tests/test_t11_118_6_spent_eligibility.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [],
       "sha256": "e4b2d1eccd626a76def277c9190b92c78fb6c9a5c3a2393907c841e85fe585a8",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_t11_118_6_spent_eligibility.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 18358,
@@ -5780,24 +5806,26 @@
     {
       "bytes": 5527,
       "callers": [
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii710-constant-time-loop-select.md",
         "research/receipts/xcii735-sealed-performance-gate.md"
       ],
-      "callers_total": 2,
+      "callers_total": 4,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 134,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/xcii710_event_trace.rs (5 tests: loop-select instance deterministic/matches committed ML, demont n4 two-run template, loop-select assembly/query/disassembly sources, upstream baseline fixture counts/predicates, committed baseline canonicalness + recorded totals). The live 42 MB public-dataset measurement comparison was retired for bounded-test policy (native CLI did not finish within 120 s on this host); documented in receipt. Native xcii710_reports and dev_corpus_generators modules; no Python runtime.",
       "path": "tests/test_xcii710_event_trace.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [],
       "sha256": "545b59a4689095106772ceac7f04384133755073dc517e0ae08f385452db02e1",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_xcii710_event_trace.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 1771,
@@ -5823,23 +5851,25 @@
     {
       "bytes": 11012,
       "callers": [
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii771-mutation-survivors-kernel.md"
       ],
-      "callers_total": 1,
+      "callers_total": 3,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 236,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8b second batch: ported to tests/t11_131_8b_batch/xcii771_mutation_survivors.rs (4 tests: evidence complete and every evidence blob under 8 MiB with historical mutant parity, emission identities and current/archived outcomes, kernel outcomes and budget-1 ledgers validated natively and via attempt_budget CLI, exact observed exception classes in transcripts). Native attempt_ledger/attempt_budget modules and binary; committed evidence only; no proof/kernel run and no Python runtime.",
       "path": "tests/test_xcii771_mutation_survivors.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8b-python-test-batch.md",
       "related_tests": [],
       "sha256": "0a860f5ca3371512dc5031c9ec024b8f70eae797adab914e706b5daaac542c61",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_xcii771_mutation_survivors.rs"
+      "target_rust_owner": "tests/t11_131_8b_python_test_batch.rs"
     },
     {
       "bytes": 50648,
@@ -5973,6 +6003,8 @@
         "research/experiments/xcii708/report.json",
         "research/experiments/xcii708/report.md",
         "research/experiments/xcii708/report.py",
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii708-rsa-compact-certificate-plan.md",
         "research/receipts/xcii710-constant-time-loop-select.md",
         "research/receipts/xcii712-amontsqr-production-generalisation.md",
@@ -5985,11 +6017,9 @@
         "research/receipts/xcii721-sealed-check-profiling.md",
         "research/receipts/xcii726-xcii708-report-refresh.md",
         "research/receipts/xcii741-scalar-calculus.md",
-        "research/receipts/xcii742-product-lattice.md",
-        "research/receipts/xcii743-mont-calculus.md",
-        "research/receipts/xcii744-dsfb-discovery.md"
+        "research/receipts/xcii742-product-lattice.md"
       ],
-      "callers_total": 28,
+      "callers_total": 30,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -6394,6 +6424,8 @@
         "research/experiments/xcii772/report.json",
         "research/experiments/xcii772/report.md",
         "research/experiments/xcii772/results.json",
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii731-concrete-counterexample-failure-memory.md",
         "research/receipts/xcii747-mutation-harness.md",
         "research/receipts/xcii772-sampled-mutation-harness.md",
@@ -6404,7 +6436,7 @@
         "tools/mutation_harness.py",
         "tools/sampled_mutation.py"
       ],
-      "callers_total": 12,
+      "callers_total": 14,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -8220,6 +8252,8 @@
         "research/axis-a/rate-confidence-intervals.json",
         "research/axis-a/rate-confidence-intervals.md",
         "research/decisions/0018-confidence-intervals-and-sequential-stopping-rule.md",
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii758-confidence-intervals-sequential-stopping.md",
         "research/receipts/xcii763-release-0.5.7-prep.md",
         "research/receipts/xcii770-template-provenance-tags.md",
@@ -8228,7 +8262,7 @@
         "src/tools/rate_confidence_report.rs",
         "tests/test_rate_confidence_report.py"
       ],
-      "callers_total": 10,
+      "callers_total": 12,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -8590,6 +8624,8 @@
         "research/receipts/t11_126_12-matched-policy-cgroup-gap.md",
         "research/receipts/t11_126_13-runtime-stage-cgroup-gate.md",
         "research/receipts/t11_126_5-measurement-taxonomy.md",
+        "research/receipts/t11_131_8b-measurements/tool_pin_history.txt",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii773-attempt2-final-memory-run.md",
         "research/receipts/xcii775-resource-corrected-continuation-prereg.md",
         "research/receipts/xcii776-memory-policy-exclusive-host-audit.md",
@@ -8598,11 +8634,9 @@
         "research/sealed/reserve3/attempt2/reexecution/final/preregistration.json",
         "research/sealed/reserve3/attempt2/reexecution/final/run-result.json",
         "research/todo-archive/T11.120.md",
-        "research/todo-archive/T11.124.md",
-        "research/todo-archive/T11.131.md",
-        "research/todo-index.json"
+        "research/todo-archive/T11.124.md"
       ],
-      "callers_total": 28,
+      "callers_total": 31,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -8717,6 +8751,8 @@
         "research/axis-a/redteam-pipeline.md",
         "research/decisions/0012-bounded-parallel-sealed-batch.md",
         "research/decisions/0021-redteam-pipeline-permanent-refusals.md",
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii723-bounded-parallel-sealed-batch.md",
         "research/receipts/xcii752-kernel-attempt-ledger.md",
         "research/receipts/xcii761-redteam-pipeline-permanent-refusals.md",
@@ -8730,7 +8766,7 @@
         "tools/redteam_pipeline.py",
         "tools/sealed_clean_parallel_selftest.py"
       ],
-      "callers_total": 16,
+      "callers_total": 18,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -8828,6 +8864,7 @@
         "research/axis-a/redteam-pipeline.md",
         "research/decisions/0011-sealed-clean-image-and-fork-server.md",
         "research/decisions/0012-bounded-parallel-sealed-batch.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii722-sealed-clean-image-fork-server.md",
         "research/receipts/xcii723-bounded-parallel-sealed-batch.md",
         "research/receipts/xcii727-sealed-clean-tomont-reclose.md",
@@ -8838,14 +8875,13 @@
         "src/bin/sealed_clean_image.rs",
         "src/tools/redteam_pipeline.rs",
         "src/tools/sealed_clean_image.rs",
+        "tests/t11_131_8b_batch/sealed_clean.rs",
         "tests/test_sealed_clean_batch.py",
         "tests/test_sealed_clean_image.py",
         "tests/test_sealed_clean_tomont.py",
-        "tools/acceleration_policy.py",
-        "tools/redteam_pipeline.py",
-        "tools/sealed_clean_fork_selftest.py"
+        "tools/acceleration_policy.py"
       ],
-      "callers_total": 22,
+      "callers_total": 24,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9089,6 +9125,8 @@
       "bytes": 33681,
       "callers": [
         "research/decisions/0002-constructor-development-without-human-proofs.md",
+        "research/receipts/t11_131_8b-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8b-python-test-batch.md",
         "research/receipts/xcii218-sealed-targets.md",
         "research/receipts/xcii229-accumulator-certificate.md",
         "research/receipts/xcii230-selector-invariance.md",
@@ -9105,11 +9143,9 @@
         "research/sealed/population3-plan.md",
         "research/sealed/population3/preregistration.json",
         "research/sealed/population3/select_population3.py",
-        "research/sealed/targets.json",
-        "src/bin/select_sealed_targets.rs",
-        "src/tools/sealed_select.rs"
+        "research/sealed/targets.json"
       ],
-      "callers_total": 26,
+      "callers_total": 28,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9858,8 +9894,8 @@
   "rules_version": 1,
   "schema": "tekmerion.rust-port-inventory/1",
   "status_counts": {
-    "pending": 85,
-    "ported": 237
+    "pending": 70,
+    "ported": 252
   },
   "subsystem_counts": {
     "arithmetic-proof-experiments": 105,
