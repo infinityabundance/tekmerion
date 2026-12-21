@@ -62,9 +62,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20); T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20); T11.131 — Rust port of all Python tooling (review intake 2026-12-20); T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20); T11.131 — Rust port of all Python tooling (review intake 2026-12-20); T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21); T11.133 — Frontier CLI experience and AI-native interface (review intake 2026-12-21). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2068 open items in `TODO.md` (214 in review-intake sections; 28 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2078 open items in `TODO.md` (224 in review-intake sections; 30 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -82,42 +82,9 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20) | 9 | 7 | 2 | 0 | 0 | 9 |
 | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 2 | 2 | 0 | 1 | 0 | 1 |
 | T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21) | 9 | 5 | 4 | 0 | 0 | 9 |
+| T11.133 — Frontier CLI experience and AI-native interface (review intake 2026-12-21) | 10 | 8 | 2 | 0 | 0 | 10 |
 
 ### Current P0/P1 blockers (last four review intakes)
-
-#### T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20)
-
-- **T11.128.1 (P0; [ ] todo)** Formal algebra of mathematical assurance. Formally specify operations on evidence beyond Γ⊢P: reuse, compose, compress without losing mathematical meaning, applicability after change, migrate to another verification foundation, recover after corruption, weaken assumptions, independently reconstruct; give each formal semantics and mechanically established soundness properties; concentrate original research here
-  - **Acceptance:** formal specification/soundness proofs or exact blockers + prototype/tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.2 (P0; [ ] todo)** Adopt the six timeless architectural laws and seven foundational capabilities. Update doctrine/decision 0031 with: mathematics must outlive implementation; trust must be reconstructable; knowledge must be cumulative; nothing unverified may silently acquire verified
-  - **Acceptance:** doctrine/decision/checklist/check/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.3 (P0; [ ] todo)** DSSE, in-toto and SARIF as first-class projections of one canonical evidence model. Implement typed adapters/schemas from canonical proof/assumption/defeater/dependency evidence to authenticated DSSE envelopes, in-toto statements and SARIF findings; preserve one authoritative mathematical state with multiple interoperable representations; ensure deterministic round-trip/lossless projection and no independent reporting subsystems
-  - **Acceptance:** canonical model + adapters/schemas/tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.4 (P0; [ ] todo)** Tekmerion in-toto predicate namespace. Define and validate predicate types `formal-proof/v1`, `checker-soundness/v1`, `assumption-closure/v1`, `defeater-
-  - **Acceptance:** schemas/validators/tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.5 (P0; [ ] todo)** Formalised assurance acceptance gate. Require all applicable conditions: cryptographic authenticity/authorised signer; exact artifact digest integrity; independent proof replay; semantic correspondence to the actual artifact; assumption closure; defeater closure; dependency applicability; policy compliance; freshness/non-revocation. Formally verify that no transition lets untrusted, incomplete, conditional or expired evidence become an unconditional assurance verdict; adversarial tests
-  - **Acceptance:** formal policy/soundness proof or exact blocker + gate/tests/ receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.6 (P0; [ ] todo)** Extended assurance stack with distinct failure modes. P0: SLSA build provenance, Sigstore/private PKI identity/trust, reproducible builds, Merkle evidence DAG, independent proof replay. P1: SACM, SPDX/ CycloneDX inventories, transparency logs, TUF, RFC3161 timestamps. Enforce each as a policy-participating
-  - **Acceptance:** architecture/adapters/policy/tests or exact blocker; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.7 (P0; [ ] todo)** Continuous cryptographic mathematical assurance. On dependency change, issue authenticated invalidation records, identify affected downstream claims, preserve independently unaffected proofs, and issue replacement attestations after successful reverification; demonstrate with a dependency-change simulation and policy gate. Target: Proven, Authenticated, Traceable, Reproducible, Independently verifiable, Continuously applicable
-  - **Acceptance:** prototype/simulation/policy/tests/ receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.128.8 (P0; [ ] todo)** Executable checker refinement boundary extended. Extend executable correspondence to `RustAccept(b) => exists c, Decode(b)=c and Valid(c)` covering malformed input, integer promotion, dependency validation, resource exhaustion and verdict serialization; prioritise verified procedures outside the existing trusted kernel; no unverified native computation replacing kernel acceptance and no TCB expansion
-  - **Acceptance:** refinement statement/proof or exact blocker + tests/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
 
 #### T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20)
 
@@ -206,6 +173,48 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** updated priority plan + measured coverage/soundness progress or exact blockers; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
   - **References:** `T11.126` (not found), `T11.127` (not found)
+
+#### T11.133 — Frontier CLI experience and AI-native interface (review intake 2026-12-21)
+
+- **T11.133.1 (P0; [ ] todo)** Self-discovery, schema introspection and intelligent target resolution. `capabilities --json` compact integration manifest; `help <cmd> --json`; `schema`/`--schema`; discover domains/operations, architectures/instruction semantics, verification methods, input/output schemas, resource requirements, guarantees/limitations, recovery operations and interface versions/compatibility. Add deterministic `search` over aliases, mathematical families, architectures and semantic classifications; ambiguous targets fail closed and never silently resolve to a wrong theorem; contextual completion for target/certificate/architecture/family/run ids
+  - **Acceptance:** commands/schema/contract/tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.133.2 (P0; [ ] todo)** Unified public command surface and porcelain/plumbing separation. Provide `tekmerion verify|check|explain|inspect|
+  - **Acceptance:** command contract/aliases/tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.133.3 (P0; [ ] todo)** Three presentation levels, semantic mathematical
+  - **Acceptance:** renderer/tests/demo/measured receipt; pushed/mirrored.
+  - **Latest progress:** progress and adaptive animation vocabulary.** Compact default, detailed and interactive must be views of one execution state. Progress reports current mathematical operation, why it is needed and latest meaningful achievement; spinners never imply mathematical progress. Implement coherent spinner, determinate fractional bars, live sparklines, hierarchical activity, completion and stall transitions; adaptive presentation (<150 ms immediate, 150 ms-2 s compact, 2-30 s phase/progress/elapsed, >30 s ETA/resources/ activity, batch concurrent workers, non-interactive clean periodic text) with NO_COLOR/ascii/reduced-motion. Test narrow terminals, SSH, tmux, Zellij, CI, redirected streams, broken pipes, slow consumers, Unicode limits, resizing and concurrent subprocess output; zero non-TTY escape leakage, zero misleading progress, terminal restoration on catchable termination paths. *Acceptan...
+
+- **T11.133.4 (P0; [ ] todo)** AI-native structured contract and token-efficient output. Support `--json`, `--ndjson`, `--schema`, `--non-interactive`, `--dry-run`, `--timeout`, `--memory-limit`, `--jobs`, `--max-attempts`, `--explain`, `--output`, `--offline`, `--reproducible` and stable error codes as a public compatibility contract (not incidental internal serialization). Structured failures carry precise obstruction, retryability and allowed actions. Add `--summary`, `--fields`, `--detail full`, `--max-output-bytes`, `--limit`, `--cursor`, `--since`, `--artifact-ref` with large artefacts kept in the evidence store via stable references; no ambiguous `success` field
+  - **Acceptance:** schemas/contract/tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.133.5 (P0; [ ] todo)** Single authoritative verification response and zero- ambiguity outcome classes. Versioned response: schema_version, verdict, target, guarantees{independent_check,assumptions,unresolved_defeaters, evidence_integrity}, evidence{certificate_id,reusable,dependencies}, execution{elapsed_ms,peak_rss_bytes,cache_hits}, next_actions; explicitly distinguish proved/conditional, assumptions, semantics and authority; never infer correctness from exit code. Document stable semantics, codes and recovery for VERIFIED, CONDITIONAL, DISPROVED, INCONCLUSIVE, UNSUPPORTED, RESOURCE_EXHAUSTED, INTERRUPTED, INVALID_EVIDENCE, INVALID_INPUT, INTERNAL_ERROR
+  - **Acceptance:** schema/tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.133.6 (P0; [ ] todo)** Pre-execution plan, calibrated predictive execution intelligence and resource contracts. `verify <target> --plan --json` gives duration, peak memory, dependencies available, new constructions, existing evidence, checker availability and expensive dependency. Estimator learns from previous runs including interrupted/resource-exhausted outcomes and estimates total/remaining duration, peak memory, budget-exceed likelihood, cache benefit, most expensive remaining dependency, confidence and per-phase cost. Calibrate against held-out executions. Resource contract covers subprocesses/external backends with per-phase/method attribution and structured recoverable exhaustion
+  - **Acceptance:** estimator/calibration/ holdout/plan tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.133.7 (P0; [ ] todo)** Self-explaining failures and mathematical obstruction intelligence. Failures answer what/where/why/what remains valid/what next with stable diagnostic code. `explain <obstruction-id> --json` reports classification, location, known constraints, missing relationship, affected obligations, counterexample established, existing evidence preserved and recovery strategies using the smallest relevant mathematical context. Generate recovery commands only when valid and respecting resource/evidence/ attempt policy; distinguish established facts from predictions
+  - **Acceptance:** diagnostics/tests/examples/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.133.8 (P0; [ ] todo)** Mathematical flight recorder, critical-path view and asynchronous runs. Compact structured journal records phase transitions, mathematical discoveries, obstructions, resource use, dependency changes and verdicts; support `runs inspect|replay|compare|explain latest`, `runs
+  - **Acceptance:** journal/commands/tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.133.9 (P1; [ ] todo)** Evidence impact, counterfactual queries, coverage intelligence and portability. `diff --against HEAD` reports unaffected/ invalidated/recheck/new obligations, re-verification estimate and certificate-size/memory/proof/dependency/new-assumption changes; `impact` and `explain --dependencies` answer dependency, assumption-change, obstruction- leverage, additional-relationship and reuse/recheck questions read-only, separating established facts from predictions. Coverage supports `--group-by obstruction|arithmetic-family` and `--opportunities --json` with overlap/non-guarantee caveats. Evidence `export`/`inspect` and `check <certificate-file> --offline` expose requirements, assumptions, provenance, dependencies and integrity independently of session/journal. Never claim optimality without proof
+  - **Acceptance:** commands/contracts/tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.133.10 (P1; [ ] todo)** Frontier CLI quality benchmark and permanent release gates. Measure startup <20 ms, first feedback <100 ms, adaptive 8-12 Hz rendering, <1% instrumentation overhead, bounded telemetry memory, terminal restoration, 100% machine-output validity, 100% semantic equivalence with instrumentation disabled, zero non-TTY escapes, zero misleading
+  - **Acceptance:** benchmark suite/scorecard/tests/receipt; pushed/mirrored.
+  - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships
 
