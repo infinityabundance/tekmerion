@@ -36,6 +36,7 @@ pub mod clean_provenance_status;
 pub mod cli_config;
 pub mod cli_contract;
 pub mod cli_discovery;
+pub mod cli_quality;
 pub mod cli_support;
 pub mod closed_loop;
 pub mod commit_attribution;

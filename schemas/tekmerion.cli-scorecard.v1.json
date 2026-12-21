@@ -1,0 +1,85 @@
+{
+  "$id": "tekmerion.cli-scorecard/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion CLI frontier scorecard (v1)",
+  "description": "Deterministic weighted scorecard derived from a tekmerion.cli-quality/1 measurement document. Scores are explicit formulas over measured evidence, with documented caps for not-yet-measured surface. Thresholds are rubric text, not a claim of perfection.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "source",
+    "weights",
+    "dimensions",
+    "overall_score",
+    "interpretation",
+    "interpretation_rubric",
+    "thresholds",
+    "caps_applied",
+    "five_qualities",
+    "gaps_not_yet_measured",
+    "honesty"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.cli-scorecard/1" },
+    "source": {
+      "type": "object",
+      "required": ["measurement_schema", "measurement_sha256", "target_profile", "generated_unix_ms"],
+      "properties": {
+        "measurement_schema": { "type": "string", "minLength": 1 },
+        "measurement_sha256": { "type": "string", "minLength": 1 },
+        "target_profile": { "type": "string", "minLength": 1 },
+        "generated_unix_ms": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "weights": {
+      "type": "object",
+      "additionalProperties": { "type": "number", "minimum": 0 }
+    },
+    "dimensions": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "weight_percent", "score", "weighted_points", "formula", "components", "evidence", "gaps"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "weight_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+          "score": { "type": "number", "minimum": 0, "maximum": 100 },
+          "weighted_points": { "type": "number", "minimum": 0, "maximum": 100 },
+          "formula": { "type": "string", "minLength": 1 },
+          "components": { "type": "array", "items": { "type": "object" } },
+          "evidence": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "gaps": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "overall_score": { "type": "number", "minimum": 0, "maximum": 100 },
+    "interpretation": { "type": "string", "minLength": 1 },
+    "interpretation_rubric": { "type": "string", "minLength": 1 },
+    "thresholds": {
+      "type": "object",
+      "required": ["excellent", "frontier_candidate", "exceptional"],
+      "properties": {
+        "excellent": { "type": "number" },
+        "frontier_candidate": { "type": "number" },
+        "exceptional": { "type": "number" }
+      }
+    },
+    "caps_applied": { "type": "array", "items": { "type": "object" } },
+    "five_qualities": {
+      "type": "object",
+      "required": ["beautiful_uv", "fast_ripgrep", "explanatory_rustc", "composable_unix", "mathematically_self_explaining"],
+      "properties": {
+        "beautiful_uv": { "type": "object", "required": ["assessment", "evidence", "remaining"] },
+        "fast_ripgrep": { "type": "object", "required": ["assessment", "evidence", "remaining"] },
+        "explanatory_rustc": { "type": "object", "required": ["assessment", "evidence", "remaining"] },
+        "composable_unix": { "type": "object", "required": ["assessment", "evidence", "remaining"] },
+        "mathematically_self_explaining": { "type": "object", "required": ["assessment", "evidence", "remaining"] }
+      }
+    },
+    "gaps_not_yet_measured": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "honesty": { "type": "string", "minLength": 1 }
+  }
+}

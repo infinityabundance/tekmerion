@@ -1,0 +1,1 @@
+Linux vanir 7.3.9-2-cachyos #1 SMP PREEMPT_DYNAMIC Wed, 16 Dec 2026 12:40:33 +0000 x86_64 GNU/Linux

@@ -3578,7 +3578,8 @@ impl Renderer for HumanRenderer {
             return Ok(());
         }
         self.clear_line()?;
-        writeln!(self.stderr, "{level}: {}", self.fit(message)).map_err(|e| e.to_string())?;
+        writeln!(self.stderr, "{}", self.fit(&format!("{level}: {message}")))
+            .map_err(|e| e.to_string())?;
         self.stderr.flush().map_err(|e| e.to_string())?;
         Ok(())
     }

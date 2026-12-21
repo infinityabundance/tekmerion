@@ -1,0 +1,5 @@
+wrote /mnt/1tb_kingston/Tekmerion/research/receipts/t11_133_10-measurements/cli-quality.json
+wrote /mnt/1tb_kingston/Tekmerion/research/receipts/t11_133_10-measurements/cli-quality.md
+wrote /mnt/1tb_kingston/Tekmerion/research/receipts/t11_133_10-cli-scorecard.json
+wrote /mnt/1tb_kingston/Tekmerion/research/receipts/t11_133_10-cli-scorecard.md
+{"interpretation":"frontier candidate (rubric threshold >=90; documented gaps remain)","measurement_schema":"tekmerion.cli-quality/1","overall_score":91,"scorecard_schema":"tekmerion.cli-scorecard/1"}

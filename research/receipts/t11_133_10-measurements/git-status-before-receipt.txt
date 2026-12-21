@@ -1,0 +1,11 @@
+ M src/tools/cli_support.rs
+ M src/tools/mod.rs
+ M src/tools/observability.rs
+?? research/receipts/t11_133_10-cli-scorecard.json
+?? research/receipts/t11_133_10-cli-scorecard.md
+?? research/receipts/t11_133_10-measurements/
+?? schemas/tekmerion.cli-quality.v1.json
+?? schemas/tekmerion.cli-scorecard.v1.json
+?? src/bin/cli_quality_bench.rs
+?? src/tools/cli_quality.rs
+?? tests/t11_133_10_cli_quality.rs

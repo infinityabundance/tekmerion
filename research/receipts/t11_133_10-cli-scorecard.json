@@ -1,0 +1,423 @@
+{
+  "caps_applied": [
+    {
+      "applied": true,
+      "cap": 90,
+      "dimension": "visual_refinement",
+      "reason": "automated terminal-rendering evidence only; human visual/aesthetic review not measured"
+    },
+    {
+      "applied": true,
+      "cap": 70,
+      "dimension": "predictive_intelligence",
+      "reason": "held-out sample count is <10; calibration metrics are on a small deterministic holdout and are not a claim of calibrated certainty"
+    },
+    {
+      "applied": true,
+      "cap": 90,
+      "dimension": "responsiveness",
+      "reason": "release-profile target not measured; responsiveness is based on the debug binary"
+    },
+    {
+      "applied": true,
+      "cap": 95,
+      "dimension": "diagnostics_and_recovery",
+      "reason": "representative error classes sampled; not an exhaustive command x error-class matrix"
+    },
+    {
+      "applied": true,
+      "cap": 95,
+      "dimension": "agent_usability",
+      "reason": "no external agent end-to-end task benchmark; usability measured via contract/schema/discovery/token-control checks"
+    },
+    {
+      "applied": true,
+      "cap": 95,
+      "dimension": "operational_resilience",
+      "reason": "single-host Linux resilience checks; no multi-OS, filesystem-failure, daemon or long-soak matrix"
+    },
+    {
+      "applied": true,
+      "cap": 90,
+      "dimension": "accessibility",
+      "reason": "no screen-reader/live-region, contrast or cross-terminal accessibility audit"
+    }
+  ],
+  "dimensions": [
+    {
+      "components": [
+        {
+          "detail": "11/11 terminal rendering checks passed",
+          "evidence_path": "presentation.checks",
+          "id": "presentation_checks",
+          "score": 100
+        }
+      ],
+      "evidence": [
+        "research/receipts/t11_133_10-measurements/cli-quality.json#presentation"
+      ],
+      "formula": "score = 100 * (passed checks / total checks) from measurement.presentation.checks; capped at 90 because no human visual/design review or cross-terminal matrix was performed",
+      "gaps": [
+        "No human aesthetic/design review, screenshot baseline or cross-terminal (Windows/macOS/tmux) visual matrix."
+      ],
+      "id": "visual_refinement",
+      "name": "Visual refinement",
+      "score": 90,
+      "weight_percent": 10,
+      "weighted_points": 9
+    },
+    {
+      "components": [
+        {
+          "detail": "11/11 checks passed",
+          "evidence_path": "mathematical_observability.checks",
+          "id": "mathematical_progress_checks",
+          "score": 100
+        },
+        {
+          "detail": "parse_rate=1.0000 schema_rate=1.0000",
+          "evidence_path": "machine_readable.parse_validity_rate/schema_validity_rate",
+          "id": "machine_readable_validity",
+          "score": 100
+        },
+        {
+          "detail": "equivalent=true direct_matches=true",
+          "evidence_path": "semantic_equivalence.equivalent/direct_matches",
+          "id": "instrumentation_semantic_equivalence",
+          "score": 100
+        }
+      ],
+      "evidence": [
+        "research/receipts/t11_133_10-measurements/cli-quality.json#mathematical_observability",
+        "research/receipts/t11_133_10-measurements/cli-quality.json#semantic_equivalence"
+      ],
+      "formula": "score = average(100 * math_observability checks ratio, 50*(parse_validity_rate+schema_validity_rate)*100, 100 if semantic equivalence + direct uninstrumented verdict match else 0)",
+      "gaps": [
+        "No live proof-transcript view; reused/task runs are explicitly unavailable with a reason."
+      ],
+      "id": "mathematical_observability",
+      "name": "Mathematical observability",
+      "score": 100,
+      "weight_percent": 20,
+      "weighted_points": 20
+    },
+    {
+      "components": [
+        {
+          "detail": "interval_coverage=Some(1.0) holdout_samples=2",
+          "evidence_path": "eta_calibration.interval_coverage",
+          "id": "interval_coverage",
+          "score": 100
+        },
+        {
+          "detail": "mean_abs_relative_error=Some(0.3762)",
+          "evidence_path": "eta_calibration.duration_mean_abs_relative_error",
+          "id": "duration_relative_error",
+          "score": 62.38
+        },
+        {
+          "detail": "brier_score=Some(0.0)",
+          "evidence_path": "eta_calibration.resource_exhausted_brier_score",
+          "id": "resource_exhaustion_brier",
+          "score": 100
+        }
+      ],
+      "evidence": [
+        "research/receipts/t11_133_10-measurements/cli-quality.json#eta_calibration",
+        "command: tekmerion verify repeated into temp state dir; evaluate_heldout(ProfileStore)"
+      ],
+      "formula": "score = average(interval_coverage*100, (1-mean_abs_relative_error)*100, (1-brier_score)*100) from measurement.eta_calibration; capped at 70 when holdout_samples < 10",
+      "gaps": [
+        "Held-out sample count is 2 (<10); collect a larger real execution history before treating calibration as settled."
+      ],
+      "id": "predictive_intelligence",
+      "name": "Predictive intelligence",
+      "score": 70,
+      "weight_percent": 15,
+      "weighted_points": 10.5
+    },
+    {
+      "components": [
+        {
+          "detail": "median_ms=Some(0.408) target_ms=20.0 meets_target=Some(true)",
+          "evidence_path": "startup.median_ms",
+          "id": "startup_ms",
+          "score": 100
+        },
+        {
+          "detail": "median_ms=Some(1.104) target_ms=100.0 meets_target=Some(true)",
+          "evidence_path": "first_feedback.median_ms",
+          "id": "first_feedback_ms",
+          "score": 100
+        },
+        {
+          "detail": "observed_hz=11.500 target=[8.0,12.0] meets_target=true",
+          "evidence_path": "refresh.meets_target/observed_hz",
+          "id": "refresh_hz",
+          "score": 100
+        },
+        {
+          "detail": "mean_percent=Some(1.084) target_percent=1.0 meets_target=Some(false)",
+          "evidence_path": "instrumentation_overhead.overhead_mean_percent",
+          "id": "instrumentation_overhead_percent",
+          "score": 92.25
+        }
+      ],
+      "evidence": [
+        "research/receipts/t11_133_10-measurements/cli-quality.json#startup",
+        "research/receipts/t11_133_10-measurements/cli-quality.json#first_feedback",
+        "research/receipts/t11_133_10-measurements/cli-quality.json#refresh",
+        "research/receipts/t11_133_10-measurements/cli-quality.json#instrumentation_overhead"
+      ],
+      "formula": "score = average(startup_score, first_feedback_score, refresh_score, overhead_score) where latency/overhead scores = 100 if <=/< target else clamp(target/actual*100); capped at 90 when target_profile != release",
+      "gaps": [
+        "Host-dependent latency measured on one host; reference-hardware and release-profile targets need periodic reruns."
+      ],
+      "id": "responsiveness",
+      "name": "Responsiveness",
+      "score": 90,
+      "weight_percent": 10,
+      "weighted_points": 9
+    },
+    {
+      "components": [
+        {
+          "detail": "5/5 representative error cases passed",
+          "evidence_path": "diagnostics.checks",
+          "id": "diagnostic_checks",
+          "score": 100
+        }
+      ],
+      "evidence": [
+        "research/receipts/t11_133_10-measurements/cli-quality.json#diagnostics"
+      ],
+      "formula": "score = 100 * (passed checks / total checks) from measurement.diagnostics.checks; capped at 95 because representative error classes are sampled rather than exhaustive",
+      "gaps": [
+        "Error diagnostics are sampled across not-found/unknown/unsupported/invalid-input; exhaustiveness over every command/flag combination is not claimed."
+      ],
+      "id": "diagnostics_and_recovery",
+      "name": "Diagnostics and recovery",
+      "score": 95,
+      "weight_percent": 15,
+      "weighted_points": 14.25
+    },
+    {
+      "components": [
+        {
+          "detail": "parse_rate=1.0000 schema_rate=1.0000",
+          "evidence_path": "machine_readable.parse_validity_rate/schema_validity_rate",
+          "id": "machine_readability",
+          "score": 100
+        },
+        {
+          "detail": "8/8 checks passed",
+          "evidence_path": "agent_contract.checks",
+          "id": "agent_contract_checks",
+          "score": 100
+        },
+        {
+          "detail": "zero_escape_bytes=true",
+          "evidence_path": "non_tty_environment.zero_escape_bytes",
+          "id": "non_tty_zero_escape",
+          "score": 100
+        }
+      ],
+      "evidence": [
+        "research/receipts/t11_133_10-measurements/cli-quality.json#machine_readable",
+        "research/receipts/t11_133_10-measurements/cli-quality.json#agent_contract",
+        "research/receipts/t11_133_10-measurements/cli-quality.json#non_tty_environment"
+      ],
+      "formula": "score = 0.4*machine_readability_score + 0.4*agent_contract_checks_ratio*100 + 0.2*(100 if non_tty zero_escape_bytes else 0); capped at 95 because no external agent end-to-end task benchmark was run",
+      "gaps": [
+        "No external agent end-to-end task benchmark (time-to-correct-verdict, retries, token cost over real tasks)."
+      ],
+      "id": "agent_usability",
+      "name": "Agent usability",
+      "score": 95,
+      "weight_percent": 15,
+      "weighted_points": 14.25
+    },
+    {
+      "components": [
+        {
+          "detail": "checks_passed=Some(7) checks_total=Some(7)",
+          "evidence_path": "terminal_restoration.checks",
+          "id": "terminal_restoration",
+          "score": 100
+        },
+        {
+          "detail": "cases_passed=Some(4) cases_total=Some(4)",
+          "evidence_path": "cancellation.checks",
+          "id": "cancellation_safety",
+          "score": 100
+        },
+        {
+          "detail": "bounded=true",
+          "evidence_path": "bounded_telemetry_memory.bounded",
+          "id": "bounded_telemetry_memory",
+          "score": 100
+        },
+        {
+          "detail": "deterministic=true",
+          "evidence_path": "replay.deterministic/all_passed",
+          "id": "deterministic_replay",
+          "score": 100
+        },
+        {
+          "detail": "checks_passed=Some(5) checks_total=Some(5)",
+          "evidence_path": "renderer_containment.checks",
+          "id": "renderer_containment",
+          "score": 100
+        }
+      ],
+      "evidence": [
+        "research/receipts/t11_133_10-measurements/cli-quality.json#terminal_restoration",
+        "research/receipts/t11_133_10-measurements/cli-quality.json#cancellation",
+        "research/receipts/t11_133_10-measurements/cli-quality.json#bounded_telemetry_memory",
+        "research/receipts/t11_133_10-measurements/cli-quality.json#replay",
+        "research/receipts/t11_133_10-measurements/cli-quality.json#renderer_containment"
+      ],
+      "formula": "score = average(terminal_restoration checks ratio*100, cancellation checks ratio*100, 100 if telemetry bounded, 100 if deterministic replay, renderer containment checks ratio*100); capped at 95 for single-host scope",
+      "gaps": [
+        "Single-host Linux checks only; no multi-OS, filesystem-failure, daemon or multi-hour soak test."
+      ],
+      "id": "operational_resilience",
+      "name": "Operational resilience",
+      "score": 95,
+      "weight_percent": 10,
+      "weighted_points": 9.5
+    },
+    {
+      "components": [
+        {
+          "detail": "cases_passed=Some(12) cases_total=Some(12) zero_escape_bytes=Some(true)",
+          "evidence_path": "non_tty_environment.checks",
+          "id": "environment_matrix",
+          "score": 100
+        },
+        {
+          "detail": "ascii_fallback_ascii_only=true",
+          "evidence_path": "presentation.checks#ascii_fallback_ascii_only",
+          "id": "ascii_fallback",
+          "score": 100
+        }
+      ],
+      "evidence": [
+        "research/receipts/t11_133_10-measurements/cli-quality.json#non_tty_environment",
+        "research/receipts/t11_133_10-measurements/cli-quality.json#presentation"
+      ],
+      "formula": "score = average(non_tty_environment checks ratio*100, 100 if presentation ascii_fallback_ascii_only else 0); capped at 90 because no screen-reader/contrast/cross-terminal audit was performed",
+      "gaps": [
+        "No screen-reader live-region/announcement audit, color-contrast measurement or cross-platform terminal accessibility matrix."
+      ],
+      "id": "accessibility",
+      "name": "Accessibility",
+      "score": 90,
+      "weight_percent": 5,
+      "weighted_points": 4.5
+    }
+  ],
+  "five_qualities": {
+    "beautiful_uv": {
+      "assessment": "Terminal presentation is functional and evidence-based: 11/11 automated rendering checks pass (adaptive tiers, Unicode/ASCII fallback, bounded width, deterministic snapshots, clean non-TTY degradation); visual_refinement score 90.00/100 (capped for missing human review).",
+      "evidence": [
+        "measurement.presentation",
+        "measurement.non_tty_environment",
+        "schemas/tekmerion.cli-quality.v1.json"
+      ],
+      "remaining": [
+        "Human visual/aesthetic design review and screenshot baselines.",
+        "Cross-terminal matrix (Windows Terminal, macOS Terminal, tmux/screen)."
+      ]
+    },
+    "composable_unix": {
+      "assessment": "Machine-readable output parse rate 1.0000 and schema validity rate 1.0000; stdout carries the result while stderr/journal carry events; NDJSON streaming and stable exit codes are validated; closed-pipe//dev/full safety and slow-consumer containment pass=true; non-TTY escape bytes are zero across 12 cases.",
+      "evidence": [
+        "measurement.machine_readable",
+        "measurement.pipe_safety",
+        "measurement.non_tty_environment",
+        "measurement.terminal_restoration"
+      ],
+      "remaining": [
+        "No stdin-driven streaming/pipeline input mode; targets are path/id arguments.",
+        "No long-running daemon protocol for external consumers."
+      ]
+    },
+    "explanatory_rustc": {
+      "assessment": "5/5 representative error cases emit schema-valid structured errors with a five-question diagnostic, exit codes, recovery advice and validated recovery commands; semantic mathematical progress explains current operation, why needed and latest achievement.",
+      "evidence": [
+        "measurement.diagnostics",
+        "measurement.mathematical_observability",
+        "schemas/tekmerion.cli-error.v1.json",
+        "schemas/tekmerion.diagnostic.v1.json"
+      ],
+      "remaining": [
+        "Exhaustive command x error-class diagnostic matrix.",
+        "Obstruction explanation quality judged by humans rather than schema/structural checks."
+      ]
+    },
+    "fast_ripgrep": {
+      "assessment": "Measured on this host: startup median 0.408 ms (target 20.0 ms), first activity feedback median 1.104 ms (target 100.0 ms), interactive refresh 11.500 Hz (cap 12 Hz, target 8-12 Hz), instrumentation overhead mean 1.084% (target <1%). Release-profile target is not verified (debug binary measured).",
+      "evidence": [
+        "measurement.startup",
+        "measurement.first_feedback",
+        "measurement.refresh",
+        "measurement.instrumentation_overhead"
+      ],
+      "remaining": [
+        "Reference-hardware and release-profile benchmark rerun.",
+        "Sustained large-workload latency beyond the committed certificate fixture."
+      ]
+    },
+    "mathematically_self_explaining": {
+      "assessment": "11/11 mathematical observability checks pass: every event/report carries mathematical_progress with real stage operations and achievements, determinate/reused/task unavailable states are honest, stall fault injection marks progress_stopped, and spinners never advance mathematical progress. ETA calibration holdout samples=2, interval_coverage=Some(1.0), mean_abs_relative_error=Some(0.3762), brier=Some(0.0).",
+      "evidence": [
+        "measurement.mathematical_observability",
+        "measurement.presentation",
+        "measurement.eta_calibration",
+        "schemas/tekmerion.execution-event.v1.json",
+        "schemas/tekmerion.completion-report.v1.json"
+      ],
+      "remaining": [
+        "Reused-evidence and task-metadata runs execute no proof obligations and deliberately report mathematical_progress unavailable with a reason.",
+        "No live full proof-transcript view on the progress stream.",
+        "ETA calibration holdout sample count is 2 (<10); larger real history needed."
+      ]
+    }
+  },
+  "gaps_not_yet_measured": [
+    "target_profile=debug: startup/first-feedback/overhead were measured on the debug binary; the release-profile target is not verified by this run",
+    "held-out sample count is 2 (<10); metrics are measured on a small deterministic holdout and are not a claim of calibrated certainty",
+    "Visual refinement is assessed from automated terminal rendering checks; no human aesthetic/design review, screenshot comparison or cross-terminal matrix was performed.",
+    "Accessibility is assessed from non-TTY escape/ASCII/narrow/reduced-motion/CI/NO_COLOR checks; no screen-reader live-region, contrast or cross-platform terminal audit was performed.",
+    "Operational resilience is measured on one Linux host with timeout/signals/pause/stall hooks; no multi-OS, filesystem-failure, daemon, or long-duration soak test was performed.",
+    "The `fault-injection` Cargo feature build is not exercised here; deterministic test hooks (TEKMERION_TEST_PHASE_DELAY_MS, --stall-ms, --timeout, SIGINT/SIGTERM, --pause-after) are used.",
+    "Agent usability is measured from schema/help/completion/discovery and token-control checks; no external agent end-to-end task benchmark was run."
+  ],
+  "honesty": "Every score is computed from the measured tekmerion.cli-quality/1 document and cites its evidence paths. Caps are applied when the review surface is not fully measured (visual review, release profile, <10 calibration samples, sampled diagnostics, single-host resilience, agent task benchmark, accessibility audit). Unmet targets lower the corresponding component score; no measured value is hand-typed into this scorecard.",
+  "interpretation": "frontier candidate (rubric threshold >=90; documented gaps remain)",
+  "interpretation_rubric": "Rubric thresholds: 80+ excellent, 90+ frontier candidate, 95+ exceptional. These are interpretation thresholds for the weighted evidence score, not a claim of perfection; documented gaps and caps remain binding.",
+  "overall_score": 91,
+  "schema": "tekmerion.cli-scorecard/1",
+  "source": {
+    "generated_unix_ms": 1797855120211,
+    "measurement_schema": "tekmerion.cli-quality/1",
+    "measurement_sha256": "b4a89bb09b6bdb4780b5e1533c0a07ef8c76a9280ce9a6afd47ced139c744d18",
+    "target_profile": "debug"
+  },
+  "thresholds": {
+    "excellent": 80,
+    "exceptional": 95,
+    "frontier_candidate": 90
+  },
+  "weights": {
+    "accessibility": 5,
+    "agent_usability": 15,
+    "diagnostics_and_recovery": 15,
+    "mathematical_observability": 20,
+    "operational_resilience": 10,
+    "predictive_intelligence": 15,
+    "responsiveness": 10,
+    "visual_refinement": 10
+  }
+}

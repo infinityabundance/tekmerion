@@ -1,0 +1,2168 @@
+{
+  "agent_contract": {
+    "all_passed": true,
+    "checks": [
+      {
+        "detail": "schema_ok=true inventory_ok=true quality_schema_present=true",
+        "id": "capabilities_schema_and_inventory_valid",
+        "passed": true
+      },
+      {
+        "detail": "authority_ok=true deterministic=true",
+        "id": "capabilities_authority_and_determinism",
+        "passed": true
+      },
+      {
+        "detail": "commands_present=true verify_options_notes_related_exit_codes=true",
+        "id": "machine_readable_help_complete",
+        "passed": true
+      },
+      {
+        "detail": "shells=bash,zsh,fish ok=true",
+        "id": "shell_completion_scripts_available",
+        "passed": true
+      },
+      {
+        "detail": "schema_count=41 quality_schemas_valid=true",
+        "id": "schema_list_includes_quality_schemas",
+        "passed": true
+      },
+      {
+        "detail": "exit_code=Some(0) available=Some(true) command=Some(\"verify\")",
+        "id": "verify_schema_reference_available",
+        "passed": true
+      },
+      {
+        "detail": "full_verdict=Some(\"verified\") summary_verdict=Some(\"verified\") fields_verdict=Some(\"verified\")",
+        "id": "summary_and_fields_preserve_semantics",
+        "passed": true
+      },
+      {
+        "detail": "exit_code=Some(0) stdout_bytes=467 schema=Some(\"tekmerion.truncated-output/1\")",
+        "id": "bounded_output_control",
+        "passed": true
+      }
+    ],
+    "checks_passed": 8,
+    "checks_total": 8,
+    "details": [
+      {
+        "authority_truthful": true,
+        "deterministic": true,
+        "inventory_complete": true,
+        "name": "capabilities",
+        "schema_valid": true
+      },
+      {
+        "commands_ok": true,
+        "name": "help-json",
+        "verify_help_ok": true
+      },
+      {
+        "bytes": {
+          "bash": 3661,
+          "fish": 2035,
+          "zsh": 2596
+        },
+        "name": "completion",
+        "ok": true
+      },
+      {
+        "name": "schema-list",
+        "quality_schemas_present": true,
+        "schema_count": 41
+      },
+      {
+        "available": true,
+        "name": "verify-schema"
+      },
+      {
+        "fields_bytes": 768,
+        "name": "summary-fields",
+        "ok": true,
+        "summary_bytes": 3754
+      },
+      {
+        "name": "max-output-bytes",
+        "ok": true,
+        "stdout_bytes": 467
+      }
+    ]
+  },
+  "bounded_telemetry_memory": {
+    "all_passed": true,
+    "bounded": true,
+    "checks": [
+      {
+        "detail": "capacity=256 pushed=306 retained=256 dropped=50",
+        "id": "bounded_event_queue_overflow",
+        "passed": true
+      },
+      {
+        "detail": "event_queue_capacity=Some(256) event_queue_dropped=Some(0)",
+        "id": "representative_run_queue_bounded",
+        "passed": true
+      },
+      {
+        "detail": "journal_bytes=47235 journal_lines=14 state_dir_bytes=64976 profiles_bytes=628",
+        "id": "journal_and_state_bounded",
+        "passed": true
+      },
+      {
+        "detail": "profiles_path=/tmp/tekmerion-cli-quality-telemetry-2963790-1797855116929-2/state/profiles.json bytes=628",
+        "id": "profiles_schema_valid",
+        "passed": true
+      }
+    ],
+    "checks_passed": 4,
+    "checks_total": 4,
+    "files": [
+      {
+        "bytes": 628,
+        "path": "profiles.json"
+      },
+      {
+        "bytes": 47235,
+        "path": "runs/run-1797855116930-9c20ced265e9/events.ndjson"
+      },
+      {
+        "bytes": 1874,
+        "path": "runs/run-1797855116930-9c20ced265e9/meta.json"
+      },
+      {
+        "bytes": 15239,
+        "path": "runs/run-1797855116930-9c20ced265e9/result.json"
+      }
+    ],
+    "limits": {
+      "event_queue_capacity": 256,
+      "journal_bytes_max": 1048576,
+      "state_dir_bytes_max": 4194304
+    },
+    "representative_run": {
+      "event_queue_capacity": 256,
+      "event_queue_dropped": 0,
+      "fixture": "tests/fixtures/native/add_comm_8.cert",
+      "journal_bytes": 47235,
+      "journal_events": 14,
+      "journal_lines": 14,
+      "profiles_bytes": 628,
+      "profiles_schema_valid": true
+    },
+    "state_dir_bytes": 64976,
+    "synthetic_queue": {
+      "bounded": true,
+      "capacity": 256,
+      "dropped": 50,
+      "expected_dropped": 50,
+      "pushes": 306,
+      "retained": 256
+    }
+  },
+  "cancellation": {
+    "all_passed": true,
+    "cases": [
+      {
+        "checks": [
+          {
+            "detail": "exit_code=Some(8)",
+            "id": "timeout_exit_resource_exhausted",
+            "passed": true
+          },
+          {
+            "detail": "verdict=Some(\"resource-exhausted\")",
+            "id": "timeout_verdict_resource_exhausted",
+            "passed": true
+          },
+          {
+            "detail": "mathematical_disproof must be false on budget exhaustion",
+            "id": "timeout_not_mathematical_disproof",
+            "passed": true
+          }
+        ],
+        "elapsed_ms": 125.869,
+        "exit_code": 8,
+        "expected_exit": 8,
+        "mechanism": "--timeout 30ms with injected stage delay",
+        "name": "timeout-budget",
+        "passed": true,
+        "timed_out": false
+      },
+      {
+        "checks": [
+          {
+            "detail": "exit_code=Some(7) timed_out=false",
+            "id": "signal_exit_interrupted",
+            "passed": true
+          },
+          {
+            "detail": "verdict=Some(\"interrupted\")",
+            "id": "signal_verdict_interrupted",
+            "passed": true
+          },
+          {
+            "detail": "mathematical_disproof must be false on interruption",
+            "id": "signal_not_mathematical_disproof",
+            "passed": true
+          },
+          {
+            "detail": "run journal directory recorded before exit",
+            "id": "signal_journal_recorded",
+            "passed": true
+          }
+        ],
+        "elapsed_ms": 156.397,
+        "exit_code": 7,
+        "expected_exit": 7,
+        "mechanism": "libc::kill at a consistent stage boundary",
+        "name": "sigint",
+        "passed": true,
+        "timed_out": false
+      },
+      {
+        "checks": [
+          {
+            "detail": "exit_code=Some(7) timed_out=false",
+            "id": "signal_exit_interrupted",
+            "passed": true
+          },
+          {
+            "detail": "verdict=Some(\"interrupted\")",
+            "id": "signal_verdict_interrupted",
+            "passed": true
+          },
+          {
+            "detail": "mathematical_disproof must be false on interruption",
+            "id": "signal_not_mathematical_disproof",
+            "passed": true
+          },
+          {
+            "detail": "run journal directory recorded before exit",
+            "id": "signal_journal_recorded",
+            "passed": true
+          }
+        ],
+        "elapsed_ms": 156.48,
+        "exit_code": 7,
+        "expected_exit": 7,
+        "mechanism": "libc::kill at a consistent stage boundary",
+        "name": "sigterm",
+        "passed": true,
+        "timed_out": false
+      },
+      {
+        "checks": [
+          {
+            "detail": "exit_code=Some(0)",
+            "id": "pause_exit_zero",
+            "passed": true
+          },
+          {
+            "detail": "schema=Some(\"tekmerion.run-pause/1\")",
+            "id": "pause_schema_paused",
+            "passed": true
+          },
+          {
+            "detail": "pause document carries a supported resume command",
+            "id": "pause_resumable",
+            "passed": true
+          }
+        ],
+        "elapsed_ms": 4.281,
+        "exit_code": 0,
+        "expected_exit": 0,
+        "mechanism": "--pause-after load_semantics",
+        "name": "pause-boundary",
+        "passed": true,
+        "timed_out": false
+      }
+    ],
+    "cases_passed": 4,
+    "cases_total": 4,
+    "checks": [
+      {
+        "detail": "exit_code=Some(8)",
+        "id": "timeout-budget_timeout_exit_resource_exhausted",
+        "passed": true
+      },
+      {
+        "detail": "verdict=Some(\"resource-exhausted\")",
+        "id": "timeout-budget_timeout_verdict_resource_exhausted",
+        "passed": true
+      },
+      {
+        "detail": "mathematical_disproof must be false on budget exhaustion",
+        "id": "timeout-budget_timeout_not_mathematical_disproof",
+        "passed": true
+      },
+      {
+        "detail": "exit_code=Some(7) timed_out=false",
+        "id": "sigint_signal_exit_interrupted",
+        "passed": true
+      },
+      {
+        "detail": "verdict=Some(\"interrupted\")",
+        "id": "sigint_signal_verdict_interrupted",
+        "passed": true
+      },
+      {
+        "detail": "mathematical_disproof must be false on interruption",
+        "id": "sigint_signal_not_mathematical_disproof",
+        "passed": true
+      },
+      {
+        "detail": "run journal directory recorded before exit",
+        "id": "sigint_signal_journal_recorded",
+        "passed": true
+      },
+      {
+        "detail": "exit_code=Some(7) timed_out=false",
+        "id": "sigterm_signal_exit_interrupted",
+        "passed": true
+      },
+      {
+        "detail": "verdict=Some(\"interrupted\")",
+        "id": "sigterm_signal_verdict_interrupted",
+        "passed": true
+      },
+      {
+        "detail": "mathematical_disproof must be false on interruption",
+        "id": "sigterm_signal_not_mathematical_disproof",
+        "passed": true
+      },
+      {
+        "detail": "run journal directory recorded before exit",
+        "id": "sigterm_signal_journal_recorded",
+        "passed": true
+      },
+      {
+        "detail": "exit_code=Some(0)",
+        "id": "pause-boundary_pause_exit_zero",
+        "passed": true
+      },
+      {
+        "detail": "schema=Some(\"tekmerion.run-pause/1\")",
+        "id": "pause-boundary_pause_schema_paused",
+        "passed": true
+      },
+      {
+        "detail": "pause document carries a supported resume command",
+        "id": "pause-boundary_pause_resumable",
+        "passed": true
+      }
+    ],
+    "checks_passed": 14,
+    "checks_total": 14
+  },
+  "diagnostics": {
+    "all_passed": true,
+    "cases": [
+      {
+        "diagnostic_complete": true,
+        "error_code": "not-found",
+        "exit_code": 3,
+        "expected_error_code": "not-found",
+        "expected_exit": 3,
+        "name": "not-found",
+        "next_actions_present": true,
+        "passed": true,
+        "recovery_command": null,
+        "recovery_command_valid": true,
+        "schema_valid": true,
+        "suggestion_ok": true
+      },
+      {
+        "diagnostic_complete": true,
+        "error_code": "unknown-operation",
+        "exit_code": 4,
+        "expected_error_code": "unknown-operation",
+        "expected_exit": 4,
+        "name": "unknown-command",
+        "next_actions_present": true,
+        "passed": true,
+        "recovery_command": null,
+        "recovery_command_valid": true,
+        "schema_valid": true,
+        "suggestion_ok": true
+      },
+      {
+        "diagnostic_complete": true,
+        "error_code": "unknown-operation",
+        "exit_code": 4,
+        "expected_error_code": "unknown-operation",
+        "expected_exit": 4,
+        "name": "unknown-command-suggestion",
+        "next_actions_present": true,
+        "passed": true,
+        "recovery_command": null,
+        "recovery_command_valid": true,
+        "schema_valid": true,
+        "suggestion_ok": true
+      },
+      {
+        "diagnostic_complete": true,
+        "error_code": "unsupported",
+        "exit_code": 5,
+        "expected_error_code": "unsupported",
+        "expected_exit": 5,
+        "name": "unsupported-jobs",
+        "next_actions_present": true,
+        "passed": true,
+        "recovery_command": null,
+        "recovery_command_valid": true,
+        "schema_valid": true,
+        "suggestion_ok": true
+      },
+      {
+        "diagnostic_complete": true,
+        "error_code": "invalid-input",
+        "exit_code": 2,
+        "expected_error_code": "invalid-input",
+        "expected_exit": 2,
+        "name": "invalid-presentation",
+        "next_actions_present": true,
+        "passed": true,
+        "recovery_command": null,
+        "recovery_command_valid": true,
+        "schema_valid": true,
+        "suggestion_ok": true
+      }
+    ],
+    "cases_passed": 5,
+    "cases_total": 5,
+    "checks": [
+      {
+        "detail": "exit_code=Some(3) expected_exit=3 code=Some(\"not-found\") schema_valid=true diagnostic_complete=true recovery_command_valid=true next_actions=true suggestion_ok=true",
+        "id": "case_not_found",
+        "passed": true
+      },
+      {
+        "detail": "exit_code=Some(4) expected_exit=4 code=Some(\"unknown-operation\") schema_valid=true diagnostic_complete=true recovery_command_valid=true next_actions=true suggestion_ok=true",
+        "id": "case_unknown_command",
+        "passed": true
+      },
+      {
+        "detail": "exit_code=Some(4) expected_exit=4 code=Some(\"unknown-operation\") schema_valid=true diagnostic_complete=true recovery_command_valid=true next_actions=true suggestion_ok=true",
+        "id": "case_unknown_command_suggestion",
+        "passed": true
+      },
+      {
+        "detail": "exit_code=Some(5) expected_exit=5 code=Some(\"unsupported\") schema_valid=true diagnostic_complete=true recovery_command_valid=true next_actions=true suggestion_ok=true",
+        "id": "case_unsupported_jobs",
+        "passed": true
+      },
+      {
+        "detail": "exit_code=Some(2) expected_exit=2 code=Some(\"invalid-input\") schema_valid=true diagnostic_complete=true recovery_command_valid=true next_actions=true suggestion_ok=true",
+        "id": "case_invalid_presentation",
+        "passed": true
+      }
+    ],
+    "checks_passed": 5,
+    "checks_total": 5,
+    "five_question_diagnostic_keys": [
+      "schema",
+      "code",
+      "id",
+      "category",
+      "summary",
+      "outcome_class",
+      "error_class",
+      "what_happened",
+      "where",
+      "why",
+      "what_remains_valid",
+      "what_next"
+    ]
+  },
+  "environment": {
+    "arch": "x86_64",
+    "available_memory_bytes": 43223072768,
+    "available_parallelism": 16,
+    "binary_bytes": 18501128,
+    "binary_path": "target/debug/tekmerion",
+    "binary_sha256": "f3d1d02bc31482d3c0ebd6654c2a608239b30fba03aa00cd457fff5b7c1ec46a",
+    "os": "linux",
+    "repo_root": "/mnt/1tb_kingston/Tekmerion",
+    "target_profile": "debug",
+    "tool_version": "0.5.7"
+  },
+  "eta_calibration": {
+    "all_passed": true,
+    "checks": [
+      {
+        "detail": "total_samples=6 holdout_samples=2 runs=6",
+        "id": "holdout_executions_available",
+        "passed": true
+      },
+      {
+        "detail": "duration_available=true mae_ms=Some(29.0525) mean_abs_relative_error=Some(0.3762) interval_coverage=Some(1.0)",
+        "id": "evaluation_metrics_measured",
+        "passed": true
+      },
+      {
+        "detail": "evaluate_heldout output is byte-identical across two calls",
+        "id": "evaluation_deterministic",
+        "passed": true
+      },
+      {
+        "detail": "note=\"held-out sample count is 2 (<10); metrics are measured on a small deterministic holdout and are not a claim of calibrated certainty\"",
+        "id": "sample_count_limitation_disclosed",
+        "passed": true
+      }
+    ],
+    "checks_passed": 4,
+    "checks_total": 4,
+    "duration_available": true,
+    "duration_mae_ms": 29.0525,
+    "duration_mean_abs_relative_error": 0.3762,
+    "evaluation": {
+      "duration": {
+        "available": true,
+        "by_outcome": {
+          "success": {
+            "evaluated": 2,
+            "mae_ms": 29.0525,
+            "mean_abs_relative_error": 0.3762
+          }
+        },
+        "evaluated": 2,
+        "interval_coverage": 1,
+        "interval_evaluated": 2,
+        "mae_ms": 29.0525,
+        "mean_abs_relative_error": 0.3762
+      },
+      "holdout_outcomes": {
+        "failure": 0,
+        "interrupted": 0,
+        "resource_exhausted": 0,
+        "success": 2
+      },
+      "holdout_samples": 2,
+      "note": "held-out sample count is 2 (<10); metrics are measured on a small deterministic holdout and are not a claim of calibrated certainty",
+      "outcome_counts": {
+        "failure": 0,
+        "interrupted": 0,
+        "resource_exhausted": 0,
+        "success": 6
+      },
+      "peak_memory": {
+        "available": true,
+        "evaluated": 2,
+        "mae_bytes": 466944,
+        "mean_abs_relative_error": 0.0442
+      },
+      "profiles": 1,
+      "resource_exhaustion": {
+        "actual_resource_exhausted": 0,
+        "available": true,
+        "brier_score": 0,
+        "evaluated": 2
+      },
+      "schema": "tekmerion.calibration-eval/1",
+      "total_samples": 6,
+      "train_samples": 4
+    },
+    "evaluation_note": "held-out sample count is 2 (<10); metrics are measured on a small deterministic holdout and are not a claim of calibrated certainty",
+    "holdout_samples": 2,
+    "interval_coverage": 1,
+    "interval_evaluated": 2,
+    "limitation": "held-out sample count is 2 (<10); metrics are measured on a small deterministic holdout and are not a claim of calibrated certainty",
+    "minimum_holdout_samples": 10,
+    "profiles": 1,
+    "profiles_path": "/tmp/tekmerion-cli-quality-eta-2963790-1797855119269-8/state/profiles.json",
+    "resource_exhausted_brier_score": 0,
+    "resource_exhausted_evaluated": 2,
+    "runs": 6,
+    "sample_count_sufficient": false,
+    "source": "evaluate_heldout on a ProfileStore populated by real tekmerion verify executions",
+    "total_samples": 6,
+    "train_samples": 4
+  },
+  "first_feedback": {
+    "all_passed": true,
+    "checks": [
+      {
+        "detail": "first_stderr_line=\"phase=load_semantics progress=[0/9 stage] | detail=verify certificate target ...\"",
+        "id": "activity_feedback_observed",
+        "passed": true
+      },
+      {
+        "detail": "median_ms=1.104 iterations=5",
+        "id": "first_feedback_median_measured",
+        "passed": true
+      },
+      {
+        "detail": "median_ms=1.104 target_ms=100.000 comparison=median_ms < target_ms && activity observed",
+        "id": "first_feedback_target_100ms",
+        "passed": true
+      }
+    ],
+    "checks_passed": 3,
+    "checks_total": 3,
+    "command": "tekmerion verify tests/fixtures/native/add_comm_8.cert --recompute --format human --presentation compact",
+    "comparison": "median_ms < target_ms && observed activity",
+    "first_feedback_text": "phase=load_semantics progress=[0/9 stage] | detail=verify certificate target ...",
+    "fixture": "tests/fixtures/native/add_comm_8.cert",
+    "injected_delay_ms": 40,
+    "iterations": 5,
+    "max_ms": 1.23,
+    "mean_ms": 1.146,
+    "median_ms": 1.104,
+    "meets_target": true,
+    "min_ms": 1.086,
+    "observed_activity": true,
+    "p95_ms": 1.23,
+    "samples_ms": [
+      1.23,
+      1.096,
+      1.212,
+      1.086,
+      1.104
+    ],
+    "target_ms": 100
+  },
+  "generated_unix_ms": 1797855120211,
+  "instrumentation_overhead": {
+    "all_passed": false,
+    "available": true,
+    "benchmark": {
+      "fixture": "/mnt/1tb_kingston/Tekmerion/tests/fixtures/native/sub_add_64.cert",
+      "fixture_bytes": 231932,
+      "fixture_sha256": "cd107618ddc32644c074f23ed7cfd1d0eba28ef2c348a45f63ca5519cad136c5",
+      "instrumentation": "execution-event construction + canonical NDJSON encode + append to events.ndjson + /proc/self/status VmRSS/VmHWM/VmSize sampling capped at 10 Hz per stage",
+      "instrumented": {
+        "max_ms": 31.342,
+        "mean_ms": 31.067,
+        "median_ms": 31.058,
+        "min_ms": 30.894
+      },
+      "iterations": 7,
+      "meets_target": false,
+      "note": "measured wall-clock overhead on this host; single-threaded, one process; no numbers are estimated",
+      "overhead_mean_percent": 1.084,
+      "overhead_median_percent": 1.15,
+      "schema": "tekmerion.benchmark/1",
+      "target_percent": 1,
+      "uninstrumented": {
+        "max_ms": 30.983,
+        "mean_ms": 30.734,
+        "median_ms": 30.705,
+        "min_ms": 30.526
+      },
+      "workload": "refcheck::diagnose over the committed sub_add_64 certificate (9 native stages, CNF/encoding/LRAT replay)"
+    },
+    "checks": [
+      {
+        "detail": "iterations=7 mean_percent=Some(1.084) median_percent=Some(1.15)",
+        "id": "overhead_measured",
+        "passed": true
+      },
+      {
+        "detail": "overhead_mean_percent=Some(1.084) target_percent=1.000",
+        "id": "overhead_target_below_1_percent",
+        "passed": false
+      }
+    ],
+    "checks_passed": 1,
+    "checks_total": 2,
+    "command": "tekmerion bench --format json --state-dir <temp>",
+    "comparison": "overhead_mean_percent < target_percent",
+    "fixture": "tests/fixtures/native/sub_add_64.cert",
+    "iterations": 7,
+    "meets_target": false,
+    "overhead_mean_percent": 1.084,
+    "overhead_median_percent": 1.15,
+    "target_percent": 1
+  },
+  "limitations": [
+    "target_profile=debug: startup/first-feedback/overhead were measured on the debug binary; the release-profile target is not verified by this run",
+    "held-out sample count is 2 (<10); metrics are measured on a small deterministic holdout and are not a claim of calibrated certainty",
+    "Visual refinement is assessed from automated terminal rendering checks; no human aesthetic/design review, screenshot comparison or cross-terminal matrix was performed.",
+    "Accessibility is assessed from non-TTY escape/ASCII/narrow/reduced-motion/CI/NO_COLOR checks; no screen-reader live-region, contrast or cross-platform terminal audit was performed.",
+    "Operational resilience is measured on one Linux host with timeout/signals/pause/stall hooks; no multi-OS, filesystem-failure, daemon, or long-duration soak test was performed.",
+    "The `fault-injection` Cargo feature build is not exercised here; deterministic test hooks (TEKMERION_TEST_PHASE_DELAY_MS, --stall-ms, --timeout, SIGINT/SIGTERM, --pause-after) are used.",
+    "Agent usability is measured from schema/help/completion/discovery and token-control checks; no external agent end-to-end task benchmark was run."
+  ],
+  "machine_readable": {
+    "all_parse_valid": true,
+    "all_passed": true,
+    "all_schema_valid": true,
+    "checks": [
+      {
+        "detail": "23/23 parsed; rate=1.0000",
+        "id": "all_supported_commands_parse_json",
+        "passed": true
+      },
+      {
+        "detail": "13/13 schema mappings valid; rate=1.0000",
+        "id": "all_schema_mapped_commands_validate",
+        "passed": true
+      }
+    ],
+    "checks_passed": 2,
+    "checks_total": 2,
+    "commands": [
+      {
+        "command": "verify-json",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": true,
+        "schema_valid": true,
+        "schemas": [
+          "schemas/tekmerion.completion-report.v1.json"
+        ]
+      },
+      {
+        "command": "verify-ndjson",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 15,
+        "parse_ok": true,
+        "schema_checked": true,
+        "schema_valid": true,
+        "schemas": [
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.execution-event.v1.json",
+          "schemas/tekmerion.completion-report.v1.json"
+        ]
+      },
+      {
+        "command": "verify-plan",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": true,
+        "schema_valid": true,
+        "schemas": [
+          "schemas/tekmerion.execution-plan.v1.json"
+        ]
+      },
+      {
+        "command": "verify-dry-run",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": true,
+        "schema_valid": true,
+        "schemas": [
+          "schemas/tekmerion.verification-plan.v1.json"
+        ]
+      },
+      {
+        "command": "capabilities",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": true,
+        "schema_valid": true,
+        "schemas": [
+          "schemas/tekmerion.capabilities-cli.v1.json",
+          "schemas/tekmerion.capabilities-result.v1.json"
+        ]
+      },
+      {
+        "command": "schema-list",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": false,
+        "schema_valid": true,
+        "schemas": []
+      },
+      {
+        "command": "doctor",
+        "errors": [],
+        "exit_code": 1,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": true,
+        "schema_valid": true,
+        "schemas": [
+          "schemas/tekmerion.doctor.v1.json"
+        ]
+      },
+      {
+        "command": "coverage",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": true,
+        "schema_valid": true,
+        "schemas": [
+          "schemas/tekmerion.coverage-dashboard.v1.json"
+        ]
+      },
+      {
+        "command": "explain",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": true,
+        "schema_valid": true,
+        "schemas": [
+          "schemas/tekmerion.obstruction-explanation.v1.json"
+        ]
+      },
+      {
+        "command": "evidence-inspect",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": true,
+        "schema_valid": true,
+        "schemas": [
+          "schemas/tekmerion.evidence-portable.v1.json"
+        ]
+      },
+      {
+        "command": "impact",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": true,
+        "schema_valid": true,
+        "schemas": [
+          "schemas/tekmerion.evidence-impact.v1.json"
+        ]
+      },
+      {
+        "command": "diff",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": true,
+        "schema_valid": true,
+        "schemas": [
+          "schemas/tekmerion.evidence-diff.v1.json"
+        ]
+      },
+      {
+        "command": "config-show",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": false,
+        "schema_valid": true,
+        "schemas": []
+      },
+      {
+        "command": "status",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": false,
+        "schema_valid": true,
+        "schemas": []
+      },
+      {
+        "command": "stats",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": false,
+        "schema_valid": true,
+        "schemas": []
+      },
+      {
+        "command": "runs-list",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": false,
+        "schema_valid": true,
+        "schemas": []
+      },
+      {
+        "command": "help-verify",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": false,
+        "schema_valid": true,
+        "schemas": []
+      },
+      {
+        "command": "search",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": false,
+        "schema_valid": true,
+        "schemas": []
+      },
+      {
+        "command": "deps",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": false,
+        "schema_valid": true,
+        "schemas": []
+      },
+      {
+        "command": "diagnostics",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": false,
+        "schema_valid": true,
+        "schemas": []
+      },
+      {
+        "command": "bench",
+        "errors": [],
+        "exit_code": 0,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": false,
+        "schema_valid": true,
+        "schemas": []
+      },
+      {
+        "command": "error-unknown-command",
+        "errors": [],
+        "exit_code": 4,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": true,
+        "schema_valid": true,
+        "schemas": [
+          "schemas/tekmerion.cli-error.v1.json"
+        ]
+      },
+      {
+        "command": "error-not-found",
+        "errors": [],
+        "exit_code": 3,
+        "line_count": 0,
+        "parse_ok": true,
+        "schema_checked": true,
+        "schema_valid": true,
+        "schemas": [
+          "schemas/tekmerion.cli-error.v1.json"
+        ]
+      }
+    ],
+    "failures": [],
+    "parse_ok_count": 23,
+    "parse_only_reasons": [
+      {
+        "command": "schema-list",
+        "reason": "inline tekmerion.schema-list/1 has no committed schema file"
+      },
+      {
+        "command": "config-show",
+        "reason": "config show adds effective_profile/environment/state_dir/repo_root beyond the input config schema"
+      },
+      {
+        "command": "status",
+        "reason": "inline tekmerion.status/1 has no committed schema file"
+      },
+      {
+        "command": "stats",
+        "reason": "inline historical stats document has no committed schema file"
+      },
+      {
+        "command": "runs-list",
+        "reason": "inline tekmerion.runs-list/1 has no committed schema file"
+      },
+      {
+        "command": "help-verify",
+        "reason": "inline tekmerion.help/1 has no committed schema file"
+      },
+      {
+        "command": "search",
+        "reason": "inline tekmerion.search/1 has no committed schema file"
+      },
+      {
+        "command": "deps",
+        "reason": "inline dependency exploration has no committed schema file"
+      },
+      {
+        "command": "diagnostics",
+        "reason": "inline diagnostics search has no committed schema file"
+      },
+      {
+        "command": "bench",
+        "reason": "inline tekmerion.benchmark/1 has no committed schema file"
+      }
+    ],
+    "parse_validity_rate": 1,
+    "schema_checked_count": 13,
+    "schema_valid_count": 13,
+    "schema_validity_rate": 1,
+    "total_commands": 23,
+    "validity_100_percent": true
+  },
+  "mathematical_observability": {
+    "all_documents_have_mathematical_progress": true,
+    "all_passed": true,
+    "checks": [
+      {
+        "detail": "every NDJSON event and the completion report carry mathematical_progress",
+        "id": "all_documents_have_mathematical_progress",
+        "passed": true
+      },
+      {
+        "detail": "event and report mathematical_progress objects expose the same field names",
+        "id": "event_and_report_math_fields_match",
+        "passed": true
+      },
+      {
+        "detail": "sample_operation=\"read certificate bytes (stage read, outcome=ok)\"",
+        "id": "real_stage_operation_reported",
+        "passed": true
+      },
+      {
+        "detail": "sample_achievement=\"checker stage read accepted: 27209 bytes sha256=5588fc0294cdb346fffb477b70c955518eee3cc1a9e5ada6c5ff2afa471ed2fe\"",
+        "id": "real_stage_achievement_reported",
+        "passed": true
+      },
+      {
+        "detail": "at least one certificate event reports determinacy=determinate",
+        "id": "determinacy_reported",
+        "passed": true
+      },
+      {
+        "detail": "completion report exposes the final verified achievement",
+        "id": "report_final_achievement",
+        "passed": true
+      },
+      {
+        "detail": "delay/stall fault injection emits stall with progress_stopped and threshold",
+        "id": "stall_fault_injection_sets_progress_stopped",
+        "passed": true
+      },
+      {
+        "detail": "spinner-only frames do not advance math; stall has no spinner/bar",
+        "id": "spinner_and_stall_never_advance_math",
+        "passed": true
+      },
+      {
+        "detail": "execution_reuse.decision=\"reused\"",
+        "id": "reuse_unavailable_with_reason",
+        "passed": true
+      },
+      {
+        "detail": "reused run journal events report mathematical_progress unavailable with reason",
+        "id": "reuse_journal_unavailable_with_reason",
+        "passed": true
+      },
+      {
+        "detail": "task metadata summary reports no proof obligations",
+        "id": "task_target_unavailable_with_reason",
+        "passed": true
+      }
+    ],
+    "checks_passed": 11,
+    "checks_total": 11,
+    "determinacy_reported": true,
+    "event_and_report_math_fields_match": true,
+    "real_stage_achievement_reported": true,
+    "real_stage_operation_reported": true,
+    "report_final_achievement": true,
+    "reuse_decision": "reused",
+    "reuse_journal_unavailable_with_reason": true,
+    "reuse_unavailable_with_reason": true,
+    "sample_achievement": "checker stage read accepted: 27209 bytes sha256=5588fc0294cdb346fffb477b70c955518eee3cc1a9e5ada6c5ff2afa471ed2fe",
+    "sample_operation": "read certificate bytes (stage read, outcome=ok)",
+    "stall_fault_injection_sets_progress_stopped": true,
+    "stall_result": 0,
+    "task_target_unavailable_with_reason": true
+  },
+  "non_tty_environment": {
+    "all_passed": true,
+    "ascii_cases_ok": true,
+    "braille_any": false,
+    "cases": [
+      {
+        "braille": false,
+        "esc_stderr": 0,
+        "esc_stdout": 0,
+        "exit_code": 0,
+        "expected_ascii": false,
+        "interactive_degraded": true,
+        "max_stderr_line_chars": 80,
+        "name": "interactive-non-tty",
+        "nonascii_stderr": 0,
+        "nonascii_stdout": 2,
+        "passed": true,
+        "stderr_ascii": true,
+        "stderr_empty": false,
+        "stdout_ascii": false,
+        "timed_out": false
+      },
+      {
+        "braille": false,
+        "esc_stderr": 0,
+        "esc_stdout": 0,
+        "exit_code": 0,
+        "expected_ascii": false,
+        "interactive_degraded": true,
+        "max_stderr_line_chars": 80,
+        "name": "interactive-ci",
+        "nonascii_stderr": 0,
+        "nonascii_stdout": 2,
+        "passed": true,
+        "stderr_ascii": true,
+        "stderr_empty": false,
+        "stdout_ascii": false,
+        "timed_out": false
+      },
+      {
+        "braille": false,
+        "esc_stderr": 0,
+        "esc_stdout": 0,
+        "exit_code": 0,
+        "expected_ascii": false,
+        "interactive_degraded": true,
+        "max_stderr_line_chars": 80,
+        "name": "interactive-no-color",
+        "nonascii_stderr": 0,
+        "nonascii_stdout": 2,
+        "passed": true,
+        "stderr_ascii": true,
+        "stderr_empty": false,
+        "stdout_ascii": false,
+        "timed_out": false
+      },
+      {
+        "braille": false,
+        "esc_stderr": 0,
+        "esc_stdout": 0,
+        "exit_code": 0,
+        "expected_ascii": true,
+        "interactive_degraded": true,
+        "max_stderr_line_chars": 80,
+        "name": "interactive-ascii-flag",
+        "nonascii_stderr": 0,
+        "nonascii_stdout": 0,
+        "passed": true,
+        "stderr_ascii": true,
+        "stderr_empty": false,
+        "stdout_ascii": true,
+        "timed_out": false
+      },
+      {
+        "braille": false,
+        "esc_stderr": 0,
+        "esc_stdout": 0,
+        "exit_code": 0,
+        "expected_ascii": true,
+        "interactive_degraded": true,
+        "max_stderr_line_chars": 80,
+        "name": "interactive-ascii-env",
+        "nonascii_stderr": 0,
+        "nonascii_stdout": 0,
+        "passed": true,
+        "stderr_ascii": true,
+        "stderr_empty": false,
+        "stdout_ascii": true,
+        "timed_out": false
+      },
+      {
+        "braille": false,
+        "esc_stderr": 0,
+        "esc_stdout": 0,
+        "exit_code": 0,
+        "expected_ascii": false,
+        "interactive_degraded": true,
+        "max_stderr_line_chars": 80,
+        "name": "interactive-reduced-motion-flag",
+        "nonascii_stderr": 0,
+        "nonascii_stdout": 2,
+        "passed": true,
+        "stderr_ascii": true,
+        "stderr_empty": false,
+        "stdout_ascii": false,
+        "timed_out": false
+      },
+      {
+        "braille": false,
+        "esc_stderr": 0,
+        "esc_stdout": 0,
+        "exit_code": 0,
+        "expected_ascii": false,
+        "interactive_degraded": true,
+        "max_stderr_line_chars": 80,
+        "name": "interactive-reduced-motion-env",
+        "nonascii_stderr": 0,
+        "nonascii_stdout": 2,
+        "passed": true,
+        "stderr_ascii": true,
+        "stderr_empty": false,
+        "stdout_ascii": false,
+        "timed_out": false
+      },
+      {
+        "braille": false,
+        "esc_stderr": 0,
+        "esc_stdout": 0,
+        "exit_code": 0,
+        "expected_ascii": false,
+        "interactive_degraded": true,
+        "max_stderr_line_chars": 80,
+        "name": "interactive-non-interactive",
+        "nonascii_stderr": 0,
+        "nonascii_stdout": 2,
+        "passed": true,
+        "stderr_ascii": true,
+        "stderr_empty": false,
+        "stdout_ascii": false,
+        "timed_out": false
+      },
+      {
+        "braille": false,
+        "esc_stderr": 0,
+        "esc_stdout": 0,
+        "exit_code": 0,
+        "expected_ascii": true,
+        "interactive_degraded": true,
+        "max_stderr_line_chars": 80,
+        "name": "interactive-reproducible",
+        "nonascii_stderr": 0,
+        "nonascii_stdout": 0,
+        "passed": true,
+        "stderr_ascii": true,
+        "stderr_empty": false,
+        "stdout_ascii": true,
+        "timed_out": false
+      },
+      {
+        "braille": false,
+        "esc_stderr": 0,
+        "esc_stdout": 0,
+        "exit_code": 0,
+        "expected_ascii": true,
+        "interactive_degraded": true,
+        "max_stderr_line_chars": 80,
+        "name": "interactive-term-dumb",
+        "nonascii_stderr": 0,
+        "nonascii_stdout": 0,
+        "passed": true,
+        "stderr_ascii": true,
+        "stderr_empty": false,
+        "stdout_ascii": true,
+        "timed_out": false
+      },
+      {
+        "braille": false,
+        "esc_stderr": 0,
+        "esc_stdout": 0,
+        "exit_code": 0,
+        "expected_ascii": true,
+        "interactive_degraded": true,
+        "max_stderr_line_chars": 20,
+        "name": "detailed-narrow-ci",
+        "nonascii_stderr": 0,
+        "nonascii_stdout": 0,
+        "passed": true,
+        "stderr_ascii": true,
+        "stderr_empty": false,
+        "stdout_ascii": true,
+        "timed_out": false
+      },
+      {
+        "braille": false,
+        "esc_stderr": 0,
+        "esc_stdout": 0,
+        "exit_code": 0,
+        "expected_ascii": false,
+        "interactive_degraded": true,
+        "max_stderr_line_chars": 0,
+        "name": "interactive-quiet",
+        "nonascii_stderr": 0,
+        "nonascii_stdout": 2,
+        "passed": true,
+        "stderr_ascii": true,
+        "stderr_empty": true,
+        "stdout_ascii": false,
+        "timed_out": false
+      }
+    ],
+    "cases_passed": 12,
+    "cases_total": 12,
+    "checks": [
+      {
+        "detail": "cases=12 exit_zero=true",
+        "id": "all_cases_exit_zero",
+        "passed": true
+      },
+      {
+        "detail": "total_esc_bytes=0",
+        "id": "zero_escape_bytes_non_tty",
+        "passed": true
+      },
+      {
+        "detail": "braille_any=false",
+        "id": "no_braille_non_tty",
+        "passed": true
+      },
+      {
+        "detail": "all --ascii/NO_COLOR/TERM=dumb/reproducible cases are ASCII-only",
+        "id": "ascii_cases_ascii_only",
+        "passed": true
+      },
+      {
+        "detail": "all non-TTY interactive cases report mode=human-interactive-disabled",
+        "id": "interactive_degrades_without_animation",
+        "passed": true
+      },
+      {
+        "detail": "narrow COLUMNS=20 detailed lines are bounded to 20 characters",
+        "id": "narrow_width_bounded",
+        "passed": true
+      },
+      {
+        "detail": "interactive --quiet emits no stderr animation/progress",
+        "id": "quiet_stderr_empty",
+        "passed": true
+      },
+      {
+        "detail": "12/12 cases passed",
+        "id": "all_environment_cases_passed",
+        "passed": true
+      }
+    ],
+    "checks_passed": 8,
+    "checks_total": 8,
+    "interactive_degraded_ok": true,
+    "narrow_ok": true,
+    "quiet_ok": true,
+    "total_escape_bytes": 0,
+    "zero_escape_bytes": true
+  },
+  "notes": [
+    "All measurements were produced offline against the compiled tekmerion binary on this host; temporary state directories under the system temp dir are used and removed.",
+    "Timing values are host-dependent and report their iteration count; debug/release profile is recorded in environment.target_profile.",
+    "Machine-readable validity validates every selected command's stdout against a committed schema where one exists and records parse-only reasons otherwise.",
+    "Semantic equivalence compares CLI JSON against direct uninstrumented refcheck::diagnose and against execute_verification with a silent renderer; journal/telemetry construction still occurs in execute_verification.",
+    "No Python runtime, network, new dependency or repository mutation is used by the harness."
+  ],
+  "pipe_safety": {
+    "all_passed": true,
+    "checks": [
+      {
+        "detail": "exit_code=Some(0)",
+        "id": "closed_pipe_exit_zero",
+        "passed": true
+      },
+      {
+        "detail": "closed pipe stdout does not panic",
+        "id": "closed_pipe_no_panic",
+        "passed": true
+      },
+      {
+        "detail": "exit_code=Some(0)",
+        "id": "dev_full_exit_zero",
+        "passed": true
+      },
+      {
+        "detail": "write failure on stdout does not panic",
+        "id": "dev_full_no_panic",
+        "passed": true
+      },
+      {
+        "detail": "degraded=true report_unchanged=true verdict=verified",
+        "id": "slow_consumer_renderer_contained",
+        "passed": true
+      }
+    ],
+    "checks_passed": 5,
+    "checks_total": 5
+  },
+  "presentation": {
+    "adaptive_tiers_visible": true,
+    "all_passed": true,
+    "ascii_only": true,
+    "checks": [
+      {
+        "detail": "compact/detailed/interactive report the same semantic completion-report lines",
+        "id": "presentation_semantic_lines_equal",
+        "passed": true
+      },
+      {
+        "detail": "detailed presentation adds field notes without changing semantics",
+        "id": "detailed_adds_information",
+        "passed": true
+      },
+      {
+        "detail": "interactive TTY presentation emits ESC animation and a braille spinner",
+        "id": "interactive_esc_and_braille",
+        "passed": true
+      },
+      {
+        "detail": "non-interactive compact/detailed output contains no ESC bytes",
+        "id": "compact_and_detailed_no_escape",
+        "passed": true
+      },
+      {
+        "detail": "ASCII interactive mode emits ASCII-only output with an ASCII spinner",
+        "id": "ascii_fallback_ascii_only",
+        "passed": true
+      },
+      {
+        "detail": "deterministic adaptive tiers and determinate progress bar are rendered",
+        "id": "adaptive_tiers_visible",
+        "passed": true
+      },
+      {
+        "detail": "interactive completion transition is emitted on the event stream",
+        "id": "completion_transition_present",
+        "passed": true
+      },
+      {
+        "detail": "narrow width truncates event lines with an ellipsis and never exceeds the width",
+        "id": "narrow_width_bounded",
+        "passed": true
+      },
+      {
+        "detail": "repeated renders with fixed events/report are byte-identical",
+        "id": "deterministic_snapshots",
+        "passed": true
+      },
+      {
+        "detail": "spinner frames change while the mathematical progress text is unchanged",
+        "id": "spinner_does_not_advance_math",
+        "passed": true
+      },
+      {
+        "detail": "stall transition has no spinner/bar and states meaningful_progress_stopped=true",
+        "id": "stall_no_animation",
+        "passed": true
+      }
+    ],
+    "checks_passed": 11,
+    "checks_total": 11,
+    "compact_no_escape": true,
+    "completion_transition": true,
+    "detailed_adds_information": true,
+    "deterministic_snapshots": true,
+    "interactive_esc_and_braille": true,
+    "narrow_width_bounded": true,
+    "renderer_refresh_attempts_compact": {
+      "suppressed": 0,
+      "updates": 0
+    },
+    "renderer_refresh_attempts_interactive": {
+      "suppressed": 0,
+      "updates": 3
+    },
+    "semantic_lines_equal": true,
+    "spinner_does_not_advance_math": true,
+    "stall_no_animation": true
+  },
+  "refresh": {
+    "all_passed": true,
+    "cap_enforced": true,
+    "cap_hz": 12,
+    "checks": [
+      {
+        "detail": "limiter_hz=12.000 renderer_hz=11.500 cap_hz=12.000",
+        "id": "refresh_cap_at_most_12hz",
+        "passed": true
+      },
+      {
+        "detail": "limiter_hz=12.000 renderer_hz=11.500 target=[8.0,12.0]",
+        "id": "refresh_in_8_to_12hz_band",
+        "passed": true
+      }
+    ],
+    "checks_passed": 2,
+    "checks_total": 2,
+    "limiter": {
+      "meets_target": true,
+      "min_interval_ms": 83.333,
+      "observed_hz": 12,
+      "suppressed": 989,
+      "updates": 12,
+      "window_ms": 1000
+    },
+    "limiter_observed_hz": 12,
+    "max_target_hz": 12,
+    "mechanism": "RefreshLimiter::new(12.0) and HumanRenderer interactive refresh_attempts over deterministic elapsed_ms events",
+    "meets_target": true,
+    "min_target_hz": 8,
+    "observed_hz": 11.5,
+    "renderer": {
+      "events": 201,
+      "meets_target": true,
+      "observed_hz": 11.5,
+      "span_ms": 2000,
+      "suppressed": 178,
+      "updates": 23
+    }
+  },
+  "renderer_containment": {
+    "all_passed": true,
+    "checks": [
+      {
+        "detail": "SafeRenderer records degraded=true on a failing renderer",
+        "id": "error_renderer_degraded",
+        "passed": true
+      },
+      {
+        "detail": "failing renderer does not change semantic completion-report projection",
+        "id": "error_renderer_projection_equal",
+        "passed": true
+      },
+      {
+        "detail": "SafeRenderer catches renderer panics and records degraded=true",
+        "id": "panic_renderer_degraded",
+        "passed": true
+      },
+      {
+        "detail": "renderer panic does not change semantic completion-report projection",
+        "id": "panic_renderer_projection_equal",
+        "passed": true
+      },
+      {
+        "detail": "verdict remains verified/exit 0 for all renderer modes",
+        "id": "verdict_preserved",
+        "passed": true
+      }
+    ],
+    "checks_passed": 5,
+    "checks_total": 5,
+    "error_projection_equal": true,
+    "error_renderer_degraded": true,
+    "panic_projection_equal": true,
+    "panic_renderer_degraded": true,
+    "verdict_preserved": true
+  },
+  "replay": {
+    "all_passed": true,
+    "checks": [
+      {
+        "detail": "journal_present=true events=14 parse_error=\"\"",
+        "id": "journal_present_and_events_parsed",
+        "passed": true
+      },
+      {
+        "detail": "every recorded journal event validates against tekmerion.execution-event/1",
+        "id": "journal_events_schema_valid",
+        "passed": true
+      },
+      {
+        "detail": "replay_error=None",
+        "id": "deterministic_replay",
+        "passed": true
+      },
+      {
+        "detail": "event_count=Some(14) journal_events=14",
+        "id": "replay_event_count_matches",
+        "passed": true
+      },
+      {
+        "detail": "replay reconstruction records completed phases",
+        "id": "replay_has_completed_phases",
+        "passed": true
+      }
+    ],
+    "checks_passed": 5,
+    "checks_total": 5,
+    "completed_phases_present": true,
+    "deterministic": true,
+    "event_count_matches": true,
+    "journal_events": 14,
+    "journal_present": true,
+    "journal_schema_valid": true,
+    "replay": {
+      "completed_phases": [
+        "load_semantics",
+        "resolve_dependencies",
+        "construct_certificate",
+        "discharge_obligations",
+        "independent_verification",
+        "commit_evidence"
+      ],
+      "correlation_id": "corr-9d01aba1ebd5ee17",
+      "duration_ms": 4.893,
+      "event_count": 14,
+      "last_event": "verdict",
+      "peak_memory_bytes": 9003008,
+      "run_id": "run-1797855120038-2b173a2e29aa",
+      "schema": "tekmerion.run-replay/1",
+      "stall_count": 0,
+      "started_phases": [],
+      "target": "tests/fixtures/native/add_comm_8.cert",
+      "telemetry": {
+        "active_branches": null,
+        "cache_hit_rate": null,
+        "cache_hits": 0,
+        "cache_misses": 0,
+        "event_queue_capacity": 256,
+        "event_queue_dropped": 0,
+        "impossible_branches_eliminated": null,
+        "independent_checker_verdict": "accepted",
+        "journal_events": 14,
+        "obligations_discharged": 9,
+        "obligations_required": 9,
+        "reusable_lemmas": null,
+        "speculative_transactions_rolled_back": null,
+        "state_reclaimed_bytes": null,
+        "unavailable": {
+          "active_branches": "native certificate checker does not expose a branch-search state",
+          "impossible_branches_eliminated": "native certificate checker does not expose branch elimination counters",
+          "reusable_lemmas": "native certificate checker does not perform lemma discovery",
+          "speculative_transactions_rolled_back": "native certificate checker is non-transactional",
+          "state_reclaimed_bytes": "no persistent derivation state is retained by the native checker",
+          "unresolved_obstructions": "not computed for this operation"
+        },
+        "unresolved_obstructions": null
+      },
+      "verdict_event": {
+        "correlation_id": "corr-9d01aba1ebd5ee17",
+        "detail": "verified: all native checker stages accepted the certificate",
+        "elapsed_ms": 4.893,
+        "error": null,
+        "eta": {
+          "basis": "verdict finalized",
+          "confidence": "unavailable",
+          "lower_ms": null,
+          "point_ms": null,
+          "upper_ms": null
+        },
+        "event": "verdict",
+        "mathematical_progress": {
+          "available": true,
+          "current_operation": "persist evidence and finalize verdict",
+          "determinacy": "determinate",
+          "latest_achievement": "authoritative verdict verified: certificate-accepted - all native checker stages accepted the certificate",
+          "progress_stopped": false,
+          "source": "verify finalization",
+          "stall_note": null,
+          "stall_threshold_ms": null,
+          "time_since_meaningful_progress_ms": null,
+          "unavailable_reason": null,
+          "why_needed": "close the journal with the authoritative result"
+        },
+        "metrics": {
+          "active_branches": null,
+          "cache_hit_rate": null,
+          "cache_hits": 0,
+          "cache_misses": 0,
+          "event_queue_capacity": 256,
+          "event_queue_dropped": 0,
+          "execution_reuse": {
+            "checks": null,
+            "considered_run_id": null,
+            "decision": "recomputed",
+            "differences": [],
+            "equivalent_evidence_available": false,
+            "execution_avoided_ms": null,
+            "matched": null,
+            "note": "verified evidence was not reused for the recorded reason(s); the request was recomputed fail-closed",
+            "policy": {
+              "allow_partial_verification": false,
+              "config_identity": "effective options capture verification-relevant config; no hidden config keys affect verification",
+              "independent_checker_required": true,
+              "jobs": 1,
+              "max_attempts": 1,
+              "reuse_policy": "verified-evidence-v1",
+              "verification_policy": "native-checker-v1"
+            },
+            "reason": "explicit --recompute/--force requested",
+            "reasons": [
+              "explicit --recompute/--force requested",
+              "explicit --recompute/--force requested",
+              "no equivalent verified evidence recorded in /tmp/tekmerion-cli-quality-replay-2963790-1797855120037-10/state for target tests/fixtures/native/add_comm_8.cert"
+            ],
+            "recompute_requested": true,
+            "recomputed": true,
+            "reused": false,
+            "schema": "tekmerion.execution-reuse/1",
+            "source_execution_ms": null,
+            "source_journal_sha256": null,
+            "source_receipt_hash": null,
+            "source_run_id": null
+          },
+          "impossible_branches_eliminated": null,
+          "independent_checker_verdict": "accepted",
+          "journal_events": 14,
+          "obligations_discharged": 9,
+          "obligations_required": 9,
+          "resource_attribution": {
+            "attribution_scope": {
+              "budget_process": "current tekmerion verify process (CLI + in-process worker thread)",
+              "cpu_accounting": "process utime+stime from /proc/self/stat",
+              "external_backends": [],
+              "external_backends_note": "native Rust checker/claim/bundle modules are linked in-process; no Python or external backend is invoked",
+              "includes_subprocesses": false,
+              "includes_worker_thread": true,
+              "limitations": "cooperative monitoring with stage/role-boundary stops and a fail-closed grace watchdog; no RLIMIT_AS. Subprocesses (if any were ever introduced by an external backend) would not be separately attributed by this contract.",
+              "memory_accounting": "process VmRSS/VmHWM from /proc/self/status; the worker thread shares the process address space",
+              "subprocesses_note": "the native verifier spawns no subprocesses; certificate stages, claim role validators and bundle checks execute in-process",
+              "time_accounting": "wall-clock elapsed of the CLI process",
+              "worker_thread": "tekmerion-verify-worker (same process/address space)"
+            },
+            "construction_method": {
+              "available": false,
+              "method": null,
+              "note": "no construction-method metadata applies to certificate verification; no new construction is performed",
+              "source": null
+            },
+            "peak_memory_bytes": 9699328,
+            "per_phase": [
+              {
+                "available": true,
+                "elapsed_ms": 0.348,
+                "entries": [
+                  {
+                    "elapsed_ms": 0.202,
+                    "measure": "wall",
+                    "outcome": "ok",
+                    "stage": "cnf"
+                  },
+                  {
+                    "elapsed_ms": 0.146,
+                    "measure": "wall",
+                    "outcome": "ok",
+                    "stage": "encoding"
+                  }
+                ],
+                "phase": "construct_certificate",
+                "source": "refcheck::diagnose_with_control stage elapsed_ms"
+              },
+              {
+                "available": true,
+                "elapsed_ms": 0.934,
+                "entries": [
+                  {
+                    "elapsed_ms": 0.933,
+                    "measure": "parse+replay",
+                    "outcome": "ok",
+                    "stage": "lrat_grammar"
+                  },
+                  {
+                    "elapsed_ms": 0.001,
+                    "measure": "wall",
+                    "outcome": "ok",
+                    "stage": "lrat_accept"
+                  }
+                ],
+                "phase": "discharge_obligations",
+                "source": "refcheck::diagnose_with_control stage elapsed_ms"
+              },
+              {
+                "available": true,
+                "elapsed_ms": 1.133,
+                "entries": [
+                  {
+                    "elapsed_ms": 1.13,
+                    "measure": "wall",
+                    "outcome": "ok",
+                    "stage": "root"
+                  },
+                  {
+                    "elapsed_ms": 0.003,
+                    "measure": "wall",
+                    "outcome": "ok",
+                    "stage": "result"
+                  }
+                ],
+                "phase": "independent_verification",
+                "source": "refcheck::diagnose_with_control stage elapsed_ms"
+              },
+              {
+                "available": true,
+                "elapsed_ms": 1.329,
+                "entries": [
+                  {
+                    "elapsed_ms": 0.398,
+                    "measure": "wall",
+                    "outcome": "ok",
+                    "stage": "read"
+                  },
+                  {
+                    "elapsed_ms": 0.931,
+                    "measure": "wall",
+                    "outcome": "ok",
+                    "stage": "parse"
+                  }
+                ],
+                "phase": "load_semantics",
+                "source": "refcheck::diagnose_with_control stage elapsed_ms"
+              },
+              {
+                "available": true,
+                "elapsed_ms": 0.382,
+                "entries": [
+                  {
+                    "elapsed_ms": 0.382,
+                    "measure": "wall",
+                    "outcome": "ok",
+                    "stage": "digests"
+                  }
+                ],
+                "phase": "resolve_dependencies",
+                "source": "refcheck::diagnose_with_control stage elapsed_ms"
+              }
+            ],
+            "per_phase_available": true,
+            "per_phase_reason": null,
+            "per_phase_source": "refcheck::diagnose_with_control stage elapsed_ms",
+            "schema": "tekmerion.resource-attribution/1"
+          },
+          "reusable_lemmas": null,
+          "speculative_transactions_rolled_back": null,
+          "state_reclaimed_bytes": null,
+          "unavailable": {
+            "active_branches": "native certificate checker does not expose a branch-search state",
+            "impossible_branches_eliminated": "native certificate checker does not expose branch elimination counters",
+            "reusable_lemmas": "native certificate checker does not perform lemma discovery",
+            "speculative_transactions_rolled_back": "native certificate checker is non-transactional",
+            "state_reclaimed_bytes": "no persistent derivation state is retained by the native checker",
+            "unresolved_obstructions": "not computed for this operation"
+          },
+          "unresolved_obstructions": null,
+          "verdict": {
+            "duration_ms": 4.568,
+            "exit_code": 0,
+            "independent_checker_verdict": "accepted",
+            "mathematical_disproof": false,
+            "obligations": {
+              "discharged": 9,
+              "required": 9,
+              "unit": "checker-stage"
+            },
+            "peak_memory_bytes": 9699328,
+            "reason_code": "certificate-accepted",
+            "verdict": "verified"
+          }
+        },
+        "obligation_id": null,
+        "phase": "finalize",
+        "progress": {
+          "completed": 9,
+          "source": "engine:final",
+          "total": 9,
+          "unit": "stage"
+        },
+        "resources": {
+          "live_heap_bytes": null,
+          "note": "live_heap_bytes is not applicable to the Rust CLI process (no OCaml heap); rss_bytes/peak_rss_bytes are real process VmRSS/VmHWM readings, and sample_age_ms discloses the age of a 10 Hz-capped live sample (0 = fresh)",
+          "peak_rss_bytes": 9003008,
+          "rss_bytes": 9003008,
+          "sample_age_ms": 4,
+          "source": "/proc/self/status (VmRSS/VmHWM/VmSize; sampled at <=10 Hz)",
+          "vm_size_bytes": 15675392
+        },
+        "run_id": "run-1797855120038-2b173a2e29aa",
+        "schema": "tekmerion.execution-event/1",
+        "schema_version": 1,
+        "sequence": 13,
+        "target": "tests/fixtures/native/add_comm_8.cert"
+      }
+    }
+  },
+  "schema": "tekmerion.cli-quality/1",
+  "semantic_equivalence": {
+    "all_passed": true,
+    "checks": [
+      {
+        "detail": "CLI verify JSON validates against tekmerion.completion-report/1",
+        "id": "cli_completion_report_schema_valid",
+        "passed": true
+      },
+      {
+        "detail": "direct_accepted=true direct_verdict=ACCEPTED cli_verdict=verified",
+        "id": "direct_uninstrumented_checker_matches_cli_verdict",
+        "passed": true
+      },
+      {
+        "detail": "semantic projection matches with silent renderer/instrumentation-off execution",
+        "id": "silent_instrumentation_projection_equals_cli",
+        "passed": true
+      }
+    ],
+    "checks_passed": 3,
+    "checks_total": 3,
+    "cli_exit_code": 0,
+    "cli_verdict": "verified",
+    "direct_accepted": true,
+    "direct_matches": true,
+    "direct_verdict": "ACCEPTED",
+    "equivalent": true,
+    "instrumentation_disabled_meaning": "direct refcheck::diagnose is the uninstrumented control; execute_verification with a silent renderer compares the same completion-report semantic projection; journal/telemetry construction still occurs in execute_verification",
+    "projection_equal": true,
+    "projection_keys": [
+      "cache_reuse",
+      "certificate_integrity",
+      "exit_code",
+      "failure_kind",
+      "independent_checker",
+      "mathematical_disproof",
+      "obligations",
+      "verdict",
+      "verdict_reason"
+    ]
+  },
+  "startup": {
+    "all_passed": true,
+    "checks": [
+      {
+        "detail": "version output: tekmerion 0.5.7 (native Rust CLI; no Python runtime)",
+        "id": "version_command_ok",
+        "passed": true
+      },
+      {
+        "detail": "median_ms=0.408 iterations=15",
+        "id": "startup_median_measured",
+        "passed": true
+      },
+      {
+        "detail": "median_ms=0.408 target_ms=20.000 comparison=median_ms < target_ms",
+        "id": "startup_target_20ms",
+        "passed": true
+      }
+    ],
+    "checks_passed": 3,
+    "checks_total": 3,
+    "command": "tekmerion --version",
+    "comparison": "median_ms < target_ms",
+    "iterations": 15,
+    "max_ms": 0.504,
+    "mean_ms": 0.41,
+    "median_ms": 0.408,
+    "meets_target": true,
+    "min_ms": 0.357,
+    "p95_ms": 0.464,
+    "samples_ms": [
+      0.367,
+      0.464,
+      0.408,
+      0.504,
+      0.364,
+      0.456,
+      0.412,
+      0.454,
+      0.4,
+      0.414,
+      0.373,
+      0.368,
+      0.357,
+      0.44,
+      0.376
+    ],
+    "target_ms": 20,
+    "target_profile": "debug",
+    "version_output": "tekmerion 0.5.7 (native Rust CLI; no Python runtime)",
+    "warmup_iterations": 2
+  },
+  "targets": {
+    "eta_calibration": {
+      "comparison": "sample_count_limitation_disclosed",
+      "minimum_holdout_samples": 10
+    },
+    "first_feedback_ms": {
+      "comparison": "median_ms < target_ms && observed activity",
+      "target": 100
+    },
+    "instrumentation_overhead_percent": {
+      "comparison": "overhead_mean_percent < target_percent",
+      "target": 1
+    },
+    "refresh_hz": {
+      "cap": 12,
+      "comparison": "min <= observed_hz <= max; cap enforced",
+      "max": 12,
+      "min": 8
+    },
+    "startup_ms": {
+      "comparison": "median_ms < target_ms",
+      "target": 20
+    }
+  },
+  "terminal_restoration": {
+    "all_passed": true,
+    "checks": [
+      {
+        "detail": "code=Some(0) timed_out=false",
+        "id": "pty_interactive_completed",
+        "passed": true
+      },
+      {
+        "detail": "esc=true braille=true verdict=true completion=true",
+        "id": "pty_interactive_animated_and_reported",
+        "passed": true
+      },
+      {
+        "detail": "ends_with_newline=true",
+        "id": "pty_terminal_line_restored",
+        "passed": true
+      },
+      {
+        "detail": "alternate_screen=false panic=false",
+        "id": "pty_no_alternate_screen_or_panic",
+        "passed": true
+      },
+      {
+        "detail": "output_bytes=1727",
+        "id": "pty_output_bounded",
+        "passed": true
+      },
+      {
+        "detail": "sigint signal case all checks passed",
+        "id": "sigint_cancellation_and_cleanup",
+        "passed": true
+      },
+      {
+        "detail": "sigterm signal case all checks passed",
+        "id": "sigterm_cancellation_and_cleanup",
+        "passed": true
+      }
+    ],
+    "checks_passed": 7,
+    "checks_total": 7,
+    "normal": {
+      "all_passed": true,
+      "braille": true,
+      "checks": [
+        {
+          "detail": "code=Some(0) timed_out=false",
+          "id": "pty_interactive_completed",
+          "passed": true
+        },
+        {
+          "detail": "esc=true braille=true verdict=true completion=true",
+          "id": "pty_interactive_animated_and_reported",
+          "passed": true
+        },
+        {
+          "detail": "ends_with_newline=true",
+          "id": "pty_terminal_line_restored",
+          "passed": true
+        },
+        {
+          "detail": "alternate_screen=false panic=false",
+          "id": "pty_no_alternate_screen_or_panic",
+          "passed": true
+        },
+        {
+          "detail": "output_bytes=1727",
+          "id": "pty_output_bounded",
+          "passed": true
+        }
+      ],
+      "checks_passed": 5,
+      "checks_total": 5,
+      "command": "tekmerion verify tests/fixtures/native/add_comm_8.cert --recompute --presentation interactive --format human",
+      "elapsed_ms": 234.565,
+      "esc_bytes": 6,
+      "exit_code": 0,
+      "output_bytes": 1727,
+      "terminal_line_restored": true,
+      "timed_out": false
+    },
+    "sigint": {
+      "all_passed": true,
+      "checks": [
+        {
+          "detail": "code=Some(7) timed_out=false",
+          "id": "signal_exit_7_interrupted",
+          "passed": true
+        },
+        {
+          "detail": "contains interrupted=true",
+          "id": "signal_output_reports_interrupted",
+          "passed": true
+        },
+        {
+          "detail": "ends_with_newline=true",
+          "id": "terminal_line_restored_on_signal",
+          "passed": true
+        },
+        {
+          "detail": "panic=false alternate_screen=false",
+          "id": "no_panic_and_no_alternate_screen_on_signal",
+          "passed": true
+        },
+        {
+          "detail": "pid=2963896 process_gone=true",
+          "id": "no_orphan_after_signal",
+          "passed": true
+        }
+      ],
+      "checks_passed": 5,
+      "checks_total": 5,
+      "elapsed_ms": 84.202,
+      "exit_code": 7,
+      "no_orphan": true,
+      "output_bytes": 1619,
+      "signal": "SIGINT",
+      "terminal_line_restored": true,
+      "timed_out": false
+    },
+    "sigterm": {
+      "all_passed": true,
+      "checks": [
+        {
+          "detail": "code=Some(7) timed_out=false",
+          "id": "signal_exit_7_interrupted",
+          "passed": true
+        },
+        {
+          "detail": "contains interrupted=true",
+          "id": "signal_output_reports_interrupted",
+          "passed": true
+        },
+        {
+          "detail": "ends_with_newline=true",
+          "id": "terminal_line_restored_on_signal",
+          "passed": true
+        },
+        {
+          "detail": "panic=false alternate_screen=false",
+          "id": "no_panic_and_no_alternate_screen_on_signal",
+          "passed": true
+        },
+        {
+          "detail": "pid=2963898 process_gone=true",
+          "id": "no_orphan_after_signal",
+          "passed": true
+        }
+      ],
+      "checks_passed": 5,
+      "checks_total": 5,
+      "elapsed_ms": 83.99,
+      "exit_code": 7,
+      "no_orphan": true,
+      "output_bytes": 1619,
+      "signal": "SIGTERM",
+      "terminal_line_restored": true,
+      "timed_out": false
+    }
+  }
+}

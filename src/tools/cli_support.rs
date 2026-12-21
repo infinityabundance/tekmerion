@@ -377,6 +377,16 @@ pub fn capabilities_json(repo_root: &Path) -> Json {
             "schemas/tekmerion.evidence-portable.v1.json",
             "output",
         ),
+        (
+            "tekmerion.cli-quality/1",
+            "schemas/tekmerion.cli-quality.v1.json",
+            "output",
+        ),
+        (
+            "tekmerion.cli-scorecard/1",
+            "schemas/tekmerion.cli-scorecard.v1.json",
+            "output",
+        ),
     ];
     let mut schemas = Vec::new();
     for (id, relative, role) in expected_schemas {
