@@ -1,0 +1,41 @@
+{
+  "architectures": {
+    "arm": {
+      "library_files": [
+        ".bench/xcii34/gen/x25_prelude_arm.ml",
+        ".bench/xcii34/gen/x25_defs.ml"
+      ],
+      "modules": [
+        "X25_prelude_arm",
+        "X25_defs"
+      ]
+    }
+  },
+  "construction": {
+    "development_session_deletion": false,
+    "mont_help_loaded": false
+  },
+  "kernel": {
+    "files": [],
+    "modules": [
+      "Hol_lib"
+    ]
+  },
+  "prohibited_environment_tokens": [
+    "Marshal.from_string"
+  ],
+  "prohibited_file_names": [
+    "TEKMERION_PRELOADED_IMAGE_MARKER"
+  ],
+  "prohibited_module_names": [
+    "Mont_help",
+    "mont_help",
+    "Dev_moduli"
+  ],
+  "prohibited_plugin_tokens": [
+    "Marshal.from_string"
+  ],
+  "protocol": "tekmerion-sealed-clean-image",
+  "runtime_external_modules": [],
+  "version": 1
+}

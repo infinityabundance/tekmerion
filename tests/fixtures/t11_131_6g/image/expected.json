@@ -1,0 +1,49 @@
+{
+  "audit_clean": {
+    "rc": 0,
+    "stderr": "",
+    "stdout": "sealed_clean_image: audit OK arch=arm freeze_digest=afe7578855e47b7d77ddcffef11871222847d9676e2af862ec249a8fc6d3f6b4 manifest_sha256=5b213111fc691354710297c13c40986d9849dadea321256b3ca79b7c3b08fb69 files=2 external=0 preloaded_guard=allow\nSEALED_CLEAN_IMAGE_AUDIT_OK\n"
+  },
+  "audit_clean_meta": {
+    "rc": 0,
+    "stderr": "",
+    "stdout": "sealed_clean_image: audit OK arch=arm freeze_digest=afe7578855e47b7d77ddcffef11871222847d9676e2af862ec249a8fc6d3f6b4 manifest_sha256=5b213111fc691354710297c13c40986d9849dadea321256b3ca79b7c3b08fb69 files=2 external=0 preloaded_guard=allow\nSEALED_CLEAN_IMAGE_AUDIT_OK\n"
+  },
+  "build": {
+    "rc": 0,
+    "stderr": "",
+    "stdout": "SEALED_CLEAN_IMAGE_BUILT {\"arch\":\"arm\",\"closure_units\":{},\"external_inputs\":2,\"freeze_digest\":\"5c9057c162edc516a4afdee6853443e9faa1c9b287cde0a452d899eaa650d190\",\"image\":\"<ROOT>/buildout/image\",\"image_files\":7,\"manifest_bytes\":2221,\"manifest_sha256\":\"943691413a73db0ab5b6d4c8f7a1be50e1a281d55b08d20901d5457d36ce6861\",\"meta\":\"<ROOT>/buildout/build/sealed_clean_meta.ml\",\"modules\":[\"Hol_lib\",\"X25_prelude_arm\",\"X25_defs\"]}\n"
+  },
+  "build_audit": {
+    "rc": 1,
+    "stderr": "sealed_clean_image: audit FAIL reason=external-input-drift:.bench/xcii34/gen/x25_defs.ml\nSEALED_CLEAN_IMAGE_AUDIT_FAIL\n",
+    "stdout": ""
+  },
+  "build_manifest_sha256": "943691413a73db0ab5b6d4c8f7a1be50e1a281d55b08d20901d5457d36ce6861",
+  "build_meta_sha256": "6f2e2dcdd8c6d9fad27cc253aebd16026572a1c75f08e02358931014ad30ccec",
+  "tamper_digest": {
+    "rc": 1,
+    "stderr": "sealed_clean_image: audit FAIL reason=image-file-digest-mismatch:lib/x25_prelude_arm.ml\nSEALED_CLEAN_IMAGE_AUDIT_FAIL\n",
+    "stdout": ""
+  },
+  "tamper_extra": {
+    "rc": 1,
+    "stderr": "sealed_clean_image: audit FAIL reason=image-file-set-mismatch extra=['lib/mont_help.ml'] missing=[]\nSEALED_CLEAN_IMAGE_AUDIT_FAIL\n",
+    "stdout": ""
+  },
+  "tamper_meta_mismatch": {
+    "rc": 1,
+    "stderr": "sealed_clean_image: audit FAIL reason=meta-manifest-sha256-mismatch\nSEALED_CLEAN_IMAGE_AUDIT_FAIL\n",
+    "stdout": ""
+  },
+  "tamper_proto": {
+    "rc": 1,
+    "stderr": "sealed_clean_image: audit FAIL reason=manifest-protocol\nSEALED_CLEAN_IMAGE_AUDIT_FAIL\n",
+    "stdout": ""
+  },
+  "tamper_token": {
+    "rc": 1,
+    "stderr": "sealed_clean_image: audit FAIL reason=image-file-set-mismatch extra=['lib/evil.ml'] missing=[]\nSEALED_CLEAN_IMAGE_AUDIT_FAIL\n",
+    "stdout": ""
+  }
+}

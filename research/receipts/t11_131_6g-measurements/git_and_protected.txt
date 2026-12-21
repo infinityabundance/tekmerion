@@ -1,0 +1,57 @@
+$ git status --short
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/acceleration_policy.rs
+ M src/tools/answer_self_containment.rs
+ M src/tools/answer_version.rs
+ M src/tools/claim_assessment.rs
+ M src/tools/library_trust_guard.rs
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+ M src/tools/sealed_spend_gate.rs
+?? research/receipts/t11_131_6g-measurements/
+?? research/receipts/t11_131_6g-rust-sealed-clean-redteam.md
+?? src/bin/redteam_corpus.rs
+?? src/bin/redteam_pipeline.rs
+?? src/bin/sealed_capture_binding.rs
+?? src/bin/sealed_clean_batch.rs
+?? src/bin/sealed_clean_capture.rs
+?? src/bin/sealed_clean_fork_selftest.rs
+?? src/bin/sealed_clean_image.rs
+?? src/bin/sealed_clean_parallel_selftest.rs
+?? src/bin/sealed_perf_gate.rs
+?? src/bin/sealed_preflight.rs
+?? src/tools/redteam_common.rs
+?? src/tools/redteam_corpus.rs
+?? src/tools/redteam_pipeline.rs
+?? src/tools/sealed_capture_binding.rs
+?? src/tools/sealed_clean_batch.rs
+?? src/tools/sealed_clean_capture.rs
+?? src/tools/sealed_clean_fork_selftest.rs
+?? src/tools/sealed_clean_image.rs
+?? src/tools/sealed_clean_parallel_selftest.rs
+?? src/tools/sealed_perf_gate.rs
+?? src/tools/sealed_preflight.rs
+?? tests/fixtures/t11_131_6g/
+?? tests/t11_131_6g_sealed_clean_redteam.rs
+
+$ git diff --stat
+ research/rust-port-inventory.json           | 139 ++++++++++++++++------------
+ research/rust-port-inventory.md             |  48 +++++-----
+ research/rust-port-inventory.overrides.json |  56 +++++------
+ src/tools/acceleration_policy.rs            |  20 ++--
+ src/tools/answer_self_containment.rs        |  54 ++++++++---
+ src/tools/answer_version.rs                 |  11 ++-
+ src/tools/claim_assessment.rs               |   2 +-
+ src/tools/library_trust_guard.rs            |  66 +++++++------
+ src/tools/mod.rs                            |  11 +++
+ src/tools/port_inventory.rs                 |   4 +
+ src/tools/sealed_spend_gate.rs              |   2 +-
+ 11 files changed, 244 insertions(+), 169 deletions(-)
+
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+
+$ git diff --name-only -- TODO.md research/todo-* research/axis-a tools/*.py research/sealed research/decisions research/receipts/t11_131_6a* research/receipts/t11_131_6b* research/receipts/t11_131_6c* research/receipts/t11_131_6d* research/receipts/t11_131_6e* research/receipts/t11_131_6f* tools/bridge*.ml
+(empty above means protected tracked paths unchanged)

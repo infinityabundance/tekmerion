@@ -356,7 +356,7 @@
     "tools/template_provenance.py": {
       "status": "ported",
       "receipt": "research/receipts/t11_131_6f-rust-template-provenance-sealed-reports.md",
-      "notes": "T11.131.6f port: src/tools/template_provenance.rs + src/tools/template_provenance_registry.rs + src/bin/template_provenance.rs. Full native port: 7-file Rust-source scanner (const declarations, raw/normal strings, expression statements, helper refs/defs, dynamic template functions), 77-const/4-dynamic/8-file-group registry, read-only git introducing-commit extraction, 279-row construction-record/marker/route classification, apply-tags, write, check (reports/tags/schema/records/census) and markdown/JSON renderers. Generated map/rows JSON/MD match the Python-generated committed reports byte-for-byte (sha256 a68dfd53…/96e0b3df…/89855b2c…/fce5c059…); compact deterministic fixture apply-tags/write/check parity and stale-report refusal tested without Python at runtime."
+      "notes": "T11.131.6f port: src/tools/template_provenance.rs + src/tools/template_provenance_registry.rs + src/bin/template_provenance.rs. Full native port: 7-file Rust-source scanner (const declarations, raw/normal strings, expression statements, helper refs/defs, dynamic template functions), 77-const/4-dynamic/8-file-group registry, read-only git introducing-commit extraction, 279-row construction-record/marker/route classification, apply-tags, write, check (reports/tags/schema/records/census) and markdown/JSON renderers. Generated map/rows JSON/MD match the Python-generated committed reports byte-for-byte (sha256 a68dfd53\u2026/96e0b3df\u2026/89855b2c\u2026/fce5c059\u2026); compact deterministic fixture apply-tags/write/check parity and stale-report refusal tested without Python at runtime."
     },
     "tools/variant_manifest.py": {
       "status": "ported",
@@ -444,14 +444,14 @@
       "notes": "T11.131.6f port: src/tools/profile_sealed_check.rs + src/bin/profile_sealed_check.rs. Native instrumentation generation (using the ported dev-corpus profile tactic), library/probe preparation and captured-run driver, xtrace/TIMED_HOL/TIMED_TACTIC/PROF/cap/verdict parsing, measured-bucket and gc_stats summary, deterministic JSON report and markdown-free stdout. --check-instrumentation and --parse-only match Python stdout/stderr/rc, preview files and profile-report.json byte-for-byte on compact fixtures; no heavy kernel capture was run."
     },
     "tools/redteam_corpus.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "T11.131.6e examined only; exact blocker: the 1755-line 12-category adversarial suite directly invokes/imports tools/sealed_clean_capture.py (pending T11.131.6) plus tools/cap.sh and the committed report bytes embed that tool's refusal output; native Python-free full-suite parity is blocked until the sealed-clean batch (sealed_clean_capture) is ported, and no fake/partial parity report was substituted."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6g-rust-sealed-clean-redteam.md",
+      "notes": "T11.131.6g port: src/tools/redteam_corpus.rs + src/tools/redteam_common.rs + src/bin/redteam_corpus.rs. All 12 required categories / 30 attacks are native using ported Rust libraries; no Python runtime is invoked. Parity fixture against the current Python reference run matches attack counts, category order, IDs, categories, targets, expected refusals, refused flags, actual_rc and actual_outcome for all 30/30 attacks; 29/30 evidence excerpts match exactly and commands are native. Honest documented difference: rx-cap-memory-exhaustion reports the native MemoryError line instead of the Python traceback (same rc=1, cap summary, refused outcome and ledger exhaustion fields). Repeated native runs are byte-identical; committed reports were not modified."
     },
     "tools/redteam_pipeline.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "T11.131.6e examined only; exact blocker: the 2282-line 7-category suite invokes/imports multiple pending T11.131.6 sealed-clean tools (sealed_clean_capture.py, sealed_clean_batch.py, sealed_clean_image.py, sealed_preflight.py) and shell guards; full Python-free attack-matrix parity is blocked on those ports, and no partial parity report was substituted."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6g-rust-sealed-clean-redteam.md",
+      "notes": "T11.131.6g port: src/tools/redteam_pipeline.rs + src/tools/redteam_common.rs + src/bin/redteam_pipeline.rs. All 7 categories / 109 attacks are native using ported Rust libraries; no Python runtime is invoked. Parity fixture against the current Python reference run matches counts, ID order, attack fields, refused flags, actual_rc and actual_outcome for all 109/109 attacks; 108/109 evidence excerpts match exactly and commands are native. Honest documented difference: ch-malicious-extra-argument reports the concise native unrecognized-argument error instead of Python argparse usage prose (same rc/refusal token). Repeated native runs are byte-identical; committed reports were not modified."
     },
     "tools/reserve_populations.py": {
       "status": "ported",
@@ -474,39 +474,39 @@
       "notes": "T11.131.6f port: src/tools/sealed_bench.rs + src/bin/sealed_bench.rs. Native manifest/preflight verification, sealed-guard validation, SHA-256 digest checks, construction-path exclusion, shell-like compiler template formatting, bounded subprocess execution/cap wrapper, outcome classification, kernel-verdict mapping, CRLF CSV and category-separated summary. Compact synthetic fixture matches Python stdout/stderr/rc and normalized CSV byte-for-byte; digest mismatch, bad verdicts, missing/stale preflight and construction-path refusal (rc 2/3) match recorded Python paths (no real engine/proof run)."
     },
     "tools/sealed_clean_batch.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 765-line sealed-clean batch driver over the warm fork server/image; depends on unported sealed_clean_capture/image/fork server tooling; not ported."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6g-rust-sealed-clean-redteam.md",
+      "notes": "T11.131.6g port: src/tools/sealed_clean_batch.rs + src/bin/sealed_clean_batch.rs. Bounded worker planning (budget/per-worker/heavy-cap/3x available memory), deterministic ordered batch records/digests/isolation normalization, descriptor validation, prebuilt and obligation jobs, batch protocol/adjudication/manifests are native. Parity fixtures cover plan-only success, insufficient-memory/duplicate-id refusals, compute_worker_plan cases and validate_descriptors cases. Honest boundary: the live warm fork-server execution path is native but not exercised in this bounded batch (no live image/server run); refusal and planning paths are covered."
     },
     "tools/sealed_clean_capture.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 1702-line sealed-clean capture driver (image/freeze verification, allowlist, native plugin compile, fork-server protocol and isolation witnesses); depends on OCaml/kernel assets and unported image tooling; not ported."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6g-rust-sealed-clean-redteam.md",
+      "notes": "T11.131.6g port: src/tools/sealed_clean_capture.rs + src/bin/sealed_clean_capture.rs (+ native shared helper src/tools/sealed_capture_binding.rs for tools/sealed_capture_binding.sh lookup/extract). Image manifest/object policy, extra-module/allowlist/environment refusal ordering, deterministic plugin source generation, fork-server protocol, attempt ledger and adjudication are native. Parity fixtures cover refusal paths (Mont_help/Dev_moduli extra module, invalid task id, missing statement, malformed/digest-mismatch object) and generate_plugin_source output; capture binding lookup/extract CLI matches the shell reference. Honest boundary: live kernel/OCaml plugin compile and fork-server run were not performed in this bounded batch."
     },
     "tools/sealed_clean_fork_selftest.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 528-line sealed-clean fork-server self-test requiring the warm HOL image/fork server; not ported."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6g-rust-sealed-clean-redteam.md",
+      "notes": "T11.131.6g port: src/tools/sealed_clean_fork_selftest.rs + src/bin/sealed_clean_fork_selftest.rs. The selftest CLI, image/server checks and adversarial/policy check implementation are native. Parity fixture covers the bounded missing-server-binary refusal path (stdout/stderr/rc). Honest boundary: the live warm HOL/fork-server isolation selftest was not exercised here; it requires a warm sealed-clean image and sealed_clean_server.exe not built in this batch."
     },
     "tools/sealed_clean_image.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 567-line sealed-clean image manifest/freeze auditor and verification helper family; not ported; needs compact image fixtures."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6g-rust-sealed-clean-redteam.md",
+      "notes": "T11.131.6g port: src/tools/sealed_clean_image.rs + src/bin/sealed_clean_image.rs. Explicit allowlist validation, deterministic image build with dependency closure via ocamlobjinfo parsing, image audit, prohibited file/token checks and library_trust_guard preloaded detection are native. Parity fixtures cover clean audit (with/without meta), extra-file/digest/token/protocol/meta-mismatch refusals, and a bounded synthetic build whose generated manifest.json and meta.ml match Python byte-for-byte. Honest boundary: no real HOL/OCaml image build was rerun; the synthetic build uses a compact allowlist and committed server source."
     },
     "tools/sealed_clean_parallel_selftest.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 714-line parallel fork-server self-test requiring the warm HOL image/fork server; not ported."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6g-rust-sealed-clean-redteam.md",
+      "notes": "T11.131.6g port: src/tools/sealed_clean_parallel_selftest.rs + src/bin/sealed_clean_parallel_selftest.rs. Bounded parallel/batch selftest CLI and checks are native. Parity fixture covers the bounded missing-server-binary refusal path (stdout/stderr/rc). Honest boundary: live parallel worker isolation against a warm fork server was not exercised (server binary/image not built in this batch)."
     },
     "tools/sealed_perf_gate.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 2020-line coordinator gate compiling incremental_dsfb/native_arith_check, timing cold/warm runs and computing exact sign-test metrics; depends on compiler/bench artefacts; not ported."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6g-rust-sealed-clean-redteam.md",
+      "notes": "T11.131.6g port: src/tools/sealed_perf_gate.rs + src/bin/sealed_perf_gate.rs. Candidate loading/validation, obligation/G3/dependency/info-flow/isolation checks, native certificate verification and tamper control, benchmark execution, sign-test/median statistics, fail-closed decide, and JSON report rendering are native. The contamination field now runs 11 native attack controls in-process over ported acceleration_policy/instruction_sim_cache/lemma_cache/library_trust_guard/image/firing-control code (no Python unittest). Parity fixtures cover candidate refusal paths, decide/sign-test/median/field errors and tampered-certificate digest; a bounded capped end-to-end gate run matched the Python decision shape and summary (permitted_dependencies failed as expected in this dirty working tree; median speedup is a volatile measured value)."
     },
     "tools/sealed_preflight.py": {
-      "status": "pending",
-      "receipt": null,
-      "notes": "Pending exact blocker: 832-line blocking preflight (blindness relaxation parsing, freeze identity git checks, jail self-test execution, digest pins/stamp) not ported; needs temp-git and bounded jail fixtures."
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_6g-rust-sealed-clean-redteam.md",
+      "notes": "T11.131.6g port: src/tools/sealed_preflight.rs + src/bin/sealed_preflight.rs. Blindness/relaxation parsing, freeze identity git checks, jail selftest runner, digest pins, reserve leak checks and stamp writing are native. Parity fixtures over fixed-date temp git repositories match Python stdout/stderr/rc and normalized stamp for the clean pass and unrecorded-relaxation, branch-tag, allowlist-leak, selected-population-leak and malformed-reserve refusals. Honest boundary: the jail self-test is exercised with /bin/true (as in the Python unit fixture), not the live HOL jail."
     },
     "tools/self_containment_replay.py": {
       "status": "ported",

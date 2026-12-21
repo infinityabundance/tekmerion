@@ -1,0 +1,14 @@
+{
+  "blindness_check": {
+    "selected_ops_named": [
+      "demont"
+    ]
+  },
+  "digests": {
+    "freeze_attestation_sha256": "9c0d736755dd609296aae6cb7c0281e4122bc0faeb2db577ad58f6bf10ae34c1",
+    "frozen_json_sha256": "fd1d7c31efdb9b1dd1b94a719507c93939fa8a416b86fba836e2c9edacd13756",
+    "guard_manifest_sha256": "1031c86fff8d0c067d345deef7c66af738875acedc53b3b9d66605fb99709ce6",
+    "harness_manifest_sha256": "2abedc5ae3f1a892b886c513cf3b5a37d1e1ef239ebb54539130505d46084d95"
+  },
+  "schema": "tekmerion-sealed-population3-preregistration/v2"
+}

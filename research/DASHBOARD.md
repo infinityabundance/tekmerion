@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20); T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20); T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20); T11.131 — Rust port of all Python tooling (review intake 2026-12-20). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2061 open items in `TODO.md` (207 in review-intake sections; 35 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2059 open items in `TODO.md` (205 in review-intake sections; 33 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -80,7 +80,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20) | 14 | 11 | 3 | 0 | 0 | 14 |
 | T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20) | 8 | 8 | 0 | 0 | 0 | 8 |
 | T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20) | 9 | 7 | 2 | 0 | 0 | 9 |
-| T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 4 | 3 | 1 | 0 | 0 | 4 |
+| T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 2 | 2 | 0 | 0 | 0 | 2 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -216,15 +216,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 #### T11.131 — Rust port of all Python tooling (review intake 2026-12-20)
 
-- **T11.131.6 (P0; [ ] todo)** Port corpus, mutation, red-team and sealed-evaluation tooling. Port `dev_corpus_*.py`, `template_provenance.py`, `redteam_*.py`, `mutation_*.py`, `sampled_mutation.py`, `sealed_*.py`, `reserve_populations.py`, `reserve_scope.py`, `reserve_v4_metadata.py`, `attempt_*.py`, `answer_*.py`, `clean_provenance_
-  - **Acceptance:** ported modules/tests/ receipts; pushed/mirrored.
-  - **Latest progress:** status) with 13 parity tests; part 3 ported 5 more (attempt ledger, reserve-v4 metadata, clean-provenance status, variant/target manifests) with 5 parity tests. Inventory now `ported 80`, `pending 242` (`T11.131.6` pending 22); write-mode tests use temp copies only. Exact pending blockers for remaining T11.131.6 files (large dev-corpus generators, template-provenance, mutation/red-team/reserve-populations orchestrators, sealed-clean/fork/perf/preflight/replay) are in overrides/receipts. Receipts `t11_131_6a-rust-corpus-sealed-tools.md`, `t11_131_6b-rust-mutation-sealed-tools.md`, `t11_131_6c-rust-remaining-corpus-sealed-tools.md`; keep open. Part 4 ported all six dev-corpus generators (`dev_corpus_cmul`, `dev_corpus_cmul_real`, `dev_corpus_mod`, `dev_corpus_mont` full CLI, `dev_corpus_tomont`, `dev_corpus_tomont_real`) byte-identically with 7 parity tests; inventory `ported 206`, `pen...
-
-- **T11.131.7 (P1; [ ] todo)** Port remaining arithmetic/proof/experiment Python scripts and dev prototypes. Port `modular_arith.py`, `product_lattice*.py`, `instruction_sim_cache.py`, `lemma_cache.py`, `engine_prediction.py`, `concrete_counterexample.py`, `linear_bound_cert.py`, `math_state_snapshot.py`, `tiered_exact_arith_bench.py`, `sparse_linear_bench.py`, `incremental_dsfb_bench.py`, `bounded_parallel_bench.py`, `mont_calculus_metrics.py`, `scalar_calculus_metrics.py`, `carry_mask_replay.py`, `n25519_reduce_replay.py`, `proof_dag_build.py`, `conservation_digests.py`, `go_addmulvvw_*.py`, `acceleration_policy.py`, `attempt_budget.py`, `session_budget.py`, `rate_*.py`, `failure_memory.py`, `hand_choices.py`, `current_evidence.py`, `pending_repair_ledger.py`, `sealed_report.py`, and remaining Python tools under `dev/` (`assurance_lifecycle`, `todo_tracker`, `research_scheduler`, `invariant_placement`, `dsfb_discovery`, `e2e_demo`, `failure_store`, demos)
-  - **Acceptance:** ported modules/tests/parity + receipt; pushed/mirrored.
-  - **Latest progress:** **Progress (XCII.803, parts 1–9):** part 1 ported 11 tools natively (`carry_mask_replay`, `n25519_reduce_replay`, `proof_dag_build`, `go_addmulvvw_freeze_gate`, `go_addmulvvw_dims_check`, `conservation_digests`, `scalar_calculus_metrics`, `mont_calculus_metrics`, `session_budget`, `hand_choices`, `product_lattice_fixtures`) with 9 parity/refusal tests; part 2 ported 4 more (`rate_stats`, `rate_confidence_report`, `failure_memory`, `incremental_dsfb_bench`) with 5 byte-identical parity tests; part 3 ported 8 more (`modular_arith`, `product_lattice`, `linear_bound_cert`, `tiered_exact_arith_bench`, `sparse_linear_bench`, `bounded_parallel_bench`, `acceleration_policy`, `attempt_budget`) with 9 parity tests and real literature references; part 4 ported 8 more (`instruction_sim_cache`, `lemma_cache`, `engine_prediction`, `concrete_counterexample`, `math_state_snapshot`, `current_evidence`...
-  - **References:** `T11.131.6` (open), `T11.131.8` (open)
-
 - **T11.131.8 (P0; [ ] todo)** Port Python tests and remove Python runtime/tooling. Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or retired where superseded by Rust parity tests; convert shell hooks/scripts that invoke Python to Rust binaries; then delete Python modules only after a dependency scan proves no live callers; add a lint/CI gate refusing new `.py` files and Python invocations in production scripts
   - **Acceptance:** zero production Python runtime dependencies + passing Rust tests + deletion ledger/receipt; pushed/mirrored.
   - **Latest progress:** None recorded in the open item.
@@ -237,10 +228,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 ### Cross-references from current open items
 
-| Source item | Referenced item | Referenced status in TODO |
-| --- | --- | --- |
-| `T11.131.7` | `T11.131.6` | open |
-| `T11.131.7` | `T11.131.8` | open |
+_No cross-references found in current open items._
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 

@@ -42,7 +42,7 @@ pub const FORBIDDEN_PATH_PARTS: [&str; 4] = [
 
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-fn safe_public_path(path: &Path, repo: &Path) -> Result<PathBuf, PlanGateRefused> {
+pub fn safe_public_path(path: &Path, repo: &Path) -> Result<PathBuf, PlanGateRefused> {
     let raw = if path.is_absolute() {
         path.to_path_buf()
     } else {

@@ -1,0 +1,14 @@
+{
+  "arch": "arm",
+  "batch_id": "plan-test",
+  "jobs": [
+    {
+      "id": "a",
+      "task": "arm.x.X_CORRECT"
+    },
+    {
+      "id": "b",
+      "task": "arm.y.Y_CORRECT"
+    }
+  ]
+}

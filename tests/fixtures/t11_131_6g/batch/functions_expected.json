@@ -1,0 +1,333 @@
+{
+  "descriptors": [
+    {
+      "descriptors": [
+        {
+          "arch": "arm",
+          "cleanup": "1",
+          "id": "j0",
+          "isolation": "/tmp/j0/iso",
+          "out": "/tmp/j0/out",
+          "plugin": "/tmp/p.cmxs",
+          "plugin_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "workdir": "/tmp/j0/work"
+        },
+        {
+          "arch": "arm",
+          "cleanup": "1",
+          "id": "j1",
+          "isolation": "/tmp/j1/iso",
+          "out": "/tmp/j1/out",
+          "plugin": "/tmp/p.cmxs",
+          "plugin_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "workdir": "/tmp/j1/work"
+        }
+      ],
+      "name": "valid",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "descriptors": [
+        {
+          "arch": "arm",
+          "cleanup": "1",
+          "id": "j0",
+          "isolation": "/tmp/j0/iso",
+          "out": "/tmp/j0/out",
+          "plugin": "/tmp/p.cmxs",
+          "plugin_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "workdir": "/tmp/j0/work"
+        },
+        {
+          "arch": "arm",
+          "cleanup": "1",
+          "id": "j0",
+          "isolation": "/tmp/j1/iso",
+          "out": "/tmp/j1/out",
+          "plugin": "/tmp/p.cmxs",
+          "plugin_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "workdir": "/tmp/j1/work"
+        }
+      ],
+      "name": "duplicate_id",
+      "result": {
+        "error": "ValueError:batch-duplicate-id:j0",
+        "ok": false
+      }
+    },
+    {
+      "descriptors": [
+        {
+          "arch": "arm",
+          "cleanup": "1",
+          "id": "j0",
+          "isolation": "/tmp/j0/iso",
+          "out": "/tmp/j0/out",
+          "plugin": "/tmp/p.cmxs",
+          "plugin_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "workdir": "/tmp/j0/work"
+        },
+        {
+          "arch": "arm",
+          "cleanup": "1",
+          "id": "j1",
+          "isolation": "/tmp/j1/iso",
+          "out": "/tmp/j0/out",
+          "plugin": "/tmp/p.cmxs",
+          "plugin_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "workdir": "/tmp/j1/work"
+        }
+      ],
+      "name": "overlap_out",
+      "result": {
+        "error": "ValueError:batch-path-overlap",
+        "ok": false
+      }
+    },
+    {
+      "descriptors": [
+        {
+          "arch": "arm",
+          "cleanup": "1",
+          "id": "j0",
+          "isolation": "/tmp/j0/iso",
+          "out": "/tmp/j0/out",
+          "plugin": "/tmp/p.cmxs",
+          "plugin_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "workdir": "/tmp/j0/work"
+        },
+        {
+          "arch": "arm",
+          "cleanup": "1",
+          "id": "j1",
+          "isolation": "/tmp/j1/iso",
+          "out": "/tmp/j1/out",
+          "plugin": "/tmp/p.cmxs",
+          "plugin_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "workdir": "/tmp/j0/work"
+        }
+      ],
+      "name": "overlap_workdir",
+      "result": {
+        "error": "ValueError:batch-path-overlap",
+        "ok": false
+      }
+    },
+    {
+      "descriptors": [
+        {
+          "arch": "arm",
+          "cleanup": "1",
+          "id": "j0",
+          "isolation": "/tmp/j0/iso",
+          "out": "relative/out",
+          "plugin": "/tmp/p.cmxs",
+          "plugin_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "workdir": "/tmp/j0/work"
+        }
+      ],
+      "name": "relative_out",
+      "result": {
+        "error": "ValueError:job-0:bad-out-path:relative/out",
+        "ok": false
+      }
+    },
+    {
+      "descriptors": [
+        {
+          "arch": "arm",
+          "cleanup": "1",
+          "id": "j0",
+          "isolation": "/tmp/j0/iso",
+          "out": "/tmp/j0/out",
+          "plugin": "/tmp/p.cmxs",
+          "plugin_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "workdir": "/tmp/j0/work"
+        },
+        {
+          "arch": "arm",
+          "cleanup": "1",
+          "id": "j1",
+          "isolation": "/tmp/j1/./iso",
+          "out": "/tmp/j1/out",
+          "plugin": "/tmp/p.cmxs",
+          "plugin_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "workdir": "/tmp/j1/work"
+        }
+      ],
+      "name": "dot_component",
+      "result": {
+        "error": "ValueError:job-1:bad-isolation-path",
+        "ok": false
+      }
+    }
+  ],
+  "worker_plan": [
+    {
+      "inputs": [
+        70,
+        0,
+        16,
+        4,
+        16
+      ],
+      "result": {
+        "ok": true,
+        "value": {
+          "available_gb": 70,
+          "budget_workers": 4,
+          "hard_max_workers": 64,
+          "heavy_cap_gb": 16,
+          "max_workers": 4,
+          "memory_budget_gb": 16,
+          "memory_budget_mb": 16384,
+          "memory_safe_workers": 5,
+          "per_worker_gb": 4,
+          "per_worker_memory_mb": 4096,
+          "requested_workers": 0
+        }
+      }
+    },
+    {
+      "inputs": [
+        70,
+        2,
+        16,
+        4,
+        16
+      ],
+      "result": {
+        "ok": true,
+        "value": {
+          "available_gb": 70,
+          "budget_workers": 4,
+          "hard_max_workers": 64,
+          "heavy_cap_gb": 16,
+          "max_workers": 2,
+          "memory_budget_gb": 16,
+          "memory_budget_mb": 16384,
+          "memory_safe_workers": 5,
+          "per_worker_gb": 4,
+          "per_worker_memory_mb": 4096,
+          "requested_workers": 2
+        }
+      }
+    },
+    {
+      "inputs": [
+        70,
+        99,
+        16,
+        4,
+        16
+      ],
+      "result": {
+        "ok": true,
+        "value": {
+          "available_gb": 70,
+          "budget_workers": 4,
+          "hard_max_workers": 64,
+          "heavy_cap_gb": 16,
+          "max_workers": 4,
+          "memory_budget_gb": 16,
+          "memory_budget_mb": 16384,
+          "memory_safe_workers": 5,
+          "per_worker_gb": 4,
+          "per_worker_memory_mb": 4096,
+          "requested_workers": 99
+        }
+      }
+    },
+    {
+      "inputs": [
+        70,
+        0,
+        8,
+        4,
+        16
+      ],
+      "result": {
+        "ok": true,
+        "value": {
+          "available_gb": 70,
+          "budget_workers": 2,
+          "hard_max_workers": 64,
+          "heavy_cap_gb": 16,
+          "max_workers": 2,
+          "memory_budget_gb": 8,
+          "memory_budget_mb": 8192,
+          "memory_safe_workers": 5,
+          "per_worker_gb": 4,
+          "per_worker_memory_mb": 4096,
+          "requested_workers": 0
+        }
+      }
+    },
+    {
+      "inputs": [
+        70,
+        0,
+        16,
+        16,
+        16
+      ],
+      "result": {
+        "ok": true,
+        "value": {
+          "available_gb": 70,
+          "budget_workers": 1,
+          "hard_max_workers": 64,
+          "heavy_cap_gb": 16,
+          "max_workers": 1,
+          "memory_budget_gb": 16,
+          "memory_budget_mb": 16384,
+          "memory_safe_workers": 1,
+          "per_worker_gb": 16,
+          "per_worker_memory_mb": 16384,
+          "requested_workers": 0
+        }
+      }
+    },
+    {
+      "inputs": [
+        47,
+        0,
+        16,
+        4,
+        16
+      ],
+      "result": {
+        "error": "ValueError:insufficient-available-memory:available=47G requires>=48G for cap=16G",
+        "ok": false
+      }
+    },
+    {
+      "inputs": [
+        70,
+        0,
+        8,
+        16,
+        16
+      ],
+      "result": {
+        "error": "ValueError:worker-budget-zero",
+        "ok": false
+      }
+    },
+    {
+      "inputs": [
+        70,
+        -1,
+        16,
+        4,
+        16
+      ],
+      "result": {
+        "error": "ValueError:bad-requested-workers:-1",
+        "ok": false
+      }
+    }
+  ]
+}

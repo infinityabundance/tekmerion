@@ -1,0 +1,88 @@
+{
+  "cases": {
+    "extract_dup": {
+      "argv": [
+        "extract",
+        "--transcript",
+        "tests/fixtures/t11_131_6g/binding/transcript.dup"
+      ],
+      "rc": 4,
+      "stderr": "sealed-binding: expected exactly one ===EXPECTED=== digest, found 2\n",
+      "stdout": ""
+    },
+    "extract_empty": {
+      "argv": [
+        "extract",
+        "--transcript",
+        "tests/fixtures/t11_131_6g/binding/transcript.empty"
+      ],
+      "rc": 4,
+      "stderr": "sealed-binding: expected exactly one ===EXPECTED=== digest, found 0\n",
+      "stdout": ""
+    },
+    "extract_good": {
+      "argv": [
+        "extract",
+        "--transcript",
+        "tests/fixtures/t11_131_6g/binding/transcript.good"
+      ],
+      "rc": 0,
+      "stderr": "",
+      "stdout": "b42f10dd0055a5bafface4bb9a9e01a50f7929f28094196f32fdc68dd2343e40\n"
+    },
+    "lookup_absent": {
+      "argv": [
+        "lookup",
+        "--task",
+        "arm.other.OTHER_CORRECT",
+        "--manifest",
+        "tests/fixtures/t11_131_6g/binding/manifest.json",
+        "--query",
+        "tests/fixtures/t11_131_6g/binding/query.txt"
+      ],
+      "rc": 4,
+      "stderr": "sealed-binding: no sealed manifest entry for arm.other.OTHER_CORRECT in tests/fixtures/t11_131_6g/binding/manifest.json\n",
+      "stdout": ""
+    },
+    "lookup_no_query": {
+      "argv": [
+        "lookup",
+        "--task",
+        "arm.fixture.FIXTURE_CORRECT",
+        "--manifest",
+        "tests/fixtures/t11_131_6g/binding/manifest.json"
+      ],
+      "rc": 0,
+      "stderr": "",
+      "stdout": "expected_source=manifest\nderive_expected=1\nobject_sha256=5f8ac73f78c05ef81e97a641ca1471ec56c5adc560c97704430609586fdc054e\nstatement_sha256=b42f10dd0055a5bafface4bb9a9e01a50f7929f28094196f32fdc68dd2343e40\nobject_path=fixture.o\n"
+    },
+    "lookup_present": {
+      "argv": [
+        "lookup",
+        "--task",
+        "arm.fixture.FIXTURE_CORRECT",
+        "--manifest",
+        "tests/fixtures/t11_131_6g/binding/manifest.json",
+        "--query",
+        "tests/fixtures/t11_131_6g/binding/query.txt"
+      ],
+      "rc": 0,
+      "stderr": "",
+      "stdout": "expected_source=manifest\nderive_expected=1\nobject_sha256=5f8ac73f78c05ef81e97a641ca1471ec56c5adc560c97704430609586fdc054e\nstatement_sha256=b42f10dd0055a5bafface4bb9a9e01a50f7929f28094196f32fdc68dd2343e40\nobject_path=fixture.o\nquery_verified=yes\n"
+    },
+    "lookup_wrong_query": {
+      "argv": [
+        "lookup",
+        "--task",
+        "arm.fixture.FIXTURE_CORRECT",
+        "--manifest",
+        "tests/fixtures/t11_131_6g/binding/manifest.json",
+        "--query",
+        "tests/fixtures/t11_131_6g/binding/other.txt"
+      ],
+      "rc": 4,
+      "stderr": "sealed-binding: query sha256 00c77ea442f4df893ff07c1745e718accb598218e8177bcc22308e2f038163c7 does not match the sealed query b42f10dd0055a5bafface4bb9a9e01a50f7929f28094196f32fdc68dd2343e40\n",
+      "stdout": ""
+    }
+  }
+}

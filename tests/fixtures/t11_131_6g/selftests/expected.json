@@ -1,0 +1,12 @@
+{
+  "fork_selftest_missing_server": {
+    "rc": 1,
+    "stderr": "selftest: missing server binary <ROOT>/bin/sealed_clean_server.exe\n",
+    "stdout": ""
+  },
+  "parallel_selftest_missing_server": {
+    "rc": 1,
+    "stderr": "parallel selftest: missing server binary <ROOT>/bin/sealed_clean_server.exe\n",
+    "stdout": ""
+  }
+}

@@ -1,0 +1,171 @@
+PARITY DEMOS (actual native Rust binary runs; Python not invoked)
+
+== capture_binding_lookup
+$ /mnt/1tb_kingston/Tekmerion/target/debug/sealed_capture_binding lookup --task arm.fixture.FIXTURE_CORRECT --manifest tests/fixtures/t11_131_6g/binding/manifest.json --query tests/fixtures/t11_131_6g/binding/query.txt
+rc=0
+stdout:
+expected_source=manifest
+derive_expected=1
+object_sha256=5f8ac73f78c05ef81e97a641ca1471ec56c5adc560c97704430609586fdc054e
+statement_sha256=b42f10dd0055a5bafface4bb9a9e01a50f7929f28094196f32fdc68dd2343e40
+object_path=fixture.o
+query_verified=yes
+stderr: <empty>
+
+== capture_binding_extract
+$ /mnt/1tb_kingston/Tekmerion/target/debug/sealed_capture_binding extract --transcript tests/fixtures/t11_131_6g/binding/transcript.good
+rc=0
+stdout:
+b42f10dd0055a5bafface4bb9a9e01a50f7929f28094196f32fdc68dd2343e40
+stderr: <empty>
+
+== capture_binding_absent
+$ /mnt/1tb_kingston/Tekmerion/target/debug/sealed_capture_binding lookup --task arm.other.OTHER_CORRECT --manifest tests/fixtures/t11_131_6g/binding/manifest.json --query tests/fixtures/t11_131_6g/binding/query.txt
+rc=4
+stdout: <empty>
+stderr:
+sealed-binding: no sealed manifest entry for arm.other.OTHER_CORRECT in tests/fixtures/t11_131_6g/binding/manifest.json
+
+== sealed_clean_image_audit_clean
+$ /mnt/1tb_kingston/Tekmerion/target/debug/sealed_clean_image audit --image /tmp/t111316g-demo-image-1dcxqtqm/clean/image --meta /tmp/t111316g-demo-image-1dcxqtqm/clean/meta.ml
+rc=0
+stdout:
+sealed_clean_image: audit OK arch=arm freeze_digest=afe7578855e47b7d77ddcffef11871222847d9676e2af862ec249a8fc6d3f6b4 manifest_sha256=5b213111fc691354710297c13c40986d9849dadea321256b3ca79b7c3b08fb69 files=2 external=0 preloaded_guard=allow
+SEALED_CLEAN_IMAGE_AUDIT_OK
+stderr: <empty>
+
+== sealed_clean_image_audit_extra_file
+$ /mnt/1tb_kingston/Tekmerion/target/debug/sealed_clean_image audit --image /tmp/t111316g-demo-image-1dcxqtqm/clean/image
+rc=1
+stdout: <empty>
+stderr:
+sealed_clean_image: audit FAIL reason=image-file-set-mismatch extra=['lib/mont_help.ml'] missing=[]
+SEALED_CLEAN_IMAGE_AUDIT_FAIL
+
+== sealed_clean_image_build_synthetic
+$ /mnt/1tb_kingston/Tekmerion/target/debug/sealed_clean_image build --arch arm --out /tmp/t111316g-demo-image-1dcxqtqm/buildout --meta-out /tmp/t111316g-demo-image-1dcxqtqm/buildout/build/sealed_clean_meta.ml --allowlist /mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_6g/image/build_allowlist.json --approved-lib-dir /tmp/t111316g-demo-image-1dcxqtqm/gen --hol-light-dir /tmp/t111316g-demo-image-1dcxqtqm/nonexistent
+rc=0
+stdout:
+SEALED_CLEAN_IMAGE_BUILT {"arch":"arm","closure_units":{},"external_inputs":2,"freeze_digest":"5c9057c162edc516a4afdee6853443e9faa1c9b287cde0a452d899eaa650d190","image":"/tmp/t111316g-demo-image-1dcxqtqm/buildout/image","image_files":7,"manifest_bytes":2221,"manifest_sha256":"943691413a73db0ab5b6d4c8f7a1be50e1a281d55b08d20901d5457d36ce6861","meta":"/tmp/t111316g-demo-image-1dcxqtqm/buildout/build/sealed_clean_meta.ml","modules":["Hol_lib","X25_prelude_arm","X25_defs"]}
+stderr: <empty>
+manifest_sha256=943691413a73db0ab5b6d4c8f7a1be50e1a281d55b08d20901d5457d36ce6861
+meta_sha256=6f2e2dcdd8c6d9fad27cc253aebd16026572a1c75f08e02358931014ad30ccec
+
+== sealed_clean_capture_refuses_mont_help
+$ /mnt/1tb_kingston/Tekmerion/target/debug/sealed_clean_capture --task arm.bignum_add.BIGNUM_ADD_CORRECT --arch arm --statement /tmp/t111316g-demo-capture-jofwp4bq/cap/statement.txt --answer /tmp/t111316g-demo-capture-jofwp4bq/cap/answer.txt --object /tmp/t111316g-demo-capture-jofwp4bq/cap/object.o --image-dir /tmp/t111316g-demo-capture-jofwp4bq/cap/image --workdir /tmp/t111316g-demo-capture-jofwp4bq/cap/work --expected-statements /tmp/t111316g-demo-capture-jofwp4bq/cap/expected.csv --artifact-bindings /tmp/t111316g-demo-capture-jofwp4bq/cap/artifacts.csv --sealed-manifest /tmp/t111316g-demo-capture-jofwp4bq/cap/sealed-manifest.json --extra-module mont_help --server-socket /tmp/t111316g-demo-capture-jofwp4bq/cap/server.sock
+rc=3
+stdout: <empty>
+stderr:
+sealed_clean_capture: refused: extra-module 'mont_help' is not in the sealed-clean allowlist (Mont_help/Dev_moduli can never be loaded in sealed-clean mode)
+
+== sealed_clean_batch_plan_only
+$ /mnt/1tb_kingston/Tekmerion/target/debug/sealed_clean_batch --spec /tmp/t111316g-demo-batch-1kryv_ui/spec.json --image-dir /tmp/t111316g-demo-batch-1kryv_ui/image --workdir /tmp/t111316g-demo-batch-1kryv_ui/w --plan-only --available-gb 70
+rc=0
+stdout:
+{
+  "batch_id": "plan-test",
+  "image_freeze_digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "job_count": 2,
+  "job_ids": [
+    "a",
+    "b"
+  ],
+  "protocol": "tekmerion-sealed-clean-batch-plan/v1",
+  "worker_plan": {
+    "available_gb": 70,
+    "budget_workers": 4,
+    "hard_max_workers": 64,
+    "heavy_cap_gb": 16,
+    "max_workers": 4,
+    "memory_budget_gb": 16,
+    "memory_budget_mb": 16384,
+    "memory_safe_workers": 5,
+    "per_worker_gb": 4,
+    "per_worker_memory_mb": 4096,
+    "requested_workers": 0
+  }
+}
+stderr: <empty>
+
+== sealed_clean_batch_insufficient_memory
+$ /mnt/1tb_kingston/Tekmerion/target/debug/sealed_clean_batch --spec /tmp/t111316g-demo-batch-1kryv_ui/spec.json --image-dir /tmp/t111316g-demo-batch-1kryv_ui/image --workdir /tmp/t111316g-demo-batch-1kryv_ui/w2 --plan-only --available-gb 40
+rc=3
+stdout: <empty>
+stderr:
+sealed_clean_batch: refused: insufficient-available-memory:available=40G requires>=48G for cap=16G
+
+== sealed_clean_fork_selftest_missing_server
+$ /mnt/1tb_kingston/Tekmerion/target/debug/sealed_clean_fork_selftest --image-dir /tmp/t111316g-demo-selftest-lu7y9yzj/no-image --workdir /tmp/t111316g-demo-selftest-lu7y9yzj/sealed_clean_fork_selftest
+rc=1
+stdout: <empty>
+stderr:
+selftest: missing server binary /tmp/t111316g-demo-selftest-lu7y9yzj/bin/sealed_clean_server.exe
+
+== sealed_clean_parallel_selftest_missing_server
+$ /mnt/1tb_kingston/Tekmerion/target/debug/sealed_clean_parallel_selftest --image-dir /tmp/t111316g-demo-selftest-lu7y9yzj/no-image --workdir /tmp/t111316g-demo-selftest-lu7y9yzj/sealed_clean_parallel_selftest
+rc=1
+stdout: <empty>
+stderr:
+parallel selftest: missing server binary /tmp/t111316g-demo-selftest-lu7y9yzj/bin/sealed_clean_server.exe
+
+== sealed_preflight_ok_fixture
+$ /mnt/1tb_kingston/Tekmerion/target/debug/sealed_preflight --preregistration /tmp/t111316g-demo-preflight-giwv1c8h/ok/preregistration.json --manifest /tmp/t111316g-demo-preflight-giwv1c8h/ok/harness-manifest.json --guards /tmp/t111316g-demo-preflight-giwv1c8h/ok/guard-manifest.json --freeze /tmp/t111316g-demo-preflight-giwv1c8h/ok/frozen.json --repo-root /tmp/t111316g-demo-preflight-giwv1c8h/ok --receipts /tmp/t111316g-demo-preflight-giwv1c8h/ok/research/receipts --jail-selftest /bin/true --no-cap-selftest --stamp /tmp/t111316g-demo-preflight-giwv1c8h/ok/stamp.json
+rc=0
+stdout:
+PREFLIGHT CHECK blindness OK selected_tasks_named=[] op_tokens_named=[demont] unrelaxed_tasks_named=[] relaxation_recorded=true relaxed_task_ids=[] relaxed_ops=[demont] relaxation_kinds=[] corpus=/tmp/t111316g-demo-preflight-giwv1c8h/ok/research/receipts
+PREFLIGHT CHECK freeze_identity OK freeze_tag=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d resolved=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d source_commit=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d
+PREFLIGHT CHECK jail_selftest OK rc=0 command=/bin/true
+PREFLIGHT CHECK digest_pins OK manifest=2abedc5ae3f1a892b886c513cf3b5a37d1e1ef239ebb54539130505d46084d95 guard=1031c86fff8d0c067d345deef7c66af738875acedc53b3b9d66605fb99709ce6 freeze=fd1d7c31efdb9b1dd1b94a719507c93939fa8a416b86fba836e2c9edacd13756 attestation=9c0d736755dd609296aae6cb7c0281e4122bc0faeb2db577ad58f6bf10ae34c1
+PREFLIGHT CHECK reserve OK reserve=1 selected=1 spent_sources=1 leaks=0
+PREFLIGHT OK
+stderr: <empty>
+commit=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d
+stamp_sha256=1fc4d34f8ba7a6798039001fe3c36b9de4347e03ce18c62f2a1e3f5bd7ff4a6d
+
+== sealed_perf_gate_candidate_tool_etc_refusal
+$ /mnt/1tb_kingston/Tekmerion/target/debug/sealed_perf_gate --root /mnt/1tb_kingston/Tekmerion run --candidate /mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_6g/perf_gate/candidates/tool_etc.json --workdir /tmp/t111316g-demo-perf-qze7n2dv/w --out /tmp/t111316g-demo-perf-qze7n2dv/report.json
+rc=2
+stdout: <empty>
+stderr:
+sealed_perf_gate: refused: candidate path tool must be repository-relative
+
+== sealed_perf_gate_full_candidate_run_capped
+$ tools/cap.sh --timeout 300 8G -- /mnt/1tb_kingston/Tekmerion/target/debug/sealed_perf_gate --root /mnt/1tb_kingston/Tekmerion run --candidate /mnt/1tb_kingston/Tekmerion/research/sealed/perf-gate-candidate-incremental-dsfb.json --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6g/perf_demo/work --out /mnt/1tb_kingston/Tekmerion/.bench/t11_131_6g/perf_demo/report.json
+rc=1
+stdout:
+sealed_perf_gate: ok=false passed=11/12 no_claim=[] failed=['permitted_dependencies_unchanged'] missing=[] extra_failed=[]
+stderr:
+cap.sh: preflight memory available_gb=57 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+sealed_perf_gate: FAILED closed
+cap.sh: group=68272 rc=1 sampled_group_peak_rss_kb=316280 max_process_vmhwm_kb=333980 elapsed_s=6.196
+report_bytes=121312
+report_sha256=b839d09c3f0ca1747a31ffbc1d35caecb99fe3293228ccf8401621e4d9c70db2
+decision={"extra_failed":[],"failed":["permitted_dependencies_unchanged"],"missing":[],"no_claim":[],"ok":false,"passed":["accepted_obligations_no_regressions","mathematical_conclusions_unchanged","certificate_validity_independently_checked","canonical_evidence_reproducible","sealed_information_flow_no_new_channels","task_isolation_preserved","contamination_tests_pass","cold_and_warm_benchmarks_reported","peak_memory_measured","improvement_statistically_supported","g3_soundness_obligations_preserved_or_strengthened"]}
+contamination_status=pass
+contamination_tests_ran=11
+permitted_dependencies_status=fail
+
+== redteam_corpus_json
+$ /mnt/1tb_kingston/Tekmerion/target/debug/redteam_corpus --json
+rc=0
+stdout:
+<large JSON; see saved file; summary in extra lines>
+stderr: <empty>
+stdout_bytes=39167
+stdout_sha256=7c7645f8883b72b6cebb5f4cd4f9dcb2a964d2432aaf2c5439f4878fe3d8bd52
+saved=redteam_corpus.rust.json
+all_refused=True
+total=30 refused=30 not_refused=0
+
+== redteam_pipeline_json
+$ /mnt/1tb_kingston/Tekmerion/target/debug/redteam_pipeline --json
+rc=0
+stdout:
+<large JSON; see saved file; summary in extra lines>
+stderr: <empty>
+stdout_bytes=106708
+stdout_sha256=7adbfc269b79b29094a729a85b0ac713beb554a2067ea140f1f4e3c6c956ac30
+saved=redteam_pipeline.rust.json
+all_refused=True
+total=109 refused=109 not_refused=0
+

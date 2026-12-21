@@ -1,0 +1,17 @@
+{
+  "dup_id": {
+    "rc": 2,
+    "stderr": "sealed_clean_batch: refused: bad or duplicate job ids\n",
+    "stdout": ""
+  },
+  "plan_low": {
+    "rc": 3,
+    "stderr": "sealed_clean_batch: refused: insufficient-available-memory:available=40G requires>=48G for cap=16G\n",
+    "stdout": ""
+  },
+  "plan_ok": {
+    "rc": 0,
+    "stderr": "",
+    "stdout": "{\n  \"batch_id\": \"plan-test\",\n  \"image_freeze_digest\": \"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\n  \"job_count\": 2,\n  \"job_ids\": [\n    \"a\",\n    \"b\"\n  ],\n  \"protocol\": \"tekmerion-sealed-clean-batch-plan/v1\",\n  \"worker_plan\": {\n    \"available_gb\": 70,\n    \"budget_workers\": 4,\n    \"hard_max_workers\": 64,\n    \"heavy_cap_gb\": 16,\n    \"max_workers\": 4,\n    \"memory_budget_gb\": 16,\n    \"memory_budget_mb\": 16384,\n    \"memory_safe_workers\": 5,\n    \"per_worker_gb\": 4,\n    \"per_worker_memory_mb\": 4096,\n    \"requested_workers\": 0\n  }\n}\n"
+  }
+}

@@ -1,0 +1,24 @@
+Literature consulted on 2026-12-21 (documentation only; no external code or data committed):
+
+1. NIST SP 800-190 — Application Container Security Guide
+   Authors: Murugiah Souppaya (NIST), John Morello (Twistlock), Karen Scarfone (Scarfone Cybersecurity)
+   Date published: September 2017
+   DOI: https://doi.org/10.6028/NIST.SP.800-190
+   URL: https://csrc.nist.gov/pubs/sp/800/190/final
+   Fetched: 2026-12-21 (actual CSRC publication page returned by fetch tool)
+   Relevance: security concerns and recommended controls for OS-level virtualization/containers, including isolation boundaries, image/content trust, and operational hardening. Used as conceptual reference for the sealed-clean image allowlist/audit checks and fork/worker isolation refusal semantics in the native Rust ports.
+
+2. OWASP Web Security Testing Guide (WSTG)
+   Title: OWASP Web Security Testing Guide (project page; latest version 4.2 at fetch time, v5.0 in development)
+   URL: https://owasp.org/www-project-web-security-testing-guide/
+   Fetched: 2026-12-21 (actual project page returned by fetch tool)
+   Relevance: methodology for structured security testing and adversarial verification. Used as methodology reference for the bounded native red-team corpus/pipeline attack matrices over temporary fixtures and fail-closed refusal checks; it is not a claim about web applications.
+
+3. SLSA Provenance v1.0
+   Title: Provenance — SLSA specification (v1.0 page; the page notes v1.2 is current and this page is marked Retired)
+   URL: https://slsa.dev/spec/v1.0/provenance
+   Predicate type: https://slsa.dev/provenance/v1 (in-toto Statement)
+   Fetched: 2026-12-21 (actual page content returned by fetch tool)
+   Relevance: verifiable provenance describing where/when/how artifacts were produced, separating buildDefinition/externalParameters/resolvedDependencies from runDetails, with digest-bound ResourceDescriptors and explicit verification boundaries. Used as reference for digest-bound image/build/evidence records and sealed performance-gate report provenance.
+
+All three pages were reachable and returned actual content; no literature claim in the receipt depends on an un-fetched or fabricated source. The old NIST/SEMATECH e-Handbook URL attempted during this task redirected to the NIST ITL home page and was therefore not cited.

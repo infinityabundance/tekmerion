@@ -133,7 +133,7 @@ fn normalize_mode(mode: &str) -> R<String> {
     }
 }
 
-fn load_policy(root: &Path, path_opt: Option<&str>) -> R<J> {
+pub fn load_policy(root: &Path, path_opt: Option<&str>) -> R<J> {
     let policy_path = match path_opt {
         Some(path) => PathBuf::from(path),
         None => root.join(POLICY_REL),
@@ -235,7 +235,7 @@ fn object_keys(value: &J) -> BTreeSet<String> {
     }
 }
 
-fn check_prohibited_text(
+pub fn check_prohibited_text(
     policy: &J,
     text: &str,
     provenance: bool,
@@ -334,7 +334,7 @@ fn theorem_names_from_source(root: &Path, policy: &J) -> R<Vec<String>> {
     Ok(names)
 }
 
-fn check_manifest(
+pub fn check_manifest(
     policy: &J,
     manifest_path: &Path,
     meta_path: Option<&Path>,
@@ -516,7 +516,7 @@ fn check_manifest(
     ]))
 }
 
-fn check_server_enforcement(policy: &J, root: &Path) -> R<J> {
+pub fn check_server_enforcement(policy: &J, root: &Path) -> R<J> {
     let iso = policy.get("isolation").unwrap_or(&J::Null);
     let server_spec = iso.get("server").unwrap_or(&J::Null);
     let server_path = root.join("tools/sealed_clean_fork_server.ml");
@@ -593,7 +593,7 @@ fn check_server_enforcement(policy: &J, root: &Path) -> R<J> {
     ]))
 }
 
-fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
+pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
     require(
         policy.get("protocol").and_then(J::as_str) == Some(PROTOCOL),
         "policy-protocol",
@@ -1225,7 +1225,7 @@ fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
     Ok(J::Obj(summary_members))
 }
 
-fn check_entry_document(
+pub fn check_entry_document(
     policy: &J,
     entry: &J,
     mode: &str,
@@ -1568,7 +1568,7 @@ fn parse_env_assignments(items: &[String]) -> R<Vec<(String, String)>> {
     Ok(out)
 }
 
-fn check_environment_mapping(
+pub fn check_environment_mapping(
     policy: &J,
     mapping: &[(String, String)],
     mode: &str,
@@ -1620,7 +1620,7 @@ fn check_environment_mapping(
     ]))
 }
 
-fn check_environment(policy: &J, env: &J, mode: &str) -> R<J> {
+pub fn check_environment(policy: &J, env: &J, mode: &str) -> R<J> {
     let mapping = parse_env_mapping(env)?;
     check_environment_mapping(policy, &mapping, mode)
 }
@@ -1692,7 +1692,7 @@ fn owner_mode(value: Option<&J>) -> R<i64> {
     }
 }
 
-fn check_isolation(policy: &J, request: &J, mode: &str) -> R<J> {
+pub fn check_isolation(policy: &J, request: &J, mode: &str) -> R<J> {
     let mode = normalize_mode(mode)?;
     require(
         request.as_obj().is_some(),
@@ -2046,7 +2046,7 @@ fn disassemble_and_simulate(root: &Path, workdir: &Path, mode: &str) -> R<J> {
     ]))
 }
 
-fn run_firing_control(
+pub fn run_firing_control(
     root: &Path,
     workdir: &Path,
     mode: &str,

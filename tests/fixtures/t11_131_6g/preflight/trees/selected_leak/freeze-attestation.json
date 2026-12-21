@@ -1,0 +1,19 @@
+{
+  "emitters": {
+    "arm": {
+      "path": "emit",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  },
+  "freeze_commit": "cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d",
+  "freeze_tag": "cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d",
+  "manifest_path": "guard-manifest.json",
+  "manifest_sha256": "1031c86fff8d0c067d345deef7c66af738875acedc53b3b9d66605fb99709ce6",
+  "note": "test fixture",
+  "population_manifest_path": "harness-manifest.json",
+  "population_manifest_sha256": "2abedc5ae3f1a892b886c513cf3b5a37d1e1ef239ebb54539130505d46084d95",
+  "protocol": "tekmerion-freeze-attestation",
+  "source_commit": "cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d",
+  "tools_tree_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "version": 2
+}

@@ -1,0 +1,10 @@
+CHECK fixtures_summary: files=111 total_bytes=226087 max_bytes=108667 limit_bytes=8388608 over_limit=0 py_files=0
+CHECK selftest_missing_server_refusals: exact=true n=2
+CHECK sealed_clean_batch_parity: exact=true plan_cases=3 worker_plan_cases=8 descriptor_cases=6
+CHECK capture_binding_cases: exact=true n=7
+CHECK sealed_perf_gate_parity: exact=true candidate_refusals=10 decide_cases=6 tamper_cert_sha256=e96760bbfe72f86eac005916afd9888e724c42cc2715f82cadee68dc01b64ba5
+CHECK sealed_clean_image_parity: exact=true audit_cases=7 build_manifest_sha256=943691413a73db0ab5b6d4c8f7a1be50e1a281d55b08d20901d5457d36ce6861 build_meta_sha256=6f2e2dcdd8c6d9fad27cc253aebd16026572a1c75f08e02358931014ad30ccec
+CHECK sealed_clean_capture_parity: exact=true refusal_cases=7 plugin_source_sha256=618aea9169e6b2850ddd165305a6d4fda0dd3efdf49eb4da73c0d07900361fba
+CHECK sealed_preflight_parity: exact=true cases=6 commit=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d stamp_exact=true
+CHECK redteam_corpus_parity: counts_exact=true attacks=30 outcome_exact=30 excerpt_exact=29 excerpt_documented=1 deterministic_rerun=true committed_reports_unchanged=true
+CHECK redteam_pipeline_parity: counts_exact=true attacks=109 outcome_exact=109 excerpt_exact=108 excerpt_documented=1 deterministic_rerun=true committed_reports_unchanged=true

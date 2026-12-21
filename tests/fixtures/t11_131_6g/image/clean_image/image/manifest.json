@@ -1,0 +1,48 @@
+{
+  "allowlist_relative_path": "research/sealed/sealed-clean/allowlist.json",
+  "allowlist_sha256": "8e284bad4d62c7bee5f404e5eb036a5c1315a0b3ca4aee7ceea1a153a170562b",
+  "arch": "arm",
+  "construction": {
+    "development_session_deletion": false,
+    "mont_help_loaded": false
+  },
+  "dependency_closure": {},
+  "external_inputs": [],
+  "freeze_digest": "afe7578855e47b7d77ddcffef11871222847d9676e2af862ec249a8fc6d3f6b4",
+  "image_files": [
+    {
+      "bytes": 752,
+      "path": "allowlist.json",
+      "sha256": "8e284bad4d62c7bee5f404e5eb036a5c1315a0b3ca4aee7ceea1a153a170562b"
+    },
+    {
+      "bytes": 12,
+      "path": "lib/x25_prelude_arm.ml",
+      "sha256": "a54187587766ef4dc0565527679902a58bbba540d4a5efc3882b9c0d5a226bd2"
+    }
+  ],
+  "modules": [
+    "Hol_lib",
+    "X25_prelude_arm"
+  ],
+  "prohibited_environment_tokens": [
+    "Marshal.from_string"
+  ],
+  "prohibited_file_names": [
+    "TEKMERION_PRELOADED_IMAGE_MARKER"
+  ],
+  "prohibited_module_names": [
+    "Mont_help",
+    "mont_help",
+    "Dev_moduli"
+  ],
+  "prohibited_plugin_tokens": [
+    "Marshal.from_string"
+  ],
+  "protocol": "tekmerion-sealed-clean-image-manifest",
+  "runtime_external_modules": [],
+  "toolchain": {
+    "ocamlc": null
+  },
+  "version": 1
+}

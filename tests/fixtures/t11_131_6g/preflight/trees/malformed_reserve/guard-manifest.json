@@ -1,0 +1,8 @@
+{
+  "freeze_commit": "cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d",
+  "freeze_tag": "cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d",
+  "note": "test fixture",
+  "sealed_ids": [
+    "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+  ]
+}

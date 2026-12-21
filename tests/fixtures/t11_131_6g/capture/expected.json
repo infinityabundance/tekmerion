@@ -1,0 +1,37 @@
+{
+  "bad_task": {
+    "rc": 2,
+    "stderr": "sealed_clean_capture: refused: invalid-task-id:'bad task id!'\n",
+    "stdout": ""
+  },
+  "digest_mismatch": {
+    "rc": 3,
+    "stderr": "sealed_clean_capture: refused: object-digest-mismatch:91cce97fd0073f1c24e5aa2b64bb84eb138bf14ad7dcb55c7d99bfd3b137135e:3408acbcede8a598deaa74a3dda3156843bb4d5fe5f6821d4015299efd570433\n",
+    "stdout": ""
+  },
+  "extra_dev_moduli": {
+    "rc": 3,
+    "stderr": "sealed_clean_capture: refused: extra-module 'dev_moduli' is not in the sealed-clean allowlist (Mont_help/Dev_moduli can never be loaded in sealed-clean mode)\n",
+    "stdout": ""
+  },
+  "extra_mont_help": {
+    "rc": 3,
+    "stderr": "sealed_clean_capture: refused: extra-module 'mont_help' is not in the sealed-clean allowlist (Mont_help/Dev_moduli can never be loaded in sealed-clean mode)\n",
+    "stdout": ""
+  },
+  "forbidden_object": {
+    "rc": 3,
+    "stderr": "sealed_clean_capture: refused: object-malformed:magic\n",
+    "stdout": ""
+  },
+  "malformed_object": {
+    "rc": 3,
+    "stderr": "sealed_clean_capture: refused: object-malformed:truncated:7\n",
+    "stdout": ""
+  },
+  "missing_statement": {
+    "rc": 2,
+    "stderr": "sealed_clean_capture: statement not found: <ROOT>/nope.txt\n",
+    "stdout": ""
+  }
+}

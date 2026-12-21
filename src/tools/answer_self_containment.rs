@@ -791,12 +791,14 @@ pub fn check_answer_files(
     answer_path: &Path,
     query_path: &Path,
 ) -> Result<(Vec<String>, Json), Vec<String>> {
+    let empty_scanned = || Json::Obj(BTreeMap::new());
     let (library_symbols, _cfg) = match load_allowlist_cached(root) {
         Ok(value) => value,
         Err(error) => {
-            return Err(vec![format!(
-                "self_containment:allowlist-unavailable:{error}"
-            )]);
+            return Ok((
+                vec![format!("self_containment:allowlist-unavailable:{error}")],
+                empty_scanned(),
+            ));
         }
     };
     let answer_raw = match fs::read(answer_path) {
@@ -809,34 +811,56 @@ pub fn check_answer_files(
                     error.to_string()
                 })
                 .unwrap_or_else(|| error.to_string());
-            return Err(vec![format!(
-                "self_containment:answer-unreadable:{}:{reason}",
-                answer_path.display()
-            )]);
+            return Ok((
+                vec![format!(
+                    "self_containment:answer-unreadable:{}:{reason}",
+                    answer_path.display()
+                )],
+                empty_scanned(),
+            ));
         }
     };
     let query_raw = match fs::read(query_path) {
         Ok(bytes) => bytes,
         Err(error) => {
-            return Err(vec![format!(
-                "self_containment:query-unreadable:{}:{error}",
-                query_path.display()
-            )]);
+            return Ok((
+                vec![format!(
+                    "self_containment:query-unreadable:{}:{error}",
+                    query_path.display()
+                )],
+                empty_scanned(),
+            ));
         }
     };
     if answer_raw.contains(&0) {
-        return Err(vec!["self_containment:answer-binary-payload".to_string()]);
+        return Ok((
+            vec!["self_containment:answer-binary-payload".to_string()],
+            empty_scanned(),
+        ));
     }
     if query_raw.contains(&0) {
-        return Err(vec!["self_containment:query-binary-payload".to_string()]);
+        return Ok((
+            vec!["self_containment:query-binary-payload".to_string()],
+            empty_scanned(),
+        ));
     }
     let answer_text = match String::from_utf8(answer_raw) {
         Ok(text) => text,
-        Err(_) => return Err(vec!["self_containment:answer-not-utf8".to_string()]),
+        Err(_) => {
+            return Ok((
+                vec!["self_containment:answer-not-utf8".to_string()],
+                empty_scanned(),
+            ))
+        }
     };
     let query_text = match String::from_utf8(query_raw) {
         Ok(text) => text,
-        Err(_) => return Err(vec!["self_containment:query-not-utf8".to_string()]),
+        Err(_) => {
+            return Ok((
+                vec!["self_containment:query-not-utf8".to_string()],
+                empty_scanned(),
+            ))
+        }
     };
     let scanned = scan_answer(task, &answer_text, &query_text, &library_symbols);
     let mut problems = Vec::new();

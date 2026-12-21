@@ -1,0 +1,14 @@
+{
+  "arch": "arm",
+  "batch_id": "bad",
+  "jobs": [
+    {
+      "id": "a",
+      "task": "arm.x.X_CORRECT"
+    },
+    {
+      "id": "a",
+      "task": "arm.y.Y_CORRECT"
+    }
+  ]
+}

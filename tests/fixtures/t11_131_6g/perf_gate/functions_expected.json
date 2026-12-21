@@ -1,0 +1,177 @@
+{
+  "decide": {
+    "all_pass": {
+      "decision": {
+        "extra_failed": [],
+        "failed": [],
+        "missing": [],
+        "no_claim": [],
+        "ok": true,
+        "passed": [
+          "accepted_obligations_no_regressions",
+          "mathematical_conclusions_unchanged",
+          "certificate_validity_independently_checked",
+          "canonical_evidence_reproducible",
+          "permitted_dependencies_unchanged",
+          "sealed_information_flow_no_new_channels",
+          "task_isolation_preserved",
+          "contamination_tests_pass",
+          "cold_and_warm_benchmarks_reported",
+          "peak_memory_measured",
+          "improvement_statistically_supported",
+          "g3_soundness_obligations_preserved_or_strengthened"
+        ]
+      }
+    },
+    "extra_failed": {
+      "decision": {
+        "extra_failed": [
+          "x"
+        ],
+        "failed": [],
+        "missing": [],
+        "no_claim": [],
+        "ok": false,
+        "passed": [
+          "accepted_obligations_no_regressions",
+          "mathematical_conclusions_unchanged",
+          "certificate_validity_independently_checked",
+          "canonical_evidence_reproducible",
+          "permitted_dependencies_unchanged",
+          "sealed_information_flow_no_new_channels",
+          "task_isolation_preserved",
+          "contamination_tests_pass",
+          "cold_and_warm_benchmarks_reported",
+          "peak_memory_measured",
+          "improvement_statistically_supported",
+          "g3_soundness_obligations_preserved_or_strengthened"
+        ]
+      }
+    },
+    "failed_one": {
+      "decision": {
+        "extra_failed": [],
+        "failed": [
+          "certificate_validity_independently_checked"
+        ],
+        "missing": [],
+        "no_claim": [],
+        "ok": false,
+        "passed": [
+          "accepted_obligations_no_regressions",
+          "mathematical_conclusions_unchanged",
+          "canonical_evidence_reproducible",
+          "permitted_dependencies_unchanged",
+          "sealed_information_flow_no_new_channels",
+          "task_isolation_preserved",
+          "contamination_tests_pass",
+          "cold_and_warm_benchmarks_reported",
+          "peak_memory_measured",
+          "improvement_statistically_supported",
+          "g3_soundness_obligations_preserved_or_strengthened"
+        ]
+      }
+    },
+    "missing_one": {
+      "decision": {
+        "extra_failed": [],
+        "failed": [],
+        "missing": [
+          "peak_memory_measured"
+        ],
+        "no_claim": [],
+        "ok": false,
+        "passed": [
+          "accepted_obligations_no_regressions",
+          "mathematical_conclusions_unchanged",
+          "certificate_validity_independently_checked",
+          "canonical_evidence_reproducible",
+          "permitted_dependencies_unchanged",
+          "sealed_information_flow_no_new_channels",
+          "task_isolation_preserved",
+          "contamination_tests_pass",
+          "cold_and_warm_benchmarks_reported",
+          "improvement_statistically_supported",
+          "g3_soundness_obligations_preserved_or_strengthened"
+        ]
+      }
+    },
+    "no_claim_ok": {
+      "decision": {
+        "extra_failed": [],
+        "failed": [],
+        "missing": [],
+        "no_claim": [
+          "improvement_statistically_supported"
+        ],
+        "ok": true,
+        "passed": [
+          "accepted_obligations_no_regressions",
+          "mathematical_conclusions_unchanged",
+          "certificate_validity_independently_checked",
+          "canonical_evidence_reproducible",
+          "permitted_dependencies_unchanged",
+          "sealed_information_flow_no_new_channels",
+          "task_isolation_preserved",
+          "contamination_tests_pass",
+          "cold_and_warm_benchmarks_reported",
+          "peak_memory_measured",
+          "g3_soundness_obligations_preserved_or_strengthened"
+        ]
+      }
+    },
+    "no_claim_wrong_field": {
+      "decision": {
+        "extra_failed": [],
+        "failed": [
+          "peak_memory_measured"
+        ],
+        "missing": [],
+        "no_claim": [],
+        "ok": false,
+        "passed": [
+          "accepted_obligations_no_regressions",
+          "mathematical_conclusions_unchanged",
+          "certificate_validity_independently_checked",
+          "canonical_evidence_reproducible",
+          "permitted_dependencies_unchanged",
+          "sealed_information_flow_no_new_channels",
+          "task_isolation_preserved",
+          "contamination_tests_pass",
+          "cold_and_warm_benchmarks_reported",
+          "improvement_statistically_supported",
+          "g3_soundness_obligations_preserved_or_strengthened"
+        ]
+      }
+    }
+  },
+  "field_errors": {
+    "field_no_claim_empty_reason": "GateError:no-claim requires claim=null and a non-empty reason",
+    "field_no_claim_with_claim": "GateError:no-claim requires claim=null and a non-empty reason",
+    "field_pass_invalid": "GateError:invalid gate field status 'bogus'"
+  },
+  "median": {
+    "1.0,4.0,2.0,3.0": 2.5,
+    "3.0,1.0,2.0": 2.0,
+    "5.0": 5.0
+  },
+  "sign_test": {
+    "0,0": {
+      "n": 0,
+      "p": 1.0
+    },
+    "11,0": {
+      "n": 11,
+      "p": 0.0009765625
+    },
+    "3,7": {
+      "n": 10,
+      "p": 0.34375
+    },
+    "5,5": {
+      "n": 10,
+      "p": 1.0
+    }
+  },
+  "tamper_cert_sha256": "e96760bbfe72f86eac005916afd9888e724c42cc2715f82cadee68dc01b64ba5"
+}

@@ -591,7 +591,7 @@ fn role_get<'a>(role: &'a Json, key: &str) -> &'a str {
     role.get_str(key).unwrap_or("")
 }
 
-fn validate_checked_verdict(
+pub fn validate_checked_verdict(
     result: RoleResult,
     role: &Json,
     text: &str,

@@ -1,0 +1,21 @@
+{
+  "protocol": "tekmerion-sealed",
+  "sealed_guard": {
+    "freeze_attestation": "freeze-attestation.json",
+    "freeze_tag": "staging",
+    "manifest": "guard-manifest.json"
+  },
+  "synthetic": false,
+  "tasks": [
+    {
+      "arch": "arm",
+      "object_path": "object.o",
+      "object_sha256": "bfc01a8b982dd6298bf9f3dc4b8f107453ce037fae8ede43c4cde9f789475d5e",
+      "statement_path": "query.txt",
+      "statement_sha256": "217be582aec4aba2071a41587f2aa8a0b421233b24e08db7b7f8a3a999071320",
+      "status": "invalid_spec",
+      "task": "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+    }
+  ],
+  "version": 1
+}

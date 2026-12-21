@@ -1,0 +1,9 @@
+{
+  "schema": "tekmerion.sealed-reserve.v1",
+  "seed": "fixture seed",
+  "sha256": "d1e24f93c993e9cded7fe7a29d8ccc9bd14520d5400e0625ee9786ac42fcc7e9",
+  "size": 1,
+  "tasks": [
+    "arm.bignum_reserve_fixture.BIGNUM_RESERVE_FIXTURE_CORRECT"
+  ]
+}

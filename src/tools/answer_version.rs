@@ -173,7 +173,16 @@ fn first_field(node: &Json, doc: &Json, names: &[&str]) -> Option<Json> {
 pub fn parse_adjudication_record(path: &Path) -> Result<Json, String> {
     let bytes = fs::read(path).map_err(|error| format!("{error}"))?;
     let text = String::from_utf8(bytes).map_err(|error| format!("{error}"))?;
-    let doc = json::parse_exact(text.as_bytes())?;
+    let doc = match json::parse_exact(text.as_bytes()) {
+        Ok(doc) => doc,
+        Err(error) => {
+            if let Some(rest) = error.strip_prefix("duplicate object key ") {
+                let key = rest.trim_matches('"');
+                return Err(format!("duplicate JSON key '{key}'"));
+            }
+            return Err(error);
+        }
+    };
     let mut node = &doc;
     for key in ["adjudication", "verdict", "record"] {
         if let Some(inner) = doc.get(key) {

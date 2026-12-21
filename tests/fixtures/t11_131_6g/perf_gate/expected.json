@@ -1,0 +1,54 @@
+{
+  "candidates": {
+    "cap_32": {
+      "rc": 2,
+      "stderr": "sealed_perf_gate: refused: candidate cap_gb must be 16\n",
+      "stdout": ""
+    },
+    "dev_mode": {
+      "rc": 2,
+      "stderr": "sealed_perf_gate: refused: gate candidate must run in sealed mode\n",
+      "stdout": ""
+    },
+    "missing_field": {
+      "rc": 2,
+      "stderr": "sealed_perf_gate: refused: candidate cap_gb must be 16\n",
+      "stdout": ""
+    },
+    "parallel": {
+      "rc": 2,
+      "stderr": "sealed_perf_gate: refused: candidate must declare a single heavy process\n",
+      "stdout": ""
+    },
+    "same_mode": {
+      "rc": 2,
+      "stderr": "sealed_perf_gate: refused: optimized_mode and baseline_mode must differ\n",
+      "stdout": ""
+    },
+    "samples_2": {
+      "rc": 2,
+      "stderr": "sealed_perf_gate: refused: samples must be >= 3 for a paired sign test\n",
+      "stdout": ""
+    },
+    "system_missing": {
+      "rc": 2,
+      "stderr": "sealed_perf_gate: refused: candidate system file missing: does/not/exist.system\n",
+      "stdout": ""
+    },
+    "tool_etc": {
+      "rc": 2,
+      "stderr": "sealed_perf_gate: refused: candidate path tool must be repository-relative\n",
+      "stdout": ""
+    },
+    "unknown_kind": {
+      "rc": 2,
+      "stderr": "sealed_perf_gate: refused: unsupported candidate kind 'other'\n",
+      "stdout": ""
+    },
+    "wrong_protocol": {
+      "rc": 2,
+      "stderr": "sealed_perf_gate: refused: candidate protocol must be 'tekmerion.sealed-performance-gate-candidate/v1', got 'wrong'\n",
+      "stdout": ""
+    }
+  }
+}

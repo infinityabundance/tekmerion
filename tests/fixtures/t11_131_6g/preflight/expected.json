@@ -1,0 +1,122 @@
+{
+  "cases": {
+    "allow_leak": {
+      "rc": 2,
+      "stderr": "",
+      "stdout": "PREFLIGHT CHECK blindness OK selected_tasks_named=[] op_tokens_named=[demont] unrelaxed_tasks_named=[] relaxation_recorded=true relaxed_task_ids=[] relaxed_ops=[demont] relaxation_kinds=[] corpus=<ROOT>/research/receipts\nPREFLIGHT CHECK freeze_identity OK freeze_tag=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d resolved=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d source_commit=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d\nPREFLIGHT CHECK jail_selftest OK rc=0 command=/bin/true\nPREFLIGHT CHECK digest_pins OK manifest=2abedc5ae3f1a892b886c513cf3b5a37d1e1ef239ebb54539130505d46084d95 guard=1031c86fff8d0c067d345deef7c66af738875acedc53b3b9d66605fb99709ce6 freeze=fd1d7c31efdb9b1dd1b94a719507c93939fa8a416b86fba836e2c9edacd13756 attestation=9c0d736755dd609296aae6cb7c0281e4122bc0faeb2db577ad58f6bf10ae34c1\nPREFLIGHT CHECK reserve FAIL reserve=1 selected=1 spent_sources=1 leaks=1\nPREFLIGHT FAIL reason=reserve: reserve id in <ROOT>/research/axis-a/disclosed-development-allowlist.json: arm.bignum_reserve_fixture.BIGNUM_RESERVE_FIXTURE_CORRECT\n"
+    },
+    "branch_tag": {
+      "rc": 2,
+      "stderr": "",
+      "stdout": "PREFLIGHT CHECK blindness OK selected_tasks_named=[] op_tokens_named=[demont] unrelaxed_tasks_named=[] relaxation_recorded=true relaxed_task_ids=[] relaxed_ops=[demont] relaxation_kinds=[] corpus=<ROOT>/research/receipts\nPREFLIGHT CHECK freeze_identity FAIL freeze_tag=staging resolved=None source_commit=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d\nPREFLIGHT CHECK jail_selftest OK rc=0 command=/bin/true\nPREFLIGHT CHECK digest_pins OK manifest=18a8f4b027cee6aa59293d7f0d6fae64cb3d4e892822ba75bf72c34c629b299f guard=776613b15c07234c0f87967bee530161c59755c092ab8bda1f0df15138c49f7a freeze=fd1d7c31efdb9b1dd1b94a719507c93939fa8a416b86fba836e2c9edacd13756 attestation=4540f692217e532198d8fe87fc538507fb381db2bb641492d33ed60445152f79\nPREFLIGHT CHECK reserve OK reserve=1 selected=1 spent_sources=1 leaks=0\nPREFLIGHT FAIL reason=freeze_identity: guard_manifest.freeze_tag='staging' is a branch name; manifest.sealed_guard.freeze_tag='staging' is a branch name\n"
+    },
+    "malformed_reserve": {
+      "rc": 2,
+      "stderr": "",
+      "stdout": "PREFLIGHT CHECK blindness OK selected_tasks_named=[] op_tokens_named=[demont] unrelaxed_tasks_named=[] relaxation_recorded=true relaxed_task_ids=[] relaxed_ops=[demont] relaxation_kinds=[] corpus=<ROOT>/research/receipts\nPREFLIGHT CHECK freeze_identity OK freeze_tag=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d resolved=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d source_commit=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d\nPREFLIGHT CHECK jail_selftest OK rc=0 command=/bin/true\nPREFLIGHT CHECK digest_pins OK manifest=2abedc5ae3f1a892b886c513cf3b5a37d1e1ef239ebb54539130505d46084d95 guard=1031c86fff8d0c067d345deef7c66af738875acedc53b3b9d66605fb99709ce6 freeze=fd1d7c31efdb9b1dd1b94a719507c93939fa8a416b86fba836e2c9edacd13756 attestation=9c0d736755dd609296aae6cb7c0281e4122bc0faeb2db577ad58f6bf10ae34c1\nPREFLIGHT CHECK reserve FAIL reserve=0 selected=1 spent_sources=1 leaks=0\nPREFLIGHT FAIL reason=reserve: reserve schema is 'wrong', expected 'tekmerion.sealed-reserve.v1'; reserve tasks must be a non-empty list of non-empty strings; reserve size None does not match 0 task ids; reserve sha256 None does not match the task list ''\n"
+    },
+    "ok": {
+      "rc": 0,
+      "stamp_normalized": {
+        "checks": {
+          "blindness": {
+            "corpus": "<ROOT>/research/receipts",
+            "failures": [],
+            "ok": true,
+            "ops_source": "blindness_check",
+            "relaxation_recorded": true,
+            "relaxed_ops": [
+              "demont"
+            ],
+            "relaxed_task_ids": [],
+            "selected_ops_named": [
+              "demont"
+            ],
+            "selected_task_ids_named": [],
+            "selected_task_ids_relaxed": [],
+            "selected_task_ids_unrelaxed": [],
+            "task_relaxation_entries": []
+          },
+          "digest_pins": {
+            "computed": {
+              "attestation": "9c0d736755dd609296aae6cb7c0281e4122bc0faeb2db577ad58f6bf10ae34c1",
+              "freeze": "fd1d7c31efdb9b1dd1b94a719507c93939fa8a416b86fba836e2c9edacd13756",
+              "guard": "1031c86fff8d0c067d345deef7c66af738875acedc53b3b9d66605fb99709ce6",
+              "manifest": "2abedc5ae3f1a892b886c513cf3b5a37d1e1ef239ebb54539130505d46084d95"
+            },
+            "failures": [],
+            "manifest_key": "harness_manifest_sha256",
+            "ok": true
+          },
+          "freeze_identity": {
+            "attestation": "<ROOT>/freeze-attestation.json",
+            "failures": [],
+            "freeze_commit": "cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d",
+            "ok": true,
+            "refs": [
+              {
+                "value": "cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d",
+                "where": "guard_manifest.freeze_tag"
+              },
+              {
+                "value": "cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d",
+                "where": "manifest.sealed_guard.freeze_tag"
+              }
+            ],
+            "resolved_commit": "cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d",
+            "source_commit": "cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d"
+          },
+          "jail_selftest": {
+            "command": [
+              "/bin/true"
+            ],
+            "ok": true,
+            "rc": 0,
+            "tail": []
+          },
+          "reserve": {
+            "failures": [],
+            "leaks": {},
+            "ok": true,
+            "reserve_path": "<ROOT>/research/axis-a/sealed-reserve.json",
+            "reserve_size": 1,
+            "selected_count": 1,
+            "spent_sources": {
+              "<ROOT>/research/axis-a/disclosed-development-allowlist.json": 0
+            }
+          }
+        },
+        "digests": {
+          "freeze_attestation": "9c0d736755dd609296aae6cb7c0281e4122bc0faeb2db577ad58f6bf10ae34c1",
+          "frozen_json": "fd1d7c31efdb9b1dd1b94a719507c93939fa8a416b86fba836e2c9edacd13756",
+          "guard_manifest": "1031c86fff8d0c067d345deef7c66af738875acedc53b3b9d66605fb99709ce6",
+          "manifest": "2abedc5ae3f1a892b886c513cf3b5a37d1e1ef239ebb54539130505d46084d95",
+          "manifest_key": "harness_manifest_sha256"
+        },
+        "failures": [],
+        "freeze": "<ROOT>/frozen.json",
+        "guards": "<ROOT>/guard-manifest.json",
+        "manifest": "<ROOT>/harness-manifest.json",
+        "ok": true,
+        "preregistration": "<ROOT>/preregistration.json",
+        "protocol": "tekmerion-sealed-preflight",
+        "receipts_at": null,
+        "task": "T11.99.1",
+        "version": 1
+      },
+      "stderr": "",
+      "stdout": "PREFLIGHT CHECK blindness OK selected_tasks_named=[] op_tokens_named=[demont] unrelaxed_tasks_named=[] relaxation_recorded=true relaxed_task_ids=[] relaxed_ops=[demont] relaxation_kinds=[] corpus=<ROOT>/research/receipts\nPREFLIGHT CHECK freeze_identity OK freeze_tag=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d resolved=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d source_commit=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d\nPREFLIGHT CHECK jail_selftest OK rc=0 command=/bin/true\nPREFLIGHT CHECK digest_pins OK manifest=2abedc5ae3f1a892b886c513cf3b5a37d1e1ef239ebb54539130505d46084d95 guard=1031c86fff8d0c067d345deef7c66af738875acedc53b3b9d66605fb99709ce6 freeze=fd1d7c31efdb9b1dd1b94a719507c93939fa8a416b86fba836e2c9edacd13756 attestation=9c0d736755dd609296aae6cb7c0281e4122bc0faeb2db577ad58f6bf10ae34c1\nPREFLIGHT CHECK reserve OK reserve=1 selected=1 spent_sources=1 leaks=0\nPREFLIGHT OK\n"
+    },
+    "selected_leak": {
+      "rc": 2,
+      "stderr": "",
+      "stdout": "PREFLIGHT CHECK blindness OK selected_tasks_named=[] op_tokens_named=[demont] unrelaxed_tasks_named=[] relaxation_recorded=true relaxed_task_ids=[] relaxed_ops=[demont] relaxation_kinds=[] corpus=<ROOT>/research/receipts\nPREFLIGHT CHECK freeze_identity OK freeze_tag=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d resolved=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d source_commit=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d\nPREFLIGHT CHECK jail_selftest OK rc=0 command=/bin/true\nPREFLIGHT CHECK digest_pins OK manifest=2abedc5ae3f1a892b886c513cf3b5a37d1e1ef239ebb54539130505d46084d95 guard=1031c86fff8d0c067d345deef7c66af738875acedc53b3b9d66605fb99709ce6 freeze=fd1d7c31efdb9b1dd1b94a719507c93939fa8a416b86fba836e2c9edacd13756 attestation=9c0d736755dd609296aae6cb7c0281e4122bc0faeb2db577ad58f6bf10ae34c1\nPREFLIGHT CHECK reserve FAIL reserve=1 selected=1 spent_sources=1 leaks=1\nPREFLIGHT FAIL reason=reserve: reserve id in selected_population: arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT\n"
+    },
+    "unrecorded_relaxation": {
+      "rc": 2,
+      "stderr": "",
+      "stdout": "PREFLIGHT CHECK blindness FAIL selected_tasks_named=[] op_tokens_named=[demont] unrelaxed_tasks_named=[] relaxation_recorded=false relaxed_task_ids=[] relaxed_ops=[] relaxation_kinds=[] corpus=<ROOT>/research/receipts\nPREFLIGHT CHECK freeze_identity OK freeze_tag=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d resolved=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d source_commit=cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d\nPREFLIGHT CHECK jail_selftest OK rc=0 command=/bin/true\nPREFLIGHT CHECK digest_pins OK manifest=2abedc5ae3f1a892b886c513cf3b5a37d1e1ef239ebb54539130505d46084d95 guard=1031c86fff8d0c067d345deef7c66af738875acedc53b3b9d66605fb99709ce6 freeze=fd1d7c31efdb9b1dd1b94a719507c93939fa8a416b86fba836e2c9edacd13756 attestation=9c0d736755dd609296aae6cb7c0281e4122bc0faeb2db577ad58f6bf10ae34c1\nPREFLIGHT CHECK reserve OK reserve=1 selected=1 spent_sources=1 leaks=0\nPREFLIGHT FAIL reason=blindness: selected op token(s) named without a recorded relaxation: demont\n"
+    }
+  },
+  "commit": "cc1fb7b4e5ef77b3a97a5d810378ceb45a66110d"
+}

@@ -1,0 +1,20 @@
+{
+  "bytes": 11653,
+  "kwargs": {
+    "answer_text": "REFL_TAC\n",
+    "arch": "arm",
+    "derive_inline": true,
+    "exec_ctor": "ARM_MK_EXEC_RULE",
+    "exec_name": "BIGNUM_ADD_EXEC",
+    "extra_modules": [
+      "x25_bignum_defs"
+    ],
+    "mc_name": "bignum_add_mc",
+    "object_abs": "/tmp/object.o",
+    "setup_stub": "/tmp/setup.stub",
+    "statement_text": "`!x. x = x`",
+    "theorem": "BIGNUM_ADD_CORRECT",
+    "trim_name": ""
+  },
+  "sha256": "618aea9169e6b2850ddd165305a6d4fda0dd3efdf49eb4da73c0d07900361fba"
+}

@@ -1,0 +1,6 @@
+{
+  "decision": "fixture under research/receipts/",
+  "spent": {
+    "arm.bignum_reserve_fixture.BIGNUM_RESERVE_FIXTURE_CORRECT": "leaked"
+  }
+}
