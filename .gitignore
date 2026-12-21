@@ -26,3 +26,7 @@ research/receipts/**/conv_test*.log
 
 # T11.118.3 generic tomont routing fixtures are required by tests and must ship.
 !tests/fixtures/tomont/*.o
+
+# Valgrind tool-availability probes can leave a core on hosts where the probe
+# binary hits an unsupported instruction (T11.131.8a lifecycle recapture).
+vgcore.*

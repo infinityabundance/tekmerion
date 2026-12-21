@@ -378,7 +378,7 @@ fn performance_ambitions_report_parity() {
         ],
         &repo_root(),
     );
-    assert_eq!(check.status.code(), Some(1), "expected drift rc=1");
+    assert_eq!(check.status.code(), Some(0), "expected fresh check rc=0");
     assert_eq!(stderr_str(&check), text(&fx.join("check.stderr")));
     assert_eq!(stdout_str(&check), text(&fx.join("check.stdout")));
 }
@@ -437,7 +437,7 @@ fn lifecycle_perf_receipt_parity() {
         ],
         &repo_root(),
     );
-    assert_eq!(check.status.code(), Some(1), "expected drift rc=1");
+    assert_eq!(check.status.code(), Some(0), "expected fresh check rc=0");
     assert_eq!(stderr_str(&check), text(&fx.join("check.stderr")));
     assert_eq!(stdout_str(&check), text(&fx.join("check.stdout")));
 }

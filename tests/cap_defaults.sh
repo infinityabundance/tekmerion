@@ -48,12 +48,14 @@ else
   no "syntax: tools/mem_guard.sh (sh -n)"
 fi
 
-for f in tools/sealed_bench.py tools/re_adjudicate.py \
-  tools/bound_observation_from_capture.py tools/go_addmulvvw_freeze_gate.py; do
-  if python3 -c 'import sys; compile(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1], "exec")' "$f" 2>/dev/null; then
-    ok "syntax: $f"
+# The four prototypes are native Rust binaries now (T11.131.8a); check the
+# Rust sources exist instead of parsing Python source with a Python runtime.
+for f in src/bin/sealed_bench.rs src/bin/re_adjudicate.rs \
+  src/bin/bound_observation.rs src/bin/go_addmulvvw_freeze_gate.rs; do
+  if [ -f "$f" ]; then
+    ok "native source: $f"
   else
-    no "syntax: $f"
+    no "native source missing: $f"
   fi
 done
 

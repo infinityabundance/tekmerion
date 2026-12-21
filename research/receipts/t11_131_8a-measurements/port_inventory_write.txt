@@ -1,0 +1,4 @@
+cap.sh: preflight memory available_gb=56 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+PORT_INVENTORY_WRITE_OK files=322 bytes=9163054 lines=222794 json_bytes=468385 markdown_bytes=50913
+wrote ./research/rust-port-inventory.json and ./research/rust-port-inventory.md
+cap.sh: group=284923 rc=0 sampled_group_peak_rss_kb=7236 max_process_vmhwm_kb=8392 elapsed_s=1.194

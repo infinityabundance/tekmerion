@@ -70,7 +70,7 @@ for a in "${ARCHES[@]}"; do
   fi
   mkdir -p "$OUT"
   LOG="$OUT/.${a}.image_build.log"
-  python3 "$ROOT/tools/sealed_clean_image.py" build \
+  "$ROOT/tools/run_native.sh" "$ROOT" sealed_clean_image build \
     --arch "$a" --out "$WORK" --meta-out "$WORK/build/sealed_clean_meta.ml" \
     --hol-light-dir "$H" --approved-lib-dir "$G" > "$LOG"
   mkdir -p "$WORK/build" "$WORK/bin"
@@ -108,7 +108,7 @@ for a in "${ARCHES[@]}"; do
     exit 1
   }
 
-  python3 "$ROOT/tools/sealed_clean_image.py" audit \
+  "$ROOT/tools/run_native.sh" "$ROOT" sealed_clean_image audit \
     --image "$WORK/image" --meta "$WORK/build/sealed_clean_meta.ml" \
     > "$WORK/build/audit.log"
   cat "$WORK/build/audit.log"

@@ -80,7 +80,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20) | 14 | 11 | 3 | 0 | 0 | 14 |
 | T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20) | 8 | 8 | 0 | 0 | 0 | 8 |
 | T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20) | 9 | 7 | 2 | 0 | 0 | 9 |
-| T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 2 | 2 | 0 | 0 | 0 | 2 |
+| T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 2 | 2 | 0 | 1 | 0 | 1 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -216,9 +216,9 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 #### T11.131 — Rust port of all Python tooling (review intake 2026-12-20)
 
-- **T11.131.8 (P0; [ ] todo)** Port Python tests and remove Python runtime/tooling. Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or retired where superseded by Rust parity tests; convert shell hooks/scripts that invoke Python to Rust binaries; then delete Python modules only after a dependency scan proves no live callers; add a lint/CI gate refusing new `.py` files and Python invocations in production scripts
-  - **Acceptance:** zero production Python runtime dependencies + passing Rust tests + deletion ledger/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
+- **T11.131.8 (P0; [~] in-progress)** Port Python tests and remove Python runtime/tooling. Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or retired where superseded by Rust parity tests; convert shell hooks/scripts that invoke Python to Rust binaries; then delete Python modules only after a dependency scan proves no live callers; add a lint/CI gate refusing new `.py` files and Python invocations in production scripts
+  - **Acceptance:** zero production Python runtime dependencies + passing Rust tests + deletion ledger/receipt; pushed/mirrored. *Progress (8a, receipt `research/receipts/t11_131_8a-hooks-migration-test-port.md`):* live hooks/scripts migrated to native Rust + `tools/run_native.sh`; native `python_runtime_gate` (16 exact inline-Python exceptions) and `script_support`; 15 Python test files ported to 103 Rust tests; inventory `237 ported / 85 pending`; remaining: 85 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, then deletion ledger and final `.py` removal.
+  - **Latest progress:** *Progress (8a, receipt `research/receipts/t11_131_8a-hooks-migration-test-port.md`):* live hooks/scripts migrated to native Rust + `tools/run_native.sh`; native `python_runtime_gate` (16 exact inline-Python exceptions) and `script_support`; 15 Python test files ported to 103 Rust tests; inventory `237 ported / 85 pending`; remaining: 85 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, then deletion ledger and final `.py` removal.
 
 - **T11.131.9 (P0; [ ] todo)** Port verification and regression gates. For each ported subsystem compare Rust vs Python outputs byte-for-byte on fixtures (generated while Python still exists), preserve deterministic ordering, refusal classes and exit codes; benchmark parity; run full Rust test suite with `tools/cap.sh` and offline cargo settings
   - **Acceptance:** parity matrix/ benchmarks/tests/receipt; pushed/mirrored.

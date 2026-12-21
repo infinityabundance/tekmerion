@@ -136,7 +136,7 @@ if [ -n "$manifest" ]; then
     echo "sealed_readbarrier: cannot create a temporary file for manifest decoding" >&2
     exit 4
   }
-  if ! python3 "$ROOT/tools/validate_barrier_manifest.py" --nul "$manifest_abs" > "$manifest_tmp"; then
+  if ! "$ROOT/tools/run_native.sh" "$ROOT" validate_barrier_manifest --nul "$manifest_abs" > "$manifest_tmp"; then
     rm -f "$manifest_tmp"
     exit 2
   fi
@@ -234,50 +234,13 @@ RB_DENY="$(for d in "${denies[@]:-}"; do [ -n "$d" ] && realpath_m "$d"; done | 
 RB_SYSTEM_BINDS="$(for b in "${system_binds[@]:-}"; do [ -n "$b" ] && printf '%s\n' "$b"; done | sort -u)"
 export RB_ALLOW RB_ALLOW_RW RB_DENY RB_SYSTEM_BINDS RB_MANIFEST="$manifest_abs" \
   RB_MANIFEST_SHA="$manifest_sha" RB_BWRAP="$BWRAP_BIN" RB_BWRAP_SHA="$BWRAP_SHA"
-if ! python3 - "$log" "$cwd" "$*" <<'PY'
-import json, os, sys, time
-
-def lines(name):
-    return [x for x in os.environ.get(name, "").split("\n") if x]
-
-def maybe(name):
-    value = os.environ.get(name, "")
-    return value if value else None
-
-log, cwd, command = sys.argv[1], sys.argv[2], sys.argv[3]
-now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-json.dump(
-    {
-        "barrier": "bubblewrap",
-        "bwrap": os.environ.get("RB_BWRAP", ""),
-        "bwrap_sha256": os.environ.get("RB_BWRAP_SHA", ""),
-        "cwd": cwd,
-        "command": command,
-        "allow": lines("RB_ALLOW"),
-        "allow_rw": lines("RB_ALLOW_RW"),
-        "deny": lines("RB_DENY"),
-        "system_binds": lines("RB_SYSTEM_BINDS"),
-        "manifest": maybe("RB_MANIFEST"),
-        "manifest_sha256": maybe("RB_MANIFEST_SHA"),
-        "launched_utc": now,
-        "utc": now,
-    },
-    open(log, "w"),
-    indent=1,
-    sort_keys=True,
-)
-open(log, "a").write("\n")
-PY
-then
+if ! "$ROOT/tools/run_native.sh" "$ROOT" script_support barrier-log init \
+    --log "$log" --cwd "$cwd" --command "$*"; then
   echo "sealed_readbarrier: could not write barrier log $log (command not run)" >&2
   exit 4
 fi
 # The log must parse before the command is allowed to run.
-if ! python3 - "$log" <<'PY'
-import json, sys
-json.load(open(sys.argv[1]))
-PY
-then
+if ! "$ROOT/tools/run_native.sh" "$ROOT" script_support barrier-log validate --log "$log"; then
   echo "sealed_readbarrier: barrier log $log is not valid JSON (command not run)" >&2
   exit 4
 fi
@@ -289,14 +252,8 @@ if "$BWRAP" "${args[@]}"; then
 else
   rc=$?
 fi
-if ! python3 - "$log" "$rc" <<'PY'
-import json, sys
-path, rc = sys.argv[1], int(sys.argv[2])
-doc = json.load(open(path))
-doc["exit_status"] = rc
-open(path, "w").write(json.dumps(doc, indent=1, sort_keys=True) + "\n")
-PY
-then
+if ! "$ROOT/tools/run_native.sh" "$ROOT" script_support barrier-log set-exit \
+    --log "$log" --rc "$rc"; then
   echo "sealed_readbarrier: could not record exit_status $rc in barrier log $log" >&2
   if [ "$rc" -ne 0 ]; then exit "$rc"; fi
   exit 4

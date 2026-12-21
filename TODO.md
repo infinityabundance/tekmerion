@@ -1163,7 +1163,7 @@ Python must be ported to Rust. No new Python is permitted; T11.130 must be
 implemented in Rust. Port in dependency order, preserve behaviour/exit codes/
 schemas, add Rust tests, and remove Python only after its callers are ported.
 
-- [ ] **T11.131.8 (P0) Port Python tests and remove Python runtime/tooling.**
+- [~] **T11.131.8 (P0) Port Python tests and remove Python runtime/tooling.**
   Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or
   retired where superseded by Rust parity tests; convert shell hooks/scripts
   that invoke Python to Rust binaries; then delete Python modules only after a
@@ -1171,6 +1171,13 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   `.py` files and Python invocations in production scripts. *Acceptance:* zero
   production Python runtime dependencies + passing Rust tests + deletion
   ledger/receipt; pushed/mirrored.
+  *Progress (8a, receipt `research/receipts/t11_131_8a-hooks-migration-test-port.md`):*
+  live hooks/scripts migrated to native Rust + `tools/run_native.sh`; native
+  `python_runtime_gate` (16 exact inline-Python exceptions) and
+  `script_support`; 15 Python test files ported to 103 Rust tests; inventory
+  `237 ported / 85 pending`; remaining: 85 Python tests, 11 Rust tests still
+  spawning `python3`, 16 inline-Python exceptions, then deletion ledger and
+  final `.py` removal.
 
 - [ ] **T11.131.9 (P0) Port verification and regression gates.** For each
   ported subsystem compare Rust vs Python outputs byte-for-byte on fixtures

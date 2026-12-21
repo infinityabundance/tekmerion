@@ -1,0 +1,85 @@
+dev/assurance_lifecycle/test_lifecycle.py	tests/dev_assurance_lifecycle_test_lifecycle.rs	T11.131.8	P0	Python test under dev/; port to Rust tests
+dev/dsfb_discovery/test_discovery.py	tests/dev_dsfb_discovery_test_discovery.rs	T11.131.8	P0	Python test under dev/; port to Rust tests
+dev/e2e_demo/test_demo.py	tests/dev_e2e_demo_test_demo.rs	T11.131.8	P0	Python test under dev/; port to Rust tests
+dev/invariant_placement/test_placement.py	tests/dev_invariant_placement_test_placement.rs	T11.131.8	P0	Python test under dev/; port to Rust tests
+dev/test_failure_store.py	tests/dev_test_failure_store.rs	T11.131.8	P0	Python test under dev/; port to Rust tests
+dev/test_research_scheduler.py	tests/dev_test_research_scheduler.rs	T11.131.8	P0	Python test under dev/; port to Rust tests
+dev/test_tekmerion_api.py	tests/dev_test_tekmerion_api.rs	T11.131.8	P0	Python test under dev/; port to Rust tests
+dev/todo_tracker/test_tracker.py	tests/dev_todo_tracker_test_tracker.rs	T11.131.8	P0	Python test under dev/; port to Rust tests
+dev/todo_tracker/tests/test_tracker.py	tests/dev_todo_tracker_tests_test_tracker.rs	T11.131.8	P0	Python test under dev/; port to Rust tests
+tests/bound_observation_fixture.py	tests/bound_observation_fixture.rs	T11.131.8	P0	Python test support fixture; port to Rust
+tests/fixtures/sealed/synthetic_compiler.py	tests/fixtures/fixtures_sealed_synthetic_compiler.rs	T11.131.8	P0	Python test fixture; port to a Rust test fixture without Python
+tests/test_acceleration_policy.py	tests/test_acceleration_policy.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_answer_version.py	tests/test_answer_version.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_arith_boundary.py	tests/test_arith_boundary.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_attempt_budget.py	tests/test_attempt_budget.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_bounded_parallel.py	tests/test_bounded_parallel.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_bridge_cache_retention.py	tests/test_bridge_cache_retention.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_bridge_fwd_cert.py	tests/test_bridge_fwd_cert.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_cap_rss.py	tests/test_cap_rss.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_cargo_guard.py	tests/test_cargo_guard.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_concrete_counterexample.py	tests/test_concrete_counterexample.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_coverage_frontier.py	tests/test_coverage_frontier.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_current_evidence_certificate_join.py	tests/test_current_evidence_certificate_join.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_dependency_closure.py	tests/test_dependency_closure.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_dev_jail.py	tests/test_dev_jail.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_doctrine_progress.py	tests/test_doctrine_progress.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_dsfb_discovery.py	tests/test_dsfb_discovery.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_engine_prediction.py	tests/test_engine_prediction.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_evidence_source_identity.py	tests/test_evidence_source_identity.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_evidence_store.py	tests/test_evidence_store.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_failed_construction_benchmark.py	tests/test_failed_construction_benchmark.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_failure_memory.py	tests/test_failure_memory.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_generic_width_instantiation.py	tests/test_generic_width_instantiation.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_hf_direct_sync.py	tests/test_hf_direct_sync.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_incremental_dsfb.py	tests/test_incremental_dsfb.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_instruction_sim_cache.py	tests/test_instruction_sim_cache.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_lemma_cache.py	tests/test_lemma_cache.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_lifecycle_perf_receipt.py	tests/test_lifecycle_perf_receipt.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_linear_bound_cert.py	tests/test_linear_bound_cert.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_marginal_cost.py	tests/test_marginal_cost.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_math_state_snapshot.py	tests/test_math_state_snapshot.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_mathematical_transaction.py	tests/test_mathematical_transaction.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_mem_policy.py	tests/test_mem_policy.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_memory_ledger.py	tests/test_memory_ledger.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_modular_arith.py	tests/test_modular_arith.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_mont_help_preloaded_image.py	tests/test_mont_help_preloaded_image.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_mutation_harness.py	tests/test_mutation_harness.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_native_arith_check.py	tests/test_native_arith_check.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_pending_repair_ledger.py	tests/test_pending_repair_ledger.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_performance_ambitions_report.py	tests/test_performance_ambitions_report.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_product_lattice.py	tests/test_product_lattice.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_proof_access.py	tests/test_proof_access.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_rate_confidence_report.py	tests/test_rate_confidence_report.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_rate_stats.py	tests/test_rate_stats.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_redteam_corpus.py	tests/test_redteam_corpus.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_redteam_pipeline.py	tests/test_redteam_pipeline.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_reserve_populations.py	tests/test_reserve_populations.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_reserve_scope.py	tests/test_reserve_scope.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_rss_sampler.py	tests/test_rss_sampler.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_sampled_mutation.py	tests/test_sampled_mutation.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_sealed_clean_batch.py	tests/test_sealed_clean_batch.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_sealed_clean_image.py	tests/test_sealed_clean_image.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_sealed_clean_tomont.py	tests/test_sealed_clean_tomont.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_sealed_perf_gate.py	tests/test_sealed_perf_gate.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_sealed_preflight.py	tests/test_sealed_preflight.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_sealed_report.py	tests/test_sealed_report.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_sealed_spend_gate.py	tests/test_sealed_spend_gate.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_select_sealed_targets.py	tests/test_select_sealed_targets.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_self_containment_admission.py	tests/test_self_containment_admission.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_self_containment_status.py	tests/test_self_containment_status.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_sparse_linear_cert.py	tests/test_sparse_linear_cert.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_t111120_final_prereg.py	tests/test_t111120_final_prereg.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_t111121_outcome_labels.py	tests/test_t111121_outcome_labels.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_t11_118_5_void_attempt2.py	tests/test_t11_118_5_void_attempt2.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_t11_118_6_spent_eligibility.py	tests/test_t11_118_6_spent_eligibility.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_t11_118_7_attempt_ledger.py	tests/test_t11_118_7_attempt_ledger.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_tekmerion_api_extensions.py	tests/test_tekmerion_api_extensions.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_template_provenance.py	tests/test_template_provenance.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_tiered_exact_arith.py	tests/test_tiered_exact_arith.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_xcii710_event_trace.py	tests/test_xcii710_event_trace.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tests/test_xcii771_mutation_survivors.py	tests/test_xcii771_mutation_survivors.rs	T11.131.8	P0	Python test suite; port to Rust test or retire when superseded
+tools/test_hf_mirror_map.py	tests/test_hf_mirror_map.rs	T11.131.8	P0	Python test for a tools/ script; port to Rust tests
+tools/test_research_dashboard.py	tests/test_research_dashboard.rs	T11.131.8	P0	Python test for a tools/ script; port to Rust tests
+tools/test_variant_manifest.py	tests/test_variant_manifest.rs	T11.131.8	P0	Python test for a tools/ script; port to Rust tests
+tools/test_variant_target_manifest.py	tests/test_variant_target_manifest.rs	T11.131.8	P0	Python test for a tools/ script; port to Rust tests

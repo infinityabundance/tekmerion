@@ -1,0 +1,4 @@
+$ target/debug/port_inventory --root .bench/t11_131_8a/negative_py --check
+PORT_INVENTORY_ERROR unclassified-python new_script.py: Python file is not matched by built-in rules or overrides
+PORT_INVENTORY_CHECK_FAIL problems=1 codes=unclassified-python
+rc=1

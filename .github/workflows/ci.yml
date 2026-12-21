@@ -25,11 +25,12 @@ permissions:
 jobs:
   # T11.83.4: claim authority is mandatory in CI, not only in the local hook.
   # Every commit since the latest `v*` release tag is audited with the shipped
-  # tools/commit_subject_check.py. `fetch-depth: 0` is required because the
-  # range auditor refuses a shallow clone (a truncated history would silently
-  # omit commits). Offline and deterministic; no Rust build, no bench, no key.
-  # No continue-on-error: an unsupported claim in any post-baseline commit
-  # fails the workflow. The baseline tag is the published state.
+  # native Rust `claim_range_check` tool. `fetch-depth: 0` is required because
+  # the range auditor refuses a shallow clone (a truncated history would
+  # silently omit commits). Offline and deterministic; no Python runtime, no
+  # bench, no key. No continue-on-error: an unsupported claim in any
+  # post-baseline commit fails the workflow. The baseline tag is the published
+  # state.
   claim-authority:
     name: Claim authority (range audit)
     runs-on: ubuntu-22.04
@@ -41,16 +42,24 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Install Rust 1.98.0
+        run: |
+          rustup toolchain install 1.98.0 --profile minimal
+          rustup default 1.98.0
+          rustc --version
+          cargo --version
+
+      - name: Prime crate cache
+        run: cargo fetch --locked
+
+      - name: Build native claim-authority tools
+        run: cargo build --offline --bin claim_range_check --bin commit_subject_check --bin commit_attribution
 
       - name: Audit every post-baseline commit subject
-        run: python3 tools/claim_range_check.py --since-tag
+        run: ./target/debug/claim_range_check --since-tag
 
       - name: Range-auditor tests (throwaway git repos, offline)
-        run: python3 -m unittest discover -s dev -p 'test_claim_range.py' -v
+        run: cargo test --offline --test t11_131_8a_python_test_batch dev_test_claim_range
 
   # Ordinary tests, the two explicitly-logged gates, and the lint. This is the
   # job that gates correctness of the library itself.
@@ -76,19 +85,14 @@ jobs:
           cargo --version
           cargo clippy --version
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       # T11.83.5: the evidence bundle's `object.o` was silently dropped by the
       # global `*.o` rule in `.gitignore`, so a clean checkout had no object file
       # and the bundle validator failed with `evidence-bundle-file-missing`.
-      # This runs the role-binding validator on exactly what checkout produced,
-      # so the defect cannot recur.  Python 3 only; offline and fast.
+      # This runs the native role-binding validator on exactly what checkout
+      # produced, so the defect cannot recur. Offline and fast.
       - name: Evidence bundle role binding (fresh checkout, offline)
         run: >-
-          python3 tools/evidence_dimensions.py --check-bundle
+          cargo run --offline --quiet --bin evidence_dimensions -- --check-bundle
           research/evidence/x86.bignum_madd
           research/evidence/x86.bignum_madd/MANIFEST.json
 
@@ -142,6 +146,11 @@ jobs:
 
       - name: cargo test (offline)
         run: cargo test --offline
+
+      - name: No-new-Python / no-Python-runtime gate (offline)
+        run: >-
+          cargo run --offline --quiet --bin python_runtime_gate --
+          --root . --list-exceptions
 
       # XIX.B3: the answer-elaboration gate is part of `cargo test`, but it is
       # run here explicitly so its output (the ocamlc version, the quotation

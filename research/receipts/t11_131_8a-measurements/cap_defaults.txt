@@ -1,0 +1,42 @@
+PASS: syntax: tools/cap.sh
+PASS: syntax: tools/cap_cargo.sh
+PASS: syntax: tools/sealed_capture.sh
+PASS: syntax: tools/capture_emitted.sh
+PASS: syntax: tools/residual_capture.sh
+PASS: syntax: tools/check_kernel_library.sh
+PASS: syntax: tools/mem_guard.sh
+PASS: syntax: tools/cap_cargo_direct.sh
+PASS: syntax: tools/package_gate.sh
+PASS: syntax: tools/export_proof_dag.sh
+PASS: syntax: tools/export_proof_objects.sh
+PASS: syntax: tools/run_bigdigit_correspondence.sh
+PASS: syntax: tools/run_go_addmulvvw_concrete_gate.sh
+PASS: syntax: tools/xcii319_try_muladd.sh
+PASS: syntax: tools/xcii323_strict_dryrun.sh
+PASS: syntax: tools/mem_guard.sh (sh -n)
+PASS: native source: src/bin/sealed_bench.rs
+PASS: native source: src/bin/re_adjudicate.rs
+PASS: native source: src/bin/bound_observation.rs
+PASS: native source: src/bin/go_addmulvvw_freeze_gate.rs
+PASS: AGENTS.md states the 16G default
+PASS: AGENTS.md example uses 16G
+PASS: tools/sealed_capture.sh capture cap default is 16G
+PASS: tools/capture_emitted.sh capture cap default is 16G
+PASS: tools/residual_capture.sh capture cap default is 16G
+PASS: tools/check_kernel_library.sh kernel cap default is 16G
+PASS: tools/check_kernel_library.sh usage shows 16G
+PASS: tools/re_adjudicate.py default cap is 16G
+PASS: tools/bound_observation_from_capture.py default cap is 16G
+PASS: tools/sealed_bench.py documents 16G
+PASS: tools/mem_guard.sh class map has 16G build/test
+PASS: tools/mem_guard.sh build/test class is 16G
+PASS: tools/cap_cargo_direct.sh default cap is 16G
+PASS: tools/package_gate.sh build cap ceiling is 16G
+PASS: tools/cap.sh example uses 16G
+PASS: tools/cap_cargo.sh example uses 16G
+PASS: tools/cap.sh still requires an explicit MEM argument (exit 2)
+PASS: tools/mem_guard.sh capture class remains 3G
+PASS: tools/mem_guard.sh lemma class remains 6G
+
+cap_defaults tests: 39 passed, 0 failed
+ALL PASS

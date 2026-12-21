@@ -1,0 +1,24 @@
+ .githooks/README.md                         |  17 +-
+ .githooks/commit-msg                        |   7 +-
+ .githooks/pre-commit                        |   6 +-
+ .github/workflows/ci.yml                    |  47 +--
+ README.md                                   |  21 +-
+ research/rust-port-inventory.json           | 432 +++++++++++-----------------
+ research/rust-port-inventory.md             | 132 ++++-----
+ research/rust-port-inventory.overrides.json |  92 +++++-
+ src/tools/mod.rs                            |   2 +
+ src/tools/ots_status.rs                     |  18 +-
+ src/tools/port_inventory.rs                 |   6 +
+ tests/cap_defaults.sh                       |  12 +-
+ tools/build_sealed_clean_image.sh           |   4 +-
+ tools/cap.sh                                |   9 +-
+ tools/cap_rss.sh                            |  28 +-
+ tools/export_proof_dag.sh                   |   2 +-
+ tools/mem_guard.sh                          |   9 +-
+ tools/sealed_capture.sh                     |  63 +---
+ tools/sealed_capture_binding.sh             |  91 +-----
+ tools/sealed_jail_selftest.sh               |  20 +-
+ tools/sealed_readbarrier.sh                 |  55 +---
+ tools/xcii319_try_muladd.sh                 |  12 +-
+ tools/xcii323_strict_dryrun.sh              |   4 +-
+ 23 files changed, 469 insertions(+), 620 deletions(-)

@@ -491,12 +491,13 @@ if [ "$policy" = "reserve" ]; then
     echo "cap.sh: REFUSE: policy=reserve requires cgroup-only containment from tools/cap_rss.sh (aggregate cgroup v2 memory.max); refusing to launch" >&2
     exit 3
   fi
-  policy_helper="$repo_root/tools/mem_policy.py"
-  if ! command -v python3 >/dev/null 2>&1 || [ ! -f "$policy_helper" ]; then
-    echo "cap.sh: REFUSE: validated memory policy requires python3 and $policy_helper; refusing to launch" >&2
+  policy_helper="$repo_root/target/release/mem_policy"
+  [ -x "$policy_helper" ] || policy_helper="$repo_root/target/debug/mem_policy"
+  if [ ! -x "$policy_helper" ]; then
+    echo "cap.sh: REFUSE: validated memory policy requires the native mem_policy binary (cargo build --offline --bin mem_policy); refusing to launch" >&2
     exit 3
   fi
-  policy_args=(python3 "$policy_helper" check --policy reserve --cap-kb "$kb" --cgroup-only --exclude-pid "$$" --lock-file "$heavy_lock_file" --lock-dir "$heavy_lock_dir")
+  policy_args=("$policy_helper" check --policy reserve --cap-kb "$kb" --cgroup-only --exclude-pid "$$" --lock-file "$heavy_lock_file" --lock-dir "$heavy_lock_dir")
   if [ -n "$reserve_kb" ]; then
     policy_args+=(--reserve-kb "$reserve_kb")
   fi

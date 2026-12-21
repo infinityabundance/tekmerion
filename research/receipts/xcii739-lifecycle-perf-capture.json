@@ -15,20 +15,20 @@
       ".bench/t11111615/capture/lifecycle_perf_probe"
     ],
     "cap_summary": {
-      "elapsed_s": 2.133,
-      "group": 2406977,
-      "max_process_vmhwm_kb": 463280,
+      "elapsed_s": 2.138,
+      "group": 314389,
+      "max_process_vmhwm_kb": 444556,
       "rc": 0,
-      "sampled_group_peak_rss_kb": 408748
+      "sampled_group_peak_rss_kb": 386580
     },
     "command": "tools/cap.sh --timeout 300 4G -- rustc --edition 2021 -O tools/lifecycle_perf_probe.rs -o .bench/t11111615/capture/lifecycle_perf_probe",
     "rc": 0,
-    "stderr": "cap.sh: preflight memory available_gb=53 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\ncap.sh: group=2406977 rc=0 sampled_group_peak_rss_kb=408748 max_process_vmhwm_kb=463280 elapsed_s=2.133\n"
+    "stderr": "cap.sh: preflight memory available_gb=53 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0\ncap.sh: group=314389 rc=0 sampled_group_peak_rss_kb=386580 max_process_vmhwm_kb=444556 elapsed_s=2.138\n"
   },
   "receipt": "XCII.739",
   "resource_preflight": {
-    "df_h": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/nvme1n1p1  1.3T  1.2T  101G  93% /mnt/1tb_kingston",
-    "free_g": "total        used        free      shared  buff/cache   available\nMem:             125          71          28           0          24          53\nSwap:            125          54          71"
+    "df_h": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/nvme0n1p1  1.3T  1.2T   47G  97% /mnt/1tb_kingston",
+    "free_g": "total        used        free      shared  buff/cache   available\nMem:             125          71          45           0           9          53\nSwap:            125         125           0"
   },
   "runs": [
     {
@@ -45,8 +45,8 @@
         ".bench/t11111615/capture/fold4.cert"
       ],
       "cap_summary": {
-        "elapsed_s": 0.029,
-        "group": 2407314,
+        "elapsed_s": 0.027,
+        "group": 314561,
         "max_process_vmhwm_kb": 0,
         "rc": 0,
         "sampled_group_peak_rss_kb": 0
@@ -460,20 +460,20 @@
         ],
         "mode": "sparse",
         "resource": {
-          "alloc_bytes": 1687073,
-          "allocations": 40564,
-          "cpu_sys_s": 0.001768,
-          "cpu_user_s": 0.00058,
-          "peak_rss_kb": 3500,
-          "reallocations": 1901,
-          "wall_s": 0.001374283
+          "alloc_bytes": 1687145,
+          "allocations": 40566,
+          "cpu_sys_s": 0.001524,
+          "cpu_user_s": 0.000912,
+          "peak_rss_kb": 3496,
+          "reallocations": 1903,
+          "wall_s": 0.001665445
         },
         "schema": "tekmerion.lifecycle-perf-probe/v1",
         "stages": [
           {
             "alloc_bytes": 561,
             "allocations": 11,
-            "cpu_sys_s": 4.000000000000097e-06,
+            "cpu_sys_s": 5.000000000000013e-06,
             "cpu_user_s": 0,
             "deallocations": 1,
             "method": "probe process entry through argument parsing and measurement setup (std runtime, no external profiler attached)",
@@ -482,12 +482,12 @@
             "rss_kb": 3032,
             "stage": "environment_init",
             "status": "measured",
-            "wall_s": 3.046e-06
+            "wall_s": 3.968e-06
           },
           {
             "alloc_bytes": 19918,
             "allocations": 67,
-            "cpu_sys_s": 3.8000000000000056e-05,
+            "cpu_sys_s": 4.699999999999995e-05,
             "cpu_user_s": 0,
             "deallocations": 47,
             "method": "probe raw LF/header/claim/dims/target/fact framing validation + file read + SHA-256 (tools/lifecycle_perf_probe.rs)",
@@ -496,63 +496,63 @@
             "rss_kb": 3112,
             "stage": "input_validation",
             "status": "measured",
-            "wall_s": 3.8131e-05
+            "wall_s": 0.000187309
           },
           {
             "alloc_bytes": 210457,
             "allocations": 6213,
-            "cpu_sys_s": 0.0001609999999999999,
+            "cpu_sys_s": 0.00016700000000000005,
             "cpu_user_s": 0,
             "deallocations": 5707,
             "method": "tools/sparse_linear_cert.rs parse_system (canonical grammar/dims/forms parser)",
-            "peak_rss_kb": 3336,
+            "peak_rss_kb": 3324,
             "reason": null,
-            "rss_kb": 3336,
+            "rss_kb": 3324,
             "stage": "decode",
             "status": "measured",
-            "wall_s": 0.00016085
+            "wall_s": 0.00016632
           },
           {
             "alloc_bytes": 308017,
             "allocations": 6597,
-            "cpu_sys_s": 0.0002800000000000001,
+            "cpu_sys_s": 0.0002779999999999998,
             "cpu_user_s": 0,
             "deallocations": 6133,
             "method": "probe canonical System::from_parts rebuild and matrix/atom equality check",
-            "peak_rss_kb": 3384,
+            "peak_rss_kb": 3372,
             "reason": null,
-            "rss_kb": 3384,
+            "rss_kb": 3372,
             "stage": "semantics_normalise",
             "status": "measured",
-            "wall_s": 0.000279712
+            "wall_s": 0.00027873
           },
           {
             "alloc_bytes": 40337,
             "allocations": 242,
-            "cpu_sys_s": 2.3000000000000017e-05,
+            "cpu_sys_s": 2.5000000000000066e-05,
             "cpu_user_s": 0,
             "deallocations": 199,
             "method": "tools/sparse_linear_cert.rs connected_blocks_pub + submatrix_pub canonical block decomposition",
-            "peak_rss_kb": 3392,
+            "peak_rss_kb": 3380,
             "reason": null,
-            "rss_kb": 3392,
+            "rss_kb": 3380,
             "stage": "relationships_construct_canonicalise",
             "status": "measured",
-            "wall_s": 2.3003e-05
+            "wall_s": 2.4305e-05
           },
           {
             "alloc_bytes": 262544,
             "allocations": 5011,
-            "cpu_sys_s": 0.00021299999999999986,
-            "cpu_user_s": 0,
+            "cpu_sys_s": 0,
+            "cpu_user_s": 0.000234,
             "deallocations": 4906,
             "method": "tools/sparse_linear_cert.rs solve_system(Algorithm::Auto) exact adaptive sparse elimination + scaling",
-            "peak_rss_kb": 3424,
+            "peak_rss_kb": 3420,
             "reason": null,
-            "rss_kb": 3424,
+            "rss_kb": 3420,
             "stage": "certificate_eliminate_reconstruct",
             "status": "measured",
-            "wall_s": 0.000213167
+            "wall_s": 0.000245097
           },
           {
             "alloc_bytes": null,
@@ -571,49 +571,49 @@
           {
             "alloc_bytes": 71324,
             "allocations": 1267,
-            "cpu_sys_s": 4.9e-05,
-            "cpu_user_s": 0,
+            "cpu_sys_s": 0,
+            "cpu_user_s": 5.199999999999996e-05,
             "deallocations": 1046,
             "method": "tools/sparse_linear_cert.rs certificate_text canonical payload + SHA-256 digest emission",
-            "peak_rss_kb": 3440,
+            "peak_rss_kb": 3436,
             "reason": null,
-            "rss_kb": 3440,
+            "rss_kb": 3436,
             "stage": "proof_emit",
             "status": "measured",
-            "wall_s": 4.9192e-05
+            "wall_s": 5.1756e-05
           },
           {
             "alloc_bytes": 406814,
             "allocations": 10861,
             "cpu_sys_s": 0,
-            "cpu_user_s": 0.000263,
+            "cpu_user_s": 0.00027200000000000005,
             "deallocations": 10510,
             "method": "tools/sparse_linear_cert.rs verify_certificate_text independent exact rational replay (isolated verifier, not HOL kernel)",
-            "peak_rss_kb": 3500,
+            "peak_rss_kb": 3496,
             "reason": null,
-            "rss_kb": 3500,
+            "rss_kb": 3496,
             "stage": "kernel_init_adjudicate",
             "status": "measured",
-            "wall_s": 0.000264914
+            "wall_s": 0.000272078
           },
           {
             "alloc_bytes": 280802,
             "allocations": 8869,
             "cpu_sys_s": 0,
-            "cpu_user_s": 0.00025,
+            "cpu_user_s": 0.00025599999999999993,
             "deallocations": 8504,
             "method": "probe certificate write + read-back + canonical parse_certificate digest replay",
-            "peak_rss_kb": 3500,
+            "peak_rss_kb": 3496,
             "reason": null,
-            "rss_kb": 3500,
+            "rss_kb": 3496,
             "stage": "evidence_serialise_replay",
             "status": "measured",
-            "wall_s": 0.000254775
+            "wall_s": 0.000329835
           }
         ]
       },
       "rc": 0,
-      "stderr": "cap.sh: preflight memory available_gb=53 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0\ncap.sh: group=2407314 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.029\n",
+      "stderr": "cap.sh: preflight memory available_gb=53 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0\ncap.sh: group=314561 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
       "tool_under_test": "tools/sparse_linear_cert.rs"
     },
     {
@@ -633,8 +633,8 @@
         ".bench/t11111615/capture/fold4_missing_terminal.evidence.json"
       ],
       "cap_summary": {
-        "elapsed_s": 0.028,
-        "group": 2407360,
+        "elapsed_s": 0.027,
+        "group": 314599,
         "max_process_vmhwm_kb": 0,
         "rc": 0,
         "sampled_group_peak_rss_kb": 0
@@ -1094,13 +1094,13 @@
         ],
         "mode": "incremental",
         "resource": {
-          "alloc_bytes": 1664600,
+          "alloc_bytes": 1664606,
           "allocations": 49684,
           "cpu_sys_s": 0,
-          "cpu_user_s": 0.002812,
-          "peak_rss_kb": 3368,
+          "cpu_user_s": 0.002932,
+          "peak_rss_kb": 3428,
           "reallocations": 1962,
-          "wall_s": 0.00188729
+          "wall_s": 0.002380338
         },
         "schema": "tekmerion.lifecycle-perf-probe/v1",
         "stages": [
@@ -1108,71 +1108,71 @@
             "alloc_bytes": 1061,
             "allocations": 16,
             "cpu_sys_s": 0,
-            "cpu_user_s": 5.000000000000013e-06,
+            "cpu_user_s": 2.9999999999999645e-06,
             "deallocations": 1,
             "method": "probe process entry through argument parsing and measurement setup (std runtime, no external profiler attached)",
-            "peak_rss_kb": 3012,
+            "peak_rss_kb": 3040,
             "reason": null,
-            "rss_kb": 3012,
+            "rss_kb": 3040,
             "stage": "environment_init",
             "status": "measured",
-            "wall_s": 3.817e-06
+            "wall_s": 2.544e-06
           },
           {
             "alloc_bytes": 21248,
             "allocations": 61,
             "cpu_sys_s": 0,
-            "cpu_user_s": 4.100000000000002e-05,
+            "cpu_user_s": 6.0999999999999856e-05,
             "deallocations": 36,
             "method": "probe raw LF/header/claim/dims/target/fact and candidate framing validation + file reads + SHA-256 (tools/lifecycle_perf_probe.rs)",
-            "peak_rss_kb": 3104,
+            "peak_rss_kb": 3168,
             "reason": null,
-            "rss_kb": 3104,
+            "rss_kb": 3168,
             "stage": "input_validation",
             "status": "measured",
-            "wall_s": 4.1778e-05
+            "wall_s": 0.000501616
           },
           {
             "alloc_bytes": 168086,
             "allocations": 5910,
             "cpu_sys_s": 0,
-            "cpu_user_s": 0.00014499999999999995,
+            "cpu_user_s": 0.00014800000000000013,
             "deallocations": 5525,
             "method": "tools/incremental_dsfb.rs parse_system + parse_candidates canonical grammar parsers",
-            "peak_rss_kb": 3200,
+            "peak_rss_kb": 3264,
             "reason": null,
-            "rss_kb": 3200,
+            "rss_kb": 3264,
             "stage": "decode",
             "status": "measured",
-            "wall_s": 0.0001445
+            "wall_s": 0.000147715
           },
           {
             "alloc_bytes": 14432,
             "allocations": 94,
             "cpu_sys_s": 0,
-            "cpu_user_s": 1.7000000000000088e-05,
+            "cpu_user_s": 1.699999999999987e-05,
             "deallocations": 17,
             "method": "tools/incremental_dsfb.rs Universe::build canonical atom universe and column index",
-            "peak_rss_kb": 3208,
+            "peak_rss_kb": 3268,
             "reason": null,
-            "rss_kb": 3208,
+            "rss_kb": 3268,
             "stage": "semantics_normalise",
             "status": "measured",
-            "wall_s": 1.6791e-05
+            "wall_s": 1.6921e-05
           },
           {
             "alloc_bytes": 259814,
             "allocations": 6106,
             "cpu_sys_s": 0,
-            "cpu_user_s": 0.0002589999999999999,
+            "cpu_user_s": 0.00026000000000000003,
             "deallocations": 5872,
             "method": "tools/incremental_dsfb.rs Universe::row_of_form for target/base/candidate relationship rows",
-            "peak_rss_kb": 3228,
+            "peak_rss_kb": 3288,
             "reason": null,
-            "rss_kb": 3232,
+            "rss_kb": 3292,
             "stage": "relationships_construct_canonicalise",
             "status": "measured",
-            "wall_s": 0.000259524
+            "wall_s": 0.000259885
           },
           {
             "alloc_bytes": null,
@@ -1192,62 +1192,62 @@
             "alloc_bytes": 586408,
             "allocations": 17760,
             "cpu_sys_s": 0,
-            "cpu_user_s": 0.000681,
+            "cpu_user_s": 0.000678,
             "deallocations": 17548,
             "method": "tools/incremental_dsfb.rs run_with_mode(incremental, Schedule::Cost) obstruction-directed candidate search, basis updates, certificate extraction and exact verification",
-            "peak_rss_kb": 3368,
+            "peak_rss_kb": 3428,
             "reason": null,
-            "rss_kb": 3368,
+            "rss_kb": 3428,
             "stage": "obstruction_discovery_search",
             "status": "measured",
-            "wall_s": 0.000704865
+            "wall_s": 0.000678715
           },
           {
             "alloc_bytes": 84726,
             "allocations": 1287,
             "cpu_sys_s": 0,
-            "cpu_user_s": 6.000000000000016e-05,
+            "cpu_user_s": 5.699999999999976e-05,
             "deallocations": 1000,
             "method": "tools/incremental_dsfb.rs certificate_text canonical payload reconstruction checked byte-equal to produced certificate",
-            "peak_rss_kb": 3368,
+            "peak_rss_kb": 3428,
             "reason": null,
-            "rss_kb": 3368,
+            "rss_kb": 3428,
             "stage": "proof_emit",
             "status": "measured",
-            "wall_s": 5.9401e-05
+            "wall_s": 5.7547e-05
           },
           {
             "alloc_bytes": 368233,
             "allocations": 16548,
             "cpu_sys_s": 0,
-            "cpu_user_s": 0.00042599999999999973,
+            "cpu_user_s": 0.00041200000000000004,
             "deallocations": 16184,
             "method": "tools/native_arith_check.rs verify_text independent exact identity/digest replay (isolated verifier, not HOL kernel)",
-            "peak_rss_kb": 3368,
+            "peak_rss_kb": 3428,
             "reason": null,
-            "rss_kb": 3368,
+            "rss_kb": 3428,
             "stage": "kernel_init_adjudicate",
             "status": "measured",
-            "wall_s": 0.000431524
+            "wall_s": 0.000412028
           },
           {
             "alloc_bytes": 68624,
             "allocations": 378,
             "cpu_sys_s": 0,
-            "cpu_user_s": 0.00013100000000000004,
+            "cpu_user_s": 0.00012800000000000008,
             "deallocations": 284,
             "method": "tools/incremental_dsfb.rs run_json evidence + certificate write/read-back byte and SHA-256 replay (not a re-solve)",
-            "peak_rss_kb": 3368,
+            "peak_rss_kb": 3428,
             "reason": null,
-            "rss_kb": 3368,
+            "rss_kb": 3428,
             "stage": "evidence_serialise_replay",
             "status": "measured",
-            "wall_s": 0.000135643
+            "wall_s": 0.000214641
           }
         ]
       },
       "rc": 0,
-      "stderr": "cap.sh: preflight memory available_gb=53 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0\ncap.sh: group=2407360 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.028\n",
+      "stderr": "cap.sh: preflight memory available_gb=53 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0\ncap.sh: group=314599 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027\n",
       "tool_under_test": "tools/incremental_dsfb.rs"
     }
   ],
@@ -1271,9 +1271,9 @@
         "sha256": "b5e8bf77ee295706dfceb859a30d8bef08909f3ea6ee1499a7fee562307562fe"
       },
       {
-        "bytes": 9995,
+        "bytes": 16129,
         "path": "src/tools/arith_derive/exact_int.rs",
-        "sha256": "2f28da17d4d21756b79b346a5a4577b09f0de3965364b1811cd1d8bd8ccce761"
+        "sha256": "c629d34c25df6d365a36acb39ca8847f1b112149b9226c03dda30520c81f873e"
       },
       {
         "bytes": 111619,
@@ -1290,7 +1290,7 @@
     {
       "available": false,
       "detail": "absent: perf binary not found on PATH; no hardware/PMU cache-miss counters available",
-      "probe": "shutil.which('perf')",
+      "probe": "shutil.which(\"perf\")",
       "tool": "perf"
     },
     {
@@ -1308,12 +1308,12 @@
     {
       "available": false,
       "detail": "absent: heaptrack binary not found on PATH; no heaptrack allocation profile available",
-      "probe": "shutil.which('heaptrack')",
+      "probe": "shutil.which(\"heaptrack\")",
       "tool": "heaptrack"
     },
     {
       "available": false,
-      "detail": "valgrind-3.24.0: probe failed rc=132 (==2406908== valgrind: Unrecognised instruction at address 0x4029f0d.); no cache-miss metric claimed",
+      "detail": "valgrind-3.24.0: probe failed rc=132 (==314253== valgrind: Unrecognised instruction at address 0x4029f0d.); no cache-miss metric claimed",
       "probe": "valgrind --tool=cachegrind --cachegrind-out-file=/dev/null /bin/true (under tools/cap.sh)",
       "tool": "valgrind_cachegrind"
     },

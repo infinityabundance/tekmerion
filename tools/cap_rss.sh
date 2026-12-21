@@ -407,7 +407,8 @@ check_limit "RSS cap" "$cap_spec" "$cap_bytes"
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 script_path="$repo_root/tools/$(basename "${BASH_SOURCE[0]}")"
-sampler_py="$repo_root/tools/rss_sampler.py"
+sampler_bin="$repo_root/target/release/rss_sampler"
+[ -x "$sampler_bin" ] || sampler_bin="$repo_root/target/debug/rss_sampler"
 
 parse_policy_mem_kb() {
   spec="$1"
@@ -505,12 +506,13 @@ if [ "$under_cap" -eq 0 ]; then
 fi
 
 if [ "$policy" = "reserve" ] && [ "$under_cap" -eq 1 ]; then
-  policy_helper="$repo_root/tools/mem_policy.py"
-  if ! command -v python3 >/dev/null 2>&1 || [ ! -f "$policy_helper" ]; then
-    echo "cap_rss.sh: REFUSE: validated memory policy requires python3 and $policy_helper; refusing to launch" >&2
+  policy_helper="$repo_root/target/release/mem_policy"
+  [ -x "$policy_helper" ] || policy_helper="$repo_root/target/debug/mem_policy"
+  if [ ! -x "$policy_helper" ]; then
+    echo "cap_rss.sh: REFUSE: validated memory policy requires the native mem_policy binary (cargo build --offline --bin mem_policy); refusing to launch" >&2
     exit 3
   fi
-  policy_args=(python3 "$policy_helper" check --policy reserve --cap-kb "$((cap_bytes / 1024))" --cgroup-only --exclude-pid "$$" --lock-file "$repo_root/.bench/.heavy.lock" --lock-dir "$repo_root/.bench/.heavy.lock.d")
+  policy_args=("$policy_helper" check --policy reserve --cap-kb "$((cap_bytes / 1024))" --cgroup-only --exclude-pid "$$" --lock-file "$repo_root/.bench/.heavy.lock" --lock-dir "$repo_root/.bench/.heavy.lock.d")
   if [ -n "$reserve_kb" ]; then policy_args+=(--reserve-kb "$reserve_kb"); fi
   if [ -n "$margin_kb" ]; then policy_args+=(--margin-kb "$margin_kb"); fi
   if [ "$exclusive_host" -eq 1 ]; then
@@ -557,7 +559,7 @@ cap_bytes=$2
 cap_spec=$3
 decision_path=$4
 rss_log=$5
-sampler_py=$6
+sampler_bin=$6
 repo_root=$7
 shift 7
 cg=$(awk -F: '$1 == "0" { print $3; exit }' /proc/self/cgroup 2>/dev/null)
@@ -687,12 +689,8 @@ ready_file="$sentinel.rss-ready"
 stop_file="$sentinel.rss-stop"
 done_file="$sentinel.rss-done"
 if [ -n "$rss_log" ]; then
-  if ! command -v python3 >/dev/null 2>&1; then
-    echo "cap_rss.sh: REFUSE: python3 not found; cannot start RSS sampler" >&2
-    exit 3
-  fi
-  if [ ! -f "$sampler_py" ]; then
-    echo "cap_rss.sh: REFUSE: RSS sampler not found: $sampler_py" >&2
+  if [ ! -x "$sampler_bin" ]; then
+    echo "cap_rss.sh: REFUSE: native rss_sampler binary not found: $sampler_bin (cargo build --offline --bin rss_sampler)" >&2
     exit 3
   fi
   if ! : > "$rss_log" 2>/dev/null; then
@@ -708,14 +706,14 @@ if [ -e /dev/fd/0 ]; then
     -p "MemorySwapMax=0" \
     -p "OOMPolicy=continue" \
     -- bash -c "$inner_script" cap_rss_inner "$sentinel" "$cap_bytes" "$cap_spec" \
-         "$decision_path" "$rss_log" "$sampler_py" "$repo_root" "$@" 0<&0 &
+         "$decision_path" "$rss_log" "$sampler_bin" "$repo_root" "$@" 0<&0 &
 else
   "$systemd_run" --user --scope --quiet \
     -p "MemoryMax=$cap_bytes" \
     -p "MemorySwapMax=0" \
     -p "OOMPolicy=continue" \
     -- bash -c "$inner_script" cap_rss_inner "$sentinel" "$cap_bytes" "$cap_spec" \
-         "$decision_path" "$rss_log" "$sampler_py" "$repo_root" "$@" </dev/null &
+         "$decision_path" "$rss_log" "$sampler_bin" "$repo_root" "$@" </dev/null &
 fi
 scope_pid=$!
 
@@ -745,7 +743,7 @@ if [ -n "$rss_log" ]; then
       exit 3
       ;;
   esac
-  python3 "$sampler_py" sample --cgroup-dir "$cgdir" --output "$rss_log" \
+  "$sampler_bin" sample --cgroup-dir "$cgdir" --output "$rss_log" \
     --interval 1.0 --ready-file "$ready_file" --stop-file "$stop_file" \
     --done-file "$done_file" </dev/null >/dev/null 2>&1 &
   sampler_pid=$!

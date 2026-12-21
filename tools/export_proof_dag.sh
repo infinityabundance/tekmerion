@@ -79,7 +79,7 @@ if [ ! -f "$PRISTINE" ]; then
 fi
 
 # ---- 1. assemble the driver ------------------------------------------------
-python3 "$ROOT/tools/proof_dag_build.py" "${driver_args[@]}" "$DRIVER"
+"$ROOT/tools/run_native.sh" "$ROOT" proof_dag_build "${driver_args[@]}" "$DRIVER"
 
 # ---- 2. compile (capped; no recording happens here) ------------------------
 cp "$PRISTINE" "$LIVE"

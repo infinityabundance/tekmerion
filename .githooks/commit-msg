@@ -1,6 +1,9 @@
 #!/bin/sh
 # T11.77.5 — the enforcing hook: git passes the proposed message file in $1
 # (and the message on stdin).  Check the subject against the staged receipts.
+# T11.131.8a — the native Rust `commit_attribution` and `commit_subject_check`
+# binaries replace the Python prototypes; the trailer gate still runs before
+# the subject check.
 set -eu
 
 root=$(git rev-parse --show-toplevel)
@@ -12,5 +15,5 @@ if [ -z "$msgfile" ] || [ ! -f "$msgfile" ]; then
   msgfile=$(git rev-parse --git-path COMMIT_EDITMSG 2>/dev/null || echo "$root/.git/COMMIT_EDITMSG")
 fi
 
-python3 tools/commit_attribution.py check --message-file "$msgfile"
-exec python3 tools/commit_subject_check.py --staged --message-file "$msgfile"
+"$root/tools/run_native.sh" "$root" commit_attribution check --message-file "$msgfile"
+exec "$root/tools/run_native.sh" "$root" commit_subject_check --staged --message-file "$msgfile"

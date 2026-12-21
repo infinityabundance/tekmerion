@@ -1,0 +1,4 @@
+$ target/debug/python_runtime_gate --root .bench/t11_131_8a/negative_gate
+PYTHON_RUNTIME_GATE_ERROR python-invocation-native-available tools/run.sh:2: Python invocation has a native Rust binary: python3 tools/foo.py
+PYTHON_RUNTIME_GATE_FAIL files=1 lines=2 problems=1 codes=python-invocation-native-available exceptions=0
+rc=1

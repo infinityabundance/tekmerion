@@ -450,38 +450,37 @@
       "category": "dev",
       "interface": "test",
       "lines": 268,
-      "notes": "Python test under dev/; port to Rust tests",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/reference_claims.rs (10 tests: established real bundle+record, missing/stale evidence, prose-only, transition mismatch, refusal refutation, variant-A missing kernel, MissingCapability, exit-2 usage/schema, CLI self-test). The committed claim now records a stale construction-record digest (pre-existing tree drift) and is asserted STALE; a temp claim with the current real record digest exercises ESTABLISHED. No Python runtime.",
       "path": "dev/test_claim_assessment.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [],
       "sha256": "f067ee93b439312f40fd02f5bad21499d492b7583672d7ec05d06f291f549a7f",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/dev_test_claim_assessment.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 6952,
       "callers": [
-        ".github/workflows/ci.yml",
         "research/receipts/xcii459-claim-ci.md"
       ],
-      "callers_total": 2,
+      "callers_total": 1,
       "callers_truncated": false,
       "category": "dev",
       "interface": "test",
       "lines": 175,
-      "notes": "Python test under dev/; port to Rust tests",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/reference_claims.rs (5 tests: benign, unbound close refusal, bound checked verdict, --since-tag boundary, shallow-clone refusal). Uses the native claim_range_check binary and bounded throwaway git repos; no Python runtime.",
       "path": "dev/test_claim_range.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [],
       "sha256": "511293c0bb9b36548c1099eca04bab95d0419d451e522645894013e39e18b258",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/dev_test_claim_range.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 29526,
@@ -2967,15 +2966,12 @@
       "callers": [
         "CHANGELOG.md",
         "README.md",
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/performance-ambitions.json",
         "research/axis-a/performance-ambitions.md",
         "research/axis-a/rate-confidence-intervals.json",
         "research/axis-a/rate-confidence-intervals.md",
         "research/axis-a/sealed-report.json",
         "research/axis-a/sealed-report.md",
-        "research/dashboard.json",
         "research/decisions/0006-compact-certificates-and-module-boundary.md",
         "research/decisions/0018-confidence-intervals-and-sequential-stopping-rule.md",
         "research/experiments/xcii708/README.md",
@@ -2984,9 +2980,12 @@
         "research/experiments/xcii713/report.md",
         "research/experiments/xcii713/report.py",
         "research/experiments/xcii713/test_report.py",
-        "research/receipts/xcii530-sealed-report.md"
+        "research/receipts/xcii530-sealed-report.md",
+        "research/receipts/xcii540-sealed-fixtures.md",
+        "research/receipts/xcii575-population3.md",
+        "research/receipts/xcii668-p384-admission.md"
       ],
-      "callers_total": 71,
+      "callers_total": 68,
       "callers_truncated": true,
       "category": "research/experiments",
       "interface": "cli",
@@ -3117,15 +3116,12 @@
       "callers": [
         "CHANGELOG.md",
         "README.md",
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/performance-ambitions.json",
         "research/axis-a/performance-ambitions.md",
         "research/axis-a/rate-confidence-intervals.json",
         "research/axis-a/rate-confidence-intervals.md",
         "research/axis-a/sealed-report.json",
         "research/axis-a/sealed-report.md",
-        "research/dashboard.json",
         "research/decisions/0006-compact-certificates-and-module-boundary.md",
         "research/decisions/0018-confidence-intervals-and-sequential-stopping-rule.md",
         "research/experiments/xcii708/README.md",
@@ -3134,9 +3130,12 @@
         "research/experiments/xcii713/README.md",
         "research/experiments/xcii713/report.md",
         "research/experiments/xcii713/test_report.py",
-        "research/receipts/xcii530-sealed-report.md"
+        "research/receipts/xcii530-sealed-report.md",
+        "research/receipts/xcii540-sealed-fixtures.md",
+        "research/receipts/xcii575-population3.md",
+        "research/receipts/xcii668-p384-admission.md"
       ],
-      "callers_total": 71,
+      "callers_total": 68,
       "callers_truncated": true,
       "category": "research/experiments",
       "interface": "cli",
@@ -3889,18 +3888,18 @@
       "category": "tests",
       "interface": "test",
       "lines": 188,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/sealed_evidence.rs (8 tests: repository counts/unbound names, fail-closed mmlemma/swlemma, comments/strings/quotations, local binders, query symbols/exec derivation, allowlist exclusions, missing-answer refusal, deterministic render/--check). Native answer_self_containment module and binary; no Python runtime.",
       "path": "tests/test_answer_self_containment.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [
         "tools/answer_self_containment.py"
       ],
       "sha256": "24e1e053f339bbd713b4ea9888e866b78ef61b7d6660b2471460d79f6bb2960f",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_answer_self_containment.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 12928,
@@ -4120,18 +4119,18 @@
       "category": "tests",
       "interface": "test",
       "lines": 256,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/measurement_reports.rs (6 tests: exact counts/third headline, included/excluded rows and lock-boundary sensitivity, deterministic write/check/drift, fail-closed missing/malformed inputs, protected-input non-mutation, dashboard/CLAIMS/committed checks). Native clean_provenance_status binary; no Python runtime.",
       "path": "tests/test_clean_provenance_status.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [
         "tools/clean_provenance_status.py"
       ],
       "sha256": "75547f1ca25d5cc0292a9dbaf507c0a444a2eccfc2aaa4dd339aaf671b67014f",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_clean_provenance_status.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 7004,
@@ -4141,18 +4140,18 @@
       "category": "tests",
       "interface": "test",
       "lines": 184,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/todo_governance.rs (7 tests: trailer refusal, case/indent refusal, prose allowed, message-file check, mirror filter, filtered commit metadata/refs, hook ordering). The hook assertion now verifies the migrated native commit_attribution/commit_subject_check calls and no python3; native CLI and bounded temp git repos only.",
       "path": "tests/test_commit_attribution.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [
         "tools/commit_attribution.py"
       ],
       "sha256": "af35417158ff3b99c8a608d91888461020d451efe24b93c8c7b1077b0a171893",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_commit_attribution.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 11112,
@@ -4416,18 +4415,18 @@
       "category": "tests",
       "interface": "test",
       "lines": 114,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/sealed_evidence.rs (3 tests: problems source exact bytes/digest/rule, default absent unchanged, query is not a proof). Uses a bounded temp problems.json fixture with TEKMERION_REPO_ROOT instead of the 43.8 MB bench dataset; native extract_sealed_queries binary; no Python runtime.",
       "path": "tests/test_extract_sealed_queries.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [
         "tools/extract_sealed_queries.py"
       ],
       "sha256": "1a21603f14af4ec397cddf4af50a1655b2288a1b4213f668e46b6706a9294eca",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_extract_sealed_queries.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 21620,
@@ -5187,16 +5186,16 @@
       "category": "tests",
       "interface": "test",
       "lines": 70,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/sealed_evidence.rs (3 tests: emitted success/proved absent, classify separate kernel_verdict field/constants, kernel-verdict mapping validation). Native sealed_bench module; no Python runtime.",
       "path": "tests/test_sealed_bench_schema.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [],
       "sha256": "d05aedd3506408903e065ce145fa020efaabcda8052317e16924edd95611abd3",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_sealed_bench_schema.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 10537,
@@ -5383,16 +5382,16 @@
       "category": "tests",
       "interface": "test",
       "lines": 124,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/sealed_evidence.rs (4 tests: CHECKED wording and bash -n, both banners parse identically, both build the same adjudication entry, re_adjudicate accepts both). Native evidence_adjudication/re_adjudicate modules; no Python runtime.",
       "path": "tests/test_sealed_verdict_wording.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [],
       "sha256": "d8589024e4a76053428a0e1b38c19a08b615ac914b3e2ba50c54a7c240203291",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_sealed_verdict_wording.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 8503,
@@ -5497,18 +5496,18 @@
       "category": "tests",
       "interface": "test",
       "lines": 283,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/reference_claims.rs (12 tests: valid/missing-digest/missing-file/mismatch/duplicate/cycle validation, shipped registry, status rows, API evidence.status/failure.list/failure.show and refusal-not-current). Native supersession and tekmerion_api binaries; no Python runtime.",
       "path": "tests/test_supersession.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [
         "tools/supersession.py"
       ],
       "sha256": "e79deb9c067792c2c86b8d6ac83f7ba10cb41ab5c757ad20342c2161ae02f184",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_supersession.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 7969,
@@ -5630,16 +5629,16 @@
       "category": "tests",
       "interface": "test",
       "lines": 287,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/sealed_evidence.rs (12 tests: original/upgraded OTS parsing, bad magic, anchor SHAs, status coverage/canonical/JSON/check/summary, tamper failure, downgrade validation, block observations). Real-anchor checks use a temp root exposing only research/ so synthetic tests/fixtures/*.ots files cannot pollute discovery; also fixed the native ots_status unified_diff prefix/suffix underflow panic exposed by the mismatch test. No Python runtime.",
       "path": "tests/test_t11_118_8_ots_status.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [],
       "sha256": "e8898974e6276227a242716789b14435682010391292a669b92c602c0a4c622f",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_t11_118_8_ots_status.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 42436,
@@ -5719,18 +5718,18 @@
       "category": "tests",
       "interface": "test",
       "lines": 105,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/todo_governance.rs (4 tests: valid fixture index/lint, deterministic index/staleness detection, size limit + done item in active, archive record requirement). Native todo_index/todo_lint modules and binary; bounded temp fixtures; no Python runtime.",
       "path": "tests/test_todo_lint.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [
         "tools/todo_lint.py"
       ],
       "sha256": "21f8a4a721a34f552b169309d6008dec7daf92ca2fbd2ec696a3ca143229ca1b",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_todo_lint.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 8107,
@@ -5743,18 +5742,18 @@
       "category": "tests",
       "interface": "test",
       "lines": 164,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/measurement_reports.rs (7 tests: compile/runtime stage split, runtime-dominated, compile burst in first runtime sample, honest absence, parse_capture exe-mtime attribution, absent exe, OCAMLPARAM policy merge). Native tomont_memory_diagnosis module; bounded temp logs; no Python runtime.",
       "path": "tests/test_tomont_memory_diagnosis.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [
         "tools/tomont_memory_diagnosis.py"
       ],
       "sha256": "32dc612cac8cb9665a4b3c2bc0a9ca61e8bc354e506b6e9245f58dd4dc1c8bbb",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_tomont_memory_diagnosis.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 4853,
@@ -5767,16 +5766,16 @@
       "category": "tests",
       "interface": "test",
       "lines": 115,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/measurement_reports.rs (6 tests: deterministic fresh report render + current committed-report --check MISMATCH, XCII695 scaling parity, no invented RSA memory claim, preloaded wall-time-only, prototype counts/refusals, boundary audit). The committed report is stale versus current arith inputs (same Python --check MISMATCH rc=1 recorded by T11.131.7h); fresh render determinism is asserted. Native xcii708_report binary; no Python runtime.",
       "path": "tests/test_xcii708_report.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [],
       "sha256": "064eba337cf4d3c95c871b989aa3b4673a60d5ec15ecb2165e680f4382969ccf",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_xcii708_report.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 5527,
@@ -5810,16 +5809,16 @@
       "category": "tests",
       "interface": "test",
       "lines": 52,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/measurement_reports.rs (2 tests: report JSON/Markdown regenerate byte-for-byte, demo body digest and carry-bound fields). Native xcii713_report module; no Python runtime.",
       "path": "tests/test_xcii713_report.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [],
       "sha256": "add35bb7153a14191ac484804eb4338ddc4b6308d8f58e1e9e779af20d97eb18",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_xcii713_report.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 11012,
@@ -5845,13 +5844,10 @@
     {
       "bytes": 50648,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/redteam-permanent-corpus.json",
         "research/axis-a/redteam-permanent-corpus.md",
         "research/axis-a/redteam-pipeline.json",
         "research/axis-a/redteam-pipeline.md",
-        "research/dashboard.json",
         "research/decisions/0014-sealed-safe-acceleration-architecture-and-cache-policy.md",
         "research/decisions/0021-redteam-pipeline-permanent-refusals.md",
         "research/receipts/xcii732-sealed-safe-acceleration-policy.md",
@@ -5864,9 +5860,12 @@
         "research/receipts/xcii757-math-state-snapshots-with-trust-fence.md",
         "research/receipts/xcii761-redteam-pipeline-permanent-refusals.md",
         "research/sealed/acceleration-policy.json",
-        "research/sealed/sealed-clean/README.md"
+        "research/sealed/sealed-clean/README.md",
+        "research/todo-archive/T11.116.md",
+        "research/todo-archive/T11.117.md",
+        "src/tools/acceleration_policy.rs"
       ],
-      "callers_total": 30,
+      "callers_total": 27,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -6038,13 +6037,10 @@
     {
       "bytes": 51030,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/kernel-attempt-budget-table.json",
         "research/axis-a/kernel-attempt-budget-table.md",
         "research/axis-a/redteam-pipeline.json",
         "research/axis-a/redteam-pipeline.md",
-        "research/dashboard.json",
         "research/decisions/0019-kernel-attempt-budget-and-information-logging.md",
         "research/experiments/xcii771/README.md",
         "research/experiments/xcii771/results.json",
@@ -6057,9 +6053,12 @@
         "research/sealed/attempt-budget-protocol.json",
         "research/todo-archive/T11.117.md",
         "research/todo-archive/T11.119.md",
-        "src/tools/attempt_budget.rs"
+        "src/tools/attempt_budget.rs",
+        "src/tools/redteam_pipeline.rs",
+        "tests/test_attempt_budget.py",
+        "tests/test_mutation_harness.py"
       ],
-      "callers_total": 25,
+      "callers_total": 22,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -6097,10 +6096,9 @@
         "tests/test_attempt_budget.py",
         "tests/test_mutation_harness.py",
         "tests/test_t11_118_7_attempt_ledger.py",
-        "tools/redteam_corpus.py",
-        "tools/sealed_capture.sh"
+        "tools/redteam_corpus.py"
       ],
-      "callers_total": 19,
+      "callers_total": 18,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -6159,13 +6157,10 @@
     {
       "bytes": 20261,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/receipts/xcii738-bounded-parallel.md",
         "src/tools/bounded_parallel_bench.rs"
       ],
-      "callers_total": 5,
+      "callers_total": 2,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -6184,15 +6179,12 @@
     {
       "bytes": 3272,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/receipts/xcii477-carry-mask.md",
         "research/todo-archive/T11.88.md",
         "src/bin/carry_mask_replay.rs",
         "src/tools/carry_mask_replay.rs"
       ],
-      "callers_total": 7,
+      "callers_total": 4,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -6253,7 +6245,6 @@
     {
       "bytes": 8718,
       "callers": [
-        ".github/workflows/ci.yml",
         "dev/test_claim_range.py",
         "research/receipts/xcii459-claim-ci.md",
         "research/receipts/xcii461-docs-refresh.md",
@@ -6261,7 +6252,7 @@
         "src/bin/claim_range_check.rs",
         "src/tools/claim_range_check.rs"
       ],
-      "callers_total": 7,
+      "callers_total": 6,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -6280,7 +6271,6 @@
     {
       "bytes": 35980,
       "callers": [
-        "TODO.md",
         "research/receipts/xcii227-strata.md",
         "research/receipts/xcii331-stratum-route-plan.md",
         "research/receipts/xcii337-pilot-b-design.md",
@@ -6290,7 +6280,7 @@
         "src/tools/classify_sealed_targets.rs",
         "tests/xcii227_strata.rs"
       ],
-      "callers_total": 9,
+      "callers_total": 8,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -6309,7 +6299,6 @@
     {
       "bytes": 28595,
       "callers": [
-        "TODO.md",
         "research/axis-a/clean-provenance-status.json",
         "research/axis-a/clean-provenance-status.md",
         "research/receipts/xcii774-provenance-completion-third-headline.md",
@@ -6318,7 +6307,7 @@
         "src/tools/clean_provenance_status.rs",
         "tests/test_clean_provenance_status.py"
       ],
-      "callers_total": 8,
+      "callers_total": 7,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -6339,13 +6328,12 @@
     {
       "bytes": 10446,
       "callers": [
-        ".githooks/README.md",
         "research/todo-archive/T11.131.md",
         "src/bin/commit_attribution.rs",
         "src/tools/commit_attribution.rs",
         "tests/test_commit_attribution.py"
       ],
-      "callers_total": 5,
+      "callers_total": 4,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -6367,7 +6355,6 @@
       "bytes": 58378,
       "callers": [
         ".githooks/README.md",
-        ".github/workflows/ci.yml",
         "dev/test_claim_range.py",
         "research/receipts/README.md",
         "research/receipts/xcii458-claim-authority.md",
@@ -6385,7 +6372,7 @@
         "tests/test_commit_attribution.py",
         "tools/claim_range_check.py"
       ],
-      "callers_total": 18,
+      "callers_total": 17,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -6404,9 +6391,6 @@
     {
       "bytes": 54519,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/experiments/xcii772/report.json",
         "research/experiments/xcii772/report.md",
         "research/experiments/xcii772/results.json",
@@ -6420,7 +6404,7 @@
         "tools/mutation_harness.py",
         "tools/sampled_mutation.py"
       ],
-      "callers_total": 15,
+      "callers_total": 12,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -6441,16 +6425,13 @@
     {
       "bytes": 8399,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/receipts/xcii378-kernel-witness.md",
         "research/todo-archive/T11.65.md",
         "src/bin/conservation_digests.rs",
         "src/tools/arith_derive/certification.rs",
         "src/tools/conservation_digests.rs"
       ],
-      "callers_total": 8,
+      "callers_total": 5,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -6575,12 +6556,9 @@
       "bytes": 60841,
       "callers": [
         "SOUNDNESS.md",
-        "TODO.md",
         "research/CHECKERS.md",
-        "research/DASHBOARD.md",
         "research/axis-a/redteam-permanent-corpus.json",
         "research/axis-a/redteam-permanent-corpus.md",
-        "research/dashboard.json",
         "research/experiments/xcii766/checks.txt",
         "research/receipts/xcii329-accepted-identity-audit.json",
         "research/receipts/xcii335-current-evidence-resolver.md",
@@ -6593,9 +6571,12 @@
         "research/receipts/xcii364-dynamic-structural.md",
         "research/receipts/xcii364-evidence-layering.md",
         "research/receipts/xcii364-freeze-reconcile.md",
-        "research/receipts/xcii364-intake-execution.md"
+        "research/receipts/xcii364-intake-execution.md",
+        "research/receipts/xcii373-receipt-state-lint.md",
+        "research/receipts/xcii414-engine-reaudit.md",
+        "research/receipts/xcii473-strict-admission-from-capture.md"
       ],
-      "callers_total": 98,
+      "callers_total": 95,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -6868,7 +6849,6 @@
     {
       "bytes": 15271,
       "callers": [
-        "TODO.md",
         "research/receipts/xcii478-fresh-current-identity.md",
         "research/receipts/xcii479-census-rebind.md",
         "research/receipts/xcii480-arm-current-adjudication.md",
@@ -6887,9 +6867,10 @@
         "research/receipts/xcii592-dev-admission.md",
         "research/receipts/xcii593-disclosed-remainder.md",
         "research/receipts/xcii594-moduli.md",
-        "research/receipts/xcii595-mod-m25519.md"
+        "research/receipts/xcii595-mod-m25519.md",
+        "research/receipts/xcii596-windows-entry.md"
       ],
-      "callers_total": 66,
+      "callers_total": 65,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -6908,10 +6889,7 @@
     {
       "bytes": 60912,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/engine-prediction-calibration.md",
-        "research/dashboard.json",
         "research/decisions/0022-engine-result-prediction-and-calibration.md",
         "research/receipts/xcii762-engine-result-prediction-and-calibration.md",
         "research/receipts/xcii763-release-0.5.7-prep.md",
@@ -6920,7 +6898,7 @@
         "src/tools/engine_prediction.rs",
         "tests/test_engine_prediction.py"
       ],
-      "callers_total": 11,
+      "callers_total": 8,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -6941,9 +6919,7 @@
     {
       "bytes": 407616,
       "callers": [
-        ".github/workflows/ci.yml",
         "CHANGELOG.md",
-        "README.md",
         "SOUNDNESS.md",
         "dev/assurance_lifecycle/README.md",
         "dev/e2e_demo/README.md",
@@ -6960,9 +6936,11 @@
         "research/axis-a/construction-records/schema.json",
         "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
         "research/axis-a/current-artifact-supersession.json",
-        "research/axis-a/evidence-record-completeness.md"
+        "research/axis-a/evidence-record-completeness.md",
+        "research/axis-a/redteam-permanent-corpus.json",
+        "research/axis-a/redteam-permanent-corpus.md"
       ],
-      "callers_total": 258,
+      "callers_total": 256,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7018,7 +6996,6 @@
     {
       "bytes": 9774,
       "callers": [
-        "TODO.md",
         "research/receipts/xcii228-sealed-freeze.md",
         "research/receipts/xcii256-sealed-queries.md",
         "research/receipts/xcii527-sealed-population2-run.md",
@@ -7037,10 +7014,11 @@
         "src/tools/sealed_manifests.rs",
         "src/tools/sealed_query_extract.rs",
         "tekmerion-discovery-001/PROTOCOL.md",
-        "tests/test_extract_sealed_queries.py"
+        "tests/test_extract_sealed_queries.py",
+        "tools/make_sealed_manifest.py"
       ],
-      "callers_total": 21,
-      "callers_truncated": true,
+      "callers_total": 20,
+      "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
       "lines": 268,
@@ -7101,10 +7079,7 @@
     {
       "bytes": 32612,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/DOCTRINE.md",
-        "research/dashboard.json",
         "research/doctrine-progress.json",
         "research/doctrine-progress.md",
         "research/failure-memory/README.md",
@@ -7121,7 +7096,7 @@
         "tests/test_failure_memory.py",
         "tools/doctrine_progress.py"
       ],
-      "callers_total": 19,
+      "callers_total": 16,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7143,7 +7118,6 @@
       "bytes": 9058,
       "callers": [
         "SOUNDNESS.md",
-        "TODO.md",
         "research/audits/xcii251-madd-template-audit.md",
         "research/receipts/xcii228-sealed-freeze.md",
         "research/receipts/xcii251-madd-audit.md",
@@ -7161,9 +7135,10 @@
         "research/receipts/xcii362-verdict-binding.md",
         "research/receipts/xcii369-go-proof-attempt.md",
         "research/receipts/xcii370-go-freeze-decision.md",
-        "research/receipts/xcii375-red-integrity-tests.md"
+        "research/receipts/xcii375-red-integrity-tests.md",
+        "research/receipts/xcii444-release-engine.md"
       ],
-      "callers_total": 92,
+      "callers_total": 91,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7182,7 +7157,6 @@
     {
       "bytes": 20762,
       "callers": [
-        "TODO.md",
         "research/experiments/xcii765/repin.json",
         "research/experiments/xcii765/repin.txt",
         "research/receipts/xcii395-frozen-store.md",
@@ -7201,9 +7175,10 @@
         "research/receipts/xcii691-cmadd-widened-operators.md",
         "research/receipts/xcii692-cmadd-register-frame.md",
         "research/receipts/xcii702-engine-refreeze-current-head.md",
-        "research/receipts/xcii703-cmadd-substitution-gap.md"
+        "research/receipts/xcii703-cmadd-substitution-gap.md",
+        "research/receipts/xcii707-adx-carry-graph.md"
       ],
-      "callers_total": 47,
+      "callers_total": 46,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7258,10 +7233,9 @@
         "research/receipts/xcii409-verdicts-and-holdout.md",
         "research/receipts/xcii720-raised-memory-cap-16gb.md",
         "src/bin/go_addmulvvw_freeze_gate.rs",
-        "src/tools/go_addmulvvw_freeze_gate.rs",
-        "tests/cap_defaults.sh"
+        "src/tools/go_addmulvvw_freeze_gate.rs"
       ],
-      "callers_total": 11,
+      "callers_total": 10,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7282,10 +7256,7 @@
       "callers": [
         "CHANGELOG.md",
         "README.md",
-        "TODO.md",
         "research/CLAIMS.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/experiments/xcii670/variant-manifest.json",
         "research/receipts/xcii416-assurance-tests.md",
         "research/receipts/xcii438-emitter-closing.md",
@@ -7299,9 +7270,12 @@
         "research/receipts/xcii659-release-0.5.4-prep.md",
         "research/receipts/xcii661-cmadd-register-roles.md",
         "research/receipts/xcii662-cmadd-span-bound.md",
-        "research/receipts/xcii663-cmadd-order-sensitivity.md"
+        "research/receipts/xcii663-cmadd-order-sensitivity.md",
+        "research/receipts/xcii665-cmadd-moved-load.md",
+        "research/receipts/xcii668-p384-admission.md",
+        "research/receipts/xcii670-madd-schedule-order.md"
       ],
-      "callers_total": 42,
+      "callers_total": 39,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7387,10 +7361,7 @@
     {
       "bytes": 11216,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/DOCTRINE.md",
-        "research/dashboard.json",
         "research/doctrine-progress.json",
         "research/doctrine-progress.md",
         "research/fixtures/incremental-dsfb/README.md",
@@ -7401,7 +7372,7 @@
         "src/tools/incremental_dsfb_bench.rs",
         "tools/doctrine_progress.py"
       ],
-      "callers_total": 13,
+      "callers_total": 10,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7420,19 +7391,14 @@
     {
       "bytes": 67946,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/redteam-pipeline.json",
         "research/axis-a/redteam-pipeline.md",
-        "research/dashboard.json",
         "research/decisions/0014-sealed-safe-acceleration-architecture-and-cache-policy.md",
         "research/receipts/xcii724-instruction-sim-cache.md",
         "research/receipts/xcii732-sealed-safe-acceleration-policy.md",
         "research/receipts/xcii735-sealed-performance-gate.md",
         "research/sealed/sealed-clean/README.md",
         "research/todo-archive/T11.116.md",
-        "research/todo-index.json",
-        "research/todo-index.md",
         "src/tools/instruction_sim_cache.rs",
         "src/tools/instruction_sim_core.rs",
         "src/tools/redteam_pipeline.rs",
@@ -7440,7 +7406,7 @@
         "tools/acceleration_policy.py",
         "tools/redteam_pipeline.py"
       ],
-      "callers_total": 19,
+      "callers_total": 14,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7461,14 +7427,11 @@
     {
       "bytes": 60691,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/DOCTRINE.md",
         "research/axis-a/redteam-permanent-corpus.json",
         "research/axis-a/redteam-permanent-corpus.md",
         "research/axis-a/redteam-pipeline.json",
         "research/axis-a/redteam-pipeline.md",
-        "research/dashboard.json",
         "research/decisions/0014-sealed-safe-acceleration-architecture-and-cache-policy.md",
         "research/doctrine-progress.json",
         "research/doctrine-progress.md",
@@ -7480,9 +7443,12 @@
         "research/receipts/xcii735-sealed-performance-gate.md",
         "research/receipts/xcii769-permanent-adversarial-corpus.md",
         "research/sealed/sealed-clean/README.md",
-        "research/todo-archive/T11.116.md"
+        "research/todo-archive/T11.116.md",
+        "src/tools/doctrine_progress.rs",
+        "src/tools/lemma_cache.rs",
+        "src/tools/redteam_corpus.rs"
       ],
-      "callers_total": 31,
+      "callers_total": 26,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7524,7 +7490,7 @@
         "research/todo-archive/T11.114.md",
         "research/todo-archive/T11.131.md"
       ],
-      "callers_total": 37,
+      "callers_total": 36,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7585,10 +7551,7 @@
     {
       "bytes": 62614,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/DOCTRINE.md",
-        "research/dashboard.json",
         "research/doctrine-progress.json",
         "research/doctrine-progress.md",
         "research/fixtures/linear-bounds/README.md",
@@ -7603,7 +7566,7 @@
         "tests/test_linear_bound_cert.py",
         "tools/doctrine_progress.py"
       ],
-      "callers_total": 17,
+      "callers_total": 14,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7624,7 +7587,6 @@
     {
       "bytes": 8080,
       "callers": [
-        "TODO.md",
         "research/receipts/xcii481-sealed-pilot.md",
         "research/receipts/xcii527-sealed-population2-run.md",
         "research/sealed/harness-manifest.json",
@@ -7644,7 +7606,7 @@
         "src/tools/sealed_manifest_build.rs",
         "src/tools/sealed_manifests.rs"
       ],
-      "callers_total": 19,
+      "callers_total": 18,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7705,12 +7667,9 @@
     {
       "bytes": 113095,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/DOCTRINE.md",
         "research/axis-a/redteam-permanent-corpus.json",
         "research/axis-a/redteam-permanent-corpus.md",
-        "research/dashboard.json",
         "research/decisions/0017-full-mathematical-state-snapshots-with-trust-fence.md",
         "research/decisions/0030-architectural-doctrine-and-898-integration.md",
         "research/doctrine-progress.json",
@@ -7724,10 +7683,12 @@
         "src/tools/doctrine_progress.rs",
         "src/tools/math_state_snapshot.rs",
         "src/tools/redteam_corpus.rs",
-        "tests/test_math_state_snapshot.py"
+        "tests/test_math_state_snapshot.py",
+        "tools/doctrine_progress.py",
+        "tools/redteam_corpus.py"
       ],
-      "callers_total": 22,
-      "callers_truncated": true,
+      "callers_total": 19,
+      "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
       "lines": 2634,
@@ -7805,7 +7766,7 @@
         "tools/cap_rss.sh",
         "tools/doctrine_progress.py"
       ],
-      "callers_total": 22,
+      "callers_total": 21,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7868,21 +7829,16 @@
     {
       "bytes": 122645,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/fixtures/modular-arithmetic/README.md",
         "research/fixtures/modular-arithmetic/cases.json",
         "research/receipts/xcii745-modular-arithmetic-results.json",
         "research/receipts/xcii745-modular-arithmetic.md",
         "research/receipts/xcii756-linear-bound-cert.md",
         "research/todo-archive/T11.116.md",
-        "research/todo-index.json",
-        "research/todo-index.md",
         "src/tools/modular_arith.rs",
         "tests/test_modular_arith.py"
       ],
-      "callers_total": 13,
+      "callers_total": 8,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7903,14 +7859,11 @@
     {
       "bytes": 9089,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/receipts/xcii743-mont-calculus.md",
         "src/bin/mont_calculus_metrics.rs",
         "src/tools/mont_calculus_metrics.rs"
       ],
-      "callers_total": 6,
+      "callers_total": 3,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7962,11 +7915,8 @@
     {
       "bytes": 5664,
       "callers": [
-        "TODO.md",
         "dev/failure_store/store.py",
-        "research/DASHBOARD.md",
         "research/assessments/xcii470-failure-store.md",
-        "research/dashboard.json",
         "research/failures/events/fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69.json",
         "research/failures/index.json",
         "research/receipts/xcii455-modular-close.md",
@@ -7976,7 +7926,7 @@
         "src/tools/failure_store_seed.rs",
         "src/tools/n25519_reduce_replay.rs"
       ],
-      "callers_total": 13,
+      "callers_total": 10,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -8023,10 +7973,7 @@
     {
       "bytes": 79967,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/self-containment-pending-repair.md",
-        "research/dashboard.json",
         "research/receipts/xcii768-self-containment-pending-repair-ledger.md",
         "research/receipts/xcii770-template-provenance-tags.md",
         "research/receipts/xcii774-provenance-completion-third-headline.md",
@@ -8034,7 +7981,7 @@
         "src/tools/pending_repair_ledger.rs",
         "tests/test_pending_repair_ledger.py"
       ],
-      "callers_total": 10,
+      "callers_total": 7,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -8247,15 +8194,11 @@
     {
       "bytes": 2847,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/receipts/xcii29-proof-dag.md",
         "src/bin/proof_dag_build.rs",
-        "src/tools/proof_dag_build.rs",
-        "tools/export_proof_dag.sh"
+        "src/tools/proof_dag_build.rs"
       ],
-      "callers_total": 7,
+      "callers_total": 3,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -8526,9 +8469,6 @@
     {
       "bytes": 106384,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/decisions/0004-two-protected-evaluation-populations.md",
         "research/receipts/xcii705-two-reserve-populations.md",
         "research/receipts/xcii715-tomont-private-witness.md",
@@ -8545,9 +8485,12 @@
         "research/sealed/reserve-populations-v4-eligibility.json",
         "research/sealed/reserve-populations-v4.json",
         "research/sealed/reserve-populations.json",
-        "research/sealed/reserve-populations.md"
+        "research/sealed/reserve-populations.md",
+        "research/todo-archive/T11.112.md",
+        "research/todo-archive/T11.118.md",
+        "src/bin/reserve_populations.rs"
       ],
-      "callers_total": 24,
+      "callers_total": 21,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -8569,9 +8512,6 @@
       "bytes": 38344,
       "callers": [
         "CHANGELOG.md",
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/decisions/0004-two-protected-evaluation-populations.md",
         "research/experiments/xcii684/README.md",
         "research/experiments/xcii684/recheck_reserve_scope.py",
@@ -8587,9 +8527,12 @@
         "research/receipts/xcii719-tomont-real-witnesses.md",
         "research/receipts/xcii720-cmul-real-witnesses.md",
         "research/receipts/xcii763-release-0.5.7-prep.md",
-        "research/sealed/reserve-populations-v2.json"
+        "research/sealed/reserve-populations-v2.json",
+        "research/sealed/reserve-populations-v3.json",
+        "research/sealed/reserve-populations-v4.json",
+        "research/sealed/reserve-populations.json"
       ],
-      "callers_total": 38,
+      "callers_total": 35,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -8610,10 +8553,7 @@
     {
       "bytes": 18035,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/reserve-target-contracts-v4.json",
-        "research/dashboard.json",
         "research/receipts/xcii718-reserve-witness-v4.md",
         "research/receipts/xcii719-tomont-real-witnesses.md",
         "research/receipts/xcii720-cmul-real-witnesses.md",
@@ -8622,7 +8562,7 @@
         "src/bin/reserve_v4_metadata.rs",
         "src/tools/reserve_v4_metadata.rs"
       ],
-      "callers_total": 11,
+      "callers_total": 8,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -8683,18 +8623,13 @@
     {
       "bytes": 91038,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/receipts/xcii772-sampled-mutation-harness.md",
         "research/todo-archive/T11.119.md",
-        "research/todo-index.json",
-        "research/todo-index.md",
         "src/bin/sampled_mutation.rs",
         "src/tools/sampled_mutation.rs",
         "tests/test_sampled_mutation.py"
       ],
-      "callers_total": 10,
+      "callers_total": 5,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -8715,14 +8650,11 @@
     {
       "bytes": 6855,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/receipts/xcii741-scalar-calculus.md",
         "src/bin/scalar_calculus_metrics.rs",
         "src/tools/scalar_calculus_metrics.rs"
       ],
-      "callers_total": 6,
+      "callers_total": 3,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -8910,10 +8842,10 @@
         "tests/test_sealed_clean_image.py",
         "tests/test_sealed_clean_tomont.py",
         "tools/acceleration_policy.py",
-        "tools/build_sealed_clean_image.sh",
-        "tools/redteam_pipeline.py"
+        "tools/redteam_pipeline.py",
+        "tools/sealed_clean_fork_selftest.py"
       ],
-      "callers_total": 23,
+      "callers_total": 22,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9080,11 +9012,8 @@
       "callers": [
         "CHANGELOG.md",
         "README.md",
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/sealed-report.json",
         "research/axis-a/sealed-report.md",
-        "research/dashboard.json",
         "research/receipts/xcii530-sealed-report.md",
         "research/receipts/xcii540-sealed-fixtures.md",
         "research/receipts/xcii575-population3.md",
@@ -9098,7 +9027,7 @@
         "src/tools/sealed_report.rs",
         "tests/test_sealed_report.py"
       ],
-      "callers_total": 19,
+      "callers_total": 16,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -9159,7 +9088,6 @@
     {
       "bytes": 33681,
       "callers": [
-        "TODO.md",
         "research/decisions/0002-constructor-development-without-human-proofs.md",
         "research/receipts/xcii218-sealed-targets.md",
         "research/receipts/xcii229-accumulator-certificate.md",
@@ -9178,9 +9106,10 @@
         "research/sealed/population3/preregistration.json",
         "research/sealed/population3/select_population3.py",
         "research/sealed/targets.json",
-        "src/bin/select_sealed_targets.rs"
+        "src/bin/select_sealed_targets.rs",
+        "src/tools/sealed_select.rs"
       ],
-      "callers_total": 27,
+      "callers_total": 26,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9261,11 +9190,8 @@
       "callers": [
         "CHANGELOG.md",
         "README.md",
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/marginal-cost.json",
         "research/axis-a/marginal-cost.md",
-        "research/dashboard.json",
         "research/receipts/xcii654-freeze-harness.md",
         "research/receipts/xcii654b-session-budget-erratum.md",
         "research/receipts/xcii655-cmadd-heldout-mutations.md",
@@ -9278,9 +9204,12 @@
         "research/receipts/xcii673-release-0.5.5-prep.md",
         "research/receipts/xcii679-reserve2-run.md",
         "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
-        "research/receipts/xcii683-reserve2-ledger-erratum.md"
+        "research/receipts/xcii683-reserve2-ledger-erratum.md",
+        "research/receipts/xcii683-validation.md",
+        "research/receipts/xcii686-release-0.5.6.md",
+        "research/receipts/xcii695-montmul-scaling.md"
       ],
-      "callers_total": 55,
+      "callers_total": 52,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9301,14 +9230,11 @@
     {
       "bytes": 16070,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/receipts/xcii733-adaptive-sparse-linear-certificate.md",
         "research/receipts/xcii736-performance-ambitions.md",
         "src/tools/sparse_linear_bench.rs"
       ],
-      "callers_total": 6,
+      "callers_total": 3,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -9437,25 +9363,20 @@
     {
       "bytes": 149640,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
         "research/axis-a/template-provenance-rows.json",
         "research/axis-a/template-provenance-rows.md",
         "research/axis-a/template-provenance.json",
         "research/axis-a/template-provenance.md",
-        "research/dashboard.json",
         "research/receipts/xcii770-template-provenance-tags.md",
         "research/receipts/xcii771-mutation-survivors-kernel.md",
         "research/receipts/xcii772-sampled-mutation-harness.md",
         "research/receipts/xcii774-provenance-completion-third-headline.md",
         "research/todo-archive/T11.119.md",
-        "research/todo-index.json",
-        "research/todo-index.md",
         "src/bin/template_provenance.rs",
         "src/tools/template_provenance.rs",
         "tests/test_template_provenance.py"
       ],
-      "callers_total": 17,
+      "callers_total": 12,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -9549,16 +9470,16 @@
       "category": "tools",
       "interface": "test",
       "lines": 148,
-      "notes": "Python test for a tools/ script; port to Rust tests",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/measurement_reports.rs (14 tests: JSONL/TSV/key-value/empty/rounding/malformed/negative/missing parsing, receipt prose preservation/idempotence/marker replacement/missing-end/duplicate-marker refusal/round-trip/CLI update+check). Exercised through the native session_budget binary and bounded temp ledgers/receipts; no Python runtime.",
       "path": "tools/test_session_budget.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
       "related_tests": [],
       "sha256": "3862ec9d3f0874a45e233f098c89fecaa7e6f1ba5f7d9e21f0bdbc4793222067",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_session_budget.rs"
+      "target_rust_owner": "tests/t11_131_8a_python_test_batch.rs"
     },
     {
       "bytes": 5242,
@@ -9609,15 +9530,12 @@
     {
       "bytes": 21326,
       "callers": [
-        "TODO.md",
-        "research/DASHBOARD.md",
-        "research/dashboard.json",
         "research/receipts/xcii737-tiered-exact-arith-benchmark.json",
         "research/receipts/xcii737-tiered-exact-arith.md",
         "research/todo-archive/T11.116.md",
         "src/tools/tiered_exact_arith_bench.rs"
       ],
-      "callers_total": 7,
+      "callers_total": 4,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -9940,8 +9858,8 @@
   "rules_version": 1,
   "schema": "tekmerion.rust-port-inventory/1",
   "status_counts": {
-    "pending": 100,
-    "ported": 222
+    "pending": 85,
+    "ported": 237
   },
   "subsystem_counts": {
     "arithmetic-proof-experiments": 105,

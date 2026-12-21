@@ -136,8 +136,8 @@ echo "NOOP_CAPTURE_RC $NOOP_RC"
   --observed-out "$LEDGERS/x86.bignum_muladd10.noop.observed.json"
 
 echo "=== 5. endpoint ==="
-python3 "$ROOT/tools/strict_endpoint.py" --self-test
-python3 "$ROOT/tools/strict_endpoint.py" --target "$TASK" \
+"$ROOT/tools/run_native.sh" "$ROOT" strict_endpoint --self-test
+"$ROOT/tools/run_native.sh" "$ROOT" strict_endpoint --target "$TASK" \
   --ledger "$LEDGERS/x86.bignum_muladd10.strict.observed.json" \
   --control-ledger "$LEDGERS/x86.bignum_muladd10.noop.observed.json"
 echo "STRICT_ENDPOINT_RC $?"

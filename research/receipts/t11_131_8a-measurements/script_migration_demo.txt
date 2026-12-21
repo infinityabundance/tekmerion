@@ -1,0 +1,15 @@
+$ tools/run_native.sh "$PWD" script_support problem-query --problems .bench/t11_131_8a/binding/problems.json --task arm.example.T_TASK --out .bench/t11_131_8a/binding/query.txt
+rc=0
+$ cat .bench/t11_131_8a/binding/query.txt
+`!x. x = x`
+$ tools/sealed_capture_binding.sh lookup --task arm.example.T_TASK --manifest .bench/t11_131_8a/binding/manifest.json
+expected_source=manifest
+derive_expected=1
+object_sha256=0000000000000000000000000000000000000000000000000000000000000001
+statement_sha256=0000000000000000000000000000000000000000000000000000000000000002
+object_path=obj.o
+rc=0
+
+$ tools/sealed_capture_binding.sh lookup --task missing --manifest .bench/t11_131_8a/binding/manifest.json
+sealed-binding: no sealed manifest entry for missing in .bench/t11_131_8a/binding/manifest.json
+rc=4

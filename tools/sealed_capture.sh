@@ -108,7 +108,7 @@ EXPECTED_CSV="$ROOT/research/axis-a/expected-statements.csv"
 ARTIFACTS="$ROOT/research/axis-a/artifact-bindings.csv"
 SEALED_MANIFEST="$ROOT/research/sealed/population2/harness-manifest.json"
 BINDING="$ROOT/tools/sealed_capture_binding.sh"
-LIBRARY_GUARD="$ROOT/tools/library_trust_guard.py"
+LIBRARY_GUARD="$ROOT/tools/run_native.sh"
 
 task="" arch="" statement="" library_dir="" answer="" object="" mc_name="" exec_name=""
 exec_ctor_explicit=""
@@ -168,17 +168,8 @@ if [ -n "$problems_json" ]; then
   [ -f "$problems_json" ] || { echo "sealed: problem set not found: $problems_json" >&2; exit 2; }
   tmp="$ROOT/.bench/sealed_capture/_statement.$task"
   mkdir -p "$(dirname "$tmp")"
-  if ! python3 - "$problems_json" "$task" "$tmp" <<'PY'
-import json, sys
-problems, task, out = sys.argv[1], sys.argv[2], sys.argv[3]
-data = json.load(open(problems, "r", encoding="utf-8"))
-entry = data.get(task)
-if not isinstance(entry, dict) or "query" not in entry:
-    sys.exit("sealed: no query field for %s in %s" % (task, problems))
-with open(out, "w", encoding="utf-8") as handle:
-    handle.write(entry["query"])
-PY
-  then
+  if ! "$ROOT/tools/run_native.sh" "$ROOT" script_support problem-query \
+      --problems "$problems_json" --task "$task" --out "$tmp"; then
     echo "sealed: failed to extract specification statement" >&2
     exit 2
   fi
@@ -321,16 +312,8 @@ manual_switch_flag=0
 # `research/axis-a/artifact-bindings.csv`, and for a frozen sealed-population
 # target with no CSV row it comes from the manifest's recorded object path.
 if [ -z "$object" ]; then
-  object="$(python3 - "$ARTIFACTS" "$task" <<'PY'
-import csv, sys
-path, task = sys.argv[1], sys.argv[2]
-with open(path, newline="", encoding="utf-8") as handle:
-    for row in csv.DictReader(handle):
-        if row.get("task") == task:
-            print(row.get("object_path") or row.get("object") or "")
-            break
-PY
-)"
+  object="$("$ROOT/tools/run_native.sh" "$ROOT" script_support csv-field \
+    --csv "$ARTIFACTS" --task "$task" --field object_path --fallback object)"
 fi
 if [ -z "$object" ] && [ -x "$BINDING" ]; then
   manifest_rel="$("$BINDING" lookup --task "$task" --manifest "$SEALED_MANIFEST" 2>/dev/null \
@@ -353,7 +336,7 @@ esac
 # preloaded Mont_help library carries a marker and/or Marshal.from_string
 # loader and bypasses kernel proof replay; it is refused before any compile or
 # kernel run unless the narrowly scoped development-corpus opt-in applies.
-[ -f "$LIBRARY_GUARD" ] || { echo "sealed: missing helper-library trust guard: $LIBRARY_GUARD" >&2; exit 2; }
+[ -x "$LIBRARY_GUARD" ] || { echo "sealed: missing helper-library trust guard: $LIBRARY_GUARD" >&2; exit 2; }
 guard_args=(--task "$task" --arch "$arch" --library-dir "$library_dir" \
   --object "$object_abs" --statement "$(realpath -m "$statement")" \
   --manifest "$(realpath -m "$SEALED_MANIFEST")")
@@ -363,7 +346,7 @@ done
 if [ "$allow_preloaded_dev" -eq 1 ]; then
   guard_args+=(--allow-preloaded-image-dev-corpus)
 fi
-python3 "$LIBRARY_GUARD" "${guard_args[@]}" || exit $?
+"$ROOT/tools/run_native.sh" "$ROOT" library_trust_guard "${guard_args[@]}" || exit $?
 
 # ---------------------------------------------------------------------------
 # Refuse when the target's upstream proof is reachable on the load path.
@@ -408,16 +391,8 @@ refuse_if_reachable
 # the same value from the specification statement and reports it.
 expected=""
 if [ -f "$EXPECTED_CSV" ]; then
-  expected="$(python3 - "$EXPECTED_CSV" "$task" <<'PY'
-import csv, sys
-path, task = sys.argv[1], sys.argv[2]
-with open(path, newline="", encoding="utf-8") as handle:
-    for row in csv.DictReader(handle):
-        if row.get("task") == task:
-            print((row.get("expected_statement_sha256") or "").strip().lower())
-            break
-PY
-)"
+  expected="$("$ROOT/tools/run_native.sh" "$ROOT" script_support csv-field \
+    --csv "$EXPECTED_CSV" --task "$task" --field expected_statement_sha256 --trim-lower)"
 fi
 expected_source="none"
 if [ -n "$expected" ]; then
@@ -430,16 +405,8 @@ derive_inline=0
 # it to the digest the producer computed inside the capture process.
 expected_object=""
 if [ -f "$ARTIFACTS" ]; then
-  expected_object="$(python3 - "$ARTIFACTS" "$task" <<'PY'
-import csv, sys
-path, task = sys.argv[1], sys.argv[2]
-with open(path, newline="", encoding="utf-8") as handle:
-    for row in csv.DictReader(handle):
-        if row.get("task") == task:
-            print((row.get("object_sha256") or "").strip().lower())
-            break
-PY
-)"
+  expected_object="$("$ROOT/tools/run_native.sh" "$ROOT" script_support csv-field \
+    --csv "$ARTIFACTS" --task "$task" --field object_sha256 --trim-lower)"
 fi
 if [ "$derive" -eq 0 ] && [ -z "$expected" ]; then
   # The target has no independently prepared conclusion digest.  If it is a
@@ -655,7 +622,7 @@ run_kernel() {
 
 ATTEMPT_LEDGER="$workdir/attempt-ledger.json"
 if [ -n "$attempt_budget" ]; then
-  python3 "$ROOT/tools/attempt_ledger.py" init \
+  "$ROOT/tools/run_native.sh" "$ROOT" attempt_ledger init \
     --ledger "$ATTEMPT_LEDGER" \
     --task "$task" \
     --arch "$arch" \
@@ -668,7 +635,7 @@ fi
 record_attempt() {
   local transcript="$1" ctor="$2" rc="$3" switch_kind="$4" explicit_flag="$5"
   local -a record_args=(
-    python3 "$ROOT/tools/attempt_ledger.py" record
+    "$ROOT/tools/run_native.sh" "$ROOT" attempt_ledger record
     --ledger "$ATTEMPT_LEDGER"
     --task "$task"
     --arch "$arch"
@@ -690,7 +657,7 @@ record_attempt() {
 finalize_attempt() {
   local outcome="$1" status="$2" reason="$3" adj_rc="${4:-}"
   local -a finalize_args=(
-    python3 "$ROOT/tools/attempt_ledger.py" finalize
+    "$ROOT/tools/run_native.sh" "$ROOT" attempt_ledger finalize
     --ledger "$ATTEMPT_LEDGER"
     --outcome "$outcome"
     --status "$status"
@@ -703,7 +670,7 @@ finalize_attempt() {
 }
 
 validate_attempt_ledger() {
-  python3 "$ROOT/tools/attempt_ledger.py" validate --ledger "$ATTEMPT_LEDGER" "$@"
+  "$ROOT/tools/run_native.sh" "$ROOT" attempt_ledger validate --ledger "$ATTEMPT_LEDGER" "$@"
 }
 
 ctor_mode="default"

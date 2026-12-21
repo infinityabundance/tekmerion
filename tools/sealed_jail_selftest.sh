@@ -327,13 +327,9 @@ fi
 printf '%s\n' "$(tail -n 2 "$out")"
 
 # (c) A tampered manifest digest is refused.
-python3 - "$att" "$att_manifest" <<'PY'
-import json, sys
-src, dst = sys.argv[1], sys.argv[2]
-d = json.load(open(src))
-d["manifest_sha256"] = "0" * 64
-json.dump(d, open(dst, "w"), indent=2)
-PY
+"$repo/tools/run_native.sh" "$repo" script_support json-set \
+  --input "$att" --output "$att_manifest" \
+  --key manifest_sha256 --value "$(printf '%064d' 0)" --indent 2
 out="$work/sealed-manifest-tamper.txt"
 run_sealed "$att_manifest" "$stask" "$sout" >"$out" 2>&1
 prc=$?
@@ -346,13 +342,9 @@ fi
 printf '%s\n' "$(tail -n 2 "$out")"
 
 # (d) A tampered emitter digest is refused.
-python3 - "$att" "$att_emitter" <<'PY'
-import json, sys
-src, dst = sys.argv[1], sys.argv[2]
-d = json.load(open(src))
-d["emitters"]["arm"]["sha256"] = "0" * 64
-json.dump(d, open(dst, "w"), indent=2)
-PY
+"$repo/tools/run_native.sh" "$repo" script_support json-set \
+  --input "$att" --output "$att_emitter" \
+  --key emitters.arm.sha256 --value "$(printf '%064d' 0)" --indent 2
 out="$work/sealed-emitter-tamper.txt"
 run_sealed "$att_emitter" "$stask" "$sout" >"$out" 2>&1
 prc=$?

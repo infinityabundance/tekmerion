@@ -1,0 +1,34 @@
+ M .githooks/README.md
+ M .githooks/commit-msg
+ M .githooks/pre-commit
+ M .github/workflows/ci.yml
+ M README.md
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/rust-port-inventory.overrides.json
+ M src/tools/mod.rs
+ M src/tools/ots_status.rs
+ M src/tools/port_inventory.rs
+ M tests/cap_defaults.sh
+ M tools/build_sealed_clean_image.sh
+ M tools/cap.sh
+ M tools/cap_rss.sh
+ M tools/export_proof_dag.sh
+ M tools/mem_guard.sh
+ M tools/sealed_capture.sh
+ M tools/sealed_capture_binding.sh
+ M tools/sealed_jail_selftest.sh
+ M tools/sealed_readbarrier.sh
+ M tools/xcii319_try_muladd.sh
+ M tools/xcii323_strict_dryrun.sh
+?? research/receipts/t11_131_8a-hooks-migration-test-port.md
+?? research/receipts/t11_131_8a-measurements/
+?? src/bin/python_runtime_gate.rs
+?? src/bin/script_support.rs
+?? src/tools/python_runtime_gate.rs
+?? src/tools/script_support.rs
+?? tests/t11_131_8a_batch/
+?? tests/t11_131_8a_python_runtime_gate.rs
+?? tests/t11_131_8a_python_test_batch.rs
+?? tests/t11_131_8a_support/
+?? tools/run_native.sh

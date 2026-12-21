@@ -35,6 +35,7 @@
 # transcript.  Exit 4 when there is no such line, more than one distinct digest,
 # or the digest is not 64 hex characters.
 set -u
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 
 usage() {
   sed -n '20,42p' "$0"
@@ -60,96 +61,14 @@ case "$mode" in
   lookup)
     [ -n "$task" ] || { echo "sealed-binding: lookup needs --task" >&2; exit 2; }
     [ -n "$manifest" ] || { echo "sealed-binding: lookup needs --manifest" >&2; exit 2; }
-    python3 - "$task" "$manifest" "$query" <<'PY'
-import hashlib
-import json
-import os
-import sys
-
-task, manifest_path, query = sys.argv[1], sys.argv[2], sys.argv[3]
-
-
-def fail(code, message):
-    print(message, file=sys.stderr)
-    sys.exit(code)
-
-
-def hex64(value):
-    value = (value or "").strip().lower()
-    return value if len(value) == 64 and all(c in "0123456789abcdef" for c in value) else ""
-
-
-try:
-    with open(manifest_path, "r", encoding="utf-8") as handle:
-        data = json.load(handle)
-except (OSError, ValueError) as exc:
-    fail(2, f"sealed-binding: cannot read sealed manifest {manifest_path}: {exc}")
-
-tasks = data.get("tasks") if isinstance(data, dict) else None
-if not isinstance(tasks, list):
-    fail(2, f"sealed-binding: {manifest_path} has no tasks array")
-
-entry = None
-for candidate in tasks:
-    if isinstance(candidate, dict) and candidate.get("task") == task:
-        entry = candidate
-        break
-if entry is None:
-    fail(4, f"sealed-binding: no sealed manifest entry for {task} in {manifest_path}")
-
-object_sha = hex64(entry.get("object_sha256"))
-statement_sha = hex64(entry.get("statement_sha256"))
-if not object_sha or not statement_sha:
-    fail(4, f"sealed-binding: sealed manifest entry for {task} carries no digest")
-
-if query:
-    try:
-        with open(query, "rb") as handle:
-            actual = hashlib.sha256(handle.read()).hexdigest()
-    except OSError as exc:
-        fail(2, f"sealed-binding: cannot read query {query}: {exc}")
-    if actual != statement_sha:
-        fail(
-            4,
-            "sealed-binding: query sha256 %s does not match the sealed query %s"
-            % (actual, statement_sha),
-        )
-
-print("expected_source=manifest")
-print("derive_expected=1")
-print("object_sha256=%s" % object_sha)
-print("statement_sha256=%s" % statement_sha)
-print("object_path=%s" % (entry.get("object_path") or ""))
-if query:
-    print("query_verified=yes")
-PY
+    args=(lookup --task "$task" --manifest "$manifest")
+    if [ -n "$query" ]; then args+=(--query "$query"); fi
+    exec "$ROOT/tools/run_native.sh" "$ROOT" sealed_capture_binding "${args[@]}"
     ;;
   extract)
     [ -n "$transcript" ] || { echo "sealed-binding: extract needs --transcript" >&2; exit 2; }
     [ -f "$transcript" ] || { echo "sealed-binding: transcript not found: $transcript" >&2; exit 2; }
-    python3 - "$transcript" <<'PY'
-import re
-import sys
-
-path = sys.argv[1]
-try:
-    with open(path, "r", encoding="utf-8", errors="replace") as handle:
-        text = handle.read()
-except OSError as exc:
-    print(f"sealed-binding: cannot read transcript {path}: {exc}", file=sys.stderr)
-    sys.exit(2)
-
-found = set(re.findall(r"(?m)^===EXPECTED=== ([0-9a-fA-F]{64})$", text))
-found = {value.lower() for value in found}
-if len(found) != 1:
-    print(
-        "sealed-binding: expected exactly one ===EXPECTED=== digest, found %d"
-        % len(found),
-        file=sys.stderr,
-    )
-    sys.exit(4)
-print(found.pop())
-PY
+    exec "$ROOT/tools/run_native.sh" "$ROOT" sealed_capture_binding extract --transcript "$transcript"
     ;;
   *)
     echo "sealed-binding: unknown mode '$mode' (lookup, extract)" >&2

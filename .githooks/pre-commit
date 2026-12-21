@@ -7,6 +7,8 @@
 # the wrong subject, so this hook uses stdin only when a wrapper supplies a
 # message and otherwise defers to .githooks/commit-msg, which git always invokes
 # with the pending message file.  commit-msg is the enforcing hook.
+#
+# T11.131.8a — both checks run the native Rust binaries instead of Python.
 set -eu
 
 root=$(git rev-parse --show-toplevel)
@@ -22,5 +24,5 @@ if [ -z "$msg" ]; then
   exit 0
 fi
 
-python3 tools/commit_attribution.py check --message-text "$msg"
-exec python3 tools/commit_subject_check.py --staged --message-text "$msg"
+"$root/tools/run_native.sh" "$root" commit_attribution check --message-text "$msg"
+exec "$root/tools/run_native.sh" "$root" commit_subject_check --staged --message-text "$msg"

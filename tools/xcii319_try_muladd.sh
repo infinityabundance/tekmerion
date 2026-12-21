@@ -48,16 +48,8 @@ query="$workdir/query.txt"
 if [ -n "${QUERY:-}" ]; then
   query="$QUERY"
 else
-  if ! python3 - "$ROOT/.bench/problems.json" "$TASK" "$query" <<'PY'
-import json, sys
-problems, task, out = sys.argv[1], sys.argv[2], sys.argv[3]
-data = json.load(open(problems, "r", encoding="utf-8"))
-entry = data.get(task)
-if not isinstance(entry, dict) or "query" not in entry:
-    sys.exit("xcii319_try_muladd: no query field for %s in %s" % (task, problems))
-open(out, "w", encoding="utf-8").write(entry["query"])
-PY
-  then
+  if ! "$ROOT/tools/run_native.sh" "$ROOT" script_support problem-query \
+      --problems "$ROOT/.bench/problems.json" --task "$TASK" --out "$query"; then
     echo "xcii319_try_muladd: cannot extract the query" >&2
     exit 2
   fi

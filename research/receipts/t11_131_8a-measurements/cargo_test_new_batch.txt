@@ -1,0 +1,323 @@
+cap.sh: preflight memory available_gb=56 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+src/tools/coverage_frontier.rs:12:46: warning: unused import: `RegexOptions`
+src/tools/coverage_frontier_metamorphic.rs:8:24: warning: unused import: `BTreeMap`
+src/tools/dev_corpus_cmul.rs:9:73: warning: unused import: `MASK64`
+src/tools/dev_corpus_cmul_real.rs:10:87: warning: unused import: `MASK64`
+src/tools/dev_corpus_mod.rs:9:77: warning: unused imports: `big_mod_mul` and `json_histogram`
+src/tools/dev_dsfb_discovery_demo.rs:4:22: warning: unused import: `Failure`
+src/tools/dev_todo_tracker_review.rs:7:5: warning: unused import: `crate::tools::dev_todo_tracker_parser as census_parser`
+src/tools/failed_construction_benchmark.rs:12:17: warning: unused import: `Instant`
+src/tools/failed_construction_benchmark.rs:15:59: warning: unused import: `py_round`
+src/tools/frozen_artifact.rs:5:24: warning: unused import: `BTreeMap`
+src/tools/lemma_cache.rs:4:44: warning: unused import: `HashMap`
+src/tools/marginal_cost.rs:7:5: warning: unused import: `std::fs`
+src/tools/mutation_harness.rs:15:5: warning: unused import: `crate::tools::measurement_util::py_round`
+src/tools/profile_sealed_check.rs:17:32: warning: unused import: `Json`
+src/tools/proof_access.rs:14:25: warning: unused import: `FileTypeExt`
+src/tools/redteam_corpus.rs:13:44: warning: unused import: `RoleResult`
+src/tools/redteam_pipeline.rs:10:5: warning: unused import: `std::process::Command`
+src/tools/reserve_scope.rs:13:5: warning: unused import: `crate::tools::sha256`
+src/tools/sealed_clean_batch.rs:11:26: warning: unused imports: `SystemTime` and `UNIX_EPOCH`
+src/tools/sealed_manifest_build.rs:4:23: warning: unused import: `PathBuf`
+src/tools/sealed_manifests.rs:13:23: warning: unused import: `PathBuf`
+src/tools/sealed_manifests.rs:16:5: warning: unused import: `crate::tools::evidence_util as eu`
+src/tools/sealed_perf_gate.rs:15:53: warning: unused import: `PolicyRefusal`
+src/tools/sealed_prereg.rs:10:23: warning: unused import: `PathBuf`
+src/tools/self_containment_status.rs:7:23: warning: unused import: `PathBuf`
+src/tools/self_containment_status.rs:13:5: warning: unused import: `crate::tools::sha256`
+src/tools/tiered_exact_arith_bench.rs:11:57: warning: unused imports: `parse_peak_rss` and `py_bool_j`
+src/tools/tiered_exact_arith_bench.rs:15:29: warning: unused import: `self`
+src/tools/xcii669_sweep.rs:10:23: warning: unused import: `PathBuf`
+src/tools/xcii672_part_b.rs:16:5: warning: unused import: `count_ledger_lines`
+src/tools/xcii672_sweep.rs:9:5: warning: unused import: `crate::tools::sha256`
+src/tools/xcii672_sweep.rs:13:77: warning: unused import: `get_truthy`
+src/tools/xcii695_reports.rs:16:46: warning: unused import: `RegexOptions`
+src/tools/xcii695_reports.rs:18:29: warning: unused import: `self`
+src/tools/xcii708_report.rs:5:5: warning: unused import: `std::collections::BTreeMap`
+src/tools/xcii708_report.rs:7:23: warning: unused import: `PathBuf`
+src/tools/xcii_widened_generator.rs:6:5: warning: unused import: `std::io::Write`
+src/tools/xcii_widened_generator.rs:9:29: warning: unused import: `Stdio`
+src/tools/xcii_widened_generator.rs:239:20: warning: unnecessary parentheses around `if` condition
+src/tools/answer_self_containment.rs:809:23: warning: unused variable: `code`: help: if this is intentional, prefix it with an underscore: `_code`
+src/tools/coverage_frontier.rs:2183:9: warning: variable does not need to be mutable
+src/tools/current_evidence.rs:1946:17: warning: unused variable: `out_path`: help: if this is intentional, prefix it with an underscore: `_out_path`
+src/tools/dev_assurance_lifecycle_lifecycle.rs:1360:13: warning: unused variable: `other`: help: if this is intentional, prefix it with an underscore: `_other`
+src/tools/dev_corpus_common.rs:696:53: warning: unused variable: `carry_in`: help: if this is intentional, prefix it with an underscore: `_carry_in`
+src/tools/dev_research_scheduler_schedule.rs:4132:13: warning: variable does not need to be mutable
+src/tools/dev_todo_tracker_tracker.rs:685:9: warning: variable does not need to be mutable
+src/tools/dev_todo_tracker_tracker.rs:3648:9: warning: variable does not need to be mutable
+src/tools/dev_todo_tracker_tracker.rs:3664:13: warning: variable does not need to be mutable
+src/tools/evidence_bound.rs:521:9: warning: variable does not need to be mutable
+src/tools/evidence_dimensions.rs:474:24: warning: unused variable: `ctx`: help: if this is intentional, prefix it with an underscore: `_ctx`
+src/tools/evidence_policy.rs:158:5: warning: unused variable: `ctx`: help: if this is intentional, prefix it with an underscore: `_ctx`
+src/tools/evidence_recompute.rs:544:5: warning: unused variable: `ctx`: help: if this is intentional, prefix it with an underscore: `_ctx`
+src/tools/evidence_recompute.rs:854:9: warning: variable does not need to be mutable
+src/tools/evidence_store.rs:4136:9: warning: variable does not need to be mutable
+src/tools/failed_construction_benchmark.rs:2021:13: warning: variable does not need to be mutable
+src/tools/failure_memory.rs:1449:9: warning: variable does not need to be mutable
+src/tools/lemma_cache.rs:1755:17: warning: value assigned to `cache_misses` is never read
+src/tools/math_state_snapshot.rs:4787:9: warning: unused variable: `right_branch`: help: if this is intentional, prefix it with an underscore: `_right_branch`
+src/tools/measurement_regex.rs:747:21: warning: unused variable: `ok`: help: if this is intentional, prefix it with an underscore: `_ok`
+src/tools/memory_ledger.rs:1841:9: warning: unused variable: `retained_growth`: help: if this is intentional, prefix it with an underscore: `_retained_growth`
+src/tools/memory_ledger.rs:1845:9: warning: unused variable: `released_sum`: help: if this is intentional, prefix it with an underscore: `_released_sum`
+src/tools/memory_ledger.rs:6032:13: warning: variable does not need to be mutable
+src/tools/montmul_classify.rs:492:22: warning: value assigned to `status` is never read: this value is reassigned later and never used
+src/tools/n25519_reduce_replay.rs:24:15: warning: unused variable: `rdx`: help: if this is intentional, prefix it with an underscore: `_rdx`
+src/tools/n25519_reduce_replay.rs:25:9: warning: unused variable: `carry`: help: if this is intentional, prefix it with an underscore: `_carry`
+src/tools/performance_ambitions_report.rs:1041:9: warning: unused variable: `x735_samples_opt`: help: if this is intentional, prefix it with an underscore: `_x735_samples_opt`
+src/tools/performance_ambitions_report.rs:1049:9: warning: unused variable: `x735_samples_base`: help: if this is intentional, prefix it with an underscore: `_x735_samples_base`
+src/tools/profile_sealed_check.rs:1273:13: warning: variable does not need to be mutable
+src/tools/proof_access.rs:333:31: warning: unreachable pattern: no value can reach this
+src/tools/reserve_populations.rs:2476:10: warning: unused variable: `classification_doc`: help: if this is intentional, prefix it with an underscore: `_classification_doc`
+src/tools/sampled_mutation.rs:1339:13: warning: variable does not need to be mutable
+src/tools/sealed_bench.rs:1256:9: warning: variable does not need to be mutable
+src/tools/sealed_clean_capture.rs:1709:9: warning: variable does not need to be mutable
+src/tools/sealed_clean_capture.rs:1892:9: warning: variable does not need to be mutable
+src/tools/sealed_clean_capture.rs:2142:25: warning: unused variable: `cold_bin_sha`: help: if this is intentional, prefix it with an underscore: `_cold_bin_sha`
+src/tools/sealed_clean_fork_selftest.rs:273:9: warning: variable does not need to be mutable
+src/tools/sealed_clean_fork_selftest.rs:1044:24: warning: value assigned to `perr` is never read: this value is reassigned later and never used
+src/tools/sealed_clean_image.rs:708:9: warning: variable does not need to be mutable
+src/tools/sealed_clean_parallel_selftest.rs:257:9: warning: variable does not need to be mutable
+src/tools/sealed_engine_freeze.rs:83:9: warning: variable does not need to be mutable
+src/tools/sealed_perf_gate.rs:3393:13: warning: variable does not need to be mutable
+src/tools/sealed_perf_gate.rs:3268:38: warning: unused variable: `cold_base`: help: if this is intentional, prefix it with an underscore: `_cold_base`
+src/tools/sealed_population3_select.rs:160:17: warning: value assigned to `pos` is never read
+src/tools/sealed_prereg.rs:644:10: warning: unused variable: `frozen_map`: help: if this is intentional, prefix it with an underscore: `_frozen_map`
+src/tools/sealed_select.rs:433:9: warning: unused variable: `here`: help: if this is intentional, prefix it with an underscore: `_here`
+src/tools/sealed_spend.rs:172:9: warning: unused variable: `spent_raw`: help: if this is intentional, prefix it with an underscore: `_spent_raw`
+src/tools/self_containment_replay.rs:645:28: warning: value assigned to `capture_text` is never read: this value is reassigned later and never used
+src/tools/self_containment_replay.rs:2585:13: warning: variable does not need to be mutable
+src/tools/session_budget.rs:100:13: warning: variable does not need to be mutable
+src/tools/variant_target_manifest.rs:452:9: warning: unused variable: `field`: help: if this is intentional, prefix it with an underscore: `_field`
+src/tools/variant_target_manifest.rs:801:17: warning: variable does not need to be mutable
+src/tools/variant_target_manifest.rs:802:17: warning: variable does not need to be mutable
+src/tools/variant_target_manifest.rs:803:17: warning: variable does not need to be mutable
+src/tools/xcii669_sweep.rs:1101:13: warning: variable does not need to be mutable
+src/tools/xcii672_part_b.rs:564:13: warning: variable does not need to be mutable
+src/tools/xcii672_sweep.rs:584:13: warning: variable does not need to be mutable
+src/tools/xcii695_reports.rs:556:20: warning: unused variable: `root`: help: if this is intentional, prefix it with an underscore: `_root`
+src/tools/xcii6_generator.rs:1632:18: warning: unused variable: `base_labels`: help: if this is intentional, prefix it with an underscore: `_base_labels`
+src/tools/xcii6_generator.rs:1632:31: warning: unused variable: `base_targets`: help: if this is intentional, prefix it with an underscore: `_base_targets`
+src/tools/xcii6_generator.rs:2023:13: warning: variable does not need to be mutable
+src/tools/xcii6_sweep.rs:1075:13: warning: variable does not need to be mutable
+src/tools/xcii710_reports.rs:283:13: warning: variable does not need to be mutable
+src/tools/xcii710_reports.rs:584:13: warning: variable does not need to be mutable
+src/tools/xcii_widened_generator.rs:2808:13: warning: unused variable: `staged_obj`: help: if this is intentional, prefix it with an underscore: `_staged_obj`
+src/tools/xcii_widened_generator.rs:3223:13: warning: variable does not need to be mutable
+src/tools/xcii_widened_generator.rs:3563:5: warning: value assigned to `global_seen` is never read
+src/tools/xcii_widened_sweep.rs:1492:13: warning: variable does not need to be mutable
+src/tools/dev_corpus_mont.rs:1906:1: warning: type `X86EntryInfo` is more private than the item `dev_corpus_mont::selfcheck_x86`: function `dev_corpus_mont::selfcheck_x86` is reachable at visibility `pub`
+src/tools/rate_stats.rs:731:5: warning: type `rate_stats::Checkpoint` is more private than the item `NormalizedRule::checkpoints`: field `NormalizedRule::checkpoints` is reachable at visibility `pub`
+src/tools/answer_self_containment.rs:149:4: warning: function `word_boundary_before` is never used
+src/tools/answer_self_containment.rs:158:4: warning: function `word_boundary_after` is never used
+src/tools/attempt_budget.rs:88:4: warning: function `py_str_j` is never used
+src/tools/coverage_frontier.rs:270:4: warning: function `q6_dec` is never used
+src/tools/coverage_frontier.rs:276:4: warning: function `frac_from_pv_num` is never used
+src/tools/coverage_frontier.rs:957:5: warning: fields `label` and `max_session` are never read
+src/tools/dev_assurance_lifecycle_lifecycle.rs:221:4: warning: function `get_obj_members` is never used
+src/tools/dev_assurance_lifecycle_lifecycle.rs:225:4: warning: function `j_null_or_str` is never used
+src/tools/dev_corpus_generators.rs:778:4: warning: function `is_ident_start_c` is never used
+src/tools/dev_corpus_generators.rs:781:4: warning: function `is_ident_char_c` is never used
+src/tools/dev_research_scheduler_schedule.rs:124:4: warning: function `get_obj_keys` is never used
+src/tools/dev_research_scheduler_schedule.rs:135:4: warning: function `is_string_list` is never used
+src/tools/dev_todo_tracker_parser.rs:1077:18: warning: field `0` is never read
+src/tools/dev_todo_tracker_parser.rs:1078:18: warning: field `0` is never read
+src/tools/dev_todo_tracker_parser.rs:1079:15: warning: field `0` is never read
+src/tools/dev_todo_tracker_review.rs:133:4: warning: function `starts_word_ci` is never used
+src/tools/dev_todo_tracker_tracker.rs:909:4: warning: function `get_or` is never used
+src/tools/dev_todo_tracker_tracker.rs:1198:4: warning: function `item_to_row` is never used
+src/tools/evidence_bound.rs:251:4: warning: function `hex_option` is never used
+src/tools/evidence_bound.rs:275:4: warning: function `option_string_eq_opt_str` is never used
+src/tools/evidence_bound.rs:283:4: warning: function `option_string_repr` is never used
+src/tools/evidence_dimensions.rs:441:4: warning: function `read_csv_map_json` is never used
+src/tools/evidence_selftest.rs:98:4: warning: function `component_reasons_ok` is never used
+src/tools/evidence_store.rs:437:5: warning: field `avg_bits` is never read
+src/tools/evidence_store.rs:513:4: warning: function `iter_file_chunks` is never used
+src/tools/evidence_store.rs:2846:6: warning: type alias `BlockProvider` is never used
+src/tools/evidence_store.rs:3874:10: warning: field `0` is never read
+src/tools/evidence_store.rs:3876:9: warning: field `0` is never read
+src/tools/go_addmulvvw_dims_check.rs:14:7: warning: constant `BITS_PER_LIMB` is never used
+src/tools/lifecycle_perf_receipt.rs:128:4: warning: function `require` is never used
+src/tools/lifecycle_perf_receipt.rs:318:4: warning: function `file_entry` is never used
+src/tools/linear_bound_cert.rs:588:8: warning: method `vars_set` is never used
+src/tools/marginal_cost.rs:330:4: warning: function `count_of` is never used
+src/tools/math_state_snapshot.rs:233:4: warning: function `get_key` is never used
+src/tools/math_state_snapshot.rs:241:4: warning: function `get_str` is never used
+src/tools/memory_ledger.rs:411:8: warning: method `to_i_pv` is never used
+src/tools/memory_ledger.rs:460:4: warning: function `get_num_default` is never used
+src/tools/modular_arith.rs:71:4: warning: function `ref_js_v` is never used
+src/tools/modular_arith.rs:583:5: warning: field `max_terms` is never read
+src/tools/modular_arith.rs:658:5: warning: fields `p` and `base` are never read
+src/tools/modular_arith.rs:774:5: warning: fields `p` and `radix_bits` are never read
+src/tools/mutation_harness.rs:2703:4: warning: function `parse_common` is never used
+src/tools/pending_repair_ledger.rs:257:4: warning: function `str_field` is never used
+src/tools/pending_repair_ledger.rs:261:4: warning: function `str_array` is never used
+src/tools/pending_repair_ledger.rs:268:4: warning: function `field_string` is never used
+src/tools/performance_ambitions_report.rs:445:4: warning: function `bool_lower` is never used
+src/tools/performance_ambitions_report.rs:478:8: warning: struct `DocData` is never constructed
+src/tools/product_lattice.rs:114:5: warning: fields `arch`, `mnemonic`, and `raw` are never read
+src/tools/product_lattice.rs:152:5: warning: field `source` is never read
+src/tools/product_lattice.rs:828:5: warning: field `order` is never read
+src/tools/product_lattice.rs:839:5: warning: field `family` is never read
+src/tools/redteam_corpus.rs:298:4: warning: function `good_event_text` is never used
+src/tools/redteam_corpus.rs:310:4: warning: function `expect_entry_problems` is never used
+src/tools/research_dashboard.rs:116:4: warning: function `count_map` is never used
+src/tools/reserve_populations.rs:175:4: warning: function `read_json_file` is never used
+src/tools/reserve_populations.rs:211:4: warning: function `pv_bool` is never used
+src/tools/sampled_mutation.rs:3561:4: warning: function `write_canonical` is never used
+src/tools/sealed_clean_batch.rs:707:4: warning: function `rec_from_j` is never used
+src/tools/sealed_clean_capture.rs:2133:9: warning: field `cold_pid` is never read
+src/tools/sealed_clean_fork_selftest.rs:197:4: warning: function `remove_all` is never used
+src/tools/sealed_prereg.rs:20:4: warning: function `require_file` is never used
+src/tools/sealed_report.rs:193:8: warning: associated function `from_i64` is never used
+src/tools/sealed_report.rs:328:5: warning: fields `total_dur` and `mean_dur` are never read
+src/tools/sealed_report.rs:1674:4: warning: function `get_obj` is never used
+src/tools/self_containment_replay.rs:81:4: warning: function `pv_get_none` is never used
+src/tools/self_containment_replay.rs:191:4: warning: function `section_str_eq` is never used
+src/tools/session_budget.rs:124:8: warning: method `mul_pow10` is never used
+src/tools/template_provenance.rs:2579:4: warning: function `pv_obj_bool` is never used
+src/tools/template_provenance.rs:4447:4: warning: function `pv_get_none` is never used
+src/tools/template_provenance.rs:4472:4: warning: function `copy_path_dir` is never used
+src/tools/variant_manifest.rs:66:5: warning: field `theorem` is never read
+src/tools/variant_manifest.rs:718:8: warning: struct `Digest` is never constructed
+src/tools/variant_target_manifest.rs:34:5: warning: field `name` is never read
+src/tools/variant_target_manifest.rs:129:4: warning: function `truthy` is never used
+src/tools/variant_target_manifest.rs:1801:8: warning: method `with_record_id` is never used
+src/tools/xcii695_reports.rs:108:4: warning: function `py_bool_str` is never used
+src/tools/xcii695_reports.rs:149:4: warning: function `parse_u64_field` is never used
+src/tools/xcii695_reports.rs:296:5: warning: fields `cap_line` and `verdict_line` are never read
+src/tools/xcii695_reports.rs:386:5: warning: field `path` is never read
+src/tools/xcii695_reports.rs:1117:5: warning: field `n` is never read
+src/tools/xcii708_report.rs:95:4: warning: function `py_float_str` is never used
+src/tools/xcii710_reports.rs:29:4: warning: function `get_i64` is never used
+src/tools/xcii_widened_generator.rs:198:4: warning: function `get_bool` is never used
+src/tools/xcii_widened_sweep.rs:709:4: warning: function `count_set` is never used
+src/tools/redteam_pipeline.rs:2610:4: warning: function `JArr_or` should have a snake case name: help: convert the identifier to snake case: `jarr_or`
+warning: `tekmerion` (lib) generated 194 warnings (run `cargo fix --lib -p tekmerion` to apply 100 suggestions)
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+    Finished `test` profile [unoptimized] target(s) in 0.30s
+     Running tests/t11_131_8a_python_runtime_gate.rs (target/debug/deps/t11_131_8a_python_runtime_gate-5f474c928735607d)
+
+running 9 tests
+test test_active_hooks_and_migrated_scripts_use_native_binaries ... ok
+test test_python_runtime_gate_refuses_native_available_invocation ... ok
+test test_script_support_json_set_nested_value ... ok
+test test_python_runtime_gate_allowlist_is_exact_and_documented ... ok
+test test_python_runtime_gate_refuses_python_test_and_inline_python ... ok
+test test_port_inventory_refuses_new_unclassified_python_fixture ... ok
+test test_script_support_problem_query_and_csv_field ... ok
+test test_script_support_barrier_log_round_trip ... ok
+test test_python_runtime_gate_real_repository_is_clean ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+
+     Running tests/t11_131_8a_python_test_batch.rs (target/debug/deps/t11_131_8a_python_test_batch-f7ad48bf156c9787)
+
+running 103 tests
+test measurement_reports::test_session_budget_duplicate_markers_refused ... ok
+test measurement_reports::test_session_budget_empty_ledger ... ok
+test measurement_reports::test_session_budget_malformed_json_rejected ... ok
+test measurement_reports::test_session_budget_negative_elapsed_rejected ... ok
+test measurement_reports::test_session_budget_missing_end_marker_refused ... ok
+test measurement_reports::test_session_budget_jsonl_records ... ok
+test measurement_reports::test_session_budget_key_value_records ... ok
+test measurement_reports::test_session_budget_missing_elapsed_rejected ... ok
+test measurement_reports::test_session_budget_append_preserves_prose_and_is_idempotent ... ok
+test measurement_reports::test_tomont_compile_policy_flags_are_known_safe ... ok
+test measurement_reports::test_session_budget_cli_update_and_check ... ok
+test measurement_reports::test_tomont_parse_capture_absent_exe_yields_no_stage_attribution ... ok
+test measurement_reports::test_tomont_summarize_rss_stages_runtime_dominated ... ok
+test measurement_reports::test_tomont_summarize_rss_stages_first_runtime_sample_carries_compile_burst ... ok
+test measurement_reports::test_session_budget_rounding_to_three_places ... ok
+test measurement_reports::test_tomont_summarize_rss_stages_honest_absence ... ok
+test measurement_reports::test_session_budget_tsv_with_header ... ok
+test measurement_reports::test_tomont_summarize_rss_stages_splits_compile_and_runtime ... ok
+test measurement_reports::test_session_budget_update_only_between_markers ... ok
+test measurement_reports::test_tomont_parse_capture_records_stage_attribution_from_exe_mtime ... ok
+test measurement_reports::test_xcii708_boundary_audit_is_clean ... ok
+test measurement_reports::test_session_budget_update_and_check_round_trip ... ok
+test reference_claims::test_claim_assessment_digest_mismatch_is_stale ... ok
+test measurement_reports::test_xcii708_no_invented_rsa_memory_claim ... ok
+test measurement_reports::test_xcii708_preloaded_image_is_wall_time_only ... ok
+test reference_claims::test_claim_assessment_missing_capability_is_typed ... ok
+test reference_claims::test_claim_assessment_prose_only_is_unresolved ... ok
+test reference_claims::test_claim_assessment_transition_mismatch_is_unresolved ... ok
+test reference_claims::test_claim_assessment_cli_self_test ... ok
+test measurement_reports::test_xcii708_measured_scaling_values_match_xcii695 ... ok
+test measurement_reports::test_xcii708_prototype_counts_and_scope ... ok
+test reference_claims::test_claim_assessment_missing_object_is_unresolved_with_missing_evidence ... ok
+test reference_claims::test_claim_assessment_refusal_record_refutes ... ok
+test reference_claims::test_claim_assessment_usage_and_schema_errors_are_exit_2 ... ok
+test measurement_reports::test_xcii713_report_binds_captured_carry_bound_digest ... ok
+test measurement_reports::test_xcii713_report_regenerates_byte_for_byte ... ok
+test reference_claims::test_claim_assessment_variant_a_generalisation_missing_kernel ... ok
+test reference_claims::test_supersession_api_failure_list_exposes_superseded_by ... ok
+test reference_claims::test_supersession_api_failure_show_annotates_provenance ... ok
+test reference_claims::test_supersession_cycle_is_refused ... ok
+test reference_claims::test_supersession_duplicate_entry_is_refused ... ok
+test reference_claims::test_supersession_mismatched_digest_is_refused ... ok
+test reference_claims::test_supersession_missing_digest_is_refused ... ok
+test reference_claims::test_supersession_missing_file_is_refused ... ok
+test reference_claims::test_supersession_shipped_registry_validates ... ok
+test reference_claims::test_supersession_status_names_current_and_superseded_records ... ok
+test reference_claims::test_supersession_valid_entry_passes ... ok
+test reference_claims::test_supersession_api_evidence_status_reports_refusal_as_superseded ... ok
+test reference_claims::test_supersession_api_refusal_is_not_current_effective_status ... ok
+test reference_claims::test_claim_range_shallow_clone_is_refused ... ok
+test reference_claims::test_claim_range_benign_commit_passes ... ok
+test sealed_evidence::test_answer_self_containment_missing_answer_fails_closed ... ok
+test reference_claims::test_claim_range_unbound_close_is_refused ... ok
+test reference_claims::test_claim_range_bound_checked_verdict_passes ... ok
+test reference_claims::test_claim_range_boundary_excludes_pre_baseline_overclaim ... ok
+test sealed_evidence::test_extract_sealed_queries_default_is_unchanged_without_the_flag ... ok
+test sealed_evidence::test_extract_sealed_queries_problem_query_is_not_a_proof ... ok
+test reference_claims::test_claim_assessment_established_x86_bundle_and_record ... ok
+test sealed_evidence::test_ots_bad_magic_is_rejected ... ok
+test sealed_evidence::test_extract_sealed_queries_problems_source_is_recorded_with_exact_bytes ... ok
+test sealed_evidence::test_ots_block_observations_cover_every_attested_block ... ok
+test measurement_reports::test_clean_provenance_exact_counts_and_third_headline ... ok
+test sealed_evidence::test_ots_every_original_anchor_is_byte_unchanged ... ok
+test measurement_reports::test_clean_provenance_included_row_and_exclusions ... ok
+test sealed_evidence::test_ots_original_proofs_parse_to_known_attestations ... ok
+test sealed_evidence::test_ots_check_lists_anchors_and_passes ... ok
+test sealed_evidence::test_ots_status_record_covers_all_committed_anchors ... ok
+test sealed_evidence::test_ots_summary_counts_and_upgrades ... ok
+test sealed_evidence::test_ots_upgraded_proof_parses_and_preserves_anchored_digest ... ok
+test sealed_evidence::test_ots_validation_rejects_upgraded_proof_for_different_anchor ... ok
+test sealed_evidence::test_sealed_bench_schema_classify_success_and_kernel_verdict_separate ... ok
+test sealed_evidence::test_sealed_bench_schema_emitted_is_success_and_proved_is_not ... ok
+test sealed_evidence::test_sealed_bench_schema_kernel_verdict_mapping_is_validated ... ok
+test sealed_evidence::test_sealed_verdict_wording_both_banners_build_same_entry ... ok
+test sealed_evidence::test_sealed_verdict_wording_both_banners_parse_same_codes ... ok
+test sealed_evidence::test_sealed_verdict_wording_re_adjudicate_accepts_both_banners ... ok
+test sealed_evidence::test_sealed_verdict_wording_success_line_says_checked_not_admitted ... ok
+test todo_governance::test_commit_attribution_body_mentions_and_plain_message_are_allowed ... ok
+test todo_governance::test_commit_attribution_filtered_commit_preserves_metadata_and_removes_trailer ... ok
+test todo_governance::test_commit_attribution_hook_invokes_trailer_gate_before_subject_check ... ok
+test todo_governance::test_commit_attribution_message_file_check ... ok
+test todo_governance::test_commit_attribution_mirror_filter_strips_all_coauthor_trailer_lines ... ok
+test todo_governance::test_commit_attribution_trailer_case_and_indent_are_refused ... ok
+test todo_governance::test_commit_attribution_trailer_is_refused ... ok
+test todo_governance::test_todo_lint_archive_requires_archive_record ... ok
+test todo_governance::test_todo_lint_index_and_lint_pass_on_valid_fixture ... ok
+test todo_governance::test_todo_lint_index_is_deterministic_and_detects_staleness ... ok
+test sealed_evidence::test_ots_status_file_is_canonical_and_deterministic ... ok
+test todo_governance::test_todo_lint_rejects_size_limit_and_done_item_in_active ... ok
+test sealed_evidence::test_ots_check_fails_on_status_file_mismatch ... ok
+test sealed_evidence::test_ots_json_output_matches_committed_status_and_is_stable ... ok
+test measurement_reports::test_clean_provenance_no_mutation_of_protected_inputs ... ok
+test sealed_evidence::test_answer_self_containment_local_binders_multiline ... ok
+test sealed_evidence::test_answer_self_containment_query_symbols_and_derived_exec_name ... ok
+test measurement_reports::test_clean_provenance_write_check_deterministic_and_detects_drift ... ok
+test sealed_evidence::test_answer_self_containment_mmlemma_and_swlemma_fail_closed_unless_defined ... ok
+test sealed_evidence::test_answer_self_containment_comments_strings_and_quotations_ignored ... ok
+test sealed_evidence::test_answer_self_containment_allowlist_excludes_target_local_helpers ... ok
+test measurement_reports::test_clean_provenance_fail_closed_on_missing_or_malformed_inputs ... ok
+test measurement_reports::test_xcii708_report_reproduces_deterministically ... ok
+test measurement_reports::test_clean_provenance_dashboard_claims_and_committed_reports ... ok
+test sealed_evidence::test_answer_self_containment_repository_scan_counts_and_unbound_names ... ok
+test sealed_evidence::test_answer_self_containment_deterministic_render_and_report_check ... ok
+
+test result: ok. 103 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.71s
+
+cap.sh: group=302532 rc=0 sampled_group_peak_rss_kb=154004 max_process_vmhwm_kb=88688 elapsed_s=13.204

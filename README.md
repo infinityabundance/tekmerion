@@ -141,24 +141,13 @@ witness peak. No retry was made.
 ./target/debug/emit_x86 --task x86.bignum_madd.BIGNUM_MADD_CORRECT --mode answer \
   --out /tmp/x86.madd.answer
 
-# 2. Re-hash every file in the committed bundle against its manifest.
-python3 - <<'PY'
-import hashlib, json, pathlib
-root = pathlib.Path("research/evidence/x86.bignum_madd")
-manifest = json.loads((root / "MANIFEST.json").read_text())
-for item in manifest["files"]:
-    data = (root / item["name"]).read_bytes()
-    assert len(data) == item["bytes"], item["name"]
-    assert hashlib.sha256(data).hexdigest() == item["sha256"], item["name"]
-print("manifest ok:", len(manifest["files"]), "files")
-PY
-
-# 3. Validate the construction record against the bundle.
-python3 tools/evidence_dimensions.py --check-construction-record \
+# 2. Validate the construction record against the bundle.
+./target/debug/evidence_dimensions --check-construction-record \
   research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json
 
-# 4. Validate the role-bound bundle (answer, object, statement, verdict, transcript).
-python3 tools/evidence_dimensions.py --check-bundle \
+# 3. Validate the role-bound bundle (re-hashes every manifest member and checks
+#    answer, object, statement, verdict and transcript bindings).
+./target/debug/evidence_dimensions --check-bundle \
   research/evidence/x86.bignum_madd research/evidence/x86.bignum_madd/MANIFEST.json
 ```
 

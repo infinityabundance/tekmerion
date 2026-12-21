@@ -1,0 +1,12 @@
+$ sh .githooks/commit-msg .bench/t11_131_8a/msg_ok.txt
+PASS subject="T11.131.8a: migrate live hooks to native binaries" reason=no-claim-word
+rc=0
+
+$ sh .githooks/commit-msg .bench/t11_131_8a/msg_bad.txt
+commit_attribution: forbidden co-author trailer at line 3: Co-authored-by: Example <example@example.com>
+commit_attribution: remove co-author trailers before committing
+rc=1
+
+$ printf "T11.131.8a: benign pre-commit message\\n" | sh .githooks/pre-commit
+PASS subject="T11.131.8a: benign pre-commit message" reason=no-claim-word
+rc=0

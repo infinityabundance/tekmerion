@@ -1,0 +1,69 @@
+$ grep -RIn --include="*.rs" "Command::new(\"python3\"" tests
+tests/sealed_bench.rs:86:    let mut command = Command::new("python3");
+tests/xcii228_sealed_freeze.rs:126:        let output = Command::new("python3")
+tests/xcii228_sealed_freeze.rs:379:    let output = Command::new("python3")
+tests/evidence_key.rs:30:    Command::new("python3")
+tests/receipt_lint.rs:42:    let mut command = Command::new("python3");
+tests/receipt_lint.rs:80:    let out = Command::new("python3")
+tests/withholding_protocol.rs:29:    Command::new("python3")
+tests/evidence_lifecycle.rs:70:    Command::new("python3")
+tests/evidence_lifecycle.rs:84:    let status = Command::new("python3")
+tests/evidence_lifecycle.rs:104:    let out = Command::new("python3")
+tests/evidence_lifecycle.rs:134:    Command::new("python3")
+tests/evidence_lifecycle.rs:293:    let out = Command::new("python3")
+tests/evidence_lifecycle.rs:315:    let mut child = Command::new("python3")
+tests/evidence_lifecycle.rs:1646:        let out = Command::new("python3")
+tests/evidence_lifecycle.rs:1827:        let status = Command::new("python3")
+tests/commit_subject.rs:94:    let mut command = Command::new("python3");
+tests/commit_subject.rs:106:    Command::new("python3")
+tests/commit_subject.rs:119:    Command::new("python3")
+tests/commit_subject.rs:197:    let out = Command::new("python3")
+tests/xcii227_strata.rs:181:        let output = Command::new("python3")
+tests/checker_controls.rs:70:    let wrote = Command::new("python3")
+tests/checker_controls.rs:83:    let out = Command::new("python3")
+tests/xcii218_sealed_targets.rs:33:    let status = Command::new("python3")
+tests/xcii218_sealed_targets.rs:50:    Command::new("python3")
+tests/xcii230_selector_invariance.rs:71:    let status = Command::new("python3")
+tests/xcii230_selector_invariance.rs:88:    Command::new("python3")
+tests/xcii230_selector_invariance.rs:121:    let output = Command::new("python3")
+tests/xcii230_selector_invariance.rs:163:    let check = Command::new("python3")
+
+$ grep -RIn --include="*.sh" -- "python3" tools .githooks tests
+tools/provenance_figures.sh:13:exec python3 - "$JSON" "${1:-}" <<'PY'
+tools/run_traces.sh:314:  python3 "$TT/remove-linenum-dirs.py" "$inlined" "$nolinedir" ||
+tools/barrier_selfcheck.sh:37:python3 -c 'import json; d=json.load(open("/tmp/rb1.log")); print("exit_status =", d["exit_status"]); print("keys =", sorted(d))'
+tools/barrier_selfcheck.sh:47:python3 -c 'import json; d=json.load(open("/tmp/rb2.log")); print("exit_status =", d["exit_status"])'
+tools/barrier_selfcheck.sh:115:echo "\$ $RB --allow /etc/hostname --log /tmp/rbC1.log -- python3 -c \"import socket; s=socket.socket(); s.settimeout(3); s.connect(('1.1.1.1',53))\""
+tools/barrier_selfcheck.sh:116:$RB --allow /etc/hostname --log /tmp/rbC1.log -- python3 -c "import socket; s=socket.socket(); s.settimeout(3); s.connect(('1.1.1.1',53))"
+tools/barrier_selfcheck.sh:127:echo "\$ $RB --allow /etc/hostname --log /tmp/rbC2.log -- python3 -c \"import socket; print(socket.gethostbyname('example.com'))\""
+tools/barrier_selfcheck.sh:128:$RB --allow /etc/hostname --log /tmp/rbC2.log -- python3 -c "import socket; print(socket.gethostbyname('example.com'))"
+tools/check_kernel_library.sh:80:  python3 - "$JSON" "$1" "$2" "$3" <<'PY'
+tools/check_kernel_library.sh:146:  python3 - "$ROOT" <<'PY'
+tools/residual_capture.sh:77:  ( cd "$BENCH" && python3 retrieve-problem.py retrieve --outputdir "$wd" --name "$task" >/dev/null ) \
+tools/residual_capture.sh:88:python3 - "$proof" "$theorem" "$wd/prefix.ml" <<'PY' || { echo "PREFIX FAILED"; exit 1; }
+tools/sealed_jail_selftest.sh:48:mapfile -t info < <(python3 - "$repo" "$manifest" <<'PY'
+tools/sealed_jail_selftest.sh:170:mapfile -t guard_info < <(python3 - "$repo" "$pop_manifest" "$guard_manifest" <<'PY'
+tools/sealed_jail_selftest.sh:223:    python3 - "$repo" "$guard_manifest" "$pop_for_attest" "$freeze_tag" "$att" <<'PY'
+tools/provenance_profiles.sh:21:exec python3 - "$AUDIT" "$MEAS" "$MODE" <<'PY'
+
+$ grep -RIn --include="*.yml" -- "python3" .github/workflows README.md
+
+$ jq -r ".files[] | select(.status==\"pending\") | .path" research/rust-port-inventory.json | wc -l
+85
+
+$ jq -r ".files[] | select(.status==\"ported\") | select((.callers // []) | any(test(\"^(tests/.*\\\\.rs|tools/.*\\\\.sh|\\\\.githooks/|\\\\.github/|README\\\\.md)\"))) | .path" research/rust-port-inventory.json
+dev/assurance_lifecycle/lifecycle.py
+research/experiments/xcii708/report.py
+research/experiments/xcii713/report.py
+tools/claim_assessment.py
+tools/classify_sealed_targets.py
+tools/commit_subject_check.py
+tools/hand_choices.py
+tools/mem_policy.py
+tools/proof_access.py
+tools/sealed_bench.py
+tools/sealed_report.py
+tools/session_budget.py
+tools/strict_endpoint.py
+tools/tekmerion_api.py
+tools/validate_barrier_manifest.py

@@ -356,7 +356,7 @@
     "tools/template_provenance.py": {
       "status": "ported",
       "receipt": "research/receipts/t11_131_6f-rust-template-provenance-sealed-reports.md",
-      "notes": "T11.131.6f port: src/tools/template_provenance.rs + src/tools/template_provenance_registry.rs + src/bin/template_provenance.rs. Full native port: 7-file Rust-source scanner (const declarations, raw/normal strings, expression statements, helper refs/defs, dynamic template functions), 77-const/4-dynamic/8-file-group registry, read-only git introducing-commit extraction, 279-row construction-record/marker/route classification, apply-tags, write, check (reports/tags/schema/records/census) and markdown/JSON renderers. Generated map/rows JSON/MD match the Python-generated committed reports byte-for-byte (sha256 a68dfd53\u2026/96e0b3df\u2026/89855b2c\u2026/fce5c059\u2026); compact deterministic fixture apply-tags/write/check parity and stale-report refusal tested without Python at runtime."
+      "notes": "T11.131.6f port: src/tools/template_provenance.rs + src/tools/template_provenance_registry.rs + src/bin/template_provenance.rs. Full native port: 7-file Rust-source scanner (const declarations, raw/normal strings, expression statements, helper refs/defs, dynamic template functions), 77-const/4-dynamic/8-file-group registry, read-only git introducing-commit extraction, 279-row construction-record/marker/route classification, apply-tags, write, check (reports/tags/schema/records/census) and markdown/JSON renderers. Generated map/rows JSON/MD match the Python-generated committed reports byte-for-byte (sha256 a68dfd53…/96e0b3df…/89855b2c…/fce5c059…); compact deterministic fixture apply-tags/write/check parity and stale-report refusal tested without Python at runtime."
     },
     "tools/variant_manifest.py": {
       "status": "ported",
@@ -1119,6 +1119,96 @@
       "status": "ported",
       "receipt": "research/receipts/t11_131_7i-rust-specs-receipts-discovery-tools.md",
       "notes": "T11.131.7i native port: src/tools/discovery_build_manifest.rs + src/bin/discovery_build_manifest.rs. Recorded Python build/verify parity on a temp fixture repo for present/absent tactic, receipt fallback, malformed/missing capture, mismatched/missing artefacts and inputs, absent inputs and sealed mismatches; manifest bytes match after normalizing only generated_utc; escaping artefact paths refused. No Python runtime; real discovery files untouched."
+    },
+    "dev/test_claim_range.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/reference_claims.rs (5 tests: benign, unbound close refusal, bound checked verdict, --since-tag boundary, shallow-clone refusal). Uses the native claim_range_check binary and bounded throwaway git repos; no Python runtime."
+    },
+    "dev/test_claim_assessment.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/reference_claims.rs (10 tests: established real bundle+record, missing/stale evidence, prose-only, transition mismatch, refusal refutation, variant-A missing kernel, MissingCapability, exit-2 usage/schema, CLI self-test). The committed claim now records a stale construction-record digest (pre-existing tree drift) and is asserted STALE; a temp claim with the current real record digest exercises ESTABLISHED. No Python runtime."
+    },
+    "tests/test_answer_self_containment.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/sealed_evidence.rs (8 tests: repository counts/unbound names, fail-closed mmlemma/swlemma, comments/strings/quotations, local binders, query symbols/exec derivation, allowlist exclusions, missing-answer refusal, deterministic render/--check). Native answer_self_containment module and binary; no Python runtime."
+    },
+    "tests/test_clean_provenance_status.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/measurement_reports.rs (6 tests: exact counts/third headline, included/excluded rows and lock-boundary sensitivity, deterministic write/check/drift, fail-closed missing/malformed inputs, protected-input non-mutation, dashboard/CLAIMS/committed checks). Native clean_provenance_status binary; no Python runtime."
+    },
+    "tests/test_commit_attribution.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/todo_governance.rs (7 tests: trailer refusal, case/indent refusal, prose allowed, message-file check, mirror filter, filtered commit metadata/refs, hook ordering). The hook assertion now verifies the migrated native commit_attribution/commit_subject_check calls and no python3; native CLI and bounded temp git repos only."
+    },
+    "tests/test_extract_sealed_queries.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/sealed_evidence.rs (3 tests: problems source exact bytes/digest/rule, default absent unchanged, query is not a proof). Uses a bounded temp problems.json fixture with TEKMERION_REPO_ROOT instead of the 43.8 MB bench dataset; native extract_sealed_queries binary; no Python runtime."
+    },
+    "tests/test_sealed_bench_schema.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/sealed_evidence.rs (3 tests: emitted success/proved absent, classify separate kernel_verdict field/constants, kernel-verdict mapping validation). Native sealed_bench module; no Python runtime."
+    },
+    "tests/test_sealed_verdict_wording.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/sealed_evidence.rs (4 tests: CHECKED wording and bash -n, both banners parse identically, both build the same adjudication entry, re_adjudicate accepts both). Native evidence_adjudication/re_adjudicate modules; no Python runtime."
+    },
+    "tests/test_supersession.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/reference_claims.rs (12 tests: valid/missing-digest/missing-file/mismatch/duplicate/cycle validation, shipped registry, status rows, API evidence.status/failure.list/failure.show and refusal-not-current). Native supersession and tekmerion_api binaries; no Python runtime."
+    },
+    "tests/test_t11_118_8_ots_status.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/sealed_evidence.rs (12 tests: original/upgraded OTS parsing, bad magic, anchor SHAs, status coverage/canonical/JSON/check/summary, tamper failure, downgrade validation, block observations). Real-anchor checks use a temp root exposing only research/ so synthetic tests/fixtures/*.ots files cannot pollute discovery; also fixed the native ots_status unified_diff prefix/suffix underflow panic exposed by the mismatch test. No Python runtime."
+    },
+    "tests/test_todo_lint.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/todo_governance.rs (4 tests: valid fixture index/lint, deterministic index/staleness detection, size limit + done item in active, archive record requirement). Native todo_index/todo_lint modules and binary; bounded temp fixtures; no Python runtime."
+    },
+    "tests/test_tomont_memory_diagnosis.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/measurement_reports.rs (7 tests: compile/runtime stage split, runtime-dominated, compile burst in first runtime sample, honest absence, parse_capture exe-mtime attribution, absent exe, OCAMLPARAM policy merge). Native tomont_memory_diagnosis module; bounded temp logs; no Python runtime."
+    },
+    "tests/test_xcii708_report.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/measurement_reports.rs (6 tests: deterministic fresh report render + current committed-report --check MISMATCH, XCII695 scaling parity, no invented RSA memory claim, preloaded wall-time-only, prototype counts/refusals, boundary audit). The committed report is stale versus current arith inputs (same Python --check MISMATCH rc=1 recorded by T11.131.7h); fresh render determinism is asserted. Native xcii708_report binary; no Python runtime."
+    },
+    "tests/test_xcii713_report.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/measurement_reports.rs (2 tests: report JSON/Markdown regenerate byte-for-byte, demo body digest and carry-bound fields). Native xcii713_report module; no Python runtime."
+    },
+    "tools/test_session_budget.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8a-hooks-migration-test-port.md",
+      "target_owner": "tests/t11_131_8a_python_test_batch.rs",
+      "notes": "T11.131.8a first batch: ported to tests/t11_131_8a_batch/measurement_reports.rs (14 tests: JSONL/TSV/key-value/empty/rounding/malformed/negative/missing parsing, receipt prose preservation/idempotence/marker replacement/missing-end/duplicate-marker refusal/round-trip/CLI update+check). Exercised through the native session_budget binary and bounded temp ledgers/receipts; no Python runtime."
     }
   }
 }

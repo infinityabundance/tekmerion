@@ -248,9 +248,10 @@ if [ -n "$margin_spec" ]; then
 fi
 
 if [ "$policy" = "reserve" ]; then
-  policy_helper="$ROOT/tools/mem_policy.py"
-  if ! command -v python3 >/dev/null 2>&1 || [ ! -f "$policy_helper" ]; then
-    echo "mem_guard.sh: REFUSE: validated memory policy requires python3 and $policy_helper" >&2
+  policy_helper="$ROOT/target/release/mem_policy"
+  [ -x "$policy_helper" ] || policy_helper="$ROOT/target/debug/mem_policy"
+  if [ ! -x "$policy_helper" ]; then
+    echo "mem_guard.sh: REFUSE: validated memory policy requires the native mem_policy binary (cargo build --offline --bin mem_policy)" >&2
     exit 3
   fi
   if [ -n "${MEMGUARD_PRESSURE:-}" ]; then export MEM_POLICY_PRESSURE="$MEMGUARD_PRESSURE"; fi
@@ -259,7 +260,7 @@ if [ "$policy" = "reserve" ]; then
   if [ -n "${MEMGUARD_LOCK_FILE:-}" ]; then export MEM_POLICY_LOCK_FILE="$MEMGUARD_LOCK_FILE"; fi
   if [ -n "${MEMGUARD_LOCK_DIR:-}" ]; then export MEM_POLICY_LOCK_DIR="$MEMGUARD_LOCK_DIR"; fi
   if [ -n "$baseline_pids_csv" ]; then export MEM_POLICY_BASELINE_PIDS="$baseline_pids_csv"; fi
-  set -- python3 "$policy_helper" check --policy reserve --cap-kb "$((class_cap * 1024 * 1024))"
+  set -- "$policy_helper" check --policy reserve --cap-kb "$((class_cap * 1024 * 1024))"
   if [ "$containment_cgroup_only" -eq 1 ]; then
     set -- "$@" --cgroup-only
   fi

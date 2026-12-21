@@ -526,7 +526,9 @@ fn discover_anchors(root: &Path, upgrades_dir: &Path) -> Vec<String> {
         if norm.starts_with(&upgrades_rel) {
             continue;
         }
-        if norm.starts_with("target/") || norm.starts_with(".bench/") {
+        if norm.starts_with("target/") || norm.starts_with(".bench/") || norm.starts_with("tests/")
+        {
+            // `tests/` holds synthetic `.ots` fixtures that are not anchors.
             continue;
         }
         anchors.insert(norm);
@@ -549,7 +551,10 @@ fn walk_ots(root: &Path, dir: &Path, out: &mut Vec<String>) {
             None => continue,
         };
         if path.is_dir() {
-            if matches!(name.as_str(), ".git" | ".bench" | "target" | "ots-upgrades") {
+            if matches!(
+                name.as_str(),
+                ".git" | ".bench" | "target" | "ots-upgrades" | "tests"
+            ) {
                 continue;
             }
             walk_ots(root, &path, out);
@@ -1065,21 +1070,19 @@ fn unified_diff(
     let mut out = Vec::new();
     out.push(format!("--- {fromfile}"));
     out.push(format!("+++ {tofile}"));
-    let mut prefix = vec![0usize; ops.len() + 1];
+    let mut old_prefix = vec![0usize; ops.len() + 1];
+    let mut new_prefix = vec![0usize; ops.len() + 1];
     for (idx, (tag, _)) in ops.iter().enumerate() {
-        prefix[idx + 1] = prefix[idx] + usize::from(*tag != '+');
-    }
-    let mut suffix = vec![0usize; ops.len() + 1];
-    for idx in (0..ops.len()).rev() {
-        suffix[idx] = suffix[idx + 1] + usize::from(ops[idx].0 != '-');
+        old_prefix[idx + 1] = old_prefix[idx] + usize::from(*tag != '+');
+        new_prefix[idx + 1] = new_prefix[idx] + usize::from(*tag != '-');
     }
     for (hstart, hend) in hunks {
         let lo = hstart.saturating_sub(3);
         let hi = (hend + 3).min(ops.len().saturating_sub(1));
-        let old_pos = prefix[lo];
-        let new_pos = suffix[lo];
-        let old_count = prefix[hi + 1] - prefix[lo];
-        let new_count = suffix[hi + 1] - suffix[lo];
+        let old_pos = old_prefix[lo];
+        let new_pos = new_prefix[lo];
+        let old_count = old_prefix[hi + 1] - old_prefix[lo];
+        let new_count = new_prefix[hi + 1] - new_prefix[lo];
         out.push(format!(
             "@@ -{},{} +{},{} @@",
             if old_count == 0 { old_pos } else { old_pos + 1 },
