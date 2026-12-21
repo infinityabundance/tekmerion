@@ -33,6 +33,7 @@ pub const SCHEMA_REFERENCE_SCHEMA: &str = "tekmerion.schema-reference/1";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OutcomeClass {
     Verified,
+    Reused,
     Conditional,
     Disproved,
     Inconclusive,
@@ -48,6 +49,7 @@ impl OutcomeClass {
     pub fn name(self) -> &'static str {
         match self {
             OutcomeClass::Verified => "VERIFIED",
+            OutcomeClass::Reused => "REUSED",
             OutcomeClass::Conditional => "CONDITIONAL",
             OutcomeClass::Disproved => "DISPROVED",
             OutcomeClass::Inconclusive => "INCONCLUSIVE",
@@ -63,6 +65,7 @@ impl OutcomeClass {
     pub fn code(self) -> &'static str {
         match self {
             OutcomeClass::Verified => "verified",
+            OutcomeClass::Reused => "reused",
             OutcomeClass::Conditional => "conditional",
             OutcomeClass::Disproved => "disproved",
             OutcomeClass::Inconclusive => "inconclusive",
@@ -80,6 +83,7 @@ impl OutcomeClass {
     }
 
     pub fn retry_permitted(self) -> bool {
+        // A reused verdict is never retryable in place: it must be rerun fresh.
         matches!(
             self,
             OutcomeClass::Inconclusive
@@ -93,6 +97,7 @@ impl OutcomeClass {
     pub fn exit_codes(self) -> &'static [u32] {
         match self {
             OutcomeClass::Verified => &[0],
+            OutcomeClass::Reused => &[0],
             OutcomeClass::Conditional => &[],
             OutcomeClass::Disproved => &[1],
             OutcomeClass::InvalidInput => &[2, 3, 4],
@@ -108,6 +113,7 @@ impl OutcomeClass {
     pub fn verdicts(self) -> &'static [&'static str] {
         match self {
             OutcomeClass::Verified => &["verified"],
+            OutcomeClass::Reused => &["verified"],
             OutcomeClass::Conditional => &[],
             OutcomeClass::Disproved => &["disproved"],
             OutcomeClass::Inconclusive => &["inconclusive"],
@@ -122,7 +128,10 @@ impl OutcomeClass {
 
     pub fn error_codes(self) -> &'static [&'static str] {
         match self {
-            OutcomeClass::Verified | OutcomeClass::Conditional | OutcomeClass::Disproved => &[],
+            OutcomeClass::Verified
+            | OutcomeClass::Reused
+            | OutcomeClass::Conditional
+            | OutcomeClass::Disproved => &[],
             OutcomeClass::Inconclusive => &["inconclusive"],
             OutcomeClass::Unsupported => &["unsupported", "refused"],
             OutcomeClass::ResourceExhausted => &["resource-exhausted"],
@@ -137,6 +146,9 @@ impl OutcomeClass {
         match self {
             OutcomeClass::Verified => {
                 "The target was checked by the declared native authority (independent checker or recorded evidence check) and every required obligation was discharged. This does not by itself prove an arbitrary statement; authority is named in per-command output."
+            }
+            OutcomeClass::Reused => {
+                "Evidence was carried forward from a prior independently checked run; no checker executed this run. This class is labelled reused_from and is NOT acceptable for admission, sealed captures, reserve runs or the official census, which always replay through the kernel. retry_permitted is false; exit code 0 matches the carried source verdict without implying a fresh check."
             }
             OutcomeClass::Conditional => {
                 "Reserved: a result established only under explicit unverified assumptions or conditions. The current engine does not produce conditional verdicts; it remains reserved and reports producible=false rather than fabricating assumptions."
@@ -171,6 +183,7 @@ impl OutcomeClass {
     pub fn recovery_actions(self) -> &'static [&'static str] {
         match self {
             OutcomeClass::Verified => &["inspect_evidence", "reuse_certificate"],
+            OutcomeClass::Reused => &["rerun_fresh", "inspect_source_run"],
             OutcomeClass::Conditional => &[],
             OutcomeClass::Disproved => &["inspect_refutation"],
             OutcomeClass::Inconclusive => &["add_missing_evidence", "inspect_diagnostics"],
@@ -188,6 +201,7 @@ impl OutcomeClass {
     pub fn all() -> &'static [OutcomeClass] {
         &[
             OutcomeClass::Verified,
+            OutcomeClass::Reused,
             OutcomeClass::Conditional,
             OutcomeClass::Disproved,
             OutcomeClass::Inconclusive,
@@ -314,7 +328,7 @@ pub fn taxonomy_json() -> Json {
     map.insert(
         "note".into(),
         Json::Str(
-            "Canonical outcome classifications. Exit codes are unchanged; outcome_class refines a verdict/error without altering exit code. CONDITIONAL is reserved (producible=false) and never fabricated."
+            "Canonical outcome classifications. Exit codes are unchanged; outcome_class refines a verdict/error without altering exit code. REUSED marks evidence carried forward from a prior independently checked run without executing the checker; it is never acceptable at admission, sealed-capture, reserve or official-census boundaries. CONDITIONAL is reserved (producible=false) and never fabricated."
                 .to_string(),
         ),
     );
@@ -413,6 +427,18 @@ pub fn next_actions_for_with_command(
                 "reuse_certificate",
                 None,
                 "a verified certificate may be reused by stable reference",
+            );
+        }
+        OutcomeClass::Reused => {
+            push(
+                "rerun_fresh",
+                context_command,
+                "reused evidence is not acceptable at admission/sealed/reserve/census boundaries; rerun the target so the independent checker executes",
+            );
+            push(
+                "inspect_source_run",
+                inspect_cmd,
+                "inspect the recorded reuse decision and the source run id in reused_from",
             );
         }
         OutcomeClass::Conditional => {}
@@ -1002,6 +1028,7 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
                     "target_kind",
                     "verdict",
                     "outcome_class",
+                    "reused_from",
                     "outcome_taxonomy",
                     "diagnostic_code",
                     "exit_code",
@@ -1228,6 +1255,7 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
                     "journal_sha256",
                     "event_count",
                     "replay_matches_result",
+                    "reused_from",
                     "artifact_refs",
                 ],
             );
@@ -1238,6 +1266,7 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
                         "schema",
                         "verdict",
                         "outcome_class",
+                        "reused_from",
                         "exit_code",
                         "verdict_reason",
                         "receipt_hash",
@@ -1264,6 +1293,7 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
                 "verdict",
                 "exit_code",
                 "outcome_class",
+                "reused_from",
                 "result_present",
                 "unavailable",
                 "pagination",
@@ -1319,6 +1349,7 @@ pub fn summarize_doc(command: &str, doc: &Json) -> Json {
                 "verdict",
                 "verdict_reason_code",
                 "outcome_class",
+                "reused_from",
                 "diagnostic_code",
                 "phase_timeline",
                 "resources",
@@ -1468,6 +1499,7 @@ const COMPLETION_REPORT_FIELDS: &[&str] = &[
     "receipt_hash",
     "schema_version",
     "outcome_class",
+    "reused_from",
     "outcome_taxonomy",
     "diagnostic_code",
     "diagnostic",
@@ -1826,7 +1858,13 @@ pub fn transform_doc(
                 })
                 .unwrap_or(OutcomeClass::Inconclusive);
             if let Some(map) = current.as_obj_mut() {
-                map.insert("explanation".into(), outcome_explanation_json(outcome));
+                let mut explanation = outcome_explanation_json(outcome);
+                if let Some(id) = map.get("reused_from").and_then(Json::as_str) {
+                    if let Json::Obj(inner) = &mut explanation {
+                        inner.insert("reused_from".to_string(), Json::Str(id.to_string()));
+                    }
+                }
+                map.insert("explanation".into(), explanation);
             }
         }
     }
@@ -2443,6 +2481,13 @@ pub fn ai_contract_json() -> Json {
             "conditional",
             Json::Str(
                 "CONDITIONAL is documented in the taxonomy with producible=false; the engine does not produce conditional verdicts and never fabricates one"
+                    .to_string(),
+            ),
+        ),
+        (
+            "reused",
+            Json::Str(
+                "REUSED labels evidence carried forward from a prior independently checked run without executing the checker: reused_from names the source run, outcome_class is REUSED (never plain VERIFIED), retry_permitted is false, and admission/sealed-capture/reserve/official-census gates refuse it fail-closed"
                     .to_string(),
             ),
         ),

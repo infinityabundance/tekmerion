@@ -22,6 +22,7 @@
     "reason": { "type": "string", "minLength": 1 },
     "reasons": { "type": "array", "items": { "type": "string" } },
     "source_run_id": { "type": ["string", "null"] },
+    "reused_from": { "type": ["string", "null"] },
     "source_receipt_hash": { "type": ["string", "null"] },
     "source_journal_sha256": { "type": ["string", "null"] },
     "matched": { "type": ["object", "null"] },

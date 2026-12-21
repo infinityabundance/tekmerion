@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::tools::measurement_regex::Regex;
 use crate::tools::measurement_util::PValue;
+use crate::tools::reuse_guard;
 use crate::tools::sealed_common::*;
 use crate::tools::sha256;
 use crate::tools::subprocess::{self, SubprocessOptions};
@@ -52,6 +53,7 @@ fn load_manifest(path: &Path) -> Result<PValue, String> {
             format!("manifest is not valid JSON: {e}")
         }
     })?;
+    reuse_guard::refuse_pvalue("sealed_refusal_census manifest", &doc)?;
     if doc.get_str("protocol") != Some(PROTOCOL) {
         return Err(format!(
             "manifest protocol is {} , expected {}",
@@ -134,6 +136,19 @@ fn verify_inputs(tasks: &[PValue], base_dir: &Path) -> Result<Vec<PValue>, Strin
         ] {
             let value = task.get_str(field).unwrap_or("");
             let path = resolve_path(base_dir, value);
+            if path.is_file() {
+                if let Ok(text) = fs::read_to_string(&path) {
+                    reuse_guard::refuse_text(
+                        &format!("sealed_refusal_census {field} {task_id}"),
+                        &text,
+                    )
+                    .map_err(|error| {
+                        errors.push(error);
+                        String::new()
+                    })
+                    .ok();
+                }
+            }
             if !path.is_file() {
                 errors.push(format!(
                     "missing {field} task={task_id} path={}",

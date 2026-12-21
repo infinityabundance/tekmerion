@@ -393,6 +393,10 @@ fn generated_from(sources: &[J]) -> String {
 
 fn read_csv_records(path: &Path) -> Result<(Vec<String>, Vec<BTreeMap<String, String>>), String> {
     let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
+    crate::tools::reuse_guard::refuse_text(
+        &format!("sealed_report csv {}", path.display()),
+        &text,
+    )?;
     let rows = csv::parse(&text)?;
     let Some((header, body)) = rows.split_first() else {
         return Ok((Vec::new(), Vec::new()));
@@ -467,6 +471,12 @@ fn read_census(path: &Path, rel: &str, errors: &mut Vec<String>) -> BTreeMap<Str
             return BTreeMap::new();
         }
     };
+    if let Err(message) =
+        crate::tools::reuse_guard::refuse_text(&format!("sealed_report {rel}"), &text)
+    {
+        errors.push(message);
+        return BTreeMap::new();
+    }
     let data = match py_json::parse(&text, ParseOptions::relaxed()) {
         Ok(value) => value,
         Err(error) => {
@@ -1453,6 +1463,7 @@ pub fn load_population3_plan(root: &Path) -> Result<J, String> {
     let path = root.join(POPULATION3_PLAN);
     let text = fs::read_to_string(&path)
         .map_err(|error| format!("cannot read {POPULATION3_PLAN}: {error}"))?;
+    crate::tools::reuse_guard::refuse_text(&format!("sealed_report {POPULATION3_PLAN}"), &text)?;
     py_json::parse(&text, ParseOptions::relaxed()).map_err(|error| {
         format!(
             "{POPULATION3_PLAN} is not valid JSON: {}",
@@ -1575,6 +1586,7 @@ pub struct BuildResult {
 }
 
 pub fn build_report(root: &Path) -> BuildResult {
+    // Reuse refusal is enforced inside each source reader (CSV/census/coverage).
     let mut errors: Vec<String> = Vec::new();
     let sources = read_sources(root, &mut errors);
     let coverage = read_coverage(

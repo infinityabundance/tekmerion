@@ -194,7 +194,9 @@ fn t11_133_4_token_efficient_output_controls() {
     let full_doc = parse_json(&full.stdout);
 
     // --summary: essential findings only, deterministic, smaller payload.
-    let summary = verify_ok(&state, &["--json", "--quiet", "--summary"]);
+    // --recompute keeps the control comparison on freshly executed reports; a
+    // reused report is labelled outcome_class=REUSED, distinct from VERIFIED.
+    let summary = verify_ok(&state, &["--json", "--quiet", "--summary", "--recompute"]);
     assert_eq!(summary.code, 0, "stderr: {}", summary.stderr);
     assert!(summary.stdout.len() < full.stdout.len());
     let summary_doc = parse_json(&summary.stdout);
@@ -229,6 +231,7 @@ fn t11_133_4_token_efficient_output_controls() {
         &[
             "--json",
             "--quiet",
+            "--recompute",
             "--fields",
             "verdict,outcome_class,evidence",
         ],
@@ -907,9 +910,10 @@ fn t11_133_4_outcome_taxonomy_and_authoritative_completion_report() {
         .get("classes")
         .and_then(Json::as_array)
         .expect("classes");
-    assert_eq!(classes.len(), 10);
+    assert_eq!(classes.len(), 11);
     for name in [
         "VERIFIED",
+        "REUSED",
         "CONDITIONAL",
         "DISPROVED",
         "INCONCLUSIVE",
@@ -1035,7 +1039,7 @@ fn t11_133_4_outcome_taxonomy_and_authoritative_completion_report() {
     );
 
     // --explain adds the machine-readable explanation object.
-    let explained = verify_ok(&state, &["--json", "--quiet", "--explain"]);
+    let explained = verify_ok(&state, &["--json", "--quiet", "--recompute", "--explain"]);
     assert_eq!(explained.code, 0, "stderr: {}", explained.stderr);
     let explained_doc = parse_json(&explained.stdout);
     validate_schema(

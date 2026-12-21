@@ -44,6 +44,7 @@
     "verdict_reason_message": { "type": ["string", "null"] },
     "exit_code": { "type": ["integer", "null"] },
     "outcome_class": { "type": ["string", "null"] },
+    "reused_from": { "type": ["string", "null"] },
     "duration_ms": { "type": ["number", "null"], "minimum": 0 },
     "peak_memory_bytes": { "type": ["integer", "null"], "minimum": 0 },
     "diagnostic_code": { "type": ["string", "null"] },

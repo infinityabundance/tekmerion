@@ -21,6 +21,7 @@ use crate::tools::evidence_keys;
 use crate::tools::evidence_util;
 use crate::tools::gov_util::{self, splitlines_py};
 use crate::tools::json::{self, Json};
+use crate::tools::reuse_guard;
 use crate::tools::sha256;
 use crate::tools::subprocess::{self, SubprocessOptions};
 
@@ -929,7 +930,10 @@ pub fn gzip_compress(raw: &[u8]) -> Vec<u8> {
 fn load_json(path: &Path) -> Result<Json, String> {
     let bytes =
         fs::read(path).map_err(|error| format!("cannot read {}: {error}", path.display()))?;
-    json::parse(&bytes).map_err(|error| format!("cannot parse {}: {error}", path.display()))
+    let value =
+        json::parse(&bytes).map_err(|error| format!("cannot parse {}: {error}", path.display()))?;
+    reuse_guard::refuse_json(&format!("re_adjudicate {}", path.display()), &value)?;
+    Ok(value)
 }
 
 fn load_csv_map(
@@ -942,6 +946,7 @@ fn load_csv_map(
     }
     let text = fs::read_to_string(path)
         .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
+    reuse_guard::refuse_text(&format!("re_adjudicate csv {}", path.display()), &text)?;
     let rows = csv::parse(&text)?;
     let Some((header, body)) = rows.split_first() else {
         return Ok(out);
@@ -1011,6 +1016,7 @@ fn resolve_replay(raw: &[u8]) -> Result<(BTreeMap<String, Json>, Vec<String>), S
     let mut extensions: Vec<(String, Json)> = Vec::new();
     for (key, slice) in members {
         let value = json::parse(slice)?;
+        reuse_guard::refuse_json("re_adjudicate replay", &value)?;
         if key == "rows" {
             rows_raw = Some(value);
         } else if matches!(value, Json::Obj(_)) {
@@ -1751,6 +1757,9 @@ fn last_manifest_value(text: &str, name: &str) -> Option<String> {
 }
 
 fn parse_adjudication_event(text: &str) -> Option<BTreeMap<String, String>> {
+    if reuse_guard::is_reused_text(text) {
+        return None;
+    }
     let checked: Vec<&str> = splitlines_py(text)
         .into_iter()
         .filter_map(|line| line.strip_prefix("CheckedVerdict "))
@@ -1846,6 +1855,9 @@ fn adjudication_event_entry(
     statement_file_sha: &str,
     adjudicator_sha: &str,
 ) -> (Json, Vec<String>) {
+    if let Err(message) = reuse_guard::refuse_text("re_adjudicate adjudication", text) {
+        return (Json::Null, vec![format!("adjudication:{message}")]);
+    }
     let mut problems = Vec::new();
     let checked_count = splitlines_py(text)
         .iter()
@@ -2015,6 +2027,9 @@ fn adjudication_event_entry(
 // ---------------------------------------------------------------------------
 
 pub fn parse_verdict_line(text: &str) -> Option<BTreeMap<String, String>> {
+    if reuse_guard::is_reused_text(text) {
+        return None;
+    }
     let matches: Vec<&str> = splitlines_py(text)
         .into_iter()
         .filter_map(|line| line.strip_prefix("===VERDICT=== "))
@@ -2700,6 +2715,15 @@ fn capture_task(task: &str, args: &CaptureArgs<'_>, inputs: &Inputs, out_dir: &P
     }
     let transcript_raw = fs::read(&transcript_path).unwrap_or_default();
     let transcript_text = String::from_utf8_lossy(&transcript_raw).into_owned();
+    if let Err(message) = reuse_guard::refuse_text("re_adjudicate transcript", &transcript_text) {
+        return refuse_payload(
+            task,
+            &obs_dir,
+            &observation_path,
+            "reused-evidence-refused",
+            vec![("detail", js(message))],
+        );
+    }
     let transcript_sha = sha256::hex(&transcript_raw);
     let transcript_record_path = obs_dir.join("verdict.transcript.gz");
     let _ = fs::write(&transcript_record_path, gzip_compress(&transcript_raw));

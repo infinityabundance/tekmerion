@@ -1013,6 +1013,9 @@ pub struct CompletionReport {
     /// T11.133.8 additive idempotency explanation (reused vs recomputed and
     /// why). Json::Null for reports constructed directly outside the CLI.
     pub execution_reuse: Json,
+    /// T11.134.1 source run id when this report carries reused evidence
+    /// without executing the checker; None for freshly executed runs.
+    pub reused_from: Option<String>,
     /// Additive final semantic mathematical progress. Derived from real
     /// checker stages/obligations, or explicit unavailable with a reason.
     pub mathematical_progress: MathematicalProgress,
@@ -1104,6 +1107,7 @@ impl CompletionReport {
             include_artifact_refs: false,
             resource_attribution: Json::Null,
             execution_reuse: Json::Null,
+            reused_from: None,
             mathematical_progress: MathematicalProgress::unavailable(
                 "not applicable to this operation",
                 "completion-report",
@@ -1384,6 +1388,11 @@ impl CompletionReport {
                 .cloned()
                 .unwrap_or(Json::Null),
             execution_reuse: obj.get("execution_reuse").cloned().unwrap_or(Json::Null),
+            reused_from: obj
+                .get("reused_from")
+                .and_then(Json::as_str)
+                .filter(|value| !value.trim().is_empty())
+                .map(str::to_string),
             mathematical_progress: match obj.get("mathematical_progress") {
                 Some(value) => MathematicalProgress::from_json(value),
                 None => MathematicalProgress::unavailable(
@@ -1586,7 +1595,7 @@ impl CompletionReport {
                     ),
                 }
             }
-            OutcomeClass::Verified => {
+            OutcomeClass::Reused | OutcomeClass::Verified => {
                 if self.run_id.is_empty() || !diagnostics::is_safe_arg(&self.run_id) {
                     return (
                         None,
@@ -1619,11 +1628,7 @@ impl CompletionReport {
     }
 
     pub fn resource_exhaustion_json(&self) -> Json {
-        let outcome = crate::tools::cli_contract::classify_verdict(
-            self.verdict,
-            self.failure_kind.as_deref(),
-            &self.reason_code,
-        );
+        let outcome = self.outcome_class();
         if outcome != crate::tools::cli_contract::OutcomeClass::ResourceExhausted {
             return Json::object([
                 ("applicable", Json::Bool(false)),
@@ -1759,13 +1764,24 @@ impl CompletionReport {
         ])
     }
 
+    /// Distinct outcome class for this report. A report carrying `reused_from`
+    /// is classified REUSED, never simply VERIFIED, because no checker was
+    /// executed by this run.
+    pub fn outcome_class(&self) -> crate::tools::cli_contract::OutcomeClass {
+        if self.reused_from.is_some() {
+            crate::tools::cli_contract::OutcomeClass::Reused
+        } else {
+            crate::tools::cli_contract::classify_verdict(
+                self.verdict,
+                self.failure_kind.as_deref(),
+                &self.reason_code,
+            )
+        }
+    }
+
     /// Self-explaining five-question diagnostic for this completion report.
     pub fn diagnostic_json(&self) -> Json {
-        let outcome = crate::tools::cli_contract::classify_verdict(
-            self.verdict,
-            self.failure_kind.as_deref(),
-            &self.reason_code,
-        );
+        let outcome = self.outcome_class();
         let spec = diagnostics::for_outcome_class(
             outcome.name(),
             Some(self.reason_code.as_str()),
@@ -1905,7 +1921,7 @@ impl CompletionReport {
             ("next_actions", Json::Arr(next_actions)),
             ("resource_exhaustion", self.resource_exhaustion_json()),
         ]);
-        Json::object([
+        let mut diagnostic = Json::object([
             ("schema", Json::Str("tekmerion.diagnostic/1".to_string())),
             ("code", Json::Str(spec.code.to_string())),
             ("id", Json::Str(spec.id.to_string())),
@@ -1934,7 +1950,11 @@ impl CompletionReport {
             ),
             ("what_remains_valid", what_remains_valid),
             ("what_next", what_next),
-        ])
+        ]);
+        if let (Some(id), Json::Obj(map)) = (&self.reused_from, &mut diagnostic) {
+            map.insert("reused_from".to_string(), Json::Str(id.clone()));
+        }
+        diagnostic
     }
 
     pub fn to_json_without_hash(&self) -> Json {
@@ -2144,11 +2164,10 @@ impl CompletionReport {
         // T11.133.4/.5 additive authoritative response fields. Every value is
         // derived from the executed report; unavailable pieces are explicit
         // null (with reasons in field_notes), never invented.
-        let outcome = crate::tools::cli_contract::classify_verdict(
-            self.verdict,
-            self.failure_kind.as_deref(),
-            &self.reason_code,
-        );
+        let outcome = self.outcome_class();
+        if let Some(id) = &self.reused_from {
+            map.insert("reused_from".into(), Json::Str(id.clone()));
+        }
         map.insert("schema_version".into(), Json::Num(1.0));
         map.insert(
             "outcome_class".into(),
@@ -2161,8 +2180,21 @@ impl CompletionReport {
         let mut guarantees = BTreeMap::new();
         let checker_performed =
             self.independent_checker.name != "none" && self.independent_checker.verdict.is_some();
+        let reused = self.reused_from.is_some();
         let mut independent_check = BTreeMap::new();
-        independent_check.insert("performed".into(), Json::Bool(checker_performed));
+        independent_check.insert("performed".into(), Json::Bool(checker_performed && !reused));
+        independent_check.insert(
+            "performed_this_run".into(),
+            Json::Bool(checker_performed && !reused),
+        );
+        independent_check.insert("source_performed".into(), Json::Bool(checker_performed));
+        independent_check.insert(
+            "inherited_from".into(),
+            self.reused_from
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
         independent_check.insert(
             "checker".into(),
             Json::Str(self.independent_checker.name.clone()),
@@ -2181,11 +2213,16 @@ impl CompletionReport {
         );
         independent_check.insert(
             "note".into(),
-            self.independent_checker
-                .detail
-                .clone()
-                .map(Json::Str)
-                .unwrap_or(Json::Null),
+            Json::Str(if let Some(id) = &self.reused_from {
+                format!(
+                    "reused evidence from run {id}; no checker executed this run; source checker verdict is carried as labelled reused evidence"
+                )
+            } else {
+                self.independent_checker
+                    .detail
+                    .clone()
+                    .unwrap_or_else(|| "independent checker result recorded for this run".to_string())
+            }),
         );
         guarantees.insert("independent_check".into(), Json::Obj(independent_check));
         let assumptions_status = match &self.unresolved_assumptions {
@@ -2272,7 +2309,7 @@ impl CompletionReport {
             .as_ref()
             .map(|sha| format!("sha256:{sha}"));
         let reusable = match self.certificate_integrity.intact {
-            Some(true) => Some(self.verdict == Verdict::Verified),
+            Some(true) => Some(self.verdict == Verdict::Verified && self.reused_from.is_none()),
             Some(false) => Some(false),
             None => None,
         };
@@ -2324,10 +2361,11 @@ impl CompletionReport {
         map.insert("diagnostic_code".into(), Json::Str(diagnostic_code));
         map.insert("diagnostic".into(), diagnostic);
         if self.include_explanation {
-            map.insert(
-                "explanation".into(),
-                crate::tools::cli_contract::outcome_explanation_json(outcome),
-            );
+            let mut explanation = crate::tools::cli_contract::outcome_explanation_json(outcome);
+            if let (Some(id), Json::Obj(inner)) = (&self.reused_from, &mut explanation) {
+                inner.insert("reused_from".to_string(), Json::Str(id.clone()));
+            }
+            map.insert("explanation".into(), explanation);
         }
         if self.include_artifact_refs {
             let mut refs = Vec::new();
@@ -2503,13 +2541,18 @@ impl CompletionReport {
         let verdict_text = self.verdict.as_str();
         let symbol = verdict_symbol(self.verdict, opts.ascii);
         let detailed = opts.effective_presentation() == Presentation::Detailed || opts.verbose;
-        out.push_str(&format!("{symbol} verdict: {verdict_text}\n"));
-        let outcome = crate::tools::cli_contract::classify_verdict(
-            self.verdict,
-            self.failure_kind.as_deref(),
-            &self.reason_code,
-        );
+        if let Some(id) = &self.reused_from {
+            out.push_str(&format!(
+                "{symbol} verdict: {verdict_text} (reused evidence from {id}; no checker executed this run)\n"
+            ));
+        } else {
+            out.push_str(&format!("{symbol} verdict: {verdict_text}\n"));
+        }
+        let outcome = self.outcome_class();
         out.push_str(&format!("  outcome_class: {}\n", outcome.name()));
+        if let Some(id) = &self.reused_from {
+            out.push_str(&format!("  reused_from: {id}\n"));
+        }
         let diagnostic = self.diagnostic_json();
         if let Some(code) = diagnostic.get("code").and_then(Json::as_str) {
             out.push_str(&format!("  diagnostic_code: {code}\n"));

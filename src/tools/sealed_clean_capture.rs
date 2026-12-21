@@ -16,7 +16,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use crate::tools::attempt_ledger::{self, FinalizeArgs, RecordArgs, SwitchFields};
 use crate::tools::gov_util;
 use crate::tools::library_trust_guard::{self, GuardArgs};
-use crate::tools::py_json::{self, J, ParseOptions};
+use crate::tools::py_json::{self, ParseOptions, J};
+use crate::tools::reuse_guard;
 use crate::tools::sealed_capture_binding;
 use crate::tools::sealed_clean_image;
 use crate::tools::sha256;
@@ -48,10 +49,33 @@ pub const PROHIBITED_ENV_TOKENS: [&str; 4] = [
     "mont_help.ml",
 ];
 pub const SHADOW_TOOL_NAMES: [&str; 27] = [
-    "bash", "sh", "ocamlopt", "ocamlopt.byte", "ocamlfind", "camlp5r", "setsid",
-    "flock", "sha256sum", "realpath", "mktemp", "dirname", "basename", "cp", "rm",
-    "mkdir", "cat", "date", "ps", "tr", "sed", "grep", "chmod", "mv", "env",
-    "readlink", "python3",
+    "bash",
+    "sh",
+    "ocamlopt",
+    "ocamlopt.byte",
+    "ocamlfind",
+    "camlp5r",
+    "setsid",
+    "flock",
+    "sha256sum",
+    "realpath",
+    "mktemp",
+    "dirname",
+    "basename",
+    "cp",
+    "rm",
+    "mkdir",
+    "cat",
+    "date",
+    "ps",
+    "tr",
+    "sed",
+    "grep",
+    "chmod",
+    "mv",
+    "env",
+    "readlink",
+    "python3",
 ];
 
 pub fn repo_root() -> PathBuf {
@@ -191,10 +215,7 @@ pub fn identifier_policy_error(label: &str, value: &str) -> Option<String> {
         .unwrap_or(false);
     let rest_ok = chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '\'');
     if value.len() > 128 || !first_ok || !rest_ok {
-        return Some(format!(
-            "invalid-{label}:{}",
-            gov_util::py_repr(value)
-        ));
+        return Some(format!("invalid-{label}:{}", gov_util::py_repr(value)));
     }
     None
 }
@@ -203,16 +224,10 @@ pub fn task_policy_error(task: &str) -> Option<String> {
     let valid = task.len() <= 256
         && task.split('.').count() == 3
         && task.split('.').all(|part| {
-            !part.is_empty()
-                && part
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '_')
+            !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
         });
     if !valid {
-        return Some(format!(
-            "invalid-task-id:{}",
-            gov_util::py_repr(task)
-        ));
+        return Some(format!("invalid-task-id:{}", gov_util::py_repr(task)));
     }
     None
 }
@@ -241,7 +256,11 @@ fn u64_at(data: &[u8], offset: usize) -> u64 {
     ])
 }
 
-pub fn object_policy_check(object_path: &Path, expected_object: &str, arch: &str) -> Option<String> {
+pub fn object_policy_check(
+    object_path: &Path,
+    expected_object: &str,
+    arch: &str,
+) -> Option<String> {
     let data = match fs::read(object_path) {
         Ok(data) => data,
         Err(error) => return Some(format!("object-unreadable:{error}")),
@@ -704,7 +723,9 @@ pub fn build_cold_leader(
                     .to_string_lossy()
                     .to_string(),
                 lib.join("x25_defs.cmx").to_string_lossy().to_string(),
-                lib.join("x25_bignum_defs.cmx").to_string_lossy().to_string(),
+                lib.join("x25_bignum_defs.cmx")
+                    .to_string_lossy()
+                    .to_string(),
                 build_dir
                     .join("sealed_clean_meta.cmx")
                     .to_string_lossy()
@@ -734,7 +755,14 @@ pub fn build_cold_leader(
         log_lines.push(format!("# {label} rc={rc}\n{out}{err}"));
         if rc != 0 {
             let _ = fs::write(build_dir.join("cold.build.log"), log_lines.join(""));
-            let tail: String = err.chars().rev().take(2000).collect::<String>().chars().rev().collect();
+            let tail: String = err
+                .chars()
+                .rev()
+                .take(2000)
+                .collect::<String>()
+                .chars()
+                .rev()
+                .collect();
             return Err(format!(
                 "sealed_clean_capture: cold loader {label} failed rc={rc}: {tail}"
             ));
@@ -774,8 +802,8 @@ pub fn build_plugin(
     fs::create_dir_all(build_dir).map_err(|e| format!("{}: {e}", build_dir.display()))?;
     let statement_text = fs::read_to_string(statement_path)
         .map_err(|e| format!("{}: {e}", statement_path.display()))?;
-    let answer_text = fs::read_to_string(answer_fed)
-        .map_err(|e| format!("{}: {e}", answer_fed.display()))?;
+    let answer_text =
+        fs::read_to_string(answer_fed).map_err(|e| format!("{}: {e}", answer_fed.display()))?;
     let source = generate_plugin_source(
         arch,
         theorem,
@@ -850,7 +878,14 @@ pub fn build_plugin(
         log_lines.push(format!("# {label} rc={rc}\n{out}{err}"));
         if rc != 0 {
             let _ = fs::write(build_dir.join("plugin.build.log"), log_lines.join(""));
-            let tail: String = err.chars().rev().take(2000).collect::<String>().chars().rev().collect();
+            let tail: String = err
+                .chars()
+                .rev()
+                .take(2000)
+                .collect::<String>()
+                .chars()
+                .rev()
+                .collect();
             return Err(format!(
                 "sealed_clean_capture: plugin {label} failed rc={rc}: {tail}"
             ));
@@ -936,7 +971,9 @@ pub fn compute_worker_plan(
     if memory_safe_workers < 1 {
         return Err("memory-safe-workers-zero".to_string());
     }
-    let mut limit = hard_max_workers.min(budget_workers).min(memory_safe_workers);
+    let mut limit = hard_max_workers
+        .min(budget_workers)
+        .min(memory_safe_workers);
     if requested_workers > 0 {
         limit = limit.min(requested_workers);
     }
@@ -1089,7 +1126,9 @@ pub fn send_request(
         .map_err(|e| format!("cannot connect {}: {e}", socket_path.display()))?;
     let _ = stream.set_read_timeout(Some(Duration::from_secs(timeout_s.max(1) as u64)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(timeout_s.max(1) as u64)));
-    stream.write_all(&payload).map_err(|e| format!("write failed: {e}"))?;
+    stream
+        .write_all(&payload)
+        .map_err(|e| format!("write failed: {e}"))?;
     let reply = read_until_eof(&mut stream);
     drop(stream);
     let records = parse_reply_lines(&reply);
@@ -1136,7 +1175,9 @@ pub fn send_batch_request(
         .map_err(|e| format!("cannot connect {}: {e}", socket_path.display()))?;
     let _ = stream.set_read_timeout(Some(Duration::from_secs(timeout_s.max(1) as u64)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(timeout_s.max(1) as u64)));
-    stream.write_all(&payload).map_err(|e| format!("write failed: {e}"))?;
+    stream
+        .write_all(&payload)
+        .map_err(|e| format!("write failed: {e}"))?;
     let reply = read_until_eof(&mut stream);
     drop(stream);
     let records = parse_reply_lines(&reply);
@@ -1175,7 +1216,9 @@ pub fn send_batch_request(
         ("results", J::Arr(results)),
         (
             "end",
-            end_rec.map(|r| r.to_j()).unwrap_or(J::obj(Vec::<(String, J)>::new())),
+            end_rec
+                .map(|r| r.to_j())
+                .unwrap_or(J::obj(Vec::<(String, J)>::new())),
         ),
         ("raw", J::str(reply)),
     ]))
@@ -1423,8 +1466,11 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
             .join("research/sealed/population2/harness-manifest.json")
             .to_string_lossy()
             .to_string(),
-        adjudicator: std::env::var("TEKMERION_ADJUDICATOR")
-            .unwrap_or_else(|_| root.join("target/debug/adjudicate").to_string_lossy().to_string()),
+        adjudicator: std::env::var("TEKMERION_ADJUDICATOR").unwrap_or_else(|_| {
+            root.join("target/debug/adjudicate")
+                .to_string_lossy()
+                .to_string()
+        }),
         cap: CAP_DEFAULT.to_string(),
         timeout: 300,
         workdir: String::new(),
@@ -1468,7 +1514,9 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
             "--cap" => args.cap = take()?,
             "--timeout" => {
                 let v = take()?;
-                args.timeout = v.parse().map_err(|_| format!("argument --timeout: invalid int value: '{v}'"))?;
+                args.timeout = v
+                    .parse()
+                    .map_err(|_| format!("argument --timeout: invalid int value: '{v}'"))?;
             }
             "--workdir" => args.workdir = take()?,
             "--keep-workdir" => {
@@ -1587,7 +1635,12 @@ pub fn run_cli(argv: &[String]) -> i32 {
     let server_bin = if !args.server_bin.is_empty() {
         resolve_path(Path::new(&args.server_bin))
     } else {
-        resolve_path(&image_dir.parent().unwrap_or(Path::new("/")).join("bin/sealed_clean_server.exe"))
+        resolve_path(
+            &image_dir
+                .parent()
+                .unwrap_or(Path::new("/"))
+                .join("bin/sealed_clean_server.exe"),
+        )
     };
     if args.mode == "fork" && args.server_socket.is_empty() && !server_bin.is_file() {
         eprintln!(
@@ -1635,7 +1688,13 @@ pub fn run_cli(argv: &[String]) -> i32 {
         };
         let entry = data.get(&task);
         let query = entry
-            .and_then(|e| if e.as_obj().is_some() { e.get("query") } else { None })
+            .and_then(|e| {
+                if e.as_obj().is_some() {
+                    e.get("query")
+                } else {
+                    None
+                }
+            })
             .and_then(J::as_str)
             .map(|s| s.to_string());
         let Some(query) = query else {
@@ -1718,10 +1777,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
             if expected.is_empty() {
                 derive_inline = 1;
                 expected_source = "sealed-manifest (conclusion derived in capture)".to_string();
-                manifest_statement = binding
-                    .get("statement_sha256")
-                    .cloned()
-                    .unwrap_or_default();
+                manifest_statement = binding.get("statement_sha256").cloned().unwrap_or_default();
                 let actual = sha256_file(&statement_abs).unwrap_or_default();
                 if binding.get("statement_sha256").map(|s| s.as_str()) != Some(actual.as_str()) {
                     eprintln!(
@@ -1784,8 +1840,16 @@ pub fn run_cli(argv: &[String]) -> i32 {
     let mut image_files: BTreeMap<String, String> = BTreeMap::new();
     if let Some(items) = image_manifest.get("image_files").and_then(J::as_arr) {
         for rec in items {
-            let path = rec.get("path").and_then(J::as_str).unwrap_or("").to_string();
-            let sha = rec.get("sha256").and_then(J::as_str).unwrap_or("").to_string();
+            let path = rec
+                .get("path")
+                .and_then(J::as_str)
+                .unwrap_or("")
+                .to_string();
+            let sha = rec
+                .get("sha256")
+                .and_then(J::as_str)
+                .unwrap_or("")
+                .to_string();
             image_files.insert(path, sha);
         }
     }
@@ -1808,9 +1872,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
     for name in &needed {
         let want = image_files.get(&format!("lib/{name}")).cloned();
         let Some(want) = want else {
-            eprintln!(
-                "sealed_clean_capture: refused: file not allowlisted: {name}"
-            );
+            eprintln!("sealed_clean_capture: refused: file not allowlisted: {name}");
             return 3;
         };
         let path = library_dir.join(name);
@@ -1873,9 +1935,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
             d.join(format!("{base}.cmx")),
             d.join(format!("{base}.cmi")),
             d.join("proofs").join(format!("{base}.ml")),
-            d.join(&args.arch)
-                .join("proofs")
-                .join(format!("{base}.ml")),
+            d.join(&args.arch).join("proofs").join(format!("{base}.ml")),
         ] {
             if cand.exists() {
                 eprintln!(
@@ -2022,46 +2082,102 @@ pub fn run_cli(argv: &[String]) -> i32 {
             ("arch", J::str(args.arch.clone())),
             ("theorem", J::str(theorem.clone())),
             ("image_dir", J::str(image_dir.to_string_lossy().to_string())),
-            ("image_manifest_path", J::str(manifest_path.to_string_lossy().to_string())),
-            ("image_manifest_sha256", J::str(sha256_file(&manifest_path).unwrap_or_default())),
+            (
+                "image_manifest_path",
+                J::str(manifest_path.to_string_lossy().to_string()),
+            ),
+            (
+                "image_manifest_sha256",
+                J::str(sha256_file(&manifest_path).unwrap_or_default()),
+            ),
             (
                 "image_freeze_digest",
-                image_manifest.get("freeze_digest").cloned().unwrap_or(J::Null),
+                image_manifest
+                    .get("freeze_digest")
+                    .cloned()
+                    .unwrap_or(J::Null),
             ),
             ("capture_mode", J::str(args.mode.clone())),
-            ("server_bin", J::str(server_bin.to_string_lossy().to_string())),
-            ("adjudicator", J::str(adjudicator.to_string_lossy().to_string())),
-            ("library_dir", J::str(library_dir.to_string_lossy().to_string())),
-            ("needed", J::Arr(needed.iter().cloned().map(J::str).collect())),
-            ("object_path", J::str(object_path.to_string_lossy().to_string())),
+            (
+                "server_bin",
+                J::str(server_bin.to_string_lossy().to_string()),
+            ),
+            (
+                "adjudicator",
+                J::str(adjudicator.to_string_lossy().to_string()),
+            ),
+            (
+                "library_dir",
+                J::str(library_dir.to_string_lossy().to_string()),
+            ),
+            (
+                "needed",
+                J::Arr(needed.iter().cloned().map(J::str).collect()),
+            ),
+            (
+                "object_path",
+                J::str(object_path.to_string_lossy().to_string()),
+            ),
             ("object_abs", J::str(object_abs.clone())),
-            ("statement_abs", J::str(statement_abs.to_string_lossy().to_string())),
+            (
+                "statement_abs",
+                J::str(statement_abs.to_string_lossy().to_string()),
+            ),
             ("expected", J::str(expected.clone())),
             ("expected_source", J::str(expected_source.clone())),
             ("expected_object", J::str(expected_object.clone())),
             ("derive_inline", J::int(derive_inline)),
             ("manifest_statement", J::str(manifest_statement.clone())),
-            ("answer_path", J::str(answer_path.to_string_lossy().to_string())),
-            ("answer_fed", J::str(answer_fed.to_string_lossy().to_string())),
+            (
+                "answer_path",
+                J::str(answer_path.to_string_lossy().to_string()),
+            ),
+            (
+                "answer_fed",
+                J::str(answer_fed.to_string_lossy().to_string()),
+            ),
             ("answer_fed_sha", J::str(answer_fed_sha.clone())),
-            ("sealed_manifest", J::str(sealed_manifest.to_string_lossy().to_string())),
+            (
+                "sealed_manifest",
+                J::str(sealed_manifest.to_string_lossy().to_string()),
+            ),
             ("plugin", J::str(plugin.to_string_lossy().to_string())),
             ("plugin_sha", J::str(plugin_sha.clone())),
             ("workdir", J::str(workdir.to_string_lossy().to_string())),
             ("run_dir", J::str(run_dir.to_string_lossy().to_string())),
-            ("child_work", J::str(child_work.to_string_lossy().to_string())),
-            ("transcript", J::str(transcript.to_string_lossy().to_string())),
+            (
+                "child_work",
+                J::str(child_work.to_string_lossy().to_string()),
+            ),
+            (
+                "transcript",
+                J::str(transcript.to_string_lossy().to_string()),
+            ),
             ("isolation", J::str(isolation.to_string_lossy().to_string())),
             ("exec_ctor", J::str(exec_ctor.clone())),
             ("default_exec_ctor", J::str(default_exec_ctor.clone())),
             ("exec_ctor_explicit", J::Bool(explicit_constructor)),
-            ("exec_ctor_switch_kind", J::str(first_switch.switch_kind.clone())),
-            ("exec_ctor_automatic_retry", J::Bool(first_switch.automatic_retry)),
-            ("exec_ctor_manual_switch", J::Bool(first_switch.manual_switch)),
+            (
+                "exec_ctor_switch_kind",
+                J::str(first_switch.switch_kind.clone()),
+            ),
+            (
+                "exec_ctor_automatic_retry",
+                J::Bool(first_switch.automatic_retry),
+            ),
+            (
+                "exec_ctor_manual_switch",
+                J::Bool(first_switch.manual_switch),
+            ),
             ("exec_ctor_hand_choice", J::Bool(first_switch.hand_choice)),
             (
                 "attempt_ledger",
-                J::str(workdir.join("attempt-ledger.json").to_string_lossy().to_string()),
+                J::str(
+                    workdir
+                        .join("attempt-ledger.json")
+                        .to_string_lossy()
+                        .to_string(),
+                ),
             ),
             ("upstream", J::str(upstream.to_string_lossy().to_string())),
         ]);
@@ -2135,11 +2251,11 @@ pub fn run_cli(argv: &[String]) -> i32 {
         ready_wall: Option<f64>,
     }
     let mut execute_once = |plugin_path: &Path,
-                        plugin_sha_value: &str,
-                        attempt_transcript: &Path,
-                        attempt_isolation: &Path,
-                        cold_bin: &Option<PathBuf>,
-                        cold_bin_sha: &str|
+                            plugin_sha_value: &str,
+                            attempt_transcript: &Path,
+                            attempt_isolation: &Path,
+                            cold_bin: &Option<PathBuf>,
+                            cold_bin_sha: &str|
      -> Result<ExecuteOutcome, String> {
         if args.mode == "cold" {
             if let Some(err) =
@@ -2173,8 +2289,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
                 "--workdir".to_string(),
                 child_work.to_string_lossy().to_string(),
             ];
-            let log_file = fs::File::create(attempt_transcript)
-                .map_err(|e| format!("{e}"))?;
+            let log_file = fs::File::create(attempt_transcript).map_err(|e| format!("{e}"))?;
             let log_clone = log_file.try_clone().map_err(|e| format!("{e}"))?;
             let mut cmd = Command::new(&argv[0]);
             cmd.args(&argv[1..])
@@ -2259,11 +2374,23 @@ pub fn run_cli(argv: &[String]) -> i32 {
                 ),
             ),
             ("arch".to_string(), args.arch.clone()),
-            ("plugin".to_string(), plugin_path.to_string_lossy().to_string()),
+            (
+                "plugin".to_string(),
+                plugin_path.to_string_lossy().to_string(),
+            ),
             ("plugin_sha256".to_string(), plugin_sha_value.to_string()),
-            ("out".to_string(), attempt_transcript.to_string_lossy().to_string()),
-            ("isolation".to_string(), attempt_isolation.to_string_lossy().to_string()),
-            ("workdir".to_string(), child_work.to_string_lossy().to_string()),
+            (
+                "out".to_string(),
+                attempt_transcript.to_string_lossy().to_string(),
+            ),
+            (
+                "isolation".to_string(),
+                attempt_isolation.to_string_lossy().to_string(),
+            ),
+            (
+                "workdir".to_string(),
+                child_work.to_string_lossy().to_string(),
+            ),
             ("cleanup".to_string(), "1".to_string()),
         ];
         let response_result = send_request(&socket_path, &request, args.timeout);
@@ -2360,12 +2487,13 @@ pub fn run_cli(argv: &[String]) -> i32 {
     let mut attempt_count = 1;
     let manual_switch_flag = if first_switch.manual_switch { 1 } else { 0 };
     let first_text = fs::read_to_string(&attempt1_transcript).unwrap_or_default();
-    if automatic_retry_decision(
-        &args.arch,
-        &exec_ctor,
-        explicit_constructor,
-        &first_text,
-    ) {
+    if let Err(message) =
+        reuse_guard::refuse_text("sealed_clean_capture attempt transcript", &first_text)
+    {
+        eprintln!("sealed_clean_capture: REFUSED: {message}");
+        return 2;
+    }
+    if automatic_retry_decision(&args.arch, &exec_ctor, explicit_constructor, &first_text) {
         retried = 1;
         attempt_count = 2;
         for (src_name, dst_name) in [
@@ -2402,7 +2530,12 @@ pub fn run_cli(argv: &[String]) -> i32 {
         let (p, s) = match rebuilt {
             Ok(pair) => pair,
             Err(message) => {
-                let _ = finalize_kernel_attempt("refused", "failed", &format!("retry-refused-{message}"), None);
+                let _ = finalize_kernel_attempt(
+                    "refused",
+                    "failed",
+                    &format!("retry-refused-{message}"),
+                    None,
+                );
                 eprintln!("sealed_clean_capture: refused: {message}");
                 return 3;
             }
@@ -2421,7 +2554,12 @@ pub fn run_cli(argv: &[String]) -> i32 {
         ) {
             Ok(value) => value,
             Err(message) => {
-                let _ = finalize_kernel_attempt("refused", "failed", &format!("retry-refused-{message}"), None);
+                let _ = finalize_kernel_attempt(
+                    "refused",
+                    "failed",
+                    &format!("retry-refused-{message}"),
+                    None,
+                );
                 eprintln!("sealed_clean_capture: refused: {message}");
                 return 3;
             }
@@ -2460,18 +2598,23 @@ pub fn run_cli(argv: &[String]) -> i32 {
         eprintln!("sealed_clean_capture: REFUSED: final transcript missing");
         return 7;
     }
-    let (_, ledger_problems) = attempt_ledger::validate_ledger_file(
-        &attempt_ledger_path,
-        None,
-        true,
-        None,
-        false,
-    );
+    if let Ok(final_text) = fs::read_to_string(&transcript) {
+        if let Err(message) =
+            reuse_guard::refuse_text("sealed_clean_capture final transcript", &final_text)
+        {
+            eprintln!("sealed_clean_capture: REFUSED: {message}");
+            return 2;
+        }
+    }
+    let (_, ledger_problems) =
+        attempt_ledger::validate_ledger_file(&attempt_ledger_path, None, true, None, false);
     if !ledger_problems.is_empty() {
         for problem in &ledger_problems {
             eprintln!("sealed_clean_capture: attempt ledger: {problem}");
         }
-        eprintln!("sealed_clean_capture: REFUSED: kernel attempt ledger invalid or transcript missing");
+        eprintln!(
+            "sealed_clean_capture: REFUSED: kernel attempt ledger invalid or transcript missing"
+        );
         return 7;
     }
 
@@ -2479,8 +2622,11 @@ pub fn run_cli(argv: &[String]) -> i32 {
         match sealed_capture_binding::extract(&transcript.to_string_lossy()) {
             Ok(digest) => expected = digest,
             Err(_) => {
-                let _ = finalize_kernel_attempt("refused", "failed", "expected-digest-missing", None);
-                eprintln!("sealed_clean_capture: REFUSED: no derivable expected digest in transcript");
+                let _ =
+                    finalize_kernel_attempt("refused", "failed", "expected-digest-missing", None);
+                eprintln!(
+                    "sealed_clean_capture: REFUSED: no derivable expected digest in transcript"
+                );
                 return 4;
             }
         }
@@ -2492,10 +2638,16 @@ pub fn run_cli(argv: &[String]) -> i32 {
         format!("task={task}"),
         format!("arch={}", args.arch),
         format!("image_dir={}", image_dir.display()),
-        format!("image_manifest_sha256={}", sha256_file(&manifest_path).unwrap_or_default()),
+        format!(
+            "image_manifest_sha256={}",
+            sha256_file(&manifest_path).unwrap_or_default()
+        ),
         format!(
             "image_freeze_digest={}",
-            image_manifest.get("freeze_digest").map(J::py_str).unwrap_or_default()
+            image_manifest
+                .get("freeze_digest")
+                .map(J::py_str)
+                .unwrap_or_default()
         ),
     ];
     if args.mode == "cold" {
@@ -2514,7 +2666,11 @@ pub fn run_cli(argv: &[String]) -> i32 {
         format!("exec_ctor_default={default_exec_ctor}"),
         format!(
             "exec_ctor_explicit={}",
-            if explicit_constructor { "true" } else { "false" }
+            if explicit_constructor {
+                "true"
+            } else {
+                "false"
+            }
         ),
         format!("exec_ctor_attempts={attempt_count}"),
         format!("exec_ctor_manual_switch={manual_switch_flag}"),
@@ -2550,11 +2706,11 @@ pub fn run_cli(argv: &[String]) -> i32 {
             answer_path.display(),
             sha256_file(&answer_path).unwrap_or_default()
         ),
-        format!("answer_fed={} sha256={answer_fed_sha}", answer_fed.display()),
         format!(
-            "plugin={} sha256={plugin_sha}",
-            plugin.display()
+            "answer_fed={} sha256={answer_fed_sha}",
+            answer_fed.display()
         ),
+        format!("plugin={} sha256={plugin_sha}", plugin.display()),
     ]);
     if derive_inline == 1 {
         manifest_lines.push(format!(
@@ -2562,7 +2718,9 @@ pub fn run_cli(argv: &[String]) -> i32 {
             sealed_manifest.display(),
             sha256_file(&sealed_manifest).unwrap_or_default()
         ));
-        manifest_lines.push(format!("sealed_manifest_statement_sha256={manifest_statement}"));
+        manifest_lines.push(format!(
+            "sealed_manifest_statement_sha256={manifest_statement}"
+        ));
     }
     if args.mode == "cold" {
         manifest_lines.push(format!("cold_pid={cold_pid}"));

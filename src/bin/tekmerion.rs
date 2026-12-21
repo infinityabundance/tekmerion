@@ -994,8 +994,8 @@ fn print_help(topic: Option<&str>) {
     println!("ai-native output: --json --ndjson --schema --summary --fields <a,b> --detail <compact|full>");
     println!("                  --max-output-bytes <N> --output <path> --limit <N> --cursor <token> --since <seq|time>");
     println!("                  --artifact-ref --explain --non-interactive --offline --reproducible --jobs <1> --max-attempts <1>");
-    println!("outcome classes: VERIFIED CONDITIONAL(reserved,producible=false) DISPROVED INCONCLUSIVE UNSUPPORTED");
-    println!("                 RESOURCE_EXHAUSTED INTERRUPTED INVALID_EVIDENCE INVALID_INPUT INTERNAL_ERROR");
+    println!("outcome classes: VERIFIED REUSED(no checker this run; reused_from set; refused at gates) CONDITIONAL(reserved,producible=false)");
+    println!("                 DISPROVED INCONCLUSIVE UNSUPPORTED RESOURCE_EXHAUSTED INTERRUPTED INVALID_EVIDENCE INVALID_INPUT INTERNAL_ERROR");
     println!("                 (taxonomy: tekmerion.outcome-taxonomy/1; structured errors carry outcome_class/retry_permitted/next_actions)");
     println!("diagnostic codes: stable TKM-Exxxx / TKM-Oxxxx; errors, explain output and completion reports answer");
     println!("                 what happened, where, why, what remains valid and what to do next");

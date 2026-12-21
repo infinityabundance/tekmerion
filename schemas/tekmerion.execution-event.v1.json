@@ -140,6 +140,7 @@
       }
     },
     "detail": { "type": ["string", "null"] },
+    "reused_from": { "type": ["string", "null"] },
     "mathematical_progress": {
       "type": "object",
       "additionalProperties": false,

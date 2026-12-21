@@ -1,0 +1,37 @@
+ M schemas/tekmerion.completion-report.v1.json
+ M schemas/tekmerion.diagnostic.v1.json
+ M schemas/tekmerion.execution-event.v1.json
+ M schemas/tekmerion.execution-reuse.v1.json
+ M schemas/tekmerion.outcome-taxonomy.v1.json
+ M schemas/tekmerion.request-fingerprint.v1.json
+ M schemas/tekmerion.run-explain.v1.json
+ M schemas/tekmerion.run-status.v1.json
+ M src/bin/tekmerion.rs
+ M src/tools/claim_assessment.rs
+ M src/tools/cli_contract.rs
+ M src/tools/cli_support.rs
+ M src/tools/diagnostics.rs
+ M src/tools/emission_census.rs
+ M src/tools/evidence_adjudication.rs
+ M src/tools/evidence_dimensions.rs
+ M src/tools/execution_event.rs
+ M src/tools/flight_recorder.rs
+ M src/tools/mod.rs
+ M src/tools/observability.rs
+ M src/tools/re_adjudicate.rs
+ M src/tools/reserve_populations.rs
+ M src/tools/reserve_scope.rs
+ M src/tools/sealed_bench.rs
+ M src/tools/sealed_capture_binding.rs
+ M src/tools/sealed_clean_capture.rs
+ M src/tools/sealed_refusal_census.rs
+ M src/tools/sealed_report.rs
+ M src/tools/sealed_spend_gate.rs
+ M src/tools/self_containment_replay.rs
+ M src/tools/self_containment_status.rs
+ M src/tools/verify.rs
+ M tests/t11_133_4_ai_contract.rs
+?? research/receipts/t11_134_1-4-7-measurements/
+?? research/receipts/t11_134_1-4-7_reuse_safety.md
+?? src/tools/reuse_guard.rs
+?? tests/t11_134_reuse_safety.rs

@@ -657,6 +657,13 @@ impl ExecutionEvent {
         resources.insert("note".into(), Json::Str(self.resources.note.clone()));
         map.insert("resources".into(), Json::Obj(resources));
 
+        let reused_from = self
+            .metrics
+            .get("reused_from")
+            .and_then(Json::as_str)
+            .map(|id| Json::Str(id.to_string()))
+            .unwrap_or(Json::Null);
+        map.insert("reused_from".into(), reused_from);
         let mut metrics_out = self.metrics.clone();
         let math_progress = match metrics_out.remove("mathematical_progress") {
             Some(value) => MathematicalProgress::from_json(&value),
@@ -894,6 +901,9 @@ pub struct RunMeta {
     /// Stable verification spec (timeout/memory/stall/kind/target) used to
     /// decide whether `runs resume` may continue an existing run.
     pub spec: Option<Json>,
+    /// Source run id when this run carries reused evidence without executing
+    /// the independent checker; None for freshly executed runs.
+    pub reused_from: Option<String>,
 }
 
 impl RunMeta {
@@ -938,6 +948,13 @@ impl RunMeta {
         map.insert("pid".into(), Json::Num(self.pid as f64));
         map.insert("tool_version".into(), Json::Str(self.tool_version.clone()));
         map.insert("spec".into(), self.spec.clone().unwrap_or(Json::Null));
+        map.insert(
+            "reused_from".into(),
+            self.reused_from
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        );
         Json::Obj(map)
     }
 
@@ -983,6 +1000,7 @@ impl RunMeta {
                 Some(Json::Null) | None => None,
                 Some(value) => Some(value.clone()),
             },
+            reused_from: opt_str("reused_from"),
         })
     }
 }
@@ -1305,6 +1323,7 @@ mod tests {
             pid: 1,
             tool_version: "test".to_string(),
             spec: None,
+            reused_from: None,
         };
         let paths = store.create_run(&meta).expect("create run");
         store.append_event(&paths, &sample_event(0)).unwrap();

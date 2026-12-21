@@ -1,0 +1,16 @@
+doctor: ok=14 warn=1 fail=0 exit_code=1
+[ok] runtime: linux x86_64; native Rust CLI; Python is not invoked or required
+[ok] repo_root: /mnt/1tb_kingston/Tekmerion (Cargo.toml present: true)
+[ok] data.coverage: coverage.csv rows=898 accepted=279 unsupported=619; summary total=Some(898) accepted=Some(279) unsupported=Some(619); consistent=true
+[ok] data.capability_portfolio: research/axis-a/capability-portfolio.json: 65186 bytes, valid JSON (65 KB committed file), schema=tekmerion.capability-portfolio/v1
+[ok] data.coverage_frontier: research/axis-a/coverage-frontier.json: 2672248 bytes, valid JSON (2.7 MB committed file; parsed as JSON), schema=tekmerion.coverage-frontier/v1
+[ok] data.failure_store: /mnt/1tb_kingston/Tekmerion/research/failures/index.json parsed; counts={"certified_impossibilities":0,"diagnoses":11,"empirical_strategy_failures":3,"events":10,"links":7,"links_established":5,"links_hypothesis":2,"logical_refutations":0,"negative_knowledge":3}
+[ok] data.claims: 2 claim file(s) under /mnt/1tb_kingston/Tekmerion/research/assessments/claims; all schema tekmerion.claim/1: true
+[ok] data.fixtures: /mnt/1tb_kingston/Tekmerion/tests/fixtures/native/add_comm_8.cert present=true; sub_add_64.cert present=true
+[ok] authority_binaries: target/debug/{refcheck,adjudicate,cegis,obligations} are present and executable
+[ok] schemas: 7 observability schema(s) present; execution-event schema validates a live sample event
+[ok] config: no project-local config (.tekmerion/config.json absent); defaults in use
+[ok] state_dir: /tmp/tk134-doctor writable=true
+[warn] memory: available 38.4 GiB of 125.5 GiB (3x-16G policy gate ok=false)
+[ok] env: recognized environment variables set: none
+[ok] claim_kinds: claim kinds: 7 native full, 0 partial, 0 porting-blocked; no Python invoked

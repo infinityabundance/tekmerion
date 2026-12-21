@@ -56,6 +56,7 @@
     "verdict": { "type": ["string", "null"] },
     "exit_code": { "type": ["integer", "null"] },
     "outcome_class": { "type": ["string", "null"] },
+    "reused_from": { "type": ["string", "null"] },
     "result_present": { "type": "boolean" },
     "started_unix_ms": { "type": "number", "minimum": 0 },
     "updated_unix_ms": { "type": "number", "minimum": 0 },

@@ -605,6 +605,11 @@ pub fn validate_checked_verdict(
             role_get(role, "object_sha256").to_string()
         }
     };
+    if let Err(message) =
+        crate::tools::reuse_guard::refuse_text("claim_assessment checked_verdict", text)
+    {
+        return result.invalid("reused-evidence-refused", &message);
+    }
     let verdict = find_verdict(text, &wanted);
     let Some(verdict) = verdict else {
         if !wanted.is_empty() {
@@ -899,6 +904,14 @@ pub fn validate_required_role(role: &Json, claim_target: &Json, repo_root: &Path
             return result;
         }
     };
+    if let Err(message) = crate::tools::reuse_guard::refuse_text(
+        &format!("claim_assessment role {} ({kind})", result.role),
+        &text,
+    ) {
+        result.state = "invalid".into();
+        result.detail = format!("reused-evidence-refused: {message}");
+        return result;
+    }
     match kind.as_str() {
         "checked_verdict" => validate_checked_verdict(result, role, &text, &tokens),
         "construction_record" => {
@@ -943,6 +956,11 @@ fn validate_construction_record_native(
         Ok(value) => value,
         Err(error) => return result.invalid("unreadable-record", &error),
     };
+    if let Err(message) =
+        crate::tools::reuse_guard::refuse_json("claim_assessment construction_record", &record)
+    {
+        return result.invalid("reused-evidence-refused", &message);
+    }
     if !matches!(record, Json::Obj(_)) {
         return result.invalid("record-not-an-object", "");
     }
@@ -1007,6 +1025,11 @@ fn validate_evidence_bundle_native(
         Ok(value) => value,
         Err(error) => return result.invalid("unreadable-manifest", &error),
     };
+    if let Err(message) =
+        crate::tools::reuse_guard::refuse_json("claim_assessment evidence_bundle", &manifest)
+    {
+        return result.invalid("reused-evidence-refused", &message);
+    }
     if !matches!(manifest, Json::Obj(_)) {
         return result.invalid("manifest-not-an-object", "");
     }
@@ -1068,6 +1091,11 @@ fn validate_admission_record_native(
         Ok(value) => value,
         Err(error) => return result.invalid("unreadable-record", &error),
     };
+    if let Err(message) =
+        crate::tools::reuse_guard::refuse_json("claim_assessment admission_record", &record)
+    {
+        return result.invalid("reused-evidence-refused", &message);
+    }
     if !matches!(record, Json::Obj(_)) {
         return result.invalid("record-not-an-object", "");
     }

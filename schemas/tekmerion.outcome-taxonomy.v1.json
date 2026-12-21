@@ -2,7 +2,7 @@
   "$id": "tekmerion.outcome-taxonomy/1",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Tekmerion outcome taxonomy (v1)",
-  "description": "Zero-ambiguity outcome classes for verification and CLI failures. Each class documents its canonical uppercase name, stable lowercase code, exit codes, producibility, semantics and applicable recovery actions. CONDITIONAL is reserved and not producible by the current engine.",
+  "description": "Zero-ambiguity outcome classes for verification and CLI failures. Each class documents its canonical uppercase name, stable lowercase code, exit codes, producibility, semantics and applicable recovery actions. REUSED marks evidence carried forward from a prior independently checked run without executing the checker and is never acceptable at admission/sealed-capture/reserve/census boundaries. CONDITIONAL is reserved and not producible by the current engine.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "version", "classes", "note"],
@@ -12,7 +12,7 @@
     "note": { "type": "string", "minLength": 1 },
     "classes": {
       "type": "array",
-      "minItems": 10,
+      "minItems": 11,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -32,6 +32,7 @@
             "type": "string",
             "enum": [
               "VERIFIED",
+              "REUSED",
               "CONDITIONAL",
               "DISPROVED",
               "INCONCLUSIVE",
@@ -47,6 +48,7 @@
             "type": "string",
             "enum": [
               "verified",
+              "reused",
               "conditional",
               "disproved",
               "inconclusive",

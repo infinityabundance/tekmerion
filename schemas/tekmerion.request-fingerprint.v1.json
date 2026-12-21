@@ -2,7 +2,7 @@
   "$id": "tekmerion.request-fingerprint/1",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Tekmerion request fingerprint (v1)",
-  "description": "Canonical equivalence components for an idempotent verification request: target identity and input digest, verification semantics/schema version, options/policy, dependencies digest and assumptions digest.",
+  "description": "Canonical equivalence components for an idempotent verification request: target identity and input digest, verification semantics/schema version plus actual checker binary sha256, image freeze digest and kernel-state fingerprint bindings, options/policy, dependencies digest and assumptions digest. Rendering/presentation preferences never enter this fingerprint.",
   "type": "object",
   "additionalProperties": true,
   "required": [

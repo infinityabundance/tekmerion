@@ -5,6 +5,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::tools::py_json::{self, ParseOptions, J};
+use crate::tools::reuse_guard;
 use crate::tools::sha256;
 
 fn hex64(value: Option<&J>) -> String {
@@ -37,6 +38,9 @@ pub fn lookup(
             format!("sealed-binding: cannot read sealed manifest {manifest_path}: {error}"),
         )
     })?;
+    if let Err(message) = reuse_guard::refuse_text("sealed_capture_binding manifest", &raw) {
+        return Err((2, message));
+    }
     let data = py_json::parse(&raw, ParseOptions::relaxed()).map_err(|error| {
         (
             2,
@@ -117,6 +121,9 @@ pub fn extract(transcript_path: &str) -> Result<String, (i32, String)> {
         )
     })?;
     let text = String::from_utf8_lossy(&text).into_owned();
+    if let Err(message) = reuse_guard::refuse_text("sealed_capture_binding transcript", &text) {
+        return Err((2, message));
+    }
     let mut found: Vec<String> = Vec::new();
     for raw in text.split('\n') {
         let line = raw.strip_suffix('\r').unwrap_or(raw);

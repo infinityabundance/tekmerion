@@ -750,7 +750,7 @@ fn assumptions_fingerprint(target: &DetectedTarget) -> Json {
     }
 }
 
-fn policy_fingerprint(opts: &VerifyOptions) -> Json {
+fn policy_fingerprint(opts: &VerifyOptions, bindings: &ReuseBindings) -> Json {
     Json::object([
         ("verification_policy", Json::Str("native-checker-v1".to_string())),
         ("reuse_policy", Json::Str("verified-evidence-v1".to_string())),
@@ -758,6 +758,27 @@ fn policy_fingerprint(opts: &VerifyOptions) -> Json {
         ("allow_partial_verification", Json::Bool(false)),
         ("jobs", Json::Num(opts.contract.jobs.unwrap_or(1) as f64)),
         ("max_attempts", Json::Num(opts.contract.max_attempts.unwrap_or(1) as f64)),
+        (
+            "checker_binary_sha256",
+            bindings
+                .checker_sha256
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        ),
+        (
+            "image_freeze_digest_combined",
+            bindings.image_freeze_combined()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        ),
+        (
+            "kernel_state_fingerprint_digest",
+            bindings.kernel_state_digest()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        ),
+        ("reuse_identity_eligible", Json::Bool(bindings.eligible())),
         (
             "config_identity",
             Json::Str(
@@ -768,7 +789,230 @@ fn policy_fingerprint(opts: &VerifyOptions) -> Json {
     ])
 }
 
-fn semantics_fingerprint() -> Json {
+/// Actual reuse bindings: checker executable bytes, committed image freeze
+/// digest(s) and committed kernel-state identity (T11.134.3). Missing or
+/// unreadable identity disables reuse fail-closed.
+struct ReuseBindings {
+    checker_sha256: Option<String>,
+    checker_note: Option<String>,
+    image_freeze: Json,
+    kernel_state: Json,
+    reasons: Vec<String>,
+}
+
+fn check_hex64(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn manifest_freeze_digest(path: &Path) -> Result<String, String> {
+    let bytes = fs::read(path).map_err(|error| format!("unreadable: {error}"))?;
+    let doc = json::parse(&bytes).map_err(|error| format!("invalid JSON: {error}"))?;
+    let digest = doc
+        .get("freeze_digest")
+        .and_then(Json::as_str)
+        .ok_or_else(|| "missing string freeze_digest".to_string())?;
+    if !check_hex64(digest) {
+        return Err(format!("freeze_digest is not a 64-hex digest: {digest:?}"));
+    }
+    Ok(digest.to_ascii_lowercase())
+}
+
+fn kernel_state_identity(repo_root: &Path) -> Result<(String, String), String> {
+    let relative = "research/sealed/frozen.json";
+    let path = repo_root.join(relative);
+    let bytes = fs::read(&path).map_err(|error| format!("unreadable {relative}: {error}"))?;
+    let doc = json::parse(&bytes).map_err(|error| format!("invalid JSON {relative}: {error}"))?;
+    let hol = doc
+        .get("hol")
+        .filter(|value| !value.is_null())
+        .cloned()
+        .ok_or_else(|| format!("{relative} has no hol identity"))?;
+    let kernel_library = doc
+        .get("kernel_library")
+        .filter(|value| matches!(value, Json::Arr(_)))
+        .cloned()
+        .ok_or_else(|| format!("{relative} has no kernel_library list"))?;
+    let manifest_sha256 = doc
+        .get("manifest_sha256")
+        .and_then(Json::as_str)
+        .ok_or_else(|| format!("{relative} has no manifest_sha256"))?
+        .to_string();
+    let canonical = Json::object([
+        ("hol", hol),
+        ("kernel_library", kernel_library),
+        ("manifest_sha256", Json::Str(manifest_sha256)),
+    ]);
+    let digest = sha256::hex(json::encode(&canonical).as_bytes());
+    Ok((digest, relative.to_string()))
+}
+
+impl ReuseBindings {
+    fn collect(repo_root: &Path) -> Self {
+        let mut reasons = Vec::new();
+        let (checker_sha256, checker_note) = match std::env::current_exe() {
+            Ok(path) => match fs::read(&path) {
+                Ok(bytes) => (Some(sha256::hex(&bytes)), None),
+                Err(error) => {
+                    let note = format!("cannot read checker binary {}: {error}", path.display());
+                    reasons.push(format!("checker binary identity unavailable: {note}"));
+                    (None, Some(note))
+                }
+            },
+            Err(error) => {
+                let note = format!("cannot locate checker binary via current_exe: {error}");
+                reasons.push(format!("checker binary identity unavailable: {note}"));
+                (None, Some(note))
+            }
+        };
+        let arm_rel = "research/sealed/sealed-clean/manifest.arm.json";
+        let x86_rel = "research/sealed/sealed-clean/manifest.x86.json";
+        let arm = manifest_freeze_digest(&repo_root.join(arm_rel));
+        let x86 = manifest_freeze_digest(&repo_root.join(x86_rel));
+        let (image_freeze, image_combined) = match (&arm, &x86) {
+            (Ok(arm), Ok(x86)) => {
+                let combined = sha256::hex(format!("arm:{arm}\nx86:{x86}\n").as_bytes());
+                (
+                    Json::object([
+                        ("available", Json::Bool(true)),
+                        ("arm", Json::Str(arm.clone())),
+                        ("x86", Json::Str(x86.clone())),
+                        ("combined", Json::Str(combined.clone())),
+                        (
+                            "source_paths",
+                            Json::Arr(vec![
+                                Json::Str(arm_rel.to_string()),
+                                Json::Str(x86_rel.to_string()),
+                            ]),
+                        ),
+                        (
+                            "note",
+                            Json::Str(
+                                "freeze_digest values from the committed sealed-clean image manifests; combined is sha256 over arm/x86 pairs"
+                                    .to_string(),
+                            ),
+                        ),
+                    ]),
+                    Some(combined),
+                )
+            }
+            _ => {
+                if let Err(error) = &arm {
+                    reasons.push(format!(
+                        "image freeze identity unavailable ({arm_rel}): {error}"
+                    ));
+                }
+                if let Err(error) = &x86 {
+                    reasons.push(format!(
+                        "image freeze identity unavailable ({x86_rel}): {error}"
+                    ));
+                }
+                (
+                    Json::object([
+                        ("available", Json::Bool(false)),
+                        ("arm", arm.clone().map(Json::Str).unwrap_or(Json::Null)),
+                        ("x86", x86.clone().map(Json::Str).unwrap_or(Json::Null)),
+                        ("combined", Json::Null),
+                        (
+                            "source_paths",
+                            Json::Arr(vec![
+                                Json::Str(arm_rel.to_string()),
+                                Json::Str(x86_rel.to_string()),
+                            ]),
+                        ),
+                        (
+                            "note",
+                            Json::Str(
+                                "image freeze identity unavailable; reuse is disabled fail-closed"
+                                    .to_string(),
+                            ),
+                        ),
+                    ]),
+                    None,
+                )
+            }
+        };
+        let (kernel_state, kernel_digest) = match kernel_state_identity(repo_root) {
+            Ok((digest, source_path)) => (
+                Json::object([
+                    ("available", Json::Bool(true)),
+                    ("digest", Json::Str(digest.clone())),
+                    ("source_path", Json::Str(source_path)),
+                    (
+                        "components",
+                        Json::Arr(vec![
+                            Json::Str("hol".to_string()),
+                            Json::Str("kernel_library".to_string()),
+                            Json::Str("manifest_sha256".to_string()),
+                        ]),
+                    ),
+                    (
+                        "note",
+                        Json::Str(
+                            "sha256 of the canonical {hol, kernel_library, manifest_sha256} subset of research/sealed/frozen.json"
+                                .to_string(),
+                        ),
+                    ),
+                ]),
+                Some(digest),
+            ),
+            Err(error) => {
+                reasons.push(format!("kernel state identity unavailable: {error}"));
+                (
+                    Json::object([
+                        ("available", Json::Bool(false)),
+                        ("digest", Json::Null),
+                        ("source_path", Json::Str("research/sealed/frozen.json".to_string())),
+                        (
+                            "components",
+                            Json::Arr(vec![
+                                Json::Str("hol".to_string()),
+                                Json::Str("kernel_library".to_string()),
+                                Json::Str("manifest_sha256".to_string()),
+                            ]),
+                        ),
+                        (
+                            "note",
+                            Json::Str(
+                                "kernel state identity unavailable; reuse is disabled fail-closed"
+                                    .to_string(),
+                            ),
+                        ),
+                    ]),
+                    None,
+                )
+            }
+        };
+        let _ = image_combined;
+        let _ = kernel_digest;
+        ReuseBindings {
+            checker_sha256,
+            checker_note,
+            image_freeze,
+            kernel_state,
+            reasons,
+        }
+    }
+
+    fn eligible(&self) -> bool {
+        self.reasons.is_empty()
+    }
+
+    fn image_freeze_combined(&self) -> Option<String> {
+        self.image_freeze
+            .get("combined")
+            .and_then(Json::as_str)
+            .map(str::to_string)
+    }
+
+    fn kernel_state_digest(&self) -> Option<String> {
+        self.kernel_state
+            .get("digest")
+            .and_then(Json::as_str)
+            .map(str::to_string)
+    }
+}
+
+fn semantics_fingerprint(bindings: &ReuseBindings) -> Json {
     Json::object([
         (
             "schema",
@@ -790,10 +1034,62 @@ fn semantics_fingerprint() -> Json {
                     .to_string(),
             ),
         ),
+        (
+            "checker_binary_sha256",
+            bindings
+                .checker_sha256
+                .clone()
+                .map(Json::Str)
+                .unwrap_or(Json::Null),
+        ),
+        (
+            "checker_binary_identity",
+            Json::object([
+                (
+                    "available",
+                    Json::Bool(bindings.checker_sha256.is_some()),
+                ),
+                (
+                    "sha256",
+                    bindings
+                        .checker_sha256
+                        .clone()
+                        .map(Json::Str)
+                        .unwrap_or(Json::Null),
+                ),
+                (
+                    "source",
+                    Json::Str("std::env::current_exe() executable bytes".to_string()),
+                ),
+                (
+                    "note",
+                    bindings
+                        .checker_note
+                        .clone()
+                        .map(Json::Str)
+                        .unwrap_or(Json::Null),
+                ),
+            ]),
+        ),
+        ("image_freeze_digest", bindings.image_freeze.clone()),
+        ("kernel_state_fingerprint", bindings.kernel_state.clone()),
+        ("reuse_eligible", Json::Bool(bindings.eligible())),
+        (
+            "reuse_unavailable_reasons",
+            Json::Arr(
+                bindings
+                    .reasons
+                    .iter()
+                    .cloned()
+                    .map(Json::Str)
+                    .collect(),
+            ),
+        ),
     ])
 }
 
 fn spec_json(opts: &VerifyOptions, target: &DetectedTarget) -> Json {
+    let bindings = ReuseBindings::collect(&opts.repo_root);
     let mut map: BTreeMap<String, Json> = BTreeMap::new();
     map.insert(
         "schema".to_string(),
@@ -831,8 +1127,8 @@ fn spec_json(opts: &VerifyOptions, target: &DetectedTarget) -> Json {
             .unwrap_or(Json::Null),
     );
     map.insert("cache_explain".into(), Json::Bool(opts.cache_explain));
-    map.insert("semantics".into(), semantics_fingerprint());
-    map.insert("policy".into(), policy_fingerprint(opts));
+    map.insert("semantics".into(), semantics_fingerprint(&bindings));
+    map.insert("policy".into(), policy_fingerprint(opts, &bindings));
     map.insert(
         "dependencies".into(),
         Json::object([
@@ -2940,6 +3236,7 @@ fn execute_reuse_path(
         pid: std::process::id(),
         tool_version: TOOL_VERSION.to_string(),
         spec: Some(spec.clone()),
+        reused_from: Some(evidence.source_run_id.clone()),
     };
     let paths = store.create_run(&meta).map_err(|message| {
         StructuredError::new(
@@ -2959,6 +3256,16 @@ fn execute_reuse_path(
     report.operation = "verify".to_string();
     report.target = target.target.clone();
     report.target_kind = target.kind.as_str().to_string();
+    report.reused_from = Some(evidence.source_run_id.clone());
+    report.reason_code = "reused-verified-evidence".to_string();
+    report.reason_message = format!(
+        "reused verified evidence from run {}; no independent checker executed this run",
+        evidence.source_run_id
+    );
+    report.independent_checker.detail = Some(format!(
+        "inherited from reused run {}; the source checker verdict is carried only as labelled reused evidence and no checker executed this run",
+        evidence.source_run_id
+    ));
     report.evidence_persistence = EvidencePersistence {
         state_dir: opts.state_dir.to_string_lossy().into_owned(),
         journal_path: Some(paths.events.to_string_lossy().into_owned()),
@@ -2986,7 +3293,9 @@ fn execute_reuse_path(
         degraded: false,
         detail: None,
     };
-    let reuse_info = flight_recorder::reused_reuse_json(&evidence, policy_fingerprint(opts));
+    let reuse_bindings = ReuseBindings::collect(&opts.repo_root);
+    let reuse_info =
+        flight_recorder::reused_reuse_json(&evidence, policy_fingerprint(opts, &reuse_bindings));
     report.execution_reuse = reuse_info.clone();
     report.mathematical_progress = MathematicalProgress::unavailable(
         "reused verified evidence; no new mathematical operation was executed",
@@ -3002,6 +3311,13 @@ fn execute_reuse_path(
                 .get("receipt_hash")
                 .and_then(Json::as_str)
                 .unwrap_or("unavailable")
+        ),
+    );
+    report.field_notes.insert(
+        "reused_from".to_string(),
+        format!(
+            "outcome_class is REUSED because no independent checker executed this run; evidence is carried forward from run {}",
+            evidence.source_run_id
         ),
     );
     if opts.contract.offline {
@@ -3105,8 +3421,17 @@ fn execute_reuse_path(
         obligations.insert("unit".into(), Json::Str(report.obligations.unit.clone()));
         Json::Obj(obligations)
     });
+    verdict_summary.insert(
+        "reused_from".into(),
+        Json::Str(evidence.source_run_id.clone()),
+    );
+    verdict_summary.insert("outcome_class".into(), Json::Str("REUSED".to_string()));
     let mut base_metrics = report.telemetry.to_event_metrics();
     base_metrics.insert("execution_reuse".into(), reuse_info.clone());
+    base_metrics.insert(
+        "reused_from".into(),
+        Json::Str(evidence.source_run_id.clone()),
+    );
     let mut verdict_metrics = base_metrics.clone();
     verdict_metrics.insert("verdict".into(), Json::Obj(verdict_summary));
     verdict_metrics.insert(
@@ -3258,13 +3583,21 @@ pub fn execute_verification(
     let store = RunStore::new(&opts.state_dir);
     let spec = spec_json(&opts, &target);
     let spec_digest = sha256::hex(json::encode(&spec).as_bytes());
-    let policy_identity = policy_fingerprint(&opts);
+    let bindings = ReuseBindings::collect(&opts.repo_root);
+    let policy_identity = policy_fingerprint(&opts, &bindings);
 
     // Idempotent equivalent-request handling (T11.133.8). Explicit resume and
     // paused execution keep their existing semantics and never reuse. An
     // equivalent running request is never duplicated; equivalent verified
-    // evidence is reused only when integrity/policy checks pass.
+    // evidence is reused only when integrity/policy checks pass AND the actual
+    // checker/freeze/kernel identity bindings are all available.
     let mut recompute_info: Option<Json> = None;
+    let reuse_permitted = bindings.eligible();
+    let eligibility_reasons: Vec<String> = bindings
+        .reasons
+        .iter()
+        .map(|reason| format!("reuse disabled fail-closed: {reason}"))
+        .collect();
     if opts.resume_run.is_none() && opts.pause_after.is_none() {
         let request = flight_recorder::ReuseRequest {
             operation: "verify",
@@ -3300,7 +3633,9 @@ pub fn execute_verification(
                 ]));
                 return Err(error);
             }
-            flight_recorder::ReuseLookup::Reusable(evidence) if !opts.recompute => {
+            flight_recorder::ReuseLookup::Reusable(evidence)
+                if reuse_permitted && !opts.recompute =>
+            {
                 return execute_reuse_path(
                     &opts,
                     &store,
@@ -3312,22 +3647,37 @@ pub fn execute_verification(
                 );
             }
             flight_recorder::ReuseLookup::Reusable(evidence) => {
+                let mut reasons = Vec::new();
+                if !reuse_permitted {
+                    reasons.extend(eligibility_reasons.iter().cloned());
+                }
+                reasons.push(format!(
+                    "equivalent verified evidence from run {} exists but {}",
+                    evidence.source_run_id,
+                    if reuse_permitted {
+                        "explicit recomputation was requested"
+                    } else {
+                        "reuse identity bindings are unavailable"
+                    }
+                ));
                 let plan = flight_recorder::RecomputePlan {
-                    reasons: vec![format!(
-                        "equivalent verified evidence from run {} exists but explicit recomputation was requested",
-                        evidence.source_run_id
-                    )],
+                    reasons,
                     differences: Vec::new(),
                     considered_run_id: Some(evidence.source_run_id),
                     equivalent_evidence_available: true,
                 };
                 recompute_info = Some(flight_recorder::recomputed_reuse_json(
                     &plan,
-                    true,
+                    opts.recompute,
                     policy_identity.clone(),
                 ));
             }
             flight_recorder::ReuseLookup::Recompute(mut plan) => {
+                if !reuse_permitted {
+                    for reason in eligibility_reasons.iter().rev() {
+                        plan.reasons.insert(0, reason.clone());
+                    }
+                }
                 if opts.recompute
                     && !plan
                         .reasons
@@ -3400,6 +3750,7 @@ pub fn execute_verification(
         pid: std::process::id(),
         tool_version: TOOL_VERSION.to_string(),
         spec: Some(spec.clone()),
+        reused_from: None,
     };
     let (paths, prior_events, resumed) =
         if let Some((existing_meta, existing_paths, events)) = resume_existing {
@@ -5817,6 +6168,13 @@ pub fn inspect_run_json(
         );
         map.insert("critical_path".into(), critical);
     }
+    let reused_from = result
+        .as_ref()
+        .and_then(|r| r.get("reused_from"))
+        .cloned()
+        .or_else(|| meta.reused_from.clone().map(Json::Str))
+        .unwrap_or(Json::Null);
+    map.insert("reused_from".into(), reused_from);
     map.insert("result".into(), result.unwrap_or(Json::Null));
     Ok(Json::Obj(map))
 }

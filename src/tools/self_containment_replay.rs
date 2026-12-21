@@ -20,6 +20,7 @@ use crate::tools::gov_util;
 use crate::tools::json::{self, Json};
 use crate::tools::measurement_util::{py_float_repr, PValue};
 use crate::tools::proof_access;
+use crate::tools::reuse_guard;
 use crate::tools::sealed_common::{read_text, rel_to_string, root_abs, sha256_bytes, sha256_file};
 
 pub const SCHEMA: &str = "tekmerion.self-containment-replay.v1";
@@ -246,6 +247,10 @@ fn rel_path(root: &Path, path: &Path) -> String {
 pub fn load_csv_by_task(path: &Path) -> Result<BTreeMap<String, BTreeMap<String, String>>, String> {
     let bytes = fs::read(path).map_err(|error| error.to_string())?;
     let text = String::from_utf8(bytes).map_err(|error| error.to_string())?;
+    reuse_guard::refuse_text(
+        &format!("self_containment_replay csv {}", path.display()),
+        &text,
+    )?;
     let rows = csv::parse_dicts(&text)?;
     let mut out = BTreeMap::new();
     for row in rows {
@@ -394,6 +399,9 @@ fn find_boundary_field(line: &str, key: &str) -> Option<String> {
 }
 
 pub fn parse_checked_verdict(text: &str) -> BTreeMap<String, String> {
+    if reuse_guard::is_reused_text(text) {
+        return BTreeMap::new();
+    }
     let mut last: Option<String> = None;
     for line in text.lines() {
         if let Some(rest) = line.strip_prefix("CheckedVerdict ") {
@@ -442,6 +450,9 @@ pub fn parse_checked_verdict(text: &str) -> BTreeMap<String, String> {
 }
 
 pub fn parse_verdict_fields(text: &str) -> BTreeMap<String, String> {
+    if reuse_guard::is_reused_text(text) {
+        return BTreeMap::new();
+    }
     let mut last: Option<String> = None;
     for line in text.lines() {
         if let Some(rest) = line.strip_prefix("===VERDICT=== ") {
@@ -549,6 +560,10 @@ pub fn verify_observation(
     expected_sha: &str,
     object_sha: &str,
 ) -> (Vec<String>, PValue) {
+    if let Err(message) = reuse_guard::refuse_pvalue("self_containment_replay observation", record)
+    {
+        return (vec![message], PValue::Null);
+    }
     let mut problems: Vec<String> = Vec::new();
     let mut archive: Vec<(String, PValue)> = Vec::new();
     let theorem = task.rsplit('.').next().unwrap_or("");
@@ -862,6 +877,9 @@ pub fn verify_refusal(
     static_row: &PValue,
     refusal_csv: Option<&BTreeMap<String, String>>,
 ) -> (Vec<String>, PValue) {
+    if let Err(message) = reuse_guard::refuse_pvalue("self_containment_replay refusal", refusal) {
+        return (vec![message], PValue::Null);
+    }
     let mut problems: Vec<String> = Vec::new();
     let reason_value = refusal
         .get("reason")
@@ -1228,6 +1246,9 @@ pub fn verify_replay_manifest(
     object_sha: &str,
 ) -> (Vec<String>, PValue) {
     let mut problems: Vec<String> = Vec::new();
+    if let Err(message) = reuse_guard::refuse_text("self_containment_replay manifest", text) {
+        problems.push(message);
+    }
     let theorem = task.rsplit('.').next().unwrap_or("");
     if !text.contains("mode=sealed") {
         problems.push("replay-not-sealed-mode".to_string());

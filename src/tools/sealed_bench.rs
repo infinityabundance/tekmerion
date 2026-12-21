@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 use crate::tools::csv;
 use crate::tools::gov_util;
 use crate::tools::json::{self, Json};
+use crate::tools::reuse_guard;
 use crate::tools::sealed_common::{
     py_repr_json, py_str_json, read_text, repo_root, root_abs, sha256_bytes, sha256_file,
     write_text,
@@ -128,7 +129,10 @@ pub fn upstream_module(task: &str, arch: &str) -> Result<String, HarnessError> {
     if parts.len() < 3 {
         return Err(HarnessError::new(
             2,
-            format!("malformed task id {}: need <arch>.<routine>.<THEOREM>", gov_util::py_repr(task)),
+            format!(
+                "malformed task id {}: need <arch>.<routine>.<THEOREM>",
+                gov_util::py_repr(task)
+            ),
         ));
     }
     if parts[0] == "synthetic" {
@@ -181,7 +185,10 @@ pub fn validate_sealed_guard(guard: Option<&Json>) -> Result<(), HarnessError> {
         unknown.sort();
         return Err(HarnessError::new(
             2,
-            format!("sealed_guard has unknown keys: {}", gov_util::py_list_repr(&unknown)),
+            format!(
+                "sealed_guard has unknown keys: {}",
+                gov_util::py_list_repr(&unknown)
+            ),
         ));
     }
     for key in ["manifest", "freeze_attestation"] {
@@ -230,8 +237,11 @@ pub fn verify_preflight(
     let text = fs::read_to_string(stamp_path).map_err(|error| {
         HarnessError::new(2, format!("preflight stamp is not valid JSON: {error}"))
     })?;
-    let stamp = json::parse_exact(text.as_bytes())
-        .map_err(|error| HarnessError::new(2, format!("preflight stamp is not valid JSON: {error}")))?;
+    let stamp = json::parse_exact(text.as_bytes()).map_err(|error| {
+        HarnessError::new(2, format!("preflight stamp is not valid JSON: {error}"))
+    })?;
+    reuse_guard::refuse_json("sealed_bench preflight", &stamp)
+        .map_err(|message| HarnessError::new(2, message))?;
     if !matches!(stamp, Json::Obj(_)) {
         return Err(HarnessError::new(
             2,
@@ -254,16 +264,12 @@ pub fn verify_preflight(
     }
     let digests = match stamp.get("digests") {
         Some(Json::Obj(map)) => map,
-        _ => {
-            return Err(HarnessError::new(
-                2,
-                "preflight stamp records no digests",
-            ))
-        }
+        _ => return Err(HarnessError::new(2, "preflight stamp records no digests")),
     };
     if let Some(stamp_manifest) = stamp.get_str("manifest") {
         if !stamp_manifest.is_empty() {
-            let recorded = gov_util::realpath_py(&resolve_stamp_path(stamp_manifest, repo_root_dir));
+            let recorded =
+                gov_util::realpath_py(&resolve_stamp_path(stamp_manifest, repo_root_dir));
             let running = gov_util::realpath_py(manifest_path);
             if recorded != running {
                 return Err(HarnessError::new(
@@ -278,8 +284,9 @@ pub fn verify_preflight(
         }
     }
     let expected_manifest = digests.get("manifest");
-    let actual = sha256_file(manifest_path)
-        .map_err(|error| HarnessError::new(2, format!("preflight manifest digest error: {error}")))?;
+    let actual = sha256_file(manifest_path).map_err(|error| {
+        HarnessError::new(2, format!("preflight manifest digest error: {error}"))
+    })?;
     let manifest_match = match expected_manifest {
         Some(Json::Str(expected)) => actual == expected.to_lowercase(),
         _ => false,
@@ -294,10 +301,7 @@ pub fn verify_preflight(
         ));
     }
     if let Some(Json::Obj(guard)) = manifest.get("sealed_guard") {
-        let guard_manifest = guard
-            .get("manifest")
-            .and_then(Json::as_str)
-            .unwrap_or("");
+        let guard_manifest = guard.get("manifest").and_then(Json::as_str).unwrap_or("");
         let guard_attestation = guard
             .get("freeze_attestation")
             .and_then(Json::as_str)
@@ -329,8 +333,9 @@ pub fn verify_preflight(
                     format!("preflight {label} not found: {}", path.display()),
                 ));
             }
-            let actual = sha256_file(&path)
-                .map_err(|error| HarnessError::new(2, format!("preflight {label} error: {error}")))?;
+            let actual = sha256_file(&path).map_err(|error| {
+                HarnessError::new(2, format!("preflight {label} error: {error}"))
+            })?;
             if actual != expected.to_lowercase() {
                 return Err(HarnessError::new(
                     2,
@@ -412,8 +417,13 @@ pub fn load_manifest(path: &Path) -> Result<Json, HarnessError> {
     };
     let data = json::parse_exact(&bytes)
         .map_err(|error| HarnessError::new(2, format!("manifest is not valid JSON: {error}")))?;
+    reuse_guard::refuse_json("sealed_bench manifest", &data)
+        .map_err(|message| HarnessError::new(2, message))?;
     if !matches!(data, Json::Obj(_)) {
-        return Err(HarnessError::new(2, "manifest is not valid JSON: not an object"));
+        return Err(HarnessError::new(
+            2,
+            "manifest is not valid JSON: not an object",
+        ));
     }
     if data.get_str("protocol") != Some(PROTOCOL) {
         return Err(HarnessError::new(
@@ -453,7 +463,10 @@ pub fn load_manifest(path: &Path) -> Result<Json, HarnessError> {
     for (index, task) in tasks.iter().enumerate() {
         let where_part = format!("tasks[{index}]");
         let Json::Obj(map) = task else {
-            return Err(HarnessError::new(2, format!("{where_part} is not an object")));
+            return Err(HarnessError::new(
+                2,
+                format!("{where_part} is not an object"),
+            ));
         };
         for field in [
             "task",
@@ -543,9 +556,7 @@ pub fn verify_target(task: &Json, base_dir: &Path) -> Result<VerifiedTarget, Har
     let object = resolve_manifest_path(base_dir, object_value);
     let statement = resolve_manifest_path(base_dir, statement_value);
     let validation_proof = match task.get("validation_proof_path") {
-        Some(Json::Str(text)) if !text.is_empty() => {
-            Some(resolve_manifest_path(base_dir, text))
-        }
+        Some(Json::Str(text)) if !text.is_empty() => Some(resolve_manifest_path(base_dir, text)),
         _ => None,
     };
     for (field, path, expected) in [
@@ -569,8 +580,12 @@ pub fn verify_target(task: &Json, base_dir: &Path) -> Result<VerifiedTarget, Har
                 ),
             ));
         }
-        let actual = sha256_file(path)
-            .map_err(|error| HarnessError::new(2, format!("digest-mismatch task={task_id} {field}: {error}")))?;
+        let actual = sha256_file(path).map_err(|error| {
+            HarnessError::new(
+                2,
+                format!("digest-mismatch task={task_id} {field}: {error}"),
+            )
+        })?;
         if actual != expected.to_lowercase() {
             return Err(HarnessError::new(
                 2,
@@ -593,7 +608,10 @@ pub fn verify_target(task: &Json, base_dir: &Path) -> Result<VerifiedTarget, Har
                 ));
             }
             sha256_file(proof).map_err(|error| {
-                HarnessError::new(2, format!("validation-proof-missing task={task_id}: {error}"))
+                HarnessError::new(
+                    2,
+                    format!("validation-proof-missing task={task_id}: {error}"),
+                )
             })?
         }
         None => String::new(),
@@ -687,7 +705,8 @@ pub fn refuse_if_reachable(
             }
             if candidate.extension().and_then(|ext| ext.to_str()) == Some("ml") {
                 let parts = py_path_parts(&candidate);
-                let under_proofs = parts.len() > 1 && parts[..parts.len() - 1].iter().any(|p| p == "proofs");
+                let under_proofs =
+                    parts.len() > 1 && parts[..parts.len() - 1].iter().any(|p| p == "proofs");
                 if candidate_name == format!("{routine}.ml") || under_proofs {
                     return Err(HarnessError::new(
                         3,
@@ -858,7 +877,13 @@ pub fn format_template(
                 return Err("Single '{' encountered in format string".to_string());
             }
             let field: String = chars[i + 1..j].iter().collect();
-            let key = field.split(':').next().unwrap_or("").split('!').next().unwrap_or("");
+            let key = field
+                .split(':')
+                .next()
+                .unwrap_or("")
+                .split('!')
+                .next()
+                .unwrap_or("");
             if let Some(value) = substitutions.get(key) {
                 out.push_str(value);
             } else {
@@ -1159,9 +1184,7 @@ pub fn print_summary(rows: &[Row], synthetic: bool, csv_path: &Path) {
     }
     for status in STATUSES {
         let (ok, bad) = correct.get(status).copied().unwrap_or((0, 0));
-        println!(
-            "SEALED_CORRECT synthetic={label} status={status} correct={ok} incorrect={bad}"
-        );
+        println!("SEALED_CORRECT synthetic={label} status={status} correct={ok} incorrect={bad}");
     }
     println!("SEALED_CSV {}", csv_path.display());
 }
@@ -1169,20 +1192,17 @@ pub fn print_summary(rows: &[Row], synthetic: bool, csv_path: &Path) {
 pub fn load_kernel_verdicts(path: &Path) -> Result<BTreeMap<String, String>, HarnessError> {
     let bytes = fs::read(path).map_err(|error| {
         let message = if error.kind() == std::io::ErrorKind::NotFound {
-            format!(
-                "[Errno 2] No such file or directory: '{}'",
-                path.display()
-            )
+            format!("[Errno 2] No such file or directory: '{}'", path.display())
         } else {
             error.to_string()
         };
-        HarnessError::new(
-            2,
-            format!("cannot read --kernel-verdicts file: {message}"),
-        )
+        HarnessError::new(2, format!("cannot read --kernel-verdicts file: {message}"))
     })?;
-    let data = json::parse_exact(&bytes)
-        .map_err(|error| HarnessError::new(2, format!("--kernel-verdicts is not valid JSON: {error}")))?;
+    let data = json::parse_exact(&bytes).map_err(|error| {
+        HarnessError::new(2, format!("--kernel-verdicts is not valid JSON: {error}"))
+    })?;
+    reuse_guard::refuse_json("sealed_bench kernel_verdicts", &data)
+        .map_err(|message| HarnessError::new(2, message))?;
     let Json::Obj(map) = data else {
         return Err(HarnessError::new(
             2,
@@ -1194,7 +1214,10 @@ pub fn load_kernel_verdicts(path: &Path) -> Result<BTreeMap<String, String>, Har
         if task_id.is_empty() {
             return Err(HarnessError::new(
                 2,
-                format!("invalid task id in --kernel-verdicts: {}", gov_util::py_repr(&task_id)),
+                format!(
+                    "invalid task id in --kernel-verdicts: {}",
+                    gov_util::py_repr(&task_id)
+                ),
             ));
         }
         let verdict_str = match &verdict {
@@ -1315,8 +1338,8 @@ fn parse_args(argv: &[String]) -> Result<Option<Args>, String> {
             }
             "--timeout" => {
                 let (value, step) = value(&mut i, argv)?;
-                let parsed = parse_int(&value)
-                    .map_err(|error| format!("argument --timeout: {error}"))?;
+                let parsed =
+                    parse_int(&value).map_err(|error| format!("argument --timeout: {error}"))?;
                 args.timeout = parsed;
                 i += step;
             }
@@ -1589,10 +1612,7 @@ fn main_impl(args: Args) -> Result<i32, HarnessError> {
             "statement".to_string(),
             record.statement.to_string_lossy().into_owned(),
         );
-        substitutions.insert(
-            "out".to_string(),
-            out_path.to_string_lossy().into_owned(),
-        );
+        substitutions.insert("out".to_string(), out_path.to_string_lossy().into_owned());
         substitutions.insert(
             "workdir".to_string(),
             run_dir.to_string_lossy().into_owned(),
@@ -1626,7 +1646,10 @@ fn main_impl(args: Args) -> Result<i32, HarnessError> {
             String::new()
         };
         let mut values = BTreeMap::new();
-        values.insert("synthetic".into(), if synthetic { "true" } else { "false" }.into());
+        values.insert(
+            "synthetic".into(),
+            if synthetic { "true" } else { "false" }.into(),
+        );
         values.insert("task".into(), task_id.clone());
         values.insert("arch".into(), arch.clone());
         values.insert("status".into(), status.clone());
@@ -1641,7 +1664,12 @@ fn main_impl(args: Args) -> Result<i32, HarnessError> {
         );
         values.insert(
             "correct".into(),
-            if observed == expected { "true" } else { "false" }.into(),
+            if observed == expected {
+                "true"
+            } else {
+                "false"
+            }
+            .into(),
         );
         values.insert(
             "exit_code".into(),
@@ -1664,13 +1692,21 @@ fn main_impl(args: Args) -> Result<i32, HarnessError> {
             fs::create_dir_all(parent).map_err(|error| {
                 HarnessError::new(
                     2,
-                    format!("cannot create output directory {}: {error}", parent.display()),
+                    format!(
+                        "cannot create output directory {}: {error}",
+                        parent.display()
+                    ),
                 )
             })?;
         }
     }
     let mut csv_rows: Vec<Vec<String>> = Vec::with_capacity(rows.len() + 1);
-    csv_rows.push(CSV_FIELDS.iter().map(|field| (*field).to_string()).collect());
+    csv_rows.push(
+        CSV_FIELDS
+            .iter()
+            .map(|field| (*field).to_string())
+            .collect(),
+    );
     for row in &rows {
         csv_rows.push(
             CSV_FIELDS

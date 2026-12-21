@@ -118,6 +118,15 @@ pub const CODES: &[DiagnosticCode] = &[
         obstruction_class: None,
         summary: "Internal failure prevented an authoritative result; no mathematical conclusion is implied.",
     },
+    DiagnosticCode {
+        code: "TKM-O0011",
+        id: "outcome.reused",
+        category: "outcome",
+        error_class: None,
+        outcome_class: Some("REUSED"),
+        obstruction_class: None,
+        summary: "Evidence carried forward from a prior independently checked run; no checker executed this run; not acceptable for admission, sealed captures, reserve runs or the census.",
+    },
     // --- error classes ---
     DiagnosticCode {
         code: "TKM-E0101",
@@ -366,6 +375,7 @@ pub fn outcome_code(outcome_name: &str) -> &'static DiagnosticCode {
         "INVALID_EVIDENCE" => "TKM-O0008",
         "INVALID_INPUT" => "TKM-O0009",
         "INTERNAL_ERROR" => "TKM-O0010",
+        "REUSED" => "TKM-O0011",
         _ => "TKM-O0004",
     };
     by_code(code).expect("static outcome diagnostic code")

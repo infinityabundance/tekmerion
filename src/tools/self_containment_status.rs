@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use crate::tools::csv;
 use crate::tools::json::{self, Json};
 use crate::tools::measurement_util::PValue;
+use crate::tools::reuse_guard;
 use crate::tools::sealed_common::*;
 use crate::tools::sha256;
 
@@ -31,6 +32,7 @@ fn load_status_report(root: &Path) -> Result<Json, String> {
         fs::read(&path).map_err(|error| format!("strict status report unavailable: {error}"))?;
     let report = json::parse_exact(&bytes)
         .map_err(|error| format!("strict status report unavailable: {error}"))?;
+    reuse_guard::refuse_json("self_containment_status report", &report)?;
     if !matches!(report, Json::Obj(_)) || report.get_str("schema") != Some(STATUS_SCHEMA) {
         return Err("strict status report schema mismatch".to_string());
     }
@@ -276,6 +278,7 @@ pub fn derive_status(root: &Path) -> Result<PValue, String> {
     }
     let scanner = read_json_pv(&scanner_path)
         .map_err(|error| format!("scanner report unreadable: {error}"))?;
+    reuse_guard::refuse_pvalue("self_containment_status scanner report", &scanner)?;
     if !matches!(scanner, PValue::Obj(_)) {
         return Err("scanner report is not an object".to_string());
     }

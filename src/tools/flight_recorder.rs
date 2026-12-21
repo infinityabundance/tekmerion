@@ -156,6 +156,17 @@ fn result_verdict(result: Option<&Json>) -> (Json, Json, Json) {
     (verdict, exit_code, outcome_class)
 }
 
+fn result_reused_from(result: Option<&Json>, meta_reused_from: Option<&str>) -> Json {
+    if let Some(result) = result {
+        if let Some(value) = result.get("reused_from").filter(|value| !value.is_null()) {
+            return value.clone();
+        }
+    }
+    meta_reused_from
+        .map(|id| Json::Str(id.to_string()))
+        .unwrap_or(Json::Null)
+}
+
 fn last_event_phase(events: &[ExecutionEvent]) -> Option<&ExecutionEvent> {
     events.last()
 }
@@ -292,6 +303,10 @@ pub fn run_status_json(
     map.insert("verdict".into(), verdict);
     map.insert("exit_code".into(), exit_code);
     map.insert("outcome_class".into(), outcome_class);
+    map.insert(
+        "reused_from".into(),
+        result_reused_from(result.as_ref(), meta.reused_from.as_deref()),
+    );
     map.insert("result_present".into(), Json::Bool(result.is_some()));
     map.insert(
         "started_unix_ms".into(),
@@ -537,6 +552,10 @@ pub fn wait_run(
     map.insert("verdict".into(), verdict);
     map.insert("exit_code".into(), exit_code);
     map.insert("outcome_class".into(), outcome_class);
+    map.insert(
+        "reused_from".into(),
+        result_reused_from(result.as_ref(), meta.reused_from.as_deref()),
+    );
     map.insert("result_present".into(), Json::Bool(result.is_some()));
     map.insert(
         "process_alive".into(),
@@ -1461,6 +1480,10 @@ pub fn run_explain_json(
     map.insert("verdict_reason_message".into(), reason_message);
     map.insert("exit_code".into(), exit_code);
     map.insert("outcome_class".into(), outcome_class);
+    map.insert(
+        "reused_from".into(),
+        result_reused_from(result.as_ref(), meta.reused_from.as_deref()),
+    );
     map.insert("duration_ms".into(), duration_ms);
     map.insert("peak_memory_bytes".into(), peak_memory_bytes);
     map.insert("diagnostic_code".into(), diagnostic_code);
@@ -1688,6 +1711,29 @@ fn validate_reusable_evidence(
     }
     if result.get("verdict").and_then(Json::as_str) != Some("verified") {
         return Err("recorded verdict is not verified".to_string());
+    }
+    // T11.134.2: a reused verdict may never become the source for another
+    // reuse; only an independently checked run can be reused.
+    if result
+        .get("reused_from")
+        .map(|value| !value.is_null())
+        .unwrap_or(false)
+    {
+        return Err("source run is itself a reused verdict (reused_from recorded); only independently checked evidence may be reused".to_string());
+    }
+    if result.get("outcome_class").and_then(Json::as_str) == Some("REUSED") {
+        return Err(
+            "source run outcome_class is REUSED; only independently checked evidence may be reused"
+                .to_string(),
+        );
+    }
+    if result
+        .get("execution_reuse")
+        .and_then(|r| r.get("reused"))
+        .and_then(Json::as_bool)
+        == Some(true)
+    {
+        return Err("source run execution_reuse.reused=true; reused evidence cannot chain into another reuse".to_string());
     }
     if result.get("target").and_then(Json::as_str) != Some(meta.target.as_str()) {
         return Err("result target does not match meta target".to_string());
@@ -2087,6 +2133,7 @@ pub fn recomputed_reuse_json(plan: &RecomputePlan, forced: bool, policy: Json) -
             Json::Bool(plan.equivalent_evidence_available),
         ),
         ("source_run_id", Json::Null),
+        ("reused_from", Json::Null),
         ("source_receipt_hash", Json::Null),
         ("source_journal_sha256", Json::Null),
         ("matched", Json::Null),
@@ -2153,6 +2200,7 @@ pub fn reused_reuse_json(evidence: &ReusableEvidence, policy: Json) -> Json {
                 .unwrap_or(Json::Null),
         ),
         ("considered_run_id", Json::Str(evidence.source_run_id.clone())),
+        ("reused_from", Json::Str(evidence.source_run_id.clone())),
         ("differences", Json::Arr(Vec::new())),
         ("policy", policy),
         (
@@ -2203,6 +2251,9 @@ pub fn render_status_human_opts(doc: &Json, ascii: bool) -> String {
             .and_then(Json::as_bool)
             .unwrap_or(false)
     ));
+    if let Some(id) = doc.get("reused_from").and_then(Json::as_str) {
+        out.push_str(&format!("  reused_from: {id}\n"));
+    }
     if let Some(progress) = doc.get("progress").filter(|v| !v.is_null()) {
         out.push_str(&format!(
             "  progress: completed={} total={} unit={} source={}\n",
@@ -2359,6 +2410,9 @@ pub fn render_explain_human_opts(doc: &Json, ascii: bool) -> String {
             .map(crate::tools::coverage::json_display)
             .unwrap_or_else(|| "-".to_string())
     ));
+    if let Some(id) = doc.get("reused_from").and_then(Json::as_str) {
+        out.push_str(&format!("  reused_from: {id}\n"));
+    }
     out.push_str(&format!(
         "  reason: {} — {}\n",
         doc.get("verdict_reason_code")

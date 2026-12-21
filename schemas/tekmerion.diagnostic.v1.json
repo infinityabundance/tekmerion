@@ -33,6 +33,7 @@
         "TKM-O0008",
         "TKM-O0009",
         "TKM-O0010",
+        "TKM-O0011",
         "TKM-E0101",
         "TKM-E0102",
         "TKM-E0103",
@@ -62,10 +63,12 @@
     "id": { "type": "string", "minLength": 1 },
     "category": { "type": "string", "enum": ["error", "outcome", "obstruction"] },
     "summary": { "type": "string", "minLength": 1 },
+    "reused_from": { "type": ["string", "null"] },
     "outcome_class": {
       "type": "string",
       "enum": [
         "VERIFIED",
+        "REUSED",
         "CONDITIONAL",
         "DISPROVED",
         "INCONCLUSIVE",

@@ -181,6 +181,7 @@
       "type": "string",
       "enum": [
         "VERIFIED",
+        "REUSED",
         "CONDITIONAL",
         "DISPROVED",
         "INCONCLUSIVE",
@@ -193,6 +194,7 @@
       ]
     },
     "outcome_taxonomy": { "const": "tekmerion.outcome-taxonomy/1" },
+        "reused_from": { "type": ["string", "null"] },
     "diagnostic_code": { "type": "string", "minLength": 1 },
     "diagnostic": { "type": "object" },
     "guarantees": {
@@ -206,6 +208,9 @@
           "required": ["performed", "checker", "verdict", "authority", "note"],
           "properties": {
             "performed": { "type": "boolean" },
+            "performed_this_run": { "type": "boolean" },
+            "source_performed": { "type": "boolean" },
+            "inherited_from": { "type": ["string", "null"] },
             "checker": { "type": "string" },
             "verdict": { "type": ["string", "null"] },
             "authority": { "type": "string" },
@@ -328,6 +333,7 @@
         "reason": { "type": "string", "minLength": 1 },
         "reasons": { "type": "array", "items": { "type": "string" } },
         "source_run_id": { "type": ["string", "null"] },
+        "reused_from": { "type": ["string", "null"] },
         "source_receipt_hash": { "type": ["string", "null"] },
         "source_journal_sha256": { "type": ["string", "null"] },
         "matched": { "type": ["object", "null"] },

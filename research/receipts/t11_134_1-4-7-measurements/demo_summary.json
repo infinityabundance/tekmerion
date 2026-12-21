@@ -1,0 +1,73 @@
+{
+  "fingerprint": {
+    "checker_binary_sha256": "2da1d730c38027702f8080b0ddd7364e16b7130ad26e7cfea5a551dc31b1621a",
+    "image_freeze_digest": {
+      "arm": "3dd9b87d8d715d67ea7e1386ed3a073402ef36b9521e52b0934a571dc32b4d01",
+      "available": true,
+      "combined": "5997d57163774eb1dc72a9b68964a56a17c375178a02a1aebdda9e84ff8c7287",
+      "note": "freeze_digest values from the committed sealed-clean image manifests; combined is sha256 over arm/x86 pairs",
+      "source_paths": [
+        "research/sealed/sealed-clean/manifest.arm.json",
+        "research/sealed/sealed-clean/manifest.x86.json"
+      ],
+      "x86": "df2c5b8a42039e0a98bb7ee074ff074329daf5ed8916293989973ebb40e740bc"
+    },
+    "kernel_state_fingerprint": {
+      "available": true,
+      "components": [
+        "hol",
+        "kernel_library",
+        "manifest_sha256"
+      ],
+      "digest": "1bab06cac0e9362e2681f11bdcb0d9937393f7fe7bc2e7188199258b1c26f067",
+      "note": "sha256 of the canonical {hol, kernel_library, manifest_sha256} subset of research/sealed/frozen.json",
+      "source_path": "research/sealed/frozen.json"
+    },
+    "reuse_eligible": true,
+    "reuse_unavailable_reasons": []
+  },
+  "fresh": {
+    "execution_reuse": {
+      "decision": "recomputed",
+      "reused": false,
+      "reused_from": null,
+      "source_run_id": null
+    },
+    "outcome_class": "VERIFIED",
+    "reused_from": null,
+    "run_id": "run-1797862222257-9e8fffb0218b",
+    "verdict": "verified"
+  },
+  "reused": {
+    "diagnostic": {
+      "code": "TKM-O0011",
+      "outcome_class": "REUSED",
+      "reused_from": "run-1797862222257-9e8fffb0218b"
+    },
+    "evidence_reusable": false,
+    "execution_reuse": {
+      "decision": "reused",
+      "reused": true,
+      "reused_from": "run-1797862222257-9e8fffb0218b",
+      "source_run_id": "run-1797862222257-9e8fffb0218b"
+    },
+    "explanation": {
+      "outcome_class": "REUSED",
+      "reused_from": "run-1797862222257-9e8fffb0218b"
+    },
+    "independent_check": {
+      "authority": "crate::native::check and crate::native::lrat::check (independent Rust proof-object checker)",
+      "checker": "native-lrat-checker (refcheck::diagnose)",
+      "inherited_from": "run-1797862222257-9e8fffb0218b",
+      "note": "reused evidence from run run-1797862222257-9e8fffb0218b; no checker executed this run; source checker verdict is carried as labelled reused evidence",
+      "performed": false,
+      "performed_this_run": false,
+      "source_performed": true,
+      "verdict": "accepted"
+    },
+    "outcome_class": "REUSED",
+    "reused_from": "run-1797862222257-9e8fffb0218b",
+    "run_id": "run-1797862222802-b34401bc05f6",
+    "verdict": "verified"
+  }
+}

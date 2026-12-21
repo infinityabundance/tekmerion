@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use crate::tools::bigint_util::BigNat;
 use crate::tools::measurement_regex::{Regex, RegexOptions};
 use crate::tools::measurement_util::PValue;
+use crate::tools::reuse_guard;
 use crate::tools::sealed_common::*;
 use crate::tools::sha256;
 
@@ -109,6 +110,10 @@ pub fn load_witnesses(root: &Path, path: Option<&Path>) -> Result<PValue, String
             witness_path.display()
         )
     })?;
+    reuse_guard::refuse_pvalue(
+        &format!("reserve_scope witnesses {}", witness_path.display()),
+        &document,
+    )?;
     if document.get_str("schema") != Some(SCHEMA) {
         return Err(format!(
             "witness document schema mismatch: {} != {}",
@@ -132,6 +137,9 @@ fn resolve_receipt(receipt: &str, root: &Path) -> PathBuf {
 }
 
 pub fn validate_witness(witness: &PValue, root: &Path) -> (bool, String) {
+    if let Err(message) = reuse_guard::refuse_pvalue("reserve_scope witness", witness) {
+        return (false, message);
+    }
     if !matches!(witness, PValue::Obj(_)) {
         return (false, "witness is not an object".to_string());
     }
@@ -435,6 +443,22 @@ fn value_truthy(value: &PValue) -> bool {
 
 pub fn evaluate_candidate(row: &PValue, document: &PValue, root: &Path) -> PValue {
     let task = row.get("task").cloned().unwrap_or(PValue::Null);
+    if let Err(message) = reuse_guard::refuse_pvalue("reserve_scope candidate", row)
+        .and_then(|_| reuse_guard::refuse_pvalue("reserve_scope witness document", document))
+    {
+        return PValue::obj(vec![
+            ("task", task),
+            (
+                "shape_class",
+                row_shape_class(row)
+                    .map(PValue::str)
+                    .unwrap_or(PValue::Null),
+            ),
+            ("witness_present", PValue::Bool(false)),
+            ("in_scope", PValue::Bool(false)),
+            ("reason", PValue::str(message)),
+        ]);
+    }
     let shape_class = match row_shape_class(row) {
         Some(s) if !s.is_empty() => s,
         other => {
@@ -1152,6 +1176,28 @@ pub fn evaluate_candidate_v4(
     root: &Path,
 ) -> PValue {
     let task = row.get("task").cloned().unwrap_or(PValue::Null);
+    if let Err(message) = reuse_guard::refuse_pvalue("reserve_scope candidate v4", row)
+        .and_then(|_| reuse_guard::refuse_pvalue("reserve_scope witness document", document))
+        .and_then(|_| {
+            reuse_guard::refuse_pvalue("reserve_scope target contracts", contracts_document)
+        })
+    {
+        return PValue::obj(vec![
+            ("task", task),
+            (
+                "shape_class",
+                row_shape_class(row)
+                    .map(PValue::str)
+                    .unwrap_or(PValue::Null),
+            ),
+            ("witness_present", PValue::Bool(false)),
+            ("in_scope", PValue::Bool(false)),
+            ("valid_witness_count", PValue::int(0)),
+            ("valid_witnesses", PValue::Arr(Vec::new())),
+            ("invalid_witnesses", PValue::Arr(Vec::new())),
+            ("reason", PValue::str(message)),
+        ]);
+    }
     let shape_class_value = row_shape_class(row)
         .map(PValue::str)
         .unwrap_or(PValue::Null);

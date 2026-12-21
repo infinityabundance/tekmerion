@@ -431,11 +431,46 @@ pub fn emitter_cache_for(
 }
 
 pub fn read_csv_rows(path: &Path) -> Result<Vec<Json>, String> {
+    let bytes = fs::read(path).map_err(|error| error.to_string())?;
+    let text = String::from_utf8(bytes).map_err(|error| error.to_string())?;
+    crate::tools::reuse_guard::refuse_text(
+        &format!("evidence_dimensions csv {}", path.display()),
+        &text,
+    )?;
     let rows = eu::csv_rows(path)?;
     Ok(rows
         .into_iter()
         .map(|row| Json::Obj(row.into_iter().map(|(k, v)| (k, Json::Str(v))).collect()))
         .collect())
+}
+
+fn guard_construction_records_dir(directory: &str) -> Result<(), String> {
+    if directory.is_empty() {
+        return Ok(());
+    }
+    let dir = Path::new(directory);
+    let Ok(entries) = fs::read_dir(dir) else {
+        return Ok(());
+    };
+    let mut names: Vec<String> = entries
+        .filter_map(|entry| entry.ok())
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .collect();
+    names.sort();
+    for name in names {
+        if !name.ends_with(".json") || name == "schema.json" {
+            continue;
+        }
+        let path = dir.join(&name);
+        let Ok(text) = fs::read_to_string(&path) else {
+            continue;
+        };
+        crate::tools::reuse_guard::refuse_text(
+            &format!("evidence_dimensions construction record {name}"),
+            &text,
+        )?;
+    }
+    Ok(())
 }
 
 fn read_csv_map_json(path: &Path) -> BTreeMap<String, Json> {
@@ -472,7 +507,13 @@ fn print_admission_result(
 }
 
 pub fn check_admission(ctx: &eu::EvidenceContext, path: &str) -> i32 {
-    let rows = read_csv_rows(Path::new(path)).unwrap_or_default();
+    let rows = match read_csv_rows(Path::new(path)) {
+        Ok(rows) => rows,
+        Err(error) => {
+            eprintln!("refusing: {error}");
+            return 1;
+        }
+    };
     println!("admission_mode consistency (partial/historical schemas allowed; not a strict proof identity)");
     let (admitted, refusals) = metrics::check_consistency(&rows);
     print_admission_result(rows.len(), &admitted, &refusals)
@@ -488,13 +529,25 @@ pub fn check_admission_strict(ctx: &eu::EvidenceContext, path: &str) -> i32 {
     println!(
         "admission_mode strict (every mandatory component present, recomputed, bytes verified)"
     );
-    let rows = read_csv_rows(path_obj).unwrap_or_default();
+    let rows = match read_csv_rows(path_obj) {
+        Ok(rows) => rows,
+        Err(error) => {
+            eprintln!("refusing: {error}");
+            return 1;
+        }
+    };
     let (admitted, refusals) = metrics::admit_strict(ctx, &rows);
     print_admission_result(rows.len(), &admitted, &refusals)
 }
 
 pub fn check_emission(ctx: &eu::EvidenceContext, path: &str) -> i32 {
-    let rows = read_csv_rows(Path::new(path)).unwrap_or_default();
+    let rows = match read_csv_rows(Path::new(path)) {
+        Ok(rows) => rows,
+        Err(error) => {
+            eprintln!("refusing: {error}");
+            return 1;
+        }
+    };
     let mut tasks = BTreeSet::new();
     for row in &rows {
         tasks.insert(
@@ -578,6 +631,12 @@ pub fn refresh_emission(
             return 2;
         }
     };
+    if let Err(error) =
+        crate::tools::reuse_guard::refuse_text("evidence_dimensions emission", &text)
+    {
+        eprintln!("refusing: {error}");
+        return 2;
+    }
     let mut lines: Vec<String> = text.split(terminator).map(|s| s.to_string()).collect();
     if lines.is_empty() || lines[0].trim().is_empty() {
         eprintln!("refusing: {path} has no header");
@@ -617,6 +676,10 @@ pub fn refresh_emission(
         .filter(|item| matches!(item, Json::Obj(_)))
         .filter_map(|item| item.get("task").map(eu::py_str).map(|t| (t, item.clone())))
         .collect();
+    if let Err(error) = guard_construction_records_dir(construction_records_dir) {
+        eprintln!("refusing: {error}");
+        return 2;
+    }
     let (construction_records, construction_problems) =
         construction::load_construction_records(ctx, construction_records_dir);
     for (name, problem) in &construction_problems {
@@ -699,6 +762,15 @@ pub fn check_authenticity(
             );
             return 2;
         }
+        if let Ok(raw_text) = fs::read_to_string(path) {
+            if let Err(error) = crate::tools::reuse_guard::refuse_text(
+                "evidence_dimensions authenticity",
+                &raw_text,
+            ) {
+                println!("authenticity: {error}");
+                return 2;
+            }
+        }
         let doc = match current_evidence::load_frozen_document(Path::new(path)) {
             Ok(doc) => doc,
             Err(error) => {
@@ -749,7 +821,13 @@ pub fn check_authenticity(
         }
         return 1;
     }
-    let rows = read_csv_rows(Path::new(path)).unwrap_or_default();
+    let rows = match read_csv_rows(Path::new(path)) {
+        Ok(rows) => rows,
+        Err(error) => {
+            println!("authenticity: {error}");
+            return 2;
+        }
+    };
     let bindings = eu::load_csv_map(&artifacts_path(ctx), "task");
     let expected = eu::load_csv_map(&ctx.expected_statements, "task");
     let emission = eu::load_csv_map(&current_emission_path(ctx), "task");
@@ -1360,6 +1438,10 @@ pub fn run_main(ctx: &eu::EvidenceContext, opts: &Options) -> i32 {
         Json::object(Vec::<(String, Json)>::new())
     };
     let authoritative = eu::load_csv_map(Path::new(&opts.authoritative_dimensions), "task");
+    if let Err(error) = guard_construction_records_dir(&opts.construction_records) {
+        eprintln!("refusing: {error}");
+        return 2;
+    }
     let (construction_records, mut construction_problems) =
         construction::load_construction_records(ctx, &opts.construction_records);
     let mut event_tasks: BTreeSet<String> = BTreeSet::new();

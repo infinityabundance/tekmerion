@@ -7,6 +7,7 @@ use std::path::Path;
 use crate::tools::evidence_util as eu;
 use crate::tools::gov_util;
 use crate::tools::json::Json;
+use crate::tools::reuse_guard;
 
 pub const VERDICT_PREFIX: &str = "===VERDICT=== ";
 pub const CHECKED_VERDICT_PREFIX: &str = "CheckedVerdict ";
@@ -123,6 +124,9 @@ fn parse_checked_verdict_line(line: &str) -> Vec<(String, String)> {
 
 /// Parse the single `===VERDICT===` line of a captured kernel transcript.
 pub fn parse_verdict_line(text: &str) -> Option<Json> {
+    if reuse_guard::is_reused_text(text) {
+        return None;
+    }
     let matches: Vec<&str> = text
         .split('\n')
         .filter_map(|line| line.strip_prefix(VERDICT_PREFIX))
@@ -226,6 +230,9 @@ fn find_sha256_claim(text: &str) -> Option<String> {
 
 /// Parse the authoritative adjudication event from a capture log.
 pub fn parse_adjudication_event(text: &str) -> Option<Json> {
+    if reuse_guard::is_reused_text(text) {
+        return None;
+    }
     let matches = checked_verdict_lines(text);
     if matches.len() != 1 {
         return None;
@@ -279,6 +286,9 @@ pub fn adjudication_event_entry(
     statement_file_sha: &str,
     adjudicator_sha: &str,
 ) -> (Option<Json>, Vec<String>) {
+    if let Err(message) = reuse_guard::refuse_text("evidence_adjudication", text) {
+        return (None, vec![format!("adjudication:{message}")]);
+    }
     let checked_matches = checked_verdict_lines(text);
     if checked_matches.len() > 1 {
         return (
@@ -500,6 +510,9 @@ pub fn record_adjudicator_sha(record: &Json) -> String {
 }
 
 pub fn build_adjudication_for_record(root: &Path, record: &Json) -> (Option<Json>, Vec<String>) {
+    if let Err(message) = reuse_guard::refuse_json("evidence_adjudication record", record) {
+        return (None, vec![message]);
+    }
     let path = match adjudication_source_path(root, record) {
         Some(path) => path,
         None => {

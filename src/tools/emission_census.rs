@@ -10,6 +10,7 @@ use crate::tools::evidence_metrics;
 use crate::tools::evidence_util as eu;
 use crate::tools::gov_util;
 use crate::tools::json::{self, Json};
+use crate::tools::reuse_guard;
 use crate::tools::sha256;
 use crate::tools::subprocess::{self, SubprocessOptions};
 
@@ -84,6 +85,7 @@ fn git_head(root: &Path) -> Result<String, String> {
 pub fn load_audit_answers(path: &Path) -> Result<BTreeMap<String, String>, String> {
     let bytes = fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     let doc = json::parse_exact(&bytes)?;
+    reuse_guard::refuse_json(&format!("emission_census audit {}", path.display()), &doc)?;
     let tasks = doc
         .get("tasks")
         .and_then(Json::as_array)
@@ -111,6 +113,7 @@ pub fn load_existing(path: &Path) -> Result<Vec<BTreeMap<String, String>>, Strin
     }
     let text =
         fs::read_to_string(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    reuse_guard::refuse_text(&format!("emission_census {}", path.display()), &text)?;
     let rows = csv::parse(&text)?;
     let Some((header, body)) = rows.split_first() else {
         return Ok(Vec::new());
@@ -150,10 +153,12 @@ pub fn write_atomic(path: &Path, rows: &[BTreeMap<String, String>]) -> Result<()
     fs::rename(&temporary, path).map_err(|e| format!("cannot replace {}: {e}", path.display()))
 }
 
-pub fn load_observation_hints(directory: &Path) -> BTreeMap<String, (String, String)> {
+pub fn load_observation_hints(
+    directory: &Path,
+) -> Result<BTreeMap<String, (String, String)>, String> {
     let mut hints = BTreeMap::new();
     let Ok(read) = fs::read_dir(directory) else {
-        return hints;
+        return Ok(hints);
     };
     let mut names: Vec<String> = read
         .filter_map(|entry| entry.ok())
@@ -169,6 +174,10 @@ pub fn load_observation_hints(directory: &Path) -> BTreeMap<String, (String, Str
         let Ok(record) = json::parse_exact(&bytes) else {
             continue;
         };
+        reuse_guard::refuse_json(
+            &format!("emission_census observation {}", path.display()),
+            &record,
+        )?;
         if !matches!(record, Json::Obj(_)) {
             continue;
         }
@@ -192,7 +201,7 @@ pub fn load_observation_hints(directory: &Path) -> BTreeMap<String, (String, Str
         let exposure = py_or_empty(record.get("exposure")).trim().to_string();
         hints.insert(task, (answer, exposure));
     }
-    hints
+    Ok(hints)
 }
 
 pub fn load_object_paths(path: &Path) -> Result<BTreeMap<String, String>, String> {
@@ -202,6 +211,7 @@ pub fn load_object_paths(path: &Path) -> Result<BTreeMap<String, String>, String
     }
     let text =
         fs::read_to_string(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    reuse_guard::refuse_text(&format!("emission_census {}", path.display()), &text)?;
     let rows = csv::parse_dicts(&text)?;
     for row in rows {
         let task = row.get("task").map(|s| s.trim()).unwrap_or("");
@@ -264,7 +274,12 @@ pub fn resolve_query(
     if problems_cache.is_none() {
         let bytes = fs::read(problems_path)
             .map_err(|e| format!("cannot read {}: {e}", problems_path.display()))?;
-        *problems_cache = Some(json::parse_exact(&bytes)?);
+        let doc = json::parse_exact(&bytes)?;
+        reuse_guard::refuse_json(
+            &format!("emission_census {}", problems_path.display()),
+            &doc,
+        )?;
+        *problems_cache = Some(doc);
     }
     let document = problems_cache.as_ref().unwrap();
     let text = document
@@ -555,6 +570,17 @@ pub fn run_cli(argv: &[String]) -> i32 {
             return 1;
         }
     };
+    for path in &args.spent_manifests {
+        if let Ok(text) = fs::read_to_string(path) {
+            if let Err(error) = reuse_guard::refuse_text(
+                &format!("emission_census spent manifest {}", path.display()),
+                &text,
+            ) {
+                eprintln!("emission_census: {error}");
+                return 1;
+            }
+        }
+    }
     let spent_manifests = load_spent_manifests(&args.spent_manifests);
     let revision = match &args.compiler_revision {
         Some(value) => value.clone(),
@@ -568,7 +594,13 @@ pub fn run_cli(argv: &[String]) -> i32 {
     };
     let ctx = eu::EvidenceContext::new(root.clone());
     let source_identity = evidence_metrics::emitter_source_identity(&ctx);
-    let hints = load_observation_hints(&args.observations);
+    let hints = match load_observation_hints(&args.observations) {
+        Ok(hints) => hints,
+        Err(error) => {
+            eprintln!("emission_census: {error}");
+            return 1;
+        }
+    };
     let objects = match load_object_paths(&args.artifact_bindings) {
         Ok(value) => value,
         Err(error) => {

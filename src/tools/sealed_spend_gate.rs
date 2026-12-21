@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::tools::gov_util;
 use crate::tools::measurement_util::PValue;
+use crate::tools::reuse_guard;
 use crate::tools::sealed_common::*;
 use crate::tools::sha256;
 use crate::tools::subprocess::{self, SubprocessOptions};
@@ -90,6 +91,8 @@ pub fn frozen_emitter(
             PValue::Null,
         )
     })?;
+    reuse_guard::refuse_pvalue("sealed_spend_gate frozen.json", &frozen)
+        .map_err(|message| PlanGateRefused::new(message, PValue::Null))?;
     let wanted = EMITTER_NAMES
         .iter()
         .find(|(a, _)| *a == arch)
@@ -192,6 +195,15 @@ pub fn evaluate_plan_only_target(
     freeze_attestation: Option<&Path>,
     timeout_secs: u64,
 ) -> PValue {
+    if let Err(message) = reuse_guard::refuse_pvalue("sealed_spend_gate target", target) {
+        return PValue::obj(vec![
+            ("ok", PValue::Bool(false)),
+            ("reason", PValue::str(message)),
+            ("task", PValue::str(target.get_str("task").unwrap_or(""))),
+            ("arch", PValue::str(target.get_str("arch").unwrap_or(""))),
+            ("op", PValue::str(target.get_str("op").unwrap_or(""))),
+        ]);
+    }
     let task = target.get_str("task").unwrap_or("").to_string();
     let arch = target.get_str("arch").unwrap_or("").to_string();
     let op = target.get_str("op").unwrap_or("").to_string();
@@ -514,6 +526,8 @@ pub fn targets_from_preregistration(
             PValue::Null,
         )
     })?;
+    reuse_guard::refuse_pvalue("sealed_spend_gate preregistration", &prereg)
+        .map_err(|message| PlanGateRefused::new(message, PValue::Null))?;
     let raw_targets = prereg
         .get("targets")
         .and_then(PValue::as_arr)
@@ -526,6 +540,8 @@ pub fn targets_from_preregistration(
         .join("targets.json");
     if sibling.is_file() {
         if let Ok(sib) = read_json_pv(&sibling) {
+            reuse_guard::refuse_pvalue("sealed_spend_gate targets.json", &sib)
+                .map_err(|message| PlanGateRefused::new(message, PValue::Null))?;
             if let Some(rows) = sib.get("targets").and_then(PValue::as_arr) {
                 for row in rows {
                     if matches!(row, PValue::Obj(_)) {
@@ -786,6 +802,14 @@ fn extract_preregistered_budget(path: &Path) -> PValue {
             ])
         }
     };
+    if let Err(message) = reuse_guard::refuse_pvalue("sealed_spend_gate attempt budget", &doc) {
+        return PValue::obj(vec![
+            ("ok", PValue::Bool(false)),
+            ("budget", PValue::Null),
+            ("sources", PValue::Arr(Vec::new())),
+            ("problems", PValue::Arr(vec![PValue::str(message)])),
+        ]);
+    }
     if !matches!(doc, PValue::Obj(_)) {
         return PValue::obj(vec![
             ("ok", PValue::Bool(false)),

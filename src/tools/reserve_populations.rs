@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use crate::tools::measurement_util::PValue;
 use crate::tools::reserve_scope;
+use crate::tools::reuse_guard;
 use crate::tools::sealed_common;
 use crate::tools::sha256;
 
@@ -168,8 +169,11 @@ fn sha256_file(path: &Path) -> Result<String, PopError> {
 
 fn parse_json_bytes(raw: &[u8], context: &str) -> Result<PValue, PopError> {
     let text = std::str::from_utf8(raw).map_err(|e| perr(format!("{context}: {e}")))?;
-    crate::tools::measurement_util::read_json_str_py_loose(text)
-        .map_err(|e| perr(format!("{context}: {e}")))
+    reuse_guard::refuse_text(&format!("reserve_populations {context}"), text).map_err(perr)?;
+    let doc = crate::tools::measurement_util::read_json_str_py_loose(text)
+        .map_err(|e| perr(format!("{context}: {e}")))?;
+    reuse_guard::refuse_pvalue(&format!("reserve_populations {context}"), &doc).map_err(perr)?;
+    Ok(doc)
 }
 
 fn read_json_file(
@@ -1909,6 +1913,7 @@ pub fn validate_b_protocol(
     }
     let text = fs::read_to_string(protocol_path)
         .map_err(|e| serr(format!("Population B protocol unreadable: {e}")))?;
+    reuse_guard::refuse_text("reserve_populations Population B protocol", &text).map_err(serr)?;
     let protocol = crate::tools::measurement_util::read_json_str_py_loose(&text)
         .map_err(|e| serr(format!("Population B protocol unreadable: {e}")))?;
     if protocol.get_str("schema") != Some(B_PROTOCOL_SCHEMA) {
@@ -3087,6 +3092,8 @@ pub fn run_cli(argv: &[String]) -> i32 {
             let existing = if registry_path.is_file() {
                 let text = fs::read_to_string(&registry_path)
                     .map_err(|e| perr(format!("existing registry unreadable: {e}")))?;
+                reuse_guard::refuse_text("reserve_populations existing registry", &text)
+                    .map_err(perr)?;
                 let doc = crate::tools::measurement_util::read_json_str_py_loose(&text)
                     .map_err(|e| perr(format!("existing registry unreadable: {e}")))?;
                 Some(doc)
