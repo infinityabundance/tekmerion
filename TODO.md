@@ -920,6 +920,25 @@ certificate representation. This revision is a roadmap update; the next
 substantive milestone must be a completed authoritative proof with a fraction
 of the previous memory and evidence that the improvement transfers.
 
+*Progress note (worktree; receipt
+`research/receipts/t11_125_quotient_calculus_and_certificate_ir.md`):* native
+Rust modules, CLIs, schema and tests now exist for .1 (exact quotient/remainder,
+truncation, high-word product, bilateral congruence, Barrett reciprocal and
+conditional-correction certificates), .2 (instance/structural/parametric/
+compositional telescope reuse at widths 2..9 with compact-family transfer),
+.3 (compact certificate IR/DAG with all eight node variants, fail-closed
+validator, canonical serialization, schema and sharing measurements) and .5
+(streaming replay with bounded live state and documented exact HOL-reflective
+checker blocker). Known limitations: concrete/symbolic algebraic checks only,
+not universal HOL kernel theorems; no authoritative verdict path change.
+Checkboxes stay open. Exact blockers: .4 is blocked by active T11.135.1
+root-elimination/decide-outside WIP and protected `tools/bridge_fwd_mont.ml`
+(no completed authoritative `tomont_p384` kernel verdict; latest recorded
+T11.135.1 progress ends in `FWD_UNCERTIFIABLE_ATOM`); .6 production integration
+into snapshots/canonicalisation/generalisation/residual-directed discovery
+(DSFB)/dependency invalidation/memory-aware planning and 898/898 coverage
+tracking is not done.
+
 - [ ] **T11.125.1 (P0) Shared certified quotient calculus.** Establish once and
   reuse across arithmetic families: floor and ceiling identities, truncation
   error, reciprocal approximation (e.g. Barrett), high-word multiplication,
