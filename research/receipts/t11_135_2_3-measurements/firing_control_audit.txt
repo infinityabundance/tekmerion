@@ -1,0 +1,100 @@
+== committed snapshot result firing_control ==
+research/receipts/xcii757-math-state-snapshot-results.json:"firing_control":{"cold_state_digest":"754f03ad120b012f246023f971dd39fcec3aeb2bb1fbaee566f95e6872f2f430","count":1,"fail_closed":true,"fired":true,"interval":1,"match":true,"restored_state_digest":"754f03ad120b012f246023f971dd39fcec3aeb2bb1fbaee566f95e6872f2f430"}
+tests/fixtures/t11_131_7d/math_state_snapshot/bench_report.json:"firing_control":{"cold_state_digest":"4f5293d5eadd399f032fd35b85d3c68338c3758f5d238e0a03d936391d0079cb","count":1,"fail_closed":true,"fired":true,"interval":1,"match":true,"restored_state_digest":"4f5293d5eadd399f032fd35b85d3c68338c3758f5d238e0a03d936391d0079cb"}
+== old-reason expectations search ==
+src/tools/math_state_snapshot.rs:4302:                        "firing-control-cold-failed",
+src/tools/math_state_snapshot.rs:4312:                        "firing-control-cold-failed",
+tests/t11_131_8e_batch/math_state_snapshot.rs:1841:    assert_eq!(error.reason, "firing-control-cold-failed");
+tests/t11_131_8e_batch/math_state_snapshot.rs:1853:    // missing snapshot is wrapped as firing-control-cold-failed and the
+tests/t11_131_8e_batch/math_state_snapshot.rs:1862:    assert_eq!(error.reason, "firing-control-cold-failed");
+== pre-8e FiringControl error handling ==
+644-                return refusal("immutable-object-mismatch", path.display().to_string());
+645-            }
+646-            Ok(())
+647-        }
+648:        Err(error) => Err(SnapshotRefusal::new(
+649-            "io-error",
+650-            format!("{}: {error}", path.display()),
+651-        )),
+652-    }
+653-}
+654-
+655-pub fn read_immutable(path: &Path, expected_digest: &str, kind: &str) -> SnapResult<Vec<u8>> {
+656-    let metadata = match fs::symlink_metadata(path) {
+657-        Ok(metadata) => metadata,
+658-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+659-            return refusal(format!("{kind}-missing"), path.display().to_string());
+660-        }
+661:        Err(error) => {
+662-            return Err(SnapshotRefusal::new(
+663-                "io-error",
+664-                format!("{}: {error}", path.display()),
+665-            ))
+666-        }
+667-    };
+668-    require(
+669-        metadata.file_type().is_file(),
+--
+868-        Ok(metadata) => metadata,
+869-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+870-            return refusal("scratch-missing", path.display().to_string());
+871-        }
+872:        Err(error) => {
+873-            return Err(SnapshotRefusal::new(
+874-                "io-error",
+875-                format!("{}: {error}", path.display()),
+876-            ))
+877-        }
+878-    };
+879-    require(
+880-        metadata.file_type().is_dir(),
+--
+4275-        let restored_digest = j_sha(&restored_state);
+4276-        let cold_state = match &self.cold_provider {
+4277-            Some(provider) => match provider(store, digest) {
+4278-                Ok(state) => state,
+4279:                Err(error) => {
+4280-                    self.failed_closed = true;
+4281-                    return Err(error);
+4282-                }
+4283-            },
+4284-            None => match store.cold_replay_state(digest) {
+4285-                Ok(state) => state,
+4286:                Err(error) => {
+4287-                    self.failed_closed = true;
+4288-                    return Err(error);
+4289-                }
+4290-            },
+4291-        };
+4292-        if !matches!(cold_state, J::Obj(_)) {
+4293-            self.failed_closed = true;
+4294-            return refusal(
+--
+5086-                        "math_state_snapshot: OK layers={layers} tiers={tiers} prohibited_theorem_names={prohibited} arm_manifest={arm_manifest} arm_freeze={arm_freeze}"
+5087-                    );
+5088-                    0
+5089-                }
+5090:                Err(error) => {
+5091-                    eprintln!(
+5092-                        "math_state_snapshot: REFUSED reason={} detail={}",
+5093-                        error.reason, error.detail
+5094-                    );
+5095-                    3
+5096-                }
+5097-            }
+5098-        }
+--
+5240-                Ok(())
+5241-            })();
+5242-            match outcome {
+5243-                Ok(()) => 0,
+5244:                Err(error) => {
+5245-                    eprintln!(
+5246-                        "math_state_snapshot: REFUSED reason={} detail={}",
+5247-                        error.reason, error.detail
+5248-                    );
+5249-                    3
+5250-                }
+5251-            }
+5252-        }
+== 8e FiringControl error handling ==

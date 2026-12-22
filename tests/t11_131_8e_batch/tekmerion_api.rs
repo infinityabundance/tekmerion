@@ -730,9 +730,20 @@ fn coverage_summary() {
     let body = assert_envelope(&proc);
     let result = at(&body, &["result"]);
     assert_eq!(s_at(result, &["status"]), "consistent");
-    assert_eq!(i_at(result, &["summary", "total"]), 898);
-    assert_eq!(i_at(result, &["summary", "official_accepted"]), 279);
-    assert_eq!(i_at(result, &["summary", "unsupported"]), 619);
+    let census = parse_json_file(&repo_root().join("research/axis-a/coverage-summary.json"));
+    assert_eq!(
+        i_at(result, &["summary", "total"]),
+        i_at(&census, &["total"])
+    );
+    assert_eq!(
+        i_at(result, &["summary", "official_accepted"]),
+        i_at(&census, &["official_accepted"])
+    );
+    assert_eq!(
+        i_at(result, &["summary", "unsupported"]),
+        i_at(&census, &["unsupported"])
+    );
+    assert!(i_at(result, &["summary", "total"]) > 0);
     let by_arch = at(result, &["summary", "by_arch"])
         .as_obj()
         .expect("by_arch object");

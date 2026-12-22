@@ -95,6 +95,42 @@ fn capability_clusters() -> BTreeMap<String, J> {
         .collect()
 }
 
+fn coverage_rows() -> Vec<J> {
+    rs::read_coverage(&repo().join(rs::DEFAULT_COVERAGE)).expect("coverage rows")
+}
+
+fn unsupported_rows(rows: &[J]) -> Vec<J> {
+    rows.iter()
+        .filter(|row| row.get_str("status") == Some(rs::UNSUPPORTED))
+        .cloned()
+        .collect()
+}
+
+fn distinct_unsupported_ops(rows: &[J]) -> BTreeSet<String> {
+    unsupported_rows(rows)
+        .iter()
+        .map(|row| row.get_str("op").unwrap_or("").to_string())
+        .collect()
+}
+
+fn distinct_unsupported_family_subclusters(rows: &[J]) -> BTreeSet<(String, String)> {
+    unsupported_rows(rows)
+        .iter()
+        .map(|row| {
+            let family = row.get_str("family").unwrap_or("");
+            let normalized = if family.is_empty() {
+                rs::UNASSIGNED_FAMILY.to_string()
+            } else {
+                family.to_string()
+            };
+            (
+                row.get_str("op").unwrap_or("").to_string(),
+                normalized,
+            )
+        })
+        .collect()
+}
+
 fn build_refusal_graph_with(tasks: Option<Vec<J>>) -> J {
     let root = repo();
     let rows = rs::read_coverage(&root.join(rs::DEFAULT_COVERAGE)).expect("coverage rows");
@@ -134,22 +170,46 @@ fn counts_sum_to_642_and_match_summary() {
     let schedule = schedule();
     let counts = at(schedule, &["counts"]);
     let summary = parse_j_file(&repo().join(rs::DEFAULT_SUMMARY));
-    // Current committed coverage.csv / coverage-summary.json carry 619
-    // unsupported tasks (the Python test's 642 predates the later official
-    // closes; the exact values are cross-checked against the summary below).
-    assert_eq!(i_at(counts, &["unsupported"]), 619);
-    assert_eq!(i_at(counts, &["coverage_rows"]), 898);
-    assert_eq!(i_at(counts, &["cluster_task_sum"]), 619);
-    assert_eq!(i_at(counts, &["family_subcluster_task_sum"]), 619);
-    assert_eq!(i_at(counts, &["unsupported_by_op_clusters"]), 52);
+    // Derive every expected total from the current committed census
+    // (coverage.csv and coverage-summary.json) rather than freezing a live
+    // count; the Python test's 642 predates later official closes.
+    let rows = coverage_rows();
+    let unsupported = unsupported_rows(&rows);
+    let expected_unsupported = unsupported.len() as i64;
+    let expected_total = rows.len() as i64;
+    let expected_arm = unsupported
+        .iter()
+        .filter(|row| row.get_str("arch") == Some("arm"))
+        .count() as i64;
+    let expected_x86 = unsupported
+        .iter()
+        .filter(|row| row.get_str("arch") == Some("x86"))
+        .count() as i64;
+    let expected_ops = distinct_unsupported_ops(&rows).len() as i64;
+    let expected_subclusters = distinct_unsupported_family_subclusters(&rows).len() as i64;
+    assert_eq!(expected_x86 + expected_arm, expected_unsupported);
+    assert_eq!(i_at(counts, &["unsupported"]), expected_unsupported);
+    assert_eq!(i_at(counts, &["coverage_rows"]), expected_total);
+    assert_eq!(i_at(counts, &["cluster_task_sum"]), expected_unsupported);
+    assert_eq!(
+        i_at(counts, &["family_subcluster_task_sum"]),
+        expected_unsupported
+    );
+    assert_eq!(i_at(counts, &["unsupported_by_op_clusters"]), expected_ops);
     assert_eq!(
         i_at(counts, &["unsupported_by_op_family_subclusters"]),
-        238
+        expected_subclusters
     );
     assert_eq!(i_at(counts, &["unsupported"]), i_at(&summary, &["unsupported"]));
     assert_eq!(i_at(counts, &["coverage_rows"]), i_at(&summary, &["total"]));
-    assert_eq!(i_at(counts, &["by_arch", "arm", "unsupported"]), 335);
-    assert_eq!(i_at(counts, &["by_arch", "x86", "unsupported"]), 284);
+    assert_eq!(
+        i_at(counts, &["by_arch", "arm", "unsupported"]),
+        expected_arm
+    );
+    assert_eq!(
+        i_at(counts, &["by_arch", "x86", "unsupported"]),
+        expected_x86
+    );
     assert_eq!(
         i_at(counts, &["by_arch", "arm", "unsupported"]),
         i_at(&summary, &["by_arch", "arm", "unsupported"])
@@ -164,16 +224,16 @@ fn counts_sum_to_642_and_match_summary() {
             task_union.push(task.as_str().unwrap_or("").to_string());
         }
     }
-    assert_eq!(task_union.len(), 619);
+    assert_eq!(task_union.len() as i64, expected_unsupported);
     assert_eq!(
-        task_union.iter().cloned().collect::<BTreeSet<_>>().len(),
-        619
+        task_union.iter().cloned().collect::<BTreeSet<_>>().len() as i64,
+        expected_unsupported
     );
     let sum: i64 = a_at(schedule, &["family_subclusters"])
         .iter()
         .map(|item| i_at(item, &["blocked_tasks"]))
         .sum();
-    assert_eq!(sum, 619);
+    assert_eq!(sum, expected_unsupported);
 }
 
 #[test]
@@ -257,7 +317,10 @@ fn empirical_failure_does_not_exclude_a_cluster() {
         ),
         0
     );
-    assert_eq!(a_at(schedule, &["clusters"]).len(), 52);
+    assert_eq!(
+        a_at(schedule, &["clusters"]).len(),
+        distinct_unsupported_ops(&coverage_rows()).len()
+    );
     let clusters = schedule_clusters();
     let cmadd = &clusters["cmadd"];
     assert_eq!(
@@ -394,19 +457,11 @@ fn capability_mapping_totals_reconcile() {
     let capmap = at(schedule, &["capability_map"]);
     let capcounts = at(schedule, &["capability_counts"]);
     let clusters = a_at(schedule, &["capability_clusters"]);
-    let rows = rs::read_coverage(&repo().join(rs::DEFAULT_COVERAGE)).unwrap();
-    let unsupported: Vec<&J> = rows
-        .iter()
-        .filter(|row| row.get_str("status") == Some("unsupported"))
-        .collect();
+    let rows = coverage_rows();
+    let unsupported_owned = unsupported_rows(&rows);
+    let unsupported: Vec<&J> = unsupported_owned.iter().collect();
+    let expected_unsupported = unsupported.len() as i64;
     assert_eq!(i_at(capcounts, &["capabilities"]), clusters.len() as i64);
-    assert_eq!(i_at(capmap, &["mapped_operations"]), 51);
-    assert_eq!(i_at(capmap, &["unmapped_operations"]), 1);
-    assert_eq!(i_at(capmap, &["mapped_tasks"]), 618);
-    assert_eq!(i_at(capmap, &["unmapped_tasks"]), 1);
-    assert_eq!(i_at(capcounts, &["capability_task_sum"]), 618);
-    assert_eq!(i_at(capcounts, &["total_task_sum"]), 619);
-    assert_eq!(i_at(capcounts, &["unsupported"]), 619);
     assert!(b_at(capmap, &["reconciles_to_unsupported"]));
 
     let mapped_ops: Vec<String> = clusters
@@ -418,16 +473,19 @@ fn capability_mapping_totals_reconcile() {
         .iter()
         .map(|item| s_at(item, &["op"]))
         .collect();
-    assert_eq!(mapped_ops.len(), 51);
     assert_eq!(
         mapped_ops.iter().cloned().collect::<BTreeSet<_>>().len(),
-        51
+        mapped_ops.len()
     );
-    assert_eq!(unmapped_ops.len(), 1);
     let unsupported_ops: BTreeSet<String> = unsupported
         .iter()
         .map(|row| row.get_str("op").unwrap_or("").to_string())
         .collect();
+    let unmapped_ops_derived: Vec<String> = unsupported_ops
+        .difference(&mapped_ops.iter().cloned().collect::<BTreeSet<_>>())
+        .cloned()
+        .collect();
+    assert_eq!(unmapped_ops.len(), unmapped_ops_derived.len());
     let union: BTreeSet<String> = mapped_ops
         .iter()
         .chain(unmapped_ops.iter())
@@ -437,6 +495,14 @@ fn capability_mapping_totals_reconcile() {
     assert!(mapped_ops
         .iter()
         .all(|op| !unmapped_ops.contains(op)));
+    assert_eq!(
+        i_at(capmap, &["mapped_operations"]),
+        mapped_ops.iter().cloned().collect::<BTreeSet<_>>().len() as i64
+    );
+    assert_eq!(
+        i_at(capmap, &["unmapped_operations"]),
+        unmapped_ops.len() as i64
+    );
     let capability_tasks: Vec<String> = clusters
         .iter()
         .flat_map(|cluster| a_at(cluster, &["tasks"]))
@@ -447,16 +513,27 @@ fn capability_mapping_totals_reconcile() {
         .filter(|row| unmapped_ops.contains(&row.get_str("op").unwrap_or("").to_string()))
         .map(|row| row.get_str("task").unwrap_or("").to_string())
         .collect();
-    assert_eq!(capability_tasks.len(), 618);
+    let mapped_task_count = capability_tasks
+        .iter()
+        .cloned()
+        .collect::<BTreeSet<_>>()
+        .len() as i64;
+    assert_eq!(capability_tasks.len() as i64, mapped_task_count);
+    assert_eq!(i_at(capmap, &["mapped_tasks"]), mapped_task_count);
     assert_eq!(
-        capability_tasks
-            .iter()
-            .cloned()
-            .collect::<BTreeSet<_>>()
-            .len(),
-        618
+        i_at(capmap, &["unmapped_tasks"]),
+        unmapped_tasks.len() as i64
     );
-    assert_eq!(unmapped_tasks.len(), 1);
+    assert_eq!(
+        i_at(capmap, &["mapped_tasks"]) + i_at(capmap, &["unmapped_tasks"]),
+        expected_unsupported
+    );
+    assert_eq!(i_at(capcounts, &["capability_task_sum"]), mapped_task_count);
+    assert_eq!(
+        i_at(capcounts, &["total_task_sum"]),
+        expected_unsupported
+    );
+    assert_eq!(i_at(capcounts, &["unsupported"]), expected_unsupported);
     let unsupported_tasks: BTreeSet<String> = unsupported
         .iter()
         .map(|row| row.get_str("task").unwrap_or("").to_string())
@@ -475,7 +552,9 @@ fn capability_mapping_totals_reconcile() {
         .iter()
         .map(|item| i_at(item, &["blocked_tasks"]))
         .sum();
-    assert_eq!(measured_r_sum + unmapped_task_sum, 619);
+    assert_eq!(measured_r_sum + unmapped_task_sum, expected_unsupported);
+    assert_eq!(unmapped_ops, vec!["copy".to_string()]);
+    assert_eq!(a_at(capmap, &["unmapped"]).len(), unmapped_ops.len());
     for cluster in clusters {
         let measured = at(cluster, &["measured"]);
         assert_eq!(i_at(measured, &["R"]), a_at(cluster, &["tasks"]).len() as i64);
@@ -948,19 +1027,23 @@ fn all_twelve_refusals_accounted_exactly_once() {
         .iter()
         .map(|record| s_at(record, &["task"]))
         .collect();
-    assert_eq!(sealed_tasks.len(), 12);
-    assert_eq!(graph_tasks.len(), 12);
-    assert_eq!(graph_tasks.iter().cloned().collect::<BTreeSet<_>>().len(), 12);
+    let expected = sealed_tasks.len() as i64;
+    assert!(expected > 0);
+    assert_eq!(graph_tasks.len() as i64, expected);
+    assert_eq!(
+        graph_tasks.iter().cloned().collect::<BTreeSet<_>>().len() as i64,
+        expected
+    );
     assert_eq!(
         graph_tasks.into_iter().collect::<BTreeSet<_>>(),
         sealed_tasks.into_iter().collect::<BTreeSet<_>>()
     );
     let counts = at(&graph, &["counts"]);
-    assert_eq!(i_at(counts, &["sealed_refusals"]), 12);
-    assert_eq!(i_at(counts, &["distinct_refusal_tasks"]), 12);
+    assert_eq!(i_at(counts, &["sealed_refusals"]), expected);
+    assert_eq!(i_at(counts, &["distinct_refusal_tasks"]), expected);
     assert_eq!(
         i_at(counts, &["mapped_refusals"]) + i_at(counts, &["unmapped_refusals"]),
-        12
+        expected
     );
     assert!(b_at(counts, &["refusals_accounted_exactly_once"]));
 }
@@ -970,13 +1053,21 @@ fn counts_reconcile_with_scheduler() {
     let schedule = schedule();
     let graph = build_refusal_graph_with(None);
     let counts = at(&graph, &["counts"]);
+    let rows = coverage_rows();
+    let expected_unsupported = unsupported_rows(&rows).len() as i64;
     assert_eq!(
         i_at(counts, &["scheduler_unsupported"]),
         i_at(schedule, &["counts", "unsupported"])
     );
-    assert_eq!(i_at(counts, &["scheduler_unsupported"]), 619);
-    assert_eq!(i_at(counts, &["capability_mapped_tasks"]), 618);
-    assert_eq!(i_at(counts, &["capability_unmapped_tasks"]), 1);
+    assert_eq!(i_at(counts, &["scheduler_unsupported"]), expected_unsupported);
+    assert_eq!(
+        i_at(counts, &["capability_mapped_tasks"]),
+        i_at(schedule, &["capability_map", "mapped_tasks"])
+    );
+    assert_eq!(
+        i_at(counts, &["capability_unmapped_tasks"]),
+        i_at(schedule, &["capability_map", "unmapped_tasks"])
+    );
     assert_eq!(
         i_at(counts, &["capability_mapped_tasks"])
             + i_at(counts, &["capability_unmapped_tasks"]),

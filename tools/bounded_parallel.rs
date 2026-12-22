@@ -237,9 +237,15 @@ pub fn compute_worker_plan(
 pub enum Stagger {
     None,
     /// Sleep `(tasks - 1 - index) * micros` before running a task so that
-    /// higher-index tasks tend to complete first.  Determinism tests use this
-    /// to force completion order opposite to task order.
+    /// higher-index tasks tend to complete first.  Completion order is not
+    /// forced; production output keeps the natural worker schedule.
     ReverseMicros(u64),
+    /// Test-only deterministic reverse scheduling: in addition to the same
+    /// delays, tasks are claimed from the highest index down and publications
+    /// are ordered strictly highest-to-lowest.  Used only by the built-in
+    /// selftest and the explicit `--stagger-test` CLI test hook so that
+    /// production scheduling/output is not changed by the test harness.
+    TestReverseMicros(u64),
 }
 
 #[derive(Clone, Debug)]
@@ -342,13 +348,15 @@ where
     let cursor = AtomicUsize::new(0);
     let active = AtomicUsize::new(0);
     let max_active = AtomicUsize::new(0);
-    let reverse_stagger = matches!(stagger, Stagger::ReverseMicros(_));
+    let reverse_stagger = matches!(stagger, Stagger::TestReverseMicros(_));
     let next_complete = AtomicUsize::new(n.saturating_sub(1));
 
     let delay_for = |index: usize| -> u64 {
         match stagger {
             Stagger::None => 0,
-            Stagger::ReverseMicros(micros) => (n - 1 - index) as u64 * micros,
+            Stagger::ReverseMicros(micros) | Stagger::TestReverseMicros(micros) => {
+                (n - 1 - index) as u64 * micros
+            }
         }
     };
 
@@ -1670,7 +1678,9 @@ fn resolve_plan(opts: &Options) -> Result<Plan, String> {
 
 fn stagger_from(opts: &Options) -> Stagger {
     if opts.stagger_micros > 0 {
-        Stagger::ReverseMicros(opts.stagger_micros)
+        // `--stagger-test` is the explicit test hook; production paths use
+        // `Stagger::None` and keep the natural schedule.
+        Stagger::TestReverseMicros(opts.stagger_micros)
     } else {
         Stagger::None
     }
@@ -1929,7 +1939,7 @@ fn run_selftest() -> Result<String, String> {
     let parallel_run = run_pool(
         parallel_tasks,
         &plan4,
-        Stagger::ReverseMicros(500),
+        Stagger::TestReverseMicros(500),
         make_output,
     )?;
     let same = serial_run.results == parallel_run.results;
@@ -1993,8 +2003,12 @@ fn run_selftest() -> Result<String, String> {
     let sparse_reference = sparse_serial_outcome(&system, sparse::Algorithm::Auto, limits, &plan1)?;
     let sparse_serial_mod =
         sparse_modular_parallel_outcome(&system, limits, &plan1, Stagger::None)?;
-    let sparse_parallel_mod =
-        sparse_modular_parallel_outcome(&system, limits, &plan4, Stagger::ReverseMicros(200))?;
+    let sparse_parallel_mod = sparse_modular_parallel_outcome(
+        &system,
+        limits,
+        &plan4,
+        Stagger::TestReverseMicros(200),
+    )?;
     let sparse_blocks_serial = sparse_blocks_parallel_outcome(
         &system,
         sparse::Algorithm::Auto,
@@ -2007,7 +2021,7 @@ fn run_selftest() -> Result<String, String> {
         sparse::Algorithm::Auto,
         limits,
         &plan4,
-        Stagger::ReverseMicros(200),
+        Stagger::TestReverseMicros(200),
     )?;
     check(
         "sparse_modular_parallel_equals_serial",
@@ -2049,7 +2063,7 @@ fn run_selftest() -> Result<String, String> {
         sparse::Algorithm::Auto,
         limits,
         &plan4,
-        Stagger::ReverseMicros(200),
+        Stagger::TestReverseMicros(200),
     )?;
     check(
         "sparse_multi_block_parallel_equals_serial",
@@ -2086,7 +2100,7 @@ fn run_selftest() -> Result<String, String> {
         usize::MAX,
         dsfb::EngineMode::Incremental,
         &plan4,
-        Stagger::ReverseMicros(200),
+        Stagger::TestReverseMicros(200),
     )?;
     check(
         "incremental_candidate_parallel_equals_serial",
@@ -2121,7 +2135,7 @@ fn run_selftest() -> Result<String, String> {
         usize::MAX,
         dsfb::EngineMode::Incremental,
         &plan4,
-        Stagger::ReverseMicros(200),
+        Stagger::TestReverseMicros(200),
     )?;
     let strategy_equal = strats_serial.len() == strats_parallel.len()
         && strats_serial
@@ -3043,7 +3057,7 @@ mod tests {
         let parallel = run_pool(
             make_tasks(),
             &plan,
-            Stagger::ReverseMicros(800),
+            Stagger::TestReverseMicros(800),
             |idx, (i, label)| {
                 let value = dsfb::sha256_hex(format!("{i}:{label}:{idx}").as_bytes());
                 (i, value)
@@ -3055,6 +3069,49 @@ mod tests {
         assert!(parallel.summary.max_active <= plan.max_workers);
         assert!(parallel.summary.max_active >= 2);
         assert_eq!(run(make_tasks(), Stagger::None).results, serial.results);
+        // Production reverse-stagger delay remains valid but does not force a
+        // synthetic completion order.
+        let production = run_pool(
+            make_tasks(),
+            &plan,
+            Stagger::ReverseMicros(800),
+            |idx, (i, label)| {
+                let value = dsfb::sha256_hex(format!("{i}:{label}:{idx}").as_bytes());
+                (i, value)
+            },
+        )
+        .unwrap();
+        assert_eq!(serial.results, production.results);
+        assert!(production.summary.max_active <= plan.max_workers);
+    }
+
+    #[test]
+    fn max_active_never_exceeds_limit_under_any_scheduling() {
+        let staggers = [
+            Stagger::None,
+            Stagger::ReverseMicros(50),
+            Stagger::TestReverseMicros(50),
+        ];
+        for workers in 1..=4usize {
+            let plan =
+                compute_worker_plan(43 * 1024, workers, 4096, 1024, 4096, 16).unwrap();
+            for stagger in staggers {
+                let tasks: Vec<usize> = (0..16).collect();
+                let run = run_pool(tasks, &plan, stagger, |_, i| {
+                    std::thread::sleep(Duration::from_micros(20));
+                    i
+                })
+                .unwrap();
+                assert_eq!(run.results, (0..16).collect::<Vec<_>>());
+                assert!(run.summary.max_active >= 1);
+                assert!(
+                    run.summary.max_active <= plan.max_workers,
+                    "workers={workers} stagger={stagger:?} max_active={}",
+                    run.summary.max_active
+                );
+                assert!(run.summary.spawned_workers <= plan.max_workers);
+            }
+        }
     }
 
     #[test]

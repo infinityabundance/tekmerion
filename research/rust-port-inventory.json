@@ -83,6 +83,7 @@
       "callers": [
         "research/historical-inventory.json",
         "research/receipts/slice-c-rust-tools.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii484-assurance-lifecycle.md",
         "research/rust-port-acceptance-matrix.json",
@@ -95,7 +96,7 @@
         "tests/t11_131_8e_batch/assurance_lifecycle.rs",
         "tests/tools_attempt.rs"
       ],
-      "callers_total": 13,
+      "callers_total": 14,
       "callers_truncated": false,
       "category": "dev",
       "interface": "library",
@@ -116,13 +117,14 @@
     {
       "bytes": 35611,
       "callers": [
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii484-assurance-lifecycle.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "tests/t11_131_8e_batch/assurance_lifecycle.rs"
       ],
-      "callers_total": 5,
+      "callers_total": 6,
       "callers_truncated": false,
       "category": "dev",
       "interface": "test",
@@ -185,6 +187,7 @@
         "dev/dsfb_discovery/test_discovery.py",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8e-python-test-batch.md",
         "research/receipts/xcii498-dsfb-discovery.md",
@@ -195,7 +198,7 @@
         "tests/t11_131_8d_batch/dsfb_discovery.rs",
         "tests/t11_131_8e_batch/dsfb_discovery.rs"
       ],
-      "callers_total": 13,
+      "callers_total": 14,
       "callers_truncated": false,
       "category": "dev",
       "interface": "library",
@@ -217,6 +220,7 @@
       "bytes": 16624,
       "callers": [
         "dev/dsfb_discovery/README.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8e-python-test-batch.md",
         "research/receipts/xcii498-dsfb-discovery.md",
@@ -224,7 +228,7 @@
         "research/rust-port-acceptance-matrix.md",
         "tests/t11_131_8e_batch/dsfb_discovery.rs"
       ],
-      "callers_total": 7,
+      "callers_total": 8,
       "callers_truncated": false,
       "category": "dev",
       "interface": "test",
@@ -332,7 +336,7 @@
         "research/receipts/t11_130-measurements/cli-explain-known.json",
         "research/receipts/t11_130-rust-cli-observability.md"
       ],
-      "callers_total": 76,
+      "callers_total": 78,
       "callers_truncated": true,
       "category": "dev",
       "interface": "cli",
@@ -529,6 +533,7 @@
       "callers": [
         "dev/failure_store/README.md",
         "research/assessments/xcii470-failure-store.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8e-python-test-batch.md",
         "research/receipts/xcii496-supersession.md",
@@ -537,7 +542,7 @@
         "research/rust-port-acceptance-matrix.md",
         "tests/t11_131_8e_batch/failure_store.rs"
       ],
-      "callers_total": 9,
+      "callers_total": 10,
       "callers_truncated": false,
       "category": "dev",
       "interface": "test",
@@ -557,6 +562,7 @@
       "bytes": 33828,
       "callers": [
         "dev/research_scheduler/README.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8e-python-test-batch.md",
         "research/receipts/xcii499-capability-hypergraph.md",
@@ -565,7 +571,7 @@
         "research/rust-port-acceptance-matrix.md",
         "tests/t11_131_8e_batch/research_scheduler.rs"
       ],
-      "callers_total": 8,
+      "callers_total": 9,
       "callers_truncated": false,
       "category": "dev",
       "interface": "test",
@@ -585,6 +591,7 @@
       "bytes": 31501,
       "callers": [
         "research/assessments/xcii471-ai-api.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii496-supersession.md",
         "research/receipts/xcii497-reconcile-evidence.md",
@@ -594,7 +601,7 @@
         "research/todo-archive/T11.113.md",
         "tests/t11_131_8e_batch/tekmerion_api.rs"
       ],
-      "callers_total": 9,
+      "callers_total": 10,
       "callers_truncated": false,
       "category": "dev",
       "interface": "test",
@@ -689,6 +696,7 @@
       "callers": [
         "dev/todo_tracker/README.md",
         "dev/todo_tracker/lint.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8e-python-test-batch.md",
         "research/rust-port-acceptance-matrix.json",
@@ -697,7 +705,7 @@
         "tests/t11_131_8e_batch/todo_tracker.rs",
         "tests/t11_131_8e_batch/todo_tracker_cli.rs"
       ],
-      "callers_total": 9,
+      "callers_total": 10,
       "callers_truncated": false,
       "category": "dev",
       "interface": "test",
@@ -719,6 +727,7 @@
         "dev/todo_tracker/README.md",
         "dev/todo_tracker/lint.md",
         "dev/todo_tracker/test_tracker.py",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8e-python-test-batch.md",
         "research/rust-port-acceptance-matrix.json",
@@ -727,7 +736,7 @@
         "tests/t11_131_8e_batch/todo_tracker.rs",
         "tests/t11_131_8e_batch/todo_tracker_cli.rs"
       ],
-      "callers_total": 10,
+      "callers_total": 11,
       "callers_truncated": false,
       "category": "dev",
       "interface": "test",
@@ -749,6 +758,7 @@
         "dev/todo_tracker/README.md",
         "dev/todo_tracker/lint.md",
         "dev/todo_tracker/test_tracker.py",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8e-python-test-batch.md",
         "research/rust-port-acceptance-matrix.json",
@@ -761,7 +771,7 @@
         "tests/t11_131_8e_batch/todo_tracker.rs",
         "tests/t11_131_8e_batch/todo_tracker_cli.rs"
       ],
-      "callers_total": 14,
+      "callers_total": 15,
       "callers_truncated": false,
       "category": "dev",
       "interface": "cli",
@@ -4009,6 +4019,7 @@
       "callers": [
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii699-proof-access-review-fixes.md",
         "research/receipts/xcii755-self-containment-replay-gate.md",
         "research/rust-port-acceptance-matrix.json",
@@ -4017,7 +4028,7 @@
         "tests/evidence_lifecycle.rs",
         "tests/t11_131_8d_batch/bound_observation_fixture.rs"
       ],
-      "callers_total": 9,
+      "callers_total": 10,
       "callers_truncated": false,
       "category": "tests",
       "interface": "fixture",
@@ -4038,6 +4049,7 @@
       "callers": [
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii141-sealed-harness.md",
         "research/receipts/xcii468-sealed-machinery-check.md",
         "research/rust-port-acceptance-matrix.json",
@@ -4046,7 +4058,7 @@
         "tests/sealed_bench.rs",
         "tests/t11_131_8d_batch/synthetic_compiler.rs"
       ],
-      "callers_total": 9,
+      "callers_total": 10,
       "callers_truncated": false,
       "category": "tests",
       "interface": "fixture",
@@ -4068,6 +4080,7 @@
         "research/decisions/0014-sealed-safe-acceleration-architecture-and-cache-policy.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii732-sealed-safe-acceleration-policy.md",
         "research/receipts/xcii735-sealed-performance-gate.md",
         "research/receipts/xcii761-redteam-pipeline-permanent-refusals.md",
@@ -4077,7 +4090,7 @@
         "research/sealed/sealed-clean/README.md",
         "tests/t11_131_8d_batch/acceleration_policy.rs"
       ],
-      "callers_total": 11,
+      "callers_total": 12,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4126,6 +4139,7 @@
       "callers": [
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii556-versioning-bindings.md",
         "research/receipts/xcii704-cmadd-fresh-seed-6923.md",
         "research/receipts/xcii705-two-reserve-populations.md",
@@ -4137,7 +4151,7 @@
         "research/rust-port-acceptance-matrix.md",
         "tests/t11_131_8d_batch/answer_version.rs"
       ],
-      "callers_total": 12,
+      "callers_total": 13,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4189,6 +4203,7 @@
         "research/decisions/0019-kernel-attempt-budget-and-information-logging.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii759-kernel-attempt-budget-and-logging.md",
         "research/receipts/xcii761-redteam-pipeline-permanent-refusals.md",
         "research/receipts/xcii771-mutation-survivors-kernel.md",
@@ -4197,7 +4212,7 @@
         "research/todo-archive/T11.117.md",
         "tests/t11_131_8d_batch/attempt_budget.rs"
       ],
-      "callers_total": 10,
+      "callers_total": 11,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4220,12 +4235,13 @@
       "callers": [
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii738-bounded-parallel.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "tests/t11_131_8d_batch/bounded_parallel.rs"
       ],
-      "callers_total": 6,
+      "callers_total": 7,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4282,12 +4298,13 @@
         "research/receipts/t11_126_9-fwd-carry-aggregate.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_134_14-branch53-bridge-experiment.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "tests/t11_131_8d_batch/bridge_fwd_cert.rs"
       ],
-      "callers_total": 16,
+      "callers_total": 17,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4315,6 +4332,7 @@
         "research/receipts/t11_124_2_3-holder-rss-comparability.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii765-attempt2-reexecution-preparation.md",
         "research/receipts/xcii770-template-provenance-tags.md",
         "research/receipts/xcii773-attempt2-final-memory-run.md",
@@ -4325,7 +4343,7 @@
         "research/todo-archive/T11.119.md",
         "tests/t11_131_8d_batch/cap_rss.rs"
       ],
-      "callers_total": 18,
+      "callers_total": 19,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4452,6 +4470,7 @@
         "research/decisions/0020-coverage-frontier-levels-2-4-and-noninterference.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii740-coverage-frontier.md",
         "research/receipts/xcii760-coverage-frontier-levels-2-4.md",
         "research/receipts/xcii763-release-0.5.7-prep.md",
@@ -4460,7 +4479,7 @@
         "research/todo-archive/T11.116.md",
         "tests/t11_131_8d_batch/coverage_frontier.rs"
       ],
-      "callers_total": 10,
+      "callers_total": 11,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4510,6 +4529,7 @@
       "callers": [
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii532-dependency-closure.md",
         "research/receipts/xcii539-evidence-record-completeness.md",
         "research/receipts/xcii566-coverage-integration.md",
@@ -4526,10 +4546,9 @@
         "research/receipts/xcii636-cmadd-coverage.md",
         "research/receipts/xcii649-demont-p256-coverage.md",
         "research/receipts/xcii668-p384-admission.md",
-        "research/receipts/xcii682-deamont-admission.md",
-        "research/receipts/xcii684-proof-access-lock.md"
+        "research/receipts/xcii682-deamont-admission.md"
       ],
-      "callers_total": 26,
+      "callers_total": 27,
       "callers_truncated": true,
       "category": "tests",
       "interface": "test",
@@ -4605,12 +4624,13 @@
       "callers": [
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii744-dsfb-discovery.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "tests/t11_131_8d_batch/dsfb_discovery.rs"
       ],
-      "callers_total": 6,
+      "callers_total": 7,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4632,13 +4652,14 @@
         "research/decisions/0022-engine-result-prediction-and-calibration.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii762-engine-result-prediction-and-calibration.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "research/schema-compatibility-policy.md",
         "tests/t11_131_8d_batch/engine_prediction.rs"
       ],
-      "callers_total": 8,
+      "callers_total": 9,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4689,12 +4710,13 @@
         "research/receipts/t11_126_7-compact-evidence-infrastructure.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "research/todo-archive/T11.126.md",
         "tests/t11_131_8d_batch/evidence_store.rs"
       ],
-      "callers_total": 7,
+      "callers_total": 8,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4743,12 +4765,13 @@
         "research/receipts/t11_126_6-failed-construction-scaling.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "research/todo-archive/T11.126.md",
         "tests/t11_131_8d_batch/failed_construction.rs"
       ],
-      "callers_total": 7,
+      "callers_total": 8,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4825,13 +4848,14 @@
         "research/decisions/0003-hf-direct-canonical-sync.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii701-hf-direct-lfs-sync.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "research/todo-archive/T11.112.md",
         "tests/t11_131_8d_batch/hf_direct_sync.rs"
       ],
-      "callers_total": 8,
+      "callers_total": 9,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4853,13 +4877,14 @@
       "bytes": 29466,
       "callers": [
         "research/fixtures/incremental-dsfb/README.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii734-incremental-dsfb.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "tests/t11_131_8e_batch/incremental_dsfb.rs"
       ],
-      "callers_total": 6,
+      "callers_total": 7,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4878,13 +4903,14 @@
     {
       "bytes": 22621,
       "callers": [
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii724-instruction-sim-cache.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "tests/t11_131_8e_batch/instruction_sim_cache.rs"
       ],
-      "callers_total": 5,
+      "callers_total": 6,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4905,6 +4931,7 @@
     {
       "bytes": 30308,
       "callers": [
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii725-lemma-cache.md",
         "research/receipts/xcii769-permanent-adversarial-corpus.md",
@@ -4912,7 +4939,7 @@
         "research/rust-port-acceptance-matrix.md",
         "tests/t11_131_8e_batch/lemma_cache.rs"
       ],
-      "callers_total": 6,
+      "callers_total": 7,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4933,6 +4960,7 @@
     {
       "bytes": 22259,
       "callers": [
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii739-lifecycle-perf.md",
         "research/rust-port-acceptance-matrix.json",
@@ -4940,7 +4968,7 @@
         "research/todo-archive/T11.116.md",
         "tests/t11_131_8e_batch/lifecycle_perf_receipt.rs"
       ],
-      "callers_total": 6,
+      "callers_total": 7,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4961,6 +4989,7 @@
     {
       "bytes": 31560,
       "callers": [
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii756-linear-bound-cert.md",
         "research/rust-port-acceptance-matrix.json",
@@ -4968,7 +4997,7 @@
         "research/todo-archive/T11.118.md",
         "tests/t11_131_8e_batch/linear_bound_cert.rs"
       ],
-      "callers_total": 6,
+      "callers_total": 7,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -4989,6 +5018,7 @@
     {
       "bytes": 25192,
       "callers": [
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii688-marginal-cost-metric.md",
         "research/receipts/xcii689-typed-cmadd-operators.md",
@@ -4998,7 +5028,7 @@
         "research/rust-port-acceptance-matrix.md",
         "tests/t11_131_8e_batch/marginal_cost.rs"
       ],
-      "callers_total": 8,
+      "callers_total": 9,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -5021,6 +5051,7 @@
       "callers": [
         "research/decisions/0017-full-mathematical-state-snapshots-with-trust-fence.md",
         "research/doctrine-progress.json",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii757-math-state-snapshots-with-trust-fence.md",
         "research/receipts/xcii769-permanent-adversarial-corpus.md",
@@ -5031,7 +5062,7 @@
         "tests/t11_131_8e_batch/math_state_snapshot.rs",
         "tools/doctrine_progress.py"
       ],
-      "callers_total": 11,
+      "callers_total": 12,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -5054,6 +5085,7 @@
       "callers": [
         "research/doctrine-progress.json",
         "research/receipts/t11_126_4-mathematical-transactions.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
@@ -5062,7 +5094,7 @@
         "tests/t11_131_8e_batch/mathematical_transaction.rs",
         "tools/doctrine_progress.py"
       ],
-      "callers_total": 9,
+      "callers_total": 10,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
@@ -6341,6 +6373,7 @@
         "research/decisions/0021-redteam-pipeline-permanent-refusals.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_132_1-measurements/oracle_parity_ledger.json",
         "research/receipts/xcii732-sealed-safe-acceleration-policy.md",
         "research/receipts/xcii733-adaptive-sparse-linear-certificate.md",
@@ -6351,10 +6384,9 @@
         "research/receipts/xcii738-bounded-parallel.md",
         "research/receipts/xcii757-math-state-snapshots-with-trust-fence.md",
         "research/receipts/xcii761-redteam-pipeline-permanent-refusals.md",
-        "research/rust-port-acceptance-matrix.json",
-        "research/rust-port-acceptance-matrix.md"
+        "research/rust-port-acceptance-matrix.json"
       ],
-      "callers_total": 33,
+      "callers_total": 34,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -6422,6 +6454,7 @@
         "research/decisions/0021-redteam-pipeline-permanent-refusals.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_132_1-measurements/oracle_parity_ledger.json",
         "research/receipts/xcii553-exit-gated.md",
         "research/receipts/xcii556-versioning-bindings.md",
@@ -6435,10 +6468,9 @@
         "research/rust-port-acceptance-matrix.md",
         "research/todo-archive/T11.117.md",
         "research/todo-open/T11.94.md",
-        "src/bin/answer_version.rs",
-        "src/tools/answer_version.rs"
+        "src/bin/answer_version.rs"
       ],
-      "callers_total": 24,
+      "callers_total": 25,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -6539,6 +6571,7 @@
         "research/experiments/xcii771/results.json",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_132_1-measurements/oracle_parity_ledger.json",
         "research/receipts/xcii759-kernel-attempt-budget-and-logging.md",
         "research/receipts/xcii761-redteam-pipeline-permanent-refusals.md",
@@ -6548,10 +6581,9 @@
         "research/receipts/xcii772-sampled-mutation-harness.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
-        "research/sealed/attempt-budget-protocol.json",
-        "research/todo-archive/T11.117.md"
+        "research/sealed/attempt-budget-protocol.json"
       ],
-      "callers_total": 28,
+      "callers_total": 29,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -6717,13 +6749,13 @@
         "research/receipts/t11_130-rust-cli-observability.md",
         "research/receipts/t11_131_8e-measurements/related_t11_131_2a_reference_api_core.txt",
         "research/receipts/t11_133_4-measurements/cli-verify-disproved.json",
+        "research/receipts/t11_135_2_3-measurements/before_2a_failure.txt",
         "research/receipts/xcii497-reconcile-evidence.md",
         "research/receipts/xcii711-ai-api-capability-exposure.md",
         "research/receipts/xcii755-self-containment-replay-gate.md",
-        "research/rust-port-acceptance-matrix.json",
-        "research/rust-port-acceptance-matrix.md"
+        "research/rust-port-acceptance-matrix.json"
       ],
-      "callers_total": 46,
+      "callers_total": 47,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -6981,6 +7013,7 @@
         "research/receipts/t11_126_8-architectural-doctrine.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_132_6-measurements/clippy_lib.txt",
         "research/receipts/xcii740-coverage-frontier.md",
         "research/receipts/xcii741-scalar-calculus.md",
@@ -6989,10 +7022,9 @@
         "research/receipts/xcii744-dsfb-discovery.md",
         "research/receipts/xcii745-modular-arithmetic.md",
         "research/receipts/xcii748-tomont-routing-plan-only-refreeze.md",
-        "research/receipts/xcii751-spent-void-eligibility-exclusion.md",
-        "research/receipts/xcii752-kernel-attempt-ledger.md"
+        "research/receipts/xcii751-spent-void-eligibility-exclusion.md"
       ],
-      "callers_total": 35,
+      "callers_total": 36,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7124,6 +7156,7 @@
         "research/decisions/0002-constructor-development-without-human-proofs.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii532-dependency-closure.md",
         "research/receipts/xcii539-evidence-record-completeness.md",
         "research/receipts/xcii566-coverage-integration.md",
@@ -7138,10 +7171,9 @@
         "research/receipts/xcii595-mod-m25519.md",
         "research/receipts/xcii596-windows-entry.md",
         "research/receipts/xcii597-mod-chain.md",
-        "research/receipts/xcii598-varlen-mod.md",
-        "research/receipts/xcii599-reserve.md"
+        "research/receipts/xcii598-varlen-mod.md"
       ],
-      "callers_total": 39,
+      "callers_total": 40,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7430,6 +7462,7 @@
         "research/decisions/0022-engine-result-prediction-and-calibration.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii762-engine-result-prediction-and-calibration.md",
         "research/receipts/xcii763-release-0.5.7-prep.md",
         "research/receipts/xcii770-template-provenance-tags.md",
@@ -7441,7 +7474,7 @@
         "tests/t11_131_8d_batch/engine_prediction.rs",
         "tests/test_engine_prediction.py"
       ],
-      "callers_total": 14,
+      "callers_total": 15,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7483,7 +7516,7 @@
         "research/axis-a/redteam-permanent-corpus.json",
         "research/axis-a/redteam-permanent-corpus.md"
       ],
-      "callers_total": 259,
+      "callers_total": 260,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7510,6 +7543,7 @@
         "research/receipts/t11_126_8-architectural-doctrine.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "research/todo-archive/T11.126.md",
@@ -7522,7 +7556,7 @@
         "tests/test_evidence_store.py",
         "tools/doctrine_progress.py"
       ],
-      "callers_total": 19,
+      "callers_total": 20,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7596,6 +7630,7 @@
         "research/receipts/t11_126_8-architectural-doctrine.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "research/todo-archive/T11.126.md",
@@ -7603,10 +7638,9 @@
         "research/todo-index.md",
         "src/bin/failed_construction_benchmark.rs",
         "src/tools/doctrine_progress.rs",
-        "src/tools/failed_construction_benchmark.rs",
-        "tests/t11_131_8d_batch/failed_construction.rs"
+        "src/tools/failed_construction_benchmark.rs"
       ],
-      "callers_total": 23,
+      "callers_total": 24,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7853,6 +7887,7 @@
         "research/decisions/0003-hf-direct-canonical-sync.md",
         "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/xcii701-hf-direct-lfs-sync.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
@@ -7864,7 +7899,7 @@
         "tests/test_hf_direct_sync.py",
         "tools/hf_mirror_map.py"
       ],
-      "callers_total": 13,
+      "callers_total": 14,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7962,6 +7997,7 @@
         "research/axis-a/redteam-pipeline.json",
         "research/axis-a/redteam-pipeline.md",
         "research/decisions/0014-sealed-safe-acceleration-architecture-and-cache-policy.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii724-instruction-sim-cache.md",
         "research/receipts/xcii732-sealed-safe-acceleration-policy.md",
@@ -7978,7 +8014,7 @@
         "tools/acceleration_policy.py",
         "tools/redteam_pipeline.py"
       ],
-      "callers_total": 18,
+      "callers_total": 19,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -8008,6 +8044,7 @@
         "research/doctrine-progress.json",
         "research/doctrine-progress.md",
         "research/receipts/t11_126_8-architectural-doctrine.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii725-lemma-cache-demo-report.json",
         "research/receipts/xcii725-lemma-cache-demo-sealed-report.json",
@@ -8017,10 +8054,9 @@
         "research/receipts/xcii769-permanent-adversarial-corpus.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
-        "research/sealed/sealed-clean/README.md",
-        "research/todo-archive/T11.116.md"
+        "research/sealed/sealed-clean/README.md"
       ],
-      "callers_total": 30,
+      "callers_total": 31,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -8085,6 +8121,7 @@
         "research/axis-a/lifecycle-perf-receipt.md",
         "research/axis-a/lifecycle-perf-receipt.schema.json",
         "research/receipts/t11_123_1-tomont-memory-diagnosis.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii739-lifecycle-perf.md",
         "research/receipts/xcii741-scalar-calculus.md",
@@ -8099,10 +8136,9 @@
         "research/receipts/xcii757-math-state-snapshots-with-trust-fence.md",
         "research/receipts/xcii763-release-0.5.7-prep.md",
         "research/receipts/xcii770-template-provenance-tags.md",
-        "research/receipts/xcii779-todo-split-index-lint.md",
-        "research/rust-port-acceptance-matrix.json"
+        "research/receipts/xcii779-todo-split-index-lint.md"
       ],
-      "callers_total": 29,
+      "callers_total": 30,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -8130,6 +8166,7 @@
         "research/fixtures/linear-bounds/cases.json",
         "research/receipts/t11_123_9-fwd-linear-certificate.md",
         "research/receipts/t11_126_8-architectural-doctrine.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii756-linear-bound-cert-results.json",
         "research/receipts/xcii756-linear-bound-cert.md",
@@ -8142,7 +8179,7 @@
         "tests/test_linear_bound_cert.py",
         "tools/doctrine_progress.py"
       ],
-      "callers_total": 18,
+      "callers_total": 19,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -8206,6 +8243,7 @@
         "research/axis-a/lifecycle-perf-receipt.md",
         "research/axis-a/marginal-cost.md",
         "research/experiments/xcii766/checks.txt",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/xcii688-marginal-cost-metric.md",
         "research/receipts/xcii689-typed-cmadd-operators.md",
@@ -8221,10 +8259,9 @@
         "research/receipts/xcii707-adx-carry-graph.md",
         "research/receipts/xcii708-rsa-compact-certificate-plan.md",
         "research/receipts/xcii709-oom-editor-scope-cargo-guard.md",
-        "research/receipts/xcii711-ai-api-capability-exposure.md",
-        "research/receipts/xcii712-amontsqr-production-generalisation.md"
+        "research/receipts/xcii711-ai-api-capability-exposure.md"
       ],
-      "callers_total": 74,
+      "callers_total": 75,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -8255,18 +8292,18 @@
         "research/receipts/t11_126_4-mathematical-transactions.md",
         "research/receipts/t11_126_6-failed-construction-scaling.md",
         "research/receipts/t11_126_8-architectural-doctrine.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
+        "research/receipts/t11_135_2_3_suite_fixes_and_parity.md",
         "research/receipts/xcii757-math-state-snapshots-with-trust-fence.md",
         "research/receipts/xcii769-permanent-adversarial-corpus.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "research/todo-archive/T11.118.md",
         "src/tools/doctrine_progress.rs",
-        "src/tools/math_state_snapshot.rs",
-        "src/tools/redteam_corpus.rs",
-        "tests/t11_131_8e_batch/math_state_snapshot.rs"
+        "src/tools/math_state_snapshot.rs"
       ],
-      "callers_total": 23,
+      "callers_total": 25,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -8293,6 +8330,7 @@
         "research/doctrine-progress.md",
         "research/receipts/t11_126_4-mathematical-transactions.md",
         "research/receipts/t11_126_8-architectural-doctrine.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
@@ -8306,7 +8344,7 @@
         "tests/test_mathematical_transaction.py",
         "tools/doctrine_progress.py"
       ],
-      "callers_total": 18,
+      "callers_total": 19,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -10016,6 +10054,7 @@
         "research/receipts/t11_130-measurements/cli-coverage-html-source.json",
         "research/receipts/t11_130-measurements/cli-coverage.json",
         "research/receipts/t11_130-rust-cli-observability.md",
+        "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/t11_133_4-measurements/cli-coverage-pagination-artifact.json",
         "research/receipts/t11_133_9-measurements/cli-coverage-arithmetic-family.json",
@@ -10023,10 +10062,9 @@
         "research/receipts/t11_133_9-measurements/cli-coverage-opportunities.json",
         "research/receipts/t11_133_9-measurements/cli-coverage-opportunities.txt",
         "research/receipts/xcii496-supersession.md",
-        "research/receipts/xcii497-reconcile-evidence.md",
-        "research/receipts/xcii711-ai-api-capability-exposure.md"
+        "research/receipts/xcii497-reconcile-evidence.md"
       ],
-      "callers_total": 35,
+      "callers_total": 36,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",

@@ -429,8 +429,6 @@ fn word_linearisation_structural() {
     assert_eq!(s.text.matches("(* BEGIN FWD_WORD_STANDALONE *)").count(), 1);
     assert_eq!(s.text.matches("(* END FWD_WORD_STANDALONE *)").count(), 1);
     for rule in [
-        "FWD_WC_TEL_2",
-        "FWD_WC_TEL_3",
         "FWD_VAL_WORD_NOT_ZERO",
         "FWD_VAL_WORD_NOT_CONST",
         "FWD_VAL_WORD_AND_BINARY",
@@ -459,6 +457,50 @@ fn word_linearisation_structural() {
     assert!(s.text.contains("FWD_SPLIT_LIMIT"));
     assert!(s.text.contains("FWD_WORD_OP_REFUSED"));
     assert!(s.text.contains("FWD_UNCERTIFIABLE_ATOM"));
+
+    // Behavioural assertions (not identifier presence for the hand-written
+    // telescopes): the generic binary-atom elimination exists with bounded
+    // caps, is used by the bridge, and contains no target/modulus/atom
+    // special cases. Short chains are covered by the selftest driver below.
+    for token in [
+        "let fwd_elim_max_columns =",
+        "let fwd_elim_max_rows =",
+        "let fwd_elim_max_added =",
+        "let fwd_elim_max_total_rows =",
+        "let fwd_elim_max_rounds =",
+        "let fwd_elim_normalize_row",
+        "let fwd_eliminate_binary_rows",
+        "FWD_ELIM_MUL_CANCEL",
+    ] {
+        assert!(s.word_code.contains(token), "word code missing {token}");
+    }
+    let elim_start = s
+        .word_code
+        .find("let fwd_eliminate_binary_rows")
+        .expect("generic elimination present");
+    let elimination = &s.word_code[elim_start..];
+    for forbidden in ["tomont", "p384", "p_384", "carry_s", "385", "bignum"] {
+        assert!(
+            !elimination.to_lowercase().contains(forbidden),
+            "generic elimination contains target/modulus special case {forbidden}"
+        );
+    }
+    assert!(s
+        .text
+        .contains("fwd_eliminate_binary_rows ~max_added:budget"));
+    let driver = read("tests/bridge_fwd_cert_selftest_driver.ml");
+    for token in [
+        "for n = 2 to 9 do check_chain kind n with_select done",
+        "[\"add\"; \"sub\"]",
+        "chain: %s n=%d %s",
+        " elimination status",
+        " derived row target columns zero",
+        "fwd_eliminate_binary_rows rows targets",
+        "fwd_eliminate_binary_rows ~max_added",
+        "elim: scaled rows normalize to primitive row",
+    ] {
+        assert!(driver.contains(token), "selftest driver missing {token}");
+    }
 }
 
 #[test]
@@ -521,7 +563,6 @@ fn selftest_assets() {
         "decide: 3*x=y",
         "decide: non-binary range",
         "decide: 2*x=1 is infeasible",
-        "FWD_WC_TEL_2",
         "FWD_VAL_WORD_NOT_CONST",
         "FWD_VAL_WORD_AND_BINARY",
         "FWD_MASK_AND_EQ",

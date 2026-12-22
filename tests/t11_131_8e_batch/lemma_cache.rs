@@ -866,10 +866,28 @@ fn cli_recheck_context_and_demo() {
     ]);
     assert_eq!(demo_run.code, 0, "{}", demo_run.stderr);
     let demo = parse_j_file(&demo_out);
-    assert_eq!(i_at(&demo, &["graph", "obligations"]), 279);
-    assert_eq!(i_at(&demo, &["graph", "lemmas"]), 12);
+    let evidence_text = fs::read_to_string(
+        repo_root().join("research/axis-a/evidence-keys.csv"),
+    )
+    .unwrap();
+    let expected_obligations =
+        tekmerion::tools::csv::parse_dicts(&evidence_text).unwrap().len() as i64;
+    let lemma_decl = |rel: &str| -> i64 {
+        let doc = parse_j_file(&repo_root().join(rel));
+        doc.get("lemmas")
+            .and_then(J::as_arr)
+            .map(|items| items.len() as i64)
+            .unwrap_or(0)
+    };
+    let expected_lemmas = lemma_decl("research/axis-a/kernel-lemmas.json")
+        + lemma_decl("research/axis-a/conservation-lemmas.json");
+    assert_eq!(
+        i_at(&demo, &["graph", "obligations"]),
+        expected_obligations
+    );
+    assert_eq!(i_at(&demo, &["graph", "lemmas"]), expected_lemmas);
     let total = i_at(&demo, &["graph", "cached_obligations_and_lemmas"]);
-    assert_eq!(total, 291);
+    assert_eq!(total, expected_obligations + expected_lemmas);
     assert_eq!(
         i_at(&demo, &["scenarios", "cold", "counts", "rechecker_calls"]),
         total

@@ -1,0 +1,141 @@
+failures:
+
+---- dsfb_discovery::manifest_has_the_expected_population stdout ----
+
+thread 'dsfb_discovery::manifest_has_the_expected_population' (2840230) panicked at tests/t11_131_8e_batch/dsfb_discovery.rs:450:13:
+assertion `left == right` failed
+  left: Some("checked")
+ right: Some("emitted-unchecked")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- failure_store::real_records_are_reproducible_and_content_addressed stdout ----
+
+thread 'failure_store::real_records_are_reproducible_and_content_addressed' (2840258) panicked at tests/t11_131_8e_batch/failure_store.rs:834:5:
+assertion `left == right` failed
+  left: {"05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc", "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256", "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83", "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6", "5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973", "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e", "78bff674fbe4bf07c87a6c68eac050c57cdb72bad621e47cda2072746281c99a", "9faf404b6d7c1ca318432ab50160e0362cb66e1463feffe7bb94d4ca5a679f43", "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a", "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068"}
+ right: {"05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc", "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256", "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83", "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6", "5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973", "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e", "90ad1a7542b5945615b037707bbd3544c135fa9aaae92fb98eb56fe49710f24d", "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a", "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068", "fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69"}
+
+---- instruction_sim_cache::effect_cache_hit_miss_and_decode_once stdout ----
+
+thread 'instruction_sim_cache::effect_cache_hit_miss_and_decode_once' (2840301) panicked at tests/t11_131_8e_batch/instruction_sim_cache.rs:147:5:
+assertion `left == right` failed
+  left: "{\"arch\":\"arm\",\"control_flow\":false,\"effect_chain_sha256\":\"8149c9db79080d7bead4434680e96ce6715f7da31c6cf65cffb4e00cfdee1f88\",\"flags\":null,\"memory\":\"initial\",\"registers\":{\"x12\":\"1ecbb22253b9b0259d7cd3a572d0537129b3a12dc652511bd9e33cb96556dba2\"},\"step\":2}"
+ right: "{\"arch\":\"arm\",\"control_flow\":false,\"effect_chain_sha256\":\"ac5069e19f042f744372a64f085020f9ea49d1f3b48166c394b943a17e7a7ec6\",\"flags\":null,\"memory\":\"initial\",\"registers\":{\"x0\":\"cc8e1c666b0543659ac527160482e1df1e10a10e1edeee5422b5fa25402aaff0\",\"x12\":\"84c57ac5633833894f5c56da26840745c12f5706e73666dc653b842fa5021c86\"},\"step\":2}"
+
+---- instruction_sim_cache::sealed_policy_refuses_cross_task_and_prohibited_reuse stdout ----
+
+thread 'instruction_sim_cache::sealed_policy_refuses_cross_task_and_prohibited_reuse' (2840307) panicked at tests/t11_131_8e_batch/instruction_sim_cache.rs:433:69:
+called `Result::unwrap()` on an `Err` value: Os { code: 13, kind: PermissionDenied, message: "Permission denied" }
+
+---- lemma_cache::sealed_policy_refuses_cross_task_and_dev_entries stdout ----
+
+thread 'lemma_cache::sealed_policy_refuses_cross_task_and_dev_entries' (2840324) panicked at tests/t11_131_8e_batch/lemma_cache.rs:529:51:
+called `Result::unwrap()` on an `Err` value: Os { code: 13, kind: PermissionDenied, message: "Permission denied" }
+
+---- marginal_cost::bad_hand_choices_digest_fails_closed stdout ----
+
+thread 'marginal_cost::bad_hand_choices_digest_fails_closed' (2840413) panicked at tests/t11_131_8e_batch/marginal_cost.rs:639:5:
+marginal_cost: unrecognized arguments: marginal_cost
+
+
+---- marginal_cost::committed_artifacts_are_fresh_and_deterministic stdout ----
+
+thread 'marginal_cost::committed_artifacts_are_fresh_and_deterministic' (2840429) panicked at tests/t11_131_8e_batch/marginal_cost.rs:651:5:
+assertion `left == right` failed: marginal_cost: unrecognized arguments: marginal_cost
+
+  left: 2
+ right: 0
+
+---- marginal_cost::fixture_metric_is_derived_not_hand_entered stdout ----
+
+thread 'marginal_cost::fixture_metric_is_derived_not_hand_entered' (2840524) panicked at tests/t11_131_8e_batch/marginal_cost.rs:432:5:
+assertion `left == right` failed: marginal_cost: unrecognized arguments: marginal_cost
+
+  left: 2
+ right: 0
+
+---- math_state_snapshot::create_content_addressed_immutable_layers stdout ----
+
+thread 'math_state_snapshot::create_content_addressed_immutable_layers' (2840781) panicked at tests/t11_131_8e_batch/math_state_snapshot.rs:378:5:
+assertion `left == right` failed
+  left: Some(Obj([("axioms", Int(3)), ("axioms_sha256", Str("accf77f56e8d9b5c831e4f386f5bd9ee17ca6d39574b03a722bc04cf19443544")), ("constants", Int(128)), ("constants_sha256", Str("f2bdf91830ce70334d63259ea13d9b53c768a4bec1898a95129fbee2cd572dad")), ("definitions", Int(64)), ("definitions_table_digest", Str("71f3993107b5df9a46152de88eb6c715ea2e348fc4154d4bea594810304a3827"))]))
+ right: Some(Obj([("constants", Int(128)), ("axioms", Int(3)), ("definitions", Int(64)), ("constants_sha256", Str("f2bdf91830ce70334d63259ea13d9b53c768a4bec1898a95129fbee2cd572dad")), ("axioms_sha256", Str("accf77f56e8d9b5c831e4f386f5bd9ee17ca6d39574b03a722bc04cf19443544")), ("definitions_table_digest", Str("71f3993107b5df9a46152de88eb6c715ea2e348fc4154d4bea594810304a3827"))]))
+
+---- math_state_snapshot::merge_disjoint_changes_and_requires stdout ----
+
+thread 'math_state_snapshot::merge_disjoint_changes_and_requires' (2840835) panicked at tests/t11_131_8e_batch/math_state_snapshot.rs:1311:5:
+assertion `left == right` failed
+  left: Some(Arr([Obj([("digest", Str("b752ae551f60d62f2a420cf1b3fdccbe69585d4d9016cc7f9ca964d8633e7669")), ("name", Str("A"))])]))
+ right: Some(Arr([Obj([("name", Str("A")), ("digest", Str("b752ae551f60d62f2a420cf1b3fdccbe69585d4d9016cc7f9ca964d8633e7669"))])]))
+
+---- math_state_snapshot::restore_verifies_and_records_kernel_fingerprint stdout ----
+
+thread 'math_state_snapshot::restore_verifies_and_records_kernel_fingerprint' (2840865) panicked at tests/t11_131_8e_batch/math_state_snapshot.rs:675:5:
+assertion `left == right` failed
+  left: Some(Obj([("axioms", Int(3)), ("axioms_sha256", Str("accf77f56e8d9b5c831e4f386f5bd9ee17ca6d39574b03a722bc04cf19443544")), ("constants", Int(128)), ("constants_sha256", Str("f2bdf91830ce70334d63259ea13d9b53c768a4bec1898a95129fbee2cd572dad")), ("definitions", Int(64)), ("definitions_table_digest", Str("71f3993107b5df9a46152de88eb6c715ea2e348fc4154d4bea594810304a3827"))]))
+ right: Some(Obj([("constants", Int(128)), ("axioms", Int(3)), ("definitions", Int(64)), ("constants_sha256", Str("f2bdf91830ce70334d63259ea13d9b53c768a4bec1898a95129fbee2cd572dad")), ("axioms_sha256", Str("accf77f56e8d9b5c831e4f386f5bd9ee17ca6d39574b03a722bc04cf19443544")), ("definitions_table_digest", Str("71f3993107b5df9a46152de88eb6c715ea2e348fc4154d4bea594810304a3827"))]))
+
+---- math_state_snapshot::inherited_fd_refused_and_os_fd_detection stdout ----
+
+thread 'math_state_snapshot::inherited_fd_refused_and_os_fd_detection' (2840795) panicked at tests/t11_131_8e_batch/math_state_snapshot.rs:1928:5:
+assertion `left == right` failed
+  left: [0, 1, 2, 89, 97, 98, 120, 121]
+ right: [0, 1, 2]
+
+---- research_scheduler::capability_mapping_totals_reconcile stdout ----
+
+thread 'research_scheduler::capability_mapping_totals_reconcile' (2840919) panicked at tests/t11_131_8e_batch/research_scheduler.rs:402:5:
+assertion `left == right` failed
+  left: 618
+ right: 641
+
+---- research_scheduler::counts_sum_to_642_and_match_summary stdout ----
+
+thread 'research_scheduler::counts_sum_to_642_and_match_summary' (2840924) panicked at tests/t11_131_8e_batch/research_scheduler.rs:137:5:
+assertion `left == right` failed
+  left: 619
+ right: 642
+
+---- research_scheduler::counts_reconcile_with_scheduler stdout ----
+
+thread 'research_scheduler::counts_reconcile_with_scheduler' (2840923) panicked at tests/t11_131_8e_batch/research_scheduler.rs:974:5:
+assertion `left == right` failed
+  left: 619
+ right: 642
+
+---- todo_tracker::real_duplicate_decisions_cover_every_duplicate stdout ----
+
+thread 'todo_tracker::real_duplicate_decisions_cover_every_duplicate' (2841174) panicked at tests/t11_131_8e_batch/todo_tracker.rs:860:5:
+assertion `left == right` failed
+  left: 0
+ right: 47
+
+---- incremental_dsfb::tampered_certificate_is_rejected_by_independent_verifier stdout ----
+
+thread 'incremental_dsfb::tampered_certificate_is_rejected_by_independent_verifier' (2840282) panicked at tests/t11_131_8e_batch/incremental_dsfb.rs:564:45:
+integer coeff: ParseIntError { kind: PosOverflow }
+
+
+failures:
+    dsfb_discovery::manifest_has_the_expected_population
+    failure_store::real_records_are_reproducible_and_content_addressed
+    incremental_dsfb::tampered_certificate_is_rejected_by_independent_verifier
+    instruction_sim_cache::effect_cache_hit_miss_and_decode_once
+    instruction_sim_cache::sealed_policy_refuses_cross_task_and_prohibited_reuse
+    lemma_cache::sealed_policy_refuses_cross_task_and_dev_entries
+    marginal_cost::bad_hand_choices_digest_fails_closed
+    marginal_cost::committed_artifacts_are_fresh_and_deterministic
+    marginal_cost::fixture_metric_is_derived_not_hand_entered
+    math_state_snapshot::create_content_addressed_immutable_layers
+    math_state_snapshot::inherited_fd_refused_and_os_fd_detection
+    math_state_snapshot::merge_disjoint_changes_and_requires
+    math_state_snapshot::restore_verifies_and_records_kernel_fingerprint
+    research_scheduler::capability_mapping_totals_reconcile
+    research_scheduler::counts_reconcile_with_scheduler
+    research_scheduler::counts_sum_to_642_and_match_summary
+    todo_tracker::real_duplicate_decisions_cover_every_duplicate
+
+test result: FAILED. 231 passed; 17 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.97s
+
+error: test failed, to rerun pass `--test t11_131_8e_python_test_batch`
+cap.sh: group=2840171 rc=101 sampled_group_peak_rss_kb=383040 max_process_vmhwm_kb=291820 elapsed_s=4.095

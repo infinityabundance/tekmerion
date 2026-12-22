@@ -179,6 +179,63 @@ fn selftest_all_checks_and_determinism() {
 }
 
 #[test]
+fn max_active_never_exceeds_limit_under_any_scheduling() {
+    let tmp = TempDir::new("bp-max-active");
+    let path = tmp.path().join("blocks4.system");
+    write_system(&path, 4);
+    for workers in [1i64, 2, 4] {
+        for stagger in [None, Some("100"), Some("2000")] {
+            let mut args = vec![
+                "solve".to_string(),
+                path.to_string_lossy().into_owned(),
+                "--mode".into(),
+                "blocks-parallel".into(),
+                "--workers".into(),
+                workers.to_string(),
+            ];
+            if let Some(value) = stagger {
+                args.push("--stagger-test".into());
+                args.push(value.into());
+            }
+            args.push("--json".into());
+            let argv: Vec<&str> = args.iter().map(String::as_str).collect();
+            let data = run_json(&argv);
+            let max_active = j_i64(&data, &["pool", "max_active"]);
+            assert!(max_active >= 1, "workers={workers} stagger={stagger:?}");
+            assert!(
+                max_active <= workers,
+                "workers={workers} stagger={stagger:?} max_active={max_active}"
+            );
+            assert!(j_i64(&data, &["pool", "spawned_workers"]) <= workers);
+        }
+    }
+    // The explicit test hook publishes deterministic reverse order; the
+    // selftest remains byte-deterministic across repeated runs.
+    let first = run_tool(&["selftest", "--json"]);
+    let second = run_tool(&["selftest", "--json"]);
+    assert_eq!(first.code, 0, "{}", first.stderr);
+    assert_eq!(first.stdout, second.stdout);
+    let staggered = run_json(&[
+        "solve",
+        path.to_str().unwrap(),
+        "--mode",
+        "blocks-parallel",
+        "--workers",
+        "4",
+        "--stagger-test",
+        "300",
+        "--json",
+    ]);
+    let order: Vec<i64> = j_arr(&staggered, &["pool", "completion_order"])
+        .iter()
+        .map(|v| v.as_i64().unwrap())
+        .collect();
+    let mut sorted = order.clone();
+    sorted.sort();
+    assert_ne!(order, sorted);
+}
+
+#[test]
 fn plan_bounds_clamp_and_fail_closed() {
     for (workers, expected) in [(1i64, 1i64), (2, 2), (4, 4), (99, 4)] {
         let w = workers.to_string();

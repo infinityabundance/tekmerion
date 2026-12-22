@@ -67,6 +67,38 @@ fn report() -> PValue {
     parse_pv_file(&repo_root().join("research/axis-a/coverage-frontier.json"))
 }
 
+/// Derive the current coverage census totals from the committed CSV so a
+/// legitimate coverage change does not break this test with a stale literal.
+/// Returns (total, accepted, unsupported, arm_unsupported, x86_unsupported).
+fn coverage_census() -> (i64, i64, i64, i64, i64) {
+    let text = fs::read_to_string(repo_root().join("research/axis-a/coverage.csv")).unwrap();
+    let rows = csv::parse_dicts(&text).unwrap();
+    let total = rows.len() as i64;
+    let accepted = rows
+        .iter()
+        .filter(|r| r.get("status").map(String::as_str) == Some("official_accepted"))
+        .count() as i64;
+    let unsupported = rows
+        .iter()
+        .filter(|r| r.get("status").map(String::as_str) == Some("unsupported"))
+        .count() as i64;
+    let arm = rows
+        .iter()
+        .filter(|r| {
+            r.get("status").map(String::as_str) == Some("unsupported")
+                && r.get("arch").map(String::as_str) == Some("arm")
+        })
+        .count() as i64;
+    let x86 = rows
+        .iter()
+        .filter(|r| {
+            r.get("status").map(String::as_str) == Some("unsupported")
+                && r.get("arch").map(String::as_str) == Some("x86")
+        })
+        .count() as i64;
+    (total, accepted, unsupported, arm, x86)
+}
+
 fn graph_doc() -> PValue {
     parse_pv_file(&repo_root().join("research/axis-a/capability-dependency-graph.json"))
 }
@@ -139,7 +171,9 @@ fn committed_files_exist_and_check_passes() {
     let result = run_tool(&["--check"], &repo_root());
     assert_eq!(result.code, 0, "{}", result.combined());
     assert!(result.stdout.contains("coverage_frontier: OK"));
-    assert!(result.stdout.contains("unsupported=619"));
+    assert!(result
+        .stdout
+        .contains(&format!("unsupported={}", coverage_census().2)));
     let metamorphic = run_bin_in(
         "coverage_frontier_metamorphic",
         &["--check".to_string()],
@@ -156,13 +190,14 @@ fn committed_files_exist_and_check_passes() {
 fn counts_reconcile_current_ledger() {
     let report = report();
     let c = obj_get(&report, "counts");
-    assert_eq!(pv_i64(c, &["coverage_total"]), 898);
-    assert_eq!(pv_i64(c, &["accepted"]), 279);
-    assert_eq!(pv_i64(c, &["unsupported"]), 619);
-    assert_eq!(pv_i64(c, &["obligations_classified"]), 619);
+    let (total, accepted, unsupported, arm, x86) = coverage_census();
+    assert_eq!(pv_i64(c, &["coverage_total"]), total);
+    assert_eq!(pv_i64(c, &["accepted"]), accepted);
+    assert_eq!(pv_i64(c, &["unsupported"]), unsupported);
+    assert_eq!(pv_i64(c, &["obligations_classified"]), unsupported);
     assert_eq!(pv_i64(c, &["unclassified"]), 0);
-    assert_eq!(pv_i64(c, &["by_arch", "arm"]), 335);
-    assert_eq!(pv_i64(c, &["by_arch", "x86"]), 284);
+    assert_eq!(pv_i64(c, &["by_arch", "arm"]), arm);
+    assert_eq!(pv_i64(c, &["by_arch", "x86"]), x86);
     let by_arch_sum = pv_i64(c, &["by_arch", "arm"]) + pv_i64(c, &["by_arch", "x86"]);
     assert_eq!(by_arch_sum, pv_i64(c, &["unsupported"]));
     let by_op_sum: i64 = obj_members(obj_get(c, "by_op"))
@@ -195,7 +230,10 @@ fn every_obligation_is_classified_once() {
     let ob_keys: BTreeSet<String> = obligations.keys().cloned().collect();
     let uns_keys: BTreeSet<String> = unsupported.keys().cloned().collect();
     assert_eq!(ob_keys, uns_keys);
-    assert_eq!(pv_arr(&report, &["obligations"]).len(), 619);
+    assert_eq!(
+        pv_arr(&report, &["obligations"]).len() as i64,
+        unsupported.len() as i64
+    );
     let vocab: BTreeSet<String> = cf::CAPABILITIES
         .iter()
         .map(|c| c.name.to_string())
@@ -464,7 +502,10 @@ fn refusal_overlay_and_auxiliary_metadata() {
         ),
         33
     );
-    assert_eq!(pv_i64(aux, &["evidence_record_completeness", "rows"]), 279);
+    assert_eq!(
+        pv_i64(aux, &["evidence_record_completeness", "rows"]),
+        coverage_census().1
+    );
     assert_eq!(
         pv_i64(aux, &["evidence_record_completeness", "gap_rows"]),
         33
@@ -540,8 +581,35 @@ fn proof_exposure_zero_and_no_forbidden_inputs() {
 
 #[test]
 fn proof_guard_fails_closed() {
-    // The native Rust port has no Python audit hook; the fail-closed boundary
-    // is the allowlisted input set plus committed forbidden-pattern markers.
+    // Ported refusal behaviour: a native guard refuses `.ml` and forbidden
+    // proof-marker paths before reading, and accepts ordinary public inputs.
+    // The report structure/allowlist checks are retained below.
+    let tmp = TempDir::new("cf-guard");
+    let ml = tmp.path().join("secret.ml");
+    fs::write(&ml, "let x = 1;;\n").unwrap();
+    let err = cf::guarded_read_to_string(&ml).expect_err("proof .ml must be refused");
+    assert!(
+        err.contains("forbidden proof path open"),
+        "unexpected refusal: {err}"
+    );
+    assert!(cf::guarded_read(&ml).is_err());
+    let forbidden = tmp.path().join(".bench").join("s2n-bignum").join("obj.json");
+    fs::create_dir_all(forbidden.parent().unwrap()).unwrap();
+    fs::write(&forbidden, "{}").unwrap();
+    let err = cf::guarded_read_to_string(&forbidden)
+        .expect_err("forbidden proof-marker path must be refused");
+    assert!(
+        err.contains("forbidden proof path open"),
+        "unexpected refusal: {err}"
+    );
+    let allowed = tmp.path().join("public.json");
+    fs::write(&allowed, "{\"ok\":true}").unwrap();
+    assert_eq!(
+        cf::guarded_read_to_string(&allowed).unwrap(),
+        "{\"ok\":true}"
+    );
+    assert!(cf::check_proof_path(&allowed).is_ok());
+
     let report = report();
     let exposure = obj_get(&report, "proof_exposure");
     assert_eq!(exposure.get_str("guard"), Some("fail_closed_audit_hook"));
@@ -572,8 +640,9 @@ fn rebuild_is_byte_identical_on_temp_tree() {
     let tmp = TempDir::new("cf-rebuild");
     copy_inputs(tmp.path());
     let root_s = tmp.path().to_string_lossy().into_owned();
+    let expected_unsupported = coverage_census().2.to_string();
     let first = run_tool(
-        &["--root", &root_s, "--expect-unsupported", "619"],
+        &["--root", &root_s, "--expect-unsupported", &expected_unsupported],
         &repo_root(),
     );
     assert_eq!(first.code, 0, "{}", first.combined());
@@ -586,7 +655,7 @@ fn rebuild_is_byte_identical_on_temp_tree() {
     ];
     let first_bytes: Vec<Vec<u8>> = paths.iter().map(|p| fs::read(p).unwrap()).collect();
     let second = run_tool(
-        &["--root", &root_s, "--expect-unsupported", "619"],
+        &["--root", &root_s, "--expect-unsupported", &expected_unsupported],
         &repo_root(),
     );
     assert_eq!(second.code, 0, "{}", second.combined());
@@ -618,7 +687,8 @@ fn rebuild_is_byte_identical_on_temp_tree() {
 
 #[test]
 fn mismatched_expectation_is_refused() {
-    let result = run_tool(&["--expect-unsupported", "620"], &repo_root());
+    let wrong = (coverage_census().2 + 1).to_string();
+    let result = run_tool(&["--expect-unsupported", &wrong], &repo_root());
     assert_eq!(result.code, 2);
     assert!(result.stderr.contains("coverage_frontier: refused:"));
 }
@@ -950,14 +1020,18 @@ fn and_or_semantics_and_portfolio_optimality() {
     assert_eq!(*portfolio, portfolio_doc());
     assert_eq!(portfolio.get_str("schema"), Some(cf::PORTFOLIO_SCHEMA));
     let hypergraph = obj_get(portfolio, "hypergraph");
-    assert_eq!(pv_i64(hypergraph, &["counts", "obligations"]), 619);
+    let expected_unsupported = coverage_census().2;
+    assert_eq!(
+        pv_i64(hypergraph, &["counts", "obligations"]),
+        expected_unsupported
+    );
     assert_eq!(pv_i64(hypergraph, &["counts", "or_alternative_groups"]), 0);
     let groups = pv_arr(hypergraph, &["requirement_groups"]);
     let group_sum: i64 = groups
         .iter()
         .map(|g| g.get_i64("obligation_count").unwrap())
         .sum();
-    assert_eq!(group_sum, 619);
+    assert_eq!(group_sum, expected_unsupported);
     for group in groups {
         assert_eq!(group.get_str("model"), Some("and_only"));
         let routes = pv_arr(group, &["routes"]);

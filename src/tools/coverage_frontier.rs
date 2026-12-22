@@ -287,11 +287,48 @@ fn frac_from_pv_num(v: &PValue) -> Option<Frac> {
 // generic helpers and regex
 // ---------------------------------------------------------------------------
 
+pub const FORBIDDEN_PROOF_MARKERS: [&str; 4] = [
+    "/proofs/",
+    "/.bench/s2n-bignum/",
+    "/.bench/ml_files/",
+    "/.bench/toplevel-thms/",
+];
+
+/// Fail-closed proof-path guard mirroring the Python prototype's
+/// `_proof_open_hook`. Any `.ml` file or forbidden proof marker is refused
+/// before a read is attempted.
+pub fn check_proof_path(path: &Path) -> Result<(), String> {
+    let normalized = path.to_string_lossy().replace('\\', "/");
+    if normalized.ends_with(".ml")
+        || FORBIDDEN_PROOF_MARKERS
+            .iter()
+            .any(|marker| normalized.contains(marker))
+    {
+        return Err(format!(
+            "coverage_frontier: forbidden proof path open: {}",
+            path.display()
+        ));
+    }
+    Ok(())
+}
+
+/// Read bytes only after the proof-path guard accepts the path.
+pub fn guarded_read(path: &Path) -> Result<Vec<u8>, String> {
+    check_proof_path(path)?;
+    fs::read(path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Read text only after the proof-path guard accepts the path.
+pub fn guarded_read_to_string(path: &Path) -> Result<String, String> {
+    check_proof_path(path)?;
+    fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
 fn read_json(path: &Path) -> Result<PValue, String> {
     if !path.is_file() {
         return Err(format!("missing input file: {}", path.display()));
     }
-    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let text = guarded_read_to_string(path)?;
     read_json_str_py(&text).map_err(|e| format!("invalid JSON in {}: {e}", path.display()))
 }
 
@@ -299,7 +336,7 @@ fn csv_rows(path: &Path) -> Result<Vec<BTreeMap<String, String>>, String> {
     if !path.is_file() {
         return Err(format!("missing input file: {}", path.display()));
     }
-    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let text = guarded_read_to_string(path)?;
     let records = crate::tools::csv::parse(&text)?;
     let Some((header, body)) = records.split_first() else { return Ok(Vec::new()); };
     let mut out = Vec::new();
@@ -319,7 +356,7 @@ fn csv_rows_with_lines(path: &Path) -> Result<Vec<(BTreeMap<String, String>, i64
 }
 
 fn json_field_line(path: &Path, task: &str, field_key: &str) -> Result<i64, String> {
-    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let text = guarded_read_to_string(path)?;
     let lines: Vec<&str> = crate::tools::gov_util::splitlines_py(&text);
     let mut start = None;
     for (i, line) in lines.iter().enumerate() {
@@ -478,7 +515,7 @@ pub fn collect_input_paths(root: &Path) -> Result<Vec<String>, String> {
         let Some(expected_sha) = expected_sha else {
             return Err(format!("missing sha256 for measured receipt {rel}"));
         };
-        let raw = fs::read(&rp).map_err(|e| format!("{}: {e}", rp.display()))?;
+        let raw = guarded_read(&rp)?;
         let actual = sha256_bytes(&raw);
         if actual != expected_sha {
             return Err(format!(
@@ -549,7 +586,7 @@ fn load_public_moduli(root: &Path) -> Result<PValue, String> {
             ]),
         ));
     }
-    let raw = fs::read(&path).map_err(|e| e.to_string())?;
+    let raw = guarded_read(&path)?;
     Ok(obj(vec![
         ("source", PValue::str(PUBLIC_MODULI_REL)),
         ("sha256", PValue::Str(sha256_bytes(&raw))),
@@ -962,7 +999,7 @@ struct ReceiptBlock {
 }
 
 fn parse_receipt_marker_blocks(path: &Path) -> Result<Vec<ReceiptBlock>, String> {
-    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let text = guarded_read_to_string(path)?;
     let lines = crate::tools::gov_util::splitlines_py(&text);
     let start_marker = "<!-- TEKMERION_HARNESS_SESSIONS -->";
     let end_marker = "<!-- END TEKMERION_HARNESS_SESSIONS -->";
@@ -1045,7 +1082,7 @@ fn load_observation_evidence(root: &Path, unsupported_tasks: &BTreeSet<String>) 
             inc(&mut failure_kind_counts, &sig.failure_kind);
             if let Some(shape) = &sig.parsed_shape { inc(&mut parsed_shape_counts, shape); }
         }
-        let raw = fs::read(&path).map_err(|e| e.to_string())?;
+        let raw = guarded_read(&path)?;
         source_records.push(obj(vec![
             ("path", PValue::Str(rel)),
             ("sha256", PValue::Str(sha256_bytes(&raw))),
@@ -1110,7 +1147,7 @@ fn load_construction_records(root: &Path) -> Result<ConstructionData, String> {
         let items = hand_choices.get("items").and_then(PValue::as_arr);
         let items_len = items.map(|a| PValue::Int(a.len() as i64)).unwrap_or(PValue::Null);
         let line = json_field_line(&path, &task_s, "task")?;
-        let raw = fs::read(&path).map_err(|e| e.to_string())?;
+        let raw = guarded_read(&path)?;
         let sha = sha256_bytes(&raw);
         let bytes = raw.len() as i64;
         let method = doc.get("method").cloned().unwrap_or(PValue::Null);
@@ -1177,7 +1214,7 @@ fn load_level4_calibration(
         }
         let path = root.join(&rel);
         if !path.is_file() { return Err(format!("missing referenced measured receipt: {rel}")); }
-        let raw = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let raw = guarded_read(&path)?;
         let actual_sha = sha256_bytes(&raw);
         let expected_sha = entry.get_str("sha256");
         if expected_sha != Some(actual_sha.as_str()) {
@@ -1390,7 +1427,7 @@ fn load_level4_calibration(
                 ("max", q6_pv(max_d)),
             ])
         };
-        let raw = fs::read(&path).map_err(|e| e.to_string())?;
+        let raw = guarded_read(&path)?;
         sealed_result_summaries.push(obj(vec![
             ("path", PValue::str(rel)),
             ("sha256", PValue::Str(sha256_bytes(&raw))),
@@ -1457,8 +1494,8 @@ fn load_level4_calibration(
             ("sample_count", PValue::Int(0)),
         ]))
     }).collect();
-    let mc_raw = fs::read(&mc_path).map_err(|e| e.to_string())?;
-    let attempt_raw = fs::read(&attempt_path).map_err(|e| e.to_string())?;
+    let mc_raw = guarded_read(&mc_path)?;
+    let attempt_raw = guarded_read(&attempt_path)?;
 
     let level4 = obj(vec![
         ("label", PValue::str("observed_outcome_evidence_with_heuristic_fallback")),
@@ -1867,7 +1904,7 @@ fn load_refusal_overlay(root: &Path) -> Result<(BTreeMap<String, PValue>, PValue
         let path = root.join(rel);
         let doc = read_json(&path)?;
         let tasks: Vec<PValue> = doc.get("tasks").and_then(PValue::as_arr).map(|a| a.to_vec()).unwrap_or_default();
-        let raw = fs::read(&path).map_err(|e| e.to_string())?;
+        let raw = guarded_read(&path)?;
         source_records.push(obj(vec![
             ("path", PValue::str(rel)),
             ("sha256", PValue::Str(sha256_bytes(&raw))),
@@ -1899,7 +1936,7 @@ fn load_refusal_overlay(root: &Path) -> Result<(BTreeMap<String, PValue>, PValue
         let path = root.join(rel);
         let rows_with = csv_rows_with_lines(&path)?;
         let rows: Vec<_> = rows_with.iter().map(|(r, _)| r.clone()).collect();
-        let raw = fs::read(&path).map_err(|e| e.to_string())?;
+        let raw = guarded_read(&path)?;
         source_records.push(obj(vec![
             ("path", PValue::str(rel)),
             ("sha256", PValue::Str(sha256_bytes(&raw))),
@@ -1931,7 +1968,7 @@ fn load_refusal_overlay(root: &Path) -> Result<(BTreeMap<String, PValue>, PValue
     let emission = doc.get("emission").cloned().unwrap_or_else(|| obj(vec![]));
     let refusal_line = emission.get("refusal_line").cloned().unwrap_or(PValue::Null);
     let task_val = doc.get("task").cloned().unwrap_or(PValue::Null);
-    let raw = fs::read(&reserve3_path).map_err(|e| e.to_string())?;
+    let raw = guarded_read(&reserve3_path)?;
     source_records.push(obj(vec![
         ("path", PValue::str(RESERVE3_RESULT_REL)),
         ("sha256", PValue::Str(sha256_bytes(&raw))),
@@ -2028,7 +2065,7 @@ fn load_population_metadata(root: &Path) -> Result<BTreeMap<String, PValue>, Str
                 PValue::Obj(row.into_iter().map(|(k, v)| (k, PValue::Str(v))).collect())
             }).collect())
         };
-        let raw = fs::read(&path).map_err(|e| e.to_string())?;
+        let raw = guarded_read(&path)?;
         let mut entry = obj(vec![
             ("sha256", PValue::Str(sha256_bytes(&raw))),
             ("kind", PValue::str(if is_json { "json" } else { "csv" })),
@@ -2278,13 +2315,13 @@ pub fn build_report(root: &Path) -> Result<(PValue, PValue, BTreeMap<String, PVa
     let mut input_digests: BTreeMap<String, PValue> = BTreeMap::new();
     for rel in &input_paths {
         let path = root.join(rel);
-        let raw = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let raw = guarded_read(&path)?;
         input_digests.insert(rel.clone(), obj(vec![
             ("sha256", PValue::Str(sha256_bytes(&raw))),
             ("bytes", PValue::Int(raw.len() as i64)),
         ]));
     }
-    let lattice_raw = fs::read(&lattice_path).map_err(|e| e.to_string())?;
+    let lattice_raw = guarded_read(&lattice_path)?;
     input_digests.insert(LATTICE_TOOL_REL.to_string(), obj(vec![
         ("sha256", PValue::Str(sha256_bytes(&lattice_raw))),
         ("bytes", PValue::Int(lattice_raw.len() as i64)),
@@ -2904,7 +2941,7 @@ fn build_report_rest(
 
     let proof_log_path = root.join(PROOF_LOG_REL);
     let proof_log_lines: PValue = if proof_log_path.is_file() {
-        let text = fs::read_to_string(&proof_log_path).map_err(|e| e.to_string())?;
+        let text = guarded_read_to_string(&proof_log_path)?;
         PValue::Int(text.lines().count() as i64)
     } else { PValue::Null };
 
@@ -3401,7 +3438,7 @@ fn check_outputs(root: &Path, report: &PValue, graph: &PValue, out_json: &str, o
             problems.push(format!("missing output: {}", path.display()));
             continue;
         }
-        let actual = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        let actual = guarded_read_to_string(&path)?;
         if actual != text {
             problems.push(format!("stale output: {}", path.display()));
         }

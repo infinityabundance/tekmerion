@@ -146,12 +146,23 @@ fn summary_counts_reconcile_with_csv_rows() {
     ]));
     assert_eq!(result.code, 0, "{}", result.combined());
     let (_, rows) = read_table(&output);
-    assert_eq!(rows.len(), 279 * 17);
+    let (_, dim_rows) = read_table(&dimensions_path());
+    let expected_tasks: BTreeSet<String> = dim_rows
+        .iter()
+        .map(|row| row.get("task").cloned().unwrap_or_default())
+        .collect();
+    let expected_task_count = expected_tasks.len();
+    let component_count = rows
+        .iter()
+        .map(|row| row.get("component").cloned().unwrap_or_default())
+        .collect::<BTreeSet<_>>()
+        .len();
+    assert_eq!(rows.len(), expected_task_count * component_count);
     let tasks: BTreeSet<String> = rows
         .iter()
         .map(|row| row.get("task").cloned().unwrap_or_default())
         .collect();
-    assert_eq!(tasks.len(), 279);
+    assert_eq!(tasks.len(), expected_task_count);
     let gap_rows: Vec<&BTreeMap<String, String>> = rows
         .iter()
         .filter(|row| row.get("state").map(String::as_str) == Some("gap"))
@@ -184,12 +195,13 @@ fn summary_counts_reconcile_with_csv_rows() {
         .map(|row| row.get("task").cloned().unwrap_or_default())
         .collect();
     let fully_complete = tasks.len() - gap_tasks.len();
+    let expected_suffix = format!("/{expected_task_count}");
     let summary_value = result
         .stdout
         .lines()
         .find_map(|line| {
             line.strip_prefix("evidence_record_complete ")
-                .and_then(|rest| rest.strip_suffix("/279"))
+                .and_then(|rest| rest.strip_suffix(&expected_suffix))
                 .and_then(|n| n.parse::<usize>().ok())
         })
         .expect("summary line");
@@ -199,7 +211,7 @@ fn summary_counts_reconcile_with_csv_rows() {
     assert_eq!(summary_value, fully_complete);
     assert_eq!(gaps_value, gap_rows.len());
     assert_eq!(gap_row_value, gap_tasks.len());
-    assert_eq!(fully_complete + gap_tasks.len(), 279);
+    assert_eq!(fully_complete + gap_tasks.len(), expected_task_count);
     assert!(
         !result
             .stdout

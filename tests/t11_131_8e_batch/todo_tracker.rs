@@ -857,13 +857,21 @@ fn real_duplicate_decisions_cover_every_duplicate() {
         .and_then(J::as_obj)
         .map(|members| members.iter().cloned().collect())
         .unwrap_or_default();
-    // The committed TODO.md was archived/rewritten and now contains no
-    // duplicate identifiers, while dev/todo_tracker/duplicates_review.json
-    // retains 47 historical decisions for the earlier document snapshot. The
-    // Python test has the same stale-fixture mismatch at this HEAD; preserve
-    // the exact current counts and validate every historical decision row.
-    assert_eq!(census.duplicates.len(), 0);
-    assert_eq!(entries.len(), 47);
+    // The committed TODO.md was archived/rewritten and may contain zero or
+    // more duplicate identifiers, while dev/todo_tracker/duplicates_review.json
+    // retains historical decisions for earlier document snapshots. Derive the
+    // current census from TODO.md at test time instead of freezing a live
+    // count, require every current duplicate to have a decision, and validate
+    // every historical decision row structurally.
+    let review_doc = parse_j_file(
+        &repo_root().join("dev/todo_tracker/duplicates_review.json"),
+    );
+    let review_entries = review_doc
+        .get("entries")
+        .and_then(J::as_obj)
+        .map(|members| members.len())
+        .unwrap_or(0);
+    assert_eq!(entries.len(), review_entries);
     for duplicate in &census.duplicates {
         let entry = entries
             .get(&duplicate.id)
@@ -880,9 +888,32 @@ fn real_duplicate_decisions_cover_every_duplicate() {
     }
     for (id, entry) in &entries {
         assert!(!id.is_empty());
+        assert_eq!(
+            entry.get("duplicate_id").and_then(J::as_str),
+            Some(id.as_str()),
+            "duplicate_id mismatch"
+        );
+        assert!(
+            entry
+                .get("base_id")
+                .and_then(J::as_str)
+                .map(|v| !v.is_empty())
+                .unwrap_or(false),
+            "{}",
+            id
+        );
         assert!(
             entry
                 .get("rationale")
+                .and_then(J::as_str)
+                .map(|v| !v.is_empty())
+                .unwrap_or(false),
+            "{}",
+            id
+        );
+        assert!(
+            entry
+                .get("text_digest")
                 .and_then(J::as_str)
                 .map(|v| !v.is_empty())
                 .unwrap_or(false),

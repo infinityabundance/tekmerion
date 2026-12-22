@@ -1839,7 +1839,33 @@ fn firing_control_periodic_and_fail_closed() {
     );
     let error = restore(&env, &args, Some(&mut broken), None).unwrap_err();
     assert_eq!(error.reason, "firing-control-cold-failed");
+    assert!(error.detail.contains("RuntimeError"), "{}", error.detail);
+    assert!(
+        error.detail.contains("cold replay unavailable"),
+        "{}",
+        error.detail
+    );
     assert!(broken.failed_closed);
+    let error = restore(&env, &args, Some(&mut broken), None).unwrap_err();
+    assert_eq!(error.reason, "firing-control-failed-closed");
+
+    // Explicit fail-closed contract for the default cold-replay path too: a
+    // missing snapshot is wrapped as firing-control-cold-failed and the
+    // control remains failed closed for every later check.
+    let made = env.create(&env.layers).expect("create for cold-failure check");
+    let manifest = made.get("manifest").unwrap().clone();
+    let mut default_control = mss::FiringControl::new(Some(1));
+    let missing = "0".repeat(64);
+    let error = default_control
+        .check(&env.store, &missing, &manifest, &env.layers, false)
+        .unwrap_err();
+    assert_eq!(error.reason, "firing-control-cold-failed");
+    assert!(error.detail.contains("snapshot-missing"), "{}", error.detail);
+    assert!(default_control.failed_closed);
+    let error = default_control
+        .check(&env.store, &digest, &manifest, &env.layers, false)
+        .unwrap_err();
+    assert_eq!(error.reason, "firing-control-failed-closed");
 }
 
 #[test]

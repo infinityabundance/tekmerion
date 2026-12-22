@@ -816,11 +816,30 @@ fn real_records_are_reproducible_and_content_addressed() {
 
     // The committed events predate the T11.134.5 repository-state correction
     // appended to research/receipts/xcii455-modular-close.md. That correction
-    // changes the receipt digest recorded in the two n25519 event provenance
-    // blocks (and therefore their content addresses and parent reference); all
-    // other signed content is reproduced byte-for-byte. Verify that exact
-    // relationship rather than comparing stale hashes blindly.
-    let committed_store = FailureStore::new(repo_root().join("research/failures"), Some(repo_root()));
+    // changes only the receipt digest recorded in the two n25519 event
+    // provenance blocks (and therefore their content addresses and parent
+    // reference); the original records are preserved unchanged. The erratum
+    // (research/receipts/xcii455-provenance-erratum.md) records the exact
+    // before/after digests and addresses. Assert those exact values rather
+    // than normalising the different addresses into equality.
+    const XCII455_ORIGINAL_SHA256: &str =
+        "98ce8c9de3f214a83d47eb5f8a87fe3fb78680e370b5531b7ae1754e9d9ef549";
+    const XCII455_CURRENT_SHA256: &str =
+        "518a05a797ff988ec3e10a0d6b080a7e4d1f607fce8869bd4db6c098fef89c71";
+    const XCII455_ORIGINAL_COARSE_ID: &str =
+        "90ad1a7542b5945615b037707bbd3544c135fa9aaae92fb98eb56fe49710f24d";
+    const XCII455_ORIGINAL_REFINED_ID: &str =
+        "fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69";
+    const XCII455_CURRENT_COARSE_ID: &str =
+        "9faf404b6d7c1ca318432ab50160e0362cb66e1463feffe7bb94d4ca5a679f43";
+    const XCII455_CURRENT_REFINED_ID: &str =
+        "78bff674fbe4bf07c87a6c68eac050c57cdb72bad621e47cda2072746281c99a";
+    const XCII455_COARSE_ATTEMPT: &str =
+        "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close";
+    const XCII455_REFINED_ATTEMPT: &str =
+        "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close-refined";
+    let committed_store =
+        FailureStore::new(repo_root().join("research/failures"), Some(repo_root()));
     let committed_events = committed_store.events().unwrap();
     let generated_events = store.events().unwrap();
     let attempt_map = |events: &BTreeMap<String, Json>| -> BTreeMap<String, String> {
@@ -836,46 +855,83 @@ fn real_records_are_reproducible_and_content_addressed() {
     };
     let committed_attempts = attempt_map(&committed_events);
     let generated_attempts = attempt_map(&generated_events);
-    assert_eq!(committed_attempts.len() as i64, counts.get_i64("events").unwrap());
     assert_eq!(
-        generated_attempts.keys().collect::<std::collections::BTreeSet<_>>(),
-        committed_attempts.keys().collect::<std::collections::BTreeSet<_>>()
+        committed_attempts.len() as i64,
+        counts.get_i64("events").unwrap()
+    );
+    assert_eq!(
+        generated_attempts
+            .keys()
+            .collect::<std::collections::BTreeSet<_>>(),
+        committed_attempts
+            .keys()
+            .collect::<std::collections::BTreeSet<_>>()
     );
     let current_xcii455 = failure_store::sha256_file(
         &repo_root().join("research/receipts/xcii455-modular-close.md"),
     )
     .unwrap();
-    let id_to_attempt = |events: &BTreeMap<String, Json>| -> BTreeMap<String, String> {
-        events
+    assert_eq!(current_xcii455, XCII455_CURRENT_SHA256);
+
+    assert_eq!(committed_attempts[XCII455_COARSE_ATTEMPT], XCII455_ORIGINAL_COARSE_ID);
+    assert_eq!(committed_attempts[XCII455_REFINED_ATTEMPT], XCII455_ORIGINAL_REFINED_ID);
+    assert_eq!(generated_attempts[XCII455_COARSE_ATTEMPT], XCII455_CURRENT_COARSE_ID);
+    assert_eq!(generated_attempts[XCII455_REFINED_ATTEMPT], XCII455_CURRENT_REFINED_ID);
+    let committed_refined = &committed_events[XCII455_ORIGINAL_REFINED_ID];
+    assert_eq!(
+        committed_refined.get_str("parent"),
+        Some(XCII455_ORIGINAL_COARSE_ID)
+    );
+    let generated_refined = &generated_events[XCII455_CURRENT_REFINED_ID];
+    assert_eq!(
+        generated_refined.get_str("parent"),
+        Some(XCII455_CURRENT_COARSE_ID)
+    );
+    let committed_coarse = &committed_events[XCII455_ORIGINAL_COARSE_ID];
+    assert!(matches!(committed_coarse.get("parent"), None | Some(Json::Null)));
+    for (event, expected) in [
+        (committed_coarse, XCII455_ORIGINAL_SHA256),
+        (committed_refined, XCII455_ORIGINAL_SHA256),
+    ] {
+        let sha = get_array(event, "provenance")
             .iter()
-            .map(|(id, event)| {
-                (id.clone(), event.get_str("attempt").unwrap_or("").to_string())
+            .find(|source| {
+                source.get_str("path") == Some("research/receipts/xcii455-modular-close.md")
             })
-            .collect()
-    };
-    let committed_id_to_attempt = id_to_attempt(&committed_events);
-    let generated_id_to_attempt = id_to_attempt(&generated_events);
-    let normalize_event = |event: &mut Json, id_to_attempt: &BTreeMap<String, String>| {
-        let map = event.as_obj_mut().unwrap();
-        map.remove("id");
-        if let Some(parent) = map.get("parent").and_then(Json::as_str).map(str::to_string) {
-            let label = id_to_attempt
-                .get(&parent)
-                .cloned()
-                .unwrap_or(parent);
-            map.insert("parent".into(), Json::Str(format!("attempt:{label}")));
-        }
-        if let Some(Json::Arr(provenance)) = map.get_mut("provenance") {
-            for source in provenance.iter_mut() {
-                if source.get_str("path") == Some("research/receipts/xcii455-modular-close.md") {
-                    source
-                        .as_obj_mut()
-                        .unwrap()
-                        .insert("sha256".into(), Json::Str("<xcii455-receipt>".into()));
-                }
-            }
-        }
-    };
+            .and_then(|source| source.get_str("sha256"));
+        assert_eq!(sha, Some(expected));
+    }
+    for (event, expected) in [
+        (&generated_events[XCII455_CURRENT_COARSE_ID], current_xcii455.as_str()),
+        (&generated_events[XCII455_CURRENT_REFINED_ID], current_xcii455.as_str()),
+    ] {
+        let sha = get_array(event, "provenance")
+            .iter()
+            .find(|source| {
+                source.get_str("path") == Some("research/receipts/xcii455-modular-close.md")
+            })
+            .and_then(|source| source.get_str("sha256"));
+        assert_eq!(sha, Some(expected));
+    }
+    let erratum = fs::read_to_string(
+        repo_root().join("research/receipts/xcii455-provenance-erratum.md"),
+    )
+    .expect("xcii455 erratum receipt");
+    for token in [
+        XCII455_ORIGINAL_SHA256,
+        XCII455_CURRENT_SHA256,
+        XCII455_ORIGINAL_COARSE_ID,
+        XCII455_ORIGINAL_REFINED_ID,
+        XCII455_CURRENT_COARSE_ID,
+        XCII455_CURRENT_REFINED_ID,
+    ] {
+        assert!(erratum.contains(token), "erratum missing {token}");
+    }
+
+    // After the exact address/parent/provenance assertions above, verify that
+    // all other event content is reproduced byte-for-byte. Only the documented
+    // receipt-provenance digest, id and parent differ for the two n25519 events;
+    // every other attempt must match with no substitution at all.
     let mut differing_attempts: Vec<String> = Vec::new();
     for attempt in committed_attempts.keys() {
         let committed_id = &committed_attempts[attempt];
@@ -883,37 +939,44 @@ fn real_records_are_reproducible_and_content_addressed() {
         if committed_id != generated_id {
             differing_attempts.push(attempt.clone());
         }
-        let mut committed_event = committed_events[committed_id].clone();
-        let mut generated_event = generated_events[generated_id].clone();
-        let provenance_sha = |event: &Json| -> Option<String> {
-            get_array(event, "provenance")
-                .iter()
-                .find(|source| {
-                    source.get_str("path") == Some("research/receipts/xcii455-modular-close.md")
-                })
-                .and_then(|source| source.get_str("sha256"))
-                .map(str::to_string)
-        };
-        if let Some(generated_sha) = provenance_sha(&generated_event) {
-            assert_eq!(generated_sha, current_xcii455, "{attempt}");
-            let committed_sha = provenance_sha(&committed_event).unwrap();
-            assert_ne!(committed_sha, current_xcii455, "{attempt}");
+        let committed_event = &committed_events[committed_id];
+        let generated_event = &generated_events[generated_id];
+        if committed_id == generated_id {
+            assert_eq!(
+                tekmerion::tools::json::encode_canonical(generated_event),
+                tekmerion::tools::json::encode_canonical(committed_event),
+                "event parity for {attempt}"
+            );
+            continue;
         }
-        normalize_event(&mut committed_event, &committed_id_to_attempt);
-        normalize_event(&mut generated_event, &generated_id_to_attempt);
+        let strip_documented_receipt_diff = |event: &Json| -> Json {
+            let mut copy = event.clone();
+            let map = copy.as_obj_mut().unwrap();
+            map.remove("id");
+            map.remove("parent");
+            if let Some(Json::Arr(provenance)) = map.get_mut("provenance") {
+                for source in provenance.iter_mut() {
+                    if source.get_str("path") == Some("research/receipts/xcii455-modular-close.md")
+                    {
+                        source
+                            .as_obj_mut()
+                            .unwrap()
+                            .insert("sha256".into(), Json::Str("<documented-receipt-digest>".into()));
+                    }
+                }
+            }
+            copy
+        };
         assert_eq!(
-            tekmerion::tools::json::encode_canonical(&generated_event),
-            tekmerion::tools::json::encode_canonical(&committed_event),
-            "event parity for {attempt}"
+            tekmerion::tools::json::encode_canonical(&strip_documented_receipt_diff(generated_event)),
+            tekmerion::tools::json::encode_canonical(&strip_documented_receipt_diff(committed_event)),
+            "event parity outside documented receipt provenance for {attempt}"
         );
     }
     differing_attempts.sort();
     assert_eq!(
         differing_attempts,
-        vec![
-            "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close".to_string(),
-            "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close-refined".to_string(),
-        ]
+        vec![XCII455_COARSE_ATTEMPT.to_string(), XCII455_REFINED_ATTEMPT.to_string()]
     );
 
     for entry in fs::read_dir(store.directory("event").unwrap()).unwrap() {
