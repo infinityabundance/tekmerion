@@ -162,3 +162,19 @@ before the summary above.
   receipts are historical entries already carrying appended corrections.
 - The development `tomont_p384` proof still has no full kernel verdict; the
   T11.135.1 measurement WIP is preserved as-is.
+
+## Full-suite drift repair after T11.120–T11.135 work
+
+A full capped offline suite (`tools/cap.sh --timeout 2400 8G -- env CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline -j1 --no-fail-fast`) exposed one library-test compile error and eight failing test targets, all caused by legitimate source/fixture drift from the new modules and edits:
+
+- `src/tools/product_lattice.rs`: added `PartialEq` to `Refusal` so the new `arith_derive::product_lattice_bridge` unit test compiles (`cargo test --lib`), no behavior change.
+- `t11_120_math_dependency_metrics`: regenerated `research/axis-a/math-dependency-compression-metrics.{json,md}` with the native tool after `marginal-cost.json` was refreshed.
+- `t11_131_2a_reference_api_core`: refreshed `tests/fixtures/t11_131_2a/failure_store_verify.txt` with the native `failure_store --root research/failures verify` output (current `src/tools/emit.rs` digest `d2ff76291491ac787de43e7228cda549cf6c44f849f06bb83d020629fd89b91d`).
+- `t11_131_2b_evidence_dimensions`: refreshed `tests/fixtures/t11_131_2b/generation_ed.csv` from the native `evidence_dimensions --historical-audit` run (five construction-record digest updates from the refreshed template-provenance records).
+- `t11_131_4_evidence_benchmark_tools`: updated `tests/fixtures/t11_131_4/benchmark/expected_script_sha256.txt` to `c1363cf6c8bd919402f617bdb6ac916bcb56923a3d6df6f00cc30bb24796f473` for the current `FWD_CERT_STANDALONE` script assembly.
+- `t11_131_6a_corpus_sealed_tools`: updated the reserve3 preregistration hash expectation to `059e90707313d435f343cec09470ce33d4783e22a4880b566bf323452040cf9a` and regenerated `tests/fixtures/t11_131_6a/sealed/attempt2_prereg/expected.json` from the native attempt2 builder with the current `sealed_clean_capture.rs` and `library_trust_guard.rs`.
+- `t11_131_7h_experiments_batch3`: refreshed `tests/fixtures/t11_131_7h/xcii708_report.json` from the native `experiment_xcii708_report` report (new `arith_derive` source inventory).
+- `t11_131_8a_python_test_batch`: regenerated stale `research/experiments/xcii708/report.{json,md}` and `research/axis-a/clean-provenance-status.{json,md}` with their native tools.
+- `t11_131_8b_python_test_batch`: added explicit `--available-cores 4` to the bounded worker-plan test so its deterministic expectation is pinned after the 1 GiB per-worker recalibration.
+
+Targeted reruns after these repairs: `t11_120_math_dependency_metrics` 2 passed; `t11_131_2a_reference_api_core` 12 passed; `t11_131_2b_evidence_dimensions` 12 passed; `t11_131_4_evidence_benchmark_tools` 15 passed; `t11_131_6a_corpus_sealed_tools` 20 passed; `t11_131_7h_experiments_batch3` 11 passed; `t11_131_8a_python_test_batch` 104 passed; `t11_131_8b_python_test_batch` 85 passed (all 0 failed).

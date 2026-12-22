@@ -262,6 +262,8 @@ fn test_sealed_clean_batch_cli_plan_only_uses_bounded_worker_plan() {
             "--plan-only".to_string(),
             "--available-gb".to_string(),
             "70".to_string(),
+            "--available-cores".to_string(),
+            "4".to_string(),
         ],
     );
     assert_eq!(res.code, 0, "{}", res.combined());

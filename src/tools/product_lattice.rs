@@ -21,7 +21,7 @@ pub const DEFAULT_FIXTURE_ROOT: &str = "research/dev-corpus/product-lattice";
 pub const MASK64: u64 = u64::MAX;
 pub const BASE128: u128 = 1u128 << 64;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Refusal {
     pub code: String,
     pub detail: Option<J>,

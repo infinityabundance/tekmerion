@@ -711,7 +711,7 @@ fn build_preregistration_reserve2_reserve3_hash_parity_and_refusal() {
     assert_eq!(r3.status.code(), Some(0), "{}", stderr(&r3));
     assert_eq!(
         stdout(&r3),
-        "preregistration_sha256 f796714af26fb148df386e36c9f22dc5c1ec1a009436edb4f2700334d4421943\n"
+        "preregistration_sha256 059e90707313d435f343cec09470ce33d4783e22a4880b566bf323452040cf9a\n"
     );
 
     let tmp = temp_dir("prereg-missing");

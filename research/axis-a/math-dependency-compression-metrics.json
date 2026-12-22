@@ -58,7 +58,7 @@
     },
     {
       "path": "research/axis-a/clean-provenance-status.json",
-      "sha256": "79cd0d0bdbf6c040504acbc23bc8ed64d2ddca740ac255b5c90d29fd9787801e"
+      "sha256": "ff83129f9faeea4091ef2a31f1ca94ec7c7d6a5c854cd198e164308c16bb8465"
     },
     {
       "path": "research/axis-a/conservation-lemmas.json",
@@ -106,7 +106,7 @@
     },
     {
       "path": "research/axis-a/marginal-cost.json",
-      "sha256": "a65cf9de11d84f1f06820e51d78a8fc8d995d6ed2aa66ce3efe3bc49abf99f54"
+      "sha256": "49776d0e5a2d95784910730c8d981e4b5fb6c01490efd1772faa5cee0aaff594"
     },
     {
       "path": "research/axis-a/template-provenance-rows.json",
