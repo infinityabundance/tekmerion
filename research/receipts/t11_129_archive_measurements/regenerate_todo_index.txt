@@ -1,0 +1,2 @@
+$ ./target/debug/todo_index --root .
+todo_index: wrote research/todo-index.json (2125312 B) and research/todo-index.md (1271352 B); total=3612 open=2048 done=1564 active=93 open_backlog=1955 archive=1564

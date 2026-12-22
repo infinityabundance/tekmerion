@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 102,
-    "archive": 1555,
+    "active": 93,
+    "archive": 1564,
     "blocked": 100,
-    "done": 1555,
+    "done": 1564,
     "in_progress": 222,
-    "open": 2057,
+    "open": 2048,
     "open_backlog": 1955,
-    "todo": 1735,
+    "todo": 1726,
     "total": 3612
   },
   "duplicate_ids": [
@@ -12102,119 +12102,137 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.129",
       "id": "T11.129.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_129_ai_consumer.md"
+      ],
       "section": "T11.129 \u2014 AI consumer capabilities and service-contract extensions (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.129.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Proof-carrying answers.** Verify individual mathematical claims in an answer, attach compact resolvable evidence references, emit an assurance manifest distinguishing estab..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.129",
       "id": "T11.129.2",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_129_ai_consumer.md"
+      ],
       "section": "T11.129 \u2014 AI consumer capabilities and service-contract extensions (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.129.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Certified counterfactual reasoning.** Answer what changes if an assumption is removed, a parameter changes, a relationship is false, or under what conditions the opposite h..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.129",
       "id": "T11.129.3",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_129_ai_consumer.md"
+      ],
       "section": "T11.129 \u2014 AI consumer capabilities and service-contract extensions (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.129.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Verifiable reasoning checkpoints.** Accept incomplete derivations with explicit holes, report which steps are sound and which depend on unresolved steps, emit minimal repai..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.129",
       "id": "T11.129.4",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_129_ai_consumer.md"
+      ],
       "section": "T11.129 \u2014 AI consumer capabilities and service-contract extensions (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.129.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Mathematical context compression for external AI.** Produce compact checkpoints lossless with respect to declared mathematical state (verified theorem refs, dependency fron..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.129",
       "id": "T11.129.5",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_129_ai_consumer.md"
+      ],
       "section": "T11.129 \u2014 AI consumer capabilities and service-contract extensions (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.129.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Strongest certified answer available.** When \u0393\u22a2P cannot be established, search for useful nearby results: \u0393\u2227A'\u22a2P (strongest minimal additional assumptions) and \u0393\u22a2P' (useful..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.129",
       "id": "T11.129.6",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_129_ai_consumer.md"
+      ],
       "section": "T11.129 \u2014 AI consumer capabilities and service-contract extensions (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.129.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Semantic ambiguity resolution.** Given underspecified natural-language mathematics/software requirements, produce candidate formal interpretations, find concrete discrimina..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.129",
       "id": "T11.129.7",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_129_ai_consumer.md"
+      ],
       "section": "T11.129 \u2014 AI consumer capabilities and service-contract extensions (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.129.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Mathematical value-of-information query planning.** Rank unresolved obligations by expected unlock value/cost across the reasoning graph (heuristic V(q)=sum_i w_i Pr(q unlo..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.129",
       "id": "T11.129.8",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_129_ai_consumer.md"
+      ],
       "section": "T11.129 \u2014 AI consumer capabilities and service-contract extensions (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.129.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Multi-agent mathematical reconciliation.** Given independently generated derivations from multiple agents, establish logical equivalence, genuine contradiction, assumption..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.129",
       "id": "T11.129.9",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_129_ai_consumer.md"
+      ],
       "section": "T11.129 \u2014 AI consumer capabilities and service-contract extensions (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.129.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Six-operation contract integration and latency targets.** Map the extensions onto reason/check/discover/generalize/retrieve/inspect and measure actual against aspirational..."
     },
     {

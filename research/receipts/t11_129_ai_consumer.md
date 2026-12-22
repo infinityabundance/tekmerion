@@ -72,7 +72,7 @@ No `.py` file was created, edited, renamed or deleted. No protected path was ope
 - Accepts derivations with explicit `hole` steps; classifies each step as `sound`, `hole`, `depends_on_hole` or `invalid`, with blocking hole IDs.
 - Emits minimal repair obligations: direct `hole_goal` and `implication` obligations rendered `Γ ⊢ P2 ⇒ P3`, marked `minimal: true`, `proved: false`.
 - Reuses `holes::term_size`, `holes::PTerm::hole`, `holes::Premise::from_certificate`, `holes::search` and `holes::Policy::Residual` when premise certificates are supplied.
-- DSFB proposals are explicitly untrusted (`dsfb.trusted: false`, each proposal `trusted: false`, `claimed_proved: false`), even when an independent native search reports `native_check_accepted: true`.
+- residual-directed discovery (DSFB) proposals are explicitly untrusted (`dsfb.trusted: false`, each proposal `trusted: false`, `claimed_proved: false`), even when an independent native search reports `native_check_accepted: true`.
 - Dependency-aware batch checking evaluates each branch and propagates only declared `depends_on` edges; independent branch B remains `usable: true` while branch A has holes and branch C depending on A is `blocked_by_dependency: ["A"]`.
 - Complete derivations are reconstructed into a `Certificate` and accepted by `native::check`.
 
@@ -325,3 +325,95 @@ Sources were fetched with the `fetch` tool on 2026-12-22 and verified from the f
 ## 6. Summary
 
 All nine T11.129 capabilities are implemented natively with CLI, schemas, deterministic tests, raw measurements and schema conformance (64 schemas, 0 breaking). New tests: 9 passed. Existing regression tests: 8 + 7 passed. No `.py`, protected path, dependency or unrelated test was modified. **Prepared for orchestrator verification and publication.**
+
+## 7. Archive closure for T11.129.1–.9
+
+T11.129.1 through T11.129.9 were archived to
+`research/todo-archive/T11.129.md` with the standard archive header,
+original acceptance text marked done, factual `Done` summaries and per-item
+archive-record lines pointing to this receipt. The T11.129 section was removed
+from `TODO.md`. The pre-existing acronym-definition edit in §2
+(`residual-directed discovery (DSFB)`) was preserved. No `.py` file was
+modified and no protected path was opened. Raw outputs for this closure are
+stored in `research/receipts/t11_129_archive_measurements/`.
+
+### Derived-report regeneration
+
+```text
+$ ./target/debug/todo_index --root .
+todo_index: wrote research/todo-index.json (2125312 B) and research/todo-index.md (1271352 B); total=3612 open=2048 done=1564 active=93 open_backlog=1955 archive=1564
+
+$ ./target/debug/research_dashboard --root .
+research_dashboard: wrote research/DASHBOARD.md (30448 bytes), research/dashboard.json (55778 bytes), updated research/CLAIMS.md metrics block; accepted=279/898 unsupported=619
+
+$ ./target/debug/lifecycle_perf_receipt --root .
+lifecycle_perf_receipt: wrote json=research/axis-a/lifecycle-perf-receipt.json md=research/axis-a/lifecycle-perf-receipt.md runs=3 stages=10
+
+$ ./target/debug/performance_ambitions_report --root .
+performance_ambitions_report: wrote research/axis-a/performance-ambitions.json (98738 bytes)
+performance_ambitions_report: wrote research/axis-a/performance-ambitions.md (45402 bytes)
+
+$ ./target/debug/memory_ledger build --measurement research/receipts/t11_123_1-measurements/dev_real_p384.json --measurement research/receipts/t11_123_1-measurements/dev_real_p384_memprof.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_full.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_4g.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_23g.json --out-json research/axis-a/mathematical-memory-ledger.json --out-md research/axis-a/mathematical-memory-ledger.md --root .
+memory_ledger: build=ok workloads=5 inputs=5 bytes=7932725 sha256=8ac58e7b75ea5afa90f9c3a433c6b88ba69c07ea7f3543808abce7e90ee437b3
+```
+
+### Fixture refresh for T11.131.3 snapshots
+
+```text
+$ ./target/debug/lifecycle_perf_receipt --root . --out-json tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.json --out-md tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.md
+lifecycle_perf_receipt: wrote json=tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.json md=tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.md runs=3 stages=10
+
+$ ./target/debug/performance_ambitions_report --root . --out-json tests/fixtures/t11_131_3/performance_ambitions_report/out.json --out-md tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+performance_ambitions_report: wrote tests/fixtures/t11_131_3/performance_ambitions_report/out.json (98738 bytes)
+performance_ambitions_report: wrote tests/fixtures/t11_131_3/performance_ambitions_report/out.md (45402 bytes)
+
+$ ./target/debug/memory_ledger build --measurement tests/fixtures/t11_131_3/memory_ledger/measurement_a.json --measurement tests/fixtures/t11_131_3/memory_ledger/measurement_b.json --out-json tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json --out-md tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md --root .
+memory_ledger: build=ok workloads=2 inputs=2 bytes=58290 sha256=2d62867db9c8c27aff7c849c3f6eed1c49106200a3d5346c50fae13f4eeb3f81
+
+$ ./target/debug/memory_ledger adjudicate --ledger tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json --root .
+memory_ledger: adjudicate=ok ledger_sha256=2d62867db9c8c27aff7c849c3f6eed1c49106200a3d5346c50fae13f4eeb3f81 workloads=2
+
+$ ./target/debug/memory_ledger check --ledger tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json --measurement tests/fixtures/t11_131_3/memory_ledger/measurement_a.json --measurement tests/fixtures/t11_131_3/memory_ledger/measurement_b.json --root .
+memory_ledger: check=ok sha256=2d62867db9c8c27aff7c849c3f6eed1c49106200a3d5346c50fae13f4eeb3f81 bytes=58290
+```
+
+### Bounded fixture test and final checks
+
+```text
+$ free -g
+total        used        free      shared  buff/cache   available
+Mem:            125          33          89           0           3          91
+Swap:            125          53          72
+
+$ tools/cap.sh --timeout 900 4G -- env CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 CARGO_PROFILE_TEST_OPT_LEVEL=0 cargo test --offline -j1 --test t11_131_3_measurement_tools
+running 13 tests
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.91s
+cap.sh: group=2645855 rc=0 sampled_group_peak_rss_kb=2858512 max_process_vmhwm_kb=2909508 elapsed_s=88.449
+
+$ ./target/debug/todo_index --root . --check
+todo_index: OK
+
+$ ./target/debug/todo_lint --root .
+todo_lint: OK TODO.md=76932 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+
+$ ./target/debug/research_dashboard --root . --check
+research_dashboard: OK (accepted=279/898, unsupported=619; metrics match research/DASHBOARD.md, research/dashboard.json, research/CLAIMS.md)
+
+$ ./target/debug/receipt_lint research/receipts
+receipt_lint: 0 offender(s), 36 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts
+
+$ ./target/debug/schema_conformance --root . --json
+{"ok":true,"schema_count":64,"breaking_changes":0,"additive_changes":0}
+
+$ git status --porcelain -- '*.py'
+(empty output)
+```
+
+Derived checks also passed: `marginal_cost --root . --check`,
+`coverage_frontier --root . --check`, `coverage_frontier_metamorphic --root . --check`,
+`ots_status --root . --check`, `doctrine_progress --root . --check`,
+`lifecycle_perf_receipt --root . --check`, `lifecycle_perf_receipt --root . --validate research/axis-a/lifecycle-perf-receipt.json`,
+and `performance_ambitions_report --root . --check`. Full schema JSON is in
+`research/receipts/t11_129_archive_measurements/schema_conformance.json`.
+The measured latency values remain those in §2 and `benchmark.json`; this
+closure section records only archive and regeneration evidence.

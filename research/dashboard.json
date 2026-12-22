@@ -850,15 +850,6 @@
       },
       {
         "blocked": 0,
-        "heading": "T11.129 — AI consumer capabilities and service-contract extensions (review intake 2026-12-20)",
-        "in_progress": 0,
-        "open": 9,
-        "p0": 7,
-        "p1": 2,
-        "todo": 9
-      },
-      {
-        "blocked": 0,
         "heading": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
         "in_progress": 0,
         "open": 0,
@@ -894,7 +885,7 @@
         "todo": 2
       }
     ],
-    "open_items_in_review_intakes": 207,
+    "open_items_in_review_intakes": 198,
     "priority_ordering": {
       "items": [
         {
@@ -999,6 +990,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3612,
-    "total_open_items": 2057
+    "total_open_items": 2048
   }
 }

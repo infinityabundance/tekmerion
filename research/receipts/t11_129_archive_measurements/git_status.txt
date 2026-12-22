@@ -1,0 +1,23 @@
+ M TODO.md
+ M research/DASHBOARD.md
+ M research/axis-a/lifecycle-perf-receipt.json
+ M research/axis-a/lifecycle-perf-receipt.md
+ M research/axis-a/mathematical-memory-ledger.json
+ M research/axis-a/mathematical-memory-ledger.md
+ M research/axis-a/performance-ambitions.json
+ M research/axis-a/performance-ambitions.md
+ M research/dashboard.json
+ M research/receipts/t11_129_ai_consumer.md
+ M research/todo-index.json
+ M research/todo-index.md
+ M tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.json
+ M tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.md
+ M tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/build.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/check.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+?? research/receipts/t11_129_archive_measurements/
+?? research/todo-archive/T11.129.md

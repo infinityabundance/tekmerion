@@ -1,0 +1,2 @@
+$ ./target/debug/research_dashboard --root .
+research_dashboard: wrote research/DASHBOARD.md (30448 bytes), research/dashboard.json (55778 bytes), updated research/CLAIMS.md metrics block; accepted=279/898 unsupported=619
