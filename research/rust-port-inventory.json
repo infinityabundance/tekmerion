@@ -179,13 +179,16 @@
       "callers": [
         "dev/dsfb_discovery/README.md",
         "dev/dsfb_discovery/test_discovery.py",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii498-dsfb-discovery.md",
         "research/receipts/xcii744-dsfb-discovery.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
-        "src/tools/dev_dsfb_discovery_discovery.rs"
+        "src/tools/dev_dsfb_discovery_discovery.rs",
+        "tests/t11_131_8d_batch/dsfb_discovery.rs"
       ],
-      "callers_total": 7,
+      "callers_total": 10,
       "callers_truncated": false,
       "category": "dev",
       "interface": "library",
@@ -319,7 +322,7 @@
         "research/receipts/t11_130-measurements/cli-explain-known.json",
         "research/receipts/t11_130-rust-cli-observability.md"
       ],
-      "callers_total": 69,
+      "callers_total": 72,
       "callers_truncated": true,
       "category": "dev",
       "interface": "cli",
@@ -3974,84 +3977,93 @@
     {
       "bytes": 12222,
       "callers": [
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii699-proof-access-review-fixes.md",
         "research/receipts/xcii755-self-containment-replay-gate.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "research/todo-archive/T11.112.md",
-        "tests/evidence_lifecycle.rs"
+        "tests/evidence_lifecycle.rs",
+        "tests/t11_131_8d_batch/bound_observation_fixture.rs"
       ],
-      "callers_total": 6,
+      "callers_total": 9,
       "callers_truncated": false,
       "category": "tests",
       "interface": "fixture",
       "lines": 354,
-      "notes": "Python test support fixture; port to Rust",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/bound_observation_fixture.rs (7 tests: native bounded bound-observation fixture builder and record/certificate/admission/refusal assertions). Native bound_observation/evidence modules; bounded temporary fixtures only; no Python runtime.",
       "path": "tests/bound_observation_fixture.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [],
       "sha256": "c37df75783b51b0d60add670ad37f649310a0900e4b0ab0fa1e2e282de493283",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/bound_observation_fixture.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 2721,
       "callers": [
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii141-sealed-harness.md",
         "research/receipts/xcii468-sealed-machinery-check.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "src/tools/port_acceptance.rs",
-        "tests/sealed_bench.rs"
+        "tests/sealed_bench.rs",
+        "tests/t11_131_8d_batch/synthetic_compiler.rs"
       ],
-      "callers_total": 6,
+      "callers_total": 9,
       "callers_truncated": false,
       "category": "tests",
       "interface": "fixture",
       "lines": 74,
-      "notes": "Python test fixture; port to a Rust test fixture without Python",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/synthetic_compiler.rs (6 tests: native synthetic compiler fixture builder covering valid answer emission and runlog append, missing object header, non-four-limb object, invalid statement markers and forced-answer refusal behaviour). Bounded temporary fixtures; no Python runtime.",
       "path": "tests/fixtures/sealed/synthetic_compiler.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [],
       "sha256": "c15ff98aa9670db7f9fcff4c64d212cca39c7d7d951e886856d95e164895bd2b",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/fixtures/fixtures_sealed_synthetic_compiler.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 31040,
       "callers": [
         "research/decisions/0014-sealed-safe-acceleration-architecture-and-cache-policy.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii732-sealed-safe-acceleration-policy.md",
         "research/receipts/xcii735-sealed-performance-gate.md",
         "research/receipts/xcii761-redteam-pipeline-permanent-refusals.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "research/sealed/acceleration-policy.json",
-        "research/sealed/sealed-clean/README.md"
+        "research/sealed/sealed-clean/README.md",
+        "tests/t11_131_8d_batch/acceleration_policy.rs"
       ],
-      "callers_total": 8,
+      "callers_total": 11,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 656,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/acceleration_policy.rs (13 tests: policy validity/alignment, mode normalisation, cache content/isolation guards, forbidden theorem names, manifest/environment/server checks, effect and lemma cache behaviour, trust guard and firing control on bounded temp fixtures). Native acceleration_policy/instruction_sim_cache/lemma_cache/library_trust_guard/sealed_clean_capture modules; no Python runtime.",
       "path": "tests/test_acceleration_policy.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [
         "tools/acceleration_policy.py"
       ],
       "sha256": "a4239ee1c268ef89da193220181b8af233de947008be10f9e77459b047bf145b",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_acceleration_policy.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 7097,
@@ -4082,6 +4094,8 @@
     {
       "bytes": 12928,
       "callers": [
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii556-versioning-bindings.md",
         "research/receipts/xcii704-cmadd-fresh-seed-6923.md",
         "research/receipts/xcii705-two-reserve-populations.md",
@@ -4090,25 +4104,26 @@
         "research/receipts/xcii711-ai-api-capability-exposure.md",
         "research/receipts/xcii761-redteam-pipeline-permanent-refusals.md",
         "research/rust-port-acceptance-matrix.json",
-        "research/rust-port-acceptance-matrix.md"
+        "research/rust-port-acceptance-matrix.md",
+        "tests/t11_131_8d_batch/answer_version.rs"
       ],
-      "callers_total": 9,
+      "callers_total": 12,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 332,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/answer_version.rs (21 tests: native answer_version CLI and XCII.548 drift manifest validator on bounded temporary fixtures, including triple checks, supersession, refusal paths and malformed inputs). Native answer_version/xcii548_validate_manifest modules; no Python runtime.",
       "path": "tests/test_answer_version.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [
         "tools/answer_version.py"
       ],
       "sha256": "0c48087c0036dcb730305c2615755727e75bf5c13136249ca0001f16d7ce0ce8",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_answer_version.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 6710,
@@ -4142,53 +4157,59 @@
       "bytes": 36833,
       "callers": [
         "research/decisions/0019-kernel-attempt-budget-and-information-logging.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii759-kernel-attempt-budget-and-logging.md",
         "research/receipts/xcii761-redteam-pipeline-permanent-refusals.md",
         "research/receipts/xcii771-mutation-survivors-kernel.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
-        "research/todo-archive/T11.117.md"
+        "research/todo-archive/T11.117.md",
+        "tests/t11_131_8d_batch/attempt_budget.rs"
       ],
-      "callers_total": 7,
+      "callers_total": 10,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 879,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/attempt_budget.rs (9 tests: budget value validation, protocol validation, preregistered budget extraction, budgeted ledger validation, failure-information bounds, table build/render parity and spend-gate prerequisites on bounded temporary fixtures). Native attempt_budget/attempt_ledger/sealed_spend_gate modules; committed table checked order-insensitively via canonical JSON; no Python runtime.",
       "path": "tests/test_attempt_budget.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [
         "tools/attempt_budget.py"
       ],
       "sha256": "f8827a8718556edf0d5524f6cd41e49771e6e30620daa48986fbd6d6ec038c46",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_attempt_budget.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 24014,
       "callers": [
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii738-bounded-parallel.md",
         "research/rust-port-acceptance-matrix.json",
-        "research/rust-port-acceptance-matrix.md"
+        "research/rust-port-acceptance-matrix.md",
+        "tests/t11_131_8d_batch/bounded_parallel.rs"
       ],
-      "callers_total": 3,
+      "callers_total": 6,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 609,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/bounded_parallel.rs (12 tests: rustc-built tools/bounded_parallel.rs unit tests, selftest determinism, plan bounds/refusals, committed sparse/incremental fixtures, strategy portfolio, stagger order independence, benchmarks and malformed input refusals). Fixing test flake also made the ReverseMicros stagger hook publish completions in deterministic reverse order and removed measured max_active from selftest details; no Python runtime and no HOL Light.",
       "path": "tests/test_bounded_parallel.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [],
       "sha256": "7bad267dbf3e28313025b0ed8cc5023ec2d1ba57e56910dccb6bd31e3f867876",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_bounded_parallel.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 7707,
@@ -4229,25 +4250,28 @@
         "research/receipts/t11_126_10-fwd-integrality-aggregate.md",
         "research/receipts/t11_126_11-19th-branch-verdict.md",
         "research/receipts/t11_126_9-fwd-carry-aggregate.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/t11_134_14-branch53-bridge-experiment.md",
         "research/rust-port-acceptance-matrix.json",
-        "research/rust-port-acceptance-matrix.md"
+        "research/rust-port-acceptance-matrix.md",
+        "tests/t11_131_8d_batch/bridge_fwd_cert.rs"
       ],
-      "callers_total": 13,
+      "callers_total": 16,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 472,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/bridge_fwd_cert.rs (15 tests: structural OCaml bridge source/selftest assertions, including current FWD_WC_TEL_2/FWD_WC_TEL_3 tokens required by the current source; later T11.134.14 token removal will require updating this test). No Python runtime.",
       "path": "tests/test_bridge_fwd_cert.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [],
       "sha256": "fddc556e5ac67a3ac223e6dd89175c4b95438c0a17391b31e07252f8aff31113",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_bridge_fwd_cert.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 29244,
@@ -4259,6 +4283,8 @@
         "research/experiments/xcii773/post-run-checks.txt",
         "research/experiments/xcii773/pre-run-checks.txt",
         "research/receipts/t11_124_2_3-holder-rss-comparability.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii765-attempt2-reexecution-preparation.md",
         "research/receipts/xcii770-template-provenance-tags.md",
         "research/receipts/xcii773-attempt2-final-memory-run.md",
@@ -4266,23 +4292,24 @@
         "research/receipts/xcii776-memory-policy-exclusive-host-audit.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
-        "research/todo-archive/T11.119.md"
+        "research/todo-archive/T11.119.md",
+        "tests/t11_131_8d_batch/cap_rss.rs"
       ],
-      "callers_total": 15,
+      "callers_total": 18,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 735,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/cap_rss.rs (22 tests: committed tools/cap.sh and tools/cap_rss.sh in a bounded synthetic repo with a rustc allocation/sleep probe, fake free preflight, group kill, limits and refusal paths). Cgroup v2 user-scope tests skip with the probe detail when the host lacks enforcement; outer-sampler test uses an allocate-then-sleep probe so the 0.5s sampler sees the nested allocation. No Python runtime.",
       "path": "tests/test_cap_rss.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [],
       "sha256": "1e80e0d2b0ecc9d7906f541bd337e6b79589cf2bc7cc47cd80044ad1ca12a204",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_cap_rss.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 9021,
@@ -4393,30 +4420,33 @@
       "bytes": 37805,
       "callers": [
         "research/decisions/0020-coverage-frontier-levels-2-4-and-noninterference.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii740-coverage-frontier.md",
         "research/receipts/xcii760-coverage-frontier-levels-2-4.md",
         "research/receipts/xcii763-release-0.5.7-prep.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
-        "research/todo-archive/T11.116.md"
+        "research/todo-archive/T11.116.md",
+        "tests/t11_131_8d_batch/coverage_frontier.rs"
       ],
-      "callers_total": 7,
+      "callers_total": 10,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 710,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/coverage_frontier.rs (18 tests: committed report/graph/portfolio/metamorphic checks, obligation classification, diagnostic refinement, primitive decomposition, leverage/budget optimisation, privacy/aggregate boundaries, refusal handling and byte-identical temp-tree rebuild). The Python audit-hook proof guard cannot exist natively; the port verifies fail-closed native allowlist/forbidden marker handling structurally (documented limitation in the receipt). Native coverage_frontier/coverage_frontier_metamorphic modules; no Python runtime and no proof path opened.",
       "path": "tests/test_coverage_frontier.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [
         "tools/coverage_frontier.py"
       ],
       "sha256": "7c1a0835bf8510a188832bbf593f0433020d468cd91247a61b9b186702994bdf",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_coverage_frontier.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 6957,
@@ -4448,6 +4478,8 @@
     {
       "bytes": 21410,
       "callers": [
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii532-dependency-closure.md",
         "research/receipts/xcii539-evidence-record-completeness.md",
         "research/receipts/xcii566-coverage-integration.md",
@@ -4465,27 +4497,25 @@
         "research/receipts/xcii649-demont-p256-coverage.md",
         "research/receipts/xcii668-p384-admission.md",
         "research/receipts/xcii682-deamont-admission.md",
-        "research/receipts/xcii684-proof-access-lock.md",
-        "research/receipts/xcii699-proof-access-review-fixes.md",
-        "research/rust-port-acceptance-matrix.json"
+        "research/receipts/xcii684-proof-access-lock.md"
       ],
-      "callers_total": 23,
+      "callers_total": 26,
       "callers_truncated": true,
       "category": "tests",
       "interface": "test",
       "lines": 512,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/dependency_closure.rs (10 tests: deterministic audit, summary reconciliation, stored-byte gap classification, report boundary, malformed digest and admissible-without-certificate refusals, unavailable component named gap, self-test and substitution-control negative control). Substitution control uses the native bound-observation fixture and cleans its /tmp/tekmerion-substitution-control directory; the real proof tree is never opened or unlocked; no Python runtime.",
       "path": "tests/test_dependency_closure.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [
         "tools/dependency_closure.py"
       ],
       "sha256": "aee64b77fc61d08bc6e567573e89c4c330766a832dab12bbd9967f088ff773ec",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_dependency_closure.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 5759,
@@ -4543,52 +4573,58 @@
     {
       "bytes": 25717,
       "callers": [
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii744-dsfb-discovery.md",
         "research/rust-port-acceptance-matrix.json",
-        "research/rust-port-acceptance-matrix.md"
+        "research/rust-port-acceptance-matrix.md",
+        "tests/t11_131_8d_batch/dsfb_discovery.rs"
       ],
-      "callers_total": 3,
+      "callers_total": 6,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 602,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/dsfb_discovery.rs (4 tests: rustc build of tools/incremental_dsfb.rs and tools/native_arith_check.rs, discovery instance, obstruction/spans/removal witnesses and final certificate replayed with exact rationals, native verification and tampered-certificate refusal, determinism across schedules, unsound-candidate refusal and adversarial malformed inputs). Committed synthetic fixture only; no HOL Light and no .bench proof tree; no Python runtime.",
       "path": "tests/test_dsfb_discovery.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [],
       "sha256": "759be276f0e785cf9ff3b3c8f3494818f895a1e5aefb7a4e5e82e481d9b4d8c7",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_dsfb_discovery.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 35132,
       "callers": [
         "research/decisions/0022-engine-result-prediction-and-calibration.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii762-engine-result-prediction-and-calibration.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
-        "research/schema-compatibility-policy.md"
+        "research/schema-compatibility-policy.md",
+        "tests/t11_131_8d_batch/engine_prediction.rs"
       ],
-      "callers_total": 5,
+      "callers_total": 8,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 783,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/engine_prediction.rs (14 tests: schema alignment, append/evidence binding, duplicate/order/timestamp/evidence/probability/secret refusals, Brier/log-loss/reliability scoring, n=0 undefined, retrospective exclusion, tamper/backfill/rehash refusal, CLI write/check/refusals and committed log/report byte equality). Native engine_prediction library/CLI; bounded temporary fixtures and committed reports; no Python runtime.",
       "path": "tests/test_engine_prediction.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [
         "tools/engine_prediction.py"
       ],
       "sha256": "4f8cfa363c35660d091bc377315a8f65492a6f1808e9facc5eab0ba2cd38f044",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_engine_prediction.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 6353,
@@ -4621,27 +4657,30 @@
       "bytes": 29657,
       "callers": [
         "research/receipts/t11_126_7-compact-evidence-infrastructure.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
-        "research/todo-archive/T11.126.md"
+        "research/todo-archive/T11.126.md",
+        "tests/t11_131_8d_batch/evidence_store.rs"
       ],
-      "callers_total": 4,
+      "callers_total": 7,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 695,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/evidence_store.rs (16 tests: byte-identical pack/get roundtrip, dedup/stats, corruption/truncation/missing/manifest-tamper verify and clean get failure, overwrite/oversized-output rules, forbidden/protected path refusal, oversized input/store rollback, symlink refusal, manifest determinism/id-conflict/settings mismatch, SQLite index lookup/staleness/rebuild, streaming JSON/JSONL summaries and analysis from store/corruption). Uses system codec binaries and libsqlite3; native path policy is exercised with temporary path segments and absolute CLI paths rather than opening real protected paths; no Python runtime.",
       "path": "tests/test_evidence_store.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [
         "tools/evidence_store.py"
       ],
       "sha256": "5d3c64e68d84ed23efcaa0b01eaff8573286651034f8f8947802b56a5f24e946",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_evidence_store.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 4243,
@@ -4672,27 +4711,30 @@
       "bytes": 21620,
       "callers": [
         "research/receipts/t11_126_6-failed-construction-scaling.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
-        "research/todo-archive/T11.126.md"
+        "research/todo-archive/T11.126.md",
+        "tests/t11_131_8d_batch/failed_construction.rs"
       ],
-      "callers_total": 4,
+      "callers_total": 7,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 517,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/failed_construction.rs (15 tests: synthetic FCB log builder, KV parsing, bounded linear regression, gate pass/fail classes, tolerances/prefixes, summary table, malformed blocks, script/driver structural checks and CLI parse-only exit codes). Parse-only/library mode only; no HOL Light/kernel build; no Python runtime.",
       "path": "tests/test_failed_construction_benchmark.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [
         "tools/failed_construction_benchmark.py"
       ],
       "sha256": "547059b35098aa5fc535c145e07f2b9c93bc09390a272e31ed7b1159d8b6e111",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_failed_construction_benchmark.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 13320,
@@ -4751,28 +4793,31 @@
       "bytes": 14188,
       "callers": [
         "research/decisions/0003-hf-direct-canonical-sync.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii701-hf-direct-lfs-sync.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
-        "research/todo-archive/T11.112.md"
+        "research/todo-archive/T11.112.md",
+        "tests/t11_131_8d_batch/hf_direct_sync.rs"
       ],
-      "callers_total": 5,
+      "callers_total": 8,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",
       "lines": 336,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/hf_direct_sync.rs (10 tests: remote-ref parsing, preflight size/LFS checks, verify OK/failures, push-command guard, local bare-repo fast-forward/force-with-lease transitions, blocked-preflight refusals and CLI check exit codes). Bounded local git repositories only; no network and no Python runtime.",
       "path": "tests/test_hf_direct_sync.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "related_tests": [
         "tools/hf_direct_sync.py"
       ],
       "sha256": "30da0ffdc08222cc688218cf09661da390e6031a52302a6d22148a54bc1ab67c",
-      "status": "pending",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_hf_direct_sync.rs"
+      "target_rust_owner": "tests/t11_131_8d_python_test_batch.rs"
     },
     {
       "bytes": 29466,
@@ -6248,6 +6293,8 @@
         "research/axis-a/redteam-pipeline.md",
         "research/decisions/0014-sealed-safe-acceleration-architecture-and-cache-policy.md",
         "research/decisions/0021-redteam-pipeline-permanent-refusals.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/t11_132_1-measurements/oracle_parity_ledger.json",
         "research/receipts/xcii732-sealed-safe-acceleration-policy.md",
         "research/receipts/xcii733-adaptive-sparse-linear-certificate.md",
@@ -6259,11 +6306,9 @@
         "research/receipts/xcii757-math-state-snapshots-with-trust-fence.md",
         "research/receipts/xcii761-redteam-pipeline-permanent-refusals.md",
         "research/rust-port-acceptance-matrix.json",
-        "research/rust-port-acceptance-matrix.md",
-        "research/sealed/acceleration-policy.json",
-        "research/sealed/sealed-clean/README.md"
+        "research/rust-port-acceptance-matrix.md"
       ],
-      "callers_total": 30,
+      "callers_total": 33,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -6329,6 +6374,8 @@
         "research/axis-a/redteam-pipeline.json",
         "research/axis-a/redteam-pipeline.md",
         "research/decisions/0021-redteam-pipeline-permanent-refusals.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/t11_132_1-measurements/oracle_parity_ledger.json",
         "research/receipts/xcii553-exit-gated.md",
         "research/receipts/xcii556-versioning-bindings.md",
@@ -6343,11 +6390,9 @@
         "research/todo-archive/T11.117.md",
         "research/todo-open/T11.94.md",
         "src/bin/answer_version.rs",
-        "src/tools/answer_version.rs",
-        "src/tools/redteam_pipeline.rs",
-        "tests/test_answer_version.py"
+        "src/tools/answer_version.rs"
       ],
-      "callers_total": 21,
+      "callers_total": 24,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -6446,6 +6491,8 @@
         "research/decisions/0019-kernel-attempt-budget-and-information-logging.md",
         "research/experiments/xcii771/README.md",
         "research/experiments/xcii771/results.json",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/t11_132_1-measurements/oracle_parity_ledger.json",
         "research/receipts/xcii759-kernel-attempt-budget-and-logging.md",
         "research/receipts/xcii761-redteam-pipeline-permanent-refusals.md",
@@ -6456,11 +6503,9 @@
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "research/sealed/attempt-budget-protocol.json",
-        "research/todo-archive/T11.117.md",
-        "research/todo-archive/T11.119.md",
-        "src/tools/attempt_budget.rs"
+        "research/todo-archive/T11.117.md"
       ],
-      "callers_total": 25,
+      "callers_total": 28,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -6888,6 +6933,8 @@
         "research/doctrine-progress.json",
         "research/doctrine-progress.md",
         "research/receipts/t11_126_8-architectural-doctrine.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/t11_132_6-measurements/clippy_lib.txt",
         "research/receipts/xcii740-coverage-frontier.md",
         "research/receipts/xcii741-scalar-calculus.md",
@@ -6897,11 +6944,9 @@
         "research/receipts/xcii745-modular-arithmetic.md",
         "research/receipts/xcii748-tomont-routing-plan-only-refreeze.md",
         "research/receipts/xcii751-spent-void-eligibility-exclusion.md",
-        "research/receipts/xcii752-kernel-attempt-ledger.md",
-        "research/receipts/xcii756-linear-bound-cert.md",
-        "research/receipts/xcii760-coverage-frontier-levels-2-4.md"
+        "research/receipts/xcii752-kernel-attempt-ledger.md"
       ],
-      "callers_total": 32,
+      "callers_total": 35,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7031,6 +7076,8 @@
       "callers": [
         "research/axis-a/evidence-record-completeness.md",
         "research/decisions/0002-constructor-development-without-human-proofs.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii532-dependency-closure.md",
         "research/receipts/xcii539-evidence-record-completeness.md",
         "research/receipts/xcii566-coverage-integration.md",
@@ -7046,11 +7093,9 @@
         "research/receipts/xcii596-windows-entry.md",
         "research/receipts/xcii597-mod-chain.md",
         "research/receipts/xcii598-varlen-mod.md",
-        "research/receipts/xcii599-reserve.md",
-        "research/receipts/xcii613-red-test.md",
-        "research/receipts/xcii614-red-suite.md"
+        "research/receipts/xcii599-reserve.md"
       ],
-      "callers_total": 36,
+      "callers_total": 39,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7337,6 +7382,8 @@
       "callers": [
         "research/axis-a/engine-prediction-calibration.md",
         "research/decisions/0022-engine-result-prediction-and-calibration.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii762-engine-result-prediction-and-calibration.md",
         "research/receipts/xcii763-release-0.5.7-prep.md",
         "research/receipts/xcii770-template-provenance-tags.md",
@@ -7345,9 +7392,10 @@
         "research/schema-compatibility-policy.md",
         "research/todo-archive/T11.117.md",
         "src/tools/engine_prediction.rs",
+        "tests/t11_131_8d_batch/engine_prediction.rs",
         "tests/test_engine_prediction.py"
       ],
-      "callers_total": 11,
+      "callers_total": 14,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7414,6 +7462,8 @@
         "research/doctrine-progress.md",
         "research/receipts/t11_126_7-compact-evidence-infrastructure.md",
         "research/receipts/t11_126_8-architectural-doctrine.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "research/todo-archive/T11.126.md",
@@ -7422,10 +7472,11 @@
         "src/bin/evidence_store.rs",
         "src/tools/doctrine_progress.rs",
         "src/tools/evidence_store.rs",
+        "tests/t11_131_8d_batch/evidence_store.rs",
         "tests/test_evidence_store.py",
         "tools/doctrine_progress.py"
       ],
-      "callers_total": 16,
+      "callers_total": 19,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7497,6 +7548,8 @@
         "research/receipts/t11_126_6-failed-construction-scaling.md",
         "research/receipts/t11_126_6-measurements/failed_construction_benchmark.json",
         "research/receipts/t11_126_8-architectural-doctrine.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "research/todo-archive/T11.126.md",
@@ -7505,12 +7558,10 @@
         "src/bin/failed_construction_benchmark.rs",
         "src/tools/doctrine_progress.rs",
         "src/tools/failed_construction_benchmark.rs",
-        "tests/test_failed_construction_benchmark.py",
-        "tools/doctrine_progress.py",
-        "tools/mathematical_transaction.py"
+        "tests/t11_131_8d_batch/failed_construction.rs"
       ],
-      "callers_total": 20,
-      "callers_truncated": false,
+      "callers_total": 23,
+      "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
       "lines": 1031,
@@ -7754,6 +7805,8 @@
       "bytes": 16487,
       "callers": [
         "research/decisions/0003-hf-direct-canonical-sync.md",
+        "research/receipts/t11_131_8d-measurements/test_port_matrix.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/xcii701-hf-direct-lfs-sync.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
@@ -7761,10 +7814,11 @@
         "research/todo-archive/T11.131.md",
         "src/bin/hf_direct_sync.rs",
         "src/tools/hf_direct_sync.rs",
+        "tests/t11_131_8d_batch/hf_direct_sync.rs",
         "tests/test_hf_direct_sync.py",
         "tools/hf_mirror_map.py"
       ],
-      "callers_total": 10,
+      "callers_total": 13,
       "callers_truncated": false,
       "category": "tools",
       "interface": "cli",
@@ -7960,7 +8014,7 @@
         "research/sealed/reserve3/build_preregistration.py",
         "research/sealed/reserve3/preregistration.json"
       ],
-      "callers_total": 39,
+      "callers_total": 40,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9313,7 +9367,7 @@
         "research/receipts/xcii727-sealed-clean-tomont-reclose.md",
         "research/receipts/xcii730-native-arith-certificate-check.md"
       ],
-      "callers_total": 65,
+      "callers_total": 66,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -10463,8 +10517,8 @@
   "rules_version": 1,
   "schema": "tekmerion.rust-port-inventory/1",
   "status_counts": {
-    "pending": 55,
-    "ported": 267
+    "pending": 40,
+    "ported": 282
   },
   "subsystem_counts": {
     "arithmetic-proof-experiments": 105,

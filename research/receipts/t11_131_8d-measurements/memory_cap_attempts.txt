@@ -1,0 +1,60 @@
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3844096 required_available_kb=11532288 safety_factor=3 verdict=allow override=0
+cap.sh: group=2712258 rc=101 sampled_group_peak_rss_kb=14620 max_process_vmhwm_kb=15180 elapsed_s=0.072
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3844096 required_available_kb=11532288 safety_factor=3 verdict=allow override=0
+cap.sh: group=2712332 rc=101 sampled_group_peak_rss_kb=22920 max_process_vmhwm_kb=22952 elapsed_s=0.389
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3844096 required_available_kb=11532288 safety_factor=3 verdict=allow override=0
+memory allocation of 50855952 bytes failed
+cap.sh: group=2712488 rc=101 sampled_group_peak_rss_kb=2940128 max_process_vmhwm_kb=2919880 elapsed_s=85.776
+cap.sh: preflight memory available_gb=18 requested_cap_kb=6291456 required_available_kb=18874368 safety_factor=3 verdict=allow override=0
+memory allocation of 109 bytes failed
+memory allocation of 100 bytes failed
+cap.sh: group=2715587 rc=101 sampled_group_peak_rss_kb=4927892 max_process_vmhwm_kb=4919028 elapsed_s=117.661
+cap.sh: preflight memory available_gb=18 requested_cap_kb=6291456 required_available_kb=18874368 safety_factor=3 verdict=allow override=0
+rustc-LLVM ERROR: out of memory
+rustc-LLVM ERROR: out of memory
+cap.sh: group=2719172 rc=101 sampled_group_peak_rss_kb=4626728 max_process_vmhwm_kb=4645648 elapsed_s=105.820
+cap.sh: preflight memory available_gb=18 requested_cap_kb=6291456 required_available_kb=18874368 safety_factor=3 verdict=allow override=0
+rustc-LLVM ERROR: out of memory
+cap.sh: group=2722435 rc=101 sampled_group_peak_rss_kb=4358624 max_process_vmhwm_kb=4471052 elapsed_s=64.760
+cap.sh: preflight memory available_gb=18 requested_cap_kb=6291456 required_available_kb=18874368 safety_factor=3 verdict=allow override=0
+rustc-LLVM ERROR: out of memory
+cap.sh: group=2724503 rc=101 sampled_group_peak_rss_kb=5204540 max_process_vmhwm_kb=5185408 elapsed_s=102.583
+cap.sh: preflight memory available_gb=19 requested_cap_kb=7340032 required_available_kb=22020096 safety_factor=3 verdict=refuse override=0
+cap.sh: preflight memory available_gb=22 requested_cap_kb=7680000 required_available_kb=23040000 safety_factor=3 verdict=allow override=0
+cap.sh: group=2728317 rc=101 sampled_group_peak_rss_kb=6921408 max_process_vmhwm_kb=4912080 elapsed_s=45.594
+cap.sh: preflight memory available_gb=23 requested_cap_kb=7680000 required_available_kb=23040000 safety_factor=3 verdict=allow override=0
+cap.sh: group=2738198 rc=0 sampled_group_peak_rss_kb=7177204 max_process_vmhwm_kb=4758852 elapsed_s=51.042
+cap.sh: preflight memory available_gb=10 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+memory allocation of 589824 bytes failed
+cap.sh: group=2697250 rc=101 sampled_group_peak_rss_kb=2399212 max_process_vmhwm_kb=2379140 elapsed_s=80.744
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+memory allocation of 2097152 bytes failed
+cap.sh: group=2699819 rc=101 sampled_group_peak_rss_kb=2398840 max_process_vmhwm_kb=2379280 elapsed_s=25.434
+cap.sh: preflight memory available_gb=10 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+memory allocation of 2097152 bytes failed
+cap.sh: group=2700713 rc=101 sampled_group_peak_rss_kb=2410236 max_process_vmhwm_kb=2390664 elapsed_s=72.569
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+memory allocation of 589824 bytes failed
+cap.sh: group=2702960 rc=101 sampled_group_peak_rss_kb=2402332 max_process_vmhwm_kb=2382672 elapsed_s=70.336
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3494912 required_available_kb=10484736 safety_factor=3 verdict=allow override=0
+memory allocation of 98304 bytes failed
+cap.sh: group=2705413 rc=101 sampled_group_peak_rss_kb=2764488 max_process_vmhwm_kb=2745136 elapsed_s=29.289
+cap.sh: preflight memory available_gb=10 requested_cap_kb=3494912 required_available_kb=10484736 safety_factor=3 verdict=allow override=0
+memory allocation of 1048576 bytes failed
+cap.sh: group=2706365 rc=101 sampled_group_peak_rss_kb=2765200 max_process_vmhwm_kb=2745572 elapsed_s=83.364
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3494912 required_available_kb=10484736 safety_factor=3 verdict=allow override=0
+memory allocation of 2097152 bytes failed
+cap.sh: group=2708921 rc=101 sampled_group_peak_rss_kb=2764976 max_process_vmhwm_kb=2745316 elapsed_s=31.066
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3844096 required_available_kb=11532288 safety_factor=3 verdict=allow override=0
+memory allocation of 50855952 bytes failed
+cap.sh: group=2710189 rc=101 sampled_group_peak_rss_kb=2951972 max_process_vmhwm_kb=2932500 elapsed_s=55.906
+cap.sh: preflight memory available_gb=10 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+memory allocation of 7340032 bytes failed
+cap.sh: group=2696856 rc=101 sampled_group_peak_rss_kb=1719596 max_process_vmhwm_kb=1699984 elapsed_s=10.204
+cap.sh: preflight memory available_gb=23 requested_cap_kb=7680000 required_available_kb=23040000 safety_factor=3 verdict=allow override=0
+cap.sh: group=2755214 rc=0 sampled_group_peak_rss_kb=30308 max_process_vmhwm_kb=6288 elapsed_s=1.331 rlimit_as=disabled
+test result: FAILED. 187 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.11s
+cap.sh: group=2751381 rc=101 sampled_group_peak_rss_kb=653836 max_process_vmhwm_kb=478584 elapsed_s=8.303
+cap.sh: preflight memory available_gb=23 requested_cap_kb=7680000 required_available_kb=23040000 safety_factor=3 verdict=allow override=0
+test result: FAILED. 191 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.87s
+cap.sh: group=2760051 rc=101 sampled_group_peak_rss_kb=720588 max_process_vmhwm_kb=490060 elapsed_s=9.003

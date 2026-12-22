@@ -206,7 +206,7 @@ fn py_bool(b: bool) -> &'static str { if b { "True" } else { "False" } }
 fn json_dumps_sorted(v: &PValue) -> String { v.dumps_compact(true, true) }
 fn sha_text(text: &str) -> String { sha256_bytes(text.as_bytes()) }
 
-fn build_document(root: &Path) -> Result<PValue, String> {
+pub fn build_document(root: &Path) -> Result<PValue, String> {
     let base = std::env::temp_dir().join(format!("cf-meta-base-{}-{}", std::process::id(), timestamp_nanos()));
     let mutated = std::env::temp_dir().join(format!("cf-meta-mut-{}-{}", std::process::id(), timestamp_nanos() + 1));
     fs::create_dir_all(&base).map_err(|e| e.to_string())?;

@@ -342,6 +342,8 @@ where
     let cursor = AtomicUsize::new(0);
     let active = AtomicUsize::new(0);
     let max_active = AtomicUsize::new(0);
+    let reverse_stagger = matches!(stagger, Stagger::ReverseMicros(_));
+    let next_complete = AtomicUsize::new(n.saturating_sub(1));
 
     let delay_for = |index: usize| -> u64 {
         match stagger {
@@ -378,10 +380,15 @@ where
         std::thread::scope(|scope| {
             for _ in 0..spawned_workers {
                 scope.spawn(|| loop {
-                    let index = cursor.fetch_add(1, AtomicOrdering::Relaxed);
-                    if index >= n {
+                    let raw_index = cursor.fetch_add(1, AtomicOrdering::Relaxed);
+                    if raw_index >= n {
                         break;
                     }
+                    let index = if reverse_stagger {
+                        n - 1 - raw_index
+                    } else {
+                        raw_index
+                    };
                     let input = {
                         let mut guard = match items.lock() {
                             Ok(guard) => guard,
@@ -402,8 +409,16 @@ where
                     if let Ok(mut guard) = results.lock() {
                         guard[index] = Some(output);
                     }
+                    if reverse_stagger {
+                        while next_complete.load(AtomicOrdering::SeqCst) != index {
+                            std::thread::yield_now();
+                        }
+                    }
                     if let Ok(mut guard) = completion.lock() {
                         guard.push(index);
+                    }
+                    if reverse_stagger && index > 0 {
+                        next_complete.store(index - 1, AtomicOrdering::SeqCst);
                     }
                     active.fetch_sub(1, AtomicOrdering::SeqCst);
                 });
@@ -1926,8 +1941,9 @@ fn run_selftest() -> Result<String, String> {
             && parallel_run.summary.max_active <= 4
             && parallel_run.summary.max_active >= 2,
         format!(
-            "same={same} reordered={reordered} max_active={} spawned={}",
-            parallel_run.summary.max_active, parallel_run.summary.spawned_workers
+            "same={same} reordered={reordered} within_bounds={} spawned={}",
+            parallel_run.summary.max_active >= 2 && parallel_run.summary.max_active <= 4,
+            parallel_run.summary.spawned_workers
         ),
     );
     let isolated = parallel_run.results.iter().enumerate().all(
@@ -2000,11 +2016,11 @@ fn run_selftest() -> Result<String, String> {
             && sparse_reference.evidence_digest == sparse_parallel_mod.evidence_digest
             && sparse_parallel_mod.pool.max_active <= plan4.max_workers,
         format!(
-            "digest={} serial_mod={} auto={} max_active={}",
+            "digest={} serial_mod={} auto={} workers_planned={}",
             sparse_parallel_mod.digest,
             sparse_serial_mod.digest,
             sparse_reference.digest,
-            sparse_parallel_mod.pool.max_active
+            plan4.max_workers
         ),
     );
     check(
@@ -2043,10 +2059,11 @@ fn run_selftest() -> Result<String, String> {
             && multi_parallel.pool.max_active >= 2
             && multi_parallel.pool.max_active <= plan4.max_workers,
         format!(
-            "digest={} blocks={} max_active={} spawned={}",
+            "digest={} blocks={} within_bounds={} spawned={}",
             multi_parallel.digest,
             multi_parallel.blocks,
-            multi_parallel.pool.max_active,
+            multi_parallel.pool.max_active >= 2
+                && multi_parallel.pool.max_active <= plan4.max_workers,
             multi_parallel.pool.spawned_workers
         ),
     );
@@ -2078,8 +2095,8 @@ fn run_selftest() -> Result<String, String> {
             && inc_parallel.run.refusal.is_none()
             && inc_parallel.run.certificate.is_some(),
         format!(
-            "digest={:?} accepted={:?} max_active={}",
-            inc_parallel.digest, inc_parallel.run.accepted, inc_parallel.pool.max_active
+            "digest={:?} accepted={:?} workers_planned={}",
+            inc_parallel.digest, inc_parallel.run.accepted, plan4.max_workers
         ),
     );
     let schedules = [
@@ -2123,8 +2140,10 @@ fn run_selftest() -> Result<String, String> {
             && strat_pool.max_active <= plan4.max_workers
             && strat_pool.completion_order != (0..schedules.len()).collect::<Vec<_>>(),
         format!(
-            "equal={} max_active={}",
-            strategy_equal, strat_pool.max_active
+            "equal={} within_bounds={} reordered={}",
+            strategy_equal,
+            strat_pool.max_active >= 2 && strat_pool.max_active <= plan4.max_workers,
+            strat_pool.completion_order != (0..schedules.len()).collect::<Vec<_>>()
         ),
     );
 

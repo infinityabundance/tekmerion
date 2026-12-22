@@ -119,7 +119,7 @@ fn canonical_json(data: &J, compact: bool) -> String {
     }
 }
 
-fn check_budget_value(value: Option<&J>, label: &str) -> J {
+pub fn check_budget_value(value: Option<&J>, label: &str) -> J {
     let mut problems: Vec<String> = Vec::new();
     let mut ok_value: Option<J> = None;
     match value {
@@ -241,7 +241,7 @@ fn load_json_input_path(value: &str, label: &str) -> Result<J, Vec<String>> {
     }
 }
 
-fn validate_protocol(protocol_path: &str) -> J {
+pub fn validate_protocol(protocol_path: &str) -> J {
     let doc = match load_json_input_path(protocol_path, "protocol") {
         Ok(doc) => doc,
         Err(problems) => {
@@ -496,7 +496,7 @@ fn add_int_candidate(candidates: &mut Vec<J>, problems: &mut Vec<String>, value:
     }
 }
 
-fn extract_preregistered_budget(preregistration_path: &str, target_task: Option<&str>) -> J {
+pub fn extract_preregistered_budget(preregistration_path: &str, target_task: Option<&str>) -> J {
     let doc = match load_json_input_path(preregistration_path, "preregistration") {
         Ok(doc) => doc,
         Err(problems) => {
@@ -668,7 +668,7 @@ fn extract_preregistered_budget(preregistration_path: &str, target_task: Option<
     ])
 }
 
-fn validate_budgeted_ledger(
+pub fn validate_budgeted_ledger(
     ledger: &J,
     budget_value: &J,
     ledger_path: &str,
@@ -1677,7 +1677,7 @@ fn glob_json_dir(dir: &Path) -> Vec<PathBuf> {
     paths
 }
 
-fn build_table(repo: &Path) -> Result<J, String> {
+pub fn build_table(repo: &Path) -> Result<J, String> {
     let mut rows: Vec<J> = Vec::new();
     for path in glob_construction(repo) {
         rows.push(construction_row(repo, &path)?);
@@ -1785,7 +1785,7 @@ fn build_table(repo: &Path) -> Result<J, String> {
     ]))
 }
 
-fn render_table_json(doc: &J) -> String {
+pub fn render_table_json(doc: &J) -> String {
     canonical_json(doc, false)
 }
 
@@ -1805,7 +1805,7 @@ fn fmt_cell(value: Option<&J>) -> String {
     }
 }
 
-fn render_table_md(doc: &J) -> String {
+pub fn render_table_md(doc: &J) -> String {
     let totals = doc.get("totals").unwrap();
     let rows = doc.get("rows").and_then(J::as_arr).unwrap_or(&[]);
     let mut lines: Vec<String> = Vec::new();

@@ -660,21 +660,21 @@ fn overlay_caps_for_refusal(stage: &str, reason: &str) -> Vec<String> {
     v
 }
 
-struct StructuralSignature {
-    value: PValue,
-    failure_kind: String,
-    parsed_shape: Option<String>,
-    requested_tokens: Vec<String>,
-    modulus_symbol: Option<String>,
-    factor_power_of_two: bool,
-    symbolic_length: bool,
-    limb_count: Option<i64>,
-    byte_count: Option<i64>,
-    phases: Option<i64>,
-    source: PValue,
+pub struct StructuralSignature {
+    pub value: PValue,
+    pub failure_kind: String,
+    pub parsed_shape: Option<String>,
+    pub requested_tokens: Vec<String>,
+    pub modulus_symbol: Option<String>,
+    pub factor_power_of_two: bool,
+    pub symbolic_length: bool,
+    pub limb_count: Option<i64>,
+    pub byte_count: Option<i64>,
+    pub phases: Option<i64>,
+    pub source: PValue,
 }
 
-fn extract_structural_signature(
+pub fn extract_structural_signature(
     stage: &str, reason_class_val: &str, reason: &str, source_path: &str,
     source_field: &str, source_line: i64, stage_inferred: bool,
 ) -> Result<StructuralSignature, String> {
@@ -755,7 +755,7 @@ fn signature_keywords(cap: &str) -> &'static [&'static str] {
     }
 }
 
-fn diagnostic_parent_additions(sig: Option<&StructuralSignature>) -> Vec<(String, String)> {
+pub fn diagnostic_parent_additions(sig: Option<&StructuralSignature>) -> Vec<(String, String)> {
     let Some(sig) = sig else { return Vec::new(); };
     let text = signature_text(Some(sig));
     let mut out = Vec::new();
@@ -928,13 +928,13 @@ fn diagnostic_primitive_rules_fired(sig: Option<&StructuralSignature>, nonword_s
     fired
 }
 
-struct PrimitiveSelection {
-    primitives: Vec<String>,
-    metadata_rules: Vec<(String, String)>,
-    diagnostic_rules: Vec<(String, String)>,
+pub struct PrimitiveSelection {
+    pub primitives: Vec<String>,
+    pub metadata_rules: Vec<(String, String)>,
+    pub diagnostic_rules: Vec<(String, String)>,
 }
 
-fn select_bound_primitives(op: &str, family: &str, caps: &BTreeSet<String>, sig: Option<&StructuralSignature>, nonword_symbols: &[String]) -> Result<PrimitiveSelection, String> {
+pub fn select_bound_primitives(op: &str, family: &str, caps: &BTreeSet<String>, sig: Option<&StructuralSignature>, nonword_symbols: &[String]) -> Result<PrimitiveSelection, String> {
     let mut fired = metadata_primitive_rules_fired(op, family, caps, sig, nonword_symbols)?;
     let diag_fired = diagnostic_primitive_rules_fired(sig, nonword_symbols);
     let mut primitives: BTreeSet<String> = fired.iter().map(|(_, p)| p.clone()).collect();
@@ -1547,12 +1547,12 @@ fn sort_items(items: &mut Vec<String>) {
     items.sort_by(|a, b| item_sort_key(a).cmp(&item_sort_key(b)));
 }
 
-struct ReqGroup {
-    requirements: Vec<String>,
-    routes: Vec<Vec<String>>,
-    obligation_count: i64,
-    by_arch: BTreeMap<String, i64>,
-    by_family: BTreeMap<String, i64>,
+pub struct ReqGroup {
+    pub requirements: Vec<String>,
+    pub routes: Vec<Vec<String>>,
+    pub obligation_count: i64,
+    pub by_arch: BTreeMap<String, i64>,
+    pub by_family: BTreeMap<String, i64>,
 }
 
 fn portfolio_requirement_groups(obligations: &[PValue]) -> Result<Vec<ReqGroup>, String> {
@@ -1631,7 +1631,7 @@ fn search_portfolio(
     selected.pop();
 }
 
-fn optimise_portfolio_for_budget(
+pub fn optimise_portfolio_for_budget(
     items: &[String], costs: &BTreeMap<String, Frac>, groups: &[ReqGroup], budget: Frac,
 ) -> Result<PValue, String> {
     let mut ordered_items = items.to_vec();

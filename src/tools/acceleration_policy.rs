@@ -115,7 +115,7 @@ fn strict_json_loads(text: &str) -> R<J> {
     }
 }
 
-fn normalize_mode(mode: &str) -> R<String> {
+pub fn normalize_mode(mode: &str) -> R<String> {
     let value = mode.trim().to_lowercase();
     let value = match value.as_str() {
         "independent" | "independent-sealed" | "independent_sealed" | "independent sealed" => {

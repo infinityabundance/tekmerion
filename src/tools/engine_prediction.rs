@@ -721,7 +721,7 @@ pub fn compute_record_sha256(record: &J) -> String {
     sha256_bytes(canonical_json(&body).as_bytes())
 }
 
-fn finalize_record(record: J, prev_sha256: Option<&str>) -> J {
+pub fn finalize_record(record: J, prev_sha256: Option<&str>) -> J {
     let mut members: Vec<(String, J)> = match record {
         J::Obj(members) => members,
         other => vec![("value".to_string(), other)],
@@ -746,7 +746,7 @@ fn finalize_record(record: J, prev_sha256: Option<&str>) -> J {
     out
 }
 
-fn new_log_document() -> J {
+pub fn new_log_document() -> J {
     J::obj(vec![
         ("schema", J::str(SCHEMA)),
         ("task", J::str(TASK)),

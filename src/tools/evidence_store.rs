@@ -72,7 +72,7 @@ impl std::fmt::Display for EvidenceStoreError {
 
 impl std::error::Error for EvidenceStoreError {}
 
-type EsResult<T> = Result<T, EvidenceStoreError>;
+pub type EsResult<T> = Result<T, EvidenceStoreError>;
 
 fn err<T>(code: &str, message: impl Into<String>) -> EsResult<T> {
     Err(EvidenceStoreError::new(code, message))
@@ -124,7 +124,7 @@ fn segments(form: &str) -> Vec<&str> {
     form.split('/').collect()
 }
 
-fn is_forbidden_path(path: &Path, repo_root_opt: Option<&Path>) -> bool {
+pub fn is_forbidden_path(path: &Path, repo_root_opt: Option<&Path>) -> bool {
     let root = repo_root_opt.map(PathBuf::from).unwrap_or_else(repo_root);
     for form in path_forms(path, &root) {
         let segs = segments(&form);
@@ -162,7 +162,7 @@ fn is_forbidden_path(path: &Path, repo_root_opt: Option<&Path>) -> bool {
     false
 }
 
-fn is_protected_write_path(path: &Path, repo_root_opt: Option<&Path>) -> bool {
+pub fn is_protected_write_path(path: &Path, repo_root_opt: Option<&Path>) -> bool {
     let root = repo_root_opt.map(PathBuf::from).unwrap_or_else(repo_root);
     for form in path_forms(path, &root) {
         if form.ends_with(".ots") {
@@ -966,7 +966,7 @@ fn manifest_from_value(value: &PValue) -> Result<Manifest, String> {
     })
 }
 
-fn load_manifest(store: &Path, require: bool) -> EsResult<Option<(Manifest, Vec<u8>)>> {
+pub fn load_manifest(store: &Path, require: bool) -> EsResult<Option<(Manifest, Vec<u8>)>> {
     let path = store.join("manifest.json");
     let path_s = py_path_string(&path);
     if !path.is_file() {
@@ -1003,7 +1003,7 @@ fn load_manifest(store: &Path, require: bool) -> EsResult<Option<(Manifest, Vec<
     Ok(Some((manifest, raw)))
 }
 
-fn manifest_to_bytes(manifest: &PValue) -> Vec<u8> {
+pub fn manifest_to_bytes(manifest: &PValue) -> Vec<u8> {
     let mut text = manifest.dumps_canonical(false);
     text.push('\n');
     text.into_bytes()
@@ -1023,7 +1023,7 @@ fn sha256_file_bytes(path: &Path) -> EsResult<String> {
         .map_err(|e| EvidenceStoreError::with_exit("missing-input", format!("cannot read {e}"), 2))
 }
 
-fn object_path(store: &Path, digest: &str, codec: &str) -> PathBuf {
+pub fn object_path(store: &Path, digest: &str, codec: &str) -> PathBuf {
     store
         .join("objects")
         .join("sha256")
@@ -3147,7 +3147,7 @@ struct ArrayStat {
     max_length: i64,
 }
 
-struct SummaryAccumulator {
+pub struct SummaryAccumulator {
     max_numeric_fields: usize,
     max_schema_defs: usize,
     max_distinct_keys: usize,
@@ -3207,7 +3207,7 @@ fn num_cmp(a: &PValue, b: &PValue) -> std::cmp::Ordering {
 }
 
 impl SummaryAccumulator {
-    fn new(max_numeric_fields: usize) -> Self {
+    pub fn new(max_numeric_fields: usize) -> Self {
         SummaryAccumulator {
             max_numeric_fields,
             max_schema_defs: 128,
@@ -3501,7 +3501,7 @@ struct Frame {
     count: i64,
 }
 
-struct JsonStreamSummaryParser {
+pub struct JsonStreamSummaryParser {
     acc: SummaryAccumulator,
     max_token_bytes: usize,
     stack: Vec<Frame>,
@@ -3510,7 +3510,7 @@ struct JsonStreamSummaryParser {
 }
 
 impl JsonStreamSummaryParser {
-    fn new(acc: SummaryAccumulator) -> Self {
+    pub fn new(acc: SummaryAccumulator) -> Self {
         JsonStreamSummaryParser {
             acc,
             max_token_bytes: 16 * 1024 * 1024,
@@ -3837,7 +3837,10 @@ impl JsonStreamSummaryParser {
         Ok(())
     }
 
-    fn run(&mut self, provider: &mut dyn FnMut() -> EsResult<Option<Vec<u8>>>) -> EsResult<PValue> {
+    pub fn run(
+        &mut self,
+        provider: &mut dyn FnMut() -> EsResult<Option<Vec<u8>>>,
+    ) -> EsResult<PValue> {
         let mut reader = TokenReader::new(provider, self.max_token_bytes);
         while let Some((kind, token)) = reader.next_token()? {
             self.feed_token(kind, &token)?;
@@ -4126,7 +4129,7 @@ fn trim_ascii_bytes(bytes: &[u8]) -> &[u8] {
     &bytes[start..end]
 }
 
-fn summarize_jsonl_blocks(
+pub fn summarize_jsonl_blocks(
     provider: &mut dyn FnMut() -> EsResult<Option<Vec<u8>>>,
     max_numeric_fields: usize,
     max_line_bytes: usize,

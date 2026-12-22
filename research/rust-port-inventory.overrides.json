@@ -1389,6 +1389,96 @@
       "receipt": "research/receipts/t11_131_8c-python-test-batch.md",
       "target_owner": "tests/t11_131_8c_python_test_batch.rs",
       "notes": "T11.131.8c third batch: ported to tests/t11_131_8c_batch/proof_access.rs (8 tests: default-deny lock status, unlock denial, mode/tamper detection, exposure-log accounting, CLI status contracts over bounded temp roots). Native proof_access module/binary; no protected proof content read and no Python runtime."
+    },
+    "tests/bound_observation_fixture.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/bound_observation_fixture.rs (7 tests: native bounded bound-observation fixture builder and record/certificate/admission/refusal assertions). Native bound_observation/evidence modules; bounded temporary fixtures only; no Python runtime."
+    },
+    "tests/fixtures/sealed/synthetic_compiler.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/synthetic_compiler.rs (6 tests: native synthetic compiler fixture builder covering valid answer emission and runlog append, missing object header, non-four-limb object, invalid statement markers and forced-answer refusal behaviour). Bounded temporary fixtures; no Python runtime."
+    },
+    "tests/test_acceleration_policy.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/acceleration_policy.rs (13 tests: policy validity/alignment, mode normalisation, cache content/isolation guards, forbidden theorem names, manifest/environment/server checks, effect and lemma cache behaviour, trust guard and firing control on bounded temp fixtures). Native acceleration_policy/instruction_sim_cache/lemma_cache/library_trust_guard/sealed_clean_capture modules; no Python runtime."
+    },
+    "tests/test_answer_version.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/answer_version.rs (21 tests: native answer_version CLI and XCII.548 drift manifest validator on bounded temporary fixtures, including triple checks, supersession, refusal paths and malformed inputs). Native answer_version/xcii548_validate_manifest modules; no Python runtime."
+    },
+    "tests/test_attempt_budget.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/attempt_budget.rs (9 tests: budget value validation, protocol validation, preregistered budget extraction, budgeted ledger validation, failure-information bounds, table build/render parity and spend-gate prerequisites on bounded temporary fixtures). Native attempt_budget/attempt_ledger/sealed_spend_gate modules; committed table checked order-insensitively via canonical JSON; no Python runtime."
+    },
+    "tests/test_bounded_parallel.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/bounded_parallel.rs (12 tests: rustc-built tools/bounded_parallel.rs unit tests, selftest determinism, plan bounds/refusals, committed sparse/incremental fixtures, strategy portfolio, stagger order independence, benchmarks and malformed input refusals). Fixing test flake also made the ReverseMicros stagger hook publish completions in deterministic reverse order and removed measured max_active from selftest details; no Python runtime and no HOL Light."
+    },
+    "tests/test_bridge_fwd_cert.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/bridge_fwd_cert.rs (15 tests: structural OCaml bridge source/selftest assertions, including current FWD_WC_TEL_2/FWD_WC_TEL_3 tokens required by the current source; later T11.134.14 token removal will require updating this test). No Python runtime."
+    },
+    "tests/test_cap_rss.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/cap_rss.rs (22 tests: committed tools/cap.sh and tools/cap_rss.sh in a bounded synthetic repo with a rustc allocation/sleep probe, fake free preflight, group kill, limits and refusal paths). Cgroup v2 user-scope tests skip with the probe detail when the host lacks enforcement; outer-sampler test uses an allocate-then-sleep probe so the 0.5s sampler sees the nested allocation. No Python runtime."
+    },
+    "tests/test_coverage_frontier.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/coverage_frontier.rs (18 tests: committed report/graph/portfolio/metamorphic checks, obligation classification, diagnostic refinement, primitive decomposition, leverage/budget optimisation, privacy/aggregate boundaries, refusal handling and byte-identical temp-tree rebuild). The Python audit-hook proof guard cannot exist natively; the port verifies fail-closed native allowlist/forbidden marker handling structurally (documented limitation in the receipt). Native coverage_frontier/coverage_frontier_metamorphic modules; no Python runtime and no proof path opened."
+    },
+    "tests/test_dependency_closure.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/dependency_closure.rs (10 tests: deterministic audit, summary reconciliation, stored-byte gap classification, report boundary, malformed digest and admissible-without-certificate refusals, unavailable component named gap, self-test and substitution-control negative control). Substitution control uses the native bound-observation fixture and cleans its /tmp/tekmerion-substitution-control directory; the real proof tree is never opened or unlocked; no Python runtime."
+    },
+    "tests/test_dsfb_discovery.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/dsfb_discovery.rs (4 tests: rustc build of tools/incremental_dsfb.rs and tools/native_arith_check.rs, discovery instance, obstruction/spans/removal witnesses and final certificate replayed with exact rationals, native verification and tampered-certificate refusal, determinism across schedules, unsound-candidate refusal and adversarial malformed inputs). Committed synthetic fixture only; no HOL Light and no .bench proof tree; no Python runtime."
+    },
+    "tests/test_engine_prediction.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/engine_prediction.rs (14 tests: schema alignment, append/evidence binding, duplicate/order/timestamp/evidence/probability/secret refusals, Brier/log-loss/reliability scoring, n=0 undefined, retrospective exclusion, tamper/backfill/rehash refusal, CLI write/check/refusals and committed log/report byte equality). Native engine_prediction library/CLI; bounded temporary fixtures and committed reports; no Python runtime."
+    },
+    "tests/test_evidence_store.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/evidence_store.rs (16 tests: byte-identical pack/get roundtrip, dedup/stats, corruption/truncation/missing/manifest-tamper verify and clean get failure, overwrite/oversized-output rules, forbidden/protected path refusal, oversized input/store rollback, symlink refusal, manifest determinism/id-conflict/settings mismatch, SQLite index lookup/staleness/rebuild, streaming JSON/JSONL summaries and analysis from store/corruption). Uses system codec binaries and libsqlite3; native path policy is exercised with temporary path segments and absolute CLI paths rather than opening real protected paths; no Python runtime."
+    },
+    "tests/test_failed_construction_benchmark.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/failed_construction.rs (15 tests: synthetic FCB log builder, KV parsing, bounded linear regression, gate pass/fail classes, tolerances/prefixes, summary table, malformed blocks, script/driver structural checks and CLI parse-only exit codes). Parse-only/library mode only; no HOL Light/kernel build; no Python runtime."
+    },
+    "tests/test_hf_direct_sync.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
+      "target_owner": "tests/t11_131_8d_python_test_batch.rs",
+      "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/hf_direct_sync.rs (10 tests: remote-ref parsing, preflight size/LFS checks, verify OK/failures, push-command guard, local bare-repo fast-forward/force-with-lease transitions, blocked-preflight refusals and CLI check exit codes). Bounded local git repositories only; no network and no Python runtime."
     }
   }
 }

@@ -1,0 +1,2 @@
+PORT_ACCEPTANCE_WRITE_OK rows=322 ported=282 pending=40 json_bytes=1086827 markdown_bytes=69451
+wrote ./research/rust-port-acceptance-matrix.json and ./research/rust-port-acceptance-matrix.md
