@@ -1,0 +1,40 @@
+{
+  "$id": "tekmerion.evidence-projections/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion evidence projections report (v1)",
+  "description": "Measured deterministic report for the canonical evidence model and its DSSE, in-toto and SARIF projections, round-trip checks, signing fixture and refusal cases (T11.128.3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "authority",
+    "canonical_model",
+    "projections",
+    "roundtrip_checks",
+    "roundtrip_summary",
+    "signing",
+    "refusal_cases",
+    "refusal_case_count",
+    "refusal_summary",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.evidence-projections/1" },
+    "task": { "const": "T11.128.3" },
+    "authority": { "type": "string", "minLength": 1 },
+    "canonical_model": { "type": "object" },
+    "projections": { "type": "object" },
+    "roundtrip_checks": { "type": "object" },
+    "roundtrip_summary": { "type": "object" },
+    "signing": { "type": "object" },
+    "refusal_cases": { "type": "array", "items": { "type": "object" } },
+    "refusal_case_count": { "type": "integer", "minimum": 0 },
+    "refusal_summary": { "type": "object" },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

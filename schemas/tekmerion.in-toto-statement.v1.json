@@ -1,0 +1,66 @@
+{
+  "$id": "tekmerion.in-toto-statement/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion in-toto v1 Statement projection (v1)",
+  "description": "in-toto v1 Statement with one subject (name + digest map), the Tekmerion assurance-closure/v1 predicate type and a predicate carrying the canonical evidence model and digest (T11.128.3/.4).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_type", "subject", "predicateType", "predicate"],
+  "properties": {
+    "_type": { "const": "https://in-toto.io/Statement/v1" },
+    "subject": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "digest"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "digest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sha256"],
+            "properties": {
+              "sha256": { "type": "string", "minLength": 64, "maxLength": 64 }
+            }
+          }
+        }
+      }
+    },
+    "predicateType": { "const": "https://tekmerion.dev/predicates/assurance-closure/v1" },
+    "predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "canonical_evidence_digest",
+        "canonical_evidence",
+        "theorem",
+        "proof",
+        "certificate",
+        "checker",
+        "assumptions",
+        "defeaters",
+        "dependencies",
+        "resources",
+        "policies"
+      ],
+      "properties": {
+        "schema": { "const": "tekmerion.canonical-evidence/1" },
+        "canonical_evidence_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "canonical_evidence": { "type": "object" },
+        "theorem": { "type": "object" },
+        "proof": { "type": "object" },
+        "certificate": { "type": "object" },
+        "checker": { "type": "object" },
+        "assumptions": { "type": "array" },
+        "defeaters": { "type": "array" },
+        "dependencies": { "type": "array" },
+        "resources": { "type": "array" },
+        "policies": { "type": "array" }
+      }
+    }
+  }
+}

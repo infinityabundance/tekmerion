@@ -1,0 +1,30 @@
+ M src/bin/t11_128.rs
+ M src/tools/mod.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/receipts/t11_128_measurements/part_b/
+?? schemas/tekmerion.assurance-stack.v1.json
+?? schemas/tekmerion.canonical-evidence.v1.json
+?? schemas/tekmerion.checker-refinement-verdict.v1.json
+?? schemas/tekmerion.checker-refinement.v1.json
+?? schemas/tekmerion.dsse-envelope.v1.json
+?? schemas/tekmerion.evidence-projections.v1.json
+?? schemas/tekmerion.in-toto-predicates.v1.json
+?? schemas/tekmerion.in-toto-statement.v1.json
+?? schemas/tekmerion.predicate-assumption-closure.v1.json
+?? schemas/tekmerion.predicate-assurance-closure.v1.json
+?? schemas/tekmerion.predicate-checker-soundness.v1.json
+?? schemas/tekmerion.predicate-defeater-status.v1.json
+?? schemas/tekmerion.predicate-evidence-applicability.v1.json
+?? schemas/tekmerion.predicate-evidence-invalidation.v1.json
+?? schemas/tekmerion.predicate-formal-proof.v1.json
+?? schemas/tekmerion.predicate-resource-bound.v1.json
+?? schemas/tekmerion.predicate-semantic-equivalence.v1.json
+?? schemas/tekmerion.sarif-log.v1.json
+?? src/tools/assurance_stack.rs
+?? src/tools/checker_refinement.rs
+?? src/tools/evidence_projection.rs
+?? src/tools/in_toto_predicates.rs
+?? tests/t11_128_assurance_stack.rs
+?? tests/t11_128_predicates.rs
+?? tests/t11_128_projections.rs
+?? tests/t11_128_refinement.rs

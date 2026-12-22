@@ -1343,6 +1343,7 @@ and proving capabilities are discovered rather than human-supplied.
   deterministic round-trip/lossless projection and no independent reporting
   subsystems. *Acceptance:* canonical model + adapters/schemas/tests/receipt;
   pushed/mirrored.
+  Progress (native worktree): `src/tools/evidence_projection.rs` + canonical model/DSSE/in-toto/SARIF schemas + CLI/tests (`tests/t11_128_projections.rs`: 4 passed). Measured: 3 projections lossless/deterministic (`all_lossless_deterministic=true`), 21/21 malformed/tamper/unknown-field cases refused; DSSE uses real HMAC-SHA-256 over PAE with declared fixture key, unsigned/invalid signatures refused. Blocker: declared fixture HMAC only, no external PKI; not on verdict path. Box open.
 
 - [ ] **T11.128.4 (P0) Tekmerion in-toto predicate namespace.** Define and
   validate predicate types `formal-proof/v1`, `checker-soundness/v1`,
@@ -1352,6 +1353,7 @@ and proving capabilities are discovered rather than human-supplied.
   (theorem/certificate/semantics/checker/assumption/defeater/dependency/SARIF)
   and namespace control. *Acceptance:* schemas/validators/tests/receipt;
   pushed/mirrored.
+  Progress (native worktree): `src/tools/in_toto_predicates.rs` + 9 predicate schemas + report schema + CLI/tests (`tests/t11_128_predicates.rs`: 3 passed). Measured: 9/9 predicate documents valid under their schemas, 14/14 namespace/field/digest refusal cases refused; fixed namespace `https://tekmerion.dev/predicates/`, namespace control fail-closed. Box open.
 
 - [ ] **T11.128.5 (P0) Formalised assurance acceptance gate.** Require all
   applicable conditions: cryptographic authenticity/authorised signer; exact
@@ -1371,6 +1373,7 @@ and proving capabilities are discovered rather than human-supplied.
   each as a policy-participating mechanism, not a standards collection.
   *Acceptance:* architecture/adapters/policy/tests or exact blocker;
   pushed/mirrored.
+  Progress (native worktree): `src/tools/assurance_stack.rs` + schema/CLI/tests (`tests/t11_128_assurance_stack.rs`: 3 passed). Measured: 10 policy-participating mechanisms (5 P0/5 P1), 54 distinct failure codes, valid stack accepted, 49/49 adversarial cases refused as expected, live-external mode refused with 5 exact blockers (`ExternalSlsaBuilderUnavailable`, `ExternalSigstoreUnavailable`, `ExternalTransparencyLogUnavailable`, `ExternalTufRepositoryUnavailable`, `ExternalRfc3161TsaUnavailable`). Local Merkle inclusion/root, native replay, digest and HMAC fixture checks real; external services absent. Box open.
 
 - [ ] **T11.128.7 (P0) Continuous cryptographic mathematical assurance.** On
   dependency change, issue authenticated invalidation records, identify
@@ -1390,6 +1393,7 @@ and proving capabilities are discovered rather than human-supplied.
   native computation replacing kernel acceptance and no TCB expansion.
   *Acceptance:* refinement statement/proof or exact blocker + tests/receipt;
   pushed/mirrored.
+  Progress (native worktree): `src/tools/checker_refinement.rs` + report/verdict schemas + CLI/tests (`tests/t11_128_refinement.rs`: 4 passed). Measured: 29 obligations (4 accept paths validated by authoritative `native::check`, 25 reject paths never accepted), verdict serialization 11/11 checks passed, deterministic verdicts; accepts map to decoded `Certificate` validated by `native::check`, no TCB expansion. Blocker: formal Lean/HOL refinement proof of Rust parser/checker not produced (`verification/tnps/README.md` G2/G3 open; `verification/tnps/Ale04.lean` model has no checked correspondence to Rust). Box open.
 
 
 ## T11.131 — Rust port of all Python tooling (review intake 2026-12-20)

@@ -1,0 +1,26 @@
+{
+  "$id": "tekmerion.dsse-envelope/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion DSSE envelope projection (v1)",
+  "description": "Authenticated DSSE envelope with payloadType application/vnd.in-toto+json, canonical base64url payload bytes and a non-empty signatures list. Signatures are declared HMAC-SHA-256 test fixtures (T11.128.3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["payloadType", "payload", "signatures"],
+  "properties": {
+    "payloadType": { "const": "application/vnd.in-toto+json" },
+    "payload": { "type": "string", "minLength": 1 },
+    "signatures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["keyid", "sig"],
+        "properties": {
+          "keyid": { "type": "string", "minLength": 1 },
+          "sig": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

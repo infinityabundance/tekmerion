@@ -1,0 +1,40 @@
+{
+  "$id": "tekmerion.checker-refinement/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion executable checker refinement boundary report (v1)",
+  "description": "Measured obligation matrix for RustAccept(b) => exists c, Decode(b)=c and Valid(c), covering malformed input, integer bounds, dependency validation, resource exhaustion and verdict serialization, with the formal Lean/HOL blocker recorded (T11.128.8).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "authority",
+    "refinement_statement",
+    "obligation_matrix",
+    "obligation_count",
+    "categories",
+    "summary",
+    "verdict_serialization",
+    "refinement_boundary",
+    "formal_proof_blocker",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.checker-refinement/1" },
+    "task": { "const": "T11.128.8" },
+    "authority": { "type": "string", "minLength": 1 },
+    "refinement_statement": { "type": "string", "minLength": 1 },
+    "obligation_matrix": { "type": "array", "items": { "type": "object" } },
+    "obligation_count": { "type": "integer", "minimum": 0 },
+    "categories": { "type": "array", "items": { "type": "object" } },
+    "summary": { "type": "object" },
+    "verdict_serialization": { "type": "object" },
+    "refinement_boundary": { "type": "object" },
+    "formal_proof_blocker": { "type": "object" },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

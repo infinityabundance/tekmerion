@@ -1,0 +1,86 @@
+{
+  "$id": "tekmerion.checker-refinement-verdict/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion checker refinement verdict (v1)",
+  "description": "Canonical deterministic serialization of one checker refinement obligation verdict. Accepted verdicts require decoded certificate and theorem evidence; non-accepted verdicts carry no theorem (T11.128.8).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "accepted",
+    "outcome",
+    "reason",
+    "input_sha256",
+    "input_bytes",
+    "decoded",
+    "theorem",
+    "budget",
+    "exhaustion"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.checker-refinement-verdict/1" },
+    "accepted": { "type": "boolean" },
+    "outcome": {
+      "enum": [
+        "accepted",
+        "invalid",
+        "unsupported",
+        "budget_exhausted",
+        "integrity_failure",
+        "internal_failure"
+      ]
+    },
+    "reason": { "type": ["string", "null"] },
+    "input_sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+    "input_bytes": { "type": "integer", "minimum": 0 },
+    "decoded": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "certificate_sha256",
+        "theorem_step",
+        "step_count",
+        "blob_count",
+        "blob_bytes",
+        "lrat_lines"
+      ],
+      "properties": {
+        "certificate_sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "theorem_step": { "type": "integer", "minimum": 0 },
+        "step_count": { "type": "integer", "minimum": 0 },
+        "blob_count": { "type": "integer", "minimum": 0 },
+        "blob_bytes": { "type": "integer", "minimum": 0 },
+        "lrat_lines": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "theorem": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["theorem_digest", "proposition"],
+      "properties": {
+        "theorem_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "proposition": { "type": "string", "minLength": 1 }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_steps", "max_blob_bytes", "max_lrat_lines"],
+      "properties": {
+        "max_steps": { "type": "integer", "minimum": 0 },
+        "max_blob_bytes": { "type": "integer", "minimum": 0 },
+        "max_lrat_lines": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "exhaustion": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["resource", "spent", "limit"],
+      "properties": {
+        "resource": { "enum": ["steps", "blob_bytes", "lrat_lines"] },
+        "spent": { "type": "integer", "minimum": 0 },
+        "limit": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

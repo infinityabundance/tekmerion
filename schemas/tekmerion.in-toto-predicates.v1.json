@@ -1,0 +1,44 @@
+{
+  "$id": "tekmerion.in-toto-predicates/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion in-toto predicate namespace report (v1)",
+  "description": "Measured report for the fixed Tekmerion predicate namespace, nine v1 predicate types, required digest fields, documents and namespace-control refusal cases (T11.128.4).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "authority",
+    "namespace_base",
+    "predicate_type_count",
+    "all_digest_fields",
+    "predicate_types",
+    "validation_summary",
+    "refusal_cases",
+    "refusal_case_count",
+    "refusal_summary",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.in-toto-predicates/1" },
+    "task": { "const": "T11.128.4" },
+    "authority": { "type": "string", "minLength": 1 },
+    "namespace_base": { "const": "https://tekmerion.dev/predicates/" },
+    "predicate_type_count": { "type": "integer", "minimum": 9 },
+    "all_digest_fields": {
+      "type": "array",
+      "minItems": 8,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "predicate_types": { "type": "array", "minItems": 9, "items": { "type": "object" } },
+    "validation_summary": { "type": "object" },
+    "refusal_cases": { "type": "array", "items": { "type": "object" } },
+    "refusal_case_count": { "type": "integer", "minimum": 0 },
+    "refusal_summary": { "type": "object" },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

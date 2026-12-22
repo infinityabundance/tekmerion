@@ -1,11 +1,15 @@
-//! `t11_128` native CLI for T11.128.1/.2/.5/.7 tools. **Not on the verdict
-//! path.**
+//! `t11_128` native CLI for T11.128.1/.2/.3/.4/.5/.6/.7/.8 tools. **Not on
+//! the verdict path.**
 //!
 //! Subcommands:
 //!   assurance-algebra [--json]
 //!   doctrine-laws [--root DIR] [--json|--check|--write-baseline PATH]
 //!   assurance-gate [--json]
 //!   assurance-continuity [--json]
+//!   evidence-projections [--json]
+//!   in-toto-predicates [--json]
+//!   assurance-stack [--json]
+//!   checker-refinement [--json]
 
 use std::fs;
 use std::path::PathBuf;
@@ -14,7 +18,11 @@ use std::process::ExitCode;
 use tekmerion::tools::assurance_algebra;
 use tekmerion::tools::assurance_continuity;
 use tekmerion::tools::assurance_gate;
+use tekmerion::tools::assurance_stack;
+use tekmerion::tools::checker_refinement;
 use tekmerion::tools::doctrine_laws;
+use tekmerion::tools::evidence_projection;
+use tekmerion::tools::in_toto_predicates;
 use tekmerion::tools::json;
 
 fn usage() -> &'static str {
@@ -24,6 +32,10 @@ fn usage() -> &'static str {
        doctrine-laws [--root DIR] [--json|--check|--write-baseline PATH]\n\
        assurance-gate [--json]\n\
        assurance-continuity [--json]\n\
+       evidence-projections [--json]\n\
+       in-toto-predicates [--json]\n\
+       assurance-stack [--json]\n\
+       checker-refinement [--json]\n\
      Not on the verdict path."
 }
 
@@ -110,9 +122,43 @@ fn main() -> ExitCode {
             println!("{}", usage());
             ExitCode::SUCCESS
         }
+        "evidence-projections" => run_json_subcommand(
+            rest,
+            "evidence-projections",
+            evidence_projection::build_report,
+        ),
+        "in-toto-predicates" => {
+            run_json_subcommand(rest, "in-toto-predicates", in_toto_predicates::build_report)
+        }
+        "assurance-stack" => {
+            run_json_subcommand(rest, "assurance-stack", assurance_stack::build_report)
+        }
+        "checker-refinement" => {
+            run_json_subcommand(rest, "checker-refinement", checker_refinement::build_report)
+        }
         other => {
             eprintln!("t11_128: unknown subcommand {other:?}\n{}", usage());
             ExitCode::from(2)
+        }
+    }
+}
+
+fn run_json_subcommand<E: std::fmt::Display>(
+    args: &[String],
+    name: &str,
+    build: fn() -> Result<json::Json, E>,
+) -> ExitCode {
+    if let Err(code) = parse_root_only(args, name) {
+        return code;
+    }
+    match build() {
+        Ok(report) => {
+            println!("{}", json::encode(&report));
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("t11_128 {name}: REFUSED {error}");
+            ExitCode::from(1)
         }
     }
 }

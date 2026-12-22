@@ -1,0 +1,37 @@
+{
+  "$id": "tekmerion.predicate-assurance-closure/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion in-toto predicate: assurance-closure/v1",
+  "description": "Complete assurance-closure predicate under the fixed Tekmerion predicate namespace. Required digest fields: theorem, certificate, semantics, checker, assumption, defeater, dependency and SARIF (T11.128.4).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "predicateType", "predicate"],
+  "properties": {
+    "schema": { "const": "tekmerion.in-toto-predicate/1" },
+    "predicateType": { "const": "https://tekmerion.dev/predicates/assurance-closure/v1" },
+    "predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "theorem_digest",
+        "certificate_digest",
+        "semantics_digest",
+        "checker_digest",
+        "assumption_digest",
+        "defeater_digest",
+        "dependency_digest",
+        "sarif_digest"
+      ],
+      "properties": {
+        "theorem_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "certificate_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "semantics_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "checker_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "assumption_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "defeater_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "dependency_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "sarif_digest": { "type": "string", "minLength": 64, "maxLength": 64 }
+      }
+    }
+  }
+}

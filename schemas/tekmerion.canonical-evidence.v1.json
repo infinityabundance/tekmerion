@@ -1,0 +1,134 @@
+{
+  "$id": "tekmerion.canonical-evidence/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion canonical evidence model (v1)",
+  "description": "One authoritative typed mathematical evidence state: theorem, proof, certificate, checker, assumption, defeater, dependency, resource and policy facts with deterministic canonical JSON and SHA-256 digest (T11.128.3). Not on the verdict path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "theorem",
+    "proof",
+    "certificate",
+    "checker",
+    "assumptions",
+    "defeaters",
+    "dependencies",
+    "resources",
+    "policies"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.canonical-evidence/1" },
+    "theorem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["theorem_id", "statement_digest", "conclusion"],
+      "properties": {
+        "theorem_id": { "type": "string", "minLength": 1 },
+        "statement_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "conclusion": { "type": "string", "minLength": 1 }
+      }
+    },
+    "proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["proof_id", "foundation", "proof_digest"],
+      "properties": {
+        "proof_id": { "type": "string", "minLength": 1 },
+        "foundation": { "type": "string", "minLength": 1 },
+        "proof_digest": { "type": "string", "minLength": 64, "maxLength": 64 }
+      }
+    },
+    "certificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["certificate_id", "certificate_digest", "checker_id", "checker_digest"],
+      "properties": {
+        "certificate_id": { "type": "string", "minLength": 1 },
+        "certificate_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "checker_id": { "type": "string", "minLength": 1 },
+        "checker_digest": { "type": "string", "minLength": 64, "maxLength": 64 }
+      }
+    },
+    "checker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checker_id", "checker_digest", "authority"],
+      "properties": {
+        "checker_id": { "type": "string", "minLength": 1 },
+        "checker_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "authority": { "type": "string", "minLength": 1 }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["assumption_id", "formula", "formula_digest", "discharged", "witness_digest"],
+        "properties": {
+          "assumption_id": { "type": "string", "minLength": 1 },
+          "formula": { "type": "string", "minLength": 1 },
+          "formula_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+          "discharged": { "type": "boolean" },
+          "witness_digest": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "defeaters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["defeater_id", "target_id", "status", "reason_digest"],
+        "properties": {
+          "defeater_id": { "type": "string", "minLength": 1 },
+          "target_id": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["open", "closed"] },
+          "reason_digest": { "type": "string", "minLength": 64, "maxLength": 64 }
+        }
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dependency_id", "kind", "digest"],
+        "properties": {
+          "dependency_id": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["semantic", "subject", "attestation"] },
+          "digest": { "type": "string", "minLength": 64, "maxLength": 64 }
+        }
+      }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resource_id", "unit", "limit", "spent"],
+        "properties": {
+          "resource_id": { "type": "string", "minLength": 1 },
+          "unit": { "type": "string", "minLength": 1 },
+          "limit": { "type": "integer", "minimum": 0 },
+          "spent": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "policies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["policy_id", "policy_version", "policy_digest", "status"],
+        "properties": {
+          "policy_id": { "type": "string", "minLength": 1 },
+          "policy_version": { "type": "integer", "minimum": 0 },
+          "policy_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+          "status": { "enum": ["compliant", "noncompliant"] }
+        }
+      }
+    }
+  }
+}
